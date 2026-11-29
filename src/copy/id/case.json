@@ -73,6 +73,7 @@
   "desk.case.team.renew": "Tautan baru",
   "desk.case.team.pending": "Tautan belum dipakai",
   "desk.case.team.expired": "Tautan kedaluwarsa, buat tautan baru",
+  "desk.case.team.expiredClosed": "Tautan kedaluwarsa",
   "desk.case.team.active": "Aktif",
   "desk.case.team.removed": "Dicabut",
   "desk.case.team.none": "Belum ada anggota tim.",

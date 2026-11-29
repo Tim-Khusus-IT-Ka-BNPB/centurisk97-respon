@@ -1,12 +1,9 @@
 import { data, Form, redirect } from "react-router";
-import type { ErrorEnvelope } from "../../src/contract/errors";
 import { Button } from "../components/atoms/Button";
 import { Notice } from "../components/molecules/Notice";
 import { Page } from "../components/templates/Page";
 import { caseTexts, joinCase } from "../lib/casePage.server";
-import { isLimit } from "../lib/envelope";
 import { pageMeta } from "../lib/meta";
-import { limitText } from "../lib/status";
 import { useText } from "../lib/text";
 import type { Route } from "./+types/caseJoin";
 
@@ -24,16 +21,11 @@ export async function action({ params, context }: Route.ActionArgs) {
   return data({ envelope: acted.envelope }, { status: 404 });
 }
 
-// A link that cannot be used says so; too many tries say when to try again.
-function Join({ refused }: { readonly refused: ErrorEnvelope | null }) {
+function Join({ refused }: { readonly refused: boolean }) {
   const t = useText();
   return (
     <div className="flex max-w-[60ch] flex-col items-start gap-4 card-surface p-5">
-      {refused === null ? null : isLimit(refused) ? (
-        <Notice kind="limit">{limitText(t, refused, Date.now())}</Notice>
-      ) : (
-        <Notice kind="error">{t("error.cases.linkUsed")}</Notice>
-      )}
+      {refused ? <Notice kind="error">{t("error.cases.linkUsed")}</Notice> : null}
       <p>{t("desk.case.join.lead")}</p>
       <Form method="post">
         <Button variant="primary">{t("desk.case.join.button")}</Button>
@@ -45,7 +37,7 @@ function Join({ refused }: { readonly refused: ErrorEnvelope | null }) {
 export default function CaseJoinRoute({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <Page texts={loaderData.texts} publicPage={false} banner={{ title: "desk.case.join" }}>
-      <Join refused={actionData?.envelope ?? null} />
+      <Join refused={actionData !== undefined} />
     </Page>
   );
 }

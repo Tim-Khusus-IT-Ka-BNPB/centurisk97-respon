@@ -252,6 +252,8 @@ describe("the follow-up file's screen", () => {
     const closedTeam = await screen.findByRole("region", { name: "Tim" });
     expect(within(closedTeam).queryByRole("button", { name: "Tambah anggota" })).toBeNull();
     expect(within(closedTeam).queryByRole("button", { name: "Tautan baru" })).toBeNull();
+    // A closed file offers no new link, so an expired one is only said to be expired.
+    expect(within(closedTeam).getByText(/Uji Telat/).parentElement?.textContent).toMatch(/Tautan kedaluwarsa$/);
     expect(within(closedTeam).getAllByRole("button", { name: "Cabut" }).length).toBeGreaterThan(0);
     closed.unmount();
     draw({ ...CASE_VIEW, access: "province", records: [] }, { kind: "house", editing: null });

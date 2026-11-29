@@ -641,14 +641,6 @@ describe("route modules", () => {
       },
     );
     expect((await screen.findByRole("alert")).textContent).toMatch(/sudah dipakai/);
-    cleanup();
-    // Too many tries are told as such, with when to try again, never as a used link.
-    const limited = apiEnvelope("limit.address.feed", { params: { limit: 600 } });
-    renderPage(routeElement(CaseJoinRoute, { loaderData: caseJoin.loader(), actionData: { envelope: limited } }), {
-      path: "/cases/join/abc",
-    });
-    expect(await screen.findByText(/600/)).toBeTruthy();
-    expect(screen.queryByText(/sudah dipakai/)).toBeNull();
   });
 
   test("the home reads the open drafts on the server, and survives when it cannot", async () => {

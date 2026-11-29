@@ -59,7 +59,9 @@ export function CaseTeam({
                     !member.active
                       ? "desk.case.team.removed"
                       : member.linkExpired
-                        ? "desk.case.team.expired"
+                        ? open
+                          ? "desk.case.team.expired"
+                          : "desk.case.team.expiredClosed"
                         : member.linkPending
                           ? "desk.case.team.pending"
                           : "desk.case.team.active",
