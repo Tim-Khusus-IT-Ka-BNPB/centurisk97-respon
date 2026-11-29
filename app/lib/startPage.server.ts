@@ -3,6 +3,7 @@ import { startStepAction } from "../../src/api/pageActions";
 import type { DraftBody, MeResponse } from "../../src/contract/draft";
 import type { ErrorEnvelope } from "../../src/contract/errors";
 import type { LanguageId } from "../../src/copy/languages";
+import { REPORT_BACK } from "./reportBack";
 import type { StartActionData, StartPageData, StartView } from "./startTypes";
 import { PAGE_TEXTS, pickTexts } from "./texts.server";
 
@@ -19,7 +20,9 @@ export async function loadStartPage(url: URL, api: ApiCall, language: LanguageId
   const picked = url.searchParams.get("profile");
   const discarded = url.searchParams.get("discard");
   const edited = url.searchParams.get("edit");
-  let view: StartView = known.length > 0 && !url.searchParams.has("new") ? "list" : "form";
+  // A page that needs only who reports asks for the number: a known one picked here would start a report.
+  const listed = known.length > 0 && !url.searchParams.has("new") && knownOnlyBack(url) === null;
+  let view: StartView = listed ? "list" : "form";
   let profileId: string | null = null;
   if (has(discarded)) {
     view = "discardConfirm";
@@ -50,7 +53,7 @@ export const isEmergency = (url: URL) => url.searchParams.has("emergency");
 export function knownOnlyBack(url: URL): string | null {
   if (url.searchParams.has("missing")) return "/missing";
   const report = url.searchParams.get("kembali") ?? "";
-  return /^\/reports\/LA-\d{6}-\d{2,}$/.test(report) ? report : null;
+  return REPORT_BACK.test(report) ? report : null;
 }
 
 export function posterVillageCode(url: URL): string | null {

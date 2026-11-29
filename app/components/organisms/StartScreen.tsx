@@ -6,6 +6,7 @@ import { clockTime } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { ABOUT_STEPS } from "../../lib/docs";
 import { useBusy } from "../../lib/hooks";
+import { REPORT_BACK } from "../../lib/reportBack";
 import type { IdentityValues, StartActionData, StartPageData } from "../../lib/startTypes";
 import { useText } from "../../lib/text";
 import { Button, buttonStyles } from "../atoms/Button";
@@ -38,13 +39,15 @@ function replaceBody(t: Text, draft: NonNullable<Profile["openDraft"]>): string 
 }
 
 // The start page at another step, still an emergency when it is one, still for a poster's village,
-// and still on the way back to a missing person's report.
+// and still on the way back to a missing person's report or to a sent report.
 function useStep() {
   const [params] = useSearchParams();
+  const back = params.get("kembali") ?? "";
   const kept = [
     ...(params.has("emergency") ? ["emergency=1"] : []),
     ...(params.has("missing") ? ["missing=1"] : []),
     ...(POSTER_VILLAGE.test(params.get("village") ?? "") ? [`village=${params.get("village")}`] : []),
+    ...(REPORT_BACK.test(back) ? [`kembali=${encodeURIComponent(back)}`] : []),
   ];
   return (step: string) => {
     const search = [step, ...kept].filter(Boolean).join("&");

@@ -940,6 +940,11 @@ describe("route modules", () => {
     };
     const loaded = await start.loader({ request: new Request("http://x/report"), context } as Args);
     expect(loaded.view).toBe("list");
+    // A page that needs only who reports asks for the number: a known one picked would start a report.
+    for (const back of ["missing=1", `kembali=${encodeURIComponent("/reports/LA-241126-01")}`])
+      expect((await start.loader({ request: new Request(`http://x/report?${back}`), context } as Args)).view).toBe(
+        "form",
+      );
     const moved = (await start.action({
       request: post("http://x/report?village=1108012005", [
         ["action", "consent"],

@@ -78,6 +78,24 @@ describe("numbers known on this device", () => {
     expect(hrefs).toContain(`/report?profile=${profile.profileId}&missing=1`);
   });
 
+  test("the way back to a sent report stays through every step; any other address is dropped", async () => {
+    const view = renderPage(<StartScreen page={page()} acted={null} />, {
+      path: "/report",
+      entry: `/report?kembali=${encodeURIComponent("/reports/LA-241126-01")}`,
+      action: never,
+    });
+    const hrefs = (await screen.findAllByRole("link")).map((link) => link.getAttribute("href"));
+    expect(hrefs).toContain(`/report?new=1&kembali=${encodeURIComponent("/reports/LA-241126-01")}`);
+    view.unmount();
+    renderPage(<StartScreen page={page()} acted={null} />, {
+      path: "/report",
+      entry: `/report?kembali=${encodeURIComponent("https://evil.test")}`,
+      action: never,
+    });
+    const dropped = (await screen.findAllByRole("link")).map((link) => link.getAttribute("href"));
+    expect(dropped).toContain("/report?new=1");
+  });
+
   test("a poster's village stays through every step; a desa of the wrong shape is dropped", async () => {
     const view = renderPage(<StartScreen page={page()} acted={null} />, {
       path: "/report",
