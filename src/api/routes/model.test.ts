@@ -431,25 +431,30 @@ describe("words in another language reach the desk in Indonesian", () => {
     });
   });
 
-  test("on a page in Indonesian, words typed on a card are not sent to the model", async () => {
-    const model = recorded({});
+  test("on a page in Indonesian, words typed on a card in another language still reach the desk in Indonesian", async () => {
+    const note = "walungan caah nepi ka jalan";
+    const model = recorded({
+      [note]: {
+        topic: "disaster",
+        reply: "none",
+        lifeAtRisk: false,
+        language: "su",
+        indonesian: "Sungai meluap sampai ke jalan.",
+        hazardGuesses: [],
+        fields: [],
+      },
+    });
     const w = world(model.port);
     const { phone, draft } = await start(w);
     const { draft: review } = await walkTo(phone, draft, village, {
       tick: tick(w),
       stopAt: (current) => current.card.kind === "chronologyReview",
     });
-    const before = model.inputs.length;
-    await phone.call(
-      "POST",
-      `/drafts/${review.draftId}/turns`,
-      turn(review, { optionIds: ["add"], values: { note: "kali meluap" } }),
-    );
-    expect(model.inputs).toHaveLength(before);
+    await phone.call("POST", `/drafts/${review.draftId}/turns`, turn(review, { optionIds: ["add"], values: { note } }));
     expect(await reporterLine(draft.draftId)).toEqual({
-      text_masked: "kali meluap",
-      text_language: null,
-      text_indonesian: null,
+      text_masked: note,
+      text_language: "su",
+      text_indonesian: "Sungai meluap sampai ke jalan.",
     });
   });
 });

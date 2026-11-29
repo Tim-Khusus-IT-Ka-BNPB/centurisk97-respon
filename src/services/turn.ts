@@ -19,7 +19,6 @@ import { draftPhotos, type PhotoRecord } from "../adapters/postgres/photos";
 import { activeVillage, villageCentre } from "../adapters/postgres/places";
 import { type ReportRecord, referenceFile, reportByDraft } from "../adapters/postgres/reports";
 import type { DraftBody } from "../contract/draft";
-import type { LanguageId } from "../copy/languages";
 import { isFinal } from "../domain/draftStates";
 import { checkFacilityFile } from "../domain/facilities";
 import type { PlaceValue } from "../domain/fieldState";
@@ -231,17 +230,16 @@ function nearbyVillage(content: DraftContent, code: string | null) {
   return reading?.nearby.find((one) => one.village.villageCode === code)?.village ?? null;
 }
 
-// Words typed on a card while the page is in another language are read for their Indonesian only:
-// the card's own answer decides the values.
+// Words typed on a card are read for their Indonesian only, whatever the page's language, so the
+// desk reads every report in Indonesian: the card's own answer decides the values.
 async function typedTranslation(
   bindings: ServiceBindings,
   draft: DraftRecord,
   question: Question,
   values: Readonly<Record<string, string>>,
-  language: LanguageId,
 ): Promise<{ readonly language: string; readonly indonesian: string } | null> {
   const typed = typedWords(question, values);
-  if (typed === null || language === "id") return null;
+  if (typed === null) return null;
   const reporter = { name: draft.name, number: draft.number };
   const message = maskText(typed, reporter);
   const read = await extractFrom(bindings, draft, draft.content as DraftContent, message, draft.templatesOnly);
@@ -255,7 +253,6 @@ async function prepare(
   request: TurnRequest,
   question: Question,
   photos: readonly PhotoRecord[],
-  language: LanguageId,
 ): Promise<Prepared> {
   const reporter = { name: draft.name, number: draft.number };
   const content = draft.content as DraftContent;
@@ -307,7 +304,7 @@ async function prepare(
         : null;
     const named = village ?? confirmed;
     const line = named ? named.villageName : answerLine(card, request.optionIds, request.values, reporter);
-    const translated = await typedTranslation(bindings, draft, question, request.values, language);
+    const translated = await typedTranslation(bindings, draft, question, request.values);
     return {
       input: { kind: "answer", answer: { optionIds: request.optionIds, values: request.values }, village },
       messages: line === "" ? [] : [{ speaker: "reporter", textMasked: line, ...translated }],
@@ -331,8 +328,6 @@ export async function takeTurn(
   draftId: string,
   request: TurnRequest,
   requestHash: string,
-  // The language the page is in: words typed on a card in another one are read for their Indonesian.
-  language: LanguageId = "id",
 ): Promise<Answer> {
   const owned = await ownedDraft(bindings, principal, draftId);
   if (owned.kind !== "owned") return owned;
@@ -349,7 +344,7 @@ export async function takeTurn(
   const before = turnDraft(draft);
   const question = currentQuestion(before);
   const photos = await draftPhotos(bindings.db, draft.id);
-  const prepared = await prepare(bindings, principal, draft, request, question, photos, language);
+  const prepared = await prepare(bindings, principal, draft, request, question, photos);
   if ("errors" in prepared)
     return {
       kind: "invalid",
@@ -389,7 +384,9 @@ export async function takeTurn(
             bindings,
             draft,
             await withSameEvent(bindings, before, translatedDraft(outcome.draft, prepared.typed)),
-            prepared.input.kind === "story" || (prepared.typed ?? null) !== null,
+            // Typed words were read by the model, translated or not.
+            prepared.input.kind === "story" ||
+              (request.kind === "answer" && typedWords(question, request.values) !== null),
           ),
         }
       : outcome;
