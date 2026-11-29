@@ -3,7 +3,7 @@ import type { ApiCall } from "../../src/api/bridge";
 import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
 import { actOnDraft, loadDraftPage } from "./draftPage.server";
 import { actOnStart, loadStartPage, posterVillageCode } from "./startPage.server";
-import { PAGE_TEXTS, pickTexts } from "./texts.server";
+import { chronologyIn, PAGE_TEXTS, pickTexts } from "./texts.server";
 
 type Call = { method: string; path: string; body: unknown };
 
@@ -52,6 +52,45 @@ describe("copy for a page", () => {
       "app.language.title",
       "app.name",
     ]);
+  });
+});
+
+describe("the chronology in the page's language", () => {
+  const REVIEW = SAMPLE_DRAFTS.chronologyReview;
+  const storyOf = (draft: typeof REVIEW) =>
+    draft.card.kind === "chronologyReview" && draft.card.chronology.kind === "chronology"
+      ? draft.card.chronology.text
+      : null;
+
+  test("a page in another language writes it again from its answers; the reporter's own words stay as typed", () => {
+    const english = chronologyIn(REVIEW, "en");
+    expect(storyOf(english)).toBe(
+      "Heavy rain fell for a long time. The floodwater has submerged residential areas, lapangan bola.",
+    );
+    expect({ ...english, card: { ...english.card, chronology: null } }).toEqual({
+      ...REVIEW,
+      card: { ...REVIEW.card, chronology: null },
+    });
+  });
+
+  test("a chronology anywhere in the draft is redrawn: the summary's row, with the reporter's note last", () => {
+    const { card } = REVIEW;
+    if (card.kind !== "chronologyReview" || card.chronology.kind !== "chronology") throw new Error("sample shape");
+    const note = { ...card.chronology, note: "Sasak putus" };
+    const summary = { groups: [{ groupId: "event", rows: [{ fieldId: "chronology", value: note }] }] };
+    expect(chronologyIn(summary, "en").groups[0]?.rows[0]?.value.text).toBe(
+      "Heavy rain fell for a long time. The floodwater has submerged residential areas, lapangan bola. Sasak putus.",
+    );
+  });
+
+  test("a page in Indonesian keeps the chronology as stored, for the desk reads the same", () => {
+    expect(chronologyIn(REVIEW, "id")).toBe(REVIEW);
+  });
+
+  test("the draft page draws it in the reporter's language", async () => {
+    const { api } = fakeApi({ [`GET /drafts/${REVIEW.draftId}`]: json(REVIEW) });
+    const page = await loadDraftPage(REVIEW.draftId, new URL("http://x/report/r"), api, () => "k", "en");
+    expect(page.data.kind === "draft" && storyOf(page.data.draft)).toMatch(/^Heavy rain fell/);
   });
 });
 

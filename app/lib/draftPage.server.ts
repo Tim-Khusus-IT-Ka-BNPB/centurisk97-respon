@@ -4,7 +4,7 @@ import { draftPageLoad } from "../../src/api/pageLoaders";
 import type { LanguageId } from "../../src/copy/languages";
 import { refusedWords } from "./cards";
 import type { DraftActionData, DraftPageData } from "./draftTypes";
-import { PAGE_TEXTS, pickTexts } from "./texts.server";
+import { chronologyIn, PAGE_TEXTS, pickTexts } from "./texts.server";
 import { postedOf, toTurnForm } from "./turnForm";
 
 export async function loadDraftPage(
@@ -32,7 +32,7 @@ export async function loadDraftPage(
     status: load.status,
     data: {
       kind: "draft",
-      draft: load.draft,
+      draft: chronologyIn(load.draft, language),
       envelope: load.envelope,
       turnKey: newKey(),
       searching: url.searchParams.has("q") || url.searchParams.has("area"),

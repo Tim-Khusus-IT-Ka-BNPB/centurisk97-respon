@@ -1,7 +1,10 @@
+import type { Card } from "../../src/contract/card";
 import { copy } from "../../src/copy";
 import { type LanguageId, languageFrom } from "../../src/copy/languages";
 import type { Texts } from "../../src/copy/text";
 import { TRANSLATIONS } from "../../src/copy/translations";
+import { chronologyText, type PhraseOf } from "../../src/domain/chronology/sentence";
+import type { HazardTypeId } from "../../src/domain/hazards";
 
 // Every page needs the shell's words; each page adds the namespaces it draws from.
 const SHELL = [
@@ -240,15 +243,49 @@ function keysIn(value: unknown, found: Set<string>): Set<string> {
   return found;
 }
 
-// The page's words, in the reporter's language where its file has them; Indonesian otherwise.
+// A key's words in the reporter's language where its file has them; Indonesian otherwise.
+function textIn(language: LanguageId): PhraseOf {
+  const words = TRANSLATIONS.get(language) ?? {};
+  return (key) => words[key] ?? copy.text(key);
+}
+
+// The page's words, in the reporter's language.
 export function pickTexts(prefixes: readonly string[], body: unknown = null, language: LanguageId = "id"): Texts {
   const extra = keysIn(body, new Set());
-  const words = TRANSLATIONS.get(language) ?? {};
+  const text = textIn(language);
   return Object.fromEntries(
-    copy.keys
-      .filter((key) => extra.has(key) || matches(key, prefixes))
-      .map((key) => [key, words[key] ?? copy.text(key)]),
+    copy.keys.filter((key) => extra.has(key) || matches(key, prefixes)).map((key) => [key, text(key)]),
   );
+}
+
+type ChronologyValue = Extract<Extract<Card, { kind: "chronologyReview" }>["chronology"], { kind: "chronology" }>;
+
+function chronologyWords(row: ChronologyValue, phraseOf: PhraseOf): string {
+  const last = Math.max(0, ...row.steps.map((step) => step.step));
+  const steps = Array.from(
+    { length: last },
+    (_, index) => row.steps.find((step) => step.step === index + 1)?.optionIds ?? [],
+  );
+  const otherText = Object.fromEntries(
+    row.steps.flatMap((step) => (step.otherText ? [[step.step - 1, step.otherText]] : [])),
+  );
+  return chronologyText(row.hazardType as HazardTypeId, { steps, otherText }, row.note, phraseOf);
+}
+
+// The chronology is stored in Indonesian, as the desk reads it. A page in another language writes it
+// again from its answers in that language's words; the reporter's own words stay as typed.
+export function chronologyIn<T>(body: T, language: LanguageId): T {
+  if (language === "id") return body;
+  const phraseOf = textIn(language);
+  const redrawn = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(redrawn);
+    if (typeof value !== "object" || value === null) return value;
+    const object = Object.fromEntries(Object.entries(value).map(([key, item]) => [key, redrawn(item)]));
+    return object.kind === "chronology"
+      ? { ...object, text: chronologyWords(object as ChronologyValue, phraseOf) }
+      : object;
+  };
+  return redrawn(body) as T;
 }
 
 // The language a public page is drawn in: the visitor's pick, kept in a cookie for the whole site.
