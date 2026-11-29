@@ -1,7 +1,7 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
 // kept here. Pages: the network first, the kept copy when it fails. Built files, whose names carry
 // their content's hash: the kept copy first. The API is never kept. Raise VERSION when this file changes.
-const VERSION = "lapor-7";
+const VERSION = "lapor-8";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home and the emergency page, so a report can be made with no signal. The
 // emergency page is a known reporter's only: for anyone else it leads on to the report, and that is
@@ -17,6 +17,20 @@ const KEEPABLE = new Set([...FIRST, "/help", "/about", "/privacy", "/feed", "/in
 // a phone's first map.
 const SHELL = ["/bnpb-emblem.png", "/logo-pantau.svg", "/icons/192.png"];
 
+// A page kept to open with no signal brings the built files it loads, or it opens and cannot run.
+async function keepPage(cache, path, response) {
+  const html = await response.clone().text();
+  await cache.put(path, response);
+  const assets = new Set(html.match(/\/assets\/[^"'\s)]+/g) ?? []);
+  await Promise.all(
+    [...assets].map(async (asset) => {
+      if (await cache.match(asset)) return;
+      const file = await fetch(asset).catch(() => null);
+      if (file?.ok) await cache.put(asset, file);
+    }),
+  );
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -26,7 +40,7 @@ self.addEventListener("install", (event) => {
         FIRST.map(async (path) => {
           const response = await fetch(path, { credentials: "same-origin" }).catch(() => null);
           if (!response?.ok || response.redirected) return;
-          await cache.put(path, response);
+          await keepPage(cache, path, response);
         }),
       );
       await Promise.all(
@@ -49,12 +63,14 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Led on to the report, this phone's reporter is no longer known here and the kept page goes. A
+// failed answer (the service down, too many opens) keeps the page this phone already has.
 async function keepEmergency() {
   const cache = await caches.open(KEPT);
   const response = await fetch(EMERGENCY, { credentials: "same-origin" }).catch(() => null);
   if (response === null) return;
-  if (response.ok && !response.redirected) await cache.put(EMERGENCY, response);
-  else await cache.delete(EMERGENCY);
+  if (response.redirected) await cache.delete(EMERGENCY);
+  else if (response.ok) await keepPage(cache, EMERGENCY, response);
 }
 
 const built = (path) => path.startsWith("/assets/") || /\.(?:png|svg|woff2?|css)$/.test(path);

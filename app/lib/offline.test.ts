@@ -50,6 +50,14 @@ describe("reports kept on the phone", () => {
     expect(none).not.toHaveBeenCalled();
   });
 
+  test("a report the service could not take for its own fault stays for next time", async () => {
+    keepReport(report("down"));
+    const post = vi.fn(async () => ({ kind: "refused" as const, status: 503, envelope: {} as never }));
+    expect(await sendKept(post, vi.fn())).toEqual({ sent: [], refused: 0, photosRefused: 0, left: 1 });
+    expect(keptReports().map((one) => one.clientId)).toEqual(["down"]);
+    dropReport("down");
+  });
+
   test("a sent report's photos go after it, in order; one that waits keeps the report for next time", async () => {
     const photo = (jpeg: string) => ({ jpeg, fix: null });
     keepReport({ ...report("a"), photos: [photo("AQ=="), photo("Ag=="), photo("Aw==")] });

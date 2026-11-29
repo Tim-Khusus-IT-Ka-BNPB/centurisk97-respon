@@ -74,9 +74,10 @@ export function dropReport(clientId: string): void {
 type Post = (body: OfflineReport) => Promise<Answer<OneTapSent>>;
 type PostPhoto = (clientId: string, index: number, photo: KeptPhoto) => Promise<Answer<unknown>>;
 
-// Not carried, or too soon after the last: it waits for the next time.
+// Not carried, too soon after the last, or the service down: it waits for the next time. Only a
+// report the desk turns down is dropped.
 const waits = (answer: Answer<unknown>) =>
-  answer.kind === "unreachable" || (answer.kind === "refused" && answer.status === 429);
+  answer.kind === "unreachable" || (answer.kind === "refused" && (answer.status === 429 || answer.status >= 500));
 
 // A sent report's photos, one at a time: how many were refused, or null when one has to wait.
 async function sendPhotos(report: OfflineReport, postPhoto: PostPhoto): Promise<number | null> {

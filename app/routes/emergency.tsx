@@ -16,10 +16,13 @@ export const meta = (args: Route.MetaArgs) =>
     index: false,
   });
 
-// One tap is for a reporter known on this phone; anyone else is led to the short conversation.
+// One tap is for a reporter known on this phone; anyone else is led to the short conversation. Any
+// other failure is the page that cannot open, so a copy kept for no signal is never taken for a
+// reporter no longer known.
 export async function loader({ request, context }: Route.LoaderArgs) {
   const response = await context.api("GET", "/emergencies/start");
-  if (!response.ok) return redirect("/report?emergency=1");
+  if (response.status === 401 || response.status === 404) return redirect("/report?emergency=1");
+  if (!response.ok) throw response;
   return {
     start: (await response.json()) as OneTapStart,
     texts: pickTexts(PAGE_TEXTS.emergency, null, languageOf(request)),

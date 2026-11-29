@@ -201,6 +201,17 @@ test("with no signal the page that cannot open leads to the kept one-tap page, a
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await expect.poll(() => page.evaluate(async () => (await caches.match("/emergency")) !== undefined)).toBe(true);
+  // The kept page brings every built file it loads, so it runs with no signal at all.
+  const absent = () =>
+    page.evaluate(async () => {
+      const html = await ((await caches.match("/emergency")) as Response).text();
+      const assets = [...new Set(html.match(/\/assets\/[^"'\s)]+/g) ?? [])];
+      const missing: string[] = [];
+      for (const asset of assets) if ((await caches.match(asset)) === undefined) missing.push(asset);
+      return { assets: assets.length, missing };
+    });
+  await expect.poll(async () => (await absent()).missing, { timeout: 20_000 }).toEqual([]);
+  expect((await absent()).assets).toBeGreaterThan(2);
   await context.setOffline(true);
   await page.getByRole("link", { name: "Lapor darurat" }).first().click();
   await page.getByRole("link", { name: "Lapor darurat tanpa sinyal" }).click();

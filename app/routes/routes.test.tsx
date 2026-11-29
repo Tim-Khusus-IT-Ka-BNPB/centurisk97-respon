@@ -802,6 +802,17 @@ describe("route modules", () => {
       context: { api: api({ "GET /emergencies/start": json(SAMPLE_FIELD_ERROR, 401) }) },
     } as Args);
     expect((stranger as Response).headers.get("location")).toBe("/report?emergency=1");
+    const unknownHere = await emergency.loader({
+      request: visit(),
+      context: { api: api({ "GET /emergencies/start": json(SAMPLE_FIELD_ERROR, 404) }) },
+    } as Args);
+    expect((unknownHere as Response).headers.get("location")).toBe("/report?emergency=1");
+    // The service down is the page that cannot open, never a reporter led on.
+    const down = emergency.loader({
+      request: visit(),
+      context: { api: api({ "GET /emergencies/start": () => new Response("down", { status: 503 }) }) },
+    } as Args);
+    await expect(down).rejects.toMatchObject({ status: 503 });
   });
 
   test("the tracking page is never cached or indexed, and reads its report with script", async () => {
