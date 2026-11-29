@@ -172,3 +172,14 @@ describe("the map view", () => {
     expect(panel().getByText("5.100000, 97.123456, perkiraan tingkat desa")).toBeTruthy();
   });
 });
+
+describe("the figures beside the map", () => {
+  test("a BPBD's have no Perlu dicek, which only Pusdalops checks; Pusdalops keeps it", async () => {
+    const view = await draw({ summary: { ...SUMMARY, mayAssign: false } });
+    expect(screen.queryByRole("link", { name: /^Perlu dicek Pusdalops/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /^Ada korban/ })).toBeTruthy();
+    view.unmount();
+    await draw();
+    expect(screen.getByRole("link", { name: /^Perlu dicek Pusdalops/ })).toBeTruthy();
+  });
+});

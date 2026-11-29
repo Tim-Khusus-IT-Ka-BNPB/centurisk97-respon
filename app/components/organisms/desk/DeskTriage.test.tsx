@@ -187,8 +187,13 @@ describe("the held queue in the side menu", () => {
     ).toBeNull();
   });
 
-  test("a BPBD, which never sees a held report, has no such queue", async () => {
-    await drawQueue({ ...SUMMARY, mayAssign: false });
+  test("a BPBD, which never sees a held report, has no such queue, nor its filter", async () => {
+    const view = await drawQueue({ ...SUMMARY, mayAssign: false });
     expect(menu().queryByRole("link", { name: /^Perlu dicek/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Perlu dicek Pusdalops/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /^Ada korban/ })).toBeTruthy();
+    view.unmount();
+    await drawQueue(SUMMARY);
+    expect(screen.getByRole("link", { name: /^Perlu dicek Pusdalops/ })).toBeTruthy();
   });
 });
