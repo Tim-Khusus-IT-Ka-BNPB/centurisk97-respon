@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { LANGUAGES, type LanguageId } from "../../../src/copy/languages";
 import type { NotedFact } from "../../../src/domain/turn/acknowledge";
 import { cn } from "../../lib/cn";
-import { useHydrated } from "../../lib/hooks";
+import { useHydrated, useOfflineEmergency } from "../../lib/hooks";
 import { factText } from "../../lib/noted";
 import { useText } from "../../lib/text";
 import { Icon } from "../atoms/Icon";
@@ -17,16 +17,19 @@ function Door({
   door,
   icon,
   look,
+  reloadDocument = false,
 }: {
   readonly to: string;
   readonly door: "report" | "emergency";
   readonly icon: IconName;
   readonly look: string;
+  readonly reloadDocument?: boolean;
 }) {
   const t = useText();
   return (
     <Link
       to={to}
+      reloadDocument={reloadDocument}
       aria-labelledby={`door-${door}`}
       aria-describedby={`door-${door}-note`}
       className={cn(
@@ -268,6 +271,9 @@ const quietLink =
 // how a report goes, and the numbers to call when a life is at risk.
 export function HomeHero({ sent }: { readonly sent: boolean }) {
   const t = useText();
+  // With no signal the emergency door opens the one-tap page this phone keeps, as a page of its own:
+  // a page asked of the server would not come.
+  const offline = useOfflineEmergency();
   return (
     <section aria-labelledby="home-heading" className="contours text-on-hero">
       <div className="mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-10 px-4 py-10 md:px-6 md:py-14 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-center lg:gap-16 lg:py-20">
@@ -284,7 +290,8 @@ export function HomeHero({ sent }: { readonly sent: boolean }) {
               look="bg-accent text-on-accent hover:bg-[color-mix(in_oklab,var(--accent),white_14%)]"
             />
             <Door
-              to="/report?emergency=1"
+              to={offline ? "/emergency" : "/report?emergency=1"}
+              reloadDocument={offline}
               door="emergency"
               icon="triangleAlert"
               look="bg-signal text-on-signal hover:bg-signal-deep"

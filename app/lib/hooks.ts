@@ -60,3 +60,24 @@ export const useHydrated = () =>
     () => true,
     () => false,
   );
+
+// Whether this phone keeps the one-tap page that makes a report with no signal (LR-03).
+export const keepsEmergency = async (): Promise<boolean> =>
+  "caches" in window && (await caches.match("/emergency").catch(() => undefined)) !== undefined;
+
+// With no signal, true where the phone keeps the one-tap page to open instead of a page it cannot
+// load; checked again each time the signal goes or comes back.
+export function useOfflineEmergency(): boolean {
+  const [kept, setKept] = useState(false);
+  useEffect(() => {
+    const check = () => void (navigator.onLine ? Promise.resolve(false) : keepsEmergency()).then(setKept);
+    check();
+    addEventListener("online", check);
+    addEventListener("offline", check);
+    return () => {
+      removeEventListener("online", check);
+      removeEventListener("offline", check);
+    };
+  }, []);
+  return kept;
+}

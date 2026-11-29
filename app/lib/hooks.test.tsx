@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { useFocusOnChange, useSettled, useWaitingUntil } from "./hooks";
+import { keepsEmergency, useFocusOnChange, useSettled, useWaitingUntil } from "./hooks";
 
 afterEach(() => vi.useRealTimers());
 
@@ -42,5 +42,18 @@ describe("page hooks", () => {
     expect(result.current).toBe(false);
     rerender({ until: null });
     expect(result.current).toBe(false);
+  });
+});
+
+describe("the one-tap page kept for no signal", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("is found where the phone keeps it, and nowhere the phone cannot say", async () => {
+    vi.stubGlobal("caches", { match: async () => new Response("") });
+    expect(await keepsEmergency()).toBe(true);
+    vi.stubGlobal("caches", { match: async () => undefined });
+    expect(await keepsEmergency()).toBe(false);
+    vi.stubGlobal("caches", { match: async () => Promise.reject(new Error("refused")) });
+    expect(await keepsEmergency()).toBe(false);
   });
 });

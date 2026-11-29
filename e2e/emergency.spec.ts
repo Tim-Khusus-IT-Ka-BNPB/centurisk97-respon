@@ -187,7 +187,7 @@ test("with no signal one tap is kept on the phone with a camera photo, and both 
   await expect(photos.getByRole("img")).toHaveCount(1);
 });
 
-test("with no signal the page that cannot open leads to the kept one-tap page, and a kept report goes from the home", async ({
+test("with no signal the emergency door opens the kept one-tap page, and a kept report goes from the home", async ({
   page,
   context,
 }, info) => {
@@ -213,8 +213,10 @@ test("with no signal the page that cannot open leads to the kept one-tap page, a
   await expect.poll(async () => (await absent()).missing, { timeout: 20_000 }).toEqual([]);
   expect((await absent()).assets).toBeGreaterThan(2);
   await context.setOffline(true);
-  await page.getByRole("link", { name: "Lapor darurat" }).first().click();
-  await page.getByRole("link", { name: "Lapor darurat tanpa sinyal" }).click();
+  const door = page.getByRole("link", { name: "Lapor darurat" }).first();
+  await expect(door).toHaveAttribute("href", "/emergency");
+  await door.click();
+  await expect(page).toHaveURL(/\/emergency$/);
   await page.getByRole("button", { name: "Kirim titik lokasi sekarang" }).click();
   await expect(page.getByText(/^Tidak ada sinyal\./)).toBeVisible();
   await page.screenshot({ path: info.outputPath("kept-from-failed.png"), fullPage: true });

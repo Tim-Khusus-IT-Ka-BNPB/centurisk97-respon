@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useRevalidator } from "react-router";
 import { FAILED_TEXTS } from "../../lib/failedTexts";
+import { keepsEmergency } from "../../lib/hooks";
 import { useText } from "../../lib/text";
 import { buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
@@ -44,13 +45,7 @@ function Reload() {
 function KeptEmergency() {
   const t = useText();
   const [kept, setKept] = useState(false);
-  useEffect(() => {
-    if ("caches" in window)
-      void caches
-        .match("/emergency")
-        .then((found) => setKept(found !== undefined))
-        .catch(() => undefined);
-  }, []);
+  useEffect(() => void keepsEmergency().then(setKept), []);
   if (!kept) return null;
   return (
     <a href="/emergency" className={buttonStyles({ variant: "signal", size: "main", className: "px-7" })}>

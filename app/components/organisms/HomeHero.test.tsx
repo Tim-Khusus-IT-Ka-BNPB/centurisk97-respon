@@ -104,3 +104,32 @@ describe("the example conversation on the home", () => {
     expect(shown().lang).toBe("en");
   });
 });
+
+describe("the emergency door", () => {
+  test("with no signal, on a phone that keeps the one-tap page, opens that page as a page of its own", async () => {
+    motion(true);
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    vi.stubGlobal("caches", { match: async (path: string) => (path === "/emergency" ? new Response("") : undefined) });
+    draw();
+    await act(async () => undefined);
+    const door = () => screen.getByRole("link", { name: /^Lapor darurat/ });
+    expect(door().getAttribute("href")).toBe("/emergency");
+    // Signal back: the door is the short conversation again.
+    online.mockReturnValue(true);
+    await act(async () => {
+      dispatchEvent(new Event("online"));
+    });
+    expect(door().getAttribute("href")).toBe("/report?emergency=1");
+    online.mockRestore();
+  });
+
+  test("with no signal and nothing kept, it stays the short conversation", async () => {
+    motion(true);
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    vi.stubGlobal("caches", { match: async () => undefined });
+    draw();
+    await act(async () => undefined);
+    expect(screen.getByRole("link", { name: /^Lapor darurat/ }).getAttribute("href")).toBe("/report?emergency=1");
+    online.mockRestore();
+  });
+});
