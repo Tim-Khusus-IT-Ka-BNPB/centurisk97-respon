@@ -130,7 +130,7 @@ One row per milestone of the map. Paths are upstream's.
 | M07-know-and-be-warned | `src/lapor_info.js`, `src/lapor_besok.js`, `src/lapor_window.js`, `src/pw_inti.js`, `src/pw_peringatan.js`, `public/lapor/peringatan.js`, `migrations/0163_pw_peringatan.sql`, `tests/lapor/peringatan.test.mjs`, `tests/lapor/peringatan_rute.test.mjs`, `tests/lapor/sekitar_ibadah.test.mjs`, `data/kajian-bnpb/pwa-peringatan/` | Not started | |
 | Every milestone | `src/lapor_ai.js` (all routes), the Lapor section of `src/hak.js` (all SQL), the Lapor lines of `src/worker.js` | Read per milestone | |
 | M09-follow-up-data | `src/lapor_lanjut.js`, `src/lapor_lanjut_mesin.js`, `src/lapor_lanjut_spek.js`, `migrations/0161_lapor_data.sql`, `migrations/0164_tautan_token.sql`, `migrations/0165_lj_sesi.sql`, `tests/lapor/lanjut_*.test.mjs`, `data/kajian-bnpb/lapor-lanjutan/` | Not started | |
-| M10-verified-and-reconciled | `src/lapor_kejadian.js`, `migrations/0169_lk_periksa_akun.sql`, `migrations/0170_lk_tarik_usulan.sql`, `tests/lapor/verifikasi_bpbd.test.mjs`, `tests/lapor/lk_migrasi.test.mjs`, `data/kajian-bnpb/lapor-kejadian/` | Not started | |
+| M10-verified-and-reconciled | `src/lapor_kejadian.js`, `migrations/0169_lk_periksa_akun.sql`, `migrations/0170_lk_tarik_usulan.sql`, `tests/lapor/verifikasi_bpbd.test.mjs`, `tests/lapor/lk_migrasi.test.mjs`, `data/kajian-bnpb/lapor-kejadian/` | Its public today page (row 36) was built, then dropped on 2026-11-29, the owner's call, and removed here | |
 | Not ported: local review server | `scripts/lapor/lokal.mjs` | Reference only. Some behaviour exists only here | |
 
 ## Borrowed from upstream

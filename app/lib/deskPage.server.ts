@@ -291,8 +291,6 @@ function deskPost(form: FormData): readonly [path: string, body?: unknown] {
       return [`proofs/${encodeURIComponent(text("proofId"))}/public`, { public: text("public") === "1" }];
     case "release":
       return ["event/release"];
-    case "today":
-      return ["today", { pulled: text("pulled") === "1" }];
     case "openCase":
       return ["case"];
     case "commentShown":
@@ -321,12 +319,10 @@ const typedIn = (form: FormData): DeskTyped => ({
 
 // A form that turns something one way or the other names which way on the page after: [off, on].
 const TOGGLE_FIELD: Readonly<Record<string, string>> = {
-  today: "pulled",
   commentShown: "shown",
   figure: "accept",
 };
 const TOGGLED: Readonly<Record<string, readonly [string, string]>> = {
-  today: ["todayRestored", "todayPulled"],
   commentShown: ["commentHidden", "commentShown"],
   figure: ["figureRejected", "figureAccepted"],
 };

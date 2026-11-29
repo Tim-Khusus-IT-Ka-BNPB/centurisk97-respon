@@ -643,21 +643,6 @@ export const officerNumberView = pgTable(
   (t) => [index("officer_number_view_ticket").on(t.ticket_number, t.at)],
 );
 
-export const todayPull = pgTable(
-  "today_pull",
-  {
-    id: serial(),
-    ticket_number: text()
-      .notNull()
-      .references(() => ticket.ticket_number),
-    pulled: boolean().notNull(),
-    staff_id: text().notNull(),
-    staff_label: text().notNull(),
-    at: at("at").notNull(),
-  },
-  (t) => [index("today_pull_ticket").on(t.ticket_number, t.id)],
-);
-
 export const aggregateDownload = pgTable("aggregate_download", {
   id: serial(),
   staff_id: text().notNull(),

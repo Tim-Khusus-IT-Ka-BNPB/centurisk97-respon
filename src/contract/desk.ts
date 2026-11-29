@@ -226,20 +226,6 @@ export const deskReportSchema = queueItemSchema.extend({
   // BNPB only: who at the BPBD to call, and the BPBD's own number when no officer of the regency
   // is there; null for an account that may not.
   officers: z.object({ items: z.array(deskOfficerSchema), official: contactSchema.nullable() }).nullable(),
-  // The public today page's five conditions for this report, and whether it shows there now; null
-  // while the page is shut.
-  today: z
-    .object({
-      conditions: z.object({
-        valid: z.boolean(),
-        bpbd: z.boolean(),
-        ticket: z.boolean(),
-        version: z.boolean(),
-        pull: z.boolean(),
-      }),
-      shown: z.boolean(),
-    })
-    .nullable(),
   // The comments on the Alun-alun card this report shows on; null when there are none.
   comments: deskCommentsSchema.nullable(),
   // The BPBD's follow-up file of this report (M09): its id and state, null when none is open; and

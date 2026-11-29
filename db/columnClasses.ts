@@ -212,10 +212,6 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
       checker_code: I,
     },
   },
-  today_pull: {
-    retention: "with the report; append-only",
-    columns: { id: I, ticket_number: I, pulled: I, staff_id: I, staff_label: I, at: I },
-  },
   feed_comment: {
     retention: "kept with the Alun-alun; the author is a key, never a number",
     columns: { id: I, card_id: I, author_key: I, text: PUB, status: I, reports: I, created_at: I },

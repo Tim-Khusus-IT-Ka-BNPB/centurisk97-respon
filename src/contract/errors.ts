@@ -30,7 +30,6 @@ const ERROR_CODES = [
   "ticket.changed",
   "ticket.taken",
   "feed.photoNotFound",
-  "today.closed",
   "comments.unknownReporter",
   "comments.notShown",
   "comments.notFound",

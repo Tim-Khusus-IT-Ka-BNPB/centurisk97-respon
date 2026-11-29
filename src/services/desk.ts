@@ -61,7 +61,6 @@ import { emergencyList } from "./emergency";
 import { checkLimits, type LimitRefusal } from "./limits";
 import { officersOf } from "./officers";
 import { summaryGroups } from "./summary";
-import { todayFor } from "./todayDesk";
 import { trackingToken } from "./tracking";
 import { versionsOf } from "./versions";
 
@@ -338,7 +337,6 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
       identity: mayUse(staff.role, "readIdentity") ? identityOf(found) : null,
     },
     officers: await officersOf(bindings, staff, found.villageCode, place),
-    today: await todayFor(bindings, ticketNumber),
     comments: await commentsFor(bindings, ticketNumber),
     caseFile: await caseOfReport(bindings, staff, ticketNumber, found.villageCode.slice(0, 5)),
     point: point === undefined ? null : pointView(point),

@@ -24,7 +24,6 @@ import { DeskHistory } from "./DeskHistory";
 import { DeskOfficers } from "./DeskOfficers";
 import { Hazard, PhotoFigure } from "./DeskQueue";
 import { DeskShell } from "./DeskShell";
-import { DeskToday } from "./DeskToday";
 import { bpbdOf, DeskAssignment, HeldChip, TriageChip } from "./DeskTriage";
 import { DeskValues } from "./DeskValues";
 import {
@@ -58,8 +57,6 @@ const SAVED = [
   "proofShown",
   "proofHidden",
   "released",
-  "todayPulled",
-  "todayRestored",
   "commentHidden",
   "commentShown",
   "figureAccepted",
@@ -615,11 +612,6 @@ export function DeskReportView({
           {report.comments === null ? null : (
             <Section id="desk-comments" title={t("desk.comments.title")}>
               <DeskComments comments={report.comments} />
-            </Section>
-          )}
-          {report.today === null ? null : (
-            <Section id="desk-today" title={t("desk.today.title")}>
-              <DeskToday today={report.today} />
             </Section>
           )}
         </div>

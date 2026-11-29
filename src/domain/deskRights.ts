@@ -32,8 +32,6 @@ export type DeskCapability =
   | "releaseEvent"
   // See the region's BPBD officers and open their numbers, each time logged (PF-09): BNPB only.
   | "callOfficers"
-  // Pull an event off the public today page, or put it back (upstream D8): BNPB and the region's BPBD.
-  | "pullToday"
   // Hide a comment on the Alun-alun or show it again, and decide the figures read from it (D139).
   | "moderateComments"
   // The BPBD's follow-up files (M09): opened and kept by the regency's BPBD, read by BNPB with
@@ -67,7 +65,6 @@ const HOLDERS: Readonly<Record<DeskCapability, readonly StaffRole[]>> = {
   pauseWarnings: ["deskOfficer"],
   releaseEvent: ["deskOfficer"],
   callOfficers: ["deskOfficer"],
-  pullToday: ["deskOfficer", "regionalOfficer"],
   moderateComments: ["deskOfficer", "regionalOfficer"],
   readCases: ["deskOfficer", "regionalOfficer"],
   leadCase: ["regionalOfficer"],

@@ -20,11 +20,9 @@ const ringSize = (total: number) => 34 + Math.min(total, 20) * 2;
 export function FeedMap({
   markers,
   rings = [],
-  label = "feed.map.label",
 }: {
   readonly markers: readonly MapMarker[];
   readonly rings?: readonly ProvinceRing[];
-  readonly label?: string;
 }) {
   const t = useText();
   const container = useRef<HTMLElement>(null);
@@ -120,7 +118,7 @@ export function FeedMap({
   const hazards = [...new Set(rings.flatMap((ring) => ring.slices.map((one) => one.hazardType)))];
   return (
     <div className="absolute inset-0">
-      <section ref={container} aria-label={t(label)} className="size-full">
+      <section ref={container} aria-label={t("feed.map.label")} className="size-full">
         {failed ? (
           <p className="flex size-full items-center justify-center bg-sunken p-6 text-center text-muted">
             {t("feed.map.failed")}

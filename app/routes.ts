@@ -8,7 +8,6 @@ export default [
   route("track", "routes/tracking.tsx"),
   route("feed", "routes/feed.tsx"),
   route("feed/:cardId", "routes/feedCard.tsx"),
-  route("today", "routes/today.tsx"),
   route("info", "routes/info.tsx"),
   route("missing", "routes/missing.tsx"),
   route("numbers", "routes/numbers.tsx"),

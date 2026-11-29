@@ -72,7 +72,6 @@ export const REPORT: DeskReport = {
   event: null,
   videos: [],
   officers: null,
-  today: null,
   comments: null,
   caseFile: null,
   ...ITEM,

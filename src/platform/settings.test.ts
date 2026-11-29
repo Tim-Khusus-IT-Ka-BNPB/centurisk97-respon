@@ -53,7 +53,6 @@ describe("settings read at start", () => {
       faultPlace: false,
       addressFallback: null,
       push: null,
-      todayPage: false,
       s3: null,
       databaseUrl: "postgres://localhost:5432/respon",
       logLevel: "info",
@@ -110,11 +109,6 @@ describe("settings read at start", () => {
     expect(refusal({ ...local, KEY_HMAC_SECRET: "x".repeat(31) }).problems).toEqual([
       { setting: "KEY_HMAC_SECRET", reason: "invalid" },
     ]);
-  });
-
-  test("the today page opens only on its switch", () => {
-    expect(parseSettings({ ...local, TODAY_PAGE: "on" }).todayPage).toBe(true);
-    expect(() => parseSettings({ ...local, TODAY_PAGE: "yes" })).toThrow();
   });
 
   test("development switches are read in local and test", () => {

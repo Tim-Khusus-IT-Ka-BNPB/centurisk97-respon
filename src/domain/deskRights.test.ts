@@ -23,7 +23,6 @@ const RIGHTS: readonly (readonly [DeskCapability, boolean, boolean])[] = [
   ["pauseWarnings", true, false],
   ["releaseEvent", true, false],
   ["callOfficers", true, false],
-  ["pullToday", true, true],
   ["moderateComments", true, true],
   ["readCases", true, true],
   ["leadCase", false, true],

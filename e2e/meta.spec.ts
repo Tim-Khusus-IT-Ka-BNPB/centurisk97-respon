@@ -18,7 +18,7 @@ async function tagsOf(html: string) {
   };
 }
 
-const PUBLIC = ["/", "/report", "/help", "/about", "/privacy", "/info", "/today"];
+const PUBLIC = ["/", "/report", "/help", "/about", "/privacy", "/info"];
 
 test("every public page has its own title, description, canonical address and share card", async ({ request }) => {
   const titles = new Set<string>();
