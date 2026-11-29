@@ -19,6 +19,7 @@ import {
 } from "../adapters/postgres/desk";
 import { eventOf } from "../adapters/postgres/events";
 import { openMissingCount } from "../adapters/postgres/missingPersons";
+import { regionBox } from "../adapters/postgres/places";
 import { referenceFile } from "../adapters/postgres/reports";
 import { reportVideos } from "../adapters/postgres/videos";
 import type {
@@ -190,6 +191,7 @@ export async function deskMap(
     kind: "ok",
     body: {
       account: { label: staff.label },
+      home: staff.scope.level === "national" ? null : await regionBox(bindings.db, staff.scope.code),
       points: found.slice(0, MAP_POINTS).map(pointView),
       cut: found.length > MAP_POINTS,
     },

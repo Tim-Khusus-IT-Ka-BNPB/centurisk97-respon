@@ -134,7 +134,13 @@ export function DeskMapView({
           <ClearFilters filters={filters} className="self-start lg:shrink-0 lg:self-auto" />
         </section>
         <div className="relative h-[46dvh] min-h-72 lg:h-auto lg:min-h-0 lg:flex-1">
-          <DeskMapCanvas points={points} label={t("desk.map.title")} pointed={pointed} onView={setInView} />
+          <DeskMapCanvas
+            points={points}
+            home={map?.home ?? null}
+            label={t("desk.map.title")}
+            pointed={pointed}
+            onView={setInView}
+          />
           <noscript>
             <p className="absolute inset-x-4 top-1/2 text-center">{t("desk.map.noscript")}</p>
           </noscript>

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import { regionBox } from "../../adapters/postgres/places";
 import {
   deskGallerySchema,
   deskIdentitySchema,
@@ -166,6 +167,27 @@ describe("a regional account's desk", () => {
     expect((await move(regency(), ticket, "under_review", "Buka lagi")).error.error.code).toBe("desk.notAllowed");
     expect((await move(regency(), ticket, "forwarded")).status).toBe(403);
     expect((await move(desk(), ticket, "under_review", "Buka lagi")).status).toBe(200);
+  });
+
+  test("the map opens on the account's own province or regency, a national desk's on its reports", async () => {
+    const box = async (code: string) => {
+      const [found] = await query<{ west: number; south: number; east: number; north: number }>`
+        select min(s.min_lon) as west, min(s.min_lat) as south, max(s.max_lon) as east, max(s.max_lat) as north
+        from place_village_shape s join place_snapshot p on p.id = s.snapshot_id and p.active
+        where s.code like ${`${code}.%`}`;
+      const { west, south, east, north } = found as { west: number; south: number; east: number; north: number };
+      expect(west < east && south < north).toBe(true);
+      return [
+        [west, south],
+        [east, north],
+      ];
+    };
+    const homeOf = async (phone: Phone) => deskMapSchema.parse((await phone.call("GET", "/desk/map")).json).home;
+    expect(await homeOf(province())).toEqual(await box("12"));
+    expect(await homeOf(regency())).toEqual(await box("11.08"));
+    expect(await homeOf(desk())).toBeNull();
+    // A region the place data holds nothing of has no box, and its map opens on its reports.
+    expect(await regionBox(bindings.db, "99")).toBeNull();
   });
 });
 

@@ -224,6 +224,26 @@ describe("the desk map canvas", () => {
     cleanup();
   });
 
+  test("a regional account's map opens on its own region, not on its reports", async () => {
+    made.maps.length = 0;
+    const home: [[number, number], [number, number]] = [
+      [95, 2],
+      [98.5, 6],
+    ];
+    render(
+      <TextContext.Provider value={TEXT}>
+        <DeskMapCanvas points={POINTS} home={home} label="Peta laporan" />
+      </TextContext.Provider>,
+    );
+    await waitFor(() => expect(made.maps).toHaveLength(1));
+    const map = made.maps[0] as FakeMap;
+    map.load?.();
+    expect(map.fitted).toEqual([
+      [home, { padding: { top: 96, bottom: 56, left: 48, right: 96 }, maxZoom: 13, duration: 0 }],
+    ]);
+    cleanup();
+  });
+
   test("with no points the map stays on Indonesia", async () => {
     made.maps.length = 0;
     draw([]);

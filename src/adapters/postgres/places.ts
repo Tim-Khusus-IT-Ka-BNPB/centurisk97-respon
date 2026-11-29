@@ -251,3 +251,22 @@ export async function searchArea(
   );
   return hits(found);
 }
+
+type Box = { readonly west: number | null; readonly south: number; readonly east: number; readonly north: number };
+
+// The box around every village of a province ("12") or a regency ("11.08") in the active place
+// data, as [[west, south], [east, north]]; null when it holds none of them.
+export async function regionBox(db: Database, code: string): Promise<[[number, number], [number, number]] | null> {
+  const found = (await row<Box>(
+    db,
+    sql`select min(s.min_lon) as west, min(s.min_lat) as south, max(s.max_lon) as east, max(s.max_lat) as north
+      from place_village_shape s join place_snapshot p on p.id = s.snapshot_id and p.active
+      where s.code like ${`${code}.%`}`,
+  )) as Box;
+  return found.west === null
+    ? null
+    : [
+        [found.west, found.south],
+        [found.east, found.north],
+      ];
+}

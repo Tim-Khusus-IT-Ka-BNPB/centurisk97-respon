@@ -29,12 +29,15 @@ const NOBODY = () => {};
 // lists work with no script.
 export function DeskMapCanvas({
   points,
+  home = null,
   label,
   pointed = null,
   onView = NOBODY,
   framing = WIDE,
 }: {
   readonly points: readonly MapPoint[];
+  // A regional account's own province or regency, which the map opens on instead of its points.
+  readonly home?: [[number, number], [number, number]] | null;
   readonly label: string;
   // The ticket pointed at beside the map: its marker, or the cluster holding it, stands out.
   readonly pointed?: string | null;
@@ -48,8 +51,8 @@ export function DeskMapCanvas({
   // What is drawn for each ticket in view.
   const holders = useRef(new Map<string, HTMLElement>());
   // The map is made once and kept while the filters change, so it reads the latest of these.
-  const latest = useRef({ points, t });
-  latest.current = { points, t };
+  const latest = useRef({ points, home, t });
+  latest.current = { points, home, t };
   const show = useRef<(() => void) | null>(null);
   useEffect(() => {
     let closed = false;
@@ -65,8 +68,7 @@ export function DeskMapCanvas({
       });
       const paint = () => map.setStyle(tileStyle(), { transformStyle: (_previous, next) => localStyle(next) });
       paint();
-      const frame = (duration: number) => {
-        const bounds = boundsOf(latest.current.points);
+      const frame = (duration: number, bounds = boundsOf(latest.current.points)) => {
         if (bounds !== null) map.fitBounds(bounds, { ...framing, duration });
       };
       map.addControl(new maplibre.NavigationControl({ showCompass: false }), "bottom-right");
@@ -113,16 +115,16 @@ export function DeskMapCanvas({
         onView(new Set(holders.current.keys()));
       };
       map.on("moveend", draw);
-      const showPoints = (duration: number) => {
+      const showPoints = (duration: number, bounds?: [[number, number], [number, number]]) => {
         index = clusterIndex(latest.current.points);
-        frame(duration);
+        frame(duration, bounds);
         draw();
       };
       // The container may reach its final size after the map was made, so measure again on load
       // and only then fit the points.
       map.once("load", () => {
         map.resize();
-        showPoints(0);
+        showPoints(0, latest.current.home ?? undefined);
         show.current = () => showPoints(400);
       });
       remove = () => {

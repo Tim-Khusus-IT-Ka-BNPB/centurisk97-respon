@@ -28,7 +28,7 @@ const POINT = {
   lon: 97.123456,
 };
 const POINTS = [POINT, { ...POINT, ticketNumber: "LA-241126-02", lat: -8 }];
-const map = (points = POINTS, cut = false) => ({ account: { label: "Petugas" }, points, cut });
+const map = (points = POINTS, cut = false) => ({ account: { label: "Petugas" }, home: null, points, cut });
 const draw = (props: Partial<Parameters<typeof DeskMapView>[0]> = {}) =>
   renderDesk(<DeskMapView map={map()} queue={queue()} summary={SUMMARY} filters={MAP} envelope={null} {...props} />, {
     path: "/desk",

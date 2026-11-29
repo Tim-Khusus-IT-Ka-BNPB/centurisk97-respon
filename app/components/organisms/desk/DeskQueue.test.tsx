@@ -477,7 +477,7 @@ describe("the map and the gallery", () => {
       <DeskQueueView
         shown={{
           view: "map",
-          map: { account: { label: "Petugas Uji" }, points: [POINT], cut: false },
+          map: { account: { label: "Petugas Uji" }, home: null, points: [POINT], cut: false },
           queue: queue({ account: { label: "Petugas Uji" } }),
         }}
         summary={null}

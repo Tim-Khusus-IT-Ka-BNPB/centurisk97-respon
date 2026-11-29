@@ -154,6 +154,9 @@ const mapPointSchema = z.object({
 
 export const deskMapSchema = z.object({
   account: accountSchema,
+  // Where a regional account's map opens: the box around its province or regency, as
+  // [[west, south], [east, north]]. Null for a national account, whose map opens on its reports.
+  home: z.tuple([z.tuple([z.number(), z.number()]), z.tuple([z.number(), z.number()])]).nullable(),
   points: z.array(mapPointSchema),
   // More reports match than the map draws; the newest are drawn.
   cut: z.boolean(),
