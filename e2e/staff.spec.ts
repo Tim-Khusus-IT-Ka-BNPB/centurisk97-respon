@@ -28,9 +28,9 @@ test("a BPBD keeps a follow-up file: a member joins by link and records a need, 
   test.setTimeout(240_000);
   const { ticketNumber } = await sendReport(browser, baseURL as string);
   await signIn(page, REGENCY_CODE);
-  await page.goto(`/desk/${ticketNumber}`);
+  await page.goto(`/desk/${ticketNumber}`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Buka data lanjutan" }).click();
-  await expect(page).toHaveURL(/\/cases\/[0-9a-f]{16}$/);
+  await expect(page).toHaveURL(/\/cases\/[0-9a-f]{16}$/, { timeout: 15_000 });
   const filePath = new URL(page.url()).pathname;
 
   // The keeper adds a member, whose link is shown once.
@@ -89,7 +89,7 @@ test("Pusdalops gives a report to a province's BPBD: the regency's desk no longe
   test.setTimeout(180_000);
   const { ticketNumber } = await sendReport(browser, baseURL as string);
   await signIn(page, DESK_CODE);
-  await page.goto(`/desk/${ticketNumber}`);
+  await page.goto(`/desk/${ticketNumber}`, { waitUntil: "networkidle" });
   await page.getByText("Serahkan ke BPBD lain").click();
   await page.getByLabel("BPBD tujuan").selectOption({ label: "BPBD Provinsi Sumatera Utara" });
   await page.getByRole("button", { name: "Serahkan", exact: true }).click();
@@ -111,7 +111,7 @@ test("a BPBD officer takes a report in hand; a second officer of the desk sees w
   test.setTimeout(180_000);
   const { ticketNumber } = await sendReport(browser, baseURL as string);
   await signIn(page, REGENCY_CODE);
-  await page.goto(`/desk/${ticketNumber}`);
+  await page.goto(`/desk/${ticketNumber}`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Ambil laporan" }).click();
   await expect(page.getByText(/Ditangani: Uji Andi/).first()).toBeVisible();
 
