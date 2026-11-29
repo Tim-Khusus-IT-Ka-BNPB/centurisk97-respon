@@ -254,14 +254,28 @@ export async function searchArea(
 
 type Box = { readonly west: number | null; readonly south: number; readonly east: number; readonly north: number };
 
-// The box around every village of a province ("12") or a regency ("11.08") in the active place
-// data, as [[west, south], [east, north]]; null when it holds none of them.
+// The box around the villages of a province ("12") or a regency ("11.08") in the active place data,
+// as [[west, south], [east, north]], leaving out the few far from the rest (Tukey's fences on their
+// centres), such as Kepulauan Seribu off Jakarta, so a map opens on the land the region mostly is.
+// Null when the data holds none of them.
 export async function regionBox(db: Database, code: string): Promise<[[number, number], [number, number]] | null> {
   const found = (await row<Box>(
     db,
-    sql`select min(s.min_lon) as west, min(s.min_lat) as south, max(s.max_lon) as east, max(s.max_lat) as north
-      from place_village_shape s join place_snapshot p on p.id = s.snapshot_id and p.active
-      where s.code like ${`${code}.%`}`,
+    sql`with v as (
+        select s.min_lon, s.min_lat, s.max_lon, s.max_lat, s.centre_lon, s.centre_lat
+        from place_village_shape s join place_snapshot p on p.id = s.snapshot_id and p.active
+        where s.code like ${`${code}.%`}
+      ), q as (
+        select percentile_cont(0.25) within group (order by centre_lon) as lon1,
+          percentile_cont(0.75) within group (order by centre_lon) as lon3,
+          percentile_cont(0.25) within group (order by centre_lat) as lat1,
+          percentile_cont(0.75) within group (order by centre_lat) as lat3
+        from v
+      )
+      select min(v.min_lon) as west, min(v.min_lat) as south, max(v.max_lon) as east, max(v.max_lat) as north
+      from v, q
+      where v.centre_lon between q.lon1 - 1.5 * (q.lon3 - q.lon1) and q.lon3 + 1.5 * (q.lon3 - q.lon1)
+        and v.centre_lat between q.lat1 - 1.5 * (q.lat3 - q.lat1) and q.lat3 + 1.5 * (q.lat3 - q.lat1)`,
   )) as Box;
   return found.west === null
     ? null

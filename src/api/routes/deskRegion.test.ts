@@ -170,6 +170,7 @@ describe("a regional account's desk", () => {
   });
 
   test("the map opens on the account's own province or regency, a national desk's on its reports", async () => {
+    // Every village of the region; the box the map opens on lies inside it, its far few left out.
     const box = async (code: string) => {
       const [found] = await query<{ west: number; south: number; east: number; north: number }>`
         select min(s.min_lon) as west, min(s.min_lat) as south, max(s.max_lon) as east, max(s.max_lat) as north
@@ -183,8 +184,15 @@ describe("a regional account's desk", () => {
       ];
     };
     const homeOf = async (phone: Phone) => deskMapSchema.parse((await phone.call("GET", "/desk/map")).json).home;
-    expect(await homeOf(province())).toEqual(await box("12"));
-    expect(await homeOf(regency())).toEqual(await box("11.08"));
+    const inside = (home: number[][] | null, all: number[][]) => {
+      const [[west, south], [east, north]] = home as [[number, number], [number, number]];
+      const [[allWest, allSouth], [allEast, allNorth]] = all as [[number, number], [number, number]];
+      return (
+        west < east && south < north && west >= allWest && south >= allSouth && east <= allEast && north <= allNorth
+      );
+    };
+    expect(inside(await homeOf(province()), await box("12"))).toBe(true);
+    expect(inside(await homeOf(regency()), await box("11.08"))).toBe(true);
     expect(await homeOf(desk())).toBeNull();
     // A region the place data holds nothing of has no box, and its map opens on its reports.
     expect(await regionBox(bindings.db, "99")).toBeNull();
