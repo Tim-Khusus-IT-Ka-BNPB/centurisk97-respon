@@ -45,22 +45,26 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(KEPT);
-      const named = new Set(SHELL);
+      // The emblem and the shield first: every page drawn with no signal needs them.
+      await Promise.all(
+        SHELL.map(async (path) => {
+          const response = await fetch(path).catch(() => null);
+          if (response?.ok) await cache.put(path, response);
+        }),
+      );
+      // The home's own files are kept as it loads them; the one-tap page is never loaded first, so it
+      // brings its files here.
+      const keep = (path, response) =>
+        path === EMERGENCY ? keepPage(cache, path, response) : cache.put(path, response);
       await Promise.all(
         FIRST.map(async (path) => {
           const response = await fetch(path, { credentials: "same-origin" }).catch(() => null);
-          if (response?.ok && !response.redirected) return keepPage(cache, path, response);
+          if (response?.ok && !response.redirected) return keep(path, response);
           // Not answered now: what an earlier version kept is carried over, so an update made on a
           // bad line takes no kept page away. A page led on elsewhere is never kept.
           if (response?.redirected) return;
           const before = await keptBefore(path);
-          if (before) await keepPage(cache, path, before);
-        }),
-      );
-      await Promise.all(
-        [...named].map(async (path) => {
-          const response = await fetch(path).catch(() => null);
-          if (response?.ok) await cache.put(path, response);
+          if (before) await keep(path, before);
         }),
       );
       await self.skipWaiting();
