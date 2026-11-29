@@ -338,7 +338,7 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
     },
     officers: await officersOf(bindings, staff, found.villageCode, place),
     comments: await commentsFor(bindings, ticketNumber),
-    caseFile: await caseOfReport(bindings, staff, ticketNumber, found.villageCode.slice(0, 5)),
+    caseFile: await caseOfReport(bindings, staff, ticketNumber, found.assignment.area),
     point: point === undefined ? null : pointView(point),
     groups: summaryGroups(states).map((group) => ({
       ...group,

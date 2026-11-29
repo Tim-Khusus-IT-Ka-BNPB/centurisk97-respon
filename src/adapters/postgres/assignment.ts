@@ -33,7 +33,8 @@ export const areaChoices = (db: Database): Promise<AreaChoice[]> =>
   );
 
 // Gives the ticket at this revision to an area's BPBD, released from any hold, with a history row
-// naming it; false when another officer changed the ticket first.
+// naming it, and its follow-up file to that BPBD's keeping; false when another officer changed the
+// ticket first.
 export async function assignTicket(
   db: Database,
   staff: StaffPrincipal,
@@ -48,6 +49,7 @@ export async function assignTicket(
         ${{ area: ticket.name }}
       from ticket where ticket_number = ${ticket.number} and ${previousChangedOne}`,
     changedOne,
+    sql`update case_file set regency_code = ${ticket.area} where ticket_number = ${ticket.number}`,
     actionRow(staff, ticket.number, "assign", at),
   ]);
   return done !== null;

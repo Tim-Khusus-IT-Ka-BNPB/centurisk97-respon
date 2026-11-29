@@ -110,7 +110,7 @@ export async function caseMemberOf(bindings: ServiceBindings, cookie: string | u
 
 export type CaseAnswer<T> = { readonly kind: "ok"; readonly body: T } | Refused | { readonly kind: "closed" };
 
-// A file opened from a report by the BPBD of the report's own regency; opened twice, it is one file.
+// A file opened from a report by the regency BPBD it is given to; opened twice, it is one file.
 export async function openCaseFile(
   bindings: ServiceBindings,
   staff: StaffPrincipal,
@@ -122,22 +122,22 @@ export async function openCaseFile(
   if (found === null || staff.scope.level !== "regency") return { kind: "notFound" };
   await openCase(
     bindings.db,
-    { id: randomHex(8), ticketNumber, regencyCode: found.villageCode.slice(0, 5), by: staff.label },
+    { id: randomHex(8), ticketNumber, regencyCode: found.assignment.area, by: staff.label },
     new Date(bindings.clock.now()),
   );
   return { kind: "ok", body: { fileId: (await caseOfTicket(bindings.db, ticketNumber))?.id as string } };
 }
 
-// The file a report has, for its desk page, and whether this account may open one: the BPBD of the
-// report's own regency. Null for an account that reads no file of it.
+// The file a report has, for its desk page, and whether this account may open one: the regency
+// BPBD the report is given to. Null for an account that reads no file of it.
 export async function caseOfReport(
   bindings: ServiceBindings,
   staff: StaffPrincipal,
   ticketNumber: string,
-  regencyCode: string,
+  area: string,
 ) {
   const file = await caseOfTicket(bindings.db, ticketNumber);
-  const mayOpen = mayUse(staff.role, "leadCase") && staff.scope.level === "regency" && staff.scope.code === regencyCode;
+  const mayOpen = mayUse(staff.role, "leadCase") && staff.scope.level === "regency" && staff.scope.code === area;
   if (file === null) return mayOpen ? { file: null, mayOpen } : null;
   return accessOf({ kind: "staff", staff }, file) === null
     ? null

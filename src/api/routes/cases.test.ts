@@ -152,6 +152,35 @@ describe("a follow-up file", () => {
     expect(await desk(REGENCY)).toBeNull();
   });
 
+  test("follows the report to the regency BPBD Pusdalops gives it to, and is never a province's to keep", async () => {
+    const give = async (ticket: string, area: string) => {
+      tick();
+      const revision = deskReportSchema.parse((await staff(DESK).call("GET", `/desk/reports/${ticket}`)).json).revision;
+      return staff(DESK).call("POST", `/desk/reports/${ticket}/assignment`, { area, revision });
+    };
+    const caseOf = async (index: number, ticket: string) =>
+      deskReportSchema.parse((await staff(index).call("GET", `/desk/reports/${ticket}`)).json).caseFile;
+    const { ticket, fileId } = await opened();
+    const toProvince = await give(ticket, "12");
+    expect([toProvince.status, toProvince.error.fields[0]?.copyKey]).toEqual([422, "fieldError.area.caseFile"]);
+    expect((await view(fileId)).access).toBe("lead");
+    const elsewhere = sumut.slice(0, 5);
+    expect((await give(ticket, elsewhere)).status).toBe(200);
+    expect((await staff(REGENCY).call("GET", `/cases/${fileId}`)).status).toBe(404);
+    expect((await view(fileId, staff(PROVINCE))).access).toBe("province");
+    const listed = await staff(PROVINCE).call("GET", "/desk/cases");
+    expect(caseListSchema.parse(listed.json).files.map((one) => one.id)).toContain(fileId);
+    expect(await caseOf(DESK, ticket)).toEqual({ file: { id: fileId, status: "open" }, mayOpen: false });
+
+    // A report of another regency given here: this BPBD may open its file, and keeps it.
+    const theirs = await sent(sumut);
+    expect((await staff(REGENCY).call("POST", `/desk/reports/${theirs}/case`)).status).toBe(404);
+    expect((await give(theirs, "11.08")).status).toBe(200);
+    expect(await caseOf(REGENCY, theirs)).toEqual({ file: null, mayOpen: true });
+    const opening = await staff(REGENCY).call("POST", `/desk/reports/${theirs}/case`);
+    expect((await view((opening.json as { fileId: string }).fileId)).file.regencyCode).toBe("11.08");
+  });
+
   test("is opened once from a report by the BPBD of its regency", async () => {
     const { ticket, fileId } = await opened();
     expect((await staff(REGENCY).call("POST", `/desk/reports/${ticket}/case`)).json).toEqual({ fileId });
@@ -161,7 +190,7 @@ describe("a follow-up file", () => {
     const listed = (phone: Phone) => phone.call("GET", "/desk/cases").then((one) => caseListSchema.parse(one.json));
     expect((await listed(staff(REGENCY))).files.map((one) => one.id)).toContain(fileId);
     expect((await listed(staff(DESK))).files.map((one) => one.id)).toContain(fileId);
-    expect((await listed(staff(PROVINCE))).files).toEqual([]);
+    expect((await listed(staff(PROVINCE))).files.map((one) => one.id)).not.toContain(fileId);
     const file = await view(fileId);
     expect(file).toMatchObject({
       file: { ticketNumber: ticket, regencyCode: "11.08", status: "open", fields: {}, nil: [] },
