@@ -240,4 +240,27 @@ describe("how fast each agency answers", () => {
     expect(ours?.figures?.seen?.median).toBeLessThan(60);
     expect(response.agencies.find((one) => one.regencyCode === provinceVillage.slice(0, 5))).toBeUndefined();
   });
+
+  test("counts a report its province takes in hand as taken, though not the province's open as seen", async () => {
+    clock.set(Date.parse("2027-03-03T03:00:00.000Z"));
+    const reports: string[] = [];
+    for (let n = 0; n < 5; n += 1) reports.push(await sentReport());
+    clock.advance(10 * 60_000);
+    // A province officer signed in through auth has a profile, so it opens and takes its regencies' reports.
+    const at = new Date(clock.now());
+    for (const ticket of reports.slice(0, 3)) {
+      await query`insert into report_taker (ticket_number, area, profile_id, staff_id, label, at)
+        values (${ticket}, '11.08', 'p-aceh', 's-aceh', 'Uji Aceh, BPBD Provinsi Uji Aceh', ${at})`;
+      for (const action of ["view", "take"])
+        await query`insert into staff_action (ticket_number, staff_id, staff_label, staff_kind, action, at,
+            staff_scope_level, staff_scope_code)
+          values (${ticket}, 's-aceh', 'Uji Aceh', 'regionalOfficer', ${action}, ${at}, 'province', '11')`;
+    }
+    for (const ticket of reports.slice(3)) expect((await take(andi(), ticket)).status).toBe(200);
+    const response = deskResponseSchema.parse((await desk().call("GET", "/desk/response?month=2027-03")).json);
+    expect(response.agencies.find((one) => one.regencyCode === "11.08")).toMatchObject({
+      reports: 5,
+      figures: { seen: null, notSeen: 5, taken: { count: 5 }, notTaken: 0 },
+    });
+  });
 });
