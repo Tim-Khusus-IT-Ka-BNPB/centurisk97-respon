@@ -66,8 +66,6 @@ export function storyStepsRequest(
   return { system: SYSTEM, user, schema: STORY_STEPS_SCHEMA };
 }
 
-type Item = { readonly step?: unknown; readonly options?: unknown; readonly quote?: unknown } | null;
-
 // Keeps from the model's answer only steps the reporter's words answer: a step of this type, answers
 // it offers that tell something, one for a single answer step, and a quote copied from the words.
 export function validateStorySteps(
@@ -80,16 +78,18 @@ export function validateStorySteps(
   const said = folded(told.join(" "));
   const items = (Object(output) as { readonly steps?: unknown }).steps;
   if (!Array.isArray(items)) return picks;
-  for (const item of items as Item[]) {
-    const index = Number(item?.step) - 1;
-    const step = steps[index];
-    if (step === undefined || picks[index] !== null) continue;
+  for (const item of items as unknown[]) {
+    const given = Object(item) as { readonly step?: unknown; readonly options?: unknown; readonly quote?: unknown };
+    const index = Number(given.step) - 1;
+    // Picks hold one place per step of this type, so a step outside them, or one already kept, is skipped.
+    if (picks[index] !== null || typeof given.quote !== "string" || !Array.isArray(given.options)) continue;
+    const step = steps[index] as ChronologyStep;
     // The words are shown back as the reporter wrote them, and checked folded.
-    const quote = typeof item?.quote === "string" ? item.quote.trim() : "";
+    const quote = given.quote.trim();
     if (quote === "" || !said.includes(folded(quote))) continue;
     const allowed = new Set(tellable(step).map((option) => option.id));
-    const named = Array.isArray(item?.options) ? (item.options as unknown[]) : [];
-    const optionIds = [...new Set(named.filter((id): id is string => typeof id === "string" && allowed.has(id)))];
+    const named = given.options as unknown[];
+    const optionIds = [...new Set(named.filter((id): id is string => allowed.has(id as string)))];
     if (optionIds.length === 0 || (!step.multiple && optionIds.length > 1)) continue;
     picks[index] = { optionIds, quote };
   }

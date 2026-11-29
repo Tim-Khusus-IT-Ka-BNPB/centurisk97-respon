@@ -233,7 +233,8 @@ function withStoryPicks(content: DraftContent, danger: string | null): DraftCont
   let warning = danger;
   for (let pick = story.picks[steps.length]; pick; pick = story.picks[steps.length]) {
     const definition = definitions[steps.length] as ChronologyStep;
-    const told = definition.options.filter((option) => pick?.optionIds.includes(option.id));
+    const named = pick.optionIds;
+    const told = definition.options.filter((option) => named.includes(option.id));
     if (warning === null && definition.warning && told.some((option) => option.danger))
       warning = `chronology.${hazardType}.step${steps.length + 1}.warning`;
     steps.push(pick.optionIds);
