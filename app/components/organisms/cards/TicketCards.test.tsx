@@ -23,7 +23,7 @@ describe("ticket card", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.getByTestId("ticket-number").textContent).toBe("LA-231126-01");
     expect(screen.getByRole("img", { name: "Kode QR lacak laporan LA-231126-01" })).toBeTruthy();
-    const strip = screen.getByRole("region", { name: "Tahap penanganan" });
+    const strip = screen.getByRole("list", { name: "Tahap penanganan" });
     expect(
       within(strip)
         .getAllByRole("listitem")
@@ -41,6 +41,9 @@ describe("ticket card", () => {
     expect(screen.getByRole("link", { name: "Lacak laporan" }).getAttribute("href")).toBe(
       "/track#t=0123456789abcdef0123456789abcdef",
     );
+    // Its first version as a file, one tap each, as upstream's ticket offers.
+    expect(screen.getByRole("link", { name: "Unduh PDF" }).getAttribute("href")).toBe("/reports/LA-231126-01/v1.pdf");
+    expect(screen.getByRole("link", { name: "Unduh Word" }).getAttribute("href")).toBe("/reports/LA-231126-01/v1.docx");
     // The link itself, whole and to keep, under the number.
     const kept = within(screen.getByRole("region", { name: "Tautan lacak" }));
     expect(kept.getByText(/hanya tautan ini yang bisa membuka laporan Anda/)).toBeTruthy();
@@ -48,14 +51,16 @@ describe("ticket card", () => {
       "http://localhost:5173/track#t=0123456789abcdef0123456789abcdef",
     );
     expect(kept.getByRole("button", { name: "Salin tautan lacak LA-231126-01" })).toBeTruthy();
-    expect(screen.getByText("BPBD Aceh Utara")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Telepon 0800-1111-2222" }).getAttribute("href")).toBe("tel:080011112222");
+    const bpbd = within(screen.getByRole("region", { name: "Hubungi BPBD setempat" }));
+    expect(bpbd.getByText("BPBD Aceh Utara")).toBeTruthy();
+    expect(bpbd.getByText("0800-1111-2222")).toBeTruthy();
+    expect(bpbd.getByRole("link", { name: "Telepon 0800-1111-2222" }).getAttribute("href")).toBe("tel:080011112222");
     expect(screen.getByRole("link", { name: "Buat laporan baru" }).getAttribute("href")).toBe("/report");
     expect(document.querySelector('[data-card-kind="sent"]')?.getAttribute("data-card-id")).toBe("c-3");
     // Staff see the report and its number on the desk, so contact is promised (K18); nothing
     // that is not built yet is.
     expect(screen.getByText("Petugas kami akan menghubungi Anda bila perlu keterangan tambahan.")).toBeTruthy();
-    expect(screen.queryByText(/PDF|Word|kabar|balasan|diteruskan/i)).toBeNull();
+    expect(screen.queryByText(/kabar|balasan|diteruskan/i)).toBeNull();
   });
 
   test("a province's BPBD, or BNPB's 117 when the area has no number", async () => {
@@ -72,6 +77,8 @@ describe("ticket card", () => {
     expect(await screen.findByText("Call Center BNPB 117")).toBeTruthy();
     expect(screen.getByText("Nomor BPBD daerah Anda belum tercatat.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Telepon 117" }).getAttribute("href")).toBe("tel:117");
+    // Its name carries the number, so the number is not said twice.
+    expect(screen.queryByText("117", { exact: true, selector: "#bpbd-contact ~ p" })).toBeNull();
   });
 
   test("Salin copies the number and says so", async () => {
@@ -149,9 +156,10 @@ describe("ticket card", () => {
 });
 
 describe("after sending", () => {
-  test("the national numbers follow the ticket, 112 first, each one a call", async () => {
+  test("the national numbers follow the ticket under their own band, 112 first, each one a call", async () => {
     draw(withCard({ rating: 4 }));
-    const section = await screen.findByRole("region", { name: "Nomor penting" });
+    await screen.findByRole("region", { name: "Nomor penting" });
+    const section = screen.getByRole("region", { name: "Nomor darurat nasional" });
     const calls = within(section)
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
@@ -159,17 +167,25 @@ describe("after sending", () => {
     expect(within(section).getByText("Basarnas, pencarian dan pertolongan")).toBeTruthy();
   });
 
-  test("then the places with a number nearest the report, each named with its kind and distance", async () => {
+  test("then the places nearest the report, a column per kind, each with its distance, a call and the way there", async () => {
     draw(withCard({ rating: 4 }));
     const section = await screen.findByRole("region", { name: "Nomor terdekat dari lokasi laporan" });
     expect(
       within(section)
-        .getAllByRole("link")
-        .map((link) => [link.getAttribute("href"), link.textContent]),
-    ).toEqual([
-      ["tel:080011080001", expect.stringContaining("RSUD Uji, rumah sakit, 2,4 km")],
-      ["tel:110", expect.stringContaining("Polsek Uji, polisi, 3 km")],
-    ]);
+        .getAllByRole("heading", { level: 4 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Rumah sakit terdekat", "Kantor polisi terdekat"]);
+    const hospitals = within(screen.getByRole("region", { name: "Rumah sakit terdekat" }));
+    expect(hospitals.getByText("RSUD Uji")).toBeTruthy();
+    expect(hospitals.getByText("2,4 km")).toBeTruthy();
+    expect(hospitals.getByRole("link", { name: "Telepon RSUD Uji, 080011080001" }).getAttribute("href")).toBe(
+      "tel:080011080001",
+    );
+    const route = hospitals.getByRole("link", { name: "Rute ke RSUD Uji, buka di peta" });
+    expect(route.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=5.17,97.05");
+    expect(route.getAttribute("rel")).toBe("noopener noreferrer");
+    const police = within(screen.getByRole("region", { name: "Kantor polisi terdekat" }));
+    expect(police.getByRole("link", { name: "Telepon Polsek Uji, 110" }).getAttribute("href")).toBe("tel:110");
     expect(within(section).getByText(/OpenStreetMap dan Overture Maps/)).toBeTruthy();
   });
 

@@ -76,6 +76,8 @@ export const PAGE_TEXTS = {
     "home.report",
     "followUp.",
     "version.change",
+    // The sent card's file links fetch through the page's hidden frame.
+    "version.frame",
     "chat.",
     "card.",
     "error.",

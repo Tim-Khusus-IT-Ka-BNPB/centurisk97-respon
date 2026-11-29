@@ -10,42 +10,15 @@ import { useText } from "../../../lib/text";
 import { buttonStyles } from "../../atoms/Button";
 import { Icon } from "../../atoms/Icon";
 import { FieldError } from "../../molecules/Field";
+import { FileFrame, useFileTarget } from "../../molecules/FileFrame";
 import { ActionRow } from "../../molecules/layout";
-import { NationalNumbers, NearestNumbers } from "../../molecules/NationalNumbers";
+import { StageStepper } from "../../molecules/StageStepper";
+import { ImportantNumbers } from "../ImportantNumbers";
 import { headingIdOf, useDraftView } from "./CardShell";
 
 type SentCardData = Extract<Card, { kind: "sent" }>;
 
 export const trackingPath = (token: string) => `/track#t=${token}`;
-
-// The five handling stages as a strip: done ones filled and named, the rest waiting.
-function StageStrip({ stages }: { readonly stages: Tracking["stages"] }) {
-  const t = useText();
-  return (
-    // A row of five where the card is wide enough for "Ditindaklanjuti" whole, else a list.
-    <ol className="grid grid-cols-1 gap-2 text-meta @tiles:grid-cols-5 @tiles:gap-1 @tiles:text-center">
-      {stages.map((stage) => {
-        const done = stage.reachedAt !== null;
-        return (
-          <li key={stage.status} className="flex min-w-0 items-center gap-2 @tiles:flex-col @tiles:gap-1">
-            <span
-              aria-hidden="true"
-              className={`flex size-7 items-center justify-center rounded-full border-2 ${
-                done ? "border-primary bg-primary text-on-primary" : "border-control bg-surface text-muted"
-              }`}
-            >
-              {done ? <Icon name="check" className="size-4" /> : null}
-            </span>
-            <span className={done ? "font-semibold" : "text-muted"}>
-              {t(`stage.short.${stage.status}`)}
-              <span className="sr-only">{done ? "" : `, ${t("stage.waiting")}`}</span>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
 
 // Who to call about the report: its regency's or province's BPBD, or BNPB's 117 when neither has
 // a number recorded (K88). A number is never made up.
@@ -53,26 +26,44 @@ export function ContactBlock({ contact }: { readonly contact: Tracking["contact"
   const t = useText();
   const phone = contact.level === "national" ? "117" : contact.phone;
   return (
-    <section
-      aria-labelledby="bpbd-contact"
-      className="@container flex flex-col items-start gap-2 rounded-control bg-sunken p-4"
-    >
-      <h3 id="bpbd-contact" className="font-bold">
-        {t("card.sent.contact.title")}
-      </h3>
-      <p className="break-words">
-        {contact.level === "national"
-          ? t("card.sent.contact.national")
-          : t(`card.sent.contact.${contact.level}`, { name: contact.name })}
-      </p>
-      {contact.level === "national" ? <p className="text-meta text-muted">{t("card.sent.contact.missing")}</p> : null}
-      <a
-        href={`tel:${phone.replace(/[^\d+]/g, "")}`}
-        className={buttonStyles({ variant: "signal", size: "main", className: "w-full @tiles:w-auto" })}
-      >
-        <Icon name="phone" />
-        {t("card.sent.contact.call", { phone })}
-      </a>
+    // The section is the container; its row inside follows the section's width.
+    <section aria-labelledby="bpbd-contact" className="@container rounded-card bg-sunken p-4">
+      <div className="flex flex-col gap-4 @tiles:flex-row @tiles:items-center">
+        <span
+          aria-hidden="true"
+          className="hidden size-12 shrink-0 items-center justify-center rounded-control bg-surface text-signal @tiles:flex"
+        >
+          <Icon name="phone" className="size-6" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+          <h3 id="bpbd-contact" className="rounded-chip bg-surface px-2 py-0.5 text-meta font-semibold text-muted">
+            {t("card.sent.contact.title")}
+          </h3>
+          <p className="font-bold break-words">
+            {contact.level === "national"
+              ? t("card.sent.contact.national")
+              : t(`card.sent.contact.${contact.level}`, { name: contact.name })}
+          </p>
+          {/* BNPB's own name carries its number already. */}
+          {contact.level === "national" ? (
+            <p className="text-meta text-muted">{t("card.sent.contact.missing")}</p>
+          ) : (
+            <p className="text-page font-bold tabular-nums">{phone}</p>
+          )}
+        </div>
+        <a
+          href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+          aria-label={t("card.sent.contact.call", { phone })}
+          className={buttonStyles({
+            variant: "signal",
+            size: "main",
+            className: "w-full shrink-0 @tiles:w-auto @tiles:px-6",
+          })}
+        >
+          <Icon name="phone" />
+          {t("card.sent.contact.dial")}
+        </a>
+      </div>
     </section>
   );
 }
@@ -241,14 +232,26 @@ function RateButton({ n }: { readonly n: number }) {
 }
 
 // The ticket card (K18, K88): the number to keep, the tracking link to keep and its QR code, the
-// stages, who to call, and a new report. It promises only what is done now: received, tracked, and
-// contact by staff, who see the report and its number on the desk.
+// stages, the report's files, who to call, and a new report; the numbers to call follow it. It
+// promises only what is done now: received, tracked, and contact by staff, who see the report and
+// its number on the desk.
 export function TicketCard({ card }: { readonly card: SentCardData }) {
   const t = useText();
   const { origin } = useDraftView();
   const heading = useMountFocus<HTMLHeadingElement>(card.rating !== null);
+  const target = useFileTarget();
   const link = trackingPath(card.trackingToken);
   const url = `${origin}${link}`;
+  const file = (format: "pdf" | "docx") => (
+    <a
+      href={`/reports/${card.ticketNumber}/v1.${format}`}
+      target={target}
+      className={buttonStyles({ variant: "secondary", size: "main", className: "flex-1 px-3 @actions:flex-none" })}
+    >
+      <Icon name="download" className="size-5" />
+      {t(`card.sent.download.${format}`)}
+    </a>
+  );
   return (
     <>
       {card.rating === null ? <ThankYou card={card} /> : null}
@@ -258,20 +261,20 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
         data-card-id={card.cardId}
         className="@container flex animate-settle flex-col gap-6 card-surface p-4 md:p-6"
       >
-        {/* Wide: the ticket and what to do on the left, the QR and who to call on the right. */}
-        <div className="grid gap-6 @split:grid-cols-[minmax(0,1fr)_16rem] @split:gap-8">
-          <div className="flex min-w-0 flex-col gap-5">
-            <div className="flex flex-col gap-3 @tiles:flex-row @tiles:items-start @tiles:gap-4">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-selected text-primary">
-                <Icon name="check" className="size-6" />
-              </span>
-              <div className="flex min-w-0 flex-col gap-1">
-                <h2 id={headingIdOf(card)} ref={heading} tabIndex={-1} className="text-page font-bold text-balance">
-                  {t("card.sent.heading")}
-                </h2>
-                <p className="text-muted">{t("card.sent.contactPromise")}</p>
-              </div>
-            </div>
+        <div className="flex flex-col gap-3 @tiles:flex-row @tiles:items-center @tiles:gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
+            <Icon name="check" className="size-6" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 id={headingIdOf(card)} ref={heading} tabIndex={-1} className="text-page font-bold text-balance">
+              {t("card.sent.heading")}
+            </h2>
+            <p className="text-muted">{t("card.sent.contactPromise")}</p>
+          </div>
+        </div>
+        {/* Wide: the ticket and its link on the left, the QR on the right. */}
+        <div className="grid gap-6 @split:grid-cols-[minmax(0,1fr)_14rem] @split:gap-8">
+          <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-1 rounded-control bg-sunken px-4 py-3">
               <span className="text-meta text-muted">{t("card.sent.number")}</span>
               <p className="flex flex-wrap items-center gap-3">
@@ -297,55 +300,49 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
               <p className="text-meta">{t("card.sent.link.keep")}</p>
               <TrackingLinkText url={url} ticketNumber={card.ticketNumber} />
             </section>
-            <section aria-label={t("card.sent.stages")}>
-              {card.tracking.rejected === null ? (
-                <StageStrip stages={card.tracking.stages} />
-              ) : (
-                <p className="flex items-start gap-2">
-                  <Icon name="circleX" className="mt-0.5 text-danger" />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold">{t("stage.long.invalid")}</span>
-                    <span className="break-words">
-                      {t("tracking.rejected", { reason: card.tracking.rejected.reason })}
-                    </span>
-                  </span>
-                </p>
-              )}
-            </section>
-            <ActionRow>
-              <Link
-                to={`/reports/${card.ticketNumber}`}
-                className={buttonStyles({ variant: "primary", size: "main", className: "@actions:flex-1" })}
-              >
-                {t("card.sent.open")}
-              </Link>
-              <a
-                href={link}
-                className={buttonStyles({ variant: "secondary", size: "main", className: "@actions:px-6" })}
-              >
-                {t("card.sent.track")}
-              </a>
-            </ActionRow>
           </div>
-          <div className="flex min-w-0 flex-col gap-4 @split:border-s @split:border-line @split:ps-8">
-            <figure className="flex flex-col items-start gap-2">
-              <QrCode text={url} label={t("card.sent.qr", { ticketNumber: card.ticketNumber })} />
-              <figcaption className="text-meta text-muted">{t("card.sent.qrHint")}</figcaption>
-            </figure>
-            <ContactBlock contact={card.tracking.contact} />
-          </div>
+          <figure className="flex flex-col items-start gap-2 @split:border-s @split:border-line @split:ps-8">
+            <QrCode text={url} label={t("card.sent.qr", { ticketNumber: card.ticketNumber })} />
+            <figcaption className="text-meta text-muted">{t("card.sent.qrHint")}</figcaption>
+          </figure>
         </div>
-        <div className="flex flex-col gap-6 border-t border-line pt-4">
-          <NationalNumbers />
-          <NearestNumbers nearest={card.nearest} />
-        </div>
-        <div className="flex flex-col border-t border-line pt-4 @actions:items-start">
-          <Link to="/report" className={buttonStyles({ variant: "secondary", size: "main" })}>
-            <Icon name="plus" />
-            {t("card.sent.new")}
+        {card.tracking.rejected === null ? (
+          <StageStepper
+            label={t("card.sent.stages")}
+            stages={card.tracking.stages.map((stage) => ({ status: stage.status, reached: stage.reachedAt !== null }))}
+          />
+        ) : (
+          <p className="flex items-start gap-2">
+            <Icon name="circleX" className="mt-0.5 text-danger" />
+            <span className="flex min-w-0 flex-col">
+              <span className="font-semibold">{t("stage.long.invalid")}</span>
+              <span className="break-words">{t("tracking.rejected", { reason: card.tracking.rejected.reason })}</span>
+            </span>
+          </p>
+        )}
+        <ActionRow>
+          <Link
+            to={`/reports/${card.ticketNumber}`}
+            className={buttonStyles({ variant: "primary", size: "main", className: "@actions:flex-1" })}
+          >
+            {t("card.sent.open")}
           </Link>
-        </div>
+          <a href={link} className={buttonStyles({ variant: "secondary", size: "main", className: "@actions:px-6" })}>
+            {t("card.sent.track")}
+          </a>
+          <div className="flex gap-2">
+            {file("pdf")}
+            {file("docx")}
+          </div>
+        </ActionRow>
+        <FileFrame />
+        <ContactBlock contact={card.tracking.contact} />
+        <Link to="/report" className={buttonStyles({ variant: "secondary", size: "main", className: "w-full" })}>
+          <Icon name="plus" />
+          {t("card.sent.new")}
+        </Link>
       </section>
+      <ImportantNumbers nearest={card.nearest} />
     </>
   );
 }

@@ -23,6 +23,10 @@
   /* The picked part of a segmented switch. */
   --thumb: oklch(100% 0 0);
   --signal-tint: oklch(96.5% 0.018 28);
+  /* Health care's green: the health centres among the numbers near a report. */
+  --care: oklch(47% 0.12 155);
+  --on-care: oklch(100% 0 0);
+  --care-tint: oklch(96% 0.03 155);
   --danger: oklch(50% 0.19 27);
   --danger-tint: oklch(96% 0.02 27);
   --warn-tint: oklch(95% 0.05 85);
@@ -68,6 +72,9 @@
   --signal-deep: oklch(47% 0.18 27);
   --thumb: oklch(36% 0.05 256);
   --signal-tint: oklch(26% 0.05 30);
+  --care: oklch(74% 0.13 155);
+  --on-care: oklch(17% 0.03 256);
+  --care-tint: oklch(26% 0.04 155);
   --danger: oklch(76% 0.14 27);
   --danger-tint: oklch(25% 0.05 27);
   --warn-tint: oklch(27% 0.04 80);
@@ -106,6 +113,9 @@
   --color-signal-deep: var(--signal-deep);
   --color-thumb: var(--thumb);
   --color-signal-tint: var(--signal-tint);
+  --color-care: var(--care);
+  --color-on-care: var(--on-care);
+  --color-care-tint: var(--care-tint);
   --color-danger: var(--danger);
   --color-danger-tint: var(--danger-tint);
   --color-warn-tint: var(--warn-tint);
@@ -132,6 +142,8 @@
   --container-tiles: 22rem;
   --container-actions: 24rem;
   --container-split: 48rem;
+  /* Five stage names side by side, "Ditindaklanjuti" whole. */
+  --container-steps: 34rem;
   --text-meta: 0.875rem;
   --text-meta--line-height: 1.45;
   --text-body: 1rem;

@@ -56,7 +56,14 @@ test("a sent report thanks, asks a rating, shows its ticket, and its link opens 
   await expect(ticket.getByText("Hubungi BPBD setempat")).toBeVisible();
   await expect(ticket.getByRole("link", { name: /^Telepon / })).toHaveAttribute("href", /^tel:\d+$/);
   await expect(ticket.getByText("Petugas kami akan menghubungi Anda bila perlu keterangan tambahan.")).toBeVisible();
-  await expect(ticket.getByText(/PDF|Word|diteruskan/i)).toHaveCount(0);
+  await expect(ticket.getByText(/diteruskan/i)).toHaveCount(0);
+  await expect(ticket.getByRole("link", { name: "Unduh PDF" })).toHaveAttribute(
+    "href",
+    `/reports/${ticketNumber}/v1.pdf`,
+  );
+  // The places near it each come with a call and the way there.
+  const numbers = page.getByRole("region", { name: "Nomor penting" });
+  await expect(numbers.getByRole("region", { name: "Nomor darurat nasional" }).getByRole("link")).toHaveCount(6);
   await noSidewaysScroll(page);
   await ticket.screenshot({ path: test.info().outputPath("ticket.png") });
   const link = (await ticket.getByRole("link", { name: "Lacak laporan" }).getAttribute("href")) as string;
