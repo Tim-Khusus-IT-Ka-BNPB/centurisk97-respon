@@ -658,6 +658,12 @@ describe("closing", () => {
     expect(before).toBeGreaterThan(0);
     const listed = caseListSchema.parse((await staff(DESK).call("GET", "/desk/cases")).json).files;
     expect(listed.find((one) => one.id === fileId)).toMatchObject({ status: "proposed", regencyName: "Aceh Utara" });
+    const inState = async (status: string) =>
+      caseListSchema.parse((await staff(DESK).call("GET", `/desk/cases?status=${status}`)).json).files;
+    expect((await inState("proposed")).every((one) => one.status === "proposed")).toBe(true);
+    expect((await inState("proposed")).map((one) => one.id)).toContain(fileId);
+    expect((await inState("open")).map((one) => one.id)).not.toContain(fileId);
+    expect((await staff(DESK).call("GET", "/desk/cases?status=gone")).status).toBe(400);
     expect((await staff(REGENCY).call("POST", `/cases/${fileId}/accept`)).status).toBe(403);
     expect((await staff(DESK).call("POST", "/cases/0000000000000000/accept")).status).toBe(404);
     tick();

@@ -1216,21 +1216,29 @@ describe("desk routes", () => {
         openedAt: opened,
       },
     ];
+    const asked: string[] = [];
     const load = async (url: string, answer: () => Response) =>
       unwrap(
         await deskCases.loader({
           request: new Request(url),
-          context: { api: async (_m: string, path: string) => (path === "/desk/summary" ? json(SUMMARY)() : answer()) },
+          context: {
+            api: async (_m: string, path: string) => {
+              asked.push(path);
+              return path === "/desk/summary" ? json(SUMMARY)() : answer();
+            },
+          },
         } as Args),
       );
     const show = (loaderData: unknown) =>
       renderPage(routeElement(DeskCasesRoute, { loaderData }), { path: "/desk/cases" });
-    const waiting = await load("http://x/desk/cases?status=proposed", json({ files }));
+    const waiting = await load("http://x/desk/cases?status=proposed", json({ files: [files[0]] }));
     expect(waiting.data).toMatchObject({ kind: "cases", status: "proposed", files: [files[0]] });
     expect((await load("http://x/desk/cases?status=gone", json({ files }))).data).toMatchObject({
       status: null,
       files,
     });
+    // The state is read by the API, not picked from a page of it.
+    expect(asked.filter((path) => path !== "/desk/summary")).toEqual(["/desk/cases?status=proposed", "/desk/cases"]);
     show(waiting.data);
     expect(await screen.findByRole("heading", { level: 1, name: "Berkas data lanjutan" })).toBeTruthy();
     cleanup();

@@ -427,16 +427,13 @@ export type DeskCasesLoad =
 export async function loadDeskCases(url: URL, api: ApiCall): Promise<DeskCasesLoad> {
   const asked = url.searchParams.get("status");
   const status = CASE_FILE_STATUSES.find((one) => one === asked) ?? null;
-  const [response, summary] = await Promise.all([api("GET", "/desk/cases"), summaryOf(api, "")]);
+  const [response, summary] = await Promise.all([
+    api("GET", `/desk/cases${status === null ? "" : `?status=${status}`}`),
+    summaryOf(api, ""),
+  ]);
   if (!response.ok) return refusalOf(response);
   const { files } = (await response.json()) as CaseList;
-  return {
-    kind: "cases",
-    texts: texts(),
-    status,
-    files: status === null ? files : files.filter((one) => one.status === status),
-    summary,
-  };
+  return { kind: "cases", texts: texts(), status, files, summary };
 }
 
 export type DeskNumbersLoad =

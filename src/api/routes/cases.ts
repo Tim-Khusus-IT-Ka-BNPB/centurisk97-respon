@@ -1,6 +1,12 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { setCookie } from "hono/cookie";
-import { caseListSchema, caseViewSchema, recordChangeSchema, recordInputSchema } from "../../contract/cases";
+import {
+  CASE_FILE_STATUSES,
+  caseListSchema,
+  caseViewSchema,
+  recordChangeSchema,
+  recordInputSchema,
+} from "../../contract/cases";
 import {
   acceptCaseFile,
   addCaseMember,
@@ -99,9 +105,10 @@ export function addCaseRoutes(api: Api): void {
     createRoute({
       method: "get",
       path: "/desk/cases",
-      responses: ok("The files this account may read, newest first", caseListSchema),
+      request: { query: z.object({ status: z.enum(CASE_FILE_STATUSES).optional() }) },
+      responses: ok("The files this account may read, newest first, in one state when asked", caseListSchema),
     }),
-    async (c) => caseAnswered(c, await caseList(c.env, staffOf(c))),
+    async (c) => caseAnswered(c, await caseList(c.env, staffOf(c), c.req.valid("query").status ?? null)),
   );
 
   addRoute(

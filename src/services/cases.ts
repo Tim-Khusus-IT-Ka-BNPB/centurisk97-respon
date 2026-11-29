@@ -30,7 +30,7 @@ import {
   versionsOf,
 } from "../adapters/postgres/cases";
 import { deskReport } from "../adapters/postgres/desk";
-import type { CaseView } from "../contract/cases";
+import type { CaseFileStatus, CaseView } from "../contract/cases";
 import {
   type CaseRecord,
   dropFilledNil,
@@ -684,11 +684,12 @@ const regionPrefix = (staff: StaffPrincipal) => (staff.scope.level === "national
 export const casesWaiting = (bindings: ServiceBindings, staff: StaffPrincipal) =>
   proposedCaseCount(bindings.db, regionPrefix(staff));
 
-// The files a staff account may read, newest first: all for BNPB, a region's for its BPBD.
-export async function caseList(bindings: ServiceBindings, staff: StaffPrincipal) {
+// The files a staff account may read, newest first: all for BNPB, a region's for its BPBD; those in
+// one state when asked.
+export async function caseList(bindings: ServiceBindings, staff: StaffPrincipal, status: CaseFileStatus | null) {
   const refused = await admitted(bindings, staff, "readCases", "desk.read");
   if (refused) return refused;
-  const files = await casesIn(bindings.db, regionPrefix(staff));
+  const files = await casesIn(bindings.db, regionPrefix(staff), status);
   return {
     kind: "ok" as const,
     body: {

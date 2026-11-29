@@ -70,16 +70,18 @@ const inRegion = (codePrefix: string | null) =>
   sql`(${codePrefix}::text is null or regency_code like ${`${codePrefix}%`})`;
 
 // The files of a region, newest first, each with the name of the regency that keeps it: a
-// regency's, a province's, or all.
+// regency's, a province's, or all; those in one state when asked.
 export async function casesIn(
   db: Database,
   codePrefix: string | null,
+  status: string | null = null,
 ): Promise<(CaseFileRow & { readonly regencyName: string })[]> {
   const found = await rows<StoredFile & { regency_name: string | null }>(
     db,
     sql`select f.*, (select a.name from place_regency a join place_snapshot s on s.id = a.snapshot_id and s.active
         where a.code = f.regency_code) as regency_name
-      from (${FILE} where ${inRegion(codePrefix)} order by opened_at desc limit 200) f order by f.opened_at desc`,
+      from (${FILE} where ${inRegion(codePrefix)} and (${status}::text is null or status = ${status})
+        order by opened_at desc limit 200) f order by f.opened_at desc`,
   );
   return found.map((one) => ({ ...fileOf(one), regencyName: one.regency_name ?? one.regency_code }));
 }
