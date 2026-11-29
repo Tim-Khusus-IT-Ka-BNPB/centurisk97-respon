@@ -9,6 +9,8 @@ export type Impact = {
   readonly displaced: number | null;
   // Heavy, moderate and light together; partial when one of the three is not known.
   readonly houses: { readonly count: number; readonly partial: boolean } | null;
+  // Houses under water, where the hazard asks for them (a flood, a tide); absent where it does not.
+  readonly flooded?: number | null;
 };
 
 function countOf(state: StateLike | undefined): number | null {
@@ -30,5 +32,6 @@ export function impactOf(states: Readonly<Record<string, StateLike | undefined>>
       known.length === 0
         ? null
         : { count: known.reduce((sum, count) => sum + count, 0), partial: known.length < HOUSES.length },
+    ...(states.housesFlooded === undefined ? {} : { flooded: countOf(states.housesFlooded) }),
   };
 }

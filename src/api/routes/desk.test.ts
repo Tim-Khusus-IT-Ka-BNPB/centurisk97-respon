@@ -265,6 +265,8 @@ describe("a report on the desk", () => {
       injured: null,
       displaced: 0,
       houses: { count: 0, partial: false },
+      // A flood asks for houses under water; "Tidak ada semua" told none.
+      flooded: 0,
     });
     expect(report.reporter).toMatchObject({ role: "citizen", identity: { name: "Uji Satu", officerRegency: null } });
     expect(report.reporter.identity?.number).toMatch(/^\+628\d+$/);

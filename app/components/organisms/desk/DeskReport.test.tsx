@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../../src/api/envelope";
 import type { DeskIdentity } from "../../../../src/contract/desk";
@@ -85,6 +85,22 @@ describe("a report on the desk", () => {
     ]);
     expect(screen.getByRole("region", { name: "Titik laporan LA-241126-01" })).toBeTruthy();
     expect(screen.getByText("titik GPS")).toBeTruthy();
+    cleanup();
+    // A flood asks for houses under water: a sixth figure.
+    await renderDesk(
+      <DeskReportView report={{ ...REPORT, impact: { ...REPORT.impact, flooded: 60 } }} summary={SUMMARY} />,
+      PATH,
+    );
+    const flooded = [
+      ...(screen.getByRole("heading", { level: 1 }).closest("header") as HTMLElement).querySelectorAll("dl > div"),
+    ];
+    expect(flooded.map((one) => one.querySelector("dt")?.textContent)).toHaveLength(6);
+    expect([flooded[5]?.querySelector("dt")?.textContent, flooded[5]?.querySelector("dd")?.textContent]).toEqual([
+      "Rumah terendam",
+      "60",
+    ]);
+    cleanup();
+    await renderDesk(<DeskReportView report={REPORT} summary={SUMMARY} />, PATH);
     const values = within(screen.getByRole("region", { name: "Isian laporan" }));
     expect(values.getByText("Lengkap 62 persen")).toBeTruthy();
     expect(values.getByText("Jenis bencana")).toBeTruthy();

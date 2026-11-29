@@ -17,6 +17,8 @@ export const impactSchema = z.strictObject({
   injured: z.number().int().nonnegative().nullable(),
   displaced: z.number().int().nonnegative().nullable(),
   houses: z.strictObject({ count: z.number().int().nonnegative(), partial: z.boolean() }).nullable(),
+  // Only where the hazard asks for houses under water.
+  flooded: z.number().int().nonnegative().nullable().optional(),
 });
 
 // The signed-in staff account as the desk names it.

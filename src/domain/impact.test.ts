@@ -25,4 +25,11 @@ describe("report impact on the desk", () => {
     expect(impactOf({ housesLight: value(1) }).houses).toEqual({ count: 1, partial: true });
     expect(impactOf({}).houses).toBeNull();
   });
+
+  test("houses under water are told where the hazard asks for them, and left out where it does not", () => {
+    expect(impactOf({ housesFlooded: value(60) }).flooded).toBe(60);
+    expect(impactOf({ housesFlooded: none }).flooded).toBe(0);
+    expect(impactOf({ housesFlooded: { state: "notYetKnown" } }).flooded).toBeNull();
+    expect("flooded" in impactOf({ housesHeavy: value(1) })).toBe(false);
+  });
 });

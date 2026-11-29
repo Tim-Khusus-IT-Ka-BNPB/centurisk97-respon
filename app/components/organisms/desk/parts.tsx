@@ -188,6 +188,7 @@ const IMPACT = [
   ["injured", "bandage"],
   ["displaced", "tent"],
   ["houses", "house"],
+  ["flooded", "waves"],
 ] as const satisfies readonly (readonly [keyof Item["impact"], IconName])[];
 
 type ImpactFigure = {
@@ -198,12 +199,14 @@ type ImpactFigure = {
   readonly partial: boolean;
 };
 
+// Houses under water count only where the hazard asks for them: an earthquake has none to tell.
 const figuresOf = (impact: Item["impact"]): readonly ImpactFigure[] =>
-  IMPACT.map(([field, icon]) =>
-    field === "houses"
-      ? { field, icon, count: impact.houses?.count ?? null, partial: impact.houses?.partial ?? false }
-      : { field, icon, count: impact[field], partial: false },
-  );
+  IMPACT.flatMap(([field, icon]): ImpactFigure[] => {
+    if (field === "houses")
+      return [{ field, icon, count: impact.houses?.count ?? null, partial: impact.houses?.partial ?? false }];
+    if (field === "flooded" && impact.flooded === undefined) return [];
+    return [{ field, icon, count: impact[field] ?? null, partial: false }];
+  });
 
 const countText = ({ count, partial }: ImpactFigure) => `${count?.toLocaleString("id-ID")}${partial ? "+" : ""}`;
 
@@ -235,12 +238,23 @@ export function Impact({ impact }: { readonly impact: Item["impact"] }) {
 // The same figures on the report itself, every one of them, known or not.
 export function ImpactStrip({ impact }: { readonly impact: Item["impact"] }) {
   const t = useText();
+  const figures = figuresOf(impact);
+  // Five figures fill two rows of three and two; six fill even rows.
+  const six = figures.length === IMPACT.length;
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line sm:grid-cols-6 lg:grid-cols-5">
-      {figuresOf(impact).map((one) => (
+    <dl
+      className={cn(
+        "grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line",
+        six ? "sm:grid-cols-3 lg:grid-cols-6" : "sm:grid-cols-6 lg:grid-cols-5",
+      )}
+    >
+      {figures.map((one) => (
         <div
           key={one.field}
-          className="flex flex-col-reverse justify-end gap-0.5 bg-surface px-4 py-3 max-sm:last:col-span-2 sm:max-lg:col-span-2 sm:max-lg:nth-[n+4]:col-span-3"
+          className={cn(
+            "flex flex-col-reverse justify-end gap-0.5 bg-surface px-4 py-3",
+            !six && "max-sm:last:col-span-2 sm:max-lg:col-span-2 sm:max-lg:nth-[n+4]:col-span-3",
+          )}
         >
           <dt className="flex items-center gap-1.5 text-meta text-muted">
             <Icon name={one.icon} className="size-4" />

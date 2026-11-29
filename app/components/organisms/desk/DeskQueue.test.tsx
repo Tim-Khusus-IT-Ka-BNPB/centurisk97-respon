@@ -337,6 +337,26 @@ describe("the list", () => {
     expect(told).toEqual(["Tidak ada dampak", "Dampak belum didata", "Tidak ada dampak, sebagian belum didata"]);
   });
 
+  test("houses under water are an impact where the hazard asks for them; elsewhere nothing changes", async () => {
+    const none = { dead: 0, missing: 0, injured: 0, displaced: 0, houses: { count: 0, partial: false } };
+    const impacts = [{ ...none, flooded: 60 }, { ...none, flooded: 0 }, { ...none, flooded: null }, none];
+    const items = impacts.map((impact, index) => ({ ...ITEM, ticketNumber: `LA-241126-0${index + 1}`, impact }));
+    await renderDesk(
+      <DeskQueueView shown={list(queue({ items }))} summary={SUMMARY} filters={FILTERS} envelope={null} />,
+      { path: "/desk" },
+    );
+    const told = table()
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell")[2]?.textContent);
+    expect(told).toEqual([
+      "60 rumah terendam",
+      "Tidak ada dampak",
+      "Tidak ada dampak, sebagian belum didata",
+      "Tidak ada dampak",
+    ]);
+  });
+
   test("an emergency is marked, with what was told of victims; one tap told no hazard", async () => {
     const told = { ...ITEM, emergency: { kind: "chat" as const, victims: "yes" as const } };
     const tapped = {
