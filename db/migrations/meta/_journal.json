@@ -92,6 +92,13 @@
       "when": 1795962111654,
       "tag": "0012_taker_per_area",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795966377486,
+      "tag": "0013_case_file_follows_assignment",
+      "breakpoints": true
     }
   ]
 }
