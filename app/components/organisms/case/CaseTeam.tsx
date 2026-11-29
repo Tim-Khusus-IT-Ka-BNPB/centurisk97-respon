@@ -22,6 +22,8 @@ export function CaseTeam({
   const t = useText();
   const navigation = useNavigation();
   const lead = view.access === "lead";
+  // A closed file takes no new member and no new link; a member can still be cut off.
+  const open = view.file.status === "open";
   const busy = (intent: string, memberId?: string) =>
     navigation.formData?.get("intent") === intent &&
     (memberId === undefined || navigation.formData.get("memberId") === memberId);
@@ -56,15 +58,17 @@ export function CaseTeam({
                   {t(
                     !member.active
                       ? "desk.case.team.removed"
-                      : member.linkPending
-                        ? "desk.case.team.pending"
-                        : "desk.case.team.active",
+                      : member.linkExpired
+                        ? "desk.case.team.expired"
+                        : member.linkPending
+                          ? "desk.case.team.pending"
+                          : "desk.case.team.active",
                   )}
                 </p>
               </div>
               {member.active ? (
                 <div className="flex flex-wrap gap-2">
-                  {lead ? (
+                  {lead && open ? (
                     <Form method="post" replace preventScrollReset>
                       <input type="hidden" name="intent" value="renewLink" />
                       <input type="hidden" name="memberId" value={member.id} />
@@ -95,7 +99,7 @@ export function CaseTeam({
           ))}
         </ul>
       )}
-      {lead ? (
+      {lead && open ? (
         <Form method="post" preventScrollReset className="grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="intent" value="member" />
           <Field id="name" label={t("desk.case.team.name")} problem={problemOf(envelope, "name")}>

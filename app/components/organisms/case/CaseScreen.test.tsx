@@ -90,8 +90,9 @@ describe("the follow-up file's screen", () => {
       expect.stringMatching(/Uji Anggota.*Aktif/),
       expect.stringMatching(/Uji Baru.*Tautan belum dipakai/),
       expect.stringMatching(/Uji Lama.*Dicabut/),
+      expect.stringMatching(/Uji Telat.*Tautan kedaluwarsa, buat tautan baru/),
     ]);
-    expect(within(team).getAllByRole("button", { name: "Tautan baru" })).toHaveLength(2);
+    expect(within(team).getAllByRole("button", { name: "Tautan baru" })).toHaveLength(3);
     expect(within(team).getByRole("button", { name: "Tambah anggota" })).toBeTruthy();
     const status = screen.getByRole("region", { name: "Status penanganan" });
     expect((within(status).getByLabelText("Status darurat") as unknown as HTMLSelectElement).value).toBe(
@@ -224,7 +225,7 @@ describe("the follow-up file's screen", () => {
     expect(screen.queryByRole("button", { name: "Tandai nihil" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Tambah anggota" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Tautan baru" })).toBeNull();
-    expect(screen.getAllByRole("button", { name: "Cabut" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Cabut" })).toHaveLength(3);
     expect(screen.getByLabelText("Status darurat").matches(":disabled")).toBe(true);
     view.unmount();
     const shown = draw(
@@ -244,6 +245,15 @@ describe("the follow-up file's screen", () => {
     expect(screen.getByRole("region", { name: "Tambah Rumah" })).toBeTruthy();
     expect(screen.getByText("Tiket LA-241126-01").closest("a")).toBeNull();
     team.unmount();
+    const closed = draw(
+      { ...CASE_VIEW, file: { ...CASE_VIEW.file, status: "proposed" } },
+      { kind: "house", editing: null },
+    );
+    const closedTeam = await screen.findByRole("region", { name: "Tim" });
+    expect(within(closedTeam).queryByRole("button", { name: "Tambah anggota" })).toBeNull();
+    expect(within(closedTeam).queryByRole("button", { name: "Tautan baru" })).toBeNull();
+    expect(within(closedTeam).getAllByRole("button", { name: "Cabut" }).length).toBeGreaterThan(0);
+    closed.unmount();
     draw({ ...CASE_VIEW, access: "province", records: [] }, { kind: "house", editing: null });
     expect(await screen.findByText("Akun provinsi melihat rekap saja.")).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Jenis data" })).toBeNull();

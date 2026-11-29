@@ -340,29 +340,33 @@ export type MemberRow = {
   readonly fileId: string;
   readonly name: string;
   readonly number: string;
+  // A link sent and not yet used; expired, a new one has to be made.
   readonly linkPending: boolean;
+  readonly linkExpired: boolean;
   readonly active: boolean;
 };
 
-export async function membersOf(db: Database, fileId: string): Promise<MemberRow[]> {
+export async function membersOf(db: Database, fileId: string, now: Date): Promise<MemberRow[]> {
   const found = await rows<{
     id: string;
     file_id: string;
     name: string;
     number: string;
     link_hash: string | null;
+    expired: boolean;
     removed_at: string | null;
   }>(
     db,
-    sql`select id, file_id, name, number, link_hash, removed_at from case_member where file_id = ${fileId}
-      order by added_at, id`,
+    sql`select id, file_id, name, number, link_hash, coalesce(link_expires_at <= ${now}, false) as expired, removed_at
+      from case_member where file_id = ${fileId} order by added_at, id`,
   );
   return found.map((one) => ({
     id: one.id,
     fileId: one.file_id,
     name: one.name,
     number: one.number,
-    linkPending: one.link_hash !== null,
+    linkPending: one.link_hash !== null && !one.expired,
+    linkExpired: one.link_hash !== null && one.expired,
     active: one.removed_at === null,
   }));
 }

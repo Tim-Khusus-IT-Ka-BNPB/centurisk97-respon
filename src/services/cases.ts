@@ -181,7 +181,8 @@ export async function caseView(
   // A file's report is always there: the file is tied to its ticket.
   const eventMs = (report as NonNullable<typeof report>).sentAt.getTime();
   const shown = access === "province" ? [] : stored;
-  const members = access === "lead" || access === "bnpb" ? await membersOf(bindings.db, fileId) : [];
+  const members =
+    access === "lead" || access === "bnpb" ? await membersOf(bindings.db, fileId, new Date(bindings.clock.now())) : [];
   return {
     kind: "ok",
     body: {
@@ -241,6 +242,7 @@ export async function caseView(
         number: access === "bnpb" ? (maskPersonal({ number: one.number }).number as string) : one.number,
         active: one.active,
         linkPending: one.linkPending,
+        linkExpired: one.linkExpired,
       })),
     },
   };
@@ -595,6 +597,7 @@ export async function addCaseMember(
 ): Promise<LeadAnswer<{ readonly memberId: string; readonly link: string }>> {
   const file = await leadFile(bindings, staff, fileId);
   if (!("id" in file)) return file;
+  if (file.status !== "open") return { kind: "closed" };
   const name = input.name.trim().replace(/\s+/g, " ");
   const number = normaliseNumber(input.number);
   const errors = [...(name.length < 2 || name.length > 80 ? ["name"] : []), ...(number === null ? ["number"] : [])];
@@ -646,6 +649,7 @@ export async function renewCaseLink(
 ): Promise<LeadAnswer<{ readonly memberId: string; readonly link: string }>> {
   const file = await leadFile(bindings, staff, fileId);
   if (!("id" in file)) return file;
+  if (file.status !== "open") return { kind: "closed" };
   const link = await newLink(bindings);
   const done = await renewLink(
     bindings.db,

@@ -415,7 +415,14 @@ describe("the team", () => {
     expect((await save(other.fileId, HOUSE, member)).status).toBe(404);
     const team = (await view(fileId)).members;
     expect(team).toEqual([
-      { id: memberId, name: "Uji Anggota", number: "+6280011110001", active: true, linkPending: false },
+      {
+        id: memberId,
+        name: "Uji Anggota",
+        number: "+6280011110001",
+        active: true,
+        linkPending: false,
+        linkExpired: false,
+      },
     ]);
     const renewed = await staff(REGENCY).call("POST", `/cases/${fileId}/members/${memberId}/link`);
     expect((renewed.json as { link: string }).link).not.toBe(link);
@@ -436,8 +443,20 @@ describe("the team", () => {
       number: "0800 1111 0002",
     });
     const lateToken = (late.json as { link: string }).link.slice(-32);
+    const lateId = (late.json as { memberId: string }).memberId;
+    const stateOf = async () => (await view(fileId)).members.find((one) => one.id === lateId);
+    expect(await stateOf()).toMatchObject({ linkPending: true, linkExpired: false });
     clock.advance(31 * 24 * 3_600_000);
+    expect(await stateOf()).toMatchObject({ linkPending: false, linkExpired: true });
     expect((await browser(fetchApi).call("POST", `/case-links/${lateToken}`)).status).toBe(404);
+    // A new link for them works where the old one no longer does.
+    const again = await staff(REGENCY).call("POST", `/cases/${fileId}/members/${lateId}/link`);
+    expect(await stateOf()).toMatchObject({ linkPending: true, linkExpired: false });
+    const fresh = browser(fetchApi);
+    expect((await fresh.call("POST", `/case-links/${(again.json as { link: string }).link.slice(-32)}`)).status).toBe(
+      200,
+    );
+    expect((await fresh.call("GET", `/cases/${fileId}`)).status).toBe(200);
   });
 });
 
@@ -647,6 +666,24 @@ describe("closing", () => {
     expect(report.history.at(-1)).toMatchObject({ status: "closed", note: "Ditutup dari data lanjutan BPBD" });
     expect((await staff(DESK).call("POST", `/cases/${fileId}/accept`)).status).toBe(409);
     void member;
+  });
+
+  test("once closed it takes no new member and no new link, though a member can still be cut off", async () => {
+    const { fileId } = await opened();
+    const added = await staff(REGENCY).call("POST", `/cases/${fileId}/members`, {
+      name: "Uji Anggota",
+      number: "0800 1111 0009",
+    });
+    const memberId = (added.json as { memberId: string }).memberId;
+    expect((await close(fileId, clockDay())).status).toBe(200);
+    const late = await staff(REGENCY).call("POST", `/cases/${fileId}/members`, {
+      name: "Uji Baru",
+      number: "0800 1111 0008",
+    });
+    expect([late.status, late.error.error.code]).toEqual([409, "cases.closed"]);
+    const renewed = await staff(REGENCY).call("POST", `/cases/${fileId}/members/${memberId}/link`);
+    expect([renewed.status, renewed.error.error.code]).toEqual([409, "cases.closed"]);
+    expect((await staff(REGENCY).call("POST", `/cases/${fileId}/members/${memberId}/remove`)).status).toBe(200);
   });
 
   test("ends done only with no one missing, no one displaced and nothing cut, each known", async () => {

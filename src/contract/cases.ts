@@ -55,7 +55,14 @@ export const caseViewSchema = z.object({
     }),
   ),
   members: z.array(
-    z.object({ id, name: z.string(), number: z.string(), active: z.boolean(), linkPending: z.boolean() }),
+    z.object({
+      id,
+      name: z.string(),
+      number: z.string(),
+      active: z.boolean(),
+      linkPending: z.boolean(),
+      linkExpired: z.boolean(),
+    }),
   ),
   // Each closing sealed, oldest first: when, by whom, its fingerprint, the state and the day it ended.
   versions: z.array(
