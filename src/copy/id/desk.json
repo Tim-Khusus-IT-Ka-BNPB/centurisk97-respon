@@ -318,6 +318,7 @@
   "desk.officers.lastSeen": "Terakhir masuk {at}",
   "desk.officers.role": "{position}, {agency}",
   "desk.officers.roleProvince": "{position}, {agency}, tingkat provinsi",
+  "desk.officers.agencyProvince": "{agency}, tingkat provinsi",
   "desk.officers.show": "Tampilkan nomor",
   "desk.officers.showFor": "Tampilkan nomor {name}",
   "desk.officers.busy": "Membuka nomor...",

@@ -42,6 +42,23 @@ describe("the BPBD officers on a report", () => {
     expect(screen.queryByText(/Belum ada PIC/)).toBeNull();
   });
 
+  test("an officer given no position in auth is named by the agency alone", async () => {
+    draw({
+      officers: {
+        items: [
+          { ...ANDI, position: "" },
+          { ...SARI, position: " " },
+        ],
+        official: null,
+      },
+      opened: null,
+    });
+    const [andi, sari] = (await screen.findAllByRole("listitem")) as [HTMLElement, HTMLElement];
+    expect(within(andi).getByText("BPBD Kabupaten Uji Satu", { exact: true })).toBeTruthy();
+    expect(within(sari).getByText("BPBD Provinsi Uji, tingkat provinsi", { exact: true })).toBeTruthy();
+    expect(screen.queryByText(/^,/)).toBeNull();
+  });
+
   test("opening a number says so while it is asked for", async () => {
     draw({ officers: { items: [ANDI], official: null }, opened: null });
     const open = await screen.findByRole("button", { name: "Tampilkan nomor Uji Andi" });

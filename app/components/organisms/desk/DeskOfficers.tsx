@@ -18,6 +18,12 @@ const initials = (name: string) =>
 const avatar = "flex size-10 shrink-0 items-center justify-center rounded-full bg-selected font-bold text-primary";
 const callButton = buttonStyles({ variant: "secondary", size: "min", className: "no-underline" });
 
+// An account given no position in auth is named by its agency alone, with no stray comma.
+function roleOf(t: ReturnType<typeof useText>, { position, agency, level }: Officers["items"][number]): string {
+  if (position.trim() === "") return level === "regency" ? agency : t("desk.officers.agencyProvince", { agency });
+  return t(level === "regency" ? "desk.officers.role" : "desk.officers.roleProvince", { position, agency });
+}
+
 function Row({ officer, opened }: { readonly officer: Officers["items"][number]; readonly opened: string | null }) {
   const t = useText();
   const navigation = useNavigation();
@@ -29,12 +35,7 @@ function Row({ officer, opened }: { readonly officer: Officers["items"][number];
       </span>
       <div className="flex min-w-0 flex-1 basis-40 flex-col">
         <p className="font-semibold break-words">{officer.name}</p>
-        <p className="text-meta text-muted break-words">
-          {t(officer.level === "regency" ? "desk.officers.role" : "desk.officers.roleProvince", {
-            position: officer.position,
-            agency: officer.agency,
-          })}
-        </p>
+        <p className="text-meta text-muted break-words">{roleOf(t, officer)}</p>
         <p className="text-meta tabular-nums">{opened === null ? officer.masked : spacedNumber(opened)}</p>
         {officer.signedInAt === null ? null : (
           <p className="text-meta text-muted tabular-nums">
