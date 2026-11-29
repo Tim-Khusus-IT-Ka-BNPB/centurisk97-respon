@@ -2444,6 +2444,7 @@
   "reply.calm": "Tetap tenang, laporan ta kicatatmi.",
   "reply.status.list": "Laporan nigirang battu ri nomor anne ri perangkat anne: {count}. Nomor tiket: {tickets}. Status tiap laporan nia' ri Laporanku ri halaman mula.",
   "reply.status.none": "Tenapa nia' laporan nigirang battu ri nomor anne ri perangkat anne.",
+  "reply.kept": "Caritata nisimpang na nikirim todong ri petugas siagang laporan anne.",
   "reply.noted": "Sukkuru'. Anne nitulisi battu ri pesang-ta:",
   "reply.notedHint": "Punna nia' sala, tulisi koreksina ri kotak pesang.",
   "reply.notedChoice": "{label}: {value}",

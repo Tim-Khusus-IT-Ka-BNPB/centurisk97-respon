@@ -2444,6 +2444,7 @@
   "reply.calm": "Please stay calm, we are recording your report.",
   "reply.status.list": "Reports submitted from this number on this device: {count}. Ticket numbers: {tickets}. The status of each report is under Laporan saya on the home page.",
   "reply.status.none": "No reports have been submitted from this number on this device yet.",
+  "reply.kept": "Your story has been saved and will be sent to the officers together with this report.",
   "reply.noted": "Thank you. Here is what I noted from your message:",
   "reply.notedHint": "If anything is wrong, write the correction in the message box.",
   "reply.notedChoice": "{label}: {value}",

@@ -2444,6 +2444,7 @@
   "reply.calm": "Tenang ma, laporan ni ham tontu icatat hanami.",
   "reply.status.list": "Laporan na dob iirim humbani nomor on ibagas perangkat on: {count}. Nomor tiket: {tickets}. Status tiap laporan adong i Laporan hu ibagas halaman puhun.",
   "reply.status.none": "Seng dong laporan na dob iirim humbani nomor on ibagas perangkat on.",
+  "reply.kept": "Carita ni ham tarsimpan anjaha rap itaruhon hubani petugas ampa laporan on.",
   "reply.noted": "Mauliate. On do na icatat ahu humbani pesan ni ham:",
   "reply.notedHint": "Anggo adong na sala, tulis koreksi bani kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

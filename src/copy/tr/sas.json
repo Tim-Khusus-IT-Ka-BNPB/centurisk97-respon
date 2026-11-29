@@ -2444,6 +2444,7 @@
   "reply.calm": "Tetep tenang, laporan side lagi kami catet.",
   "reply.status.list": "Laporan siq te-kirim dari nomor ni te perangkat ni: {count}. Nomor tiket: {tickets}. Status tiap laporan araq te Laporan saya te halaman awal.",
   "reply.status.none": "Dèqnaq araq laporan siq te-kirim dari nomor ni te perangkat ni.",
+  "reply.kept": "Cerite side tesimpen dait milu tekirim ojok petugas bareng laporan niki.",
   "reply.noted": "Matur tampiasih. Ino sak tiang catet ari pesan side:",
   "reply.notedHint": "Along araq sak salaq, tulis koreksine leq kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

@@ -2444,6 +2444,7 @@
   "reply.calm": "Tetap tanang, laporan Anda sadang kami catat.",
   "reply.status.list": "Laporan takirim dari nomor ko di perangkat ko: {count}. Nomor tiket: {tickets}. Status tiap laporan ado di Laporan saya di laman awal.",
   "reply.status.none": "Alun ado laporan takirim dari nomor ko di perangkat ko.",
+  "reply.kept": "Carito Anda tasimpan dan ikuik takirim ka patugas basamo laporan iko.",
   "reply.noted": "Tarimo kasih. Iko nan ambo catat dari pesan Sanak:",
   "reply.notedHint": "Kalau ado nan karupo, tulih koreksinyo di kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

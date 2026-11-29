@@ -2444,6 +2444,7 @@
   "reply.calm": "Tong tenang, laporan ni hamu lagi kami catat.",
   "reply.status.list": "Laporan na naung dikirim sian nomor on di alat on: {count}. Nomor tiket: {tickets}. Status tiap laporan adong di Laporan hu di halaman patama.",
   "reply.status.none": "Dope adong laporan na dikirim sian nomor on di alat on.",
+  "reply.kept": "Carito ni hamu tarsimpan jala pe tarkirim tu petugas dohot laporan on.",
   "reply.noted": "Mauliate. On na ni catat ahu sian pesanmu:",
   "reply.notedHint": "Molo adong na lalu, tulis koreksina i kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

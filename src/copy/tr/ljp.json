@@ -2444,6 +2444,7 @@
   "reply.calm": "Tetap tenang, laporan niku lagi kham catat.",
   "reply.status.list": "Laporan terkirim jak nomor ani di perangkat ani: {count}. Nomor tiket: {tickets}. Status tiap laporan wat di Laporan nyak di halaman awal.",
   "reply.status.none": "Mak radu wat laporan terkirim jak nomor ani di perangkat ani.",
+  "reply.kept": "Cerita kham tesimpan rik milu tekirim mik petugas jama laporan ni.",
   "reply.noted": "Terima kasih. Ni sai nyak catat jak pesan ikam:",
   "reply.notedHint": "Lamon wat sai keliru, tulis koreksini di kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

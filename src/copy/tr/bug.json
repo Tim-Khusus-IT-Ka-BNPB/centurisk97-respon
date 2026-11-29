@@ -2444,6 +2444,7 @@
   "reply.calm": "Tettong matteru, laporang idi' ricatatki kami.",
   "reply.status.list": "Laporang rilettu' pole nomor iyé ri perangkat iyé: {count}. Nomor tiket: {tickets}. Status sibawa-sibawang laporang engka ri Laporakku ri halaman pammulang.",
   "reply.status.none": "Dé' pa engka laporang rilettu' pole nomor iyé ri perangkat iyé.",
+  "reply.kept": "Caritata nisimpang, nikirim towi lao ri petugas sibawa laporang iyaé.",
   "reply.noted": "Tarima kasi. Iyami iyya uwattulisi polé ri pesanta:",
   "reply.notedHint": "Rekkua engka salaa, tulisi koreksina ri kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

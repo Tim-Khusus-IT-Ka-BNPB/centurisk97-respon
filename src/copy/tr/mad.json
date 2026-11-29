@@ -2444,6 +2444,7 @@
   "reply.calm": "Tetep tenang, laporan sampéyan ghi' kaula catet.",
   "reply.status.list": "Laporan se èkèrèng dâri nomer reya è perangkat reya: {count}. Nomer tiket: {tickets}. Status tiap laporan bâdâ è Laporan kaula è kaca awal.",
   "reply.status.none": "Ghi' tadhâ' laporan se èkèrèng dâri nomer reya è perangkat reya.",
+  "reply.kept": "Carita Sampeyan la èsimpen ban ètèmpa èkèrèm ka petugas bi' laporan reya.",
   "reply.noted": "Terema kasih. Reya se kaule cacet dari pesan sampeyan:",
   "reply.notedHint": "Mon badha se klerru, tolès koreksina e kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

@@ -2444,6 +2444,7 @@
   "reply.calm": "Tetap tenang, laporan ikau kea kami catat.",
   "reply.status.list": "Laporan je dikirim bara nomor jetie hong parangkat jetie: {count}. Nomor tiket: {tickets}. Status tiap laporan aton hong Laporan saya hong kaca awal.",
   "reply.status.none": "Hindai aton laporan je dikirim bara nomor jetie hong parangkat jetie.",
+  "reply.kept": "Carita kam tasimpan tuntang umba dikirim akan petugas dengan laporan tuh.",
   "reply.noted": "Tarima kasih. Tuh je aku catat bara pesan ikau:",
   "reply.notedHint": "Amun wen je salah, tulis koreksi intu kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

@@ -2444,6 +2444,7 @@
   "reply.calm": "Mangga tetep tenang, laporan Bapa/Ibu nuju kami catet.",
   "reply.status.list": "Laporan anu kakirim tina nomer ieu dina parangkat ieu: {count}. Nomer tikét: {tickets}. Status unggal laporan aya dina Laporan abdi di kaca awal.",
   "reply.status.none": "Acan aya laporan anu kakirim tina nomer ieu dina parangkat ieu.",
+  "reply.kept": "Carios Anjeun parantos kasimpen sareng ogé dikintunkeun ka petugas sasarengan sareng laporan ieu.",
   "reply.noted": "Hatur nuhun. Ieu anu kacatet tina pesen Bapa/Ibu:",
   "reply.notedHint": "Upami aya anu lepat, serat koréksina dina kotak pesen.",
   "reply.notedChoice": "{label}: {value}",

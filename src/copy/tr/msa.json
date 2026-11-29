@@ -2444,6 +2444,7 @@
   "reply.calm": "Tetap tenang, laporan Anda sedang kami catat.",
   "reply.status.list": "Laporan yang sudah dikirim dari nombor ini di perangkat ini: {count}. Nombor tiket: {tickets}. Status setiap laporan ada di Laporan saya di halaman awal.",
   "reply.status.none": "Belum ada laporan yang dikirim dari nombor ini di perangkat ini.",
+  "reply.kept": "Cerita Anda tersimpan dan ikut dikirim kepada petugas bersama laporan ini.",
   "reply.noted": "Terima kasih. Ini yang saya catat dari pesan Anda:",
   "reply.notedHint": "Kalau ada yang keliru, tulis pembetulannya di kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

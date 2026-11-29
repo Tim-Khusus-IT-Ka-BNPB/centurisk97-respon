@@ -2444,6 +2444,7 @@
   "reply.calm": "Neuteutap tenang, laporan droneuh teungoh kamoe catat.",
   "reply.status.list": "Laporan nyang ka geukirem nibak nomor nyoe bak perangkat nyoe: {count}. Nomor tiket: {tickets}. Status tiep laporan na bak Laporan lon bak halaman phôn.",
   "reply.status.none": "Goh na laporan nyang geukirem nibak nomor nyoe bak perangkat nyoe.",
+  "reply.kept": "Carita droeneuh ka teusimpan dan ikut teukirém keu petugas ngon laporan nyoe.",
   "reply.noted": "Tarimong geunaseh. Nyoë nyang lôn catat dari peusan droeneuh:",
   "reply.notedHint": "Meunyo na nyang saleuh, tulis koreksinyan bak kotak peusan.",
   "reply.notedChoice": "{label}: {value}",

@@ -2444,6 +2444,7 @@
   "reply.calm": "Tongtong tenang, laporan muna ginoaran nami.",
   "reply.status.list": "Laporan na tarkirim sian nomor on di perangkat on: {count}. Nomor tiket: {tickets}. Status ni sandok laporan adong di Laporan saya di halaman parjolo.",
   "reply.status.none": "Dope adong laporan na tarkirim sian nomor on di perangkat on.",
+  "reply.kept": "Turi-turian ni hamu tarsimpan jala dohot do ditaruhon tu petugas rap dohot laporan on.",
   "reply.noted": "Mauliate. On do na hutulis sian pesan ni ho:",
   "reply.notedHint": "Molo adong na lilu, tulis ma pature-turena di kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

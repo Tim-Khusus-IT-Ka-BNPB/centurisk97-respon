@@ -2444,6 +2444,7 @@
   "reply.calm": "Tatap tenang, beta pung laporan sadang katong catat.",
   "reply.status.list": "Laporan tarkirim dari nomor ini di perangkat ini: {count}. Nomor tiket: {tickets}. Status tiap laporan ada di Laporan saya di halaman awal.",
   "reply.status.none": "Balum ada laporan tarkirim dari nomor ini di perangkat ini.",
+  "reply.kept": "Anda pung cerita su tasimpan dan ikut takirim par petugas sama-sama deng laporan ini.",
   "reply.noted": "Tarima kasih. Ini yang beta catat dari pesan Bapa/Ibu:",
   "reply.notedHint": "Kalau ada yang sala, tulis koreksinya di kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

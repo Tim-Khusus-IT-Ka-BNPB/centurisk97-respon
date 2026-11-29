@@ -2444,6 +2444,7 @@
   "reply.calm": "Bö ö'ö'ö, laporan mö la'ila'ö ami.",
   "reply.status.list": "Laporan si lakirim moroi ba nomor andre ba perangkat andre: {count}. Nomor tiket: {tickets}. Status tiap laporan so ba Laporan saya ba halaman fa'anau.",
   "reply.status.none": "Lö ha so laporan si lakirim moroi ba nomor andre ba perangkat andre.",
+  "reply.kept": "Huhuomö tesimpan ba tefaröi ba petugas awö laporan da'ö.",
   "reply.noted": "Aröu. Andre zi no ku'ila moroi ba pesan ndra'ugö:",
   "reply.notedHint": "Ae so zi lö sibohou, tulisö koreksi ba kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

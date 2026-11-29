@@ -2444,6 +2444,7 @@
   "reply.calm": "Tetap tenang, laporen kam si ndai ikatat kami.",
   "reply.status.list": "Laporen si nggo iirimken nari nomor enda i alat enda: {count}. Nomor tiket: {tickets}. Status tiap laporen lit i Laporenku i kuta awal.",
   "reply.status.none": "Lit denga laporen si iirimken nari nomor enda i alat enda.",
+  "reply.kept": "Cerita kam enggo isimpan janah ikut ikirim ku petugas ras laporen enda.",
   "reply.noted": "Bujur. Enda si ncatat aku i bas pesan kam:",
   "reply.notedHint": "Adi lit si lalap, tulis pembetulenna i bas kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

@@ -2444,6 +2444,7 @@
   "reply.calm": "Mangda tetep tenang, laporan Ida dane sedeng titiang catet.",
   "reply.status.list": "Laporan sané kakirim saking nomor puniki ring perangkat puniki: {count}. Nomor tiket: {tickets}. Status soang-soang laporan wénten ring Laporan titiang ring kaca pangawit.",
   "reply.status.none": "Durung wénten laporan sané kakirim saking nomor puniki ring perangkat puniki.",
+  "reply.kept": "Criteran Ragane sampun kasimpen miwah milu kaaturang ka petugas sareng laporan puniki.",
   "reply.noted": "Suksma. Puniki sane titiang catet saking pesan ragane:",
   "reply.notedHint": "Yening wenten sane iwang, tulis pabenerannyane ring kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

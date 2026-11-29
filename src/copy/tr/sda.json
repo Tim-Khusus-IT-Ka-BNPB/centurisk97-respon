@@ -2444,6 +2444,7 @@
   "reply.calm": "Tetap tenang, laporanta' lan pacatat kami.",
   "reply.status.list": "Laporan dikirim pole' nomor inde lan perangkat inde: {count}. Nomor tiket: {tickets}. Status tiap laporan den lan Laporan saya lan halaman awal.",
   "reply.status.none": "Tae' pa' den laporan dikirim pole' nomor inde lan perangkat inde.",
+  "reply.kept": "Kareba kita' tisimpan sia tikirim lako petugas sola laporan ate'e.",
   "reply.noted": "Kurre sumanga'. Iamo tu kucatat dio pesan kita':",
   "reply.notedHint": "Ke den sala', tulisanni koreksina lan kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

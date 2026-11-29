@@ -2444,6 +2444,7 @@
   "reply.calm": "Tetap tenang, laporan lo ito amiyatiya catat.",
   "reply.status.list": "Laporan terkirim lo nomor botie to perangkat botie: {count}. Nomor tiket: {tickets}. Status tiap laporan to Laporan saya to halaman awal.",
   "reply.status.none": "Dila ba laporan terkirim lo nomor botie to perangkat botie.",
+  "reply.kept": "Cerita Anda ilosimpan wawu ilokirimi ode petugas wolo laporan botie.",
   "reply.noted": "Terima kasih. Botiye u wau catat lo pesan lo ito:",
   "reply.notedHint": "Bolo odito u keliru, tulis koreksinya ode kotak pesan.",
   "reply.notedChoice": "{label}: {value}",

@@ -2444,6 +2444,7 @@
   "reply.calm": "Tetep tenang, laporan panjenengan lagi kula catet.",
   "reply.status.list": "Laporan sing wis dikirim saka nomer iki ing piranti iki: {count}. Nomer tiket: {tickets}. Status saben laporan ana ing Laporan kula ing kaca wiwitan.",
   "reply.status.none": "Durung ana laporan sing dikirim saka nomer iki ing piranti iki.",
+  "reply.kept": "Crita panjenengan wis kasimpen lan uga dikirim menyang petugas bareng karo laporan iki.",
   "reply.noted": "Matur nuwun. Menika ingkang kula cathet saking pesen panjenengan:",
   "reply.notedHint": "Menawi wonten ingkang klentu, serat koreksinipun ing kothak pesen.",
   "reply.notedChoice": "{label}: {value}",

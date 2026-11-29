@@ -2444,6 +2444,7 @@
   "reply.calm": "Tatap tanang, laporan Pian lagi kami catat.",
   "reply.status.list": "Laporan tarkirim matan nomor ini di parangkat ini: {count}. Nomor tiket: {tickets}. Status tiap laporan ada di Laporan ulun di halaman awal.",
   "reply.status.none": "Balum ada laporan tarkirim matan nomor ini di parangkat ini.",
+  "reply.kept": "Carita pian tasimpan wan umpat takirim ka patugas basama laporan ini.",
   "reply.noted": "Tarima kasih. Ini nang ulun catat matan pasan pian:",
   "reply.notedHint": "Amun ada nang salah, tulis pambatulannya di kotak pesan.",
   "reply.notedChoice": "{label}: {value}",
