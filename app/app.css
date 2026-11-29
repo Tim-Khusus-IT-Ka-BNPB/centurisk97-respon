@@ -45,6 +45,8 @@
   --on-hero-muted: oklch(84% 0.03 255);
   --hero-line: oklch(100% 0 0 / 0.07);
   --header: oklch(100% 0 0);
+  /* Under BNPB's KRIS mark, white in both themes: its navy needs it on the footer's. */
+  --logo-plate: oklch(100% 0 0);
 }
 
 /* Dark: picked with the theme switch. */
@@ -117,6 +119,7 @@
   --color-on-hero: var(--on-hero);
   --color-on-hero-muted: var(--on-hero-muted);
   --color-header: var(--header);
+  --color-logo-plate: var(--logo-plate);
 }
 
 @theme {

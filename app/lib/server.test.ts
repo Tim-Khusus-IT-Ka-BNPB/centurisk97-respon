@@ -41,6 +41,7 @@ describe("copy for a page", () => {
     const draft = pickTexts(["app."], SAMPLE_DRAFTS.chronologyStep);
     expect(draft["chronology.flood.step2.option.slowRise.label"]).toBeDefined();
     expect(Object.keys(pickTexts(["app."], 7)).sort()).toEqual([
+      "app.krisLogo",
       "app.lang",
       "app.language.change",
       "app.language.close",

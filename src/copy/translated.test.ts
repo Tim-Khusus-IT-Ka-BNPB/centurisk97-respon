@@ -30,6 +30,7 @@ describe("a translated line", () => {
       expect(isTranslated(key), key).toBe(true);
     for (const key of [
       "app.lang",
+      "app.krisLogo",
       "desk.title",
       "missing.desk.title",
       "document.title",

@@ -5,8 +5,11 @@
 // prints, and the warnings the cron sends, which go out before anyone's language is known.
 export const STAFF_ONLY = ["desk.", "aggregate.", "document.", "missing.desk.", "poster.", "warn.push."] as const;
 
-// app.lang names the file's language and is never translated.
-export const isTranslated = (key: string) => key !== "app.lang" && !STAFF_ONLY.some((prefix) => key.startsWith(prefix));
+// app.lang names the file's language; the KRIS logo's text is its own words, which spell the name.
+const NEVER = ["app.lang", "app.krisLogo"];
+
+export const isTranslated = (key: string) =>
+  !NEVER.includes(key) && !STAFF_ONLY.some((prefix) => key.startsWith(prefix));
 
 const placeholders = (text: string) => [...text.matchAll(/\{[a-zA-Z]+\}/g)].map((found) => found[0]).sort();
 const digits = (text: string) => [...text.matchAll(/\d+(?:[.,]\d+)*/g)].map((found) => found[0]).sort();
