@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { LANGUAGES, type LanguageId } from "../../../src/copy/languages";
+import type { NotedFact } from "../../../src/domain/turn/acknowledge";
 import { cn } from "../../lib/cn";
 import { useHydrated } from "../../lib/hooks";
+import { factText } from "../../lib/noted";
 import { useText } from "../../lib/text";
 import { Icon } from "../atoms/Icon";
 import type { IconName } from "../atoms/icons";
@@ -50,20 +53,121 @@ function Door({
   );
 }
 
+// Words in four of the languages Sigap reads, each with what it notes of them, as the chat notes them.
+const EXAMPLES: readonly {
+  readonly lang: LanguageId;
+  readonly hazard: string;
+  readonly facts: readonly NotedFact[];
+}[] = [
+  {
+    lang: "jv",
+    hazard: "flood",
+    facts: [
+      { field: "waterDepth", value: "knee" },
+      { field: "housesFlooded", value: 20 },
+    ],
+  },
+  {
+    lang: "su",
+    hazard: "landslide",
+    facts: [
+      { field: "housesHeavy", value: 3 },
+      { field: "injured", value: 2 },
+    ],
+  },
+  {
+    lang: "en",
+    hazard: "buildingFire",
+    facts: [
+      { field: "housesHeavy", value: 6 },
+      { field: "missing", value: 2 },
+    ],
+  },
+  {
+    lang: "min",
+    hazard: "flood",
+    facts: [
+      { field: "displacedPeople", value: 40 },
+      { field: "shelters", value: "musajik" },
+    ],
+  },
+];
+const EXAMPLE_MS = 7000;
+// Each language named as the language picker names it.
+const NAMES = Object.fromEntries(LANGUAGES) as Record<LanguageId, string>;
+const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// One example's three lines. Every example is drawn in the same place, so the card keeps the height
+// of the longest as they turn and nothing below it moves; only the one shown is seen, read and animated.
+function Conversation({ example, shown }: { readonly example: (typeof EXAMPLES)[number]; readonly shown: boolean }) {
+  const t = useText();
+  const noted = [t(`hazard.${example.hazard}.label`), ...example.facts.map((fact) => factText(t, fact))];
+  return (
+    <ol
+      aria-hidden={shown ? undefined : true}
+      className={cn("col-start-1 row-start-1 flex flex-col gap-2.5 text-body", !shown && "invisible")}
+    >
+      <li className={cn("flex max-w-[88%] flex-col items-end gap-1 self-end", shown && "motion-safe:animate-rise")}>
+        <span className="text-meta text-muted">{NAMES[example.lang]}</span>
+        <span lang={example.lang} className="rounded-[1.125rem] rounded-ee-chip bg-primary px-4 py-2.5 text-on-primary">
+          {t(`home.demo.said.${example.lang}`)}
+        </span>
+      </li>
+      <li
+        className={cn(
+          "flex max-w-[92%] flex-col gap-2 self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-3",
+          shown && "motion-safe:animate-rise motion-safe:[animation-delay:700ms]",
+        )}
+      >
+        <span>{t("reply.noted")}</span>
+        <span className="flex flex-wrap gap-1.5">
+          {noted.map((fact) => (
+            <span
+              key={fact}
+              className="inline-flex items-center gap-1 rounded-full bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
+            >
+              <Icon name="check" className="size-4" />
+              {fact}
+            </span>
+          ))}
+        </span>
+      </li>
+      <li
+        className={cn(
+          "max-w-[92%] self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-2.5",
+          shown && "motion-safe:animate-rise motion-safe:[animation-delay:1400ms]",
+        )}
+      >
+        {t("home.demo.next")}
+      </li>
+    </ol>
+  );
+}
+
 // What a report looks like from the inside: words in a regional language, what Sigap noted of them,
-// and the next question. An example, and named so.
+// and the next question. An example, and named so. It turns to the next language every few seconds,
+// holds while pointed at or focused, stops once one is picked, and stays put for less motion.
 function SigapDemo() {
   const t = useText();
   const hydrated = useHydrated();
   const [touring, setTouring] = useState(false);
-  const noted = [
-    t("hazard.flood.label"),
-    t("reply.notedChoice", { label: t("field.waterDepth.label"), value: t("option.waterDepth.knee.label") }),
-    t("reply.notedCount.housesFlooded", { count: 20 }),
-  ];
+  const [at, setAt] = useState(0);
+  const [turning, setTurning] = useState(true);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!turning || held || still()) return;
+    const timer = setInterval(() => setAt((current) => (current + 1) % EXAMPLES.length), EXAMPLE_MS);
+    return () => clearInterval(timer);
+  }, [turning, held]);
+  const hold = () => setHeld(true);
+  const release = () => setHeld(false);
   return (
     <figure
       aria-labelledby="demo-label"
+      onMouseEnter={hold}
+      onMouseLeave={release}
+      onFocus={hold}
+      onBlur={release}
       className="flex flex-col gap-3 rounded-[1.5rem] bg-surface p-4 text-ink shadow-float [--focus:var(--focus-page)] md:p-5"
     >
       <figcaption className="flex items-center gap-3 border-b border-line pb-3">
@@ -76,37 +180,44 @@ function SigapDemo() {
           {t("home.demo.label")}
         </span>
       </figcaption>
-      <ol className="flex flex-col gap-2.5 text-body">
-        <li className="max-w-[88%] self-end rounded-[1.125rem] rounded-ee-chip bg-primary px-4 py-2.5 text-on-primary motion-safe:animate-rise">
-          <span lang="jv">{t("home.demo.said")}</span>
-        </li>
-        <li className="flex max-w-[92%] flex-col gap-2 self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-3 motion-safe:animate-rise motion-safe:[animation-delay:700ms]">
-          <span>{t("reply.noted")}</span>
-          <span className="flex flex-wrap gap-1.5">
-            {noted.map((fact) => (
-              <span
-                key={fact}
-                className="inline-flex items-center gap-1 rounded-full bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
-              >
-                <Icon name="check" className="size-4" />
-                {fact}
-              </span>
-            ))}
-          </span>
-        </li>
-        <li className="max-w-[92%] self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-2.5 motion-safe:animate-rise motion-safe:[animation-delay:1400ms]">
-          {t("home.demo.next")}
-        </li>
-      </ol>
+      <div className="grid">
+        {EXAMPLES.map((one, index) => (
+          <Conversation key={one.lang} example={one} shown={index === at} />
+        ))}
+      </div>
       {hydrated ? (
-        <button
-          type="button"
-          onClick={() => setTouring(true)}
-          className="inline-flex min-h-target-min items-center gap-1.5 self-start rounded-control font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          <Icon name="circleHelp" className="size-5" />
-          {t("sigap.home.tour")}
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setTouring(true)}
+            className="inline-flex min-h-target-min items-center gap-1.5 rounded-control font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            <Icon name="circleHelp" className="size-5" />
+            {t("sigap.home.tour")}
+          </button>
+          <fieldset aria-label={t("app.language.label")} className="-me-2.5 flex">
+            {EXAMPLES.map((one, index) => (
+              <button
+                key={one.lang}
+                type="button"
+                aria-label={NAMES[one.lang]}
+                aria-pressed={index === at}
+                onClick={() => {
+                  setAt(index);
+                  setTurning(false);
+                }}
+                className="group flex size-target-min items-center justify-center rounded-full"
+              >
+                <span
+                  className={cn(
+                    "h-2 rounded-full",
+                    index === at ? "w-5 bg-primary" : "w-2 bg-muted group-hover:bg-ink",
+                  )}
+                />
+              </button>
+            ))}
+          </fieldset>
+        </div>
       ) : null}
       {touring ? <SigapTour onClose={() => setTouring(false)} /> : null}
     </figure>

@@ -34,9 +34,11 @@ export const PAGE_TEXTS = {
     // The example conversation's lines, as the report's own words.
     "reply.noted",
     "reply.notedChoice",
-    "reply.notedCount.housesFlooded",
+    "reply.notedNone",
+    "reply.notedCount.",
     "field.waterDepth.label",
     "option.waterDepth.knee.label",
+    "field.shelters.label",
     "field.trapped.label",
     "option.trapped.",
     "card.sent.number",
