@@ -14,10 +14,11 @@ import type { Database } from "./database";
 import type { Logger } from "./log";
 import type { Settings } from "./settings";
 
-function modelFor(settings: Settings): ModelPort {
+function modelFor(settings: Settings, log: Logger): ModelPort {
   const model = settings.model;
   if (model.mode === "off") return modelOff;
-  return httpModel({ baseUrl: model.baseUrl, name: model.name, apiKey: model.mode === "live" ? model.apiKey : null });
+  const apiKey = model.mode === "live" ? model.apiKey : null;
+  return httpModel({ baseUrl: model.baseUrl, name: model.name, apiKey }, fetch, log);
 }
 
 // The ports a request uses, chosen by the settings.
@@ -43,7 +44,7 @@ export function createServices(
     clock,
     identity,
     signIn: settings.auth === null ? null : oidcSignIn(settings.auth, fetcher),
-    model: modelFor(settings),
+    model: modelFor(settings, log),
     photos,
     edge: edgeCache(settings.appOrigin),
   };

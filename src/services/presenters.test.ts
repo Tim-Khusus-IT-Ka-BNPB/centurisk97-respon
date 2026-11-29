@@ -9,6 +9,7 @@ import { modelRequest } from "../domain/modelRequest";
 import { EMPTY_CONTENT } from "../domain/turn/content";
 import { createClock } from "../platform/clock";
 import { sqlState } from "../platform/database";
+import { createLogger, type LogLine } from "../platform/log";
 import { createServices, photoStoreOf } from "../platform/services";
 import { testBindings, testBucket } from "../testing/api";
 import { cardFor } from "./cards";
@@ -230,6 +231,43 @@ describe("the model over HTTP", () => {
       throw new DOMException("aborted", "AbortError");
     }) as unknown as typeof fetch);
     expect(await aborted.extract(request, signal)).toBeNull();
+  });
+
+  test("a refusal is logged as an error, an empty credit balance named apart; a call with no answer as a warning", async () => {
+    const lines: (readonly [string, LogLine])[] = [];
+    const log = createLogger("debug", (level, line) => lines.push([level, line]));
+    const via = (fetchFn: () => Promise<Response>) =>
+      httpModel({ baseUrl: "x", name: "m", apiKey: null }, fetchFn as unknown as typeof fetch, log).extract(
+        request,
+        signal,
+      );
+    const noCredit = {
+      type: "error",
+      error: { type: "invalid_request_error", message: "Your credit balance is too low" },
+    };
+    expect(await via(async () => Response.json(noCredit, { status: 400 }))).toBeNull();
+    expect(await via(async () => new Response("overloaded", { status: 529 }))).toBeNull();
+    expect(await via(async () => Response.json({ content: [{ type: "thinking" }] }))).toBeNull();
+    expect(await via(async () => Response.json({ content: [{ type: "text", text: "bukan JSON" }] }))).toBeNull();
+    for (const error of [
+      new DOMException("late", "TimeoutError"),
+      new DOMException("stopped", "AbortError"),
+      new TypeError("fetch failed"),
+    ])
+      expect(
+        await via(async () => {
+          throw error;
+        }),
+      ).toBeNull();
+    expect(lines).toEqual([
+      ["error", { event: "model.refused", status: 400, errorCode: "model.noCredit" }],
+      ["error", { event: "model.refused", status: 529, errorCode: "model.refused" }],
+      ["warn", { event: "model.failed", errorCode: "model.noText" }],
+      ["warn", { event: "model.failed", errorCode: "model.badAnswer" }],
+      ["warn", { event: "model.failed", errorCode: "model.timeout" }],
+      ["warn", { event: "model.failed", errorCode: "model.timeout" }],
+      ["warn", { event: "model.failed", errorCode: "model.unreachable" }],
+    ]);
   });
 });
 

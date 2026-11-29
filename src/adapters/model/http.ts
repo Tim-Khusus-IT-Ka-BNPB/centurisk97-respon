@@ -1,3 +1,4 @@
+import type { Logger } from "../../platform/log";
 import type { ModelPort } from "../../ports/model";
 
 type HttpModelSettings = {
@@ -16,9 +17,21 @@ const NO_THINKING = { type: "between_tools" } as const;
 
 type ProviderAnswer = { readonly content?: readonly { readonly type?: string; readonly text?: string }[] };
 
+// A call that gave no answer, by the error it threw: too slow, an answer that is not JSON, or no way through.
+const FAILURES: Readonly<Record<string, string>> = {
+  TimeoutError: "model.timeout",
+  AbortError: "model.timeout",
+  SyntaxError: "model.badAnswer",
+};
+
 // The provider's Messages API with a structured output. Any failure, refusal, abort or answer
-// that is not JSON is null, so the turn falls back to the template question.
-export function httpModel(settings: HttpModelSettings, fetchFn: typeof fetch = fetch): ModelPort {
+// that is not JSON is null, so the turn falls back to the template question. Each is logged: a
+// refusal as an error, since only a person fixes it (an empty credit balance is named apart).
+export function httpModel(
+  settings: HttpModelSettings,
+  fetchFn: typeof fetch = fetch,
+  log: Logger | null = null,
+): ModelPort {
   return {
     async extract(request, signal) {
       const headers: Record<string, string> = { "content-type": "application/json", "anthropic-version": API_VERSION };
@@ -38,11 +51,22 @@ export function httpModel(settings: HttpModelSettings, fetchFn: typeof fetch = f
             output_config: { format: { type: "json_schema", schema: request.schema } },
           }),
         });
-        if (!response.ok) return null;
+        if (!response.ok) {
+          const credit = /credit balance/i.test(await response.text());
+          log?.error({
+            event: "model.refused",
+            status: response.status,
+            errorCode: credit ? "model.noCredit" : "model.refused",
+          });
+          return null;
+        }
         const answer = (await response.json()) as ProviderAnswer;
         const text = answer.content?.find((block) => block.type === "text")?.text;
-        return text === undefined ? null : (JSON.parse(text) as unknown);
-      } catch {
+        if (text !== undefined) return JSON.parse(text) as unknown;
+        log?.warn({ event: "model.failed", errorCode: "model.noText" });
+        return null;
+      } catch (error) {
+        log?.warn({ event: "model.failed", errorCode: FAILURES[(error as Error).name] ?? "model.unreachable" });
         return null;
       }
     },
