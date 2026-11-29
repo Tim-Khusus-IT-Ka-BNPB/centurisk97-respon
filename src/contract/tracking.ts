@@ -66,4 +66,7 @@ export const ownReportSchema = z.object({
   trackingToken: z.string(),
   // What staff did that this reporter has not read.
   unread: z.number().int().nonnegative(),
+  place: z.object({ villageName: z.string(), districtName: z.string(), regencyName: z.string() }),
+  // Whether news may still be added to it.
+  followUpOpen: z.boolean(),
 });

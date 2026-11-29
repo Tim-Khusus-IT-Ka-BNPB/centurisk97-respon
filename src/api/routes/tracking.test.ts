@@ -245,6 +245,11 @@ describe("Laporan saya and cek status", () => {
     }>`select count(*) as count from report where owner_slot = ${owner?.owner_slot}`;
     expect(listed).toHaveLength(counted?.count as number);
     expect((await track(browser(fetchApi), listed[0]?.trackingToken as string)).status).toBe(200);
+    // Each row carries where it happened and whether news is still taken, for its card on the home.
+    const tracked = (await track(browser(fetchApi), listed[0]?.trackingToken as string)).json as {
+      place: { villageName: string; districtName: string; regencyName: string };
+    };
+    expect(listed[0]).toMatchObject({ place: tracked.place, followUpOpen: true });
 
     const draft = await consent(a, number);
     const typed = await a.call(

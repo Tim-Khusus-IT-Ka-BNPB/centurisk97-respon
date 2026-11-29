@@ -426,6 +426,8 @@ export const SAMPLE_ME: MeResponse = {
       status: "new",
       trackingToken: "0123456789abcdef0123456789abcdef",
       unread: 2,
+      place: { villageName: "Cot Seumiyong", districtName: "Seunuddon", regencyName: "Aceh Utara" },
+      followUpOpen: true,
     },
   ],
   knownReporters: [

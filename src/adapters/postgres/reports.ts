@@ -91,6 +91,9 @@ export async function ownReports(
     sentAt: Date;
     status: TicketStatus;
     unread: number;
+    // The place as the newest version holds it, and how many versions there are.
+    place: { villageName: string; districtName: string; regencyName: string };
+    versions: number;
   }[]
 > {
   const slot = owner.ownerSlot === undefined ? empty : sql` and r.owner_slot = ${owner.ownerSlot}`;
@@ -103,9 +106,14 @@ export async function ownReports(
     sent_at: string;
     status: TicketStatus;
     unread: number;
+    place: { villageName: string; districtName: string; regencyName: string };
+    versions: number;
   }>(
     db,
-    sql`select r.id, r.ticket_number, r.hazard_type, r.village_code, r.sent_at, t.status, ${UNREAD} as unread
+    sql`select r.id, r.ticket_number, r.hazard_type, r.village_code, r.sent_at, t.status, ${UNREAD} as unread,
+        (select v.fields->'place'->'value' from report_version v where v.report_id = r.id
+          order by v.version desc limit 1) as place,
+        (select count(*)::int from report_version v where v.report_id = r.id) as versions
       from report r join ticket t on t.report_id = r.id left join report_news w on w.report_id = r.id where 1 = 1${where} order by r.sent_at desc, r.ticket_number desc`,
   );
   return found.map((report) => ({
@@ -116,6 +124,8 @@ export async function ownReports(
     sentAt: new Date(report.sent_at),
     status: report.status,
     unread: report.unread,
+    place: report.place,
+    versions: report.versions,
   }));
 }
 

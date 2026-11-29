@@ -11,6 +11,7 @@ import {
 import type { Tracked, Tracking } from "../contract/tracking";
 import { checkContactFile, pickContact } from "../domain/contacts";
 import type { EventTimeValue, PlaceValue } from "../domain/fieldState";
+import { followUpRefusal } from "../domain/followUp";
 import type { FieldError } from "../domain/identityForm";
 import { ownsDraft } from "../domain/ownership";
 import { rejectionOf, stagesOf } from "../domain/stages";
@@ -193,6 +194,16 @@ export async function myReports(bindings: ServiceBindings, principal: Principal)
       sentAt: at(report.sentAt, draftZone(report.villageCode)),
       status: report.status,
       unread: report.unread,
+      place: {
+        villageName: report.place.villageName,
+        districtName: report.place.districtName,
+        regencyName: report.place.regencyName,
+      },
+      followUpOpen:
+        followUpRefusal(
+          { sentAtMs: report.sentAt.getTime(), status: report.status, versions: report.versions },
+          bindings.clock.now(),
+        ) === null,
       trackingToken: await trackingToken(bindings.settings.keyHmacSecret, report.id),
     })),
   );
