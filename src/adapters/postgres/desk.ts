@@ -107,12 +107,13 @@ const STATUS_SINCE = sql`(select max(h.at) from ticket_history h where h.ticket_
     and h.event is null) as status_since`;
 
 // The assigned BPBD's area by its name: a regency's, else a province's, from the places in use.
-const AREA_NAME = sql`coalesce(
+const AREA_NAME_OF = sql`coalesce(
     (select a.name from place_regency a join place_snapshot s on s.id = a.snapshot_id and s.active
       where a.code = t.assigned_area),
     (select a.province_name from place_regency a join place_snapshot s on s.id = a.snapshot_id and s.active
       where a.province_code = t.assigned_area limit 1),
-    t.assigned_area) as assigned_name`;
+    t.assigned_area)`;
+const AREA_NAME = sql`${AREA_NAME_OF} as assigned_name`;
 
 // Held means waiting for Pusdalops: an ended ticket waits for no one, though it stays out of the
 // BPBD's desk; opened again it waits once more.
@@ -346,6 +347,14 @@ const moveRow = (ticketNumber: string, { from, to }: Move, at: Date): Query =>
       held = held and ${to} <> 'forwarded'
     where ticket_number = ${ticketNumber} and status = ${from}`;
 
+// A forward that releases a hold gives the report to its BPBD there and then: told as a give, so the
+// BPBD's time to answer runs from it. Written before the move, and undone with it when the move fails.
+const releaseRow = (staff: StaffPrincipal, ticketNumber: string, { from }: Move, at: Date): Query =>
+  sql`insert into ticket_history (ticket_number, from_status, to_status, actor, actor_id, actor_label, at, event, detail)
+    select t.ticket_number, t.status, t.status, 'staff', ${staff.staffId}, ${staff.label}, ${at}, 'assigned',
+      jsonb_build_object('area', ${AREA_NAME_OF})
+    from ticket t where t.ticket_number = ${ticketNumber} and t.held and t.status = ${from}`;
+
 // Its history row, written only when the move before it changed the ticket.
 const historyRow = (staff: StaffPrincipal, ticketNumber: string, { from, to, note }: Move, at: Date): Query =>
   sql`insert into ticket_history (ticket_number, from_status, to_status, actor, actor_id, actor_label, note, at)
@@ -401,6 +410,7 @@ export async function moveTicket(
 ): Promise<boolean> {
   const { actions } = move;
   const done = await atomically(db, [
+    ...(move.to === "forwarded" ? [releaseRow(staff, ticketNumber, move, at)] : []),
     sql`${moveRow(ticketNumber, move, at)} and revision = ${move.revision}`,
     historyRow(staff, ticketNumber, move, at),
     changedOne,

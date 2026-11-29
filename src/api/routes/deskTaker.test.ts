@@ -182,6 +182,34 @@ describe("how fast each agency answers", () => {
     expect(figures(provinceVillage.slice(0, 5))).toMatchObject({ seen: null, notSeen: 5, ease: null });
   });
 
+  test("counts a held report from when forwarding released it, and one still held for no BPBD", async () => {
+    clock.set(Date.parse("2027-02-03T03:00:00.000Z"));
+    const held: string[] = [];
+    for (let n = 0; n < 6; n += 1) held.push(await sentReport());
+    for (const ticket of held) await query`update ticket set held = true where ticket_number = ${ticket}`;
+    clock.advance(5 * 3_600_000);
+    const move = async (ticket: string, to: string) => {
+      tick();
+      const revision = (await read(desk(), ticket)).revision;
+      expect((await desk().call("POST", `/desk/reports/${ticket}/status`, { to, note: "", revision })).status).toBe(
+        200,
+      );
+    };
+    for (const ticket of held.slice(0, 5)) {
+      await desk().call("POST", `/desk/reports/${ticket}/view`);
+      await move(ticket, "under_review");
+      await move(ticket, "forwarded");
+    }
+    const released = (await read(desk(), held[0] as string)).history;
+    expect(released.at(-2)).toMatchObject({ event: "assigned", detail: { area: "Aceh Utara" } });
+    clock.advance(10 * 60_000);
+    for (const ticket of held.slice(0, 5)) await andi().call("POST", `/desk/reports/${ticket}/view`);
+    const response = deskResponseSchema.parse((await desk().call("GET", "/desk/response?month=2027-02")).json);
+    const ours = response.agencies.find((one) => one.regencyCode === "11.08");
+    expect(ours).toMatchObject({ reports: 5, figures: { seen: { count: 5 }, notSeen: 0 } });
+    expect(ours?.figures?.seen?.median).toBeLessThan(60);
+  });
+
   test("counts a report for the BPBD Pusdalops gave it to, from when it was given, and not for the one it left", async () => {
     clock.set(Date.parse("2027-01-04T03:00:00.000Z"));
     const given: string[] = [];

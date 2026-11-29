@@ -34,7 +34,8 @@ export async function takeReport(
 // A month's reports as the response figures read them, each for the regency BPBD that has it: from
 // when that BPBD last got it (sent, or given to it by Pusdalops), to its first open by that BPBD since
 // (an open by BNPB or by the province is not that BPBD's answer) and to that BPBD taking it in hand, and how
-// easy its reporter found reporting. A report a province has is no regency's to answer.
+// easy its reporter found reporting. A report a province has is no regency's to answer, and one still
+// held for Pusdalops is no BPBD's yet.
 export async function responseRows(
   db: Database,
   from: Date,
@@ -64,7 +65,7 @@ export async function responseRows(
         from report r join ticket t on t.ticket_number = r.ticket_number
           join place_regency a on a.code = t.assigned_area
           join place_snapshot s on s.id = a.snapshot_id and s.active
-        where r.sent_at >= ${from} and r.sent_at < ${to}
+        where r.sent_at >= ${from} and r.sent_at < ${to} and not t.held
       ) g`,
   );
   const ms = (text: string | null) => (text === null ? null : Date.parse(text));
