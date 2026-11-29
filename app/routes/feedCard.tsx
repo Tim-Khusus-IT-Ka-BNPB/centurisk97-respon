@@ -2,11 +2,11 @@ import { data, Link, redirect } from "react-router";
 import type { Comments } from "../../src/contract/comments";
 import type { MeResponse } from "../../src/contract/draft";
 import type { ErrorEnvelope } from "../../src/contract/errors";
-import type { Feed } from "../../src/contract/publicFeed";
+import type { FeedEntry } from "../../src/contract/publicFeed";
 import { buttonStyles } from "../components/atoms/Button";
 import { Icon } from "../components/atoms/Icon";
 import { CardComments } from "../components/organisms/CardComments";
-import { FeedCard } from "../components/organisms/FeedScreen";
+import { FeedCard, Unavailable } from "../components/organisms/FeedScreen";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
 import { useText } from "../lib/text";
@@ -24,20 +24,24 @@ export const meta = (args: Route.MetaArgs) =>
   });
 
 // One card of the Alun-alun with the residents' news on it (row 30), read on the server. A card no
-// longer shown answers 404.
+// longer shown answers 404; one that could not be read now says so and offers to try again.
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const texts = pickTexts(PAGE_TEXTS.feedCard, null, languageOf(request));
   const search = new URL(request.url).searchParams;
   const done = search.has("sent") ? ("sent" as const) : search.has("reported") ? ("reported" as const) : null;
-  const [feed, comments, me] = await Promise.all([
-    context.api("GET", "/feed"),
-    context.api("GET", `/feed/cards/${encodeURIComponent(params.cardId)}/comments`),
+  const card = encodeURIComponent(params.cardId);
+  const [found, comments, me] = await Promise.all([
+    context.api("GET", `/feed/cards/${card}`),
+    context.api("GET", `/feed/cards/${card}/comments`),
     context.api("GET", "/me"),
   ]);
-  const entry = feed.ok
-    ? (((await feed.json()) as Feed).entries.find((one) => one.id === params.cardId) ?? null)
-    : null;
-  if (entry === null || !comments.ok) return data({ kind: "gone" as const, texts }, { status: 404 });
+  if (found.status === 404 || found.status === 400) return data({ kind: "gone" as const, texts }, { status: 404 });
+  if (!found.ok || !comments.ok) {
+    const failed = found.ok ? comments : found;
+    const envelope = (await failed.json().catch(() => null)) as ErrorEnvelope | null;
+    return data({ kind: "unavailable" as const, envelope, texts }, { status: failed.status });
+  }
+  const entry = (await found.json()) as FeedEntry;
   const known = me.ok ? ((await me.json()) as MeResponse).knownReporters.length > 0 : false;
   return { kind: "card" as const, entry, comments: ((await comments.json()) as Comments).comments, known, done, texts };
 }
@@ -78,11 +82,13 @@ function Back() {
   );
 }
 
-export default function FeedCardRoute({ loaderData, actionData }: Route.ComponentProps) {
+export default function FeedCardRoute({ loaderData, actionData, params }: Route.ComponentProps) {
   return (
     <Page texts={loaderData.texts} banner={{ title: "feed.comments.title", lead: "feed.card.lead" }}>
       {loaderData.kind === "gone" ? (
         <Gone />
+      ) : loaderData.kind === "unavailable" ? (
+        <Unavailable envelope={loaderData.envelope} retry={`/feed/${encodeURIComponent(params.cardId)}`} />
       ) : (
         <div className="flex flex-col gap-5">
           <Back />

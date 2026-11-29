@@ -432,7 +432,7 @@ describe("route modules", () => {
     const card = FEED_ENTRY.id;
     const comments = { comments: [{ id: "0123456789abcdef", text: "Air surut", at: FEED_ENTRY.sentAt }] };
     const reading = (me: () => Response, list = json(comments)) =>
-      api({ "GET /feed": json({ entries: [FEED_ENTRY] }), [`GET /feed/cards/${card}/comments`]: list, "GET /me": me });
+      api({ [`GET /feed/cards/${card}`]: json(FEED_ENTRY), [`GET /feed/cards/${card}/comments`]: list, "GET /me": me });
     const args = (url: string, answers: ApiCall) =>
       ({ request: new Request(url), params: { cardId: card }, context: { api: answers } }) as Args;
     const read = await feedCard.loader(args(`http://localhost/feed/${card}?sent=1`, reading(json(SAMPLE_ME))));
@@ -449,32 +449,29 @@ describe("route modules", () => {
     expect(await feedCard.loader(args(`http://localhost/feed/${card}`, reading(json(SAMPLE_ME))))).toMatchObject({
       done: null,
     });
-    const gone = (await feedCard.loader(
-      args(`http://localhost/feed/${card}`, reading(json(SAMPLE_ME), json(SAMPLE_FIELD_ERROR, 429))),
-    )) as unknown as { data: { kind: string }; init: ResponseInit };
+    type Loaded = { data: { kind: string; envelope?: unknown }; init: ResponseInit };
+    const cardAnswer = (answer: () => Response) =>
+      feedCard.loader(
+        args(
+          `http://localhost/feed/${card}`,
+          api({
+            [`GET /feed/cards/${card}`]: answer,
+            [`GET /feed/cards/${card}/comments`]: json(comments),
+            "GET /me": json(SAMPLE_ME),
+          }),
+        ),
+      ) as unknown as Promise<Loaded>;
+    // Only a card the feed no longer shows is gone; a refused or failed read is said as such.
+    const gone = await cardAnswer(json(apiEnvelope("comments.notShown"), 404));
     expect([gone.data.kind, gone.init.status]).toEqual(["gone", 404]);
-    const elsewhere = (await feedCard.loader(
-      args(
-        `http://localhost/feed/${card}`,
-        api({
-          "GET /feed": json({ entries: [{ ...FEED_ENTRY, id: "ffffffffffffffff" }] }),
-          [`GET /feed/cards/${card}/comments`]: json(comments),
-          "GET /me": json(SAMPLE_ME),
-        }),
-      ),
-    )) as unknown as { data: { kind: string } };
-    expect(elsewhere.data.kind).toBe("gone");
-    const downFeed = (await feedCard.loader(
-      args(
-        `http://localhost/feed/${card}`,
-        api({
-          "GET /feed": () => new Response("down", { status: 503 }),
-          [`GET /feed/cards/${card}/comments`]: json(comments),
-          "GET /me": json(SAMPLE_ME),
-        }),
-      ),
-    )) as unknown as { data: { kind: string } };
-    expect(downFeed.data.kind).toBe("gone");
+    expect((await cardAnswer(json(SAMPLE_FIELD_ERROR, 400))).data.kind).toBe("gone");
+    const limited = apiEnvelope("limit.address.feed", { params: { limit: 600 } });
+    const busy = (await feedCard.loader(
+      args(`http://localhost/feed/${card}`, reading(json(SAMPLE_ME), json(limited, 429))),
+    )) as unknown as Loaded;
+    expect([busy.data.kind, busy.data.envelope, busy.init.status]).toEqual(["unavailable", limited, 429]);
+    const down = await cardAnswer(() => new Response("down", { status: 503 }));
+    expect([down.data.kind, down.data.envelope, down.init.status]).toEqual(["unavailable", null, 503]);
     expect(feedCard.meta({ data: read, matches: [], params: { cardId: card } } as Args)).toContainEqual({
       title: "Kabar warga, Pantau Bencana BNPB",
     });
@@ -524,8 +521,17 @@ describe("route modules", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Kabar warga" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Kabar warga" })).toBeNull();
     fresh.unmount();
-    renderPage(routeElement(FeedCardRoute, { loaderData: gone.data }), { path: `/feed/${card}` });
+    const goneView = renderPage(routeElement(FeedCardRoute, { loaderData: gone.data, params: { cardId: card } }), {
+      path: `/feed/${card}`,
+    });
     expect(await screen.findByRole("heading", { name: "Kejadian ini sudah tidak tampil di Alun-alun" })).toBeTruthy();
+    goneView.unmount();
+    renderPage(routeElement(FeedCardRoute, { loaderData: busy.data, params: { cardId: card } }), {
+      path: `/feed/${card}`,
+    });
+    expect(await screen.findByRole("heading", { name: "Alun-alun belum bisa dimuat" })).toBeTruthy();
+    expect(screen.getByText(/600/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Muat ulang" }).getAttribute("href")).toBe(`/feed/${card}`);
   });
 
   test("a follow-up file is read for its reader, its forms answered on it, and a member's link posted for", async () => {

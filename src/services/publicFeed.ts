@@ -84,14 +84,15 @@ export type ShownCard = {
   readonly ticketNumber: string;
 };
 
-// Every card the Alun-alun shows now, of every kind and time.
+// Every card the Alun-alun shows now, of every kind and time, also those past the newest 100 a
+// filter can still reach.
 export async function shownCards(bindings: ServiceBindings): Promise<ShownCard[]> {
   const [shown, clusterOf] = await Promise.all([
     shownReports(bindings.db, { hazardType: null, provinceCode: null }),
     clusterMap(bindings),
   ]);
   return Promise.all(
-    [...standingOf(shown, clusterOf).entries()].slice(0, ENTRIES).map(async ([key, row]) => ({
+    [...standingOf(shown, clusterOf).entries()].map(async ([key, row]) => ({
       cardId: await cardIdOf(bindings, key),
       tickets: clusterOf.get(row.ticket_number)?.tickets ?? [row.ticket_number],
       ticketNumber: row.ticket_number,
@@ -132,6 +133,28 @@ export async function publicFeed(bindings: ServiceBindings, address: string, fil
   const feed = { entries };
   await bindings.edge.put(key, JSON.stringify(feed), FEED_SECONDS);
   return { kind: "ok", feed };
+}
+
+export type FeedCardAnswer =
+  | { readonly kind: "ok"; readonly entry: FeedEntry }
+  | { readonly kind: "notFound" }
+  | { readonly kind: "limit"; readonly refusal: LimitRefusal };
+
+// One card the Alun-alun shows, by its id, wherever it stands in the feed.
+export async function feedCard(bindings: ServiceBindings, address: string, cardId: string): Promise<FeedCardAnswer> {
+  const refusal = await checkLimits(bindings, [["address.feed", { kind: "address", bucket: address }]]);
+  if (refusal) return { kind: "limit", refusal };
+  const card = (await shownCards(bindings)).find((one) => one.cardId === cardId);
+  if (card === undefined) return { kind: "notFound" };
+  const [shown, clusterOf, proofs] = await Promise.all([
+    shownReports(bindings.db, { hazardType: null, provinceCode: null }),
+    clusterMap(bindings),
+    publicProofs(bindings.db),
+  ]);
+  const row = shown.find((one) => one.ticket_number === card.ticketNumber) as ShownRow;
+  const members = new Set(card.tickets);
+  const own = proofs.filter((proof) => members.has(proof.ticket_number)).map((proof) => proof.id);
+  return { kind: "ok", entry: entryOf(row, cardId, clusterOf.get(row.ticket_number)?.reporters ?? null, own) };
 }
 
 export type FeedProofAnswer =

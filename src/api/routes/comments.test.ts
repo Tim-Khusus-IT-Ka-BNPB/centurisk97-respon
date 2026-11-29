@@ -104,6 +104,20 @@ const decide = async (ticket: string, path: string, body: object, index = DESK) 
 const limitKey = async (phone: Phone) =>
   hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(phone.address) as string);
 
+describe("a card by its id", () => {
+  test("is the feed's own entry for it, wherever it stands; one the feed does not show is not found", async () => {
+    const { card } = await handled();
+    const listed = feedSchema
+      .parse((await browser(fetchApi).call("GET", "/feed")).json)
+      .entries.find((one) => one.id === card);
+    const read = await browser(fetchApi).call("GET", `/feed/cards/${card}`);
+    expect([read.status, read.json]).toEqual([200, listed]);
+    const unknown = await browser(fetchApi).call("GET", "/feed/cards/0000000000000000");
+    expect([unknown.status, unknown.error.error.code]).toEqual([404, "comments.notShown"]);
+    expect((await browser(fetchApi).call("GET", "/feed/cards/not-a-card")).status).toBe(400);
+  });
+});
+
 describe("a comment on a card", () => {
   test("from a known reporter is shown to all as its words and minute, contacts taken out", async () => {
     const { card, author } = await handled();

@@ -7,7 +7,7 @@ import { eventTimeSchema } from "./tracking";
 // may reach a public page, and a test fails on any other. No name, number, ticket, the reporter's
 // own text or point, RT, RW or coordinates of the report: a place is its village, a point the
 // village's centre.
-const feedEntrySchema = z.strictObject({
+export const feedEntrySchema = z.strictObject({
   // Stands for the entry; made from a report id, so it names no ticket.
   id: z.string(),
   hazardType: hazardTypeSchema,

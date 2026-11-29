@@ -215,8 +215,15 @@ function Empty({ hazard }: { readonly hazard: string | null }) {
   );
 }
 
-// Why the feed could not be read: too many opens from this network, or the service.
-function Unavailable({ envelope }: { readonly envelope: ErrorEnvelope | null }) {
+// Why the feed could not be read: too many opens from this network, or the service. Retrying opens
+// the same page again.
+export function Unavailable({
+  envelope,
+  retry = "/feed",
+}: {
+  readonly envelope: ErrorEnvelope | null;
+  readonly retry?: string;
+}) {
   const t = useText();
   const limited = envelope !== null && isLimit(envelope) ? limitText(t, envelope, Date.now()) : null;
   return (
@@ -225,7 +232,7 @@ function Unavailable({ envelope }: { readonly envelope: ErrorEnvelope | null }) 
         {t("feed.unavailable.title")}
       </h2>
       <p className="text-body text-muted">{limited ?? t("feed.unavailable.lead")}</p>
-      <a href="/feed" className={buttonStyles({ variant: "secondary" })}>
+      <a href={retry} className={buttonStyles({ variant: "secondary" })}>
         {t("feed.unavailable.retry")}
       </a>
     </section>
