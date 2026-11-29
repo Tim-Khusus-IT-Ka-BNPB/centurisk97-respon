@@ -40,8 +40,8 @@ function Count({ n }: { readonly n: number | undefined }) {
 }
 
 // A link's name with its count, as a screen reader should say it: "Ditelaah, 2 laporan".
-export const counted = (t: Text, label: string, n: number | undefined) =>
-  n === undefined ? undefined : `${label}, ${n.toLocaleString("id-ID")} ${t("desk.reports")}`;
+export const counted = (t: Text, label: string, n: number | undefined, unit = t("desk.reports")) =>
+  n === undefined ? undefined : `${label}, ${n.toLocaleString("id-ID")} ${unit}`;
 
 function Group({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
@@ -179,7 +179,7 @@ function DeskNav({ place }: { readonly place: DeskPlace }) {
           <Link
             to={CASES}
             aria-current={pathname === CASES ? "page" : undefined}
-            aria-label={counted(t, t("desk.cases.title"), summary?.casesProposed)}
+            aria-label={counted(t, t("desk.cases.title"), summary?.casesProposed, t("desk.cases.waiting"))}
             className={item}
           >
             <Icon

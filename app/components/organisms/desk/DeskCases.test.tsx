@@ -40,7 +40,7 @@ describe("the follow-up files", () => {
     expect(first.getByRole("link", { name: "Buka berkas" }).getAttribute("href")).toBe(`/cases/${"a".repeat(16)}`);
     const menu = screen.getAllByRole("link", { name: /^Berkas data lanjutan/ })[0] as HTMLElement;
     expect([menu.getAttribute("href"), menu.getAttribute("aria-current")]).toEqual(["/desk/cases", "page"]);
-    expect(menu.getAttribute("aria-label")).toContain("1");
+    expect(menu.getAttribute("aria-label")).toBe("Berkas data lanjutan, 1 menunggu diterima BNPB");
   });
 
   test("filters by state, and says when there is none", async () => {

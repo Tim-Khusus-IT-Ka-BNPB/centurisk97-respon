@@ -497,5 +497,6 @@
   "desk.cases.row": "BPBD {regency}, dibuka {time}",
   "desk.cases.openFile": "Buka berkas",
   "desk.cases.none": "Belum ada berkas data lanjutan.",
-  "desk.cases.noneOfStatus": "Belum ada berkas dengan status ini."
+  "desk.cases.noneOfStatus": "Belum ada berkas dengan status ini.",
+  "desk.cases.waiting": "menunggu diterima BNPB"
 }

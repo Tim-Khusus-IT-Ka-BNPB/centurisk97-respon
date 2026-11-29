@@ -72,7 +72,7 @@ export function CaseScreen({
         {view.access === "team" ? (
           <span className="font-semibold">{t("desk.case.ticket", { ticket: view.file.ticketNumber })}</span>
         ) : (
-          <Link to={`/desk/${view.file.ticketNumber}`} className="font-semibold">
+          <Link to={`/desk/${view.file.ticketNumber}`} className="font-semibold underline">
             {t("desk.case.ticket", { ticket: view.file.ticketNumber })}
           </Link>
         )}

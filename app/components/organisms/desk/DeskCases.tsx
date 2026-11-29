@@ -16,7 +16,7 @@ function File({ file }: { readonly file: CaseList["files"][number] }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 card-surface p-4 md:p-5">
       <div className="flex min-w-0 flex-col gap-1">
-        <Link to={`/desk/${file.ticketNumber}`} className="font-semibold">
+        <Link to={`/desk/${file.ticketNumber}`} className="font-semibold underline">
           {file.ticketNumber}
         </Link>
         <p className="text-meta text-muted">
