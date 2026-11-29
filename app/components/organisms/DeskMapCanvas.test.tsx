@@ -224,24 +224,35 @@ describe("the desk map canvas", () => {
     cleanup();
   });
 
-  test("a regional account's map opens on its own region, not on its reports", async () => {
-    made.maps.length = 0;
+  test("a regional account's map opens on its reports, and on its own region while it has none", async () => {
     const home: [[number, number], [number, number]] = [
       [95, 2],
       [98.5, 6],
     ];
-    render(
-      <TextContext.Provider value={TEXT}>
-        <DeskMapCanvas points={POINTS} home={home} label="Peta laporan" />
-      </TextContext.Provider>,
-    );
-    await waitFor(() => expect(made.maps).toHaveLength(1));
-    const map = made.maps[0] as FakeMap;
-    map.load?.();
-    expect(map.fitted).toEqual([
-      [home, { padding: { top: 96, bottom: 56, left: 48, right: 96 }, maxZoom: 13, duration: 0 }],
+    const opened = async (points: MapPoint[]) => {
+      made.maps.length = 0;
+      render(
+        <TextContext.Provider value={TEXT}>
+          <DeskMapCanvas points={points} home={home} label="Peta laporan" />
+        </TextContext.Provider>,
+      );
+      await waitFor(() => expect(made.maps).toHaveLength(1));
+      const map = made.maps[0] as FakeMap;
+      map.load?.();
+      cleanup();
+      return map.fitted;
+    };
+    const wide = { padding: { top: 96, bottom: 56, left: 48, right: 96 }, maxZoom: 13, duration: 0 };
+    expect(await opened(POINTS)).toEqual([
+      [
+        [
+          [97, -8],
+          [131, 5],
+        ],
+        wide,
+      ],
     ]);
-    cleanup();
+    expect(await opened([])).toEqual([[home, wide]]);
   });
 
   test("with no points the map stays on Indonesia", async () => {

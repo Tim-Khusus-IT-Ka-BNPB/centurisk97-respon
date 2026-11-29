@@ -36,7 +36,7 @@ export function DeskMapCanvas({
   framing = WIDE,
 }: {
   readonly points: readonly MapPoint[];
-  // A regional account's own province or regency, which the map opens on instead of its points.
+  // A regional account's own province or regency, which the map opens on while it has no reports.
   readonly home?: [[number, number], [number, number]] | null;
   readonly label: string;
   // The ticket pointed at beside the map: its marker, or the cluster holding it, stands out.
@@ -124,7 +124,8 @@ export function DeskMapCanvas({
       // and only then fit the points.
       map.once("load", () => {
         map.resize();
-        showPoints(0, latest.current.home ?? undefined);
+        // The reports when there are any; with none, a regional account's own region.
+        showPoints(0, boundsOf(latest.current.points) ?? latest.current.home ?? undefined);
         show.current = () => showPoints(400);
       });
       remove = () => {
