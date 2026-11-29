@@ -481,6 +481,9 @@ describe("other readers", () => {
     expect(shown.json).toEqual({ personal: { name: "Uji Dua", phone: "+6280000000001", nik: "3201010101010001" } });
     expect((await staff(REGENCY).call("POST", `/cases/${fileId}/records/${person}/reveal`)).status).toBe(403);
     expect((await staff(DESK).call("POST", `/cases/${fileId}/records/0123456789abcdef/reveal`)).status).toBe(404);
+    // A record is shown in full only through its own file.
+    const other = (await opened()).fileId;
+    expect((await staff(DESK).call("POST", `/cases/${other}/records/${person}/reveal`)).status).toBe(404);
     const log = await query<{ action: string; who_id: string }>`
       select action, who_id from case_access where file_id = ${fileId} and action = 'reveal'`;
     expect(log).toEqual([{ action: "reveal", who_id: "staff-desk-1" }]);
@@ -709,6 +712,66 @@ describe("closing", () => {
     await undo();
     expect((await staff(DESK).call("POST", `/cases/${fileId}/accept`)).status).toBe(200);
     expect((await view(fileId)).file.status).toBe("done");
+  });
+
+  test("another BPBD account of the regency keeps a file it did not open, and closes it", async () => {
+    const { fileId } = await opened();
+    const second = staff(5);
+    expect((await view(fileId, second)).access).toBe("lead");
+    const added = await second.call("POST", `/cases/${fileId}/members`, {
+      name: "Uji Rekan",
+      number: "0800 1111 0011",
+    });
+    expect(added.status).toBe(200);
+    expect((await close(fileId, clockDay(), second)).status).toBe(200);
+    expect((await view(fileId)).file.status).toBe("proposed");
+  });
+
+  test("accepting the closing of a report already set aside leaves the report as it is", async () => {
+    const { ticket, fileId } = await opened();
+    const desk = staff(DESK);
+    await desk.call("POST", `/desk/reports/${ticket}/view`);
+    tick();
+    const revision = deskReportSchema.parse((await desk.call("GET", `/desk/reports/${ticket}`)).json).revision;
+    const setAside = await desk.call("POST", `/desk/reports/${ticket}/status`, {
+      to: "invalid",
+      note: "Laporan uji",
+      revision,
+    });
+    expect(setAside.status).toBe(200);
+    expect((await close(fileId, clockDay())).status).toBe(200);
+    tick();
+    expect((await desk.call("POST", `/cases/${fileId}/accept`)).status).toBe(200);
+    const report = deskReportSchema.parse((await desk.call("GET", `/desk/reports/${ticket}`)).json);
+    expect(report.status).toBe("invalid");
+    expect(report.history.filter((one) => one.status === "closed")).toEqual([]);
+  });
+
+  test("an accepted file opened again waits for a new closing, and its report stays closed", async () => {
+    const { ticket, fileId } = await opened();
+    expect((await close(fileId, clockDay())).status).toBe(200);
+    tick();
+    expect((await staff(DESK).call("POST", `/cases/${fileId}/accept`)).status).toBe(200);
+    tick();
+    expect((await staff(DESK).call("POST", `/cases/${fileId}/reopen`, { reason: "angka korban berubah" })).status).toBe(
+      200,
+    );
+    expect((await view(fileId)).file.status).toBe("open");
+    expect(await query`select accepted_at from case_file where id = ${fileId}`).toEqual([{ accepted_at: null }]);
+    const report = deskReportSchema.parse((await staff(DESK).call("GET", `/desk/reports/${ticket}`)).json);
+    expect(report.status).toBe("closed");
+  });
+
+  test("a reason and a member's name are held to their lengths", async () => {
+    const { fileId } = await opened();
+    const member = (name: string) =>
+      staff(REGENCY).call("POST", `/cases/${fileId}/members`, { name, number: "0800 1111 0012" });
+    expect(fields(await member("U".repeat(81)))).toEqual(["name"]);
+    expect((await member("U".repeat(80))).status).toBe(200);
+    expect((await close(fileId, clockDay())).status).toBe(200);
+    const reopen = (reason: string) => staff(DESK).call("POST", `/cases/${fileId}/reopen`, { reason });
+    expect(fields(await reopen("x".repeat(301)))).toEqual(["reason"]);
+    expect((await reopen("x".repeat(300))).status).toBe(200);
   });
 
   test("BNPB opens a file again with its reason; its versions stay", async () => {

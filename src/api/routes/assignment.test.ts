@@ -132,6 +132,22 @@ describe("a report sent goes to its regency's BPBD at once", () => {
     expect(logged.map((one) => one.action)).toContain("assign");
   });
 
+  test("a held report takes no write from its own regency's BPBD until Pusdalops gives it", async () => {
+    const ticket = await reportIn(villages.aceh, on);
+    const bpbd = regency();
+    const revision = (await read(desk(), ticket)).revision;
+    for (const [path, body] of [
+      ["replies", { text: "Kami segera ke lokasi" }],
+      ["take", undefined],
+      ["case", undefined],
+      ["tracking-link", undefined],
+      ["view", undefined],
+      ["status", { to: "seen", note: "", revision }],
+    ] as const)
+      expect((await bpbd.call("POST", `/desk/reports/${ticket}/${path}`, body)).status, path).toBe(404);
+    expect((await read(desk(), ticket)).revision).toBe(revision);
+  });
+
   test("a held report set invalid waits for no one, stays off its BPBD's desk, and waits again when reopened", async () => {
     const ticket = await reportIn(villages.aceh, on);
     const move = async (to: string) => {
