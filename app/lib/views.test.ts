@@ -191,7 +191,7 @@ describe("summary rows", () => {
   });
 
   test("a key can be split around one placeholder", () => {
-    expect(splitAround(t, "card.sent.ticket", {}, "ticketNumber")).toEqual({ before: "Nomor tiket: ", after: "" });
+    expect(splitAround(t, "emergency.sent", {}, "ticketNumber")).toEqual({ before: "Terkirim ke meja BNPB dengan nomor ", after: "." });
   });
 });
 

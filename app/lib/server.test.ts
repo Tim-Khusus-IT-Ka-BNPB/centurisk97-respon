@@ -43,7 +43,6 @@ describe("copy for a page", () => {
     expect(Object.keys(pickTexts(["app."], 7)).sort()).toEqual([
       "app.krisLogo",
       "app.lang",
-      "app.language.change",
       "app.language.close",
       ...["baliNusa", "java", "kalimantan", "malukuPapua", "national", "sulawesi", "sumatra"].map(
         (group) => `app.language.group.${group}`,
