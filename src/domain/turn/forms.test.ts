@@ -309,7 +309,7 @@ describe("guided chronology", () => {
     expect(apply(review, answer(["add", "done"]), answered)).toEqual({ kind: "stale" });
   });
 
-  test("a note of 301 and a whole chronology over 500 are refused, 300 and 500 pass", () => {
+  test("a note of 301 is refused and 300 passes; the sentences built from the taps are never refused", () => {
     const review = { kind: "chronologyReview" } as const;
     const answered = with_(flood, { chronology: { steps: [["heavyRain"]], otherText: {} } });
     const label = "field.chronology.label";
@@ -317,14 +317,13 @@ describe("guided chronology", () => {
       kind: "invalid",
       errors: [{ fieldId: "note", rule: "text.tooLong", params: { label, length: 301, max: 300 } }],
     });
-    const long = { ...context, phraseOf: () => "b".repeat(199) };
-    const whole = (note: number) =>
-      applyAnswer(review, answer([], { note: "a".repeat(note) }), answered, {}, long, null);
-    expect(whole(299).kind).toBe("applied");
-    expect(whole(300)).toEqual({
-      kind: "invalid",
-      errors: [{ fieldId: "note", rule: "text.tooLong", params: { label, length: 501, max: 500 } }],
-    });
+    // A reporter cannot shorten what the app wrote from their taps: a long story still goes on.
+    const long = { ...context, phraseOf: () => "b".repeat(599) };
+    const told = applyAnswer(review, answer([], { note: "a".repeat(300) }), answered, {}, long, null);
+    const value =
+      told.kind === "applied" ? (told.content.states.chronology as { value: { text: string } }).value : null;
+    expect(value).toMatchObject({ note: "a".repeat(300) });
+    expect(value?.text.length).toBe(901);
   });
 });
 

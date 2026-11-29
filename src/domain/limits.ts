@@ -65,7 +65,6 @@ export const LENGTHS = {
   officerPosition: { min: 2, max: 80 },
   neighbourhood: { min: 1, max: 3 },
   chronologyNote: { max: 300 },
-  chronologyWhole: { max: 500 },
   placeNames: { max: 300 },
   otherNeed: { max: 120 },
   placeQuery: { min: 3, max: 60 },

@@ -252,7 +252,8 @@ export function answerChronologyCheck(answer: CardAnswer, content: DraftContent)
   return { kind: "applied", content: withStoryPicks({ ...content, storySteps: { ...story, checked } }, null) };
 }
 
-// "Kronologi tersusun": the note is optional; note and whole text have their own limits.
+// "Kronologi tersusun": the note is optional and has its own limit, as a typed "Lainnya" has on its
+// step. The sentences built from the taps have none: a reporter cannot shorten what the app wrote.
 export function answerChronologyReview(answer: CardAnswer, content: DraftContent, context: AnswerContext): Applied {
   const [option, ...rest] = answer.optionIds;
   if (rest.length > 0 || (option !== undefined && option !== "done" && option !== "add")) return STALE;
@@ -269,12 +270,6 @@ export function answerChronologyReview(answer: CardAnswer, content: DraftContent
       params: { label, length: typed.length, max: LENGTHS.chronologyNote.max },
     });
   const text = chronologyText(hazardType, answers, note, context.phraseOf);
-  if (text.length > LENGTHS.chronologyWhole.max)
-    return invalid({
-      fieldId: "note",
-      rule: "text.tooLong",
-      params: { label, length: text.length, max: LENGTHS.chronologyWhole.max },
-    });
   const value = { steps: answers.steps, otherText: answers.otherText, note, text };
   return {
     kind: "applied",

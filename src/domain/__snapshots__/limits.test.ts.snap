@@ -184,9 +184,6 @@ exports[`limits table > rows as agreed 2`] = `
   "chronologyNote": {
     "max": 300,
   },
-  "chronologyWhole": {
-    "max": 500,
-  },
   "message": {
     "max": 2000,
   },
