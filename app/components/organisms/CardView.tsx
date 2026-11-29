@@ -6,7 +6,7 @@ import { PhotosCardView } from "./cards/PhotoCards";
 import { PlaceCard, PlaceConfirmCard } from "./cards/PlaceCards";
 import { CancelledCard, ConfirmCard, SummaryCardView } from "./cards/SummaryCards";
 import { TicketCard } from "./cards/TicketCards";
-import { ChronologyReviewCard, TimeCardView } from "./cards/TimeCards";
+import { ChronologyCheckCard, ChronologyReviewCard, TimeCardView } from "./cards/TimeCards";
 
 // The live card, drawn from its kind.
 export function CardView({ card }: { readonly card: Card }) {
@@ -30,6 +30,8 @@ export function CardView({ card }: { readonly card: Card }) {
       return <TimeCardView card={card} />;
     case "textQuestion":
       return <TextQuestionCard card={card} />;
+    case "chronologyCheck":
+      return <ChronologyCheckCard card={card} />;
     case "chronologyReview":
       return <ChronologyReviewCard card={card} />;
     case "summary":

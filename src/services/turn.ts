@@ -50,6 +50,7 @@ import { answerLine, extractFrom } from "./extract";
 import { checkLimits, type LimitRefusal } from "./limits";
 import { locatePlace, searchPlaces } from "./places";
 import { withSameEvent } from "./sameEvent";
+import { withStorySteps } from "./storySteps";
 import { phraseOf } from "./summary";
 import { myReports, trackingOf, trackingToken } from "./tracking";
 
@@ -382,7 +383,15 @@ export async function takeTurn(
     };
   const offered =
     outcome.kind === "next"
-      ? { ...outcome, draft: await withSameEvent(bindings, before, translatedDraft(outcome.draft, prepared.typed)) }
+      ? {
+          ...outcome,
+          draft: await withStorySteps(
+            bindings,
+            draft,
+            await withSameEvent(bindings, before, translatedDraft(outcome.draft, prepared.typed)),
+            prepared.input.kind === "story" || (prepared.typed ?? null) !== null,
+          ),
+        }
       : outcome;
   const lines =
     offered.kind === "next"

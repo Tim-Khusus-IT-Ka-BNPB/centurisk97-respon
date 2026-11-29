@@ -45,6 +45,9 @@ export type StoryResult =
     }
   | { readonly kind: "invalid"; readonly errors: readonly FieldError[] };
 
+// The guided steps are read from the reporter's last few messages.
+const TOLD_KEPT = 6;
+
 const UNKNOWN_WORDS = /^(?:belum tahu|tidak tahu|belum diketahui)$/i;
 const NONE_WORDS = /^(?:tidak ada|nihil)$/i;
 
@@ -125,7 +128,14 @@ export function applyStory(
     overlay = { ...overlay, done: [...overlay.done, ...own] };
   return {
     kind: "applied",
-    content: { ...content, states: { ...content.states, ...states }, guesses, overlay, danger: null },
+    content: {
+      ...content,
+      states: { ...content.states, ...states },
+      guesses,
+      overlay,
+      danger: null,
+      told: [...(content.told ?? []), message].slice(-TOLD_KEPT),
+    },
     asked,
     changed,
   };

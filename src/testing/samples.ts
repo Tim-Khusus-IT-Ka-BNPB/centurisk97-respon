@@ -267,6 +267,33 @@ export const SAMPLE_DRAFTS: Readonly<Record<CardKind, DraftBody>> = {
       option("chronology.flood.step2.option.unknown.label", "unknown"),
     ],
   }),
+  chronologyCheck: draft("guided_chronology", {
+    ...card,
+    kind: "chronologyCheck",
+    titleKey: "card.chronologyCheck.title",
+    promptKey: "card.chronologyCheck.prompt",
+    params: { count: 2, open: 5 },
+    hazardType: "earthquake",
+    rows: [
+      {
+        step: 1,
+        questionKey: "chronology.earthquake.step1.question",
+        answerKeys: ["chronology.earthquake.step1.option.suddenJolt.label"],
+        quote: "tiba-tiba hentakan keras sekali",
+      },
+      {
+        step: 4,
+        questionKey: "chronology.earthquake.step4.question",
+        answerKeys: [
+          "chronology.earthquake.step4.option.groundCracked.label",
+          "chronology.earthquake.step4.option.powerOutOrCablesDown.label",
+        ],
+        quote: "Listrik padam dan tanah di jalan depan retak",
+      },
+    ],
+    open: 5,
+    options: [option("card.chronologyCheck.accept", "accept"), option("card.chronologyCheck.review", "review")],
+  }),
   chronologyReview: draft("guided_chronology", {
     ...card,
     kind: "chronologyReview",

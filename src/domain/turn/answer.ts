@@ -16,6 +16,7 @@ import {
 import {
   type AnswerContext,
   type Applied,
+  answerChronologyCheck,
   answerChronologyReview,
   answerChronologyStep,
   answerEventTime,
@@ -119,7 +120,7 @@ function answerNeighbourhood(answer: CardAnswer, content: DraftContent): Applied
   return applied(withStates(content, { neighbourhood: { state: "value", value, origin: "boxEntry" } }));
 }
 
-// A changed hazard type makes its subtype and its guided chronology meaningless.
+// A changed hazard type makes its subtype, its guided chronology and what was read for it meaningless.
 function chooseHazard(content: DraftContent, value: string): DraftContent {
   const previous = content.states.hazardType;
   const changed = previous?.state === "value" && previous.value !== value;
@@ -131,7 +132,9 @@ function chooseHazard(content: DraftContent, value: string): DraftContent {
   // Values told before the type was known stay only where the type asks for them.
   const kept = new Set(fieldsForHazard(value as HazardTypeId).map((field) => field.id));
   for (const fieldId of Object.keys(states) as FieldId[]) if (!kept.has(fieldId)) delete states[fieldId];
-  return { ...content, states, chronology: changed ? null : content.chronology };
+  if (!changed) return { ...content, states };
+  const { storySteps: _read, ...rest } = content;
+  return { ...rest, states, chronology: null };
 }
 
 function answerChoice(
@@ -212,6 +215,8 @@ function dispatch(
       return answerChoice(question.fieldId, answer, content, true, context);
     case "chronologyStep":
       return answerChronologyStep(question.step, answer, content, context);
+    case "chronologyCheck":
+      return answerChronologyCheck(answer, content);
     case "chronologyReview":
       return answerChronologyReview(answer, content, context);
     case "eventTime":
@@ -238,7 +243,7 @@ export function applyAnswer(
   const result = dispatch(question, answer, { ...content, danger: null }, asked, context, village);
   if (result.kind !== "applied") return result;
   const overlay = result.content.overlay;
-  const finished = question.kind !== "chronologyStep";
+  const finished = question.kind !== "chronologyStep" && question.kind !== "chronologyCheck";
   const next =
     overlay?.kind === "edit" && finished
       ? { ...result.content, overlay: { ...overlay, done: [...overlay.done, ...questionFields(question)] } }

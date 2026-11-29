@@ -104,11 +104,12 @@ function CheckedTiles({
               type={multiple ? "checkbox" : "radio"}
               name="optionIds"
               value={option.id}
-              checked={posted?.includes(option.id) ?? false}
+              checked={posted ? posted.includes(option.id) : option.guess === true}
               autoFocus={focus === "options" && index === 0}
               describedBy={refused}
               label={t(option.labelKey)}
               note={noteOf(option, t)}
+              extra={option.guess ? t("card.choice.hazardType.guess") : null}
               onChange={multiple ? change : undefined}
             />
           ))}

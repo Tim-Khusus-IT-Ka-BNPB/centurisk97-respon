@@ -22,6 +22,7 @@ import {
   photoMax,
   type Question,
   type SameEvent,
+  type StorySteps,
 } from "../domain/turn/content";
 import { choiceOptions, isExclusiveOption } from "../domain/turn/options";
 import { allGroups, changeRows, chronologyRow, summaryGroups } from "./summary";
@@ -125,11 +126,40 @@ function choiceCard(base: CardBase, fieldId: FieldId, content: DraftContent, mul
   };
 }
 
+// "Dari cerita Anda": the steps the reporter's words answer, each with its question and answers.
+function chronologyCheckCard(base: CardBase, content: DraftContent): Card {
+  const hazardType = chosenHazardType(content.states) as HazardTypeId;
+  const picks = (content.storySteps as StorySteps).picks;
+  const rows = picks.flatMap((pick, index) => {
+    if (pick === null) return [];
+    const prefix = `chronology.${hazardType}.step${index + 1}`;
+    const answerKeys = pick.optionIds.map((id) => `${prefix}.option.${id}.label`);
+    return [{ step: index + 1, questionKey: `${prefix}.question`, answerKeys, quote: pick.quote }];
+  });
+  const open = picks.length - rows.length;
+  return {
+    ...base,
+    kind: "chronologyCheck",
+    titleKey: "card.chronologyCheck.title",
+    promptKey: "card.chronologyCheck.prompt",
+    params: { count: rows.length, open },
+    hazardType,
+    rows,
+    open,
+    options: [
+      option("accept", "card.chronologyCheck.accept", null),
+      option("review", "card.chronologyCheck.review", null),
+    ],
+  };
+}
+
 function chronologyStepCard(base: CardBase, step: number, content: DraftContent): Card {
   const hazardType = chosenHazardType(content.states) as HazardTypeId;
   const steps = chronologySteps(hazardType);
   const definition = steps[step] as (typeof steps)[number];
   const prefix = `chronology.${hazardType}.step${step + 1}`;
+  // Answers the reporter's words gave are marked, and come first.
+  const told = content.storySteps?.picks[step]?.optionIds ?? [];
   return {
     ...base,
     kind: "chronologyStep",
@@ -144,6 +174,7 @@ function chronologyStepCard(base: CardBase, step: number, content: DraftContent)
       option(choice.id, `${prefix}.option.${choice.id}.label`, null, {
         exclusive: isExclusive(definition, choice),
         danger: choice.danger === true,
+        guess: told.includes(choice.id),
         freeTextMaxLength: choice.freeText ? LENGTHS.chronologyNote.max : null,
       }),
     ),
@@ -334,6 +365,8 @@ export function cardFor(question: Question, content: DraftContent, context: Card
       return choiceCard(base, question.fieldId, content, true);
     case "chronologyStep":
       return chronologyStepCard(base, question.step, content);
+    case "chronologyCheck":
+      return chronologyCheckCard(base, content);
     case "chronologyReview":
       return {
         ...base,

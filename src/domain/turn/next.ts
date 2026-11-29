@@ -34,6 +34,7 @@ function questionFor(
     case "chronology": {
       const total = chronologySteps(chosenHazardType(content.states) as HazardTypeId).length;
       const answered = content.chronology?.steps.length ?? 0;
+      if (answered === 0 && content.storySteps?.checked === "offered") return { kind: "chronologyCheck" };
       return answered < total ? { kind: "chronologyStep", step: answered } : { kind: "chronologyReview" };
     }
     default: {
@@ -116,6 +117,7 @@ export function stateFor(question: Question, current: DraftState): DraftState {
     return question.kind;
   if (question.kind === "placeConfirm") return "place_confirm";
   if (question.kind === "cancelConfirm") return current;
-  if (question.kind === "chronologyStep" || question.kind === "chronologyReview") return "guided_chronology";
+  if (question.kind === "chronologyStep" || question.kind === "chronologyCheck" || question.kind === "chronologyReview")
+    return "guided_chronology";
   return question.kind === "summary" ? "summary" : "asking";
 }

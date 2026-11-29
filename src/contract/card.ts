@@ -23,6 +23,7 @@ export const CARD_KINDS = [
   "timeCard",
   "textQuestion",
   "chronologyStep",
+  "chronologyCheck",
   "chronologyReview",
   "photos",
   "summary",
@@ -225,6 +226,23 @@ export const cardSchema = z.discriminatedUnion("kind", [
     step: z.number().int().positive(),
     total: z.number().int().positive(),
     multiple: z.boolean(),
+    options: z.array(cardOptionSchema),
+  }),
+  z.object({
+    ...base,
+    kind: z.literal("chronologyCheck"),
+    hazardType: hazardTypeSchema,
+    // Each step the reporter's words answer: its question, the answers they name, and those words.
+    rows: z.array(
+      z.object({
+        step: z.number().int().positive(),
+        questionKey: copyKeySchema,
+        answerKeys: z.array(copyKeySchema),
+        quote: z.string(),
+      }),
+    ),
+    // How many steps are still asked after these are taken.
+    open: z.number().int().nonnegative(),
     options: z.array(cardOptionSchema),
   }),
   z.object({

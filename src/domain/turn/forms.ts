@@ -218,7 +218,37 @@ export function answerChronologyStep(
   }
   const steps = [...(content.chronology?.steps ?? []), picked.map((option) => option.id)];
   const danger = definition.warning && picked.some((option) => option.danger) ? `${base}.warning` : null;
-  return { kind: "applied", content: { ...content, chronology: { steps, otherText }, danger } };
+  return { kind: "applied", content: withStoryPicks({ ...content, chronology: { steps, otherText } }, danger) };
+}
+
+// Once the reporter has taken what their words answer, each step after the last one answered is
+// taken from them in turn, up to the first step they leave open; a warning shows for the first
+// dangerous answer among them. A group reopened from the summary asks every step again.
+function withStoryPicks(content: DraftContent, danger: string | null): DraftContent {
+  const story = content.storySteps;
+  if (story?.checked !== "accepted" || content.overlay?.kind === "edit") return { ...content, danger };
+  const hazardType = chosenHazardType(content.states) as HazardTypeId;
+  const definitions = chronologySteps(hazardType);
+  const steps = [...(content.chronology?.steps ?? [])];
+  let warning = danger;
+  for (let pick = story.picks[steps.length]; pick; pick = story.picks[steps.length]) {
+    const definition = definitions[steps.length] as ChronologyStep;
+    const told = definition.options.filter((option) => pick?.optionIds.includes(option.id));
+    if (warning === null && definition.warning && told.some((option) => option.danger))
+      warning = `chronology.${hazardType}.step${steps.length + 1}.warning`;
+    steps.push(pick.optionIds);
+  }
+  return { ...content, chronology: { steps, otherText: content.chronology?.otherText ?? {} }, danger: warning };
+}
+
+// "Dari cerita Anda": "Benar, lanjut" takes every step the reporter's words answer and asks only the
+// rest; "Periksa satu per satu" asks every step, with those answers marked.
+export function answerChronologyCheck(answer: CardAnswer, content: DraftContent): Applied {
+  const [option, ...rest] = answer.optionIds;
+  const story = content.storySteps;
+  if (story?.checked !== "offered" || rest.length > 0 || (option !== "accept" && option !== "review")) return STALE;
+  const checked = option === "accept" ? "accepted" : "review";
+  return { kind: "applied", content: withStoryPicks({ ...content, storySteps: { ...story, checked } }, null) };
 }
 
 // "Kronologi tersusun": the note is optional; note and whole text have their own limits.

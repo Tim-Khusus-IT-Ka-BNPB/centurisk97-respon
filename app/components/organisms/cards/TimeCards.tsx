@@ -2,6 +2,7 @@ import type { Card } from "../../../../src/contract/card";
 import { errorIdOf, problemOf } from "../../../lib/envelope";
 import { useText } from "../../../lib/text";
 import { Input, Textarea } from "../../atoms/controls";
+import { Icon } from "../../atoms/Icon";
 import { TileCheck } from "../../molecules/ChoiceTile";
 import { Field, FieldError } from "../../molecules/Field";
 import { ActionRow } from "../../molecules/layout";
@@ -109,6 +110,50 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
           />
         </div>
         <SaveAction />
+      </TurnForm>
+    </CardShell>
+  );
+}
+
+// "Dari cerita Anda": what the reporter's words already answer, one row per step, to take at once
+// or to check step by step.
+export function ChronologyCheckCard({ card }: { readonly card: Extract<Card, { kind: "chronologyCheck" }> }) {
+  const t = useText();
+  return (
+    <CardShell
+      card={card}
+      title={t(card.titleKey, card.params)}
+      prompt={card.promptKey ? t(card.promptKey, card.params) : null}
+      focusId={null}
+    >
+      <ol className="flex flex-col divide-y divide-line rounded-control bg-sunken px-4">
+        {card.rows.map((row) => (
+          <li key={row.step} className="flex flex-col gap-1 py-3">
+            <span className="text-meta text-muted">{t(row.questionKey)}</span>
+            {row.answerKeys.map((key) => (
+              <span key={key} className="flex items-start gap-2 font-semibold">
+                <Icon name="check" className="mt-0.5 shrink-0 text-primary" />
+                {t(key)}
+              </span>
+            ))}
+            <span className="text-meta text-muted">{t("card.chronologyCheck.quote", { quote: row.quote })}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="text-meta text-muted">
+        {card.open === 0 ? t("card.chronologyCheck.none") : t("card.chronologyCheck.open", { count: card.open })}
+      </p>
+      <TurnForm>
+        <ActionRow>
+          {card.options.map((option) => (
+            <OptionAction
+              key={option.id}
+              id={option.id}
+              labelKey={option.labelKey}
+              variant={option.id === "accept" ? "primary" : "secondary"}
+            />
+          ))}
+        </ActionRow>
       </TurnForm>
     </CardShell>
   );

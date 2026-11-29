@@ -2,6 +2,11 @@
 export const MESSAGE_OPEN = "<reporter_message>";
 export const MESSAGE_CLOSE = "</reporter_message>";
 
+// The reporter's messages read together for the guided steps travel inside their own tags, so the
+// recorded model tells that read apart from a single message.
+export const STORY_OPEN = "<reporter_messages>";
+export const STORY_CLOSE = "</reporter_messages>";
+
 const TAGGED = new RegExp(`${MESSAGE_OPEN}([\\s\\S]*)${MESSAGE_CLOSE}`);
 
 export function messageOf(user: string): string | null {

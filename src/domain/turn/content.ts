@@ -1,3 +1,4 @@
+import type { StoryPick } from "../chronology/fromStory";
 import type { ChronologyAnswers } from "../chronology/sentence";
 import type { VictimAnswer } from "../emergency";
 import type { EventTimeValue, FieldStates, PlaceValue } from "../fieldState";
@@ -49,6 +50,14 @@ export type SameEvent = {
   readonly joined: string | null;
 };
 
+// The guided steps read once from the reporter's words as the steps start, by step: shown on one card
+// to check while "offered", then taken for the steps they answer ("accepted"), or only marked on each
+// step as it is asked ("review").
+export type StorySteps = {
+  readonly picks: readonly (StoryPick | null)[];
+  readonly checked: "offered" | "accepted" | "review";
+};
+
 // Everything a draft holds while it is being filled. All of it is removed when the draft ends.
 export type DraftContent = {
   readonly states: FieldStates;
@@ -67,6 +76,10 @@ export type DraftContent = {
   readonly followUp?: FollowUpOf | null;
   // Absent until the place is known; null when no report nearby was offered.
   readonly sameEvent?: SameEvent | null;
+  // The reporter's own messages, masked, newest last: what the guided steps are read from.
+  readonly told?: readonly string[];
+  // Absent until the guided steps start; null when the reporter's words answer none of them.
+  readonly storySteps?: StorySteps | null;
 };
 
 // How many times each field was answered while still empty. A second empty answer settles it.
@@ -96,6 +109,8 @@ export type Question =
   | { readonly kind: "sameEvent" }
   | { readonly kind: "multiChoice"; readonly fieldId: FieldId }
   | { readonly kind: "chronologyStep"; readonly step: number }
+  // "Dari cerita Anda": the steps the reporter's words already answer, to check at once.
+  | { readonly kind: "chronologyCheck" }
   | { readonly kind: "chronologyReview" }
   | { readonly kind: "eventTime" }
   | {
@@ -123,6 +138,7 @@ export function questionFields(question: Question): readonly FieldId[] {
     case "textQuestion":
       return [question.fieldId];
     case "chronologyStep":
+    case "chronologyCheck":
     case "chronologyReview":
       return ["chronology"];
     case "numberForm":

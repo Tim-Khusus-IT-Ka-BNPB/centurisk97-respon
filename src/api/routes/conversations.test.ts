@@ -51,7 +51,9 @@ beforeAll(async () => {
   village = (first as { code: string }).code;
 });
 
-// The provider as the stub plays it: a reply only for a known masked message, else 500.
+// The provider as the stub plays it: a reply only for a known masked message, else 500. The
+// guided steps' read of all the reporter's messages carries no single message: it gets no reply and
+// is not counted among the messages asked.
 async function recordedProvider(all: readonly Conversation[]) {
   const replies = new Map<string, unknown>();
   for (const conversation of all)
@@ -61,7 +63,8 @@ async function recordedProvider(all: readonly Conversation[]) {
   const fetchFn = (async (_url: string, init: RequestInit) => {
     const masked = messageOf(
       (JSON.parse(init.body as string) as { messages: { content: string }[] }).messages[0]?.content as string,
-    ) as string;
+    );
+    if (masked === null) return new Response("{}", { status: 500 });
     received.push(masked);
     const reply = replies.get(await sha256Hex(masked));
     return reply === undefined
