@@ -3,9 +3,10 @@ import { Form, Link, useSearchParams } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { Tracking } from "../../../../src/contract/tracking";
 import { qrModules, qrPath } from "../../../../src/domain/qr";
-import { problemOf } from "../../../lib/envelope";
+import { isLimit, problemOf } from "../../../lib/envelope";
 import { useBusy, useHydrated, useMountFocus } from "../../../lib/hooks";
 import { sigapSrc } from "../../../lib/sigap";
+import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
 import { buttonStyles } from "../../atoms/Button";
 import { Icon } from "../../atoms/Icon";
@@ -137,11 +138,12 @@ export function TrackingLinkText({ url, ticketNumber }: { readonly url: string; 
 }
 
 // Right after "Kirim" (K81): thanks by name with the ticket number; a tap anywhere asks for a
-// rating, and a rating closes it. It shows until the report is rated. Links and a form, so it
-// works with no script.
+// rating, and a rating or "Lewati" closes it. It shows until the report is rated or skipped. A
+// rating refused or lost on the way says so here, over the page that would say it. Links and a
+// form, so it works with no script.
 function ThankYou({ card }: { readonly card: SentCardData }) {
   const t = useText();
-  const { turnKey, envelope } = useDraftView();
+  const { turnKey, envelope, networkLost } = useDraftView();
   const [search] = useSearchParams();
   const rating = search.has("rate");
   const heading = useMountFocus<HTMLHeadingElement>(true);
@@ -176,6 +178,14 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
             <span>{t("card.sent.rate.high")}</span>
           </p>
           <FieldError id="rating" problem={problem} />
+          {networkLost ? (
+            <p role="alert">{t("error.network.lost")}</p>
+          ) : envelope !== null && problem === null ? (
+            <p role="alert">{isLimit(envelope) ? limitText(t, envelope, Date.now()) : t("card.sent.rate.failed")}</p>
+          ) : null}
+          <Link to="?lewati" replace preventScrollReset className="font-semibold text-on-hero">
+            {t("card.sent.rate.skip")}
+          </Link>
         </Form>
       ) : (
         <Link
@@ -238,7 +248,9 @@ function RateButton({ n }: { readonly n: number }) {
 export function TicketCard({ card }: { readonly card: SentCardData }) {
   const t = useText();
   const { origin } = useDraftView();
-  const heading = useMountFocus<HTMLHeadingElement>(card.rating !== null);
+  const [search] = useSearchParams();
+  const thanking = card.rating === null && !search.has("lewati");
+  const heading = useMountFocus<HTMLHeadingElement>(!thanking);
   const target = useFileTarget();
   const link = trackingPath(card.trackingToken);
   const url = `${origin}${link}`;
@@ -254,7 +266,7 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
   );
   return (
     <>
-      {card.rating === null ? <ThankYou card={card} /> : null}
+      {thanking ? <ThankYou card={card} /> : null}
       <section
         aria-labelledby={headingIdOf(card)}
         data-card-kind={card.kind}

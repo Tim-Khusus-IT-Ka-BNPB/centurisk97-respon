@@ -153,6 +153,34 @@ describe("ticket card", () => {
     draw(SAMPLE_DRAFTS.sent, { entry: "/report/d?rate", envelope: refused });
     expect(await screen.findByText(/Nilai harus angka bulat 1 sampai 5/)).toBeTruthy();
   });
+
+  test("a rating refused for too many, lost on the way or failed says so over the page, and Lewati leads to the ticket", async () => {
+    const limited = {
+      error: { code: "limit.rating.hour", copyKey: "limit.rating.hour", params: { limit: 5 } },
+      fields: [],
+      retryAt: { utc: "2099-01-01T00:00:00.000Z", zone: "WIB" },
+      draft: null,
+    } as ErrorEnvelope;
+    const overlay = () => screen.findByRole("alertdialog", { name: "Bagaimana pengalaman melapor Anda?" });
+    const busy = draw(SAMPLE_DRAFTS.sent, { entry: "/report/d?rate", envelope: limited });
+    expect(within(await overlay()).getByRole("alert").textContent).toMatch(/2099|1 Januari/);
+    busy.unmount();
+    const lost = draw(SAMPLE_DRAFTS.sent, { entry: "/report/d?rate", networkLost: true });
+    expect(within(await overlay()).getByRole("alert").textContent).toMatch(/sambungan|internet/i);
+    lost.unmount();
+    const failed = {
+      ...limited,
+      error: { code: "request.unavailable", copyKey: "error.request.unavailable", params: {} },
+      retryAt: null,
+    };
+    draw(SAMPLE_DRAFTS.sent, { entry: "/report/d?rate", envelope: failed as ErrorEnvelope });
+    const dialog = within(await overlay());
+    expect(dialog.getByRole("alert").textContent).toBe("Nilai belum terkirim. Coba sekali lagi, atau lewati.");
+    fireEvent.click(dialog.getByRole("link", { name: "Lewati" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(screen.getByRole("heading", { name: "Terima kasih, laporan Anda sudah kami terima" })).toBeTruthy();
+    expect(screen.getByTestId("ticket-number").textContent).toBe("LA-231126-01");
+  });
 });
 
 describe("after sending", () => {

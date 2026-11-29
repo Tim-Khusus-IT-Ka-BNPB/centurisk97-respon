@@ -144,6 +144,8 @@
   "card.sent.rate.choice": "Nilai {n} dari 5",
   "card.sent.rate.low": "1 sulit",
   "card.sent.rate.high": "5 mudah",
+  "card.sent.rate.skip": "Lewati",
+  "card.sent.rate.failed": "Nilai belum terkirim. Coba sekali lagi, atau lewati.",
   "card.sent.heading": "Terima kasih, laporan Anda sudah kami terima",
   "card.sent.number": "Nomor tiket",
   "card.sent.copy": "Salin",
