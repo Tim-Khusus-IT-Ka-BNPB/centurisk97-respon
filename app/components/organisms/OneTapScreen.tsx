@@ -5,10 +5,10 @@ import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { SELECTABLE_HAZARD_TYPES } from "../../../src/domain/hazards";
 import { OFFLINE_PHOTOS } from "../../../src/domain/offline";
-import { postForm, postJson } from "../../lib/clientApi";
+import { postJson } from "../../lib/clientApi";
 import { isRecentFile, photoFix, preparePhoto, readPosition } from "../../lib/device";
 import { useHydrated } from "../../lib/hooks";
-import { type KeptPhoto, keepReport, keptPhotoForm, type OfflineReport, photoText, sendKept } from "../../lib/offline";
+import { keepReport, type OfflineReport, photoText, postKept, postKeptPhoto, sendKept } from "../../lib/offline";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { Button, buttonStyles } from "../atoms/Button";
@@ -25,13 +25,6 @@ type Step =
   | { readonly kind: "sent"; readonly sent: OneTapSent };
 
 const BUSY: readonly Step["kind"][] = ["reading", "sending"];
-
-// A report kept on the phone goes with when it was saved and when it is sent, both by the phone's
-// clock: the desk marks one more than 2 hours late and does not ring for it (LR-09).
-const post = ({ photos: _photos, ...report }: OfflineReport) =>
-  postJson<OneTapSent>("/emergencies", { ...report, sentAtMs: Date.now() });
-const postPhoto = (clientId: string, index: number, photo: KeptPhoto) =>
-  postForm(`/emergencies/${clientId}/photos`, keptPhotoForm(index, photo, -new Date().getTimezoneOffset()));
 
 // The phone's point to the desk. Nothing is sent without one. With no signal it is kept on the
 // phone, with the moment it was made and an id of its own, and sent when signal returns.
@@ -184,7 +177,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   }, []);
   const [photosRefused, setPhotosRefused] = useState(0);
   const flush = useCallback(async () => {
-    const { sent, photosRefused: refused } = await sendKept(post, postPhoto);
+    const { sent, photosRefused: refused } = await sendKept(postKept, postKeptPhoto);
     if (sent[0]) setStep({ kind: "sent", sent: sent[0] });
     setPhotosRefused(refused);
   }, []);

@@ -1,10 +1,13 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
 // kept here. Pages: the network first, the kept copy when it fails. Built files, whose names carry
 // their content's hash: the kept copy first. The API is never kept. Raise VERSION when this file changes.
-const VERSION = "lapor-6";
+const VERSION = "lapor-7";
 const KEPT = `${VERSION}-pages`;
-// Kept at install: the home and the emergency page, so a report can be made with no signal.
+// Kept at install: the home and the emergency page, so a report can be made with no signal. The
+// emergency page is a known reporter's only: for anyone else it leads on to the report, and that is
+// never kept in its place.
 const FIRST = ["/", "/emergency"];
+const EMERGENCY = "/emergency";
 // Only these pages are ever kept: never the desk, or a reporter's own report with its details.
 const KEEPABLE = new Set([...FIRST, "/help", "/about", "/privacy", "/feed", "/info", "/track"]);
 
@@ -22,7 +25,7 @@ self.addEventListener("install", (event) => {
       await Promise.all(
         FIRST.map(async (path) => {
           const response = await fetch(path, { credentials: "same-origin" }).catch(() => null);
-          if (!response?.ok) return;
+          if (!response?.ok || response.redirected) return;
           await cache.put(path, response);
         }),
       );
@@ -46,6 +49,14 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+async function keepEmergency() {
+  const cache = await caches.open(KEPT);
+  const response = await fetch(EMERGENCY, { credentials: "same-origin" }).catch(() => null);
+  if (response === null) return;
+  if (response.ok && !response.redirected) await cache.put(EMERGENCY, response);
+  else await cache.delete(EMERGENCY);
+}
+
 const built = (path) => path.startsWith("/assets/") || /\.(?:png|svg|woff2?|css)$/.test(path);
 
 self.addEventListener("fetch", (event) => {
@@ -57,10 +68,13 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         try {
           const response = await fetch(request);
-          if (response.ok) {
+          if (response.ok && !response.redirected) {
             const copy = response.clone();
             event.waitUntil(caches.open(KEPT).then((cache) => cache.put(url.pathname, copy)));
           }
+          // Each home opened with signal keeps the emergency page as this phone now sees it: once its
+          // reporter is known it is the one-tap page, and a page led on elsewhere is dropped.
+          if (url.pathname === "/" && response.ok) event.waitUntil(keepEmergency());
           return response;
         } catch {
           const kept = (await caches.match(url.pathname)) ?? (await caches.match("/"));

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useRevalidator } from "react-router";
 import { FAILED_TEXTS } from "../../lib/failedTexts";
 import { useText } from "../../lib/text";
@@ -39,6 +39,31 @@ function Reload() {
   );
 }
 
+// With no signal, the one-tap page this phone keeps still makes a report, kept until signal returns.
+// Offered only where the phone does keep it: a reporter known here who opened the home before.
+function KeptEmergency() {
+  const t = useText();
+  const [kept, setKept] = useState(false);
+  useEffect(() => {
+    let live = true;
+    if ("caches" in window)
+      void caches
+        .match("/emergency")
+        .then((found) => live && setKept(found !== undefined))
+        .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!kept) return null;
+  return (
+    <a href="/emergency" className={buttonStyles({ variant: "signal", size: "main", className: "px-7" })}>
+      <Icon name="triangleAlert" className="size-5" />
+      {t("failed.emergency")}
+    </a>
+  );
+}
+
 function Failed() {
   const t = useText();
   return (
@@ -54,6 +79,7 @@ function Failed() {
               <p className="max-w-[52ch] text-card text-on-hero-muted text-pretty">{t("failed.lead")}</p>
             </div>
             <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <KeptEmergency />
               <Reload />
               <Link to="/" className={buttonStyles({ variant: "onHero", size: "main", className: "px-7" })}>
                 {t("failed.home")}

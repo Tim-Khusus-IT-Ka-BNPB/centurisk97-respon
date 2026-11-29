@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { renderPage } from "../../testing/render";
 import { FailedScreen } from "./FailedScreen";
 
@@ -25,7 +25,26 @@ const lost = () => {
   throw new TypeError("Load failed");
 };
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("a page that cannot be shown", () => {
+  test("where this phone keeps the one-tap page, it offers a report with no signal; elsewhere it does not", async () => {
+    vi.stubGlobal("caches", { match: async (path: string) => (path === "/emergency" ? new Response("") : undefined) });
+    await failing([lost]);
+    expect((await screen.findByRole("link", { name: "Lapor darurat tanpa sinyal" })).getAttribute("href")).toBe(
+      "/emergency",
+    );
+  });
+
+  test("with no one-tap page kept, or no way to ask, there is no such offer", async () => {
+    vi.stubGlobal("caches", { match: async () => undefined });
+    await failing([lost]);
+    expect(screen.queryByRole("link", { name: "Lapor darurat tanpa sinyal" })).toBeNull();
+    vi.stubGlobal("caches", { match: async () => Promise.reject(new Error("no")) });
+    await failing([lost]);
+    expect(screen.queryByRole("link", { name: "Lapor darurat tanpa sinyal" })).toBeNull();
+  });
+
   test("it says so, with the way to call and the way home", async () => {
     const { reload } = await failing([lost]);
     expect(screen.getByRole("alert").textContent).toMatch(/^Halaman belum bisa dibukaSambungan internet/);

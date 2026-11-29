@@ -186,3 +186,31 @@ test("with no signal one tap is kept on the phone with a camera photo, and both 
   const photos = desk.getByRole("region", { name: "Foto pelapor" });
   await expect(photos.getByRole("img")).toHaveCount(1);
 });
+
+test("with no signal the page that cannot open leads to the kept one-tap page, and a kept report goes from the home", async ({
+  page,
+  context,
+}, info) => {
+  test.setTimeout(120_000);
+  test.skip(info.project.name.includes("no-script"), "the kept page needs script");
+  await startEmergency(page);
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(HERE);
+  // The home opened with signal keeps the one-tap page for this known reporter.
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect.poll(() => page.evaluate(async () => (await caches.match("/emergency")) !== undefined)).toBe(true);
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Lapor darurat" }).first().click();
+  await page.getByRole("link", { name: "Lapor darurat tanpa sinyal" }).click();
+  await page.getByRole("button", { name: "Kirim titik lokasi sekarang" }).click();
+  await expect(page.getByText(/^Tidak ada sinyal\./)).toBeVisible();
+  await page.screenshot({ path: info.outputPath("kept-from-failed.png"), fullPage: true });
+  // Signal back, on the home: the kept report goes, and Laporan saya lists it.
+  await context.setOffline(false);
+  await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("respon-offline-reports")), { timeout: 40_000 })
+    .toBeNull();
+});

@@ -1,5 +1,5 @@
 import type { OneTapSent } from "../../src/contract/emergency";
-import type { Answer } from "./clientApi";
+import { type Answer, postForm, postJson } from "./clientApi";
 import type { Position } from "./device";
 
 // Reports made on this phone with no signal (LR-03 to LR-05): kept here, on this phone alone, until
@@ -117,3 +117,10 @@ export async function sendKept(
   }
   return { sent, refused, photosRefused, left: keptReports().length };
 }
+
+// A report kept on the phone goes with when it was saved and when it is sent, both by the phone's
+// clock: the desk marks one more than 2 hours late and does not ring for it (LR-09).
+export const postKept = ({ photos: _photos, ...report }: OfflineReport) =>
+  postJson<OneTapSent>("/emergencies", { ...report, sentAtMs: Date.now() });
+export const postKeptPhoto = (clientId: string, index: number, photo: KeptPhoto) =>
+  postForm(`/emergencies/${clientId}/photos`, keptPhotoForm(index, photo, -new Date().getTimezoneOffset()));

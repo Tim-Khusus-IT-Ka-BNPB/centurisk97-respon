@@ -5,5 +5,6 @@
   "failed.reload": "Muat ulang",
   "failed.busy": "Memuat ulang...",
   "failed.still": "Masih belum bisa dibuka. Periksa sambungan internet, lalu muat ulang lagi.",
-  "failed.home": "Ke halaman awal"
+  "failed.home": "Ke halaman awal",
+  "failed.emergency": "Lapor darurat tanpa sinyal"
 }
