@@ -306,6 +306,9 @@ export const cardSchema = z.discriminatedUnion("kind", [
         name: z.string(),
         phone: z.string(),
         km: z.number(),
+        // Where it is, for directions.
+        lat: z.number(),
+        lon: z.number(),
       }),
     ),
   }),

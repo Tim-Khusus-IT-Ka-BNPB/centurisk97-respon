@@ -51,6 +51,8 @@ test("two of each kind at most within 30 km, nearest first, in upstream's order 
     ["puskesmas", "Puskesmas", 0],
     ["polisi", "Polsek", 2],
   ]);
+  // Each keeps its own place, for a directions link.
+  expect(near[0]).toMatchObject({ lat: here.lat + 1 / 111.2, lon: here.lon });
   expect(NEAR).toEqual({ perKind: 2, maxKm: 30 });
   expect(nearestFacilities(checkFacilityFile(file(at("rs", 30, "Tepi"))) as FacilityFile, here)).toHaveLength(1);
 });

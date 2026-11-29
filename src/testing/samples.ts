@@ -377,8 +377,8 @@ export const SAMPLE_DRAFTS: Readonly<Record<CardKind, DraftBody>> = {
       trackingToken: "0123456789abcdef0123456789abcdef",
       tracking: SAMPLE_TRACKING,
       nearest: [
-        { kind: "rs", name: "RSUD Uji", phone: "+6280011080001", km: 2.4 },
-        { kind: "polisi", name: "Polsek Uji", phone: "110", km: 3 },
+        { kind: "rs", name: "RSUD Uji", phone: "+6280011080001", km: 2.4, lat: 5.17, lon: 97.05 },
+        { kind: "polisi", name: "Polsek Uji", phone: "110", km: 3, lat: 5.18, lon: 97.06 },
       ],
     },
     { canGoBack: false },
