@@ -960,6 +960,27 @@ describe("route modules", () => {
       "device_key=y",
     ]);
     expect(consented).toEqual([expect.objectContaining({ startDraft: false })]);
+    // A number registered again for a sent report leads back to that report; no other page.
+    const again = (await start.action({
+      request: post("http://x/report?kembali=%2Freports%2FLA-241126-01", [
+        ["action", "consent"],
+        ["role", "citizen"],
+        ["name", "Uji"],
+        ["number", "080000000001"],
+      ]),
+      context: known,
+    } as Args)) as Response;
+    expect(again.headers.get("location")).toBe("/reports/LA-241126-01");
+    const elsewhere = (await start.action({
+      request: post("http://x/report?kembali=https%3A%2F%2Fevil.test", [
+        ["action", "consent"],
+        ["role", "citizen"],
+        ["name", "Uji"],
+        ["number", "080000000001"],
+      ]),
+      context,
+    } as Args)) as Response;
+    expect(elsewhere.headers.get("location")).toBe(`/report/${DRAFT}`);
     const drawn = unwrap(
       await start.action({ request: post("http://x/report", [["action", "decline"]]), context } as Args),
     );

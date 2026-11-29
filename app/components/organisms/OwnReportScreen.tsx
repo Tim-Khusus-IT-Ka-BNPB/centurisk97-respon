@@ -94,6 +94,15 @@ function FollowUp({ report, envelope }: { readonly report: OwnReportDetail; read
               {t("followUp.finish")}
             </Link>
           ) : null}
+          {/* The number registered again on this phone takes news for its report once more. */}
+          {envelope.error.params.reason === "followUp.closed.noProfile" ? (
+            <Link
+              to={`/report?${new URLSearchParams({ kembali: `/reports/${report.tracking.ticketNumber}` })}`}
+              className="w-fit font-semibold underline"
+            >
+              {t("followUp.registerAgain")}
+            </Link>
+          ) : null}
         </Notice>
       )}
       {open ? (

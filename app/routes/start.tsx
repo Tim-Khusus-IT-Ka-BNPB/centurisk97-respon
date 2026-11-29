@@ -4,7 +4,7 @@ import { EmergencyStart } from "../components/organisms/EmergencyPanel";
 import { StartAside, StartHeading, StartScreen } from "../components/organisms/StartScreen";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
-import { actOnStart, isEmergency, loadStartPage, posterVillageCode } from "../lib/startPage.server";
+import { actOnStart, isEmergency, knownOnlyBack, loadStartPage, posterVillageCode } from "../lib/startPage.server";
 import type { Route } from "./+types/start";
 
 export const headers = () => ({ "cache-control": "private, no-store" });
@@ -18,16 +18,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export async function action({ request, context }: Route.ActionArgs) {
   const url = new URL(request.url);
-  const missing = url.searchParams.has("missing");
-  const acted = await actOnStart(
-    await request.formData(),
-    context.api,
-    isEmergency(url),
-    posterVillageCode(url),
-    missing,
-  );
-  // Who reports is known now, with no report started: a missing person's report goes back to its own page.
-  const location = acted.kind === "redirect" && missing ? "/missing" : null;
+  const back = knownOnlyBack(url);
+  const acted = await actOnStart(await request.formData(), context.api, isEmergency(url), posterVillageCode(url), back);
+  // Who reports is known now, with no report started: back to the page that asked.
+  const location = acted.kind === "redirect" ? back : null;
   if (acted.kind === "redirect") return redirect(location ?? acted.location, { status: 303, headers: acted.headers });
   return data(acted.data, { status: acted.status });
 }

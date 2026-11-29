@@ -80,9 +80,14 @@ function redirect(location: string, response: Response): PageResult {
   return { kind: "redirect", location, headers };
 }
 
-async function created(response: Response, form: Form, refusedView: StartView): Promise<PageResult> {
-  // Known with no draft: a missing person's report, on its own page.
-  if (response.status === 204) return redirect("/missing", response);
+async function created(
+  response: Response,
+  form: Form,
+  refusedView: StartView,
+  back: string | null = null,
+): Promise<PageResult> {
+  // Known with no draft started: back to the page that asked who reports.
+  if (response.status === 204) return redirect(back ?? "/", response);
   if (response.status === 201)
     return redirect(`/report/${((await response.json()) as { draftId: string }).draftId}`, response);
   const envelope = (await response.json()) as ErrorEnvelope;
@@ -105,7 +110,9 @@ export async function startStepAction(
   api: ApiCall,
   emergency = false,
   villageCode: string | null = null,
-  missing = false,
+  // A page that needs only who reports (a missing person's report, a number to register again):
+  // consent starts no draft and leads back there.
+  back: string | null = null,
 ): Promise<PageResult> {
   const poster = villageCode === null ? {} : { villageCode };
   const action = field(form, "action") as StartAction;
@@ -137,9 +144,9 @@ export async function startStepAction(
         agree: true,
         emergency,
         ...poster,
-        ...(missing ? { startDraft: false } : {}),
+        ...(back === null ? {} : { startDraft: false }),
       });
-      return created(response, form, "form");
+      return created(response, form, "form", back);
     }
     case "useProfile":
     case "replaceOpenDraft": {

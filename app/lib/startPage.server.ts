@@ -45,6 +45,14 @@ export async function loadStartPage(url: URL, api: ApiCall, language: LanguageId
 export const isEmergency = (url: URL) => url.searchParams.has("emergency");
 
 // A poster's code opens the start page with its village's ten digits (D131), as "11.08.01.2001".
+// The page that asked only who reports, to go back to once known: a missing person's report, or a
+// sent report whose number was removed from this phone. Never any other address.
+export function knownOnlyBack(url: URL): string | null {
+  if (url.searchParams.has("missing")) return "/missing";
+  const report = url.searchParams.get("kembali") ?? "";
+  return /^\/reports\/LA-\d{6}-\d{2,}$/.test(report) ? report : null;
+}
+
 export function posterVillageCode(url: URL): string | null {
   const digits = /^(\d{2})(\d{2})(\d{2})(\d{4})$/.exec(url.searchParams.get("village") ?? "");
   return digits ? digits.slice(1).join(".") : null;
@@ -65,14 +73,14 @@ export async function actOnStart(
   api: ApiCall,
   emergency = false,
   villageCode: string | null = null,
-  missing = false,
+  back: string | null = null,
 ): Promise<StartActed> {
   const action = text(form, "action");
   const masked = text(form, "maskedNumber");
   if (action === "discardOpenDraft") return discardOpenDraft(text(form, "draftId"), form, api);
   // "Ganti" on the read-back is the way back to the form, with focus on the number.
   if (action === "changeNumber") form.set("action", "declineBack");
-  const result = await startStepAction(form, api, emergency, villageCode, missing);
+  const result = await startStepAction(form, api, emergency, villageCode, back);
   if (result.kind === "redirect" && action === "removeProfile")
     return { kind: "render", status: 200, data: rendered("list", form, null, { removed: masked }) };
   if (result.kind === "redirect") return result;

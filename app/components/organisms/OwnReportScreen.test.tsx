@@ -125,6 +125,9 @@ describe("the reporter's own report", () => {
     refused("followUp.closed", { reason: "followUp.closed.noProfile" });
     expect((await screen.findByRole("alert")).textContent).toContain("sudah dihapus dari perangkat ini");
     expect(screen.queryByRole("link", { name: "Buka laporan yang belum selesai" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Daftarkan lagi nomor ini" }).getAttribute("href")).toBe(
+      `/report?kembali=${encodeURIComponent(`/reports/${OWN_REPORT.tracking.ticketNumber}`)}`,
+    );
   });
 
   test("news sent or dropped is told once, with the version it made", async () => {

@@ -9,6 +9,7 @@
   "followUp.closed.tooMany": "Laporan ini sudah punya 10 versi, jumlah paling banyak. Untuk kejadian baru, buat laporan baru.",
   "followUp.closed.noProfile": "Nomor yang dipakai melapor sudah dihapus dari perangkat ini. Daftarkan lagi nomor itu, lalu tambah kabar.",
   "followUp.newReport": "Buat laporan baru",
+  "followUp.registerAgain": "Daftarkan lagi nomor ini",
   "followUp.finish": "Buka laporan yang belum selesai",
   "followUp.saved.sent": "Kabar terkirim. Laporan ini sekarang versi {version}.",
   "followUp.saved.cancelled": "Kabar dibatalkan. Laporan ini tidak berubah.",
