@@ -235,7 +235,18 @@ describe("warnings to this phone", () => {
   });
 
   test.each([
-    ["no push in this browser", fakePush({ supported: async () => false }), {}, /^Peramban ini belum bisa/],
+    [
+      "no push in this browser",
+      fakePush({ supported: async () => false }),
+      { "GET /api/warnings/key": { status: 200, body: { publicKey: KEY } } },
+      /^Peramban ini belum bisa/,
+    ],
+    [
+      "warnings shut, in a browser with no push",
+      fakePush({ supported: async () => false }),
+      { "GET /api/warnings/key": { status: 200, body: { publicKey: null } } },
+      /^Peringatan ke ponsel belum dibuka/,
+    ],
     [
       "warnings shut",
       fakePush(),

@@ -196,9 +196,10 @@ export function WarningPanel({ push = pushBrowser }: { readonly push?: PushBrows
     let live = true;
     const settle = (next: Panel) => live && setPanel(next);
     void (async () => {
-      if (!(await push.supported())) return settle({ kind: "unsupported" });
+      // Shut first: a browser is never asked to be installed for warnings that are off.
       const key = await getJson<{ publicKey: string | null }>("/warnings/key");
       if (key.kind !== "ok" || key.body.publicKey === null) return settle({ kind: "shut" });
+      if (!(await push.supported())) return settle({ kind: "unsupported" });
       if (push.denied()) return settle({ kind: "denied" });
       const current = await push.current();
       if (current === null) return settle({ kind: "picking", before: null });
