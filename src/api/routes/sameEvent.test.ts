@@ -91,6 +91,10 @@ describe("the same event", () => {
     expect(report.event).toEqual({ code, tickets: [first, second], mayRelease: true });
     const regional = browser(fetchApi);
     regional.cookies.set("seeded_session", (SEEDED_SESSIONS[3] as { token: string }).token);
+    // A BPBD follows the event through the reports it can open only: with none but this one, no event.
+    await query`update ticket set assigned_area = '11.08' where ticket_number = ${second}`;
+    await query`update ticket set assigned_area = '12' where ticket_number = ${first}`;
+    expect(((await regional.call("GET", `/desk/reports/${second}`)).json as { event: unknown }).event).toBeNull();
     expect((await regional.call("POST", `/desk/reports/${second}/event/release`)).status).toBe(403);
     const released = await desk().call("POST", `/desk/reports/${second}/event/release`);
     expect(released.status).toBe(200);

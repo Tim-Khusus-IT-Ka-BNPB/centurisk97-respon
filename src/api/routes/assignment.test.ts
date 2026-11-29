@@ -153,6 +153,24 @@ describe("a report sent goes to its regency's BPBD at once", () => {
     expect(await tickets(desk(), "?has=held")).toContain(ticket);
   });
 
+  test("forwarding after a give names the BPBD it was given to", async () => {
+    const ticket = await reportIn(villages.aceh);
+    expect((await assign(desk(), ticket, sumutRegency)).status).toBe(200);
+    await desk().call("POST", `/desk/reports/${ticket}/view`);
+    for (const to of ["under_review", "forwarded"]) {
+      tick();
+      await desk().call("POST", `/desk/reports/${ticket}/status`, {
+        to,
+        note: "",
+        revision: (await read(desk(), ticket)).revision,
+      });
+    }
+    expect((await read(desk(), ticket)).history.at(-1)).toMatchObject({
+      status: "forwarded",
+      forwardedTo: names.sumutRegency,
+    });
+  });
+
   test("forwarding a held report releases it to its BPBD", async () => {
     const ticket = await reportIn(villages.aceh, on);
     expect((await stored(ticket))?.held).toBe(true);

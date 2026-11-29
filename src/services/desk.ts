@@ -43,6 +43,7 @@ import {
   periodStart,
 } from "../domain/deskQueue";
 import { type DeskCapability, mayUse } from "../domain/deskRights";
+import type { Zone } from "../domain/eventTime";
 import { revisableOf } from "../domain/fieldCheck";
 import type { EventTimeValue, FieldStates, PlaceValue } from "../domain/fieldState";
 import { checkActions } from "../domain/handling";
@@ -305,9 +306,29 @@ export async function offeredActions(bindings: ServiceBindings, hazardType: stri
   return actionsFor(checkActionFile(await referenceFile(bindings.db, "responseActions")), hazardType);
 }
 
+// Forwarding sends a report to the desk of the BPBD that has it then: its own regency's from the
+// send, else the last one Pusdalops gave it to.
+function historyView(history: DeskReportRecord["history"], sentTo: string, zone: Zone) {
+  let holder = sentTo;
+  return history.map((one) => {
+    if (one.event === "assigned") holder = (one.detail as { readonly area: string }).area;
+    return {
+      status: one.toStatus,
+      at: at(one.atMs, zone),
+      actor: one.actorLabel,
+      note: one.note,
+      forwardedTo: one.toStatus === "forwarded" && one.event === null ? holder : null,
+      event: one.event,
+      detail: one.detail,
+    };
+  });
+}
+
+// The event as this account may follow it: only the reports it can open, and none when that leaves
+// this report alone.
 async function eventView(bindings: ServiceBindings, staff: StaffPrincipal, ticketNumber: string) {
-  const event = await eventOf(bindings.db, ticketNumber);
-  return event === null
+  const event = await eventOf(bindings.db, ticketNumber, staff.scope);
+  return event === null || event.tickets.length < 2
     ? null
     : { ...event, tickets: [...event.tickets], mayRelease: mayUse(staff.role, "releaseEvent") };
 }
@@ -351,16 +372,7 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
         };
       }),
     })),
-    history: found.history.map((one) => ({
-      status: one.toStatus,
-      at: at(one.atMs, zone),
-      actor: one.actorLabel,
-      note: one.note,
-      // Forwarding sends a report to the desk of its own place.
-      forwardedTo: one.toStatus === "forwarded" && one.event === null ? place.regencyName : null,
-      event: one.event,
-      detail: one.detail,
-    })),
+    history: historyView(found.history, place.regencyName, zone),
     reporterWords: found.reporterWords.map((one) => ({
       text: one.text,
       language: one.language,

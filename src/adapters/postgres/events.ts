@@ -1,14 +1,19 @@
-import { type Database, type Query, rows, sql } from "../../platform/database";
+import type { StaffScope } from "../../domain/deskRights";
+import { type Database, empty, type Query, rows, sql } from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
+import { regionCondition } from "./deskShared";
 
 export type ReportEvent = { readonly code: string; readonly tickets: readonly string[] };
 
-// The event a report belongs to, with its reports in the order they joined; null with none.
-export async function eventOf(db: Database, ticketNumber: string): Promise<ReportEvent | null> {
+// The event a report belongs to, with its reports in the order they joined, those of the region
+// given only; null with none.
+export async function eventOf(db: Database, ticketNumber: string, scope?: StaffScope): Promise<ReportEvent | null> {
   const found = await rows<{ ticket_number: string; code: string }>(
     db,
-    sql`select ticket_number, code from report_event
-      where code = (select code from report_event where ticket_number = ${ticketNumber}) order by at, ticket_number`,
+    sql`select e.ticket_number, e.code from report_event e join ticket t on t.ticket_number = e.ticket_number
+      where e.code = (select code from report_event where ticket_number = ${ticketNumber})
+        ${scope === undefined ? empty : regionCondition(scope)}
+      order by e.at, e.ticket_number`,
   );
   return found[0] ? { code: found[0].code, tickets: found.map((one) => one.ticket_number) } : null;
 }
