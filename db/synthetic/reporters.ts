@@ -79,6 +79,43 @@ export const SEEDED_SESSIONS = [
       },
     },
   },
+  // The provinces of the first pilot, each seen by its own BPBD account.
+  {
+    token: "seeded-session-bpbd-dki-local-only",
+    kind: "staff",
+    reporter: null,
+    staff: {
+      id: "staff-bpbd-31",
+      role: "regionalOfficer",
+      label: "BPBD Provinsi DKI Jakarta, Petugas Uji",
+      scope: { level: "province", code: "31" },
+      profile: null,
+    },
+  },
+  {
+    token: "seeded-session-bpbd-jatim-local-only",
+    kind: "staff",
+    reporter: null,
+    staff: {
+      id: "staff-bpbd-35",
+      role: "regionalOfficer",
+      label: "BPBD Provinsi Jawa Timur, Petugas Uji",
+      scope: { level: "province", code: "35" },
+      profile: null,
+    },
+  },
+  {
+    token: "seeded-session-bpbd-lampung-local-only",
+    kind: "staff",
+    reporter: null,
+    staff: {
+      id: "staff-bpbd-18",
+      role: "regionalOfficer",
+      label: "BPBD Provinsi Lampung, Petugas Uji",
+      scope: { level: "province", code: "18" },
+      profile: null,
+    },
+  },
 ] as const satisfies readonly {
   token: string;
   kind: "reporter" | "staff";
