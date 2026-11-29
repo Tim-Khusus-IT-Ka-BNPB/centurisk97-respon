@@ -24,7 +24,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export default function HomeRoute({ loaderData: { me, missing, texts } }: Route.ComponentProps) {
   return (
-    <Page texts={texts} wide hero={<HomeHero sent={Boolean(me?.reports.length)} />}>
+    <Page texts={texts} wide hero={<HomeHero sent={Boolean(me?.reports.length) || missing.length > 0} />}>
       <HomeScreen me={me} missing={missing} />
     </Page>
   );

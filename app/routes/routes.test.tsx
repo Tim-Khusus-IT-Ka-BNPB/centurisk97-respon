@@ -678,6 +678,11 @@ describe("route modules", () => {
     renderPage(routeElement(HomeRoute, { loaderData: down }), { path: "/" });
     expect(await screen.findByRole("link", { name: "Lapor darurat" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Darurat sekali ketuk" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Lihat cara kerjanya" }).getAttribute("href")).toBe("#steps");
+    cleanup();
+    // A missing person reported, and no report sent: the hero leads to where it is listed.
+    renderPage(routeElement(HomeRoute, { loaderData: { ...read, me: { ...SAMPLE_ME, reports: [] } } }), { path: "/" });
+    expect((await screen.findByRole("link", { name: "Cek status laporan" })).getAttribute("href")).toBe("#my-reports");
   });
 
   test("a report's own page is read on the server, private; a refused one answers with its status", async () => {

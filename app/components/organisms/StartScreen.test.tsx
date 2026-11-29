@@ -289,6 +289,7 @@ describe("identity and consent", () => {
     draw(page({ view: "form" }), acted({ view: "declined" }));
     expect(await screen.findByRole("heading", { name: "Laporan tidak dibuat" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Telepon 112" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Ke halaman awal" }).getAttribute("href")).toBe("/");
   });
 });
 

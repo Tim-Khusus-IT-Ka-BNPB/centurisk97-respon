@@ -324,6 +324,9 @@ export function StartScreen({ page, acted }: { readonly page: StartPageData; rea
     return (
       <Panel id="declined-heading" title={t("consent.declined.title")} lead={t("consent.declined.body")}>
         <LifeLine />
+        <Link to="/" className={buttonStyles({ variant: "secondary", className: "self-start" })}>
+          {t("consent.declined.home")}
+        </Link>
       </Panel>
     );
   if ((view === "replaceConfirm" || view === "discardConfirm") && profile?.openDraft)

@@ -27,7 +27,8 @@ async function readTracking(token: string): Promise<TrackingState> {
   const answer = await postJson<Tracked>("/tracking", { token });
   if (answer.kind === "ok") return { kind: "ok", tracking: answer.body };
   if (answer.kind === "unreachable") return { kind: "unavailable" };
-  if (answer.status === 404) return { kind: "notFound" };
+  // A token no report has, or one no link could carry (refused as malformed), is not found.
+  if (answer.status === 404 || answer.status === 400) return { kind: "notFound" };
   if (answer.status !== 429) return { kind: "unavailable" };
   const { error, retryAt } = answer.envelope;
   const retryMs = retryAt ? Date.parse(retryAt.utc) - Date.now() : 0;

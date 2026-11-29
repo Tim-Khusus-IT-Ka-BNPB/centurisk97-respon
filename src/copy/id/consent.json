@@ -5,5 +5,6 @@
   "consent.agree": "Setuju",
   "consent.decline": "Tidak setuju",
   "consent.declined.title": "Laporan tidak dibuat",
-  "consent.declined.body": "Tidak ada data Anda yang disimpan. Anda bisa melapor kapan saja dari halaman awal."
+  "consent.declined.body": "Tidak ada data Anda yang disimpan. Anda bisa melapor kapan saja dari halaman awal.",
+  "consent.declined.home": "Ke halaman awal"
 }

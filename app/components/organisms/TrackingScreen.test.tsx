@@ -186,6 +186,13 @@ describe("tracking page", () => {
     expect(calls[0]?.init.body).toBe(JSON.stringify({ token: "" }));
   });
 
+  test("a token no link could carry is not found, not a service down", async () => {
+    answer(400, { error: { code: "request.refused" } });
+    window.location.hash = `#t=${"x".repeat(65)}`;
+    draw();
+    expect(await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan." })).toBeTruthy();
+  });
+
   test("past the hourly limit it says how many minutes until it opens again", async () => {
     const retry = new Date(Date.now() + 25 * 60_000 - 1000).toISOString();
     answer(429, { error: { params: { limit: 300 } }, retryAt: { utc: retry, zone: "WIB" } });
