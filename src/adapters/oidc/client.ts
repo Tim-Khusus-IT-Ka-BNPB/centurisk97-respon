@@ -22,7 +22,7 @@ export function oidcSignIn(settings: AuthSettings, fetcher: typeof fetch = fetch
   };
 
   return {
-    async start(redirectUri) {
+    async start(redirectUri, options) {
       const as = await server();
       const verifier = oauth.generateRandomCodeVerifier();
       const state = oauth.generateRandomState();
@@ -37,6 +37,7 @@ export function oidcSignIn(settings: AuthSettings, fetcher: typeof fetch = fetch
         nonce,
         code_challenge: await oauth.calculatePKCECodeChallenge(verifier),
         code_challenge_method: "S256",
+        ...(options?.anotherAccount ? { prompt: "login" } : {}),
       }).toString();
       return { url: url.href, verifier, state, nonce };
     },

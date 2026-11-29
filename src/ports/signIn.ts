@@ -17,7 +17,9 @@ type SignInFinish =
 // Signing in through auth (centurisk97-auth), an OpenID Connect provider: authorization code with PKCE.
 // Signing out leaves through auth's end-session page, so auth's own session ends too.
 export type SignInPort = {
-  start(redirectUri: string): Promise<SignInStart>;
+  // anotherAccount: auth asks for the password even while its session lasts, so a person signed in
+  // with an account that has no desk can sign in with another.
+  start(redirectUri: string, options?: { readonly anotherAccount?: boolean }): Promise<SignInStart>;
   finish(input: {
     readonly currentUrl: URL;
     readonly redirectUri: string;

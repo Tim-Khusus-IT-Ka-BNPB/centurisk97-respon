@@ -39,7 +39,7 @@ export function addAuthRoutes(api: Api): void {
     createRoute({
       method: "get",
       path: "/auth/sign-in",
-      request: { query: z.object({ back: z.string().max(500).optional() }) },
+      request: { query: z.object({ back: z.string().max(500).optional(), account: z.literal("another").optional() }) },
       responses: {
         302: { description: "On to auth, to sign in there" },
         404: refusal("Staff sign in with seeded codes here"),
@@ -47,12 +47,13 @@ export function addAuthRoutes(api: Api): void {
     }),
     async (c) => {
       if (c.env.signIn === null) return refuse(c, 404, "request.refused");
-      const started = await c.env.signIn.start(callbackOf(c));
+      const query = c.req.valid("query");
+      const started = await c.env.signIn.start(callbackOf(c), { anotherAccount: query.account === "another" });
       const pending = {
         verifier: started.verifier,
         state: started.state,
         nonce: started.nonce,
-        back: landing(c.req.valid("query").back),
+        back: landing(query.back),
       };
       setCookie(c, signInCookie(isSecure(c)), await seal(c.env.settings.keyHmacSecret, pending), {
         httpOnly: true,

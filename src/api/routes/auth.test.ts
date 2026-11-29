@@ -29,8 +29,12 @@ const PUSDALOPS = claims([
 // the test set, and remembers what it was asked; its end-session page names the hint it was given.
 function fakeSignIn(answer: () => Awaited<ReturnType<SignInPort["finish"]>>, ends = true) {
   const asked: Parameters<SignInPort["finish"]>[0][] = [];
+  const started: Parameters<SignInPort["start"]>[1][] = [];
   const port: SignInPort = {
-    start: async () => ({ url: "http://127.0.0.1:3100/auth?client_id=respon", verifier: "v", state: "s", nonce: "n" }),
+    start: async (_redirectUri, options) => {
+      started.push(options);
+      return { url: "http://127.0.0.1:3100/auth?client_id=respon", verifier: "v", state: "s", nonce: "n" };
+    },
     finish: async (input) => {
       asked.push(input);
       return answer();
@@ -38,7 +42,7 @@ function fakeSignIn(answer: () => Awaited<ReturnType<SignInPort["finish"]>>, end
     endUrl: async (idToken, back) =>
       ends ? `${END_SESSION}?${new URLSearchParams({ hint: String(idToken), back })}` : null,
   };
-  return { port, asked };
+  return { port, asked, started };
 }
 
 // One browser with its own cookies, reading redirects instead of following them.
@@ -67,7 +71,7 @@ function browserOn(bindings: ApiBindings) {
 const withAuth = (answer: () => Awaited<ReturnType<SignInPort["finish"]>>, ends = true) => {
   const signIn = fakeSignIn(answer, ends);
   const bindings: ApiBindings = { ...seeded, identity: authIdentity(seeded.db, clock, false), signIn: signIn.port };
-  return { bindings, asked: signIn.asked, browser: browserOn(bindings) };
+  return { bindings, asked: signIn.asked, started: signIn.started, browser: browserOn(bindings) };
 };
 
 describe("signing staff in through auth", () => {
@@ -196,6 +200,14 @@ describe("signing staff in through auth", () => {
     answer = { name: "Tanpa sub" };
     await browser.get("/auth/sign-in");
     expect((await browser.get("/auth/callback?code=c&state=s")).headers.get("location")).toBe("/desk?signIn=noAccess");
+  });
+
+  test("signing in with another account asks auth for the password again; anything else is refused", async () => {
+    const { browser, started } = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: PUSDALOPS }));
+    expect((await browser.get("/auth/sign-in?account=another&back=%2Fdesk")).status).toBe(302);
+    expect((await browser.get("/auth/sign-in")).status).toBe(302);
+    expect(started).toEqual([{ anotherAccount: true }, { anotherAccount: false }]);
+    expect((await browser.get("/auth/sign-in?account=mine")).status).toBe(400);
   });
 
   test("a staff route tells the page where to sign in, only where auth does it", async () => {

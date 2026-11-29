@@ -101,6 +101,8 @@ describe("signing in through auth", () => {
       code_challenge_method: "S256",
     });
     expect(auth.calls).toEqual(["/.well-known/openid-configuration"]);
+    const another = new URL((await signIn.start(CALLBACK, { anotherAccount: true })).url);
+    expect(another.searchParams.get("prompt")).toBe("login");
   });
 
   test("finish trades the code for the person's claims", async () => {

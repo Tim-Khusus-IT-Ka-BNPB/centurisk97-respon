@@ -48,21 +48,25 @@ describe("signing in and refusals", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  test("back from auth without the desk: why, and the button returns to the page without it", async () => {
+  test("back from auth without the desk: why, and the button signs in with another account", async () => {
     const view = await renderDesk(<DeskSignIn envelope={null} signInUrl="/api/auth/sign-in" />, {
       path: "/desk",
       entry: "/desk?signIn=noAccess",
     });
     expect(screen.getByText(/belum punya akses ke meja laporan/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Masuk dengan akun petugas" }).getAttribute("href")).toBe(
-      "/api/auth/sign-in?back=%2Fdesk",
+    expect(screen.getByRole("link", { name: "Masuk dengan akun lain" }).getAttribute("href")).toBe(
+      "/api/auth/sign-in?back=%2Fdesk&account=another",
     );
+    expect(screen.queryByRole("link", { name: "Masuk dengan akun petugas" })).toBeNull();
     view.unmount();
     await renderDesk(<DeskSignIn envelope={null} signInUrl="/api/auth/sign-in" />, {
       path: "/desk",
       entry: "/desk?signIn=failed",
     });
     expect(screen.getByText("Masuk tidak berhasil. Coba sekali lagi.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Masuk dengan akun petugas" }).getAttribute("href")).toBe(
+      "/api/auth/sign-in?back=%2Fdesk",
+    );
   });
 
   test("a refused read says why and leads back to the list; over the limit it names the time", async () => {

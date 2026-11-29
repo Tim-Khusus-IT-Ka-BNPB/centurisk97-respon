@@ -34,11 +34,12 @@ function AccountSignIn({ signInUrl }: { readonly signInUrl: string }) {
             <p>{t(outcome === "noAccess" ? "desk.signIn.noAccess" : "desk.signIn.failed")}</p>
           </Notice>
         ) : null}
+        {/* Auth still holds the account that has no desk: the way on is signing in with another. */}
         <a
-          href={`${signInUrl}?${new URLSearchParams({ back })}`}
+          href={`${signInUrl}?${new URLSearchParams(outcome === "noAccess" ? { back, account: "another" } : { back })}`}
           className={buttonStyles({ variant: "primary", size: "main" })}
         >
-          {t("desk.signIn.withAccount")}
+          {t(outcome === "noAccess" ? "desk.signIn.anotherAccount" : "desk.signIn.withAccount")}
         </a>
       </Panel>
     </div>
