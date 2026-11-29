@@ -24,10 +24,24 @@ export type ShownRow = {
   readonly centre_lon: number | null;
 };
 
-// Handled reports, newest first, each with its village's centre: the only point the feed shows.
+// Every handled report's ticket, newest first: the cards the feed can show under any filter, to find
+// one by its id.
+export const shownTickets = (db: Database) =>
+  rows<{ ticket_number: string }>(
+    db,
+    sql`select r.ticket_number from report r join ticket t on t.report_id = r.id where ${SHOWN_SQL}
+      order by r.sent_at desc`,
+  );
+
+// Handled reports, newest first, each with its village's centre: the only point the feed shows. One
+// report alone when its ticket is given.
 export const shownReports = (
   db: Database,
-  filter: { readonly hazardType: string | null; readonly provinceCode: string | null },
+  filter: {
+    readonly hazardType: string | null;
+    readonly provinceCode: string | null;
+    readonly ticketNumber?: string;
+  },
 ) =>
   rows<ShownRow>(
     db,
@@ -41,6 +55,7 @@ export const shownReports = (
       where ${SHOWN_SQL}
         and (${filter.hazardType}::text is null or r.hazard_type = ${filter.hazardType})
         and (${filter.provinceCode}::text is null or r.province_code = ${filter.provinceCode})
+        and (${filter.ticketNumber ?? null}::text is null or r.ticket_number = ${filter.ticketNumber ?? null})
       order by r.sent_at desc limit 300`,
   );
 

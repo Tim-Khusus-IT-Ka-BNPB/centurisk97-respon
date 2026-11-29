@@ -1,4 +1,11 @@
-import { markProof, publicProofKey, publicProofs, type ShownRow, shownReports } from "../adapters/postgres/publicFeed";
+import {
+  markProof,
+  publicProofKey,
+  publicProofs,
+  type ShownRow,
+  shownReports,
+  shownTickets,
+} from "../adapters/postgres/publicFeed";
 import { referenceFile } from "../adapters/postgres/reports";
 import type { Feed, FeedEntry, Watch } from "../contract/publicFeed";
 import type { Cluster } from "../domain/clusters";
@@ -64,8 +71,11 @@ export function entryOf(row: ShownRow, id: string, reporters: number | null, pro
 }
 
 // One card per cluster, told by its newest handled report; the rows come newest first.
-function standingOf(shown: readonly ShownRow[], clusterOf: ReadonlyMap<string, Cluster>): Map<string, ShownRow> {
-  const standing = new Map<string, ShownRow>();
+function standingOf<Row extends { readonly ticket_number: string }>(
+  shown: readonly Row[],
+  clusterOf: ReadonlyMap<string, Cluster>,
+): Map<string, Row> {
+  const standing = new Map<string, Row>();
   for (const row of shown) {
     const key = clusterOf.get(row.ticket_number)?.tickets[0] ?? row.ticket_number;
     if (!standing.has(key)) standing.set(key, row);
@@ -98,13 +108,10 @@ export type ShownCard = {
   readonly ticketNumber: string;
 };
 
-// Every card the Alun-alun shows now, of every kind and time, also those past the newest 100 a
-// filter can still reach.
+// Every card the Alun-alun shows now, of every kind and time: also those a filter reaches past the
+// newest the unfiltered feed reads.
 export async function shownCards(bindings: ServiceBindings): Promise<ShownCard[]> {
-  const [shown, clusterOf] = await Promise.all([
-    shownReports(bindings.db, { hazardType: null, provinceCode: null }),
-    clusterMap(bindings),
-  ]);
+  const [shown, clusterOf] = await Promise.all([shownTickets(bindings.db), clusterMap(bindings)]);
   return Promise.all(
     [...standingOf(shown, clusterOf).entries()].map(async ([key, row]) => ({
       cardId: await cardIdOf(bindings, key),
@@ -156,13 +163,12 @@ export async function feedCard(bindings: ServiceBindings, address: string, cardI
   if (refusal) return { kind: "limit", refusal };
   const card = (await shownCards(bindings)).find((one) => one.cardId === cardId);
   if (card === undefined) return { kind: "notFound" };
-  const [shown, clusterOf, proofs] = await Promise.all([
-    shownReports(bindings.db, { hazardType: null, provinceCode: null }),
+  const [[row], clusterOf, proofs] = await Promise.all([
+    shownReports(bindings.db, { hazardType: null, provinceCode: null, ticketNumber: card.ticketNumber }),
     clusterMap(bindings),
     publicProofs(bindings.db),
   ]);
-  const row = shown.find((one) => one.ticket_number === card.ticketNumber) as ShownRow;
-  return { kind: "ok", entry: cardEntry(row, cardId, clusterOf, proofs) };
+  return { kind: "ok", entry: cardEntry(row as ShownRow, cardId, clusterOf, proofs) };
 }
 
 export type FeedProofAnswer =
