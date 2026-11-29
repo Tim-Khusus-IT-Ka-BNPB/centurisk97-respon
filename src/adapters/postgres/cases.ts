@@ -113,6 +113,10 @@ export async function openCase(
   at: Date,
 ): Promise<void> {
   await atomically(db, [
+    // Given to another BPBD meanwhile, the report is no longer this one's to open a file for.
+    holds(
+      sql`exists (select 1 from ticket where ticket_number = ${file.ticketNumber} and assigned_area = ${file.regencyCode})`,
+    ),
     sql`insert into case_file (id, ticket_number, regency_code, opened_by, opened_at)
       values (${file.id}, ${file.ticketNumber}, ${file.regencyCode}, ${file.by}, ${at})
       on conflict (ticket_number) do nothing`,

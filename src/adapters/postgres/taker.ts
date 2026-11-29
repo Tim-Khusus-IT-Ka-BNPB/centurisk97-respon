@@ -10,19 +10,21 @@ export async function takeReport(
   staff: StaffPrincipal,
   taker: {
     readonly ticketNumber: string;
+    // The BPBD the officer read the report under: given on meanwhile, the take is no longer theirs.
+    readonly area: string;
     readonly profileId: string;
     readonly label: string;
   },
   at: Date,
 ): Promise<boolean> {
-  const { ticketNumber, profileId, label } = taker;
+  const { ticketNumber, area, profileId, label } = taker;
   const done = await atomically(db, [
     holds(
-      sql`exists (select 1 from ticket where ticket_number = ${ticketNumber} and status not in ('closed', 'invalid'))`,
+      sql`exists (select 1 from ticket where ticket_number = ${ticketNumber} and assigned_area = ${area}
+        and status not in ('closed', 'invalid'))`,
     ),
     sql`insert into report_taker (ticket_number, area, profile_id, staff_id, label, at)
-      select ticket_number, assigned_area, ${profileId}, ${staff.staffId}, ${label}, ${at}
-      from ticket where ticket_number = ${ticketNumber}`,
+      values (${ticketNumber}, ${area}, ${profileId}, ${staff.staffId}, ${label}, ${at})`,
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, actor_id, actor_label, at, event, detail)
       select ticket_number, status, status, 'staff', ${staff.staffId}, ${staff.label}, ${at}, 'take', ${{ taker: label }}
       from ticket where ticket_number = ${ticketNumber}`,

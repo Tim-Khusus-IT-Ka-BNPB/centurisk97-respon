@@ -19,7 +19,7 @@ export async function takeDeskReport(
     if (profile === null) return { kind: "notAllowed" };
     if (found.taker !== null) return { kind: "taken", label: found.taker };
     if (ENDED.includes(found.status)) return { kind: "transitionRefused" };
-    const taker = { ticketNumber, profileId: profile.id, label: takerLabel(profile) };
+    const taker = { ticketNumber, area: found.assignment.area, profileId: profile.id, label: takerLabel(profile) };
     if (await takeReport(bindings.db, staff, taker, at)) return null;
     // Another officer took it, or it ended, after it was read: read again, which says which.
     return takeDeskReport(bindings, staff, ticketNumber);

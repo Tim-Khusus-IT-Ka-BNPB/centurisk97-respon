@@ -1,4 +1,13 @@
-import { atomically, changedOne, type Database, previousChangedOne, row, rows, sql } from "../../platform/database";
+import {
+  atomically,
+  changedOne,
+  type Database,
+  holds,
+  previousChangedOne,
+  row,
+  rows,
+  sql,
+} from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
 import { actionRow } from "./deskShared";
 
@@ -42,6 +51,10 @@ export async function assignTicket(
   at: Date,
 ): Promise<boolean> {
   const done = await atomically(db, [
+    // Only a regency's BPBD keeps a follow-up file: one opened meanwhile keeps the report from a province.
+    ...(ticket.area.length === 2
+      ? [holds(sql`not exists (select 1 from case_file where ticket_number = ${ticket.number})`)]
+      : []),
     sql`update ticket set assigned_area = ${ticket.area}, held = false, revision = revision + 1, updated_at = ${at}
       where ticket_number = ${ticket.number} and revision = ${ticket.revision}`,
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, actor_id, actor_label, at, event, detail)

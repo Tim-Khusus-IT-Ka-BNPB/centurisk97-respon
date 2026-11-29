@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { deskQueueSchema, deskReportSchema, deskResponseSchema, deskSummarySchema } from "../../contract/desk";
 import { trackingToken } from "../../services/tracking";
-import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
+import { browser, freshNumber, manualClock, query, racing, testBindings, testDatabase } from "../../testing/api";
 import { sendDraft, startDraft } from "../../testing/walk";
 import { api } from "../app";
 import type { ApiBindings } from "../context";
@@ -123,6 +123,22 @@ describe("a report taken in hand", () => {
     expect((await read(desk(), ticket)).taker).toBe("Uji Sumut, Kasi BPBD Uji Sumut");
     await give(ticket, "11.08");
     expect(await read(budi(), ticket)).toMatchObject({ taker: ANDI, mayTake: false });
+  });
+
+  test("a take that a give beat to the report lands on no BPBD, and its officer is told it is gone", async () => {
+    const ticket = await sentReport();
+    let given = false;
+    const raced = racing(async (texts) => {
+      if (!given && texts.some((one) => one.includes("insert into report_taker"))) {
+        given = true;
+        await query`update ticket set assigned_area = '12' where ticket_number = ${ticket}`;
+      }
+      return "pass";
+    });
+    const phone = browser((request) => api.app.fetch(request, { ...bindings, db: raced } satisfies ApiBindings));
+    phone.cookies.set("seeded_session", (SEEDED_SESSIONS[3] as { token: string }).token);
+    expect((await take(phone, ticket)).status).toBe(404);
+    expect(await query`select 1 from report_taker where ticket_number = ${ticket}`).toEqual([]);
   });
 
   test("is for an officer with a profile, in their own region", async () => {

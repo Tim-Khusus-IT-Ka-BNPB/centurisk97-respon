@@ -126,7 +126,9 @@ export async function openCaseFile(
     { id: randomHex(8), ticketNumber, regencyCode: found.assignment.area, by: staff.label },
     new Date(bindings.clock.now()),
   );
-  return { kind: "ok", body: { fileId: (await caseOfTicket(bindings.db, ticketNumber))?.id as string } };
+  // Given to another BPBD in the same moment, the report has no file of this one's.
+  const file = await caseOfTicket(bindings.db, ticketNumber);
+  return file === null ? { kind: "notFound" } : { kind: "ok", body: { fileId: file.id } };
 }
 
 // The file a report has, for its desk page, and whether this account may open one: the regency

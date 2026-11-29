@@ -11,6 +11,7 @@ import {
   loseInserts,
   manualClock,
   query,
+  racing,
   testBindings,
   testBucket,
   testDatabase,
@@ -179,6 +180,46 @@ describe("a follow-up file", () => {
     expect(await caseOf(REGENCY, theirs)).toEqual({ file: null, mayOpen: true });
     const opening = await staff(REGENCY).call("POST", `/desk/reports/${theirs}/case`);
     expect((await view((opening.json as { fileId: string }).fileId)).file.regencyCode).toBe("11.08");
+  });
+
+  test("is not opened for a report given on in the same moment, nor a report given to a province while one opens", async () => {
+    const raceWith = (text: string, first: () => Promise<unknown>) => {
+      let done = false;
+      const raced = racing(async (texts) => {
+        if (!done && texts.some((one) => one.includes(text))) {
+          done = true;
+          await first();
+        }
+        return "pass";
+      });
+      return (index: number) => {
+        const phone = browser((request) => api.app.fetch(request, { ...bindings, db: raced } satisfies ApiBindings));
+        phone.cookies.set("seeded_session", (SEEDED_SESSIONS[index] as { token: string }).token);
+        return phone;
+      };
+    };
+    const ticket = await sent();
+    const elsewhere = sumut.slice(0, 5);
+    const opening = raceWith(
+      "insert into case_file",
+      () => query`update ticket set assigned_area = ${elsewhere} where ticket_number = ${ticket}`,
+    );
+    expect((await opening(REGENCY).call("POST", `/desk/reports/${ticket}/case`)).status).toBe(404);
+    expect(await query`select 1 from case_file where ticket_number = ${ticket}`).toEqual([]);
+
+    const other = await sent();
+    const revision = deskReportSchema.parse((await staff(DESK).call("GET", `/desk/reports/${other}`)).json).revision;
+    const giving = raceWith(
+      "update ticket set assigned_area",
+      () => query`insert into case_file (id, ticket_number, regency_code, opened_by, opened_at)
+        values ('abcd000000000001', ${other}, '11.08', 'BPBD Uji', now())`,
+    );
+    tick();
+    const given = await giving(DESK).call("POST", `/desk/reports/${other}/assignment`, { area: "12", revision });
+    expect(given.status).toBe(409);
+    expect(await query`select assigned_area from ticket where ticket_number = ${other}`).toEqual([
+      { assigned_area: "11.08" },
+    ]);
   });
 
   test("is opened once from a report by the BPBD of its regency", async () => {
