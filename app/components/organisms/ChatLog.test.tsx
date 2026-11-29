@@ -28,4 +28,32 @@ describe("the conversation so far", () => {
     expect(log.getByText("Bila ada yang keliru, tulis koreksinya di kotak pesan.")).toBeTruthy();
     expect(log.getByText(/^Jauhi arus air/)).toBeTruthy();
   });
+
+  test("the question last answered, the reporter's words and all Sigap said back stay out of the fold", async () => {
+    const asked = (cardKind: string, copyKey: string) => ({ ...assistant(copyKey), cardKind });
+    const transcript: DraftBody["transcript"] = [
+      assistant("chat.greeting"),
+      asked("placeSearch", "card.placeSearch.title"),
+      { speaker: "reporter", textMasked: "Cinangka", at },
+      asked("neighbourhood", "card.neighbourhood.title"),
+      { speaker: "reporter", textMasked: "Terasa gempa sangat kuat, dinding rumah retak", at },
+      assistant("reply.sympathy"),
+      assistant("reply.kept"),
+    ];
+    renderPage(<ChatLog transcript={transcript} />);
+    const fold = (await screen.findByText("Lihat 3 pesan sebelumnya")).closest("details") as HTMLElement;
+    expect(within(fold).getByText("Cinangka")).toBeTruthy();
+    const open = [...screen.getByRole("log").children].filter((child) => child !== fold);
+    const shown = open.map((child) => child.textContent).join(" ");
+    expect(shown).toContain("Terasa gempa sangat kuat, dinding rumah retak");
+    expect(shown).toContain("Kami ikut prihatin atas kejadian ini.");
+    expect(shown).toContain("Cerita Anda tersimpan dan ikut terkirim ke petugas bersama laporan ini.");
+    expect(shown).not.toContain("Cinangka");
+  });
+
+  test("with nothing told yet, nothing is folded", async () => {
+    renderPage(<ChatLog transcript={[assistant("chat.greeting"), assistant("reply.thanks")]} />);
+    await screen.findByRole("log");
+    expect(screen.queryByText(/pesan sebelumnya/)).toBeNull();
+  });
 });

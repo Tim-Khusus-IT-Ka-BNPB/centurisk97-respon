@@ -85,10 +85,6 @@ function Lines({ entries, keys }: { readonly entries: readonly Entry[]; readonly
   );
 }
 
-// The last question and its answer stay in view; what came before them opens on demand, so the
-// live card is always near the top of the screen.
-const RECENT = 2;
-
 // The conversation so far, without the live card's own line: the card itself follows. It is a
 // log by role so tools can find it, but it does not speak: the polite status speaks for new
 // questions, and a resumed history stays silent.
@@ -98,7 +94,9 @@ export function ChatLog({ transcript }: { readonly transcript: readonly Entry[] 
   const shown = last?.speaker === "assistant" && last.cardKind !== null ? transcript.slice(0, -1) : transcript;
   if (shown.length === 0) return null;
   const keys = lineKeys(shown);
-  const split = Math.max(0, shown.length - RECENT);
+  // The question last answered, the reporter's words and all Sigap said back stay in view; what came
+  // before opens on demand, so the live card stays near the top of the screen.
+  const split = Math.max(0, shown.findLastIndex((entry) => entry.speaker === "reporter") - 1);
   return (
     <div role="log" aria-live="off" aria-label={t("chat.log.label")} className="flex flex-col gap-3">
       {split > 0 ? (
