@@ -1,6 +1,6 @@
 import { data, redirect } from "react-router";
 import { CaseScreen } from "../components/organisms/case/CaseScreen";
-import { DeskRefused } from "../components/organisms/desk/DeskSignIn";
+import { DeskRefused, DeskSignIn } from "../components/organisms/desk/DeskSignIn";
 import { Page } from "../components/templates/Page";
 import { actOnCase, loadCase } from "../lib/casePage.server";
 import { pageMeta } from "../lib/meta";
@@ -32,9 +32,15 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   return data({ envelope: acted.envelope, typed: acted.typed, link: null, revealed: null }, { status: acted.status });
 }
 
-function SignIn() {
+// A member opens the link the keeper sent; staff sign in here, back to this file.
+function SignIn({ signInUrl }: { readonly signInUrl: string | null }) {
   const t = useText();
-  return <p className="max-w-[60ch] card-surface p-5">{t("desk.case.signIn")}</p>;
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="max-w-[60ch] card-surface p-5">{t("desk.case.signIn")}</p>
+      {signInUrl === null ? null : <DeskSignIn envelope={null} signInUrl={signInUrl} />}
+    </div>
+  );
 }
 
 export default function CaseFileRoute({ loaderData, actionData }: Route.ComponentProps) {
@@ -42,7 +48,7 @@ export default function CaseFileRoute({ loaderData, actionData }: Route.Componen
   if (load.kind !== "file")
     return (
       <Page texts={load.texts} publicPage={false} banner={{ title: "desk.case.title" }}>
-        {load.kind === "signIn" ? <SignIn /> : <DeskRefused envelope={load.envelope} />}
+        {load.kind === "signIn" ? <SignIn signInUrl={load.signInUrl} /> : <DeskRefused envelope={load.envelope} />}
       </Page>
     );
   return (

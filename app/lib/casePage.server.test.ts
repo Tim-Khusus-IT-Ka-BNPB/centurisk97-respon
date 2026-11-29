@@ -40,6 +40,12 @@ describe("the follow-up file's page", () => {
     });
     expect(await loadCase(FILE, url, fakeApi(() => new Response("{}", { status: 401 })).api)).toMatchObject({
       kind: "signIn",
+      signInUrl: null,
+    });
+    const throughAuth = () => new Response("{}", { status: 401, headers: { "x-sign-in": "/api/auth/sign-in" } });
+    expect(await loadCase(FILE, url, fakeApi(throughAuth).api)).toMatchObject({
+      kind: "signIn",
+      signInUrl: "/api/auth/sign-in",
     });
     const refused = { error: { code: "cases.notFound" } };
     expect(await loadCase(FILE, url, fakeApi(() => Response.json(refused, { status: 404 })).api)).toMatchObject({

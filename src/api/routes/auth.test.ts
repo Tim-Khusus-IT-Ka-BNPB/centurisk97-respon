@@ -213,6 +213,9 @@ describe("signing staff in through auth", () => {
   test("a staff route tells the page where to sign in, only where auth does it", async () => {
     const { browser } = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: PUSDALOPS }));
     expect((await browser.get("/desk/summary")).headers.get("x-sign-in")).toBe("/api/auth/sign-in");
+    // A follow-up file tells staff the same, beside its members' links.
+    const file = await browser.get("/cases/0000000000000000");
+    expect([file.status, file.headers.get("x-sign-in")]).toEqual([401, "/api/auth/sign-in"]);
     const local = browserOn(seeded);
     const refused = await local.get("/desk/summary");
     expect(refused.status).toBe(401);

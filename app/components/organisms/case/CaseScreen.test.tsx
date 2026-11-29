@@ -32,7 +32,9 @@ const fields = (form: HTMLFormElement) =>
 describe("the follow-up file's screen", () => {
   test("its keeper sees the totals, a tab per kind, the records of the one open, and their tools", async () => {
     draw(CASE_VIEW, { kind: "house", editing: null }, NOTHING, "/cases/f000000000000001?saved=record");
-    expect(await screen.findByText("Tiket LA-241126-01")).toBeTruthy();
+    expect((await screen.findByRole("link", { name: "Tiket LA-241126-01" })).getAttribute("href")).toBe(
+      "/desk/LA-241126-01",
+    );
     expect((await screen.findByText("Data tersimpan.")).getAttribute("role")).toBe("status");
     const totals = screen.getByRole("region", { name: "Rekap per 2026-11-24" });
     const dead = within(totals).getByText("Meninggal").parentElement as HTMLElement;
@@ -240,6 +242,7 @@ describe("the follow-up file's screen", () => {
     expect(await screen.findByText("Anda anggota tim berkas ini.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Tim" })).toBeNull();
     expect(screen.getByRole("region", { name: "Tambah Rumah" })).toBeTruthy();
+    expect(screen.getByText("Tiket LA-241126-01").closest("a")).toBeNull();
     team.unmount();
     draw({ ...CASE_VIEW, access: "province", records: [] }, { kind: "house", editing: null });
     expect(await screen.findByText("Akun provinsi melihat rekap saja.")).toBeTruthy();

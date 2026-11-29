@@ -13,7 +13,8 @@ export type CaseTab = { readonly kind: CaseKind; readonly editing: string | null
 
 export type CaseLoad =
   | { readonly kind: "file"; readonly texts: Texts; readonly view: CaseView; readonly tab: CaseTab }
-  | { readonly kind: "signIn"; readonly texts: Texts }
+  // signInUrl: where auth signs staff in, when it does; null where staff type a seeded code.
+  | { readonly kind: "signIn"; readonly texts: Texts; readonly signInUrl: string | null }
   | { readonly kind: "refused"; readonly status: number; readonly texts: Texts; readonly envelope: ErrorEnvelope };
 
 export function tabOf(search: URLSearchParams): CaseTab {
@@ -29,7 +30,7 @@ export async function loadCase(fileId: string, url: URL, api: ApiCall): Promise<
   const response = await api("GET", `/cases/${encodeURIComponent(fileId)}`);
   if (response.ok)
     return { kind: "file", texts: texts(), view: (await response.json()) as CaseView, tab: tabOf(url.searchParams) };
-  if (response.status === 401) return { kind: "signIn", texts: texts() };
+  if (response.status === 401) return { kind: "signIn", texts: texts(), signInUrl: response.headers.get("x-sign-in") };
   return {
     kind: "refused",
     status: response.status,

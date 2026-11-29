@@ -68,7 +68,14 @@ export function CaseScreen({
   return (
     <div className="flex flex-col gap-5">
       <p className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">{t("desk.case.ticket", { ticket: view.file.ticketNumber })}</span>
+        {/* Staff open the report it came from; a member of the team has no desk. */}
+        {view.access === "team" ? (
+          <span className="font-semibold">{t("desk.case.ticket", { ticket: view.file.ticketNumber })}</span>
+        ) : (
+          <Link to={`/desk/${view.file.ticketNumber}`} className="font-semibold">
+            {t("desk.case.ticket", { ticket: view.file.ticketNumber })}
+          </Link>
+        )}
         <span className="rounded-chip bg-selected px-2 py-0.5 font-semibold text-primary">
           {t(`desk.case.status.${view.file.status}`)}
         </span>

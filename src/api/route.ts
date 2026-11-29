@@ -83,7 +83,10 @@ function policyGuard(policy: Policy) {
     }
     if (policy === "caseTeam" && c.var.principal?.kind !== "staff") {
       const member = await caseMemberOf(c.env, getCookie(c, CASE_COOKIE));
-      if (member === null) return refuse(c, 401, "auth.signInFirst");
+      if (member === null) {
+        if (c.env.signIn !== null) c.header("x-sign-in", "/api/auth/sign-in");
+        return refuse(c, 401, "auth.signInFirst");
+      }
       c.set("caseMember", member);
     }
     await next();

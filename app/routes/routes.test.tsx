@@ -537,6 +537,17 @@ describe("route modules", () => {
     expect(read).toMatchObject({ data: { kind: "file", view: CASE_VIEW }, init: { status: 200 } });
     const signIn = unwrap(await caseFile.loader(args({ [`GET /cases/${FILE}`]: json(SAMPLE_FIELD_ERROR, 401) })));
     expect(signIn).toMatchObject({ data: { kind: "signIn" }, init: { status: 401 } });
+    // Staff signed out are offered auth's sign-in, back to this file.
+    const shown = renderPage(
+      routeElement(CaseFileRoute, {
+        loaderData: { ...(signIn as { data: object }).data, signInUrl: "/api/auth/sign-in" },
+      }),
+      { path: `/cases/${FILE}` },
+    );
+    expect((await screen.findByRole("link", { name: "Masuk dengan akun petugas" })).getAttribute("href")).toBe(
+      `/api/auth/sign-in?back=${encodeURIComponent(`/cases/${FILE}`)}`,
+    );
+    shown.unmount();
     const refused = unwrap(await caseFile.loader(args({ [`GET /cases/${FILE}`]: json(SAMPLE_FIELD_ERROR, 404) })));
     expect(refused).toMatchObject({ data: { kind: "refused" }, init: { status: 404 } });
     expect(caseFile.meta({ data: (read as { data: unknown }).data, matches: [] } as Args)).toContainEqual({
