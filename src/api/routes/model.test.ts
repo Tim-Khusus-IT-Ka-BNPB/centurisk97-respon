@@ -540,3 +540,94 @@ describe("words Sigap reads nothing from still reach the desk", () => {
     expect(sigapKeys(placed.draft)).not.toContain("reply.kept");
   });
 });
+
+describe("the guided steps read from the reporter's own words", () => {
+  const tick = (w: ReturnType<typeof world>) => () => w.clock.advance(4000);
+  const story = "Hujan deras dari semalam, air naik cepat sekali dan masuk ke rumah warga";
+  const flood = {
+    topic: "disaster",
+    reply: "sympathy",
+    lifeAtRisk: false,
+    language: "id",
+    indonesian: "",
+    hazardGuesses: [{ hazardType: "flood", subtype: "riverOverflow", confidence: 0.9 }],
+    fields: [],
+  };
+  // The story's extraction, and for the read of the guided steps the steps given.
+  const reading = (steps: unknown) => {
+    const inputs: ModelRequest[] = [];
+    const port: ModelPort = {
+      extract: async (request) => {
+        inputs.push(request);
+        const message = messageOf(request.user);
+        if (message === null) return { steps };
+        return message === story ? flood : null;
+      },
+    };
+    return { port, inputs, reads: () => inputs.filter((input) => messageOf(input.user) === null) };
+  };
+  const toChronology = async (steps: unknown, before?: (draftId: string) => Promise<unknown>) => {
+    const model = reading(steps);
+    const w = world(model.port);
+    const { phone, draft } = await start(w);
+    const told = await say(phone, draft, story);
+    expect(told.status).toBe(200);
+    await before?.(draft.draftId);
+    const { draft: at } = await walkTo(phone, told.draft, village, {
+      tick: tick(w),
+      stopAt: (current) => current.card.kind === "chronologyCheck" || current.card.kind === "chronologyStep",
+    });
+    return { model, phone, at };
+  };
+
+  test("two steps or more told are offered on one card; Benar, lanjut takes them and asks the first open step", async () => {
+    const { model, phone, at } = await toChronology([
+      { step: 1, options: ["heavyRain"], quote: "Hujan deras dari semalam" },
+      { step: 2, options: ["fastRise"], quote: "air naik cepat sekali" },
+      { step: 3, options: ["homes"], quote: "masuk ke rumah warga" },
+    ]);
+    expect(at.card).toMatchObject({
+      kind: "chronologyCheck",
+      params: { count: 3, open: 5 },
+      rows: [
+        { step: 1, answerKeys: ["chronology.flood.step1.option.heavyRain.label"], quote: "Hujan deras dari semalam" },
+        { step: 2, answerKeys: ["chronology.flood.step2.option.fastRise.label"], quote: "air naik cepat sekali" },
+        { step: 3, answerKeys: ["chronology.flood.step3.option.homes.label"], quote: "masuk ke rumah warga" },
+      ],
+    });
+    expect(model.reads()).toHaveLength(1);
+    expect(model.reads()[0]?.user).toContain(`<reporter_messages>${story}</reporter_messages>`);
+    const taken = await phone.call("POST", `/drafts/${at.draftId}/turns`, turn(at, { optionIds: ["accept"] }));
+    expect(taken.status).toBe(200);
+    expect(taken.draft.card).toMatchObject({ kind: "chronologyStep", promptKey: "chronology.flood.step4.question" });
+    expect(model.reads()).toHaveLength(1);
+  });
+
+  test("one step told is not offered on a card, only marked when its step is asked", async () => {
+    const { model, phone, at } = await toChronology([
+      { step: 2, options: ["fastRise"], quote: "air naik cepat sekali" },
+      { step: 5, options: ["overOneDay"], quote: "sudah seminggu" },
+    ]);
+    expect(at.card).toMatchObject({ kind: "chronologyStep", promptKey: "chronology.flood.step1.question" });
+    expect(at.card.kind === "chronologyStep" && at.card.options.some((option) => option.guess)).toBe(false);
+    const second = await phone.call("POST", `/drafts/${at.draftId}/turns`, turn(at, { optionIds: ["heavyRain"] }));
+    const card = second.draft.card;
+    expect(card).toMatchObject({ kind: "chronologyStep", promptKey: "chronology.flood.step2.question" });
+    expect(card.kind === "chronologyStep" && card.options.filter((option) => option.guess)).toMatchObject([
+      { id: "fastRise" },
+    ]);
+    expect(model.reads()).toHaveLength(1);
+  });
+
+  test("a draft past its model calls is not read; its steps are asked one by one", async () => {
+    const { model, at } = await toChronology(
+      [
+        { step: 1, options: ["heavyRain"], quote: "Hujan deras dari semalam" },
+        { step: 2, options: ["fastRise"], quote: "air naik cepat sekali" },
+      ],
+      (draftId) => query`update report_draft set model_calls = 30 where id = ${draftId}`,
+    );
+    expect(at.card).toMatchObject({ kind: "chronologyStep", promptKey: "chronology.flood.step1.question" });
+    expect(model.reads()).toEqual([]);
+  });
+});

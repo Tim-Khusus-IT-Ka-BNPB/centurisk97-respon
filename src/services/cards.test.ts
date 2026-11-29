@@ -49,3 +49,61 @@ describe("choice cards", () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe("the guided story told in the reporter's words", () => {
+  const flood = { hazardType: { state: "value", value: "flood", origin: "tappedOption" } } as const;
+  const picks = [
+    { optionIds: ["heavyRain"], quote: "Hujan deras dari semalam" },
+    null,
+    { optionIds: ["homes", "roads"], quote: "rumah dan jalan terendam" },
+    null,
+    null,
+    null,
+    null,
+    null,
+  ];
+
+  test("the check card lists each told step with its question, its answers and the words, and what stays open", () => {
+    const content = { ...EMPTY_CONTENT, states: flood, storySteps: { picks, checked: "offered" as const } };
+    const card = cardFor({ kind: "chronologyCheck" }, content, context);
+    if (card.kind !== "chronologyCheck") throw new Error("not a check card");
+    expect(card).toMatchObject({
+      titleKey: "card.chronologyCheck.title",
+      promptKey: "card.chronologyCheck.prompt",
+      params: { count: 2, open: 6 },
+      hazardType: "flood",
+      open: 6,
+      rows: [
+        {
+          step: 1,
+          questionKey: "chronology.flood.step1.question",
+          answerKeys: ["chronology.flood.step1.option.heavyRain.label"],
+          quote: "Hujan deras dari semalam",
+        },
+        {
+          step: 3,
+          questionKey: "chronology.flood.step3.question",
+          answerKeys: ["chronology.flood.step3.option.homes.label", "chronology.flood.step3.option.roads.label"],
+          quote: "rumah dan jalan terendam",
+        },
+      ],
+    });
+    expect(card.options.map((option) => [option.id, option.labelKey])).toEqual([
+      ["accept", "card.chronologyCheck.accept"],
+      ["review", "card.chronologyCheck.review"],
+    ]);
+    const keys = [card.titleKey, ...card.rows.flatMap((row) => [row.questionKey, ...row.answerKeys])];
+    expect(keys.filter((key) => !copy.has(key))).toEqual([]);
+  });
+
+  test("a step's answers told in the words are marked; other steps, and a draft with none, mark nothing", () => {
+    const content = { ...EMPTY_CONTENT, states: flood, storySteps: { picks, checked: "review" as const } };
+    const third = cardFor({ kind: "chronologyStep", step: 2 }, content, context);
+    if (third.kind !== "chronologyStep") throw new Error("not a step card");
+    expect(third.options.filter((option) => option.guess).map((option) => option.id)).toEqual(["homes", "roads"]);
+    const second = cardFor({ kind: "chronologyStep", step: 1 }, content, context);
+    expect(second.kind === "chronologyStep" && second.options.some((option) => option.guess)).toBe(false);
+    const plain = cardFor({ kind: "chronologyStep", step: 2 }, { ...EMPTY_CONTENT, states: flood }, context);
+    expect(plain.kind === "chronologyStep" && plain.options.some((option) => option.guess)).toBe(false);
+  });
+});

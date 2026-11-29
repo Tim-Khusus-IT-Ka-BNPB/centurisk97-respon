@@ -340,6 +340,14 @@ describe("a story applied", () => {
     at = question as Parameters<typeof applyStory>[0],
   ) => applyStory(at, { ...EMPTY_CONTENT, states, ...content }, {}, said(text), { ...nothing, fields }, context);
 
+  test("keeps the reporter's last six stories, masked, for the guided steps to be read from", () => {
+    const first = apply({}, "banjir di kampung");
+    expect(first.kind === "applied" && first.content.told).toEqual(["banjir di kampung"]);
+    const told = ["satu", "dua", "tiga", "empat", "lima", "enam"];
+    const seventh = apply({}, "tujuh", {}, { told });
+    expect(seventh.kind === "applied" && seventh.content.told).toEqual([...told.slice(1), "tujuh"]);
+  });
+
   test("never replaces a settled answer, except on the summary or in a reopened group", () => {
     const fields = { dead: { kind: "count", count: 3, quote: "tiga meninggal", translation: null } } as const;
     const settled = { dead: { state: "none", origin: "boxEntry" } } as FieldStates;

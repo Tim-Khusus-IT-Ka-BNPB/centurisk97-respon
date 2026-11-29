@@ -111,11 +111,16 @@ describe("choices", () => {
         housesFlooded: { state: "none", origin: "boxEntry" },
         housesHeavy: { state: "value", value: 2, origin: "boxEntry" },
       },
-      { chronology: { steps: [["a"]], otherText: {} } },
+      {
+        chronology: { steps: [["a"]], otherText: {} },
+        storySteps: { picks: [{ optionIds: ["heavyRain"], quote: "hujan" }], checked: "accepted" },
+      },
     );
     const changed = apply(hazard, answer(["drought"]), before);
     expect(changed.kind === "applied" && changed.content.states).toEqual({ hazardType: tapped("drought") });
     expect(changed.kind === "applied" && changed.content.chronology).toBeNull();
+    // What was read from the words was read for the old type's steps.
+    expect(changed.kind === "applied" && "storySteps" in changed.content).toBe(false);
     const same = apply(hazard, answer(["flood"]), before);
     expect(same.kind === "applied" && Object.keys(same.content.states).sort()).toEqual([
       "chronology",
@@ -125,6 +130,7 @@ describe("choices", () => {
       "housesHeavy",
     ]);
     expect(same.kind === "applied" && same.content.chronology).toEqual({ steps: [["a"]], otherText: {} });
+    expect(same.kind === "applied" && same.content.storySteps).toEqual(before.storySteps);
     const first = apply(
       hazard,
       answer(["drought"]),
@@ -226,6 +232,15 @@ describe("a reopened group", () => {
       with_(flood, { overlay: { kind: "edit", groupId: "event", done: [] } }),
     );
     expect(stepped.kind === "applied" && stepped.content.overlay).toEqual({ kind: "edit", groupId: "event", done: [] });
+    const checked = apply(
+      { kind: "chronologyCheck" },
+      answer(["review"]),
+      with_(flood, {
+        overlay: { kind: "edit", groupId: "event", done: [] },
+        storySteps: { picks: [{ optionIds: ["heavyRain"], quote: "hujan" }], checked: "offered" },
+      }),
+    );
+    expect(checked.kind === "applied" && checked.content.overlay).toEqual({ kind: "edit", groupId: "event", done: [] });
   });
 
   test("an answer on the summary or the cancel confirm is stale", () => {

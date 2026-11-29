@@ -327,3 +327,93 @@ describe("guided chronology", () => {
     });
   });
 });
+
+describe("steps the reporter's words already answer", () => {
+  const check = { kind: "chronologyCheck" } as const;
+  const step = (index: number) => ({ kind: "chronologyStep", step: index }) as const;
+  const told = (optionIds: string[], quote = "kata pelapor") => ({ optionIds, quote });
+  // Steps 1 and 2 told, 3 left open, 4 told: a fast rise and trapped residents are dangerous answers.
+  const picks = [told(["heavyRain"]), told(["fastRise"]), null, told(["roadsBlocked", "residentsTrapped"])];
+  const story = (checked: "offered" | "accepted" | "review", given = picks) => ({
+    picks: [...given, null, null, null, null],
+    checked,
+  });
+
+  test("Benar, lanjut takes every step told in a row, with the warning of the first dangerous answer", () => {
+    const offered = with_(flood, { storySteps: story("offered") });
+    expect(apply(check, answer(["accept"]), offered)).toEqual({
+      kind: "applied",
+      content: {
+        ...offered,
+        storySteps: story("accepted"),
+        chronology: { steps: [["heavyRain"], ["fastRise"]], otherText: {} },
+        danger: "chronology.flood.step2.warning",
+      },
+      asked: {},
+    });
+    const calm = with_(flood, { storySteps: story("offered", [told(["heavyRain"]), told(["slowRise"])]) });
+    const taken = apply(check, answer(["accept"]), calm);
+    expect(taken.kind === "applied" && taken.content.chronology?.steps).toEqual([["heavyRain"], ["slowRise"]]);
+    expect(taken.kind === "applied" && taken.content.danger).toBeNull();
+  });
+
+  test("a step answered at the first open one takes the next told steps with it, keeping typed words", () => {
+    const accepted = with_(flood, {
+      storySteps: story("accepted"),
+      chronology: { steps: [["heavyRain"], ["fastRise"]], otherText: { 1: "x" } },
+    });
+    const third = apply(step(2), answer(["homes"]), accepted);
+    expect(third.kind === "applied" && third.content.chronology).toEqual({
+      steps: [["heavyRain"], ["fastRise"], ["homes"], ["roadsBlocked", "residentsTrapped"]],
+      otherText: { 1: "x" },
+    });
+    expect(third.kind === "applied" && third.content.danger).toBe("chronology.flood.step4.warning");
+  });
+
+  test("the warning of a dangerous answer given by tap stays before one taken from the words", () => {
+    const accepted = with_(flood, {
+      storySteps: story("accepted", [told(["heavyRain"]), null, told(["homes"]), told(["residentsTrapped"])]),
+      chronology: { steps: [["heavyRain"]], otherText: {} },
+    });
+    const second = apply(step(1), answer(["fastRise"]), accepted);
+    expect(second.kind === "applied" && second.content.chronology?.steps).toEqual([
+      ["heavyRain"],
+      ["fastRise"],
+      ["homes"],
+      ["residentsTrapped"],
+    ]);
+    expect(second.kind === "applied" && second.content.danger).toBe("chronology.flood.step2.warning");
+  });
+
+  test("Periksa satu per satu takes nothing, and each step is then answered by tap alone", () => {
+    const offered = with_(flood, { storySteps: story("offered") });
+    const review = apply(check, answer(["review"]), offered);
+    expect(review).toEqual({
+      kind: "applied",
+      content: { ...offered, storySteps: story("review"), danger: null },
+      asked: {},
+    });
+    const first = apply(step(0), answer(["riverRising"]), review.kind === "applied" ? review.content : offered);
+    expect(first.kind === "applied" && first.content.chronology?.steps).toEqual([["riverRising"]]);
+  });
+
+  test("a group reopened from the summary asks every step again, told or not", () => {
+    const reopened = with_(flood, {
+      storySteps: story("accepted"),
+      overlay: { kind: "edit", groupId: "event", done: [] },
+    });
+    const first = apply(step(0), answer(["heavyRain"]), reopened);
+    expect(first.kind === "applied" && first.content.chronology?.steps).toEqual([["heavyRain"]]);
+  });
+
+  test("an answer that is not one of the card's two, or a card no longer offered, is stale", () => {
+    const offered = with_(flood, { storySteps: story("offered") });
+    expect(apply(check, answer(["accept", "review"]), offered)).toEqual({ kind: "stale" });
+    expect(apply(check, answer(["later"]), offered)).toEqual({ kind: "stale" });
+    expect(apply(check, answer([]), offered)).toEqual({ kind: "stale" });
+    expect(apply(check, answer(["accept"]), with_(flood, { storySteps: story("accepted") }))).toEqual({
+      kind: "stale",
+    });
+    expect(apply(check, answer(["accept"]), with_(flood))).toEqual({ kind: "stale" });
+  });
+});

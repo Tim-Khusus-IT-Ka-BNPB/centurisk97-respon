@@ -235,6 +235,32 @@ describe("choice cards", () => {
     expect(await screen.findAllByRole("checkbox")).toHaveLength(4);
   });
 
+  const toldStep = () => {
+    const step = SAMPLE_DRAFTS.chronologyStep.card as Extract<Card, { kind: "chronologyStep" }>;
+    const card = {
+      ...step,
+      multiple: true,
+      options: step.options.map((option) => ({ ...option, guess: option.id === "fastRise" })),
+    };
+    return { card, draft: { ...SAMPLE_DRAFTS.chronologyStep, card } };
+  };
+
+  test("answers told in the reporter's words come ticked, and named so", async () => {
+    const { card, draft } = toldStep();
+    renderDraft(<CardView card={card} />, draft);
+    const fast = await screen.findByRole("checkbox", { name: /Cepat/ });
+    expect((fast as HTMLInputElement).checked).toBe(true);
+    expect(screen.getAllByText("Sesuai cerita Anda")).toHaveLength(1);
+    expect(screen.getAllByRole("checkbox").filter((box) => (box as HTMLInputElement).checked)).toHaveLength(1);
+  });
+
+  test("once the reporter has posted their own picks, only those are ticked", async () => {
+    const { card, draft } = toldStep();
+    renderDraft(<CardView card={card} />, draft, { posted: { optionIds: ["slowRise"] } });
+    const boxes = (await screen.findAllByRole("checkbox")) as HTMLInputElement[];
+    expect(boxes.filter((box) => box.checked).map((box) => box.value)).toEqual(["slowRise"]);
+  });
+
   test("the hazard subtype card names its hazard", async () => {
     const subtype: Card = {
       ...hazard,

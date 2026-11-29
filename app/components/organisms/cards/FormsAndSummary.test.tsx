@@ -137,6 +137,26 @@ describe("the time card", () => {
   });
 });
 
+describe("steps told in the reporter's words", () => {
+  test("each told step shows its question, its answers and the reporter's words, then what stays open", async () => {
+    draw(SAMPLE_DRAFTS.chronologyCheck);
+    expect(await screen.findByRole("heading", { name: "Dari cerita Anda" })).toBeTruthy();
+    expect(screen.getByText(/2 pertanyaan cerita kejadian sudah terjawab/)).toBeTruthy();
+    const rows = screen.getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[1]?.textContent).toContain("Kata Anda: “Listrik padam dan tanah di jalan depan retak”");
+    expect(screen.getByText("Sesudah ini tinggal 5 pertanyaan lagi.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Benar, lanjut" }).getAttribute("value")).toBe("accept");
+    expect(screen.getByRole("button", { name: "Periksa satu per satu" }).getAttribute("value")).toBe("review");
+  });
+
+  test("with every step told it says none is left", async () => {
+    const card = SAMPLE_DRAFTS.chronologyCheck.card as Extract<Card, { kind: "chronologyCheck" }>;
+    draw({ ...SAMPLE_DRAFTS.chronologyCheck, card: { ...card, open: 0, promptKey: null } });
+    expect(await screen.findByText("Semua pertanyaan cerita kejadian sudah terjawab.")).toBeTruthy();
+  });
+});
+
 describe("the chronology review", () => {
   test("the joined story shows, the note opens on a refusal and keeps its text", async () => {
     draw(SAMPLE_DRAFTS.chronologyReview, {

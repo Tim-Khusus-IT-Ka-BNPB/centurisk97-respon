@@ -126,6 +126,23 @@ describe("the next question, picked by code from the field table", () => {
     });
   });
 
+  test("steps the reporter's words answer are offered on one card before the first step, once", () => {
+    const states = { ...placed, hazardType: tapped("flood"), hazardSubtype: tapped("riverOverflow") };
+    const told = (checked: "offered" | "accepted" | "review") => ({
+      storySteps: { picks: [{ optionIds: ["heavyRain"], quote: "hujan" }], checked },
+    });
+    expect(next(states, {}, told("offered"))).toEqual({ kind: "chronologyCheck" });
+    expect(next(states, {}, told("review"))).toEqual({ kind: "chronologyStep", step: 0 });
+    expect(next(states, {}, { ...told("accepted"), chronology: { steps: [["heavyRain"]], otherText: {} } })).toEqual({
+      kind: "chronologyStep",
+      step: 1,
+    });
+    expect(next(states, {}, { ...told("offered"), chronology: { steps: [["heavyRain"]], otherText: {} } })).toEqual({
+      kind: "chronologyStep",
+      step: 1,
+    });
+  });
+
   test("counts of a group share one form; a follow-up is asked alone once its parent is above 0", () => {
     expect(next(event)).toEqual({
       kind: "numberForm",
@@ -267,6 +284,7 @@ describe("the stored state of a question", () => {
     [{ kind: "photos" }, "photos"],
     [{ kind: "neighbourhood" }, "neighbourhood"],
     [{ kind: "chronologyStep", step: 0 }, "guided_chronology"],
+    [{ kind: "chronologyCheck" }, "guided_chronology"],
     [{ kind: "chronologyReview" }, "guided_chronology"],
     [{ kind: "summary" }, "summary"],
     [{ kind: "eventTime" }, "asking"],
@@ -287,6 +305,7 @@ describe("what a question settles", () => {
     [{ kind: "multiChoice", fieldId: "urgentNeeds" }, ["urgentNeeds"]],
     [{ kind: "textQuestion", fieldId: "shelters", askedBefore: false }, ["shelters"]],
     [{ kind: "chronologyStep", step: 1 }, ["chronology"]],
+    [{ kind: "chronologyCheck" }, ["chronology"]],
     [{ kind: "chronologyReview" }, ["chronology"]],
     [
       { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "missing"], askedBefore: false },
