@@ -530,18 +530,23 @@ export const proofPublication = pgTable(
   (t) => [index("proof_publication_proof").on(t.proof_id, t.id)],
 );
 
+// Who took the report in hand, once per BPBD it was given to: given on, the next one takes it anew.
 export const reportTaker = pgTable(
   "report_taker",
   {
     ticket_number: text()
-      .primaryKey()
+      .notNull()
       .references(() => ticket.ticket_number),
+    area: text().notNull(),
     profile_id: text().notNull(),
     staff_id: text().notNull(),
     label: text().notNull(),
     at: at("at").notNull(),
   },
-  (t) => [check("report_taker_label", sql`length(${t.label}) between 5 and 300`)],
+  (t) => [
+    primaryKey({ columns: [t.ticket_number, t.area] }),
+    check("report_taker_label", sql`length(${t.label}) between 5 and 300`),
+  ],
 );
 
 export const reportNews = pgTable("report_news", {

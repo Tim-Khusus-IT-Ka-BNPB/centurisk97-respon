@@ -85,6 +85,13 @@
       "when": 1795960882723,
       "tag": "0011_drop_today_page",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795962111654,
+      "tag": "0012_taker_per_area",
+      "breakpoints": true
     }
   ]
 }

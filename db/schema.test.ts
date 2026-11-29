@@ -96,8 +96,8 @@ describe("schema", () => {
     expect(await refusal(sql`update staff_action set action = 'status'`)).toBe("append-only");
     expect(await refusal(sql`delete from staff_action`)).toBe("append-only");
     const taker = (number: string) =>
-      sql`insert into report_taker (ticket_number, profile_id, staff_id, label, at)
-        values (${number}, 'p1', 's1', 'Uji Andi, Pusdalops', ${NOW})`;
+      sql`insert into report_taker (ticket_number, area, profile_id, staff_id, label, at)
+        values (${number}, '11.08', 'p1', 's1', 'Uji Andi, Pusdalops', ${NOW})`;
     expect(await refusal(taker(ticket))).toBe("ok");
     expect(await refusal(taker(ticket))).toBe("UNIQUE");
     expect(await refusal(sql`update report_taker set label = 'Orang lain'`)).toBe("append-only");

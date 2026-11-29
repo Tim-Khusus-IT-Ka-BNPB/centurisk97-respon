@@ -48,6 +48,11 @@ const sentReport = async (place = village) => {
 const read = async (phone: Phone, ticket: string) =>
   deskReportSchema.parse((await phone.call("GET", `/desk/reports/${ticket}`)).json);
 const take = (phone: Phone, ticket: string) => phone.call("POST", `/desk/reports/${ticket}/take`);
+const give = async (ticket: string, area: string) => {
+  tick();
+  const revision = (await read(desk(), ticket)).revision;
+  expect((await desk().call("POST", `/desk/reports/${ticket}/assignment`, { area, revision })).status).toBe(200);
+};
 
 describe("a report taken in hand", () => {
   test("names its officer on the desk, once, its status as it was, and never to the reporter", async () => {
@@ -100,6 +105,24 @@ describe("a report taken in hand", () => {
       desk().call("POST", `/desk/reports/${other}/view`),
     ]);
     expect([taken.status, viewed.status]).toEqual([200, 200]);
+  });
+
+  test("stays with the BPBD it was taken at: given on, the next BPBD takes it anew, and given back it is theirs again", async () => {
+    const ticket = await sentReport(provinceVillage);
+    const theirs = provinceVillage.slice(0, 5);
+    // An officer of the regency it was sent to took it.
+    await query`insert into report_taker (ticket_number, area, profile_id, staff_id, label, at)
+      values (${ticket}, ${theirs}, 'p-sumut', 's-sumut', 'Uji Sumut, Kasi BPBD Uji Sumut', now())`;
+    expect((await read(desk(), ticket)).taker).toBe("Uji Sumut, Kasi BPBD Uji Sumut");
+    await give(ticket, "11.08");
+    expect(await read(andi(), ticket)).toMatchObject({ taker: null, mayTake: true });
+    expect((await take(andi(), ticket)).status).toBe(200);
+    const queue = deskQueueSchema.parse((await desk().call("GET", `/desk/reports?ticket=${ticket}`)).json);
+    expect(queue.items[0]?.taker).toBe(ANDI);
+    await give(ticket, theirs);
+    expect((await read(desk(), ticket)).taker).toBe("Uji Sumut, Kasi BPBD Uji Sumut");
+    await give(ticket, "11.08");
+    expect(await read(budi(), ticket)).toMatchObject({ taker: ANDI, mayTake: false });
   });
 
   test("is for an officer with a profile, in their own region", async () => {
@@ -157,5 +180,20 @@ describe("how fast each agency answers", () => {
     expect(figures("11.08")?.seen?.median).toBeGreaterThanOrEqual(30);
     expect(figures("11.08")?.ease).toEqual({ count: 5, average: 3.6 });
     expect(figures(provinceVillage.slice(0, 5))).toMatchObject({ seen: null, notSeen: 5, ease: null });
+  });
+
+  test("counts a report for the BPBD Pusdalops gave it to, from when it was given, and not for the one it left", async () => {
+    clock.set(Date.parse("2027-01-04T03:00:00.000Z"));
+    const given: string[] = [];
+    for (let n = 0; n < 5; n += 1) given.push(await sentReport(provinceVillage));
+    clock.advance(3 * 3_600_000);
+    for (const ticket of given) await give(ticket, "11.08");
+    clock.advance(10 * 60_000);
+    for (const ticket of given) await andi().call("POST", `/desk/reports/${ticket}/view`);
+    const response = deskResponseSchema.parse((await desk().call("GET", "/desk/response?month=2027-01")).json);
+    const ours = response.agencies.find((one) => one.regencyCode === "11.08");
+    expect(ours).toMatchObject({ regencyName: "Aceh Utara", reports: 5, figures: { seen: { count: 5 }, notSeen: 0 } });
+    expect(ours?.figures?.seen?.median).toBeLessThan(60);
+    expect(response.agencies.find((one) => one.regencyCode === provinceVillage.slice(0, 5))).toBeUndefined();
   });
 });

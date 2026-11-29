@@ -194,7 +194,7 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
   },
   report_taker: {
     retention: "with the report; append-only",
-    columns: { ticket_number: I, profile_id: I, staff_id: I, label: P, at: I },
+    columns: { ticket_number: I, area: I, profile_id: I, staff_id: I, label: P, at: I },
   },
   field_check: {
     retention: "with the report; append-only",

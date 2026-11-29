@@ -3,8 +3,8 @@ import { atomically, type Database, holds, rows, sql } from "../../platform/data
 import type { StaffPrincipal } from "../../ports/identity";
 import { actionRow } from "./deskShared";
 
-// The report taken in hand by one officer, with its history row and log, or nothing: false when
-// another profile took it first, or it closed meanwhile.
+// The report taken in hand by one officer of the BPBD that has it, with its history row and log, or
+// nothing: false when another profile took it first, or it closed meanwhile.
 export async function takeReport(
   db: Database,
   staff: StaffPrincipal,
@@ -20,8 +20,9 @@ export async function takeReport(
     holds(
       sql`exists (select 1 from ticket where ticket_number = ${ticketNumber} and status not in ('closed', 'invalid'))`,
     ),
-    sql`insert into report_taker (ticket_number, profile_id, staff_id, label, at)
-      values (${ticketNumber}, ${profileId}, ${staff.staffId}, ${label}, ${at})`,
+    sql`insert into report_taker (ticket_number, area, profile_id, staff_id, label, at)
+      select ticket_number, assigned_area, ${profileId}, ${staff.staffId}, ${label}, ${at}
+      from ticket where ticket_number = ${ticketNumber}`,
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, actor_id, actor_label, at, event, detail)
       select ticket_number, status, status, 'staff', ${staff.staffId}, ${staff.label}, ${at}, 'take', ${{ taker: label }}
       from ticket where ticket_number = ${ticketNumber}`,
@@ -30,9 +31,10 @@ export async function takeReport(
   return done !== null;
 }
 
-// A month's reports as the response figures read them: sent, first opened by the BPBD of the
-// report's own regency (an open by BNPB or by the province is not that BPBD's answer), taken in
-// hand, and how easy its reporter found reporting.
+// A month's reports as the response figures read them, each for the regency BPBD that has it: from
+// when that BPBD last got it (sent, or given to it by Pusdalops), to its first open by that BPBD since
+// (an open by BNPB or by the province is not that BPBD's answer) and to that BPBD taking it in hand, and how
+// easy its reporter found reporting. A report a province has is no regency's to answer.
 export async function responseRows(
   db: Database,
   from: Date,
@@ -47,14 +49,23 @@ export async function responseRows(
     rating: number | null;
   }>(
     db,
-    sql`select r.regency_code, (v.fields #>> '{place,value,regencyName}') as regency_name, r.sent_at,
-        (select min(a.at) from staff_action a where a.ticket_number = r.ticket_number and a.action = 'view'
+    sql`select g.regency_code, g.regency_name, g.got_at as sent_at,
+        (select min(a.at) from staff_action a where a.ticket_number = g.ticket_number and a.action = 'view'
           and a.staff_kind = 'regionalOfficer' and a.staff_scope_level = 'regency'
-          and a.staff_scope_code = r.regency_code) as seen_at,
-        (select k.at from report_taker k where k.ticket_number = r.ticket_number) as taken_at,
-        (select g.rating from report_rating g where g.report_id = r.id) as rating
-      from report r join report_version v on v.report_id = r.id and v.version = 1
-      where r.sent_at >= ${from} and r.sent_at < ${to}`,
+          and a.staff_scope_code = g.regency_code and a.at >= g.got_at) as seen_at,
+        (select k.at from report_taker k where k.ticket_number = g.ticket_number and k.area = g.regency_code
+          and k.at >= g.got_at) as taken_at,
+        g.rating
+      from (
+        select r.ticket_number, t.assigned_area as regency_code, a.name as regency_name,
+          coalesce((select max(h.at) from ticket_history h where h.ticket_number = r.ticket_number
+            and h.event = 'assigned'), r.sent_at) as got_at,
+          (select g.rating from report_rating g where g.report_id = r.id) as rating
+        from report r join ticket t on t.ticket_number = r.ticket_number
+          join place_regency a on a.code = t.assigned_area
+          join place_snapshot s on s.id = a.snapshot_id and s.active
+        where r.sent_at >= ${from} and r.sent_at < ${to}
+      ) g`,
   );
   const ms = (text: string | null) => (text === null ? null : Date.parse(text));
   return found.map((one) => ({
