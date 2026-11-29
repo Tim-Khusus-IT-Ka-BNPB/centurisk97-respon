@@ -24,6 +24,7 @@
     "reference:timing": "tsx --env-file-if-exists=.env tools/reference-import/timing.ts",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env scripts/db/seed.ts",
+    "db:seed:reports": "tsx --env-file-if-exists=.env scripts/db/seedReports.ts",
     "db:reset": "tsx --env-file-if-exists=.env scripts/db/reset.ts",
     "db:generate": "drizzle-kit generate",
     "db:e2e": "APP_ENV=test DATABASE_URL=${E2E_DATABASE_URL:-postgres://localhost:5432/respon_e2e} sh -c 'pnpm db:reset && pnpm db:migrate && pnpm db:seed'",
