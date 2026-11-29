@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporan kaule",
   "home.reports.lead": "Laporan se ekerem dâri nomer sampeyan e perangkat reya, se paleng anyar e attas.",
   "home.reports.unread": "{count} kabâr anyar",
-  "home.reports.row": "{hazard}, ekerem {date} jam {time} {zone}",
   "home.reports.track": "Lacak laporan {ticketNumber}",
   "home.reports.check": "Pareksa status laporan",
   "home.reports.open": "Bukak laporan",

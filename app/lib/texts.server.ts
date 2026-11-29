@@ -42,6 +42,11 @@ export const PAGE_TEXTS = {
     "field.trapped.label",
     "option.trapped.",
     "card.sent.number",
+    // Laporan saya's cards.
+    "card.sent.stages",
+    "tracking.place",
+    "followUp.start",
+    "followUp.busy",
   ],
   emergency: [
     ...SHELL,

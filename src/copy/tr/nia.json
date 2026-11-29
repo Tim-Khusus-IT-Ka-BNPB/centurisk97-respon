@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporan ndra'o",
   "home.reports.lead": "Laporan si tefa'ema moroi ba nomor ya'ami ba perangkat andre, si sibai ba mböröta.",
   "home.reports.unread": "{count} kabar sibai",
-  "home.reports.row": "{hazard}, tefa'ema {date} pukul {time} {zone}",
   "home.reports.track": "Lacak laporan {ticketNumber}",
   "home.reports.check": "Cek status laporan",
   "home.reports.open": "Buka laporan",

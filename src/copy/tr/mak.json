@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporanku",
   "home.reports.lead": "Laporan nikirimi battu ri nomorta ri perangkat anne, ia baruna ri rate.",
   "home.reports.unread": "{count} kabara baru",
-  "home.reports.row": "{hazard}, nikirim {date} pukul {time} {zone}",
   "home.reports.track": "Lacak laporan {ticketNumber}",
   "home.reports.check": "Cini'i status laporan",
   "home.reports.open": "Bukka'i laporan",

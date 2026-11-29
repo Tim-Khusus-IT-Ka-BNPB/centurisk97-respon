@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporan titiang",
   "home.reports.lead": "Laporan sane sampun kakirim saking nomor Ida dane ring perangkat puniki, sane pinih anyar ring ajeng.",
   "home.reports.unread": "{count} kabar anyar",
-  "home.reports.row": "{hazard}, kakirim {date} rauh jam {time} {zone}",
   "home.reports.track": "Lacak laporan {ticketNumber}",
   "home.reports.check": "Cingakin status laporan",
   "home.reports.open": "Bukak laporan",

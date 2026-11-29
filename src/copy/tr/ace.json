@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporan lôn",
   "home.reports.lead": "Laporan nyang teukirém nibak nomor droeneuh bak perangkat nyoë, nyang paléng barô di ateuëh.",
   "home.reports.unread": "{count} kaba barô",
-  "home.reports.row": "{hazard}, teukirém {date} pukôl {time} {zone}",
   "home.reports.track": "Lacak laporan {ticketNumber}",
   "home.reports.check": "Cék status laporan",
   "home.reports.open": "Peuhah laporan",

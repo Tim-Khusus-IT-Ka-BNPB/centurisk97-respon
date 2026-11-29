@@ -30,3 +30,14 @@ export function stagesOf(history: readonly HistoryRow[]): Stage[] {
   if (first.has("forwarded")) shown.splice(shown.indexOf("in_handling"), 0, "forwarded");
   return shown.map((status) => ({ status, reachedAtMs: first.get(status) ?? null }));
 }
+
+// A list row's stages from the ticket's status alone, having no history: each up to the status
+// reached. "forwarded" shows only while it is the status, as a later stage may have passed it by.
+export function stagesUpTo(
+  status: Exclude<TicketStatus, "invalid">,
+): { readonly status: TicketStatus; readonly reached: boolean }[] {
+  const shown: TicketStatus[] = [...ALWAYS];
+  if (status === "forwarded") shown.splice(shown.indexOf("in_handling"), 0, "forwarded");
+  const upTo = shown.indexOf(status);
+  return shown.map((one, index) => ({ status: one, reached: index <= upTo }));
+}

@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporan aku",
   "home.reports.lead": "Laporan je terkirim bara nomor ikau hong perangkat tuh, je paling baru hong atas.",
   "home.reports.unread": "{count} kabar baru",
-  "home.reports.row": "{hazard}, terkirim {date} pukul {time} {zone}",
   "home.reports.track": "Lacak laporan {ticketNumber}",
   "home.reports.check": "Cek status laporan",
   "home.reports.open": "Buka laporan",

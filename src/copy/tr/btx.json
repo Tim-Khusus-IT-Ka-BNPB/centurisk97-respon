@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporen aku",
   "home.reports.lead": "Laporen si ikirim i nomor kam i perangkat enda, si paling mbaru i bas.",
   "home.reports.unread": "{count} kabar mbaru",
-  "home.reports.row": "{hazard}, ikirim {date} jam {time} {zone}",
   "home.reports.track": "Lacak laporen {ticketNumber}",
   "home.reports.check": "Cek status laporen",
   "home.reports.open": "Buka laporen",

@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporan hu",
   "home.reports.lead": "Laporan na nunga dipasahat sian nomor muna di perangkat on, na imbaru di ginjang.",
   "home.reports.unread": "{count} barita na imbaru",
-  "home.reports.row": "{hazard}, dipasahat {date} jam {time} {zone}",
   "home.reports.track": "Lacak laporan {ticketNumber}",
   "home.reports.check": "Cek status ni laporan",
   "home.reports.open": "Buka laporan",

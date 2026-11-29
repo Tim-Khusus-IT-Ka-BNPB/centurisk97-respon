@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporan abdi",
   "home.reports.lead": "Laporan anu geus dikirim tina nomer Bapa/Ibu dina parangkat ieu, anu panganyarna di luhur.",
   "home.reports.unread": "{count} béwara anyar",
-  "home.reports.row": "{hazard}, dikirim {date} jam {time} {zone}",
   "home.reports.track": "Lacak laporan {ticketNumber}",
   "home.reports.check": "Pariksa status laporan",
   "home.reports.open": "Buka laporan",

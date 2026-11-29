@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporan ambo",
   "home.reports.lead": "Laporan nan taikirim dari nomor Anda di perangkat ko, nan tabaru di ateh.",
   "home.reports.unread": "{count} kabar baru",
-  "home.reports.row": "{hazard}, dikirim {date} pukua {time} {zone}",
   "home.reports.track": "Lacak laporan {ticketNumber}",
   "home.reports.check": "Caliak status laporan",
   "home.reports.open": "Buka laporan",

@@ -1813,7 +1813,6 @@
   "home.reports.title": "My reports",
   "home.reports.lead": "Reports sent from your number on this device, with the newest at the top.",
   "home.reports.unread": "{count} new updates",
-  "home.reports.row": "{hazard}, sent {date} at {time} {zone}",
   "home.reports.track": "Track report {ticketNumber}",
   "home.reports.check": "Check report status",
   "home.reports.open": "Open report",

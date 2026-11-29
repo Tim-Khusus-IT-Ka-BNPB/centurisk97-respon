@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporan ulun",
   "home.reports.lead": "Laporan nang tarkirim matan nomor pian di parangkat ini, nang paling anyar di atas.",
   "home.reports.unread": "{count} kabar anyar",
-  "home.reports.row": "{hazard}, tarkirim {date} pukul {time} {zone}",
   "home.reports.track": "Lacak laporan {ticketNumber}",
   "home.reports.check": "Cek status laporan",
   "home.reports.open": "Buka laporan",

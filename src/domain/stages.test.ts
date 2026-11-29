@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { rejectionOf, stagesOf } from "./stages";
+import { rejectionOf, stagesOf, stagesUpTo } from "./stages";
 
 describe("stages", () => {
   test("five stages, each done at its first history row; forwarded joins only once it happened", () => {
@@ -81,5 +81,21 @@ describe("a report set aside", () => {
     expect(rejectionOf([seen, aside, { toStatus: "under_review", atMs: 40 }])).toBeNull();
     expect(rejectionOf([seen])).toBeNull();
     expect(rejectionOf([])).toBeNull();
+  });
+});
+
+describe("a list row's stages from its status", () => {
+  const reached = (status: Parameters<typeof stagesUpTo>[0]) =>
+    stagesUpTo(status).map((stage) => `${stage.status}${stage.reached ? "+" : "-"}`);
+
+  test("reach every stage up to the status, and none after", () => {
+    expect(reached("new")).toEqual(["new+", "seen-", "under_review-", "in_handling-", "closed-"]);
+    expect(reached("under_review")).toEqual(["new+", "seen+", "under_review+", "in_handling-", "closed-"]);
+    expect(reached("closed")).toEqual(["new+", "seen+", "under_review+", "in_handling+", "closed+"]);
+  });
+
+  test("show forwarded only while it is the status", () => {
+    expect(reached("forwarded")).toEqual(["new+", "seen+", "under_review+", "forwarded+", "in_handling-", "closed-"]);
+    expect(reached("in_handling")).not.toContain("forwarded+");
   });
 });

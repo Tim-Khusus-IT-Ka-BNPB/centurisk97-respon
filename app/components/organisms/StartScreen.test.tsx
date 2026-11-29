@@ -377,13 +377,41 @@ describe("the home", () => {
     const list = await screen.findByRole("region", { name: "Laporan saya" });
     expect(list.id).toBe("my-reports");
     expect(screen.getByRole("link", { name: "Cek status laporan" }).getAttribute("href")).toBe("#my-reports");
-    expect(within(list).getByText("LA-231126-01")).toBeTruthy();
-    expect(within(list).getByText("Banjir, dikirim 23 November 2026 pukul 09.00 WIB")).toBeTruthy();
-    expect(within(list).getByText("Laporan diterima")).toBeTruthy();
-    expect(within(list).getByText("2 kabar baru")).toBeTruthy();
-    // The whole row is the link, so it is named by the ticket and its stage too.
-    const row = within(list).getByRole("link", { name: /LA-231126-01.*Laporan diterima.*Buka laporan/ });
-    expect(row.getAttribute("href")).toBe("/reports/LA-231126-01");
+    // Each report a card, as upstream's list: what, its ticket and time, where, how far it has come.
+    const card = within(within(list).getByRole("article", { name: "Banjir" }));
+    expect(card.getByText("LA-231126-01")).toBeTruthy();
+    expect(card.getByText("23 November 2026, 09.00 WIB")).toBeTruthy();
+    expect(card.getByText("Desa/Kel. Cot Seumiyong, Kec. Seunuddon, Aceh Utara")).toBeTruthy();
+    expect(card.getByText("Laporan diterima")).toBeTruthy();
+    expect(card.getByText("2 kabar baru")).toBeTruthy();
+    expect(
+      card
+        .getAllByRole("listitem")
+        .slice(0, 2)
+        .map((item) => item.textContent),
+    ).toEqual(["Diterima", "Dilihat, Menunggu"]);
+    expect(card.getByRole("link", { name: "Buka laporan LA-231126-01" }).getAttribute("href")).toBe(
+      "/reports/LA-231126-01",
+    );
+    // News goes through the report page's own action.
+    const news = card.getByRole("button", { name: "Tambah kabar LA-231126-01" });
+    expect(news.closest("form")?.getAttribute("action")).toBe("/reports/LA-231126-01");
+    expect(news.getAttribute("value")).toBe("followUp");
+  });
+
+  test("Tambah kabar says it is on the way while the report page opens the news", async () => {
+    renderPage(<HomeScreen me={SAMPLE_ME} />, { path: "/reports/LA-231126-01", action: never });
+    const list = await screen.findByRole("region", { name: "Laporan saya" });
+    fireEvent.click(within(list).getByRole("button", { name: "Tambah kabar LA-231126-01" }));
+    expect(await within(list).findByText("Membuka...")).toBeTruthy();
+  });
+
+  test("a report set aside says so, with no stages to wait for", async () => {
+    const aside = SAMPLE_ME.reports.map((report) => ({ ...report, status: "invalid" as const, followUpOpen: false }));
+    renderPage(<HomeScreen me={{ ...SAMPLE_ME, reports: aside }} />, { path: "/" });
+    const list = await screen.findByRole("region", { name: "Laporan saya" });
+    expect(within(list).getByText("Tidak dapat ditindaklanjuti")).toBeTruthy();
+    expect(within(list).queryByRole("list", { name: "Tahap penanganan" })).toBeNull();
   });
 
   test("a report with no unread news carries no mark", async () => {
@@ -401,6 +429,7 @@ describe("the home", () => {
         ...(SAMPLE_ME.reports[0] as (typeof SAMPLE_ME.reports)[number]),
         ticketNumber: "LA-231126-02",
         status: "closed" as const,
+        followUpOpen: false,
       },
     ];
     const missing = [
@@ -417,6 +446,8 @@ describe("the home", () => {
     const list = await screen.findByRole("region", { name: "Laporan saya" });
     const tiles = [...list.querySelectorAll("dl > div")].map((tile) => tile.textContent);
     expect(tiles).toEqual([`Terkirim${reports.length}`, `Diproses${reports.length - 1}`, "Selesai1"]);
+    // A finished report takes no more news, so it offers none.
+    expect(within(list).getAllByRole("button", { name: /^Tambah kabar/ })).toHaveLength(1);
     const sought = within(screen.getByRole("region", { name: "Orang hilang yang Anda laporkan" }));
     expect(sought.getByText("Uji Hilang, terakhir terlihat di Uji")).toBeTruthy();
     expect(sought.getByText("Nama sudah dihapus, terakhir terlihat di Dua")).toBeTruthy();

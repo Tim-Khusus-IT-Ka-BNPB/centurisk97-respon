@@ -134,9 +134,11 @@ test("a sent report is downloaded, added to, and answered by staff, each on its 
 
   // The reporter sees that there is news, reads it, and stops it.
   await page.goto("/");
-  const row = page.getByRole("link", { name: new RegExp(ticket) });
-  await expect(row).toContainText("3 kabar baru");
-  await row.click();
+  // Its card on the home: the mark beside the way in.
+  const open = page.getByRole("link", { name: new RegExp(ticket) });
+  const card = page.getByRole("listitem").filter({ has: open });
+  await expect(card).toContainText("3 kabar baru");
+  await open.click();
   const own = page.getByRole("region", { name: /^Kabar petugas/ });
   await expect(own.getByText("Terima kasih, tim kami berangkat.")).toBeVisible();
   await expect(own.getByText("Baru", { exact: true })).toHaveCount(3);
@@ -146,7 +148,7 @@ test("a sent report is downloaded, added to, and answered by staff, each on its 
     await expect(own.getByText("Baru", { exact: true })).toHaveCount(0);
   } else await page.waitForLoadState("networkidle");
   await page.goto("/");
-  await expect(page.getByRole("link", { name: new RegExp(ticket) })).not.toContainText("kabar baru");
+  await expect(card).not.toContainText("kabar baru");
   await page.goto(`/reports/${ticket}`);
   await own.getByRole("button", { name: "Hentikan kabar" }).click();
   await expect(page.getByRole("status")).toHaveText("Kabar untuk laporan ini dihentikan.");

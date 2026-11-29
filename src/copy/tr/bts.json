@@ -1813,7 +1813,6 @@
   "home.reports.title": "Laporan hu",
   "home.reports.lead": "Laporan na dob ihirim humbani nomor ni ham bani alat on, na baru i ginjang.",
   "home.reports.unread": "{count} barita baru",
-  "home.reports.row": "{hazard}, ihirim {date} jam {time} {zone}",
   "home.reports.track": "Lacak laporan {ticketNumber}",
   "home.reports.check": "Cek status ni laporan",
   "home.reports.open": "Buka laporan",
