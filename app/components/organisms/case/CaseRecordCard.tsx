@@ -166,12 +166,12 @@ export function CaseRecordCard({
                 method="post"
                 encType="multipart/form-data"
                 preventScrollReset
-                className="flex flex-wrap items-end gap-2"
+                className="flex min-w-0 max-w-full flex-wrap items-end gap-2"
               >
                 <input type="hidden" name="intent" value="photo" />
                 <input type="hidden" name="recordId" value={record.id} />
                 <input type="hidden" name="kind" value={record.kind} />
-                <label className="flex flex-col gap-1 text-meta">
+                <label className="flex min-w-0 max-w-full flex-col gap-1 text-meta">
                   {t("desk.case.photo.add")}
                   <input
                     type="file"
@@ -179,7 +179,7 @@ export function CaseRecordCard({
                     accept="image/jpeg"
                     capture="environment"
                     required
-                    className="text-meta"
+                    className="min-w-0 max-w-full text-meta"
                   />
                 </label>
                 {record.missingPhotos.face > 0 || record.media.some((one) => one.kind === "face") ? (
