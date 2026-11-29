@@ -435,7 +435,9 @@ export function addCaseRoutes(api: Api): void {
       setCookie(c, CASE_COOKIE, exchanged.cookie, {
         path: "/",
         httpOnly: true,
-        secure: true,
+        // Every address in production is https; WebKit drops a Secure cookie over plain http, even
+        // from localhost, so the local and test servers send it without.
+        secure: c.env.settings.appOrigin.startsWith("https://"),
         sameSite: "Lax",
         maxAge: exchanged.maxAge,
       });

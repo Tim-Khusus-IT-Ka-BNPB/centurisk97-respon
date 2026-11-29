@@ -8,6 +8,7 @@ import { ERASE_AFTER_MS, erasePersonalData } from "../../services/cases";
 import {
   browser,
   freshNumber,
+  fromBrowser,
   loseInserts,
   manualClock,
   query,
@@ -498,6 +499,34 @@ describe("the team", () => {
       200,
     );
     expect((await fresh.call("GET", `/cases/${fileId}`)).status).toBe(200);
+  });
+});
+
+describe("a member's cookie", () => {
+  test("is Secure only where the site is https: WebKit drops a Secure cookie over plain http", async () => {
+    const { fileId } = await opened();
+    const exchanged = async (origin: string) => {
+      const added = await staff(REGENCY).call("POST", `/cases/${fileId}/members`, {
+        name: "Uji Kuki",
+        number: freshNumber().typed,
+      });
+      const token = (added.json as { link: string }).link.slice(-32);
+      const answer = await api.app.fetch(
+        new Request(`http://localhost/api/case-links/${token}`, {
+          method: "POST",
+          headers: { ...fromBrowser, origin, "x-respon-client": "1" },
+        }),
+        {
+          ...bindings,
+          settings: { ...bindings.settings, appOrigin: origin },
+          db: testDatabase(),
+        } satisfies ApiBindings,
+      );
+      expect(answer.status).toBe(200);
+      return answer.headers.get("set-cookie") ?? "";
+    };
+    expect(await exchanged("http://localhost:5173")).not.toMatch(/;\s*Secure/i);
+    expect(await exchanged("https://respon.example.test")).toMatch(/;\s*Secure/i);
   });
 });
 
