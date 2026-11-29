@@ -80,14 +80,7 @@ function redirect(location: string, response: Response): PageResult {
   return { kind: "redirect", location, headers };
 }
 
-async function created(
-  response: Response,
-  form: Form,
-  refusedView: StartView,
-  back: string | null = null,
-): Promise<PageResult> {
-  // Known with no draft started: back to the page that asked who reports.
-  if (response.status === 204) return redirect(back ?? "/", response);
+async function created(response: Response, form: Form, refusedView: StartView): Promise<PageResult> {
   if (response.status === 201)
     return redirect(`/report/${((await response.json()) as { draftId: string }).draftId}`, response);
   const envelope = (await response.json()) as ErrorEnvelope;
@@ -146,7 +139,9 @@ export async function startStepAction(
         ...poster,
         ...(back === null ? {} : { startDraft: false }),
       });
-      return created(response, form, "form", back);
+      // Known with no draft started: back to the page that asked who reports.
+      if (back !== null && response.status === 204) return redirect(back, response);
+      return created(response, form, "form");
     }
     case "useProfile":
     case "replaceOpenDraft": {

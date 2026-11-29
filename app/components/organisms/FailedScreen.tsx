@@ -45,15 +45,11 @@ function KeptEmergency() {
   const t = useText();
   const [kept, setKept] = useState(false);
   useEffect(() => {
-    let live = true;
     if ("caches" in window)
       void caches
         .match("/emergency")
-        .then((found) => live && setKept(found !== undefined))
+        .then((found) => setKept(found !== undefined))
         .catch(() => undefined);
-    return () => {
-      live = false;
-    };
   }, []);
   if (!kept) return null;
   return (

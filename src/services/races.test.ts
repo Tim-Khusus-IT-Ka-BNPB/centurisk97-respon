@@ -4,6 +4,7 @@ import type { ApiBindings } from "../api/context";
 import type { DraftBody, MeResponse } from "../contract/draft";
 import { PRIVACY } from "../domain/privacy";
 import { type Database, decide } from "../platform/database";
+import { hmacKey } from "../platform/keys";
 import {
   browser,
   freshNumber,
@@ -66,6 +67,26 @@ describe("a write that loses its race is decided again", () => {
       agree: true,
     });
     expect(again.draft.draftId).toBe(draft.draftId);
+  });
+
+  test("a consent for a missing person's report, lost once, is written once on the retry", async () => {
+    const phone = browser(fetchApi);
+    const number = freshNumber();
+    using(losesOnce("insert into reporter_consent"));
+    const known = await phone.call("POST", "/consent", {
+      role: "citizen",
+      name: "Uji Hilang",
+      number: number.typed,
+      privacyVersion: PRIVACY.version,
+      agree: true,
+      startDraft: false,
+    });
+    expect(known.status).toBe(204);
+    expect(
+      await query`select count(*)::int as consents from reporter_consent c join reporter_profile p on p.id = c.profile_id
+        join reporter r on r.id = p.reporter_id
+        where r.number_key = ${await hmacKey(bindings.settings.keyHmacSecret, "number", number.stored)}`,
+    ).toEqual([{ consents: 1 }]);
   });
 
   test("starting from a known number", async () => {

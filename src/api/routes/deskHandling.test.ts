@@ -97,6 +97,16 @@ const rowOf = (report: DeskReport, fieldId: string) =>
   report.groups.flatMap((group) => group.rows).find((row) => row.fieldId === fieldId);
 
 describe("a check on site", () => {
+  test("by the regency's own BPBD is kept with the level and region it checked from", async () => {
+    const ticket = await reportAt("under_review");
+    const bpbd = signedIn(3);
+    const answer = await post(ticket, "checks", { result: "valid", note: "Dicek BPBD", boxes: {} }, bpbd);
+    expect(answer.status, JSON.stringify(answer.json)).toBe(200);
+    expect(
+      await query`select checker_role, checker_level, checker_code from field_check where ticket_number = ${ticket}`,
+    ).toEqual([{ checker_role: "regionalOfficer", checker_level: "regency", checker_code: "11.08" }]);
+  });
+
   test("puts a figure right in a new version, told in the history, the reporter's own kept", async () => {
     const ticket = await reportAt("under_review");
     const before = await read(ticket);

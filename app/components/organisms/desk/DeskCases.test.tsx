@@ -56,4 +56,10 @@ describe("the follow-up files", () => {
     draw([]);
     expect(await screen.findByText("Belum ada berkas data lanjutan.")).toBeTruthy();
   });
+
+  test("draws with no summary read, as when the summary failed", async () => {
+    renderPage(<DeskCasesView files={FILES} status={null} summary={null} />, { path: "/desk/cases" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Berkas data lanjutan" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Buka berkas" })).toHaveLength(2);
+  });
 });

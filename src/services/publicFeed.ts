@@ -73,6 +73,20 @@ function standingOf(shown: readonly ShownRow[], clusterOf: ReadonlyMap<string, C
   return standing;
 }
 
+// A card as the feed shows it: its newest handled report, the reporters of its cluster, and the
+// photos of the work marked public on any report of it.
+function cardEntry(
+  row: ShownRow,
+  id: string,
+  clusterOf: ReadonlyMap<string, Cluster>,
+  proofs: readonly { readonly id: string; readonly ticket_number: string }[],
+): FeedEntry {
+  const cluster = clusterOf.get(row.ticket_number);
+  const members = new Set(cluster?.tickets ?? [row.ticket_number]);
+  const own = proofs.filter((proof) => members.has(proof.ticket_number)).map((proof) => proof.id);
+  return entryOf(row, id, cluster?.reporters ?? null, own);
+}
+
 // A card's id: made from its cluster's first ticket, so it names no ticket.
 const cardIdOf = async (bindings: ServiceBindings, key: string) =>
   (await hmacKey(bindings.settings.keyHmacSecret, "feed", key)).slice(0, 16);
@@ -122,13 +136,9 @@ export async function publicFeed(bindings: ServiceBindings, address: string, fil
     clusterOf,
   );
   const entries = await Promise.all(
-    [...standing.entries()].slice(0, ENTRIES).map(async ([key, row]) => {
-      const cluster = clusterOf.get(row.ticket_number);
-      const members = new Set(cluster?.tickets ?? [row.ticket_number]);
-      const id = await cardIdOf(bindings, key);
-      const own = proofs.filter((proof) => members.has(proof.ticket_number)).map((proof) => proof.id);
-      return entryOf(row, id, cluster?.reporters ?? null, own);
-    }),
+    [...standing.entries()]
+      .slice(0, ENTRIES)
+      .map(async ([key, row]) => cardEntry(row, await cardIdOf(bindings, key), clusterOf, proofs)),
   );
   const feed = { entries };
   await bindings.edge.put(key, JSON.stringify(feed), FEED_SECONDS);
@@ -152,9 +162,7 @@ export async function feedCard(bindings: ServiceBindings, address: string, cardI
     publicProofs(bindings.db),
   ]);
   const row = shown.find((one) => one.ticket_number === card.ticketNumber) as ShownRow;
-  const members = new Set(card.tickets);
-  const own = proofs.filter((proof) => members.has(proof.ticket_number)).map((proof) => proof.id);
-  return { kind: "ok", entry: entryOf(row, cardId, clusterOf.get(row.ticket_number)?.reporters ?? null, own) };
+  return { kind: "ok", entry: cardEntry(row, cardId, clusterOf, proofs) };
 }
 
 export type FeedProofAnswer =

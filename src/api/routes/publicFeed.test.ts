@@ -236,6 +236,8 @@ describe("the public feed", () => {
     expect(refused.status).toBe(429);
     expect(refused.error.error.code).toBe("limit.address.feed");
     expect((await phone.file(`/feed/proofs/${crypto.randomUUID()}`)).status).toBe(429);
+    const card = await phone.call("GET", "/feed/cards/0123456789abcdef");
+    expect([card.status, card.error.error.code]).toEqual([429, "limit.address.feed"]);
   });
 });
 

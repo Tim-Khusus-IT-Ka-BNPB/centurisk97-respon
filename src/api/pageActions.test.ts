@@ -23,10 +23,10 @@ function page() {
         headers: { origin: TEST_ORIGIN, "x-client-address": address, cookie },
       }),
     );
-  const post = async (fields: Record<string, string | string[]>) => {
+  const post = async (fields: Record<string, string | string[]>, back: string | null = null) => {
     const form = new FormData();
     for (const [name, value] of Object.entries(fields)) for (const one of [value].flat()) form.append(name, one);
-    const result = await startStepAction(form, bridge());
+    const result = await startStepAction(form, bridge(), false, null, back);
     if (result.kind === "redirect")
       for (const line of result.headers.getSetCookie()) cookie = line.split(";")[0] as string;
     return result;
@@ -117,6 +117,24 @@ describe("start step with no script", () => {
       await browser.post({ action: "consent", role: "citizen", name: "Uji 1", number: freshNumber().typed }),
     );
     expect(refused.status).toBe(422);
+  });
+
+  test("for a page that needs only who reports, consent starts no draft and leads back there; a refusal stays", async () => {
+    const browser = page();
+    const refused = rendered(
+      await browser.post({ action: "consent", role: "citizen", name: "U", number: freshNumber().typed }, "/missing"),
+    );
+    expect([refused.status, refused.view]).toEqual([422, "form"]);
+    const known = located(
+      await browser.post(
+        { action: "consent", role: "citizen", name: "Uji Satu", number: freshNumber().typed },
+        "/missing",
+      ),
+    );
+    expect(known.location).toBe("/missing");
+    expect(known.headers.get("set-cookie")).toMatch(/^device_key=/);
+    const me = await browser.me();
+    expect(me.knownReporters.map((one) => one.openDraft)).toEqual([null]);
   });
 
   test("a known number: open draft asks to replace, replacing starts anew, Ganti edits the profile", async () => {

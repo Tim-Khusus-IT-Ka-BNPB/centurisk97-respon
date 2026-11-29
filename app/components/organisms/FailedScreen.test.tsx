@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { renderPage } from "../../testing/render";
 import { FailedScreen } from "./FailedScreen";
@@ -36,12 +36,15 @@ describe("a page that cannot be shown", () => {
     );
   });
 
-  test("with no one-tap page kept, or no way to ask, there is no such offer", async () => {
-    vi.stubGlobal("caches", { match: async () => undefined });
+  test.each([
+    ["no one-tap page kept", async () => undefined],
+    ["the phone's store refusing", async () => Promise.reject(new Error("no"))],
+  ])("with %s there is no such offer", async (_why, answer) => {
+    const match = vi.fn(answer);
+    vi.stubGlobal("caches", { match });
     await failing([lost]);
-    expect(screen.queryByRole("link", { name: "Lapor darurat tanpa sinyal" })).toBeNull();
-    vi.stubGlobal("caches", { match: async () => Promise.reject(new Error("no")) });
-    await failing([lost]);
+    await waitFor(() => expect(match).toHaveBeenCalledWith("/emergency"));
+    await act(async () => undefined);
     expect(screen.queryByRole("link", { name: "Lapor darurat tanpa sinyal" })).toBeNull();
   });
 
