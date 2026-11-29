@@ -132,6 +132,27 @@ describe("a report sent goes to its regency's BPBD at once", () => {
     expect(logged.map((one) => one.action)).toContain("assign");
   });
 
+  test("a held report set invalid waits for no one, stays off its BPBD's desk, and waits again when reopened", async () => {
+    const ticket = await reportIn(villages.aceh, on);
+    const move = async (to: string) => {
+      tick();
+      const moved = await desk().call("POST", `/desk/reports/${ticket}/status`, {
+        to,
+        note: to === "under_review" ? "Dibuka lagi" : "Laporan uji, bukan kejadian",
+        revision: (await read(desk(), ticket)).revision,
+      });
+      expect(moved.status, to).toBe(200);
+    };
+    await desk().call("POST", `/desk/reports/${ticket}/view`);
+    await move("invalid");
+    expect((await read(desk(), ticket)).assignment.held).toBe(false);
+    expect(await tickets(desk(), "?has=held")).not.toContain(ticket);
+    expect((await regency().call("GET", `/desk/reports/${ticket}`)).status).toBe(404);
+    await move("under_review");
+    expect((await read(desk(), ticket)).assignment.held).toBe(true);
+    expect(await tickets(desk(), "?has=held")).toContain(ticket);
+  });
+
   test("forwarding a held report releases it to its BPBD", async () => {
     const ticket = await reportIn(villages.aceh, on);
     expect((await stored(ticket))?.held).toBe(true);

@@ -114,7 +114,10 @@ const AREA_NAME = sql`coalesce(
       where a.province_code = t.assigned_area limit 1),
     t.assigned_area) as assigned_name`;
 
-const ASSIGNMENT = sql`t.assigned_area, ${AREA_NAME}, t.held, t.triage_tier, t.triage_score, t.triage_reasons`;
+// Held means waiting for Pusdalops: an ended ticket waits for no one, though it stays out of the
+// BPBD's desk; opened again it waits once more.
+const HELD = sql`(t.held and t.status not in ('closed', 'invalid'))`;
+const ASSIGNMENT = sql`t.assigned_area, ${AREA_NAME}, ${HELD} as held, t.triage_tier, t.triage_score, t.triage_reasons`;
 
 const SELECT = sql`select r.ticket_number, t.status, r.hazard_type, r.village_code, r.sent_at, v.fields,
     v.complete_percent, v.reporter_name, v.reporter_role, r.number_unverified, r.emergency, r.emergency_victims, ${OFFLINE},
@@ -144,7 +147,7 @@ const HAS: Readonly<Record<DeskHas, Query>> = {
   ),
   photos: sql`exists (select 1 from draft_photo h where h.draft_id = r.draft_id)`,
   news: NEWS,
-  held: sql`t.held`,
+  held: HELD,
 };
 
 const whereAll = (parts: readonly Query[]): Query =>
