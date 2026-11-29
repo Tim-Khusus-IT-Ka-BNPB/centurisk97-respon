@@ -33,6 +33,12 @@ export function notedFacts(before: FieldStates, after: FieldStates): readonly No
   return facts;
 }
 
+// Words that changed no answer still go to the desk with the report: Sigap says so, rather than
+// asking the same question again as if nothing had been said.
+export function changedNothing(before: FieldStates, after: FieldStates): boolean {
+  return JSON.stringify(before) === JSON.stringify(after);
+}
+
 // The hazard type this turn chose, when none was chosen before: its safety line is said once.
 export function newlyChosenHazard(before: FieldStates, after: FieldStates): HazardTypeId | null {
   return chosenHazardType(before) === null ? chosenHazardType(after) : null;

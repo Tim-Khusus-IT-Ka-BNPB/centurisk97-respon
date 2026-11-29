@@ -497,3 +497,41 @@ describe("a place named in the story is searched for the reporter", () => {
     expect(namedLines(after.draft)).toEqual([]);
   });
 });
+
+describe("words Sigap reads nothing from still reach the desk", () => {
+  const lastLines = (draft: DraftBody, count: number) =>
+    draft.transcript.slice(-count).map((line) => (line.speaker === "assistant" ? line.copyKey : line.textMasked));
+  const sigapKeys = (draft: DraftBody) =>
+    draft.transcript.flatMap((line) => (line.speaker === "assistant" ? [line.copyKey] : []));
+
+  test("a story told on the RT and RW card with the model silent is said to go with the report; the card stays", async () => {
+    const quake = "Terasa gempa sangat kuat, dinding dirumah saya sampai retak";
+    const w = world(recorded({}).port);
+    const { phone, draft } = await start(w);
+    const { draft: rtRw } = await walkTo(phone, draft, village, {
+      tick: () => w.clock.advance(4000),
+      stopAt: (current) => current.card.kind === "neighbourhood",
+    });
+    const told = await say(phone, rtRw, quake);
+    expect(lastLines(told.draft, 3)).toEqual([quake, "reply.kept", "card.neighbourhood.title"]);
+    expect(told.draft.card.kind).toBe("neighbourhood");
+  });
+
+  test("a message refused as off topic, or a story naming a place, is not said to be kept", async () => {
+    const chat = "halo apa kabar";
+    const named = "banjir di desa sukamaju";
+    const quiet = { reply: "none", lifeAtRisk: false, hazardGuesses: [], fields: [] };
+    const w = world(
+      recorded({
+        [chat]: { topic: "offTopic", ...quiet },
+        [named]: { topic: "disaster", ...quiet, place: "desa sukamaju" },
+      }).port,
+    );
+    const { phone, draft } = await start(w);
+    const refused = await say(phone, draft, chat);
+    expect(refused.draft.notices[0]?.copyKey).toBe("refusal.offTopic");
+    const placed = await say(phone, refused.draft, named);
+    expect(sigapKeys(placed.draft)).toContain("reply.notedPlace");
+    expect(sigapKeys(placed.draft)).not.toContain("reply.kept");
+  });
+});

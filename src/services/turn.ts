@@ -30,7 +30,7 @@ import { maskText } from "../domain/masking";
 import { nearestFacilities } from "../domain/nearFacilities";
 import { ownsDraft } from "../domain/ownership";
 import { placeTries } from "../domain/placeText";
-import { newlyChosenHazard, notedFacts, typedWords, withTranslation } from "../domain/turn/acknowledge";
+import { changedNothing, newlyChosenHazard, notedFacts, typedWords, withTranslation } from "../domain/turn/acknowledge";
 import type { DraftContent, PlaceReading, Question } from "../domain/turn/content";
 import {
   currentQuestion,
@@ -419,10 +419,11 @@ async function namedPlace(
 }
 
 // What Sigap says back before the next question: what it read from the reporter's words, the place
-// they named, and the safety line of a hazard type chosen this turn.
+// they named, and the safety line of a hazard type chosen this turn; for words that changed nothing,
+// that they go to the desk with the report.
 function acknowledgement(
   before: TurnDraft,
-  { draft: after }: { readonly draft: TurnDraft },
+  { draft: after, notices }: Pick<Extract<TurnOutcome, { kind: "next" }>, "draft" | "notices">,
   input: TurnInput,
   place: string | null,
 ): NewMessage[] {
@@ -439,6 +440,14 @@ function acknowledgement(
     lines.push({ speaker: "assistant", copyKey: "reply.notedPlace", params: { place }, cardKind: null });
   const hazard = newlyChosenHazard(before.content.states, after.content.states);
   if (hazard !== null) lines.push({ speaker: "assistant", copyKey: `safety.${hazard}`, params: {}, cardKind: null });
+  const refused = notices.some((notice) => notice.kind === "refusal");
+  if (
+    input.kind === "story" &&
+    place === null &&
+    !refused &&
+    changedNothing(before.content.states, after.content.states)
+  )
+    lines.push({ speaker: "assistant", copyKey: "reply.kept", params: {}, cardKind: null });
   return lines;
 }
 

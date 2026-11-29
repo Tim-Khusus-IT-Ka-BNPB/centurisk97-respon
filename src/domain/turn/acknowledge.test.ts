@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { FieldStates } from "../fieldState";
-import { newlyChosenHazard, notedFacts, typedWords, withTranslation } from "./acknowledge";
+import { changedNothing, newlyChosenHazard, notedFacts, typedWords, withTranslation } from "./acknowledge";
 
 const tapped = (value: string) => ({ state: "value", value, origin: "tappedOption" }) as const;
 const quote = { origin: "quote", quote: "kata pelapor" } as const;
@@ -77,5 +77,15 @@ describe("words typed on a card", () => {
     expect(withTranslation({}, "shelters", "x")).toEqual({});
     const unknown: FieldStates = { shelters: { state: "confirmedUnknown", origin: "boxEntry" } };
     expect(withTranslation(unknown, "shelters", "x")).toBe(unknown);
+  });
+});
+
+describe("words that changed nothing", () => {
+  test("are told apart from words that set, changed or added an answer", () => {
+    const before: FieldStates = { dead: { state: "value", value: 1, ...quote } };
+    expect(changedNothing({}, {})).toBe(true);
+    expect(changedNothing(before, { dead: { state: "value", value: 1, ...quote } })).toBe(true);
+    expect(changedNothing(before, { dead: { state: "value", value: 2, ...quote } })).toBe(false);
+    expect(changedNothing(before, { ...before, injured: { state: "confirmedUnknown", ...quote } })).toBe(false);
   });
 });
