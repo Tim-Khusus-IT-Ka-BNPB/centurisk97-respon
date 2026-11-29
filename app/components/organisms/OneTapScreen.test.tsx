@@ -198,6 +198,15 @@ describe("with no signal", () => {
     expect(await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
   });
 
+  test("a send the service fails is kept too, never told as refused", async () => {
+    answer(() => Response.json({ error: { code: "request.unavailable" } }, { status: 503 }));
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    expect(await screen.findByText(/^Tidak ada sinyal/)).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem("respon-offline-reports") as string)).toHaveLength(1);
+    localStorage.removeItem("respon-offline-reports");
+  });
+
   test("a report kept before goes as soon as the page opens with signal", async () => {
     localStorage.setItem(
       "respon-offline-reports",

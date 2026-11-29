@@ -29,7 +29,7 @@ import type { ServiceBindings } from "./bindings";
 import { changeTicket, type DeskChange, ENDED } from "./desk";
 import { at } from "./draftView";
 import { checkLimits, type LimitRefusal } from "./limits";
-import { shownCards } from "./publicFeed";
+import { cardById, cardOfReport } from "./publicFeed";
 
 type Reporter = Extract<Principal, { kind: "device" | "session" }>;
 
@@ -109,7 +109,7 @@ export async function postComment(
   if (profile === null) return { kind: "unknownReporter" };
   const cleaned = cleanComment(typed);
   if (cleaned.kind === "refused") return { kind: "invalid", rule: `comment.${cleaned.rule}` };
-  if (!(await shownCards(bindings)).some((card) => card.cardId === cardId)) return { kind: "notShown" };
+  if ((await cardById(bindings, cardId)) === null) return { kind: "notShown" };
   const byNumber = await checkLimits(bindings, [
     ["comment.hour", { kind: "numberSlot", numberKey: profile.number_key, ownerSlot: profile.owner_slot }],
   ]);
@@ -157,8 +157,8 @@ export async function reportCardComment(
 
 // The comments of the card a report shows on, for the desk; null when the card has none.
 export async function commentsFor(bindings: ServiceBindings, ticketNumber: string): Promise<DeskComments | null> {
-  const card = (await shownCards(bindings)).find((one) => one.tickets.includes(ticketNumber));
-  if (card === undefined) return null;
+  const card = await cardOfReport(bindings, ticketNumber);
+  if (card === null) return null;
   const found = await deskComments(bindings.db, card.cardId);
   if (found.length === 0) return null;
   return {
@@ -201,9 +201,9 @@ export function moderateComment(
   decided: { readonly shown: boolean; readonly reason?: string },
 ): Promise<DeskChange> {
   return changeTicket(bindings, staff, "moderateComments", ticketNumber, async (found, now) => {
-    const card = (await shownCards(bindings)).find((one) => one.tickets.includes(ticketNumber));
+    const card = await cardOfReport(bindings, ticketNumber);
     const comment = await commentById(bindings.db, commentId);
-    if (card === undefined || comment === null || comment.card_id !== card.cardId) return { kind: "notFound" };
+    if (card === null || comment === null || comment.card_id !== card.cardId) return { kind: "notFound" };
     const done = await setCommentShown(bindings.db, staff, commentId, decided.shown, tidyReason(decided.reason), now);
     return done ? null : { kind: "changed", status: found.status };
   });
@@ -234,9 +234,9 @@ export function decideFigure(
   decided: { readonly accept: boolean; readonly field?: string; readonly reason?: string },
 ): Promise<DeskChange> {
   return changeTicket(bindings, staff, "moderateComments", ticketNumber, async (found, now) => {
-    const card = (await shownCards(bindings)).find((one) => one.tickets.includes(ticketNumber));
+    const card = await cardOfReport(bindings, ticketNumber);
     const figure = await figureById(bindings.db, figureId);
-    if (card === undefined || figure === null || figure.card_id !== card.cardId) return { kind: "notFound" };
+    if (card === null || figure === null || figure.card_id !== card.cardId) return { kind: "notFound" };
     // A figure decided already is refused by the write itself, as is one decided meanwhile.
     const reason = tidyReason(decided.reason);
     if (!decided.accept) {

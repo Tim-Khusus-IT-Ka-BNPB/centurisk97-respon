@@ -1,7 +1,7 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
 // kept here. Pages: the network first, the kept copy when it fails. Built files, whose names carry
 // their content's hash: the kept copy first. The API is never kept. Raise VERSION when this file changes.
-const VERSION = "lapor-8";
+const VERSION = "lapor-9";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home and the emergency page, so a report can be made with no signal. The
 // emergency page is a known reporter's only: for anyone else it leads on to the report, and that is
@@ -17,18 +17,28 @@ const KEEPABLE = new Set([...FIRST, "/help", "/about", "/privacy", "/feed", "/in
 // a phone's first map.
 const SHELL = ["/bnpb-emblem.png", "/logo-pantau.svg", "/icons/192.png"];
 
-// A page kept to open with no signal brings the built files it loads, or it opens and cannot run.
+// A page kept to open with no signal brings every built file it loads, or it opens and cannot run:
+// it replaces the copy kept before only once all of them are kept, from any copy or from the server.
 async function keepPage(cache, path, response) {
   const html = await response.clone().text();
-  await cache.put(path, response);
-  const assets = new Set(html.match(/\/assets\/[^"'\s)]+/g) ?? []);
-  await Promise.all(
-    [...assets].map(async (asset) => {
-      if (await cache.match(asset)) return;
+  const assets = [...new Set(html.match(/\/assets\/[^"'\s)]+/g) ?? [])];
+  const files = await Promise.all(
+    assets.map(async (asset) => {
+      const kept = await caches.match(asset);
+      if (kept) return [asset, kept];
       const file = await fetch(asset).catch(() => null);
-      if (file?.ok) await cache.put(asset, file);
+      return file?.ok ? [asset, file] : null;
     }),
   );
+  if (files.includes(null)) return;
+  await Promise.all(files.map(([asset, file]) => cache.put(asset, file)));
+  await cache.put(path, response);
+}
+
+// The copy an earlier version kept of this page, when it is the page itself and not one led on to.
+async function keptBefore(path) {
+  const kept = await caches.match(path);
+  return kept && !kept.redirected && new URL(kept.url).pathname === path ? kept : null;
 }
 
 self.addEventListener("install", (event) => {
@@ -39,8 +49,12 @@ self.addEventListener("install", (event) => {
       await Promise.all(
         FIRST.map(async (path) => {
           const response = await fetch(path, { credentials: "same-origin" }).catch(() => null);
-          if (!response?.ok || response.redirected) return;
-          await keepPage(cache, path, response);
+          if (response?.ok && !response.redirected) return keepPage(cache, path, response);
+          // Not answered now: what an earlier version kept is carried over, so an update made on a
+          // bad line takes no kept page away. A page led on elsewhere is never kept.
+          if (response?.redirected) return;
+          const before = await keptBefore(path);
+          if (before) await keepPage(cache, path, before);
         }),
       );
       await Promise.all(
@@ -91,6 +105,8 @@ self.addEventListener("fetch", (event) => {
           // Each home opened with signal keeps the emergency page as this phone now sees it: once its
           // reporter is known it is the one-tap page, and a page led on elsewhere is dropped.
           if (url.pathname === "/" && response.ok) event.waitUntil(keepEmergency());
+          // The service failing: the copy kept here, where there is one, as with no signal.
+          if (response.status >= 500) return (await caches.match(url.pathname)) ?? response;
           return response;
         } catch {
           const kept = (await caches.match(url.pathname)) ?? (await caches.match("/"));

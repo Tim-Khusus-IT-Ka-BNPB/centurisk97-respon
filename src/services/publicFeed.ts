@@ -108,17 +108,31 @@ export type ShownCard = {
   readonly ticketNumber: string;
 };
 
-// Every card the Alun-alun shows now, of every kind and time: also those a filter reaches past the
-// newest the unfiltered feed reads.
-export async function shownCards(bindings: ServiceBindings): Promise<ShownCard[]> {
+// Every card the Alun-alun shows now, of every kind and time, also those a filter reaches past the
+// newest the unfiltered feed reads: each by the key its id is made from.
+async function standingCards(bindings: ServiceBindings) {
   const [shown, clusterOf] = await Promise.all([shownTickets(bindings.db), clusterMap(bindings)]);
-  return Promise.all(
-    [...standingOf(shown, clusterOf).entries()].map(async ([key, row]) => ({
-      cardId: await cardIdOf(bindings, key),
-      tickets: clusterOf.get(row.ticket_number)?.tickets ?? [row.ticket_number],
-      ticketNumber: row.ticket_number,
-    })),
-  );
+  return [...standingOf(shown, clusterOf).entries()].map(([key, row]) => ({
+    key,
+    tickets: clusterOf.get(row.ticket_number)?.tickets ?? [row.ticket_number],
+    ticketNumber: row.ticket_number,
+  }));
+}
+
+// The card a report shows on, with its id; null where the feed shows it on none. Only that card's id
+// is made: the desk reads this with every report.
+export async function cardOfReport(bindings: ServiceBindings, ticketNumber: string): Promise<ShownCard | null> {
+  const card = (await standingCards(bindings)).find((one) => one.tickets.includes(ticketNumber));
+  if (card === undefined) return null;
+  return { cardId: await cardIdOf(bindings, card.key), tickets: card.tickets, ticketNumber: card.ticketNumber };
+}
+
+// The card the feed shows under this id; null where it shows none.
+export async function cardById(bindings: ServiceBindings, cardId: string): Promise<ShownCard | null> {
+  for (const card of await standingCards(bindings))
+    if ((await cardIdOf(bindings, card.key)) === cardId)
+      return { cardId, tickets: card.tickets, ticketNumber: card.ticketNumber };
+  return null;
 }
 
 export type FeedAnswer =
@@ -161,8 +175,8 @@ export type FeedCardAnswer =
 export async function feedCard(bindings: ServiceBindings, address: string, cardId: string): Promise<FeedCardAnswer> {
   const refusal = await checkLimits(bindings, [["address.feed", { kind: "address", bucket: address }]]);
   if (refusal) return { kind: "limit", refusal };
-  const card = (await shownCards(bindings)).find((one) => one.cardId === cardId);
-  if (card === undefined) return { kind: "notFound" };
+  const card = await cardById(bindings, cardId);
+  if (card === null) return { kind: "notFound" };
   const [[row], clusterOf, proofs] = await Promise.all([
     shownReports(bindings.db, { hazardType: null, provinceCode: null, ticketNumber: card.ticketNumber }),
     clusterMap(bindings),

@@ -43,7 +43,8 @@ async function sendPoint(onSending: () => void): Promise<Step> {
   const { takenAtMs: _saved, ...live } = report;
   const answer = await postJson<OneTapSent>("/emergencies", live);
   if (answer.kind === "ok") return { kind: "sent", sent: answer.body };
-  if (answer.kind === "unreachable") return kept();
+  // Not carried, or the service failing: kept, and sent when it answers again.
+  if (answer.kind === "unreachable" || answer.status >= 500) return kept();
   return { kind: "refused", envelope: answer.envelope };
 }
 
