@@ -6,81 +6,317 @@ import { appEnv, required, seedAllowed } from "./env.ts";
 import { localDatabase } from "./local.ts";
 
 // Made-up reports for the local desk, sent through the running app (pnpm dev) as a reporter taps
-// them, so each is routed to its regency's BPBD and triaged like any other. Names and numbers are
-// synthetic: 0800 is a toll-free prefix, never a person's phone. Safe to run again: a demo number
-// that already sent a report is skipped.
+// them, so each is routed to its regency's BPBD and triaged like any other. Each tells one event a
+// reporter there could have seen, step by step. Names and numbers are synthetic: 0800 is a
+// toll-free prefix, never a person's phone. Safe to run again: a demo number that already sent a
+// report is skipped.
 type Demo = {
   readonly number: string;
   readonly name: string;
   readonly regency: string;
+  // A village of that regency, by name; its first village when this database has no such name.
+  readonly village: string;
   readonly hazard: string;
   readonly counts: Readonly<Record<string, number>>;
+  // Choice and multiple choice answers by field, and words typed on a text question.
+  readonly answers: Readonly<Record<string, string | readonly string[]>>;
+  // The guided story, step by step, as the reporter taps it.
+  readonly story: readonly (readonly string[])[];
 };
 
 const DEMOS: readonly Demo[] = [
   {
-    number: "080099000101",
+    number: "080099000201",
     name: "Warga Demo Satu",
     regency: "31.75",
+    village: "Kampung Melayu",
     hazard: "flood",
     counts: { housesFlooded: 120, displacedPeople: 340, displacedFamilies: 85 },
+    answers: {
+      waterDepth: "chest",
+      trapped: "noneKnown",
+      medicalHelp: "handled",
+      currentState: "steady",
+      siteAccess: "waterOrAir",
+      threatenedResidents: "hamlet",
+      movedBeforeDanger: "some",
+      isolatedAreas: "roadCut",
+      roadPassable: "cutOff",
+      vulnerableGroups: ["infantsToddlers", "elderly"],
+      disruptedServices: ["powerOut", "cleanWaterStopped"],
+      urgentNeeds: ["readyMeals", "drinkingWater", "sleepingMats"],
+      officersOnSite: "bpbd",
+      shelters: "Masjid dan sekolah terdekat",
+    },
+    story: [
+      ["riverRising"],
+      ["fastRise"],
+      ["homes", "roads"],
+      ["roadsBlocked", "powerOut"],
+      ["threeToTwelveHours"],
+      ["holding"],
+      ["heavyRainContinues", "upstreamWaterWarning"],
+      ["strongCurrent"],
+    ],
   },
   {
-    number: "080099000102",
+    number: "080099000202",
     name: "Warga Demo Dua",
     regency: "31.72",
+    village: "Penjaringan",
     hazard: "tidalWaveAbrasion",
     counts: { housesFlooded: 40 },
+    answers: {
+      seaWaterHeight: "knee",
+      trapped: "noneKnown",
+      currentState: "easing",
+      siteAccess: "motorbikesOnly",
+      threatenedResidents: "fewHouses",
+      movedBeforeDanger: "noOrder",
+      isolatedAreas: "noneCut",
+      roadPassable: "motorbikesAndWalkers",
+      vulnerableGroups: ["elderly"],
+      disruptedServices: ["cleanWaterStopped"],
+      urgentNeeds: ["drinkingWater"],
+      officersOnSite: "noneYet",
+    },
+    story: [
+      ["fullMoonTide"],
+      ["seaWaterInSettlement"],
+      ["everyHighWaveSeason"],
+      ["coastalHomes", "coastalRoad"],
+      ["easing"],
+      ["tideStillHigh"],
+      ["saltWaterInFields"],
+    ],
   },
   {
-    number: "080099000103",
+    number: "080099000203",
     name: "Warga Demo Tiga",
     regency: "31.74",
+    village: "Tebet Timur",
     hazard: "buildingFire",
     counts: { housesHeavy: 12, injured: 3 },
+    answers: {
+      trapped: "noneKnown",
+      medicalHelp: "handled",
+      currentState: "easing",
+      siteAccess: "motorbikesOnly",
+      threatenedResidents: "fewHouses",
+      movedBeforeDanger: "many",
+      isolatedAreas: "noneCut",
+      roadPassable: "motorbikesAndWalkers",
+      vulnerableGroups: ["infantsToddlers", "elderly"],
+      disruptedServices: ["powerOut"],
+      urgentNeeds: ["readyMeals", "clothingParcels", "sleepingMats"],
+      officersOnSite: "fireBrigade",
+    },
+    story: [
+      ["residentsShouting"],
+      ["electricalShortCircuit"],
+      ["homes"],
+      ["hardToReach"],
+      ["thickBlackSmoke", "gasOrExplosives"],
+      ["outStillSmoking"],
+      ["notEnoughWater", "residentsWithBuckets"],
+    ],
   },
   {
-    number: "080099000104",
+    number: "080099000204",
     name: "Warga Demo Empat",
     regency: "35.07",
+    village: "Pujon Kidul",
     hazard: "landslide",
     counts: { housesHeavy: 3, dead: 1, missing: 2 },
+    answers: {
+      trapped: "seen",
+      medicalHelp: "seriousInjuries",
+      currentState: "steady",
+      siteAccess: "onFootOnly",
+      threatenedResidents: "hamlet",
+      movedBeforeDanger: "some",
+      isolatedAreas: "roadCut",
+      roadPassable: "cutOff",
+      vulnerableGroups: ["elderly"],
+      disruptedServices: ["powerOut", "phoneSignalLost"],
+      urgentNeeds: ["medicalCare", "tents", "readyMeals"],
+      officersOnSite: "sar",
+    },
+    story: [
+      ["rumblingFromSlope"],
+      ["rainForDays"],
+      ["suddenCollapse"],
+      ["houses", "peopleBuried"],
+      ["newCracksNotMoving"],
+      ["onFootOnly"],
+      ["residentsBelowSlope"],
+      ["none"],
+    ],
   },
   {
-    number: "080099000105",
+    number: "080099000205",
     name: "Warga Demo Lima",
     regency: "35.78",
+    village: "Karang Pilang",
     hazard: "extremeWeather",
     counts: { housesModerate: 25, housesLight: 40 },
+    answers: {
+      trapped: "noneKnown",
+      medicalHelp: "handled",
+      currentState: "over",
+      siteAccess: "cars",
+      threatenedResidents: "noneThreatened",
+      movedBeforeDanger: "noOrder",
+      isolatedAreas: "noneCut",
+      roadPassable: "allVehicles",
+      windDamageSpread: "oneHamlet",
+      vulnerableGroups: ["none"],
+      disruptedServices: ["powerOut"],
+      urgentNeeds: ["tents"],
+      officersOnSite: "bpbd",
+    },
+    story: [
+      ["hotHumid", "darkClouds"],
+      ["whirlwind"],
+      ["fewMinutes"],
+      ["roofs", "fallenTrees", "polesOrBillboards"],
+      ["liveCablesDown"],
+      ["easedCloudy"],
+      ["powerOut"],
+    ],
   },
   {
-    number: "080099000106",
+    number: "080099000206",
     name: "Warga Demo Enam",
     regency: "35.22",
+    village: "Ledok Kulon",
     hazard: "flood",
     counts: { housesFlooded: 300, displacedPeople: 120 },
+    answers: {
+      waterDepth: "waist",
+      trapped: "noneKnown",
+      currentState: "growing",
+      siteAccess: "waterOrAir",
+      threatenedResidents: "villages",
+      movedBeforeDanger: "some",
+      isolatedAreas: "roadCut",
+      roadPassable: "cutOff",
+      farmland: "tenToHundredHectares",
+      vulnerableGroups: ["elderly", "infantsToddlers"],
+      disruptedServices: ["cleanWaterStopped", "marketsClosed"],
+      urgentNeeds: ["foodParcels", "drinkingWater", "familyKits"],
+      officersOnSite: "bpbd",
+      shelters: "Balai desa",
+    },
+    story: [
+      ["riverRising"],
+      ["slowRise"],
+      ["homes", "farmland", "roads"],
+      ["roadsBlocked", "cleanWaterDisrupted"],
+      ["overOneDay"],
+      ["stillRising"],
+      ["upstreamWaterWarning"],
+      ["wellWaterPolluted"],
+    ],
   },
   {
-    number: "080099000107",
+    number: "080099000207",
     name: "Warga Demo Tujuh",
     regency: "18.71",
+    village: "Kedaton",
     hazard: "flood",
     counts: { housesFlooded: 60 },
+    answers: {
+      waterDepth: "knee",
+      trapped: "noneKnown",
+      medicalHelp: "handled",
+      currentState: "easing",
+      siteAccess: "cars",
+      threatenedResidents: "fewHouses",
+      movedBeforeDanger: "noOrder",
+      isolatedAreas: "noneCut",
+      roadPassable: "motorbikesAndWalkers",
+      vulnerableGroups: ["none"],
+      disruptedServices: ["allRunning"],
+      urgentNeeds: ["familyKits"],
+      officersOnSite: "noneYet",
+    },
+    story: [
+      ["heavyRain"],
+      ["fastRise"],
+      ["homes", "roads"],
+      ["roadsBlocked"],
+      ["underThreeHours"],
+      ["startingToRecede"],
+      ["none"],
+      ["debrisAtBridge"],
+    ],
   },
   {
-    number: "080099000108",
+    number: "080099000208",
     name: "Warga Demo Delapan",
     regency: "18.01",
+    village: "Hajimena",
     hazard: "earthquake",
     counts: { housesLight: 10, injured: 2 },
+    answers: {
+      shakingFelt: "lightDamage",
+      trapped: "noneKnown",
+      medicalHelp: "handled",
+      currentState: "over",
+      siteAccess: "cars",
+      threatenedResidents: "fewHouses",
+      movedBeforeDanger: "noOrder",
+      isolatedAreas: "noneCut",
+      roadPassable: "allVehicles",
+      vulnerableGroups: ["elderly"],
+      disruptedServices: ["powerOut"],
+      urgentNeeds: ["tents"],
+      officersOnSite: "noneYet",
+    },
+    story: [
+      ["suddenJolt"],
+      ["aboutHalfMinute"],
+      ["nearlyAllRanOut"],
+      ["powerOutOrCablesDown"],
+      ["oneOrTwoSmall"],
+      ["inOpenField"],
+      ["none"],
+    ],
   },
   // Outside the pilot's provinces: none of their BPBD accounts sees it.
   {
-    number: "080099000109",
+    number: "080099000209",
     name: "Warga Demo Sembilan",
     regency: "32.76",
+    village: "Pancoran Mas",
     hazard: "flood",
     counts: { housesFlooded: 15 },
+    answers: {
+      waterDepth: "knee",
+      trapped: "noneKnown",
+      medicalHelp: "handled",
+      currentState: "over",
+      siteAccess: "cars",
+      threatenedResidents: "noneThreatened",
+      movedBeforeDanger: "noOrder",
+      isolatedAreas: "noneCut",
+      roadPassable: "allVehicles",
+      vulnerableGroups: ["none"],
+      disruptedServices: ["allRunning"],
+      urgentNeeds: ["familyKits"],
+      officersOnSite: "noneYet",
+    },
+    story: [
+      ["heavyRain"],
+      ["slowRise"],
+      ["homes"],
+      ["nothingDisrupted"],
+      ["underThreeHours"],
+      ["receded"],
+      ["none"],
+      ["none"],
+    ],
   },
 ];
 
@@ -88,6 +324,7 @@ type Card = {
   readonly kind: string;
   readonly cardId: string;
   readonly fieldId?: string;
+  readonly step?: number;
   readonly options?: readonly { readonly id: string }[];
   readonly fields?: readonly { readonly id: string }[];
 };
@@ -99,19 +336,27 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const QUIET = ["no", "none", "unknown"];
 
-// The answer a reporter of this demo taps on each card: its hazard, its village and its counts,
-// nothing known or nothing happened anywhere else.
+// The answer a reporter of this demo taps on each card: its hazard, village, counts, answers and
+// story; nothing known or nothing happened on any card it leaves out.
 function answerFor(card: Card, demo: Demo, villageCode: string): Record<string, unknown> {
   const ids = (card.options ?? []).map((option) => option.id);
+  const own = card.fieldId === undefined ? undefined : demo.answers[card.fieldId];
   switch (card.kind) {
     case "placeSearch":
     case "regencyVillages":
       return { villageCode };
     case "choice":
       if (card.fieldId === "hazardType") return { optionIds: [demo.hazard] };
+      if (typeof own === "string") return { optionIds: [own] };
       return { optionIds: [QUIET.find((id) => ids.includes(id)) ?? ids[0]] };
+    case "multiChoice":
+      return { optionIds: Array.isArray(own) ? own : ["unknown"] };
+    case "textQuestion":
+      return typeof own === "string"
+        ? { optionIds: [], values: { [card.fieldId as string]: own } }
+        : { optionIds: ["unknown"] };
     case "chronologyStep":
-      return { optionIds: [ids[0]] };
+      return { optionIds: demo.story[(card.step as number) - 1] ?? [ids[ids.length - 1]] };
     case "chronologyReview":
       return { optionIds: ["done"] };
     case "timeCard":
@@ -203,7 +448,8 @@ try {
     }
     const village = await row<{ code: string; name: string }>(
       db,
-      sql`select code, name from place_village where regency_code = ${demo.regency} order by code limit 1`,
+      sql`select code, name from place_village where regency_code = ${demo.regency}
+        order by name = ${demo.village} desc, code limit 1`,
     );
     if (village) pending.push({ demo, index, village });
     else console.log(`${demo.name}: no village of ${demo.regency} in this database, skipped`);
