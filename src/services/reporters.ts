@@ -136,16 +136,20 @@ const STILL_OPEN = (draftId: string) =>
 
 export type ConsentResult =
   | { readonly kind: "draft"; readonly draftId: string; readonly deviceKey: string | null }
+  // Who reports is known, and no report is started: a missing person's report needs only that.
+  | { readonly kind: "known"; readonly deviceKey: string | null }
   | { readonly kind: "deviceFull" };
 
 // "Setuju" and "Ya": number, binding, profile, consent and the first draft are written together.
-// Nothing exists before this. A repeated post returns the draft already open.
+// Nothing exists before this. A repeated post returns the draft already open. With no draft asked
+// for, everything but the draft is written.
 export async function giveConsent(
   bindings: ServiceBindings,
   principal: Principal,
   identity: Identity,
   emergency: boolean,
   village: PlaceValue | null = null,
+  startDraft = true,
 ): Promise<ConsentResult> {
   const at = new Date(bindings.clock.now());
   const deviceKey = principal.kind === "anonymous" ? newDeviceKey() : null;
@@ -185,6 +189,7 @@ export async function giveConsent(
     // A second number on the same device in the same moment cannot pass the cap either.
     if (deviceId !== null) writes.push(holds(sql`${profileCount(deviceId)} <= ${max}`));
     writes.push(addConsent(crypto.randomUUID(), profileIdOf, PRIVACY.version, at));
+    if (!startDraft) return (await atomically(db, writes)) === null ? null : { kind: "known", deviceKey };
     const open = reporterId === null ? null : await openDraftOf(db, reporterId, slot);
     const live = open !== null && isLive(open, at);
     if (open && live && !open.followUp) {

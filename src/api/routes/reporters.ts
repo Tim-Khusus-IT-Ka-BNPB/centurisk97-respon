@@ -30,6 +30,8 @@ const consentBody = z.object({
   emergency: z.boolean().default(false),
   // A poster's village (D131): the new draft starts with it as its place.
   villageCode: villageCode.optional(),
+  // False for a missing person's report: who reports is made known, and no report is started.
+  startDraft: z.boolean().default(true),
 });
 
 const identityEdit = z.object({
@@ -73,6 +75,7 @@ export function addReporterRoutes(api: Api): void {
       request: { body: jsonBody(consentBody) },
       responses: {
         201: jsonResponse("The first draft", draftBodySchema),
+        204: { description: "Known now, with no draft started, as asked" },
         404: refusal("Staff cannot report here"),
         422: refusal("A field is refused"),
         429: refusal("A limit is reached"),
@@ -88,7 +91,7 @@ export function addReporterRoutes(api: Api): void {
       const limited = await checkLimits(c.env, [["address.bindings", { kind: "address", bucket: c.var.address }]]);
       if (limited) return limitRefused(c, limited, null);
       const village = await posterVillage(c.env, body.villageCode ?? null);
-      const result = await giveConsent(c.env, principal, checked.identity, body.emergency, village);
+      const result = await giveConsent(c.env, principal, checked.identity, body.emergency, village, body.startDraft);
       if (result.kind === "deviceFull") return limitRefused(c, { limitId: "device.numbers", retryAtMs: null }, null);
       if (result.deviceKey !== null) {
         setCookie(c, DEVICE_COOKIE, result.deviceKey, {
@@ -101,6 +104,7 @@ export function addReporterRoutes(api: Api): void {
           maxAge: DEVICE_KEY_DAYS * 24 * 60 * 60,
         });
       }
+      if (result.kind === "known") return c.body(null, 204);
       return createdDraft(c, result.draftId);
     },
   );

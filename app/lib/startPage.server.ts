@@ -65,13 +65,14 @@ export async function actOnStart(
   api: ApiCall,
   emergency = false,
   villageCode: string | null = null,
+  missing = false,
 ): Promise<StartActed> {
   const action = text(form, "action");
   const masked = text(form, "maskedNumber");
   if (action === "discardOpenDraft") return discardOpenDraft(text(form, "draftId"), form, api);
   // "Ganti" on the read-back is the way back to the form, with focus on the number.
   if (action === "changeNumber") form.set("action", "declineBack");
-  const result = await startStepAction(form, api, emergency, villageCode);
+  const result = await startStepAction(form, api, emergency, villageCode, missing);
   if (result.kind === "redirect" && action === "removeProfile")
     return { kind: "render", status: 200, data: rendered("list", form, null, { removed: masked }) };
   if (result.kind === "redirect") return result;

@@ -27,6 +27,17 @@ async function stored(number: string) {
 }
 
 describe("consent", () => {
+  test("for a missing person's report makes the reporter known with no draft started", async () => {
+    const phone = browser(fetchApi);
+    const number = freshNumber();
+    const answer = await phone.call("POST", "/consent", { ...citizen(number.typed), startDraft: false });
+    expect(answer.status).toBe(204);
+    expect(phone.cookies.get("device_key")).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(await stored(number.stored)).toEqual({ reporters: 1, profiles: 1, consents: 1, drafts: 0 });
+    const me = (await phone.call("GET", "/me")).json as { knownReporters: { openDraft: unknown }[] };
+    expect(me.knownReporters.map((one) => one.openDraft)).toEqual([null]);
+  });
+
   test("Setuju with Ya stores number, binding, profile, consent and a draft at the place question", async () => {
     const phone = browser(fetchApi);
     const number = freshNumber();

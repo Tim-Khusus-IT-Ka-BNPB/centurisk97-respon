@@ -936,7 +936,15 @@ describe("route modules", () => {
     expect(moved.status).toBe(303);
     expect(moved.headers.get("location")).toBe(`/report/${DRAFT}`);
     expect(moved.headers.get("set-cookie")).toBe("device_key=x");
-    // Who reports is said on the way to a missing person's report, which is where it leads back.
+    // Who reports is said on the way to a missing person's report, which is where it leads back,
+    // with no report started.
+    const consented: unknown[] = [];
+    const known = {
+      api: async (_method: string, _path: string, body: unknown) => {
+        consented.push(body);
+        return new Response(null, { status: 204, headers: { "set-cookie": "device_key=y" } });
+      },
+    };
     const back = (await start.action({
       request: post("http://x/report?missing=1", [
         ["action", "consent"],
@@ -944,9 +952,14 @@ describe("route modules", () => {
         ["name", "Uji"],
         ["number", "080000000001"],
       ]),
-      context,
+      context: known,
     } as Args)) as Response;
-    expect([back.status, back.headers.get("location")]).toEqual([303, "/missing"]);
+    expect([back.status, back.headers.get("location"), back.headers.get("set-cookie")]).toEqual([
+      303,
+      "/missing",
+      "device_key=y",
+    ]);
+    expect(consented).toEqual([expect.objectContaining({ startDraft: false })]);
     const drawn = unwrap(
       await start.action({ request: post("http://x/report", [["action", "decline"]]), context } as Args),
     );

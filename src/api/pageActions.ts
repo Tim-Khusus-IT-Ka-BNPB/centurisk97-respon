@@ -81,6 +81,8 @@ function redirect(location: string, response: Response): PageResult {
 }
 
 async function created(response: Response, form: Form, refusedView: StartView): Promise<PageResult> {
+  // Known with no draft: a missing person's report, on its own page.
+  if (response.status === 204) return redirect("/missing", response);
   if (response.status === 201)
     return redirect(`/report/${((await response.json()) as { draftId: string }).draftId}`, response);
   const envelope = (await response.json()) as ErrorEnvelope;
@@ -103,6 +105,7 @@ export async function startStepAction(
   api: ApiCall,
   emergency = false,
   villageCode: string | null = null,
+  missing = false,
 ): Promise<PageResult> {
   const poster = villageCode === null ? {} : { villageCode };
   const action = field(form, "action") as StartAction;
@@ -134,6 +137,7 @@ export async function startStepAction(
         agree: true,
         emergency,
         ...poster,
+        ...(missing ? { startDraft: false } : {}),
       });
       return created(response, form, "form");
     }
