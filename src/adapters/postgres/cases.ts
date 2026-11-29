@@ -66,13 +66,31 @@ export async function caseOfTicket(db: Database, ticketNumber: string): Promise<
   return found === null ? null : fileOf(found);
 }
 
-// The files of a region, newest first: a regency's, a province's, or all.
-export async function casesIn(db: Database, codePrefix: string | null): Promise<CaseFileRow[]> {
-  const found = await rows<StoredFile>(
+const inRegion = (codePrefix: string | null) =>
+  sql`(${codePrefix}::text is null or regency_code like ${`${codePrefix}%`})`;
+
+// The files of a region, newest first, each with the name of the regency that keeps it: a
+// regency's, a province's, or all.
+export async function casesIn(
+  db: Database,
+  codePrefix: string | null,
+): Promise<(CaseFileRow & { readonly regencyName: string })[]> {
+  const found = await rows<StoredFile & { regency_name: string | null }>(
     db,
-    sql`${FILE} where ${codePrefix}::text is null or regency_code like ${`${codePrefix}%`} order by opened_at desc limit 200`,
+    sql`select f.*, (select a.name from place_regency a join place_snapshot s on s.id = a.snapshot_id and s.active
+        where a.code = f.regency_code) as regency_name
+      from (${FILE} where ${inRegion(codePrefix)} order by opened_at desc limit 200) f order by f.opened_at desc`,
   );
-  return found.map(fileOf);
+  return found.map((one) => ({ ...fileOf(one), regencyName: one.regency_name ?? one.regency_code }));
+}
+
+// How many of a region's files wait for BNPB to accept their closing.
+export async function proposedCaseCount(db: Database, codePrefix: string | null): Promise<number> {
+  const counted = await row<{ total: number }>(
+    db,
+    sql`select count(*)::int as total from case_file where status = 'proposed' and ${inRegion(codePrefix)}`,
+  );
+  return (counted as { total: number }).total;
 }
 
 const trailRow = (

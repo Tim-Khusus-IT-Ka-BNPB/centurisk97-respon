@@ -21,6 +21,7 @@ import {
   membersOf,
   openCase,
   personalMedia,
+  proposedCaseCount,
   recordsOf,
   removeMember,
   renewLink,
@@ -673,12 +674,17 @@ export async function exchangeCaseLink(
   return done === null ? null : { fileId: done.fileId, cookie, maxAge: LINK_DAYS * 24 * 3600 };
 }
 
+const regionPrefix = (staff: StaffPrincipal) => (staff.scope.level === "national" ? null : staff.scope.code);
+
+// How many files of the account's region wait for BNPB to accept their closing, for the desk's menu.
+export const casesWaiting = (bindings: ServiceBindings, staff: StaffPrincipal) =>
+  proposedCaseCount(bindings.db, regionPrefix(staff));
+
 // The files a staff account may read, newest first: all for BNPB, a region's for its BPBD.
 export async function caseList(bindings: ServiceBindings, staff: StaffPrincipal) {
   const refused = await admitted(bindings, staff, "readCases", "desk.read");
   if (refused) return refused;
-  const prefix = staff.scope.level === "national" ? null : staff.scope.code;
-  const files = await casesIn(bindings.db, prefix);
+  const files = await casesIn(bindings.db, regionPrefix(staff));
   return {
     kind: "ok" as const,
     body: {
@@ -686,6 +692,7 @@ export async function caseList(bindings: ServiceBindings, staff: StaffPrincipal)
         id: one.id,
         ticketNumber: one.ticketNumber,
         regencyCode: one.regencyCode,
+        regencyName: one.regencyName,
         status: one.status,
         openedAt: at(one.openedAtMs, "WIB"),
       })),

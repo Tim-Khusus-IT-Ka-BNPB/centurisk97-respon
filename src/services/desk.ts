@@ -54,7 +54,7 @@ import type { TicketStatus } from "../domain/stages";
 import { checkMove, checkReply, moveCapability, noteRule, offeredStatuses } from "../domain/ticketMoves";
 import type { StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
-import { caseOfReport } from "./cases";
+import { caseOfReport, casesWaiting } from "./cases";
 import { clusterMap } from "./clusters";
 import { commentsFor } from "./comments";
 import { at, draftZone } from "./draftView";
@@ -258,6 +258,7 @@ export async function deskSummary(
       emergencies: await emergencyList(bindings, staff),
       mayReadResponse: mayUse(staff.role, "readResponse"),
       missingOpen: await openMissingCount(bindings.db, staff.scope),
+      casesProposed: await casesWaiting(bindings, staff),
       mayEditNumbers: mayUse(staff.role, "editNumbers"),
       mayAssign: mayUse(staff.role, "forwardTicket"),
     },

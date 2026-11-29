@@ -5,7 +5,9 @@ import { timeSchema } from "./common";
 const id = z.string().regex(/^[0-9a-f]{16}$/);
 const point = z.strictObject({ lat: z.number(), lon: z.number() });
 const values = z.record(z.string(), z.unknown());
-const fileStatus = z.enum(["open", "proposed", "done", "doneNoted"]);
+export const CASE_FILE_STATUSES = ["open", "proposed", "done", "doneNoted"] as const;
+export type CaseFileStatus = (typeof CASE_FILE_STATUSES)[number];
+const fileStatus = z.enum(CASE_FILE_STATUSES);
 
 // One follow-up file as its reader may see it (M09): the team and its keepers in full, BNPB with
 // personal values masked, a province by its totals only.
@@ -75,9 +77,18 @@ export type CaseView = z.infer<typeof caseViewSchema>;
 
 export const caseListSchema = z.object({
   files: z.array(
-    z.object({ id, ticketNumber: z.string(), regencyCode: z.string(), status: fileStatus, openedAt: timeSchema }),
+    z.object({
+      id,
+      ticketNumber: z.string(),
+      regencyCode: z.string(),
+      regencyName: z.string(),
+      status: fileStatus,
+      openedAt: timeSchema,
+    }),
   ),
 });
+
+export type CaseList = z.infer<typeof caseListSchema>;
 
 export const recordInputSchema = z.object({
   kind: z.enum(CASE_KINDS),

@@ -489,5 +489,13 @@
   "desk.assign.hint": "Pilih provinsi, atau kabupaten/kota di provinsi itu. BPBD yang lama tidak lagi melihat laporan ini; pelapor tidak diberi tahu.",
   "desk.assign.province": "BPBD Provinsi {area}",
   "desk.assign.submit": "Serahkan",
-  "desk.triage.before": "Laporan ini dikirim sebelum ada penilaian keyakinan, jadi alasannya tidak tercatat."
+  "desk.triage.before": "Laporan ini dikirim sebelum ada penilaian keyakinan, jadi alasannya tidak tercatat.",
+  "desk.cases.title": "Berkas data lanjutan",
+  "desk.cases.lead": "Berkas data lanjutan yang dibuka BPBD dari laporan warga, terbaru di atas. Penutupan yang menunggu diterima BNPB ditandai.",
+  "desk.cases.filter": "Saring menurut status berkas",
+  "desk.cases.all": "Semua berkas",
+  "desk.cases.row": "BPBD {regency}, dibuka {time}",
+  "desk.cases.openFile": "Buka berkas",
+  "desk.cases.none": "Belum ada berkas data lanjutan.",
+  "desk.cases.noneOfStatus": "Belum ada berkas dengan status ini."
 }

@@ -17,6 +17,7 @@ const NONE: DeskSummary["emergencies"] = [];
 const RESPONSE = "/desk/response";
 const MISSING = "/desk/missing";
 const NUMBERS = "/desk/numbers";
+const CASES = "/desk/cases";
 
 const VIEW_ICON: Readonly<Record<DeskView, IconName>> = { list: "list", map: "map", gallery: "images" };
 
@@ -172,6 +173,21 @@ function DeskNav({ place }: { readonly place: DeskPlace }) {
             <Icon name="userSearch" className={navIcon} />
             {t("missing.desk.title")}
             <Count n={summary?.missingOpen} />
+          </Link>
+        </li>
+        <li>
+          <Link
+            to={CASES}
+            aria-current={pathname === CASES ? "page" : undefined}
+            aria-label={counted(t, t("desk.cases.title"), summary?.casesProposed)}
+            className={item}
+          >
+            <Icon
+              name="clipboardCheck"
+              className={cn(navIcon, (summary?.casesProposed ?? 0) > 0 && "text-warn-icon")}
+            />
+            {t("desk.cases.title")}
+            <Count n={summary?.casesProposed} />
           </Link>
         </li>
         {summary?.mayEditNumbers ? (

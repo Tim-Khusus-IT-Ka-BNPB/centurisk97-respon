@@ -195,6 +195,7 @@ export const SUMMARY: DeskSummary = {
   emergencies: [],
   mayReadResponse: true,
   missingOpen: 3,
+  casesProposed: 1,
   mayEditNumbers: true,
   mayAssign: true,
 };

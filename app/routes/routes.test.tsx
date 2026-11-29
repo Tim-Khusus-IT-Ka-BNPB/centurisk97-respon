@@ -18,6 +18,7 @@ import CaseFileRoute, * as caseFile from "./caseFile";
 import CaseJoinRoute, * as caseJoin from "./caseJoin";
 import DeskRoute, * as desk from "./desk";
 import * as deskAggregates from "./deskAggregates";
+import DeskCasesRoute, * as deskCases from "./deskCases";
 import * as deskDocument from "./deskDocument";
 import DeskMissingRoute, * as deskMissing from "./deskMissing";
 import DeskNumbersRoute, * as deskNumbers from "./deskNumbers";
@@ -1114,6 +1115,58 @@ describe("desk routes", () => {
       303,
       "/desk/response?refused=warnings",
     ]);
+  });
+
+  test("follow-up files: the list, one status of it, the sign-in form and a refusal", async () => {
+    expect(deskCases.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
+    expect(deskCases.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
+      title: "Meja laporan, Pantau Bencana BNPB",
+    });
+    const opened = { utc: "2026-11-26T03:00:00.000Z", zone: "WIB" };
+    const files = [
+      {
+        id: "a".repeat(16),
+        ticketNumber: "LA-261126-01",
+        regencyCode: "11.08",
+        regencyName: "Aceh Utara",
+        status: "proposed",
+        openedAt: opened,
+      },
+      {
+        id: "b".repeat(16),
+        ticketNumber: "LA-261126-02",
+        regencyCode: "11.08",
+        regencyName: "Aceh Utara",
+        status: "open",
+        openedAt: opened,
+      },
+    ];
+    const load = async (url: string, answer: () => Response) =>
+      unwrap(
+        await deskCases.loader({
+          request: new Request(url),
+          context: { api: async (_m: string, path: string) => (path === "/desk/summary" ? json(SUMMARY)() : answer()) },
+        } as Args),
+      );
+    const show = (loaderData: unknown) =>
+      renderPage(routeElement(DeskCasesRoute, { loaderData }), { path: "/desk/cases" });
+    const waiting = await load("http://x/desk/cases?status=proposed", json({ files }));
+    expect(waiting.data).toMatchObject({ kind: "cases", status: "proposed", files: [files[0]] });
+    expect((await load("http://x/desk/cases?status=gone", json({ files }))).data).toMatchObject({
+      status: null,
+      files,
+    });
+    show(waiting.data);
+    expect(await screen.findByRole("heading", { level: 1, name: "Berkas data lanjutan" })).toBeTruthy();
+    cleanup();
+    show((await load("http://x/desk/cases", json(signInFirst, 401))).data);
+    expect(await screen.findByRole("heading", { name: "Masuk meja laporan" })).toBeTruthy();
+    cleanup();
+    const refused = await load("http://x/desk/cases", json(notAllowed, 403));
+    expect(refused.init?.status).toBe(403);
+    show(refused.data);
+    expect(await screen.findByRole("heading", { name: "Meja laporan belum bisa dibuka" })).toBeTruthy();
+    cleanup();
   });
 
   test("missing persons: the list by status, the sign-in form, a refusal, and a move", async () => {

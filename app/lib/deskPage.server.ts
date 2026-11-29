@@ -1,4 +1,5 @@
 import type { ApiCall } from "../../src/api/bridge";
+import { CASE_FILE_STATUSES, type CaseFileStatus, type CaseList } from "../../src/contract/cases";
 import type {
   DeskGallery,
   DeskIdentity,
@@ -410,6 +411,32 @@ export async function actOnDeskMissing(form: FormData, api: ApiCall, url: URL): 
   if (response.ok) return redirectTo(back, response);
   const envelope = (await response.json()) as ErrorEnvelope;
   return { kind: "render", status: response.status, envelope, typed: typedIn(form) };
+}
+
+export type DeskCasesLoad =
+  | DeskRefusal
+  | {
+      readonly kind: "cases";
+      readonly texts: Texts;
+      readonly status: CaseFileStatus | null;
+      readonly files: CaseList["files"];
+      readonly summary: DeskSummary | null;
+    };
+
+// GET /desk/cases: the region's follow-up files, those of one state when asked.
+export async function loadDeskCases(url: URL, api: ApiCall): Promise<DeskCasesLoad> {
+  const asked = url.searchParams.get("status");
+  const status = CASE_FILE_STATUSES.find((one) => one === asked) ?? null;
+  const [response, summary] = await Promise.all([api("GET", "/desk/cases"), summaryOf(api, "")]);
+  if (!response.ok) return refusalOf(response);
+  const { files } = (await response.json()) as CaseList;
+  return {
+    kind: "cases",
+    texts: texts(),
+    status,
+    files: status === null ? files : files.filter((one) => one.status === status),
+    summary,
+  };
 }
 
 export type DeskNumbersLoad =

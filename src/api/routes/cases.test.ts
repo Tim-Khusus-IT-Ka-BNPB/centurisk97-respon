@@ -629,11 +629,19 @@ describe("closing", () => {
     expect(JSON.stringify(kept?.body)).not.toContain("Uji Hilang");
     expect(kept?.body).toHaveProperty("recap");
     expect((await close(fileId, clockDay())).status).toBe(409);
+    // BNPB finds it in the list of files and counted in its menu, until it accepts it.
+    const waiting = async () =>
+      ((await staff(DESK).call("GET", "/desk/summary")).json as { casesProposed: number }).casesProposed;
+    const before = await waiting();
+    expect(before).toBeGreaterThan(0);
+    const listed = caseListSchema.parse((await staff(DESK).call("GET", "/desk/cases")).json).files;
+    expect(listed.find((one) => one.id === fileId)).toMatchObject({ status: "proposed", regencyName: "Aceh Utara" });
     expect((await staff(REGENCY).call("POST", `/cases/${fileId}/accept`)).status).toBe(403);
     expect((await staff(DESK).call("POST", "/cases/0000000000000000/accept")).status).toBe(404);
     tick();
     expect((await staff(DESK).call("POST", `/cases/${fileId}/accept`)).status).toBe(200);
     expect((await view(fileId)).file.status).toBe("doneNoted");
+    expect(await waiting()).toBe(before - 1);
     const report = deskReportSchema.parse((await staff(DESK).call("GET", `/desk/reports/${ticket}`)).json);
     expect(report.status).toBe("closed");
     expect(report.history.at(-1)).toMatchObject({ status: "closed", note: "Ditutup dari data lanjutan BPBD" });

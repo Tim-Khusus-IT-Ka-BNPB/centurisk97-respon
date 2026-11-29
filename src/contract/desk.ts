@@ -114,6 +114,8 @@ export const deskSummarySchema = z.object({
   mayReadResponse: z.boolean(),
   // The region's missing persons still looked for.
   missingOpen: z.number().int().nonnegative(),
+  // The region's follow-up files whose closing waits for BNPB to accept it.
+  casesProposed: z.number().int().nonnegative(),
   // This account may keep the BPBD and facility numbers.
   mayEditNumbers: z.boolean(),
   // This account gives reports to BPBDs, so it checks the ones held before any BPBD sees them.
