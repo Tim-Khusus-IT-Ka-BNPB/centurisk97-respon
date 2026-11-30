@@ -21,6 +21,7 @@ import {
 } from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
 import { actionRow, regionParts } from "./deskShared";
+import { NOT_REFUSED } from "./drafts";
 import { actionRows, type Handling, handlingOf, historyEvent } from "./handling";
 import { historyNotice, IF_WRITTEN, newsState, replyNotice } from "./news";
 
@@ -237,6 +238,7 @@ type HistoryDetail = {
 export type DeskReportRecord = QueueRow & {
   readonly reporterNumber: string;
   readonly numberKey: string;
+  readonly ownerSlot: string;
   readonly officerRegency: string | null;
   readonly officerPosition: string | null;
   readonly history: readonly {
@@ -273,6 +275,7 @@ export async function deskReport(
       draft_id: string;
       reporter_number: string;
       number_key: string;
+      owner_slot: string;
       officer_regency: string | null;
       officer_position: string | null;
       revision: number;
@@ -282,7 +285,7 @@ export async function deskReport(
     db,
     sql`select r.ticket_number, t.status, r.hazard_type, r.village_code, r.sent_at, v.fields,
         v.complete_percent, v.reporter_name, v.reporter_role, r.number_unverified, r.emergency, r.emergency_victims, ${OFFLINE},
-    (select k.label from report_taker k where k.ticket_number = r.ticket_number and k.area = t.assigned_area) as taker, ${NEWS} as news, r.draft_id, r.number_key, r.id as report_id, t.revision, ${ASSIGNMENT},
+    (select k.label from report_taker k where k.ticket_number = r.ticket_number and k.area = t.assigned_area) as taker, ${NEWS} as news, r.draft_id, r.number_key, r.owner_slot, r.id as report_id, t.revision, ${ASSIGNMENT},
         v.reporter_number, v.officer_regency, v.officer_position,
         (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photo_count, ${STATUS_SINCE}
       from report r
@@ -305,8 +308,8 @@ export async function deskReport(
     ),
     rows<{ text_masked: string; text_language: string | null; text_indonesian: string | null; created_at: string }>(
       db,
-      sql`select text_masked, text_language, text_indonesian, created_at from draft_message
-        where speaker = 'reporter' and draft_id in (
+      sql`select text_masked, text_language, text_indonesian, created_at from draft_message m
+        where speaker = 'reporter' and ${NOT_REFUSED} and draft_id in (
           select ${found.draft_id}
           union all select d.id from report_draft d where d.follow_up_of = ${found.report_id} and d.state = 'sent')
         order by created_at, draft_id, seq`,
@@ -322,6 +325,7 @@ export async function deskReport(
     ...queueRow(found),
     reporterNumber: found.reporter_number,
     numberKey: found.number_key,
+    ownerSlot: found.owner_slot,
     officerRegency: found.officer_regency,
     officerPosition: found.officer_position,
     history: history.map((one) => ({

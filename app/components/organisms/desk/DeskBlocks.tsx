@@ -29,18 +29,31 @@ function Strikes({ strikes }: { readonly strikes: readonly Strike[] }) {
   );
 }
 
-function Act({ name, value, action, label }: { name: string; value: string; action: string; label: string }) {
+// One button of a list of many: its name says which item it acts on, for those who hear it.
+function Act({
+  fields,
+  label,
+  item,
+}: {
+  readonly fields: Readonly<Record<string, string>>;
+  readonly label: string;
+  readonly item: string;
+}) {
   return (
     <Form method="post">
-      <input type="hidden" name="action" value={action} />
-      <input type="hidden" name={name} value={value} />
-      <Button variant="secondary">{label}</Button>
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <Button variant="secondary">
+        {label}
+        <span className="sr-only">, {item}</span>
+      </Button>
     </Form>
   );
 }
 
-// "Diblokir": the devices and numbers Sigap's chat is closed to, and the numbers that tried to misuse
-// it this week, each with the messages behind it.
+// "Obrolan diblokir": the devices and accounts Sigap's chat is closed to, and those that tried to misuse
+// it this week, each with the latest messages behind it.
 export function DeskBlocksView({
   view,
   summary,
@@ -96,7 +109,11 @@ export function DeskBlocksView({
                         : t("desk.blocks.byOfficer", { until: whenShort(t, one.endsAt), officer: one.blockedBy })}
                     </p>
                   </div>
-                  <Act name="id" value={one.id} action="lift" label={t("desk.blocks.lift")} />
+                  <Act
+                    fields={{ action: "lift", id: one.id }}
+                    label={t("desk.blocks.lift")}
+                    item={t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
+                  />
                 </div>
                 {one.strikes.length > 0 ? <Strikes strikes={one.strikes} /> : null}
               </li>
@@ -119,17 +136,18 @@ export function DeskBlocksView({
         ) : (
           <ul className="flex flex-col gap-4">
             {view.flagged.map((one) => (
-              <li key={one.numberKey} className="flex flex-col gap-3 card-surface p-4 md:p-5">
+              <li key={`${one.subject}:${one.key}`} className="flex flex-col gap-3 card-surface p-4 md:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-col gap-1">
-                    <p className="font-bold">{one.number ?? unknown}</p>
-                    <p className="text-meta text-muted">{t("desk.blocks.strikes", { n: one.strikes.length })}</p>
+                    <p className="font-bold">
+                      {t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
+                    </p>
+                    <p className="text-meta text-muted">{t("desk.blocks.strikes", { n: one.total })}</p>
                   </div>
                   <Act
-                    name="numberKey"
-                    value={one.numberKey}
-                    action="blockNumber"
-                    label={t("desk.blocks.blockNumber")}
+                    fields={{ action: "block", subject: one.subject, key: one.key }}
+                    label={t(`desk.blocks.block.${one.subject}`)}
+                    item={t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
                   />
                 </div>
                 <Strikes strikes={one.strikes} />

@@ -72,6 +72,11 @@ export async function strikesAfter(db: Database, subject: StrikeSubject, since: 
   return (found as { count: number }).count;
 }
 
+// The desk shows this many of a subject's strikes, newest first, and how many there were.
+const STRIKES_SHOWN = 10;
+// The desk lists this many strikes in all at most.
+const STRIKES_LISTED = 600;
+
 export type StrikeRecord = {
   readonly id: string;
   readonly subject: StrikeSubject["subject"];
@@ -81,9 +86,11 @@ export type StrikeRecord = {
   readonly reason: StrikeReason;
   readonly textMasked: string;
   readonly at: Date;
+  // How many strikes its subject had in the time asked.
+  readonly total: number;
 };
 
-// Every strike since a time, newest first, with the number it was typed under.
+// The latest strikes of each subject since a time, newest first, with the number each was typed under.
 export async function strikesSince(db: Database, since: Date, now: Date): Promise<StrikeRecord[]> {
   const found = await rows<{
     id: string;
@@ -94,11 +101,16 @@ export async function strikesSince(db: Database, since: Date, now: Date): Promis
     reason: StrikeReason;
     text_masked: string;
     at: string;
+    total: number;
   }>(
     db,
-    sql`select s.id, s.subject, s.subject_key, s.number_key, r.number, s.reason, s.text_masked, s.at
-      from strike s left join reporter r on r.number_key = s.number_key
-      where s.at > ${since} and s.at <= ${now} order by s.at desc, s.id`,
+    sql`select * from (
+        select s.id, s.subject, s.subject_key, s.number_key, r.number, s.reason, s.text_masked, s.at,
+          row_number() over (partition by s.subject, s.subject_key order by s.at desc, s.id) as n,
+          (count(*) over (partition by s.subject, s.subject_key))::int as total
+        from strike s left join reporter r on r.number_key = s.number_key
+        where s.at > ${since} and s.at <= ${now}) shown
+      where n <= ${STRIKES_SHOWN} order by at desc, id limit ${STRIKES_LISTED}`,
   );
   return found.map((one) => ({
     id: one.id,
@@ -109,6 +121,7 @@ export async function strikesSince(db: Database, since: Date, now: Date): Promis
     reason: one.reason,
     textMasked: one.text_masked,
     at: new Date(one.at),
+    total: one.total,
   }));
 }
 
@@ -160,11 +173,13 @@ export async function liftBlock(db: Database, id: string, by: string, at: Date):
   return changed === 1;
 }
 
-// Whether a number has a strike since a time: the desk tags its reports.
-export async function numberStruck(db: Database, numberKey: string, since: Date, now: Date): Promise<boolean> {
+// Whether a subject (the device a report came from, or a signed-in number) has a strike since a time:
+// the desk tags its reports. A number typed on a device is not its own, so it tags nothing.
+export async function subjectStruck(db: Database, subject: StrikeSubject, since: Date, now: Date): Promise<boolean> {
   const found = await row<{ struck: boolean }>(
     db,
-    sql`select exists (select 1 from strike where number_key = ${numberKey} and at > ${since} and at <= ${now}) as struck`,
+    sql`select exists (select 1 from strike where subject = ${subject.subject} and subject_key = ${subject.key}
+      and at > ${since} and at <= ${now}) as struck`,
   );
   return (found as { struck: boolean }).struck;
 }
@@ -175,4 +190,19 @@ export async function activeBlockCount(db: Database, now: Date): Promise<number>
     sql`select count(*)::int as count from chat_block where lifted_at is null and starts_at <= ${now} and ends_at > ${now}`,
   );
   return (found as { count: number }).count;
+}
+
+// The number of a subject's latest strike since a time, for a block an officer makes; null for none.
+export async function latestStrikeNumber(
+  db: Database,
+  subject: StrikeSubject,
+  since: Date,
+  now: Date,
+): Promise<string | null> {
+  const found = await row<{ number_key: string }>(
+    db,
+    sql`select number_key from strike where subject = ${subject.subject} and subject_key = ${subject.key}
+      and at > ${since} and at <= ${now} order by at desc, id limit 1`,
+  );
+  return found?.number_key ?? null;
 }

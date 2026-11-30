@@ -196,6 +196,11 @@ export function transcriptRows(messages: readonly NewMessage[], at: Date): Trans
 }
 
 // Each line takes the next number of the draft's history, counted inside the batch.
+// A reporter line Sigap refused as misuse (its refusal follows it, after a place it may have named) is
+// words to the reporter only: it reaches neither the desk nor a model. The lines are read as m.
+export const NOT_REFUSED = sql`not exists (select 1 from draft_message n where n.draft_id = m.draft_id
+  and n.seq between m.seq + 1 and m.seq + 2 and n.copy_key in ('refusal.offTopic', 'refusal.dataRequest'))`;
+
 export function addMessages(draftId: string, messages: readonly NewMessage[], at: Date): Query[] {
   const next = sql`(select coalesce(max(seq), 0) + 1 from draft_message where draft_id = ${draftId})`;
   return messages.map((message) =>

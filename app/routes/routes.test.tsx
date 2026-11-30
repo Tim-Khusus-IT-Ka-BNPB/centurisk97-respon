@@ -1368,15 +1368,16 @@ describe("desk routes", () => {
     expect([lifted.status, lifted.headers.get("location")]).toEqual([303, "/desk/blocks?saved=lifted"]);
     const blocked = (await acted(
       [
-        ["action", "blockNumber"],
-        ["numberKey", "k-1"],
+        ["action", "block"],
+        ["subject", "device"],
+        ["key", "d-1"],
       ],
       json({}),
     )) as Response;
     expect(blocked.headers.get("location")).toBe("/desk/blocks?saved=blocked");
     expect(sent).toEqual([
       ["/desk/blocks", { action: "lift", id: "b-1" }],
-      ["/desk/blocks", { action: "blockNumber", numberKey: "k-1" }],
+      ["/desk/blocks", { action: "block", subject: "device", key: "d-1" }],
     ]);
     const again = unwrap(await acted([["action", "lift"]], json(notAllowed, 403)));
     expect(again.init?.status).toBe(403);

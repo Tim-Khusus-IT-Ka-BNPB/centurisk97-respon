@@ -1,8 +1,10 @@
 import type { PhotoRecord } from "../adapters/postgres/photos";
+import { subjectStruck } from "../adapters/postgres/strikes";
 import { numberHistory, otherReporters, reporterLines } from "../adapters/postgres/triage";
 import type { FieldStates } from "../domain/fieldState";
 import { chosenHazardType, completePercent } from "../domain/fields/applicable";
-import { HOUR_MS } from "../domain/time";
+import { strikeSubject } from "../domain/strikes";
+import { DAY_MS, HOUR_MS } from "../domain/time";
 import { lifeAtRiskOf, livePhotoCount, type ModelJudgement, placeSignal, type Triage, triage } from "../domain/triage";
 import { type TriageInput, triageInput, triageRequest, validateJudgement } from "../domain/triageRequest";
 import type { ServiceBindings } from "./bindings";
@@ -11,6 +13,7 @@ import { MODEL_DEADLINE_MS, withinDeadline } from "./extract";
 type Sending = {
   readonly draftId: string;
   readonly numberKey: string;
+  readonly ownerSlot: string;
   readonly villageCode: string;
   readonly states: FieldStates;
   readonly emergency: boolean;
@@ -25,6 +28,9 @@ async function judgement(bindings: ServiceBindings, input: TriageInput): Promise
   );
 }
 
+// A report is held when its device or account misused the chat this week.
+const STRUCK_WITHIN_MS = 7 * DAY_MS;
+
 // How sure the desk can be of a report being sent: code reads the signals, the model reads the words.
 export async function triageOnSend(bindings: ServiceBindings, sending: Sending): Promise<Triage> {
   const nowMs = bindings.clock.now();
@@ -38,6 +44,12 @@ export async function triageOnSend(bindings: ServiceBindings, sending: Sending):
     numberHistory(bindings.db, sending.numberKey),
     reporterLines(bindings.db, sending.draftId),
   ]);
+  const struck = await subjectStruck(
+    bindings.db,
+    strikeSubject(sending),
+    new Date(nowMs - STRUCK_WITHIN_MS),
+    new Date(nowMs),
+  );
   return triage({
     lifeAtRisk: lifeAtRiskOf(sending.states, sending.emergency),
     place: placeSignal(sending.states, sending.photos),
@@ -45,6 +57,7 @@ export async function triageOnSend(bindings: ServiceBindings, sending: Sending):
     otherReporters: others,
     history,
     completePercent: completePercent(sending.states),
+    struck,
     model: await judgement(bindings, triageInput(sending.states, words, nowMs)),
   });
 }

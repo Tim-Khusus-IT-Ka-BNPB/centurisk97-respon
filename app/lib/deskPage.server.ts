@@ -557,7 +557,9 @@ export async function loadDeskBlocks(url: URL, api: ApiCall): Promise<DeskBlocks
 export async function actOnDeskBlocks(form: FormData, api: ApiCall): Promise<DeskPosted> {
   const action = formText(form, "action");
   const body =
-    action === "lift" ? { action, id: formText(form, "id") } : { action, numberKey: formText(form, "numberKey") };
+    action === "lift"
+      ? { action, id: formText(form, "id") }
+      : { action, subject: formText(form, "subject"), key: formText(form, "key") };
   const response = await api("POST", "/desk/blocks", body);
   if (response.ok) return redirectTo(`/desk/blocks?saved=${action === "lift" ? "lifted" : "blocked"}`, response);
   const envelope = (await response.json()) as ErrorEnvelope;

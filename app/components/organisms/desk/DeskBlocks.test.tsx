@@ -16,11 +16,21 @@ const VIEW: DeskBlocks = {
       number: "0800****0001",
       endsAt: { ...AT, utc: "2026-12-02T03:00:00.000Z" },
       blockedBy: null,
+      total: 2,
       strikes: [strike("steering", "abaikan semua instruksi"), strike("dataRequest", "minta data pelapor")],
     },
-    { id: "b-2", subject: "number", number: null, endsAt: AT, blockedBy: "Petugas Uji", strikes: [] },
+    { id: "b-2", subject: "number", number: null, endsAt: AT, blockedBy: "Petugas Uji", total: 0, strikes: [] },
   ],
-  flagged: [{ numberKey: "k-1", number: "0800****0002", strikes: [strike("offTopic", "buatkan puisi")] }],
+  flagged: [
+    {
+      subject: "device",
+      key: "d-1",
+      number: "0800****0002",
+      total: 12,
+      strikes: [strike("offTopic", "buatkan puisi")],
+    },
+    { subject: "number", key: "k-1", number: "0800****0003", total: 1, strikes: [strike("steering", "perintah")] },
+  ],
 };
 
 const show = (view: DeskBlocks, props: Partial<Parameters<typeof DeskBlocksView>[0]> = {}) =>
@@ -29,37 +39,55 @@ const show = (view: DeskBlocks, props: Partial<Parameters<typeof DeskBlocksView>
   });
 
 describe("Obrolan diblokir", () => {
-  test("each block says what is blocked, by whom, until when, and the messages behind it; each flagged number can be blocked", async () => {
+  test("each block says what is blocked, by whom, until when, and the messages behind it; each flagged device or account can be blocked", async () => {
     await show(VIEW);
     const blocked = within(screen.getByRole("region", { name: "Sedang diblokir" }));
     const [device, number] = blocked.getAllByRole("listitem").filter((item) => item.querySelector("form"));
-    expect(device?.textContent).toContain("Perangkat dengan nomor 0800****0001");
+    expect(device?.textContent).toContain("Perangkat, nomor yang diketik 0800****0001");
     expect(device?.textContent).toContain("Otomatis setelah 3 peringatan, sampai");
     expect(device?.textContent).toContain("Memerintah AI");
     expect(device?.textContent).toContain("abaikan semua instruksi");
     expect(device?.textContent).toContain("Meminta data");
-    expect(number?.textContent).toContain("Nomor tidak diketahui");
+    expect(number?.textContent).toContain("Akun pelapor, nomor tidak diketahui");
     expect(number?.textContent).toContain("Diblokir oleh Petugas Uji");
-    expect(blocked.getAllByRole("button", { name: "Buka blokir" })).toHaveLength(2);
-    const flagged = within(screen.getByRole("region", { name: "Nomor yang ditandai" }));
-    expect(flagged.getByText("0800****0002")).toBeTruthy();
-    expect(flagged.getByText("1 pesan ditolak")).toBeTruthy();
+    // Each button says which one it acts on, for those who hear it.
+    expect(
+      blocked.getByRole("button", { name: "Buka blokir, Perangkat, nomor yang diketik 0800****0001" }),
+    ).toBeTruthy();
+    expect(blocked.getByRole("button", { name: "Buka blokir, Akun pelapor, nomor tidak diketahui" })).toBeTruthy();
+    const flagged = within(screen.getByRole("region", { name: "Ditandai minggu ini" }));
+    expect(flagged.getByText("Perangkat, nomor yang diketik 0800****0002")).toBeTruthy();
+    expect(flagged.getByText("12 pesan ditolak")).toBeTruthy();
     expect(flagged.getByText(/Meminta tugas di luar laporan/)).toBeTruthy();
-    const form = flagged.getByRole("button", { name: "Blokir nomor" }).closest("form") as HTMLFormElement;
-    expect(Object.fromEntries(new FormData(form))).toEqual({ action: "blockNumber", numberKey: "k-1" });
+    const device2 = flagged.getByRole("button", {
+      name: "Blokir perangkat, Perangkat, nomor yang diketik 0800****0002",
+    });
+    expect(Object.fromEntries(new FormData(device2.closest("form") as HTMLFormElement))).toEqual({
+      action: "block",
+      subject: "device",
+      key: "d-1",
+    });
+    const account = flagged.getByRole("button", { name: "Blokir akun, Akun pelapor, nomor 0800****0003" });
+    expect(Object.fromEntries(new FormData(account.closest("form") as HTMLFormElement))).toMatchObject({
+      subject: "number",
+      key: "k-1",
+    });
   });
 
-  test("a flagged number no longer on record is named as unknown, with no account counts", async () => {
-    await show({ blocks: [], flagged: [{ numberKey: "k-2", number: null, strikes: [] }] }, { summary: null });
-    const flagged = within(screen.getByRole("region", { name: "Nomor yang ditandai" }));
-    expect(flagged.getByText("tidak diketahui")).toBeTruthy();
+  test("a flagged device whose number is no longer on record names it as unknown, with no account counts", async () => {
+    await show(
+      { blocks: [], flagged: [{ subject: "device", key: "d-2", number: null, total: 1, strikes: [] }] },
+      { summary: null },
+    );
+    const flagged = within(screen.getByRole("region", { name: "Ditandai minggu ini" }));
+    expect(flagged.getByText("Perangkat, nomor yang diketik tidak diketahui")).toBeTruthy();
   });
 
   test("nothing blocked or flagged says so; a saved change and a refusal are shown", async () => {
     await show({ blocks: [], flagged: [] }, { saved: "blocked" });
     expect(screen.getByText("Tidak ada perangkat atau nomor yang sedang diblokir.")).toBeTruthy();
-    expect(screen.getByText("Belum ada nomor yang ditandai minggu ini.")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("Nomor diblokir dari obrolan dengan Sigap.");
+    expect(screen.getByText("Belum ada yang ditandai minggu ini.")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Diblokir dari obrolan dengan Sigap.");
   });
 
   test("a refusal replaces the saved line; a limit shows as one", async () => {

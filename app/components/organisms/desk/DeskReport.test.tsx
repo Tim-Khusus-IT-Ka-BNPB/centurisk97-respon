@@ -76,7 +76,7 @@ describe("a report on the desk", () => {
     // A number with a message refused as misuse this week is tagged, the reason said in full.
     const flagged = header.getByText("Nomor ditandai").closest("span") as HTMLElement;
     expect(flagged.getAttribute("title")).toBe(
-      "Pesan dari nomor ini pernah ditolak sebagai penyalahgunaan dalam 7 hari terakhir.",
+      "Pesan dari perangkat atau akun pelapor ini pernah ditolak sebagai penyalahgunaan dalam 7 hari terakhir.",
     );
     expect(screen.getByText("Desa/Kel. Sukamaju, Kec. Contoh, Aceh Utara")).toBeTruthy();
     // Every figure, known or not; the houses' is at least that many.

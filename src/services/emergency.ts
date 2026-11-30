@@ -156,6 +156,7 @@ export async function oneTapEmergency(
         otherReporters: 0,
         history: "none",
         completePercent: completePercent(states),
+        struck: false,
         model: null,
       }),
     },

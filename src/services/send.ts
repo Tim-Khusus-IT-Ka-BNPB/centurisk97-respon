@@ -87,6 +87,7 @@ async function sendOnce(
   const triage = await triaged({
     draftId: draft.id,
     numberKey: draft.numberKey,
+    ownerSlot: draft.ownerSlot,
     villageCode: draft.villageCode as string,
     states,
     emergency: emergency !== null,

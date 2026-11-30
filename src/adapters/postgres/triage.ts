@@ -1,4 +1,5 @@
 import { type Database, row, rows, sql } from "../../platform/database";
+import { NOT_REFUSED } from "./drafts";
 
 // Other numbers that reported the same hazard in the same district since then.
 export async function otherReporters(
@@ -34,8 +35,8 @@ export async function numberHistory(db: Database, numberKey: string): Promise<"h
 export async function reporterLines(db: Database, draftId: string): Promise<string[]> {
   const found = await rows<{ text: string }>(
     db,
-    sql`select coalesce(text_indonesian, text_masked) as text from draft_message
-      where draft_id = ${draftId} and speaker = 'reporter' order by seq`,
+    sql`select coalesce(text_indonesian, text_masked) as text from draft_message m
+      where draft_id = ${draftId} and speaker = 'reporter' and ${NOT_REFUSED} order by seq`,
   );
   return found.map((one) => one.text);
 }

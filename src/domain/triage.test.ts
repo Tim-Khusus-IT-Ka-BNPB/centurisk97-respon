@@ -10,6 +10,7 @@ const plain: TriageSignals = {
   otherReporters: 0,
   history: "none",
   completePercent: 30,
+  struck: false,
   model: { plausible: "likely", concerns: [] },
 };
 const judged = (change: Partial<TriageSignals>) => triage({ ...plain, ...change });
@@ -97,6 +98,21 @@ describe("how sure the desk can be of a report", () => {
       reasons: ["doubted", "modelOff"],
       held: false,
     });
+  });
+
+  test("misuse of the chat by its device or account holds a report for Pusdalops, with or without the model", () => {
+    expect(judged({ struck: true, place: "gps", livePhotos: 1 })).toEqual({
+      tier: "sedang",
+      score: 55,
+      reasons: ["gps", "livePhoto", "struck", "modelLikely"],
+      held: true,
+    });
+    expect(judged({ struck: true, model: null })).toMatchObject({
+      reasons: ["searched", "struck", "modelOff"],
+      held: true,
+    });
+    // A life at risk still goes at once.
+    expect(judged({ struck: true, lifeAtRisk: true })).toMatchObject({ tier: "darurat", held: false });
   });
 
   test("a life at risk goes at once, whatever else is said", () => {

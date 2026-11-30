@@ -21,7 +21,7 @@ import { eventOf } from "../adapters/postgres/events";
 import { openMissingCount } from "../adapters/postgres/missingPersons";
 import { regionBox } from "../adapters/postgres/places";
 import { referenceFile } from "../adapters/postgres/reports";
-import { activeBlockCount, numberStruck } from "../adapters/postgres/strikes";
+import { activeBlockCount, subjectStruck } from "../adapters/postgres/strikes";
 import { reportVideos } from "../adapters/postgres/videos";
 import type {
   DeskEmergencies,
@@ -52,6 +52,7 @@ import type { FieldError } from "../domain/identityForm";
 import { impactOf } from "../domain/impact";
 import { actionsFor, checkActionFile, type ResponseAction } from "../domain/responseActions";
 import type { TicketStatus } from "../domain/stages";
+import { strikeSubject } from "../domain/strikes";
 import { checkMove, checkReply, moveCapability, noteRule, offeredStatuses } from "../domain/ticketMoves";
 import { DAY_MS } from "../domain/time";
 import type { StaffPrincipal } from "../ports/identity";
@@ -340,7 +341,7 @@ async function eventView(bindings: ServiceBindings, staff: StaffPrincipal, ticke
     : { ...event, tickets: [...event.tickets], mayRelease: mayUse(staff.role, "releaseEvent") };
 }
 
-// A report is tagged when its number had a message refused as misuse this week.
+// A report is tagged when its device, or its signed-in account, had a message refused as misuse this week.
 const FLAGGED_MS = 7 * DAY_MS;
 
 async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, ticketNumber: string) {
@@ -354,9 +355,9 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
   const body: DeskReport = {
     ...queueItem(staff, found, await clusterMap(bindings, staff.scope), bindings.clock.now()),
     account: { label: staff.label },
-    flagged: await numberStruck(
+    flagged: await subjectStruck(
       bindings.db,
-      found.numberKey,
+      strikeSubject(found),
       new Date(bindings.clock.now() - FLAGGED_MS),
       new Date(bindings.clock.now()),
     ),
