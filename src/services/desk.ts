@@ -21,6 +21,7 @@ import { eventOf } from "../adapters/postgres/events";
 import { openMissingCount } from "../adapters/postgres/missingPersons";
 import { regionBox } from "../adapters/postgres/places";
 import { referenceFile } from "../adapters/postgres/reports";
+import { activeBlockCount, numberStruck } from "../adapters/postgres/strikes";
 import { reportVideos } from "../adapters/postgres/videos";
 import type {
   DeskEmergencies,
@@ -52,6 +53,7 @@ import { impactOf } from "../domain/impact";
 import { actionsFor, checkActionFile, type ResponseAction } from "../domain/responseActions";
 import type { TicketStatus } from "../domain/stages";
 import { checkMove, checkReply, moveCapability, noteRule, offeredStatuses } from "../domain/ticketMoves";
+import { DAY_MS } from "../domain/time";
 import type { StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { caseOfReport, casesWaiting } from "./cases";
@@ -260,6 +262,10 @@ export async function deskSummary(
       missingOpen: await openMissingCount(bindings.db, staff.scope),
       casesProposed: await casesWaiting(bindings, staff),
       mayEditNumbers: mayUse(staff.role, "editNumbers"),
+      mayManageBlocks: mayUse(staff.role, "manageBlocks"),
+      blocksActive: mayUse(staff.role, "manageBlocks")
+        ? await activeBlockCount(bindings.db, new Date(bindings.clock.now()))
+        : 0,
       mayAssign: mayUse(staff.role, "forwardTicket"),
     },
   };
@@ -334,6 +340,9 @@ async function eventView(bindings: ServiceBindings, staff: StaffPrincipal, ticke
     : { ...event, tickets: [...event.tickets], mayRelease: mayUse(staff.role, "releaseEvent") };
 }
 
+// A report is tagged when its number had a message refused as misuse this week.
+const FLAGGED_MS = 7 * DAY_MS;
+
 async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, ticketNumber: string) {
   const found = await deskReport(bindings.db, staff.scope, ticketNumber);
   if (found === null) return null;
@@ -345,6 +354,12 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
   const body: DeskReport = {
     ...queueItem(staff, found, await clusterMap(bindings, staff.scope), bindings.clock.now()),
     account: { label: staff.label },
+    flagged: await numberStruck(
+      bindings.db,
+      found.numberKey,
+      new Date(bindings.clock.now() - FLAGGED_MS),
+      new Date(bindings.clock.now()),
+    ),
     event: await eventView(bindings, staff, ticketNumber),
     videos: (await reportVideos(bindings.db, ticketNumber)).map((video) => ({
       id: video.id,

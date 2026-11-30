@@ -18,6 +18,7 @@ import CaseFileRoute, * as caseFile from "./caseFile";
 import CaseJoinRoute, * as caseJoin from "./caseJoin";
 import DeskRoute, * as desk from "./desk";
 import * as deskAggregates from "./deskAggregates";
+import DeskBlocksRoute, * as deskBlocks from "./deskBlocks";
 import DeskCasesRoute, * as deskCases from "./deskCases";
 import * as deskDocument from "./deskDocument";
 import DeskMissingRoute, * as deskMissing from "./deskMissing";
@@ -1309,6 +1310,76 @@ describe("desk routes", () => {
     expect(sent[0]).toEqual(["/desk/missing/abc/status", { to: "foundSafe", note: "Di posko" }]);
     const again = unwrap(await moved("http://x/desk/missing", json(notAllowed, 409)));
     expect(again.init?.status).toBe(409);
+    show(listed.data, again.data);
+    expect(await screen.findByText(/^Akun ini belum berhak/)).toBeTruthy();
+  });
+
+  test("chat blocks: the list, the sign-in form, a refusal, a lift and a number blocked", async () => {
+    expect(deskBlocks.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
+    expect(deskBlocks.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
+      title: "Meja laporan, Pantau Bencana BNPB",
+    });
+    const view = { blocks: [], flagged: [] };
+    const load = async (url: string, answer: () => Response) =>
+      unwrap(
+        await deskBlocks.loader({
+          request: new Request(url),
+          context: {
+            api: async (_method: string, path: string) => (path === "/desk/summary" ? json(SUMMARY)() : answer()),
+          },
+        } as Args),
+      );
+    const show = (loaderData: unknown, actionData?: unknown) =>
+      renderPage(routeElement(DeskBlocksRoute, { loaderData, actionData }), { path: "/desk/blocks" });
+    const listed = await load("http://x/desk/blocks?saved=lifted", json(view));
+    expect(listed.data).toMatchObject({ kind: "blocks", saved: "lifted", view });
+    expect((await load("http://x/desk/blocks?saved=blocked", json(view))).data).toMatchObject({ saved: "blocked" });
+    expect((await load("http://x/desk/blocks?saved=x", json(view))).data).toMatchObject({ saved: null });
+    show(listed.data);
+    expect(await screen.findByRole("heading", { level: 1, name: "Obrolan diblokir" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Blokir dibuka");
+    cleanup();
+    show((await load("http://x/desk/blocks", json(signInFirst, 401))).data);
+    expect(await screen.findByRole("heading", { name: "Masuk meja laporan" })).toBeTruthy();
+    cleanup();
+    const refused = await load("http://x/desk/blocks", json(notAllowed, 403));
+    expect(refused.init?.status).toBe(403);
+    show(refused.data);
+    expect(await screen.findByRole("heading", { name: "Meja laporan belum bisa dibuka" })).toBeTruthy();
+    cleanup();
+    const sent: unknown[] = [];
+    const acted = (entries: [string, string][], answer: () => Response) =>
+      deskBlocks.action({
+        request: post("http://x/desk/blocks", entries),
+        context: {
+          api: async (_method: string, path: string, body: unknown) => {
+            sent.push([path, body]);
+            return answer();
+          },
+        },
+      } as Args);
+    const lifted = (await acted(
+      [
+        ["action", "lift"],
+        ["id", "b-1"],
+      ],
+      json({}),
+    )) as Response;
+    expect([lifted.status, lifted.headers.get("location")]).toEqual([303, "/desk/blocks?saved=lifted"]);
+    const blocked = (await acted(
+      [
+        ["action", "blockNumber"],
+        ["numberKey", "k-1"],
+      ],
+      json({}),
+    )) as Response;
+    expect(blocked.headers.get("location")).toBe("/desk/blocks?saved=blocked");
+    expect(sent).toEqual([
+      ["/desk/blocks", { action: "lift", id: "b-1" }],
+      ["/desk/blocks", { action: "blockNumber", numberKey: "k-1" }],
+    ]);
+    const again = unwrap(await acted([["action", "lift"]], json(notAllowed, 403)));
+    expect(again.init?.status).toBe(403);
     show(listed.data, again.data);
     expect(await screen.findByText(/^Akun ini belum berhak/)).toBeTruthy();
   });

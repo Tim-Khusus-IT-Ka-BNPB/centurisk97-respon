@@ -172,6 +172,21 @@ export function ClusterChip({ cluster }: { readonly cluster: NonNullable<Item["c
   );
 }
 
+// The reporter's number had a message refused as misuse this week; the hint says so in full.
+export function FlaggedChip() {
+  const t = useText();
+  return (
+    <span
+      title={t("desk.flagged.hint")}
+      className="inline-flex items-center gap-1 rounded-chip border border-control px-2 py-0.5 text-meta"
+    >
+      <Icon name="messageCircleX" className="size-4" />
+      {t("desk.flagged")}
+      <span className="sr-only">. {t("desk.flagged.hint")}</span>
+    </span>
+  );
+}
+
 export function UnverifiedChip() {
   const t = useText();
   return (

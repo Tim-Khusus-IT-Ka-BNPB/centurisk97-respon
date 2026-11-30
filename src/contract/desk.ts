@@ -118,6 +118,9 @@ export const deskSummarySchema = z.object({
   casesProposed: z.number().int().nonnegative(),
   // This account may keep the BPBD and facility numbers.
   mayEditNumbers: z.boolean(),
+  // This account may see and lift chat blocks; how many hold now (0 for an account that may not).
+  mayManageBlocks: z.boolean(),
+  blocksActive: z.number().int().nonnegative(),
   // This account gives reports to BPBDs, so it checks the ones held before any BPBD sees them.
   mayAssign: z.boolean(),
 });
@@ -210,6 +213,8 @@ const deskOfficerSchema = z.object({
 
 export const deskReportSchema = queueItemSchema.extend({
   account: accountSchema,
+  // The reporter's number had a message refused as misuse in the last week.
+  flagged: z.boolean(),
   // Videos of the scene, in the order they came; each played from its own address.
   videos: z.array(
     z.object({

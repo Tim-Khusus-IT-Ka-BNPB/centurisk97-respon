@@ -17,6 +17,7 @@ const NONE: DeskSummary["emergencies"] = [];
 const RESPONSE = "/desk/response";
 const MISSING = "/desk/missing";
 const NUMBERS = "/desk/numbers";
+const BLOCKS = "/desk/blocks";
 const CASES = "/desk/cases";
 
 const VIEW_ICON: Readonly<Record<DeskView, IconName>> = { list: "list", map: "map", gallery: "images" };
@@ -195,6 +196,20 @@ function DeskNav({ place }: { readonly place: DeskPlace }) {
             <Link to={NUMBERS} aria-current={pathname === NUMBERS ? "page" : undefined} className={item}>
               <Icon name="phone" className={navIcon} />
               {t("desk.nav.numbers")}
+            </Link>
+          </li>
+        ) : null}
+        {summary?.mayManageBlocks ? (
+          <li>
+            <Link
+              to={BLOCKS}
+              aria-current={pathname === BLOCKS ? "page" : undefined}
+              aria-label={counted(t, t("desk.nav.blocks"), summary.blocksActive, t("desk.blocks.unit"))}
+              className={item}
+            >
+              <Icon name="messageCircleX" className={navIcon} />
+              {t("desk.nav.blocks")}
+              <Count n={summary.blocksActive} />
             </Link>
           </li>
         ) : null}

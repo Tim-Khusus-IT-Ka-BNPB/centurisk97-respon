@@ -41,7 +41,10 @@ export type DeskCapability =
   | "revealCase"
   | "acceptCase"
   // Keep the BPBD numbers and the facility numbers a reporter is shown: BNPB only.
-  | "editNumbers";
+  | "editNumbers"
+  // See the devices and numbers kept from Sigap's chat by their strikes, lift a block or block a
+  // number: BNPB only.
+  | "manageBlocks";
 
 // The roles holding each capability. A regional officer works only its own region (StaffScope),
 // asks for a reporter's identity each time, and neither forwards nor reopens.
@@ -71,6 +74,7 @@ const HOLDERS: Readonly<Record<DeskCapability, readonly StaffRole[]>> = {
   revealCase: ["deskOfficer"],
   acceptCase: ["deskOfficer"],
   editNumbers: ["deskOfficer"],
+  manageBlocks: ["deskOfficer"],
 };
 
 export const mayUse = (role: StaffRole, capability: DeskCapability): boolean => HOLDERS[capability].includes(role);

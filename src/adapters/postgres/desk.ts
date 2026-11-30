@@ -272,6 +272,7 @@ export async function deskReport(
     QueueRecord & {
       draft_id: string;
       reporter_number: string;
+      number_key: string;
       officer_regency: string | null;
       officer_position: string | null;
       revision: number;
@@ -281,7 +282,7 @@ export async function deskReport(
     db,
     sql`select r.ticket_number, t.status, r.hazard_type, r.village_code, r.sent_at, v.fields,
         v.complete_percent, v.reporter_name, v.reporter_role, r.number_unverified, r.emergency, r.emergency_victims, ${OFFLINE},
-    (select k.label from report_taker k where k.ticket_number = r.ticket_number and k.area = t.assigned_area) as taker, ${NEWS} as news, r.draft_id, r.id as report_id, t.revision, ${ASSIGNMENT},
+    (select k.label from report_taker k where k.ticket_number = r.ticket_number and k.area = t.assigned_area) as taker, ${NEWS} as news, r.draft_id, r.number_key, r.id as report_id, t.revision, ${ASSIGNMENT},
         v.reporter_number, v.officer_regency, v.officer_position,
         (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photo_count, ${STATUS_SINCE}
       from report r
@@ -320,6 +321,7 @@ export async function deskReport(
   return {
     ...queueRow(found),
     reporterNumber: found.reporter_number,
+    numberKey: found.number_key,
     officerRegency: found.officer_regency,
     officerPosition: found.officer_position,
     history: history.map((one) => ({

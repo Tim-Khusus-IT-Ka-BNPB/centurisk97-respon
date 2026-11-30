@@ -162,6 +162,9 @@ describe("the side menu", () => {
     // The missing persons still looked for are counted as the queues are.
     const missing = screen.getAllByRole("link", { name: "Orang dicari, 3 laporan" })[0];
     expect([missing?.getAttribute("href"), missing?.textContent]).toEqual(["/desk/missing", "Orang dicari3"]);
+    // BNPB sees how many devices and numbers are kept from the chat.
+    const blocks = screen.getAllByRole("link", { name: "Obrolan diblokir, 2 diblokir" })[0];
+    expect(blocks?.getAttribute("href")).toBe("/desk/blocks");
     expect(screen.getByText("Antrean Ditelaah")).toBeTruthy();
   });
 
@@ -173,6 +176,8 @@ describe("the side menu", () => {
     expect(queues.getByRole("link", { name: "Semua laporan" }).getAttribute("aria-current")).toBe("page");
     expect(queues.getByRole("link", { name: "Diterima" })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Orang dicari" })[0]?.getAttribute("href")).toBe("/desk/missing");
+    // An account that may not keep the blocks has no link to them.
+    expect(screen.queryByRole("link", { name: /Obrolan diblokir/ })).toBeNull();
     // The hazard chips list every type when their counts are unknown.
     const chips = within(screen.getByRole("navigation", { name: "Jenis bencana" }));
     expect(chips.getAllByRole("link")).toHaveLength(11);

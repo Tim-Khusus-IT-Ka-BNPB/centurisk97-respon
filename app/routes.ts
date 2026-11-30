@@ -23,6 +23,7 @@ export default [
   route("desk/missing", "routes/deskMissing.tsx"),
   route("desk/cases", "routes/deskCases.tsx"),
   route("desk/numbers", "routes/deskNumbers.tsx"),
+  route("desk/blocks", "routes/deskBlocks.tsx"),
   route("desk/:ticketNumber", "routes/deskReport.tsx"),
   route("cases/join/:token", "routes/caseJoin.tsx"),
   route("cases/:fileId", "routes/caseFile.tsx"),

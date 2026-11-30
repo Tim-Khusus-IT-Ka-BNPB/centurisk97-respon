@@ -29,6 +29,7 @@ const RIGHTS: readonly (readonly [DeskCapability, boolean, boolean])[] = [
   ["revealCase", true, false],
   ["acceptCase", true, false],
   ["editNumbers", true, false],
+  ["manageBlocks", true, false],
 ];
 
 describe("desk capabilities", () => {

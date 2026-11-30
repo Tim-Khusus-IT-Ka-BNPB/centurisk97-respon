@@ -68,11 +68,16 @@ describe("a report on the desk", () => {
   });
 
   test("its header, every value with where it came from, the reporter, the history and the reporter's answers", async () => {
-    await renderDesk(<DeskReportView report={REPORT} summary={SUMMARY} />, PATH);
+    await renderDesk(<DeskReportView report={{ ...REPORT, flagged: true }} summary={SUMMARY} />, PATH);
     const heading = screen.getByRole("heading", { level: 1, name: "LA-241126-01" });
     const header = within(heading.closest("header") as HTMLElement);
     expect(header.getByText("Dilihat")).toBeTruthy();
     expect(header.getByText("Nomor belum diverifikasi")).toBeTruthy();
+    // A number with a message refused as misuse this week is tagged, the reason said in full.
+    const flagged = header.getByText("Nomor ditandai").closest("span") as HTMLElement;
+    expect(flagged.getAttribute("title")).toBe(
+      "Pesan dari nomor ini pernah ditolak sebagai penyalahgunaan dalam 7 hari terakhir.",
+    );
     expect(screen.getByText("Desa/Kel. Sukamaju, Kec. Contoh, Aceh Utara")).toBeTruthy();
     // Every figure, known or not; the houses' is at least that many.
     const figures = [...(heading.closest("header") as HTMLElement).querySelectorAll("dl > div")];
@@ -165,6 +170,7 @@ describe("a report on the desk", () => {
       PATH,
     );
     expect(screen.queryByText("Nomor belum diverifikasi")).toBeNull();
+    expect(screen.queryByText("Nomor ditandai")).toBeNull();
     expect(screen.getByText("Belum ada jawaban pelapor yang tercatat.")).toBeTruthy();
     const photos = within(screen.getByRole("region", { name: "Foto pelapor" }));
     expect(photos.getByRole("img", { name: "Foto laporan LA-241126-01" })).toBeTruthy();

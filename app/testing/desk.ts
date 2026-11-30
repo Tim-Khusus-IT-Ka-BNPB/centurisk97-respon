@@ -69,6 +69,7 @@ export const queue = (overrides: Partial<DeskQueue> = {}): DeskQueue => ({
 export const list = (queue: DeskQueue) => ({ view: "list" as const, queue });
 
 export const REPORT: DeskReport = {
+  flagged: false,
   event: null,
   videos: [],
   officers: null,
@@ -197,5 +198,7 @@ export const SUMMARY: DeskSummary = {
   missingOpen: 3,
   casesProposed: 1,
   mayEditNumbers: true,
+  mayManageBlocks: true,
+  blocksActive: 2,
   mayAssign: true,
 };

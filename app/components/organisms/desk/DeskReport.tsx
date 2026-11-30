@@ -30,6 +30,7 @@ import {
   ALL_FILTERS,
   ClusterChip,
   EmergencyChip,
+  FlaggedChip,
   ImpactStrip,
   NewsChip,
   OfflineChip,
@@ -512,6 +513,7 @@ export function DeskReportView({
               {report.news ? <NewsChip /> : null}
               {report.overdue ? <OverdueChip /> : null}
               {report.numberUnverified ? <UnverifiedChip /> : null}
+              {report.flagged ? <FlaggedChip /> : null}
               {report.cluster === null ? null : <ClusterChip cluster={report.cluster} />}
             </div>
             <Hazard item={report} />

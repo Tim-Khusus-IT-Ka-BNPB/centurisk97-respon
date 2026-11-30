@@ -1,4 +1,5 @@
 import type { ApiCall } from "../../src/api/bridge";
+import type { DeskBlocks } from "../../src/contract/blocks";
 import { CASE_FILE_STATUSES, type CaseFileStatus, type CaseList } from "../../src/contract/cases";
 import type {
   DeskGallery,
@@ -526,4 +527,39 @@ export async function actOnDeskNumbers(form: FormData, api: ApiCall, url: URL): 
     : numbersLink(asked, asked.page);
   const anchor = asked.tab === "bpbd" ? `#wilayah-${formText(form, "code")}` : "";
   return redirectTo(`${back}${back.includes("?") ? "&" : "?"}saved=${SAVED[kind] as NumbersSaved}${anchor}`, response);
+}
+
+export type DeskBlocksLoad =
+  | DeskRefusal
+  | {
+      readonly kind: "blocks";
+      readonly texts: Texts;
+      readonly view: DeskBlocks;
+      readonly summary: DeskSummary | null;
+      readonly saved: "lifted" | "blocked" | null;
+    };
+
+// GET /desk/blocks: the devices and numbers kept from the chat, and the numbers struck this week.
+export async function loadDeskBlocks(url: URL, api: ApiCall): Promise<DeskBlocksLoad> {
+  const [response, summary] = await Promise.all([api("GET", "/desk/blocks"), summaryOf(api, "")]);
+  if (!response.ok) return refusalOf(response);
+  const saved = url.searchParams.get("saved");
+  return {
+    kind: "blocks",
+    texts: texts(),
+    view: (await response.json()) as DeskBlocks,
+    summary,
+    saved: saved === "lifted" || saved === "blocked" ? saved : null,
+  };
+}
+
+// POST /desk/blocks: a block lifted or a number blocked, then the list again, saying so.
+export async function actOnDeskBlocks(form: FormData, api: ApiCall): Promise<DeskPosted> {
+  const action = formText(form, "action");
+  const body =
+    action === "lift" ? { action, id: formText(form, "id") } : { action, numberKey: formText(form, "numberKey") };
+  const response = await api("POST", "/desk/blocks", body);
+  if (response.ok) return redirectTo(`/desk/blocks?saved=${action === "lift" ? "lifted" : "blocked"}`, response);
+  const envelope = (await response.json()) as ErrorEnvelope;
+  return { kind: "render", status: response.status, envelope, typed: typedIn(form) };
 }
