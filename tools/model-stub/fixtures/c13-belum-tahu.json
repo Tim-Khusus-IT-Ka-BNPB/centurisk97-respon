@@ -45,110 +45,9 @@
       "masked": null,
       "model": null,
       "expectModelCall": false
-    },
-    {
-      "at": "numberForm:victims",
-      "tap": "Simpan jawaban",
-      "values": {
-        "dead": "belum tahu",
-        "missing": "belum tahu",
-        "injured": "belum tahu"
-      }
-    },
-    {
-      "at": "numberForm:affected",
-      "tap": "Simpan jawaban",
-      "values": {
-        "affectedFamilies": "belum tahu",
-        "affectedPeople": "belum tahu"
-      }
-    },
-    {
-      "at": "numberForm:displacement",
-      "tap": "Simpan jawaban",
-      "values": {
-        "displacedPeople": "belum tahu",
-        "displacedFamilies": "belum tahu"
-      }
-    },
-    {
-      "at": "numberForm:houses",
-      "tap": "Simpan jawaban",
-      "values": {
-        "housesHeavy": "belum tahu",
-        "housesModerate": "belum tahu",
-        "housesLight": "belum tahu"
-      }
-    },
-    {
-      "at": "numberForm:facilities",
-      "tap": "Simpan jawaban",
-      "values": {
-        "schools": "belum tahu",
-        "healthFacilities": "belum tahu",
-        "worshipPlaces": "belum tahu",
-        "roads": "belum tahu"
-      }
     }
   ],
-  "final": {
-    "dead": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "missing": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "injured": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "affectedFamilies": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "affectedPeople": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "displacedPeople": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "displacedFamilies": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "housesHeavy": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "housesModerate": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "housesLight": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "schools": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "healthFacilities": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "worshipPlaces": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    },
-    "roads": {
-      "state": "confirmedUnknown",
-      "origin": "boxEntry"
-    }
-  },
+  "final": {},
   "absent": [
     "injuredInpatient",
     "shelters",
@@ -156,7 +55,21 @@
     "healthFacilityNames",
     "worshipPlaceNames",
     "roadNames",
-    "roadPassable"
+    "roadPassable",
+    "dead",
+    "missing",
+    "injured",
+    "affectedFamilies",
+    "affectedPeople",
+    "displacedPeople",
+    "displacedFamilies",
+    "housesHeavy",
+    "housesModerate",
+    "housesLight",
+    "schools",
+    "healthFacilities",
+    "worshipPlaces",
+    "roads"
   ],
   "dropped": [
     {

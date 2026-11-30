@@ -46,8 +46,6 @@ const cardFieldSchema = z.object({
   value: z.union([z.string(), z.number()]).nullable(),
   state: fieldStateSchema,
   origin: valueOriginSchema.nullable(),
-  // "Masih kosong." shows under a box asked for the second time.
-  askedBefore: z.boolean(),
 });
 
 const cardOptionSchema = z.object({
@@ -232,6 +230,8 @@ export const cardSchema = z.discriminatedUnion("kind", [
     ...base,
     kind: z.literal("chronologyCheck"),
     hazardType: hazardTypeSchema,
+    // The reporter's own words, kept as the chronology.
+    story: z.string(),
     // Each step the reporter's words answer: its question, the answers they name, and those words.
     rows: z.array(
       z.object({
@@ -241,8 +241,8 @@ export const cardSchema = z.discriminatedUnion("kind", [
         quote: z.string(),
       }),
     ),
-    // How many steps are still asked after these are taken.
-    open: z.number().int().nonnegative(),
+    // What else the words told, as the summary shows it. None of it is asked again.
+    told: summaryGroupSchema.shape.rows,
     options: z.array(cardOptionSchema),
   }),
   z.object({

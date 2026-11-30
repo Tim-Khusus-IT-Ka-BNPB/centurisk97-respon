@@ -104,22 +104,29 @@ test("a sent report is downloaded, added to, and answered by staff, each on its 
   await page.screenshot({ path: info.outputPath("follow-up.png"), fullPage: true });
   await paced(() => liveCard(page).getByRole("button", { name: "Kirim kabar" }).click());
   await expect(liveCard(page).getByRole("alert")).toContainText("Belum ada yang berubah");
+  // The figures are BPBD's; the reporter's news is whether there are victims.
   await paced(() => liveCard(page).getByRole("button", { name: "Ubah Korban" }).click());
-  await liveCard(page).getByLabel("Meninggal").fill("2");
-  await paced(() => liveCard(page).getByRole("button", { name: "Simpan jawaban" }).click());
+  await expect(liveCard(page).getByRole("heading", { name: "Ada korban" })).toBeVisible();
+  await paced(() =>
+    liveCard(page)
+      .getByRole("button", { name: /^Ya, ada/ })
+      .click(),
+  );
   const news = page.getByRole("region", { name: "Yang akan dikirim" });
-  await expect(news.getByRole("listitem")).toHaveText("Meninggal: belum didata menjadi 2 orang");
+  await expect(news.getByRole("listitem")).toHaveText("Ada korban: belum didata menjadi Ya, ada");
   await paced(() => news.getByRole("button", { name: "Kirim kabar" }).click());
   await expect(page.getByRole("heading", { level: 1, name: ticket })).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Kabar terkirim. Laporan ini sekarang versi 2.");
-  await expect(documents.getByText("Meninggal: belum didata menjadi 2 orang")).toBeVisible();
+  await expect(documents.getByText("Ada korban: belum didata menjadi Ya, ada")).toBeVisible();
   await noSidewaysScroll(page);
 
   // The desk: the news stands out, a version is downloaded, and a reply is written.
   const desk = await deskPage(browser, baseURL as string, script);
   await desk.goto(`/desk/${ticket}`);
   if (!script) await desk.getByRole("button", { name: "Tandai sudah dilihat" }).click();
-  await expect(desk.getByRole("region", { name: "Kabar baru dari pelapor, versi 2" })).toContainText("2 orang");
+  await expect(desk.getByRole("region", { name: "Kabar baru dari pelapor, versi 2" })).toContainText(
+    "Ada korban: belum didata menjadi Ya, ada",
+  );
   expect((await saved(desk, () => desk.getByRole("button", { name: "Unduh PDF versi 2" }).click())).name).toBe(
     `Laporan ${ticket} versi 2.pdf`,
   );

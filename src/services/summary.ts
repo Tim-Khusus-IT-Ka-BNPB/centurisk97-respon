@@ -10,7 +10,7 @@ import type {
   OptionsValue,
   PlaceValue,
 } from "../domain/fieldState";
-import { applicableFields, chosenHazardType } from "../domain/fields/applicable";
+import { applicableFields, chosenHazardType, reporterFields } from "../domain/fields/applicable";
 import { type FieldDefinition, type FieldId, fieldById, GROUP_IDS } from "../domain/fields/catalogue";
 import type { HazardTypeId } from "../domain/hazards";
 import { versionChanges } from "../domain/versions";
@@ -106,10 +106,10 @@ export const changeRows = (before: FieldStates, after: FieldStates) =>
     to: summaryRow(after, fieldById(fieldId)),
   }));
 
-// Every group with a field that applies, answered or not: what news for a sent report may change.
+// Every group with a field the reporter is asked, answered or not: what news for a sent report may change.
 export function allGroups(states: FieldStates): SummaryGroup[] {
   const told = summaryGroups(states);
-  const ids = new Set(applicableFields(states).map((field) => field.group));
+  const ids = new Set(reporterFields(states).map((field) => field.group));
   return GROUP_IDS.filter((groupId) => ids.has(groupId)).map(
     (groupId) => told.find((group) => group.groupId === groupId) ?? { groupId, rows: [] },
   );

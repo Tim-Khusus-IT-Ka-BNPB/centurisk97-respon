@@ -1,5 +1,5 @@
 {
-  "home.report": "Lapor kejadian",
+  "home.report": "Lapor bencana",
   "home.error.draftsUnreadable": "Laporan yang belum selesai tidak bisa dimuat sekarang. Laporan baru tetap bisa dibuat.",
   "home.error.retry": "Muat ulang daftar",
   "home.contact.title": "Kontak BNPB",
@@ -28,7 +28,7 @@
   "home.contact.channels": "Kanal resmi BNPB",
   "home.door.emergency": "Lapor darurat",
   "home.door.emergency.note": "Ada korban, orang terjebak, atau bahaya sekarang",
-  "home.door.report": "Lapor kejadian",
+  "home.door.report": "Lapor bencana",
   "home.door.report.note": "Banjir, longsor, gempa, kebakaran, dan lainnya",
   "home.door.missing": "Lapor orang hilang",
   "home.door.missing.note": "Keluarga atau kerabat belum ditemukan",

@@ -45,6 +45,8 @@ export type MessageLanguage = (typeof MESSAGE_LANGUAGES)[number];
 // What each field the model may fill means, and its option ids. Code checks every value against the
 // catalogue; this only tells the model what the ids stand for.
 const FIELD_GUIDE: Readonly<Record<string, string>> = {
+  victims:
+    "whether anyone is dead, missing, hurt or trapped. yes; noVictims: the reporter says nobody is dead, missing, hurt or trapped",
   dead: "people who died",
   missing: "people missing, swept away or not yet found",
   injured: "people injured, any severity",

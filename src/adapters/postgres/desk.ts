@@ -136,6 +136,11 @@ const anyAbove = (...paths: Query[]): Query =>
 
 const HAS: Readonly<Record<DeskHas, Query>> = {
   victims: anyAbove(
+    // A reporter's Ya counts until a figure is known: then the figures tell.
+    sql`h.fields #>> '{victims,value}' = 'yes' and not (
+      coalesce(h.fields #>> '{dead,state}', '') in ('value', 'none') or
+      coalesce(h.fields #>> '{missing,state}', '') in ('value', 'none') or
+      coalesce(h.fields #>> '{injured,state}', '') in ('value', 'none'))`,
     sql`(h.fields #>> '{dead,value}')::numeric > 0`,
     sql`(h.fields #>> '{missing,value}')::numeric > 0`,
     sql`(h.fields #>> '{injured,value}')::numeric > 0`,
@@ -231,6 +236,7 @@ type HistoryDetail = {
 
 export type DeskReportRecord = QueueRow & {
   readonly reporterNumber: string;
+  readonly numberKey: string;
   readonly officerRegency: string | null;
   readonly officerPosition: string | null;
   readonly history: readonly {

@@ -52,17 +52,13 @@ describe("the safety line of a hazard type", () => {
 
 describe("words typed on a card", () => {
   test("a text answer, an other answer or a chronology note, when it holds letters", () => {
-    expect(
-      typedWords({ kind: "textQuestion", fieldId: "shelters", askedBefore: false }, { shelters: " bale desa " }),
-    ).toBe("bale desa");
+    expect(typedWords({ kind: "textQuestion", fieldId: "shelters" }, { shelters: " bale desa " })).toBe("bale desa");
     expect(typedWords({ kind: "multiChoice", fieldId: "urgentNeeds" }, { other: "sapi" })).toBe("sapi");
     expect(typedWords({ kind: "chronologyStep", step: 1 }, { other: "kali mbludak" })).toBe("kali mbludak");
     expect(typedWords({ kind: "chronologyReview" }, { note: "banyune teka cepet" })).toBe("banyune teka cepet");
     expect(typedWords({ kind: "chronologyReview" }, { other: "x", note: "" })).toBeNull();
-    expect(
-      typedWords({ kind: "textQuestion", fieldId: "shelters", askedBefore: false }, { shelters: "12 / 3" }),
-    ).toBeNull();
-    expect(typedWords({ kind: "textQuestion", fieldId: "shelters", askedBefore: false }, {})).toBeNull();
+    expect(typedWords({ kind: "textQuestion", fieldId: "shelters" }, { shelters: "12 / 3" })).toBeNull();
+    expect(typedWords({ kind: "textQuestion", fieldId: "shelters" }, {})).toBeNull();
     expect(typedWords({ kind: "eventTime" }, { other: "wingi", note: "wingi" })).toBeNull();
     expect(typedWords({ kind: "choice", fieldId: "trapped" }, { other: "wingi" })).toBeNull();
   });

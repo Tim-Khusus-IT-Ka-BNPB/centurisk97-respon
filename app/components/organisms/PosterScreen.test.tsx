@@ -35,7 +35,7 @@ describe("the village posters", () => {
     const sheets = screen.getAllByRole("article");
     expect(sheets).toHaveLength(2);
     const first = within(sheets[0] as HTMLElement);
-    expect(first.getByRole("heading", { name: "Lapor kejadian bencana di sini" })).toBeTruthy();
+    expect(first.getByRole("heading", { name: "Lapor bencana di sini" })).toBeTruthy();
     expect(first.getByText("Kec. Baktiya, Aceh Utara, Aceh")).toBeTruthy();
     expect(first.getByRole("img", { name: "Kode QR halaman lapor untuk Desa/Kel. Uji Satu" })).toBeTruthy();
     expect(first.getByText("Nyawa terancam? Telepon 112 sekarang.")).toBeTruthy();

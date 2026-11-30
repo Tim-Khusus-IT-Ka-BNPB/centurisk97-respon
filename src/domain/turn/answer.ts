@@ -5,14 +5,7 @@ import type { FieldId } from "../fields/catalogue";
 import type { HazardTypeId } from "../hazards";
 import { maskText } from "../masking";
 import { tidy } from "../text";
-import {
-  type AskedCounts,
-  type DraftContent,
-  type PlaceReading,
-  type Question,
-  questionFields,
-  type SameEvent,
-} from "./content";
+import { type DraftContent, type PlaceReading, type Question, questionFields, type SameEvent } from "./content";
 import {
   type AnswerContext,
   type Applied,
@@ -192,7 +185,6 @@ function dispatch(
   question: Question,
   answer: CardAnswer,
   content: DraftContent,
-  asked: AskedCounts,
   context: AnswerContext,
   village: PlaceValue | null,
 ): Applied {
@@ -216,15 +208,15 @@ function dispatch(
     case "chronologyStep":
       return answerChronologyStep(question.step, answer, content, context);
     case "chronologyCheck":
-      return answerChronologyCheck(answer, content);
+      return answerChronologyCheck(answer, content, context);
     case "chronologyReview":
       return answerChronologyReview(answer, content, context);
     case "eventTime":
       return answerEventTime(answer, content, context);
     case "numberForm":
-      return answerNumbers(question.fieldIds, answer, content, asked);
+      return answerNumbers(question.fieldIds, answer, content);
     case "textQuestion":
-      return answerText(question.fieldId, answer, content, asked, context.reporter);
+      return answerText(question.fieldId, answer, content, context.reporter);
     default:
       return STALE;
   }
@@ -236,11 +228,10 @@ export function applyAnswer(
   question: Question,
   answer: CardAnswer,
   content: DraftContent,
-  asked: AskedCounts,
   context: AnswerContext,
   village: PlaceValue | null = null,
 ): Applied {
-  const result = dispatch(question, answer, { ...content, danger: null }, asked, context, village);
+  const result = dispatch(question, answer, { ...content, danger: null }, context, village);
   if (result.kind !== "applied") return result;
   const overlay = result.content.overlay;
   const finished = question.kind !== "chronologyStep" && question.kind !== "chronologyCheck";
@@ -248,5 +239,5 @@ export function applyAnswer(
     overlay?.kind === "edit" && finished
       ? { ...result.content, overlay: { ...overlay, done: [...overlay.done, ...questionFields(question)] } }
       : result.content;
-  return { kind: "applied", content: next, asked: result.asked ?? asked };
+  return { kind: "applied", content: next };
 }

@@ -93,7 +93,7 @@ describe("the public feed page", () => {
       path: "/feed",
     });
     expect(await screen.findByRole("heading", { name: "Belum ada laporan yang ditangani" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Lapor kejadian" }).getAttribute("href")).toBe("/report");
+    expect(screen.getByRole("link", { name: "Lapor bencana" }).getAttribute("href")).toBe("/report");
     expect(screen.queryByRole("link", { name: "Lihat semua jenis" })).toBeNull();
     view.unmount();
     renderPage(<FeedScreen load={{ kind: "feed", feed: { entries: [] } }} hazard="landslide" />, {

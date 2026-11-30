@@ -314,7 +314,7 @@ describe("identity and consent", () => {
 describe("the start's heading", () => {
   test("names the page for a screen reader and, on a phone, shows the first of six steps", async () => {
     const view = renderPage(<StartHeading />, { path: "/report" });
-    expect(await screen.findByRole("heading", { level: 1, name: "Lapor kejadian" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Lapor bencana" })).toBeTruthy();
     expect(screen.getByText("Langkah 1 dari 6: Kenalkan diri").closest("div")?.className).toContain("lg:hidden");
     const bars = [...view.container.querySelectorAll("ol li")];
     expect(bars.map((bar) => bar.className.includes("bg-primary"))).toEqual([true, false, false, false, false, false]);
@@ -335,7 +335,7 @@ describe("the home", () => {
       },
     );
     expect(await screen.findByRole("heading", { level: 1, name: "Ada bencana di sekitar Anda?" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Lapor kejadian" }).getAttribute("href")).toBe("/report");
+    expect(screen.getByRole("link", { name: "Lapor bencana" }).getAttribute("href")).toBe("/report");
     expect(screen.getByRole("link", { name: "112 Darurat terpadu" }).getAttribute("href")).toBe("tel:112");
     expect(screen.getByRole("link", { name: "Lapor darurat" }).getAttribute("href")).toBe("/report?emergency=1");
     expect(screen.getByRole("link", { name: "Lapor orang hilang" }).getAttribute("href")).toBe("/missing");

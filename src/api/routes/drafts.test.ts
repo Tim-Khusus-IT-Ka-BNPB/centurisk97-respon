@@ -43,7 +43,8 @@ describe("a report with the model off", () => {
     const { phone, draft } = await start();
     const { draft: summary, turns } = await walkTo(phone, draft, village, { tick });
     expect(draftBodySchema.parse(summary).state).toBe("summary");
-    expect(turns).toBeGreaterThan(15);
+    // Place, RT/RW, type, subtype, three steps, review, time, victims, trapped, medical help, needs, photos.
+    expect(turns).toBe(14);
     expect(summary.card.kind).toBe("summary");
     expect(summary.completePercent).toBe(100);
     expect(summary.notices.map((notice) => notice.copyKey)).toEqual(["notice.lifeLine"]);
@@ -52,9 +53,13 @@ describe("a report with the model off", () => {
       place: "value",
       neighbourhood: "confirmedUnknown",
       hazardType: "value",
-      dead: "none",
+      victims: "value",
+      trapped: "value",
+      urgentNeeds: "confirmedUnknown",
     });
-    expect(Object.keys(states)).not.toContain("injuredInpatient");
+    // BPBD's figures are never asked of the reporter.
+    expect(Object.keys(states)).not.toContain("dead");
+    expect(Object.keys(states)).not.toContain("housesHeavy");
     expect(summary.card.kind === "summary" && summary.card.reporter).toEqual({ name: "Uji Satu", role: "citizen" });
   });
 
@@ -77,7 +82,6 @@ describe("a report with the model off", () => {
         "chronologyStep",
         "chronologyReview",
         "timeCard",
-        "numberForm",
         "multiChoice",
         "photos",
         "summary",

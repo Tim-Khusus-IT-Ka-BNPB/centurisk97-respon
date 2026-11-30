@@ -1,4 +1,5 @@
 import type { ChangeEvent } from "react";
+import { Link } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { Text } from "../../../../src/copy/text";
 import { errorIdOf, problemOf } from "../../../lib/envelope";
@@ -159,6 +160,14 @@ export function ChoiceCard({ card }: { readonly card: ChoiceLike }) {
           <FieldError id="options" problem={problemOf(envelope, "options")} />
         </TurnForm>
       )}
+      {card.kind === "choice" && card.fieldId === "victims" ? (
+        <p className="text-meta text-muted">
+          {t("card.choice.victims.missing")}{" "}
+          <Link to="/missing" className="font-semibold text-primary">
+            {t("home.door.missing")}
+          </Link>
+        </p>
+      ) : null}
     </CardShell>
   );
 }

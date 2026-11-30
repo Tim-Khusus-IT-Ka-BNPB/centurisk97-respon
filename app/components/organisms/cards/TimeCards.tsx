@@ -1,4 +1,5 @@
 import type { Card } from "../../../../src/contract/card";
+import { rowParts } from "../../../../src/copy/values";
 import { errorIdOf, problemOf } from "../../../lib/envelope";
 import { useText } from "../../../lib/text";
 import { Input, Textarea } from "../../atoms/controls";
@@ -8,6 +9,7 @@ import { Field, FieldError } from "../../molecules/Field";
 import { ActionRow } from "../../molecules/layout";
 import { CardShell, TurnForm, useDraftView, useFocusField, usePostedOptions, usePostedValue } from "./CardShell";
 import { OptionAction, SaveAction, useCharCount } from "./FormCards";
+import { StateMark } from "./SummaryCards";
 
 type TimeCard = Extract<Card, { kind: "timeCard" }>;
 const DAYS = ["today", "yesterday", "otherDate", "olderThan30Days"] as const;
@@ -115,8 +117,8 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
   );
 }
 
-// "Dari cerita Anda": what the reporter's words already answer, one row per step, to take at once
-// or to check step by step.
+// "Dari cerita Anda": the reporter's story, the steps it answers, and what else it told, to take at
+// once or, when it answers a step, to check step by step.
 export function ChronologyCheckCard({ card }: { readonly card: Extract<Card, { kind: "chronologyCheck" }> }) {
   const t = useText();
   return (
@@ -126,23 +128,36 @@ export function ChronologyCheckCard({ card }: { readonly card: Extract<Card, { k
       prompt={card.promptKey ? t(card.promptKey, card.params) : null}
       focusId={null}
     >
-      <ol className="flex flex-col divide-y divide-line rounded-control bg-sunken px-4">
-        {card.rows.map((row) => (
-          <li key={row.step} className="flex flex-col gap-1 py-3">
-            <span className="text-meta text-muted">{t(row.questionKey)}</span>
-            {row.answerKeys.map((key) => (
-              <span key={key} className="flex items-start gap-2 font-semibold">
-                <Icon name="check" className="mt-0.5 shrink-0 text-primary" />
-                {t(key)}
-              </span>
-            ))}
-            <span className="text-meta text-muted">{t("card.chronologyCheck.quote", { quote: row.quote })}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="text-meta text-muted">
-        {card.open === 0 ? t("card.chronologyCheck.none") : t("card.chronologyCheck.open", { count: card.open })}
-      </p>
+      <figure className="flex flex-col gap-1 rounded-control bg-sunken px-4 py-3">
+        <figcaption className="text-meta text-muted">{t("card.chronologyCheck.story")}</figcaption>
+        <blockquote className="break-words">“{card.story}”</blockquote>
+      </figure>
+      {card.rows.length + card.told.length > 0 ? (
+        <ul className="flex flex-col divide-y divide-line rounded-control bg-sunken px-4">
+          {card.rows.map((row) => (
+            <li key={`step-${row.step}`} className="flex flex-col gap-1 py-3">
+              <span className="text-meta text-muted">{t(row.questionKey)}</span>
+              {row.answerKeys.map((key) => (
+                <Told key={key} text={t(key)} />
+              ))}
+              <span className="text-meta text-muted">{t("card.chronologyCheck.quote", { quote: row.quote })}</span>
+            </li>
+          ))}
+          {card.told.map((row) => {
+            const parts = rowParts(t, row, card.hazardType);
+            return (
+              <li key={row.fieldId} className="flex flex-col gap-1 py-3">
+                <span className="text-meta text-muted">{parts.label}</span>
+                {parts.value === null ? (
+                  <StateMark state={parts.state as Exclude<typeof parts.state, "value">} />
+                ) : (
+                  <Told text={parts.value} />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
       <TurnForm>
         <ActionRow>
           {card.options.map((option) => (
@@ -156,6 +171,15 @@ export function ChronologyCheckCard({ card }: { readonly card: Extract<Card, { k
         </ActionRow>
       </TurnForm>
     </CardShell>
+  );
+}
+
+function Told({ text }: { readonly text: string }) {
+  return (
+    <span className="flex items-start gap-2 font-semibold">
+      <Icon name="check" className="mt-0.5 shrink-0 text-primary" />
+      {text}
+    </span>
   );
 }
 

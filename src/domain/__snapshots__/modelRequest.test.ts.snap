@@ -15,6 +15,7 @@ Fields. Give a field only when the message states it for this event. Never guess
 - Houses damaged with no level stated are left out: do not choose a level for them.
 
 Fields you may fill, with what they mean (option ids after the colon):
+- victims (choice): whether anyone is dead, missing, hurt or trapped. yes; noVictims: the reporter says nobody is dead, missing, hurt or trapped
 - dead (count): people who died
 - missing (count): people missing, swept away or not yet found
 - injured (count): people injured, any severity

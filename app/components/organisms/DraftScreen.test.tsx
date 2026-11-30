@@ -36,7 +36,7 @@ describe("the draft page", () => {
     expect(log.getAttribute("aria-live")).toBe("off");
     expect(screen.getByRole("link", { name: "Telepon 112" }).getAttribute("href")).toBe("tel:112");
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Lapor kejadian");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Lapor bencana");
     expect(screen.getByRole("textbox", { name: "Pesan" }).getAttribute("name")).toBe("text");
 
     expect(screen.queryByText("Laporan dilanjutkan dari jawaban terakhir Anda.")).toBeNull();

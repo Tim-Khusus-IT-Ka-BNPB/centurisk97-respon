@@ -18,19 +18,14 @@ const with_ = (states: FieldStates, extra: Partial<DraftContent> = {}): DraftCon
   ...extra,
 });
 const answer = (optionIds: string[] = [], values: Record<string, string> = {}): CardAnswer => ({ optionIds, values });
-const apply = (question: Question, given: CardAnswer, content: DraftContent = EMPTY_CONTENT, asked = {}) =>
-  applyAnswer(question, given, content, asked, context);
+const apply = (question: Question, given: CardAnswer, content: DraftContent = EMPTY_CONTENT) =>
+  applyAnswer(question, given, content, context);
 const states = (result: ReturnType<typeof apply>) => (result.kind === "applied" ? result.content.states : null);
 const flood = { hazardType: tapped("flood") };
 
 describe("number forms", () => {
-  const victims = {
-    kind: "numberForm",
-    groupId: "victims",
-    fieldIds: ["dead", "missing", "injured"],
-    askedBefore: false,
-  } as const;
-  test("0 is a none, a count a value, empty not yet known and counted, belum tahu not known, tidak ada a none", () => {
+  const victims = { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "missing", "injured"] } as const;
+  test("0 is a none, a count a value, empty not yet known, belum tahu not known, tidak ada a none", () => {
     const result = apply(victims, answer([], { dead: "0", missing: "", injured: "12" }));
     expect(result).toEqual({
       kind: "applied",
@@ -39,7 +34,6 @@ describe("number forms", () => {
         missing: { state: "notYetKnown" },
         injured: { state: "value", value: 12, origin: "boxEntry" },
       }),
-      asked: { missing: 1 },
     });
     for (const typed of ["belum tahu juga", "saya belum tahu", "nihil sekali", "2 tidak ada"])
       expect(apply(victims, answer([], { dead: typed })).kind, typed).toBe("invalid");
@@ -47,17 +41,6 @@ describe("number forms", () => {
       dead: { state: "confirmedUnknown", origin: "boxEntry" },
       missing: { state: "none", origin: "boxEntry" },
     });
-  });
-
-  test("a second empty answer settles it as not known", () => {
-    const result = apply(victims, answer([], { dead: "", missing: "", injured: "" }), EMPTY_CONTENT, { dead: 1 });
-    expect(result.kind === "applied" && result.content.states.dead).toEqual({
-      state: "confirmedUnknown",
-      origin: "boxEntry",
-    });
-    expect(result.kind === "applied" && result.asked).toEqual({ dead: 2, missing: 1, injured: 1 });
-    const others = apply(victims, answer([], { dead: "1", missing: "", injured: "" }), EMPTY_CONTENT, { shelters: 3 });
-    expect(others.kind === "applied" && others.asked).toMatchObject({ shelters: 3 });
   });
 
   test("the form buttons settle empty boxes only, and keep a box already filled from words", () => {
@@ -100,7 +83,7 @@ describe("number forms", () => {
 });
 
 describe("text questions", () => {
-  const shelters = { kind: "textQuestion", fieldId: "shelters", askedBefore: false } as const;
+  const shelters = { kind: "textQuestion", fieldId: "shelters" } as const;
   test("words are masked and stored as typed; Tidak tahu, belum tahu and tidak ada are their states", () => {
     expect(states(apply(shelters, answer([], { shelters: "  masjid  dekat rumah Uji Satu " })))?.shelters).toEqual({
       state: "value",
@@ -123,7 +106,7 @@ describe("text questions", () => {
     expect(apply(shelters, answer(["x"]))).toEqual({ kind: "stale" });
   });
 
-  test("300 characters pass, 301 are refused with the length; empty twice stays not yet known", () => {
+  test("300 characters pass, 301 are refused with the length; empty stays not yet known", () => {
     expect(states(apply(shelters, answer([], { shelters: "a".repeat(300) })))?.shelters).toMatchObject({
       state: "value",
     });
@@ -133,25 +116,18 @@ describe("text questions", () => {
         { fieldId: "shelters", rule: "text.tooLong", params: { label: "field.shelters.label", length: 301, max: 300 } },
       ],
     });
-    const once = apply(shelters, answer([], {}));
-    expect(once).toEqual({
-      kind: "applied",
-      content: with_({ shelters: { state: "notYetKnown" } }),
-      asked: { shelters: 1 },
-    });
-    const twice = apply(shelters, answer([], { shelters: " " }), EMPTY_CONTENT, { shelters: 1 });
-    expect(twice).toEqual({
-      kind: "applied",
-      content: with_({ shelters: { state: "notYetKnown" } }),
-      asked: { shelters: 2 },
-    });
+    for (const typed of [undefined, " "])
+      expect(apply(shelters, answer([], typed === undefined ? {} : { shelters: typed }))).toEqual({
+        kind: "applied",
+        content: with_({ shelters: { state: "notYetKnown" } }),
+      });
   });
 });
 
 describe("event time", () => {
   const time = { kind: "eventTime" } as const;
   const stored = (given: CardAnswer, zone: AnswerContext["zone"] = "WIB") => {
-    const result = applyAnswer(time, given, EMPTY_CONTENT, {}, { ...context, zone }, null);
+    const result = applyAnswer(time, given, EMPTY_CONTENT, { ...context, zone }, null);
     return result.kind === "applied" ? result.content.states.eventTime : result;
   };
   test("today, yesterday and another date, each with or without a typed hour, in the zone of the place", () => {
@@ -244,8 +220,9 @@ describe("guided chronology", () => {
         },
       ],
     });
+    // The steps before a core one that were not asked hold nothing.
     const alone = apply(step(2), answer(["unknown"]), typed);
-    expect(alone.kind === "applied" && alone.content.chronology?.steps).toEqual([["unknown"]]);
+    expect(alone.kind === "applied" && alone.content.chronology?.steps).toEqual([[], [], ["unknown"]]);
     expect(apply(step(2), answer(["homes", "other"]), typed)).toMatchObject({
       kind: "invalid",
       errors: [{ fieldId: "other", rule: "required" }],
@@ -257,7 +234,7 @@ describe("guided chronology", () => {
     );
     expect(mixed.kind === "applied" && mixed.content.danger).toBe("chronology.flood.step4.warning");
     const several = apply(step(2), answer(["homes", "roads"]), typed);
-    expect(several.kind === "applied" && several.content.chronology?.steps).toEqual([["homes", "roads"]]);
+    expect(several.kind === "applied" && several.content.chronology?.steps).toEqual([[], [], ["homes", "roads"]]);
   });
 
   test("Lainnya needs words, at most 300, kept masked by step", () => {
@@ -292,7 +269,7 @@ describe("guided chronology", () => {
         steps: [["heavyRain"]],
         otherText: {},
         note: "air dari [nama pelapor]",
-        text: "phrase heavyRain air dari [nama pelapor].",
+        text: "phrase heavyRain. air dari [nama pelapor].",
       },
       origin: "tappedOption",
     });
@@ -319,90 +296,102 @@ describe("guided chronology", () => {
     });
     // A reporter cannot shorten what the app wrote from their taps: a long story still goes on.
     const long = { ...context, phraseOf: () => "b".repeat(599) };
-    const told = applyAnswer(review, answer([], { note: "a".repeat(300) }), answered, {}, long, null);
+    const told = applyAnswer(review, answer([], { note: "a".repeat(300) }), answered, long, null);
     const value =
       told.kind === "applied" ? (told.content.states.chronology as { value: { text: string } }).value : null;
     expect(value).toMatchObject({ note: "a".repeat(300) });
-    expect(value?.text.length).toBe(901);
+    expect(value?.text.length).toBe(902);
   });
 });
 
-describe("steps the reporter's words already answer", () => {
+describe("a story the reporter told", () => {
   const check = { kind: "chronologyCheck" } as const;
   const step = (index: number) => ({ kind: "chronologyStep", step: index }) as const;
-  const told = (optionIds: string[], quote = "kata pelapor") => ({ optionIds, quote });
+  const said = (optionIds: string[], quote = "kata pelapor") => ({ optionIds, quote });
   // Steps 1 and 2 told, 3 left open, 4 told: a fast rise and trapped residents are dangerous answers.
-  const picks = [told(["heavyRain"]), told(["fastRise"]), null, told(["roadsBlocked", "residentsTrapped"])];
+  const picks = [said(["heavyRain"]), said(["fastRise"]), null, said(["roadsBlocked", "residentsTrapped"])];
   const story = (checked: "offered" | "accepted" | "review", given = picks) => ({
     picks: [...given, null, null, null, null],
     checked,
   });
+  const words = "Hujan deras, air naik cepat, jalan putus";
 
-  test("Benar, lanjut takes every step told in a row, with the warning of the first dangerous answer", () => {
-    const offered = with_(flood, { storySteps: story("offered") });
-    expect(apply(check, answer(["accept"]), offered)).toEqual({
-      kind: "applied",
-      content: {
-        ...offered,
-        storySteps: story("accepted"),
-        chronology: { steps: [["heavyRain"], ["fastRise"]], otherText: {} },
-        danger: "chronology.flood.step2.warning",
+  test("Benar, lanjut keeps the story as the chronology and asks none of its steps", () => {
+    const offered = with_(flood, { storySteps: story("offered"), told: [words] });
+    const taken = apply(check, answer(["accept"]), offered);
+    if (taken.kind !== "applied") throw new Error("not applied");
+    const content = taken.content;
+    expect(content?.states.chronology).toMatchObject({
+      state: "value",
+      value: {
+        steps: [["heavyRain"], ["fastRise"], [], ["roadsBlocked", "residentsTrapped"]],
+        otherText: {},
+        note: `${words}.`,
       },
-      asked: {},
+      origin: "quote",
+      quote: `${words}.`,
     });
-    const calm = with_(flood, { storySteps: story("offered", [told(["heavyRain"]), told(["slowRise"])]) });
-    const taken = apply(check, answer(["accept"]), calm);
-    expect(taken.kind === "applied" && taken.content.chronology?.steps).toEqual([["heavyRain"], ["slowRise"]]);
-    expect(taken.kind === "applied" && taken.content.danger).toBeNull();
+    expect((content.states.chronology as { value: { text: string } }).value.text).toContain(words);
+    expect(content?.chronology).toBeNull();
+    expect(content?.storySteps?.checked).toBe("accepted");
+    expect(content?.danger).toBe("chronology.flood.step2.warning");
+    const calm = with_(flood, {
+      storySteps: story("offered", [said(["heavyRain"]), said(["slowRise"])]),
+      told: [words],
+    });
+    const quiet = apply(check, answer(["accept"]), calm);
+    expect(quiet.kind === "applied" && quiet.content.danger).toBeNull();
   });
 
-  test("a step answered at the first open one takes the next told steps with it, keeping typed words", () => {
-    const accepted = with_(flood, {
-      storySteps: story("accepted"),
-      chronology: { steps: [["heavyRain"], ["fastRise"]], otherText: { 1: "x" } },
+  test("a story that answers no step is kept as the chronology all the same", () => {
+    const told = with_(flood, { storySteps: { picks: [], checked: "offered" }, told: ["banjir", "di rumah saya"] });
+    const taken = apply(check, answer(["accept"]), told);
+    expect(taken.kind === "applied" && taken.content.states.chronology).toMatchObject({
+      // Each message is a sentence of its own.
+      value: { steps: [], note: "banjir. di rumah saya.", text: "banjir. di rumah saya." },
     });
-    const third = apply(step(2), answer(["homes"]), accepted);
-    expect(third.kind === "applied" && third.content.chronology).toEqual({
-      steps: [["heavyRain"], ["fastRise"], ["homes"], ["roadsBlocked", "residentsTrapped"]],
-      otherText: { 1: "x" },
-    });
-    expect(third.kind === "applied" && third.content.danger).toBe("chronology.flood.step4.warning");
   });
 
-  test("the warning of a dangerous answer given by tap stays before one taken from the words", () => {
-    const accepted = with_(flood, {
-      storySteps: story("accepted", [told(["heavyRain"]), null, told(["homes"]), told(["residentsTrapped"])]),
-      chronology: { steps: [["heavyRain"]], otherText: {} },
-    });
-    const second = apply(step(1), answer(["fastRise"]), accepted);
-    expect(second.kind === "applied" && second.content.chronology?.steps).toEqual([
-      ["heavyRain"],
-      ["fastRise"],
-      ["homes"],
-      ["residentsTrapped"],
-    ]);
-    expect(second.kind === "applied" && second.content.danger).toBe("chronology.flood.step2.warning");
-  });
-
-  test("Periksa satu per satu takes nothing, and each step is then answered by tap alone", () => {
-    const offered = with_(flood, { storySteps: story("offered") });
+  test("Periksa satu per satu asks the core steps; one tapped keeps what the words told of the steps before it", () => {
+    const offered = with_(flood, { storySteps: story("offered"), told: [words] });
     const review = apply(check, answer(["review"]), offered);
     expect(review).toEqual({
       kind: "applied",
       content: { ...offered, storySteps: story("review"), danger: null },
-      asked: {},
     });
-    const first = apply(step(0), answer(["riverRising"]), review.kind === "applied" ? review.content : offered);
-    expect(first.kind === "applied" && first.content.chronology?.steps).toEqual([["riverRising"]]);
+    const reviewing = review.kind === "applied" ? review.content : offered;
+    const second = apply(step(1), answer(["slowRise"]), reviewing);
+    expect(second.kind === "applied" && second.content.chronology?.steps).toEqual([["heavyRain"], ["slowRise"]]);
+    const later = with_(flood, {
+      ...reviewing,
+      chronology: { steps: [["heavyRain"], ["slowRise"], ["homes"]], otherText: {} },
+    });
+    const sixth = apply(step(5), answer(["receded"]), later);
+    expect(sixth.kind === "applied" && sixth.content.chronology?.steps).toEqual([
+      ["heavyRain"],
+      ["slowRise"],
+      ["homes"],
+      ["roadsBlocked", "residentsTrapped"],
+      [],
+      ["receded"],
+    ]);
   });
 
-  test("a group reopened from the summary asks every step again, told or not", () => {
-    const reopened = with_(flood, {
-      storySteps: story("accepted"),
-      overlay: { kind: "edit", groupId: "event", done: [] },
+  test("the review keeps the story told before a typed note, and the steps it answered", () => {
+    const review = { kind: "chronologyReview" } as const;
+    const answered = with_(flood, {
+      chronology: { steps: [[], ["slowRise"]], otherText: {} },
+      storySteps: story("review"),
+      told: ["air naik"],
     });
-    const first = apply(step(0), answer(["heavyRain"]), reopened);
-    expect(first.kind === "applied" && first.content.chronology?.steps).toEqual([["heavyRain"]]);
+    const done = apply(review, answer(["done"]), answered);
+    expect(done.kind === "applied" && done.content.states.chronology).toMatchObject({
+      value: { steps: [[], ["slowRise"], [], ["roadsBlocked", "residentsTrapped"]], note: "air naik." },
+    });
+    const added = apply(review, answer(["add"], { note: "di jalan Uji Satu" }), answered);
+    expect(added.kind === "applied" && added.content.states.chronology).toMatchObject({
+      value: { note: "air naik. di jalan [nama pelapor]" },
+    });
   });
 
   test("an answer that is not one of the card's two, or a card no longer offered, is stale", () => {

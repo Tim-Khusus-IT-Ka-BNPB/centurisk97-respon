@@ -22,10 +22,10 @@ describe("the conversation so far", () => {
     ];
     renderPage(<ChatLog transcript={transcript} />);
     const log = within(await screen.findByRole("log"));
-    expect(log.getByText("Terima kasih. Ini yang saya catat dari pesan Anda:")).toBeTruthy();
+    expect(log.getByText("Terima kasih. Ini yang saya tangkap dari pesan Anda:")).toBeTruthy();
     expect(log.getAllByRole("listitem").map((item) => item.textContent)).toContain("30 rumah terendam");
     expect(log.getByText("Tinggi air: Sedada")).toBeTruthy();
-    expect(log.getByText("Bila ada yang keliru, tulis koreksinya di kotak pesan.")).toBeTruthy();
+    expect(log.getByText("Kalau ada yang kurang tepat, tulis saja koreksinya di kotak pesan.")).toBeTruthy();
     expect(log.getByText(/^Jauhi arus air/)).toBeTruthy();
   });
 
@@ -46,8 +46,8 @@ describe("the conversation so far", () => {
     const open = [...screen.getByRole("log").children].filter((child) => child !== fold);
     const shown = open.map((child) => child.textContent).join(" ");
     expect(shown).toContain("Terasa gempa sangat kuat, dinding rumah retak");
-    expect(shown).toContain("Kami ikut prihatin atas kejadian ini.");
-    expect(shown).toContain("Cerita Anda tersimpan dan ikut terkirim ke petugas bersama laporan ini.");
+    expect(shown).toContain("Kami turut sedih mendengarnya. Semoga Anda dan keluarga baik-baik saja.");
+    expect(shown).toContain("Cerita Anda sudah kami simpan, nanti ikut sampai ke petugas bersama laporan ini.");
     expect(shown).not.toContain("Cinangka");
   });
 

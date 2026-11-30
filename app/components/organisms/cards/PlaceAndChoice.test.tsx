@@ -133,6 +133,27 @@ describe("choice cards", () => {
     fireEvent.click(flood);
   });
 
+  test("Ada korban points to the missing person form; no other card does", async () => {
+    const victims: Card = {
+      ...hazard,
+      titleKey: "field.victims.label",
+      promptKey: "field.victims.question",
+      fieldId: "victims",
+      options: [
+        { ...(hazard.options[0] as (typeof hazard.options)[number]), id: "yes", labelKey: "option.victims.yes.label" },
+      ],
+    };
+    renderDraft(<CardView card={victims} />, withCard(victims));
+    expect((await screen.findByRole("link", { name: "Lapor orang hilang" })).getAttribute("href")).toBe("/missing");
+    expect(screen.getByText(/Ada keluarga atau kerabat yang hilang/)).toBeTruthy();
+  });
+
+  test("the hazard card has no missing person link", async () => {
+    renderDraft(<CardView card={hazard} />, SAMPLE_DRAFTS.choice);
+    await screen.findByRole("button", { name: /^Banjir/ });
+    expect(screen.queryByRole("link", { name: "Lapor orang hilang" })).toBeNull();
+  });
+
   test("a card with no options says so instead of drawing nothing", async () => {
     renderDraft(<CardView card={{ ...hazard, options: [] }} />, SAMPLE_DRAFTS.choice);
     expect(await screen.findByText(/Pilihan untuk pertanyaan ini tidak bisa dimuat/)).toBeTruthy();
@@ -270,7 +291,7 @@ describe("choice cards", () => {
       fieldId: "hazardSubtype",
     };
     renderDraft(<CardView card={subtype} />, withCard(subtype));
-    expect(await screen.findByText(/^Banjir seperti apa\?/)).toBeTruthy();
+    expect(await screen.findByText(/^Banjir yang seperti apa\?/)).toBeTruthy();
   });
 });
 

@@ -31,22 +31,21 @@ const apply = (
   question: Question,
   given: CardAnswer,
   content: DraftContent = EMPTY_CONTENT,
-  asked = {},
   place: PlaceValue | null = null,
-) => applyAnswer(question, given, content, asked, context, place);
+) => applyAnswer(question, given, content, context, place);
 const states = (result: ReturnType<typeof apply>) => (result.kind === "applied" ? result.content.states : null);
 const flood = { hazardType: tapped("flood") };
 
 describe("place and RT/RW", () => {
   test("a picked village is the place; no village found names the place field; options are stale", () => {
-    expect(states(apply({ kind: "place" }, answer(), EMPTY_CONTENT, {}, village))).toEqual({
+    expect(states(apply({ kind: "place" }, answer(), EMPTY_CONTENT, village))).toEqual({
       place: { state: "value", value: village, origin: "tappedOption" },
     });
     expect(apply({ kind: "place" }, answer())).toEqual({
       kind: "invalid",
       errors: [{ fieldId: "villageCode", rule: "required", params: { label: "field.place.label" } }],
     });
-    expect(apply({ kind: "place" }, answer(["x"]), EMPTY_CONTENT, {}, village)).toEqual({ kind: "stale" });
+    expect(apply({ kind: "place" }, answer(["x"]), EMPTY_CONTENT, village)).toEqual({ kind: "stale" });
   });
 
   test("1 to 3 digits each, Tidak tahu, or both empty as not known", () => {
@@ -215,12 +214,7 @@ describe("choices", () => {
 describe("a reopened group", () => {
   test("marks the fields of each answered card done, but not a single chronology step", () => {
     const overlay = { kind: "edit", groupId: "victims", done: [] } as const;
-    const victims = {
-      kind: "numberForm",
-      groupId: "victims",
-      fieldIds: ["dead", "missing", "injured"],
-      askedBefore: false,
-    } as const;
+    const victims = { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "missing", "injured"] } as const;
     const saved = apply(victims, answer(["allNone"]), with_({}, { overlay }));
     expect(saved.kind === "applied" && saved.content.overlay).toEqual({
       ...overlay,
@@ -264,7 +258,7 @@ describe("the GPS reading and the photo step", () => {
     expect(apply(confirm, answer(["other"]), reading(false))).toMatchObject({
       content: { placeReading: { showNearby: true } },
     });
-    expect(states(apply(confirm, answer(), reading(true), {}, other))).toMatchObject({ place: { value: other } });
+    expect(states(apply(confirm, answer(), reading(true), other))).toMatchObject({ place: { value: other } });
   });
 
   test("anything not on the card on screen is stale", () => {
@@ -276,13 +270,13 @@ describe("the GPS reading and the photo step", () => {
       [answer(["confirm"]), true, other],
       [answer(), true, null],
     ] as const)
-      expect(apply(confirm, given, reading(showNearby), {}, place)).toEqual({ kind: "stale" });
+      expect(apply(confirm, given, reading(showNearby), place)).toEqual({ kind: "stale" });
   });
 
   test("Lanjut needs a photo and Tidak bisa mengirim foto needs none", () => {
     const photos: Question = { kind: "photos" };
     const run = (given: CardAnswer, photoCount: number) =>
-      applyAnswer(photos, given, EMPTY_CONTENT, {}, { ...context, photoCount });
+      applyAnswer(photos, given, EMPTY_CONTENT, { ...context, photoCount });
     expect(run(answer(["continue"]), 1)).toMatchObject({ kind: "applied", content: { photosDone: "continued" } });
     expect(run(answer(["cannotSend"]), 0)).toMatchObject({ kind: "applied", content: { photosDone: "cannotSend" } });
     for (const [given, count] of [
@@ -327,7 +321,6 @@ describe("the same event", () => {
   test("yes takes the kind, subtype and time of the report it joins", () => {
     expect(pick("flood")).toEqual({
       kind: "applied",
-      asked: {},
       content: with_(
         {
           hazardType: tapped("flood"),
@@ -346,7 +339,6 @@ describe("the same event", () => {
   test("no is a report of its own", () => {
     expect(pick("none")).toEqual({
       kind: "applied",
-      asked: {},
       content: with_({}, { sameEvent: { ...sameEvent, answered: true } }),
     });
   });

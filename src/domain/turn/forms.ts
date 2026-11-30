@@ -1,7 +1,7 @@
 import { type ChronologyStep, chronologySteps, isExclusive } from "../chronology";
 import { chronologyText, type PhraseOf } from "../chronology/sentence";
 import { checkEventTime, localDate, type Zone } from "../eventTime";
-import { countState, type EventTimeValue, type FieldState, readCountBox } from "../fieldState";
+import { type ChronologyValue, countState, type EventTimeValue, type FieldState, readCountBox } from "../fieldState";
 import { chosenHazardType } from "../fields/applicable";
 import { type FieldId, fieldById } from "../fields/catalogue";
 import type { HazardTypeId } from "../hazards";
@@ -10,8 +10,7 @@ import { LENGTHS } from "../limits";
 import { type MaskedText, maskText, type Reporter } from "../masking";
 import { tidy } from "../text";
 import { DAY_MS } from "../time";
-import type { AskedCounts, DraftContent } from "./content";
-import { MAX_ASKS } from "./next";
+import type { DraftContent } from "./content";
 
 export type CardAnswer = {
   readonly optionIds: readonly string[];
@@ -28,7 +27,7 @@ export type AnswerContext = {
 };
 
 export type Applied =
-  | { readonly kind: "applied"; readonly content: DraftContent; readonly asked?: AskedCounts }
+  | { readonly kind: "applied"; readonly content: DraftContent }
   | { readonly kind: "invalid"; readonly errors: readonly FieldError[] }
   // The answer does not fit the card on screen: the tab is behind.
   | { readonly kind: "stale" };
@@ -44,28 +43,18 @@ export function withStates(content: DraftContent, states: Partial<Record<FieldId
 const UNKNOWN_WORDS = /^(?:belum tahu|tidak tahu|tidak diketahui|belum diketahui)$/i;
 const NONE_WORDS = /^(?:tidak ada|nihil|nol)$/i;
 
-// An empty answer: "belum didata" the first time, settled the second time.
-function emptyAnswer(fieldId: FieldId, asked: AskedCounts, settle: FieldState | null) {
-  const times = (asked[fieldId] ?? 0) + 1;
-  const state: FieldState = times >= MAX_ASKS && settle ? settle : { state: "notYetKnown" };
-  return { state, times };
-}
+// An empty answer is "belum didata", and it is never asked again.
+const NOT_YET_KNOWN: FieldState = { state: "notYetKnown" };
 
 // A box filled from the reporter's words keeps its value when a form button settles the rest.
 const keepsValue = (state: FieldState | undefined) => state?.state === "value" || state?.state === "none";
 
-// One number form: a 0 is a none, an empty box is not yet known, asked once more, then not known.
-export function answerNumbers(
-  fieldIds: readonly FieldId[],
-  answer: CardAnswer,
-  content: DraftContent,
-  asked: AskedCounts,
-): Applied {
+// One number form: a 0 is a none, an empty box is not yet known.
+export function answerNumbers(fieldIds: readonly FieldId[], answer: CardAnswer, content: DraftContent): Applied {
   const action = answer.optionIds[0];
   if (answer.optionIds.length > 1 || (action !== undefined && action !== "allNone" && action !== "allUnknown"))
     return STALE;
   const states: Partial<Record<FieldId, FieldState>> = {};
-  const counts: Partial<Record<FieldId, number>> = { ...asked };
   const errors: FieldError[] = [];
   for (const fieldId of fieldIds) {
     const { max } = fieldById(fieldId) as { max: number };
@@ -78,24 +67,14 @@ export function answerNumbers(
     else if (action !== undefined && keepsValue(content.states[fieldId])) continue;
     else if (action === "allNone") states[fieldId] = { state: "none", origin: "tappedOption" };
     else if (action === "allUnknown") states[fieldId] = { state: "confirmedUnknown", origin: "tappedOption" };
-    else {
-      const empty = emptyAnswer(fieldId, asked, { state: "confirmedUnknown", origin: "boxEntry" });
-      states[fieldId] = empty.state;
-      counts[fieldId] = empty.times;
-    }
+    else states[fieldId] = NOT_YET_KNOWN;
   }
   if (errors.length > 0) return invalid(...errors);
-  return { kind: "applied", content: withStates(content, states), asked: counts };
+  return { kind: "applied", content: withStates(content, states) };
 }
 
-// A typed answer to one text question. Unanswered twice it stays "belum didata".
-export function answerText(
-  fieldId: FieldId,
-  answer: CardAnswer,
-  content: DraftContent,
-  asked: AskedCounts,
-  reporter: Reporter,
-): Applied {
+// A typed answer to one text question. Left empty it stays "belum didata".
+export function answerText(fieldId: FieldId, answer: CardAnswer, content: DraftContent, reporter: Reporter): Applied {
   const [option, ...rest] = answer.optionIds;
   if (rest.length > 0 || (option !== undefined && option !== "unknown")) return STALE;
   if (option === "unknown")
@@ -111,27 +90,17 @@ export function answerText(
     return {
       kind: "applied",
       content: withStates(content, { [fieldId]: { state: "confirmedUnknown", origin: "boxEntry" } }),
-      asked,
     };
   if (NONE_WORDS.test(text))
     return {
       kind: "applied",
       content: withStates(content, { [fieldId]: { state: "none", origin: "boxEntry" } }),
-      asked,
     };
-  if (text === "") {
-    const empty = emptyAnswer(fieldId, asked, null);
-    return {
-      kind: "applied",
-      content: withStates(content, { [fieldId]: empty.state }),
-      asked: { ...asked, [fieldId]: empty.times },
-    };
-  }
+  if (text === "") return { kind: "applied", content: withStates(content, { [fieldId]: NOT_YET_KNOWN }) };
   const value: MaskedText = maskText(text, reporter);
   return {
     kind: "applied",
     content: withStates(content, { [fieldId]: { state: "value", value, origin: "boxEntry" } }),
-    asked,
   };
 }
 
@@ -216,9 +185,10 @@ export function answerChronologyStep(
       });
     otherText[step] = maskText(typed, context.reporter);
   }
-  const steps = [...(content.chronology?.steps ?? []), picked.map((option) => option.id)];
+  const prior = content.chronology?.steps ?? [];
+  const steps = [...withTold(prior, step, content), picked.map((option) => option.id)];
   const danger = definition.warning && picked.some((option) => option.danger) ? `${base}.warning` : null;
-  return { kind: "applied", content: withStoryPicks({ ...content, chronology: { steps, otherText } }, danger) };
+  return { kind: "applied", content: { ...content, chronology: { steps, otherText }, danger } };
 }
 
 // Once the reporter has taken what their words answer, each step after the last one answered is
@@ -228,28 +198,39 @@ function withStoryPicks(content: DraftContent, danger: string | null): DraftCont
   const story = content.storySteps;
   if (story?.checked !== "accepted" || content.overlay?.kind === "edit") return { ...content, danger };
   const hazardType = chosenHazardType(content.states) as HazardTypeId;
+  const story = storyOf(content) as string;
+  const answers = { steps: withTold([], lastTold(content), content), otherText: {} };
+  const text = chronologyText(hazardType, answers, story, phraseOf);
+  const value = { ...answers, note: story, text };
   const definitions = chronologySteps(hazardType);
-  const steps = [...(content.chronology?.steps ?? [])];
-  let warning = danger;
-  for (let pick = story.picks[steps.length]; pick; pick = story.picks[steps.length]) {
-    const definition = definitions[steps.length] as ChronologyStep;
-    const named = pick.optionIds;
-    const told = definition.options.filter((option) => named.includes(option.id));
-    if (warning === null && definition.warning && told.some((option) => option.danger))
-      warning = `chronology.${hazardType}.step${steps.length + 1}.warning`;
-    steps.push(pick.optionIds);
-  }
-  return { ...content, chronology: { steps, otherText: content.chronology?.otherText ?? {} }, danger: warning };
+  const warned = answers.steps.findIndex((ids, index) => {
+    const definition = definitions[index] as ChronologyStep;
+    return definition.warning && definition.options.some((option) => option.danger && ids.includes(option.id));
+  });
+  return {
+    ...withStates(content, { chronology: { state: "value", value, origin: "quote", quote: story } }),
+    chronology: null,
+    danger: warned === -1 ? null : `chronology.${hazardType}.step${warned + 1}.warning`,
+  };
 }
 
-// "Dari cerita Anda": "Benar, lanjut" takes every step the reporter's words answer and asks only the
-// rest; "Periksa satu per satu" asks every step, with those answers marked.
-export function answerChronologyCheck(answer: CardAnswer, content: DraftContent): Applied {
+// "Dari cerita Anda": "Benar, lanjut" keeps the story as the chronology and asks none of its steps;
+// "Periksa satu per satu" asks the core steps, with what the words answer marked.
+export function answerChronologyCheck(answer: CardAnswer, content: DraftContent, context: AnswerContext): Applied {
   const [option, ...rest] = answer.optionIds;
   const story = content.storySteps;
   if (story?.checked !== "offered" || rest.length > 0 || (option !== "accept" && option !== "review")) return STALE;
-  const checked = option === "accept" ? "accepted" : "review";
-  return { kind: "applied", content: withStoryPicks({ ...content, storySteps: { ...story, checked } }, null) };
+  if (option === "review")
+    return { kind: "applied", content: { ...content, storySteps: { ...story, checked: "review" } } };
+  const accepted = { ...content, storySteps: { ...story, checked: "accepted" as const } };
+  return { kind: "applied", content: chronologyFromStory(accepted, context.phraseOf) };
+}
+
+// What the review shows and keeps: the steps asked, those the words answer, and the story told.
+export function reviewedChronology(content: DraftContent) {
+  const asked = content.chronology ?? { steps: [], otherText: {} };
+  const steps = withTold(asked.steps, Math.max(asked.steps.length, lastTold(content)), content);
+  return { answers: { ...asked, steps }, story: storyOf(content) };
 }
 
 // "Kronologi tersusun": the note is optional and has its own limit, as a typed "Lainnya" has on its
@@ -258,10 +239,11 @@ export function answerChronologyReview(answer: CardAnswer, content: DraftContent
   const [option, ...rest] = answer.optionIds;
   if (rest.length > 0 || (option !== undefined && option !== "done" && option !== "add")) return STALE;
   const hazardType = chosenHazardType(content.states) as HazardTypeId;
-  const answers = content.chronology ?? { steps: [], otherText: {} };
-  // "Tidak ada, lanjut" sends no note, whatever the hidden box holds.
+  const { answers, story } = reviewedChronology(content);
+  // "Tidak ada, lanjut" adds no note, whatever the hidden box holds. A story told is kept before it.
   const typed = option === "done" ? "" : tidy(answer.values.note ?? "");
-  const note = typed === "" ? null : maskText(typed, context.reporter);
+  const words = [story, typed === "" ? null : maskText(typed, context.reporter)];
+  const note = words.filter((part) => part !== null).join(" ") || null;
   const label = "field.chronology.label";
   if (typed.length > LENGTHS.chronologyNote.max)
     return invalid({

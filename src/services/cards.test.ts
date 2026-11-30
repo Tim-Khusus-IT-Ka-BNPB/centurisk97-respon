@@ -63,16 +63,28 @@ describe("the guided story told in the reporter's words", () => {
     null,
   ];
 
-  test("the check card lists each told step with its question, its answers and the words, and what stays open", () => {
-    const content = { ...EMPTY_CONTENT, states: flood, storySteps: { picks, checked: "offered" as const } };
+  test("the check card shows the story, each told step with its question, answers and words, and what else it told", () => {
+    const told = {
+      ...flood,
+      waterDepth: { state: "value", value: "waist", origin: "quote", quote: "sepinggang" },
+      victims: { state: "none", origin: "tappedOption" },
+    } as const;
+    const content = {
+      ...EMPTY_CONTENT,
+      states: told,
+      storySteps: { picks, checked: "offered" as const },
+      told: ["Hujan deras dari semalam,", "rumah dan jalan terendam sepinggang"],
+    };
     const card = cardFor({ kind: "chronologyCheck" }, content, context);
     if (card.kind !== "chronologyCheck") throw new Error("not a check card");
     expect(card).toMatchObject({
       titleKey: "card.chronologyCheck.title",
       promptKey: "card.chronologyCheck.prompt",
-      params: { count: 2, open: 6 },
       hazardType: "flood",
-      open: 6,
+      story: "Hujan deras dari semalam. rumah dan jalan terendam sepinggang.",
+      told: [
+        { fieldId: "waterDepth", state: "value", value: { kind: "options", optionIds: ["waist"] }, origin: "quote" },
+      ],
       rows: [
         {
           step: 1,
@@ -105,5 +117,37 @@ describe("the guided story told in the reporter's words", () => {
     expect(second.kind === "chronologyStep" && second.options.some((option) => option.guess)).toBe(false);
     const plain = cardFor({ kind: "chronologyStep", step: 2 }, { ...EMPTY_CONTENT, states: flood }, context);
     expect(plain.kind === "chronologyStep" && plain.options.some((option) => option.guess)).toBe(false);
+  });
+
+  test("a story that answers no step is offered to take, not to check step by step", () => {
+    const content = {
+      ...EMPTY_CONTENT,
+      states: flood,
+      storySteps: { picks: [], checked: "offered" as const },
+      told: ["x"],
+    };
+    const card = cardFor({ kind: "chronologyCheck" }, content, context);
+    expect(card.kind === "chronologyCheck" && card.options.map((option) => option.id)).toEqual(["accept"]);
+  });
+
+  test("a step counts among the core steps the reporter is asked", () => {
+    const card = cardFor({ kind: "chronologyStep", step: 2 }, { ...EMPTY_CONTENT, states: flood }, context);
+    expect(card).toMatchObject({ params: { step: 2, total: 3 }, step: 3, total: 3 });
+  });
+});
+
+describe("a figure put right", () => {
+  test("a none told in words shows as 0 in its box, a value as itself, an empty one as nothing", () => {
+    const states = {
+      dead: { state: "none", origin: "quote", quote: "tidak ada korban jiwa" },
+      missing: { state: "value", value: 2, origin: "quote", quote: "dua hilang" },
+    } as const;
+    const question = { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "missing", "injured"] } as const;
+    const card = cardFor(question, { ...EMPTY_CONTENT, states }, context);
+    expect(card.kind === "numberForm" && card.fields.map((box) => [box.id, box.value, box.state])).toEqual([
+      ["dead", 0, "none"],
+      ["missing", 2, "value"],
+      ["injured", null, "notAsked"],
+    ]);
   });
 });

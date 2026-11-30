@@ -46,20 +46,6 @@
           }
         ]
       }
-    },
-    {
-      "at": "textQuestion:worshipPlaceNames",
-      "tap": "Simpan jawaban",
-      "values": {
-        "worshipPlaceNames": ""
-      }
-    },
-    {
-      "at": "textQuestion:worshipPlaceNames",
-      "tap": "Simpan jawaban",
-      "values": {
-        "worshipPlaceNames": ""
-      }
     }
   ],
   "final": {
@@ -80,13 +66,6 @@
       "value": 1,
       "origin": "quote",
       "quote": "satu masjid retak"
-    },
-    "worshipPlaceNames": {
-      "state": "notYetKnown"
-    },
-    "affectedPeople": {
-      "state": "confirmedUnknown",
-      "origin": "tappedOption"
     }
   },
   "dropped": [
@@ -95,5 +74,5 @@
       "offered": 99999999
     }
   ],
-  "summaryShows": ["belum didata"]
+  "absent": ["worshipPlaceNames", "affectedPeople"]
 }

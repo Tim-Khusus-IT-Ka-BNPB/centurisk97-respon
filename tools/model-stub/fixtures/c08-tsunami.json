@@ -44,10 +44,6 @@
       "value": 40,
       "origin": "quote",
       "quote": "empat puluh rumah terendam"
-    },
-    "injured": {
-      "state": "confirmedUnknown",
-      "origin": "tappedOption"
     }
   },
   "dropped": [
@@ -61,5 +57,6 @@
       "after": 1,
       "kind": "lifeLine"
     }
-  ]
+  ],
+  "absent": ["injured"]
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type ChronologyStep, chronologySteps, isExclusive } from "../chronology";
+import { type ChronologyStep, chronologySteps, coreSteps, isExclusive, nextCoreStep } from "../chronology";
 import {
   HAZARD_TYPE_IDS,
   isHazardTypeId,
@@ -46,14 +46,32 @@ describe("field spec ids", () => {
     }
   });
 
-  test("a follow-up comes after the count it depends on", () => {
+  test("a follow-up comes after the count or the Ya it depends on", () => {
     FIELDS.forEach((field, index) => {
       if (!("parent" in field)) return;
       const parentIndex = FIELDS.findIndex((other) => other.id === field.parent);
       expect(parentIndex).toBeGreaterThanOrEqual(0);
       expect(parentIndex).toBeLessThan(index);
-      expect(fieldById(field.parent).kind).toBe("count");
+      const parent = fieldById(field.parent);
+      expect(parent.kind === "count" || ("options" in parent && parent.options.some((one) => one.id === "yes"))).toBe(
+        true,
+      );
     });
+  });
+
+  test("the reporter is asked only what happened, where and when, victims and needs; the rest is BPBD's", () => {
+    expect(FIELDS.filter((field) => !("byDesk" in field)).map((field) => field.id)).toEqual([
+      "place",
+      "neighbourhood",
+      "hazardType",
+      "hazardSubtype",
+      "chronology",
+      "eventTime",
+      "victims",
+      "trapped",
+      "medicalHelp",
+      "urgentNeeds",
+    ]);
   });
 
   test("fields are grouped in group order", () => {
@@ -75,7 +93,14 @@ describe("field spec ids", () => {
     expect(isFieldId("dead")).toBe(true);
     expect(isFieldId("meninggal")).toBe(false);
     expect(isFieldId(3)).toBe(false);
-    expect(fieldById("dead")).toEqual({ id: "dead", group: "victims", kind: "count", unit: "people", max: 100_000 });
+    expect(fieldById("dead")).toEqual({
+      id: "dead",
+      group: "victims",
+      kind: "count",
+      unit: "people",
+      max: 100_000,
+      byDesk: true,
+    });
   });
 });
 
@@ -156,5 +181,27 @@ describe("guided chronology", () => {
     ];
     expect(exclusive(floodWhatFlooded)).toEqual(["unknown"]);
     expect(exclusive(floodRise)).toEqual([]);
+  });
+});
+
+describe("the core guided steps", () => {
+  test("three per hazard type, each a step of that type, in order; the legacy type has none", () => {
+    expect(HAZARD_TYPE_IDS.map((id) => [id, coreSteps(id)])).toEqual([
+      ["flood", [1, 2, 5]],
+      ["landslide", [2, 3, 4]],
+      ["tidalWaveAbrasion", [1, 3, 4]],
+      ["extremeWeather", [1, 3, 5]],
+      ["drought", [2, 3, 4]],
+      ["forestFire", [0, 3, 4]],
+      ["earthquake", [0, 3, 5]],
+      ["tsunami", [1, 2, 5]],
+      ["volcanicEruption", [1, 2, 5]],
+      ["buildingFire", [2, 3, 5]],
+      ["other", []],
+    ]);
+    for (const id of HAZARD_TYPE_IDS)
+      expect(coreSteps(id).every((step) => step < chronologySteps(id).length)).toBe(true);
+    expect(nextCoreStep("flood", 0)).toBe(1);
+    expect(nextCoreStep("flood", 6)).toBeNull();
   });
 });

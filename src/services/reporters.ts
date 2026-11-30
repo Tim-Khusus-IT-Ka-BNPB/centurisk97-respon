@@ -59,7 +59,7 @@ function opening(draftId: string, at: Date, content: DraftContent, village: Plac
         at,
       ),
     };
-  const question = nextQuestion("place", content, {});
+  const question = nextQuestion(content);
   const card = cardFor(question, content, {
     cardId: "",
     nowMs: at.getTime(),

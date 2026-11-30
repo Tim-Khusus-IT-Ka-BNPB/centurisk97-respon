@@ -28,7 +28,7 @@ const demo = () => screen.getByRole("figure", { name: "Contoh" });
 const shown = () => {
   const lines = demo().querySelector("ol:not([aria-hidden])") as HTMLElement;
   const said = lines.querySelector("[lang]") as HTMLElement;
-  const noted = within(lines).getByText("Terima kasih. Ini yang saya catat dari pesan Anda:").nextElementSibling;
+  const noted = within(lines).getByText("Terima kasih. Ini yang saya tangkap dari pesan Anda:").nextElementSibling;
   return { lang: said.getAttribute("lang"), said: said.textContent, noted: noted?.textContent };
 };
 const dot = (name: string) => within(demo()).getByRole("button", { name });

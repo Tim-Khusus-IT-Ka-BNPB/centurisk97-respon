@@ -56,13 +56,11 @@
       "origin": "quote",
       "quote": "warga luka dua orang"
     },
-    "injuredInpatient": {
-      "state": "confirmedUnknown",
-      "origin": "tappedOption"
-    },
-    "dead": {
-      "state": "confirmedUnknown",
-      "origin": "tappedOption"
+    "victims": {
+      "state": "value",
+      "value": "yes",
+      "origin": "quote",
+      "quote": "warga luka dua orang"
     }
   },
   "dropped": [
@@ -70,5 +68,6 @@
       "field": "dead",
       "offered": 0
     }
-  ]
+  ],
+  "absent": ["injuredInpatient", "dead"]
 }

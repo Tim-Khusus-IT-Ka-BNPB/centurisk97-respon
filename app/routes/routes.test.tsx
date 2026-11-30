@@ -662,7 +662,7 @@ describe("route modules", () => {
     expect(down.me).toBeNull();
     expect(down.missing).toEqual([]);
     renderPage(routeElement(HomeRoute, { loaderData: read }), { path: "/" });
-    expect(await screen.findByRole("link", { name: "Lapor kejadian" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Lapor bencana" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Lapor darurat" }).getAttribute("href")).toBe("/report?emergency=1");
     // One tap is no longer offered on the home page, even where a reporter is known.
     expect(screen.queryByRole("link", { name: "Darurat sekali ketuk" })).toBeNull();

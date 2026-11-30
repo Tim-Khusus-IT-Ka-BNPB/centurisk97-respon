@@ -55,10 +55,6 @@
       "value": 0,
       "origin": "quote",
       "quote": "tidak ada korban jiwa"
-    },
-    "injured": {
-      "state": "confirmedUnknown",
-      "origin": "tappedOption"
     }
   },
   "dropped": [
@@ -67,5 +63,6 @@
       "offered": 5
     }
   ],
-  "summaryShows": ["Rusak berat: 3 rumah", "Meninggal: tidak ada"]
+  "summaryShows": ["Rusak berat: 3 rumah", "Meninggal: tidak ada"],
+  "absent": ["injured"]
 }

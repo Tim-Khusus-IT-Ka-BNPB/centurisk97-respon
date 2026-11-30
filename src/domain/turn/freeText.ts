@@ -1,8 +1,9 @@
 import { parseEventTimeText } from "../eventTime";
 import type { Extraction, QuotedValue } from "../extraction";
-import { countState, type FieldState, isSettled, quoted } from "../fieldState";
-import { keepableFields } from "../fields/applicable";
+import { countOf, countState, type FieldState, isSettled, quoted } from "../fieldState";
+import { chosenHazardType, keepableFields } from "../fields/applicable";
 import { type FieldId, fieldById } from "../fields/catalogue";
+import type { HazardTypeId } from "../hazards";
 import type { FieldError } from "../identityForm";
 import { LENGTHS } from "../limits";
 import type { MaskedText } from "../masking";
@@ -37,12 +38,7 @@ export function classifyFreeText(text: string): FreeTextKind {
 }
 
 export type StoryResult =
-  | {
-      readonly kind: "applied";
-      readonly content: DraftContent;
-      readonly asked: AskedCounts;
-      readonly changed: readonly FieldId[];
-    }
+  | { readonly kind: "applied"; readonly content: DraftContent; readonly changed: readonly FieldId[] }
   | { readonly kind: "invalid"; readonly errors: readonly FieldError[] };
 
 // The guided steps are read from the reporter's last few messages.
@@ -96,18 +92,40 @@ function storyState(fieldId: FieldId, value: QuotedValue): FieldState {
   return { state: "value", value: { optionIds: value.optionIds, otherText: null }, ...source };
 }
 
+const VICTIM_COUNTS: readonly FieldId[] = ["dead", "missing", "injured"];
+const RESCUE_NEEDED: Readonly<Partial<Record<FieldId, readonly string[]>>> = {
+  trapped: ["seen", "heardOf"],
+  medicalHelp: ["seriousInjuries", "suddenIllness", "both"],
+};
+
+// Words that tell of someone dead, missing, hurt or trapped answer "Ada korban?" with a Ya, quoting
+// the value that told it.
+function victimsTold(states: Partial<Record<FieldId, FieldState>>): FieldState | null {
+  const rescue = (id: FieldId) => {
+    const state = states[id];
+    return state?.state === "value" && (RESCUE_NEEDED[id] as readonly string[]).includes(state.value as string);
+  };
+  const told =
+    VICTIM_COUNTS.find((id) => (countOf(states[id]) ?? 0) > 0) ??
+    (Object.keys(RESCUE_NEEDED) as FieldId[]).find(rescue);
+  const state = states[told as FieldId];
+  if (state === undefined || !("quote" in state)) return null;
+  return { state: "value", value: "yes", ...quoted(state.quote, state.translation ?? null) };
+}
+
 // Applies a story: the card's own answer, then each value the extraction kept. A value never
 // replaces a settled answer, except on the summary or in a reopened group, where words correct it.
+// Only words that are not the card's own answer are kept as the story.
 export function applyStory(
   question: Question,
   content: DraftContent,
-  asked: AskedCounts,
   message: MaskedText,
   extraction: Extraction,
   context: AnswerContext,
 ): StoryResult {
   const direct = directAnswer(question, message, context);
   if ("rule" in direct) return { kind: "invalid", errors: [direct as FieldError] };
+  const isDirect = Object.keys(direct).length > 0;
   const correcting = question.kind === "summary" || content.overlay?.kind === "edit";
   const offered: Partial<Record<FieldId, FieldState>> = {};
   for (const [id, value] of Object.entries(extraction.fields)) {
@@ -134,9 +152,8 @@ export function applyStory(
       guesses,
       overlay,
       danger: null,
-      told: [...(content.told ?? []), message].slice(-TOLD_KEPT),
+      told: isDirect ? (content.told ?? []) : [...(content.told ?? []), message].slice(-TOLD_KEPT),
     },
-    asked,
     changed,
   };
 }

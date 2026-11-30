@@ -384,9 +384,6 @@ export async function takeTurn(
             bindings,
             draft,
             await withSameEvent(bindings, before, translatedDraft(outcome.draft, prepared.typed)),
-            // Typed words were read by the model, translated or not.
-            prepared.input.kind === "story" ||
-              (request.kind === "answer" && typedWords(question, request.values) !== null),
           ),
         }
       : outcome;

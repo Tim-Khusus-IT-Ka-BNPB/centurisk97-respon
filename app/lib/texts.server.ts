@@ -79,6 +79,8 @@ export const PAGE_TEXTS = {
   draft: [
     ...SHELL,
     "home.report",
+    // The victims card points to the missing person form.
+    "home.door.missing",
     "followUp.",
     "version.change",
     // The sent card's file links fetch through the page's hidden frame.

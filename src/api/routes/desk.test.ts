@@ -204,15 +204,7 @@ describe("counts for the queues and the chips", () => {
       turn(started, { kind: "freeText", text: "banjir, dua orang meninggal" }),
     );
     // Two dead; missing, hurt and houses left empty; nobody displaced: only the dead count.
-    const ticket = await sendDraft(phone, told.draft, village, {
-      tick,
-      overrides: {
-        numberForm: (card) =>
-          "groupId" in card && card.groupId === "victims"
-            ? { values: { missing: "", injured: "", housesHeavy: "" } }
-            : { optionIds: ["allNone"] },
-      },
-    });
+    const ticket = await sendDraft(phone, told.draft, village, { tick });
     const after = deskSummarySchema.parse((await deskOfficer().call("GET", "/desk/summary")).json).byHas;
     expect(after).toEqual({ ...before, victims: before.victims + 1 });
     const shows = async (has: string) => {
@@ -243,31 +235,17 @@ describe("a report on the desk", () => {
       turn(started, { kind: "freeText", text: "banjir, dua orang meninggal" }),
     );
     expect(told.status).toBe(200);
-    const ticket = await sendDraft(phone, told.draft, village, {
-      tick,
-      overrides: {
-        numberForm: (card) =>
-          "groupId" in card && card.groupId === "victims"
-            ? { values: { missing: "", injured: "", housesHeavy: "" } }
-            : { optionIds: ["allNone"] },
-      },
-    });
+    const ticket = await sendDraft(phone, told.draft, village, { tick });
     const report = await detail(deskOfficer(), ticket);
     const rows = report.groups.flatMap((group) => group.rows);
     const row = (fieldId: string) => rows.find((one) => one.fieldId === fieldId);
     expect(row("dead")).toMatchObject({ state: "value", value: { kind: "count", count: 2 }, origin: "quote" });
     expect(row("dead")?.quote).toContain("dua orang meninggal");
     expect(row("hazardType")).toMatchObject({ origin: "tappedOption", quote: null });
-    expect(row("missing")).toMatchObject({ state: "confirmedUnknown", value: null });
-    expect(report.impact).toEqual({
-      dead: 2,
-      missing: null,
-      injured: null,
-      displaced: 0,
-      houses: { count: 0, partial: false },
-      // A flood asks for houses under water; "Tidak ada semua" told none.
-      flooded: 0,
-    });
+    // The story said someone died: "Ada korban?" is not asked, and BPBD's figures are left to BPBD.
+    expect(row("victims")).toMatchObject({ state: "value", origin: "quote" });
+    expect(row("missing")).toBeUndefined();
+    expect(report.impact).toEqual({ dead: 2, missing: null, injured: null, displaced: null, houses: null });
     expect(report.reporter).toMatchObject({ role: "citizen", identity: { name: "Uji Satu", officerRegency: null } });
     expect(report.reporter.identity?.number).toMatch(/^\+628\d+$/);
     expect(report.numberUnverified).toBe(true);

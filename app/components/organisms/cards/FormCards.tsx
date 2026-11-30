@@ -9,7 +9,6 @@ import { Button } from "../../atoms/Button";
 import { Input, Textarea } from "../../atoms/controls";
 import { Field } from "../../molecules/Field";
 import { ActionRow } from "../../molecules/layout";
-import { Notice } from "../../molecules/Notice";
 import { CardShell, TurnForm, useDraftView, useFocusField, usePostedValue } from "./CardShell";
 
 type BoxCard = Extract<Card, { kind: "neighbourhood" | "numberForm" | "textQuestion" }>;
@@ -84,7 +83,6 @@ function NumberBox({ box, focus }: { readonly box: Box; readonly focus: boolean 
 export function NumberFormCard({ card }: { readonly card: Extract<Card, { kind: "numberForm" }> }) {
   const t = useText();
   const focus = useFocusField(card.fields.map((box) => box.id));
-  const again = card.fields.some((box) => box.askedBefore);
   return (
     <CardShell
       card={card}
@@ -92,7 +90,6 @@ export function NumberFormCard({ card }: { readonly card: Extract<Card, { kind: 
       prompt={card.promptKey ? t(card.promptKey, card.params) : null}
       focusId={focus}
     >
-      {again ? <Notice kind="info">{t("card.numberForm.stillEmpty")}</Notice> : null}
       <p className="text-meta text-muted">{t("card.numberForm.prompt")}</p>
       <TurnForm>
         <div className="flex flex-col divide-y divide-line">
@@ -167,7 +164,6 @@ export function TextQuestionCard({ card }: { readonly card: Extract<Card, { kind
       prompt={card.promptKey ? t(card.promptKey, card.params) : null}
       focusId={focus}
     >
-      {box.askedBefore ? <Notice kind="info">{t("card.numberForm.stillEmpty")}</Notice> : null}
       <TurnForm>
         <Field
           id={box.id}

@@ -1,24 +1,19 @@
-import { chronologySteps } from "../chronology";
+import { nextCoreStep } from "../chronology";
 import type { DraftState } from "../draftStates";
 import type { VictimAnswer } from "../emergency";
-import type { FieldState } from "../fieldState";
-import { applicableFields, chosenHazardType, fieldsForHazard } from "../fields/applicable";
+import { applicableFields, chosenHazardType, fieldsForHazard, reporterFields } from "../fields/applicable";
 import type { FieldDefinition, FieldId } from "../fields/catalogue";
 import { isLocked, openedBy } from "../followUp";
 import type { HazardTypeId } from "../hazards";
-import type { AskedCounts, DraftContent, FollowUpOf, Question } from "./content";
-
-// Second empty answer settles a field, so a field is asked again at most once.
-export const MAX_ASKS = 2;
+import type { DraftContent, FollowUpOf, Question } from "./content";
 
 const isAsked = (field: FieldDefinition) => field.kind !== "place" && field.kind !== "neighbourhood";
 
-function questionFor(
-  field: FieldDefinition,
-  candidates: readonly FieldDefinition[],
-  content: DraftContent,
-  askedBefore: boolean,
-): Question {
+// BPBD's fields come back to the reporter only to put right what their own words told.
+const askable = (content: DraftContent) => (field: FieldDefinition) =>
+  field.byDesk !== true || content.states[field.id as FieldId] !== undefined;
+
+function questionFor(field: FieldDefinition, candidates: readonly FieldDefinition[], content: DraftContent): Question {
   const id = field.id as FieldId;
   switch (field.kind) {
     case "hazardType":
@@ -30,21 +25,19 @@ function questionFor(
     case "eventTime":
       return { kind: "eventTime" };
     case "text":
-      return { kind: "textQuestion", fieldId: id, askedBefore };
+      return { kind: "textQuestion", fieldId: id };
     case "chronology": {
-      const total = chronologySteps(chosenHazardType(content.states) as HazardTypeId).length;
       const answered = content.chronology?.steps.length ?? 0;
       if (answered === 0 && content.storySteps?.checked === "offered") return { kind: "chronologyCheck" };
-      return answered < total ? { kind: "chronologyStep", step: answered } : { kind: "chronologyReview" };
+      const step = nextCoreStep(chosenHazardType(content.states) as HazardTypeId, answered);
+      return step === null ? { kind: "chronologyReview" } : { kind: "chronologyStep", step };
     }
     default: {
-      // A follow-up count is asked alone; the other counts of a group share one form.
+      // A follow-up count is asked alone; the other counts of its group, the candidates, share one form.
       const fieldIds = field.parent
         ? [id]
-        : candidates
-            .filter((other) => other.group === field.group && !other.parent)
-            .map((other) => other.id as FieldId);
-      return { kind: "numberForm", groupId: field.group, fieldIds, askedBefore };
+        : candidates.filter((other) => !other.parent).map((other) => other.id as FieldId);
+      return { kind: "numberForm", groupId: field.group, fieldIds };
     }
   }
 }
@@ -70,44 +63,43 @@ function emergencyQuestion(content: DraftContent, victims: VictimAnswer | null):
 // about is never asked again.
 function followUpQuestion(content: DraftContent, { base }: FollowUpOf): Question {
   const { overlay, states } = content;
-  const fields = applicableFields(states).filter((field) => !isLocked(base, field.id as FieldId));
+  const fields = applicableFields(states).filter(
+    (field) => askable(content)(field) && !isLocked(base, field.id as FieldId),
+  );
   if (overlay?.kind === "edit") {
     const open = fields.filter(
       (field) => field.group === overlay.groupId && !overlay.done.includes(field.id as FieldId),
     );
-    if (open[0]) return questionFor(open[0], open, content, false);
+    if (open[0]) return questionFor(open[0], open, content);
   }
   const ids = openedBy(base, states);
   const opened = fields.filter((field) => ids.includes(field.id as FieldId));
-  if (opened[0]) return questionFor(opened[0], opened, content, false);
+  if (opened[0]) return questionFor(opened[0], opened, content);
   return content.photosDone ? { kind: "summary" } : { kind: "photos" };
 }
 
-// What the reporter is asked next. Code decides this from the field table alone: first every
-// applicable field never asked, in table order, then each field left empty once more, then the summary.
-export function nextQuestion(_state: DraftState, content: DraftContent, asked: AskedCounts): Question {
+// What the reporter is asked next. Code decides this from the field table alone: every field of the
+// reporter's never asked, in table order, then the photos and the summary. Nothing is asked twice.
+export function nextQuestion(content: DraftContent): Question {
   if (content.overlay?.kind === "cancelConfirm") return { kind: "cancelConfirm" };
   if (content.followUp) return followUpQuestion(content, content.followUp);
   if (content.states.place === undefined) return content.placeReading ? { kind: "placeConfirm" } : { kind: "place" };
   if (content.emergency) return emergencyQuestion(content, content.emergency.victims);
   if (content.states.neighbourhood === undefined) return { kind: "neighbourhood" };
   if (content.sameEvent && !content.sameEvent.answered) return { kind: "sameEvent" };
-  const fields = applicableFields(content.states).filter(isAsked);
-  const unasked = fields.filter((field) => content.states[field.id as FieldId] === undefined);
+  // The place and RT/RW are answered by now.
+  const unasked = reporterFields(content.states).filter((field) => content.states[field.id as FieldId] === undefined);
   if (content.overlay?.kind === "edit") {
     const { groupId, done } = content.overlay;
-    const open = fields.filter((field) => field.group === groupId && !done.includes(field.id as FieldId));
-    if (open[0]) return questionFor(open[0], open, content, false);
+    const open = applicableFields(content.states)
+      .filter(isAsked)
+      .filter(askable(content))
+      .filter((field) => field.group === groupId && !done.includes(field.id as FieldId));
+    if (open[0]) return questionFor(open[0], open, content);
     // After "Ubah" the reporter returns to the summary, unless the change opened a new field.
-    return unasked[0] ? questionFor(unasked[0], unasked, content, false) : { kind: "summary" };
+    return unasked[0] ? questionFor(unasked[0], unasked, content) : { kind: "summary" };
   }
-  if (unasked[0]) return questionFor(unasked[0], unasked, content, false);
-  const again = fields.filter(
-    (field) =>
-      (content.states[field.id as FieldId] as FieldState).state === "notYetKnown" &&
-      (asked[field.id as FieldId] ?? 0) < MAX_ASKS,
-  );
-  if (again[0]) return questionFor(again[0], again, content, true);
+  if (unasked[0]) return questionFor(unasked[0], unasked, content);
   return content.photosDone ? { kind: "summary" } : { kind: "photos" };
 }
 

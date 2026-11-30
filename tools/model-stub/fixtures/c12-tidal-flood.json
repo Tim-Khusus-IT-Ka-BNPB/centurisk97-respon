@@ -4,8 +4,7 @@
   "role": "citizen",
   "taps": {
     "hazardType": "Banjir",
-    "hazardSubtype": "Banjir rob",
-    "waterDepth": "Selutut"
+    "hazardSubtype": "Banjir rob"
   },
   "steps": [
     {
@@ -51,12 +50,7 @@
       "value": 0,
       "origin": "quote",
       "quote": "tidak ada yang mengungsi"
-    },
-    "waterDepth": {
-      "state": "value",
-      "value": "knee",
-      "origin": "tappedOption"
     }
   },
-  "absent": ["shelters"]
+  "absent": ["shelters", "waterDepth"]
 }

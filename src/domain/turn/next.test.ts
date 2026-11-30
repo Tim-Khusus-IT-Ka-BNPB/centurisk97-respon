@@ -48,46 +48,11 @@ const content = (states: FieldStates, extra: Partial<DraftContent> = {}): DraftC
   photosDone: "cannotSend",
   ...extra,
 });
-const next = (states: FieldStates, asked = {}, extra: Partial<DraftContent> = {}) =>
-  nextQuestion("asking", content(states, extra), asked);
+const next = (states: FieldStates, extra: Partial<DraftContent> = {}) => nextQuestion(content(states, extra));
 
-// Every field of a flood report settled except the ones given.
+// Every field the reporter of a flood is asked, settled, except the ones given.
 function floodAllBut(...open: string[]): FieldStates {
-  const states: Record<string, FieldState> = { ...event };
-  for (const id of [
-    "dead",
-    "missing",
-    "injured",
-    "affectedFamilies",
-    "affectedPeople",
-    "displacedPeople",
-    "displacedFamilies",
-    "housesHeavy",
-    "housesModerate",
-    "housesLight",
-    "housesFlooded",
-    "schools",
-    "healthFacilities",
-    "worshipPlaces",
-    "roads",
-  ])
-    states[id] = none;
-  for (const id of [
-    "vulnerableGroups",
-    "disruptedServices",
-    "waterDepth",
-    "farmland",
-    "urgentNeeds",
-    "trapped",
-    "medicalHelp",
-    "currentState",
-    "siteAccess",
-    "threatenedResidents",
-    "movedBeforeDanger",
-    "isolatedAreas",
-    "officersOnSite",
-  ])
-    states[id] = unknown;
+  const states: Record<string, FieldState> = { ...event, victims: none, urgentNeeds: unknown };
   for (const id of open) delete states[id];
   return states;
 }
@@ -95,13 +60,13 @@ function floodAllBut(...open: string[]): FieldStates {
 describe("the same event", () => {
   const sameEvent = { districtName: "B", offers: [], answered: false, joined: null };
   test("once the place and its neighbourhood are known, a report nearby is offered before anything else", () => {
-    expect(next(placed, {}, { sameEvent })).toEqual({ kind: "sameEvent" });
-    expect(next({ place: placed.place }, {}, { sameEvent })).toEqual({ kind: "neighbourhood" });
-    expect(next(placed, {}, { sameEvent: { ...sameEvent, answered: true } })).toEqual({
+    expect(next(placed, { sameEvent })).toEqual({ kind: "sameEvent" });
+    expect(next({ place: placed.place }, { sameEvent })).toEqual({ kind: "neighbourhood" });
+    expect(next(placed, { sameEvent: { ...sameEvent, answered: true } })).toEqual({
       kind: "choice",
       fieldId: "hazardType",
     });
-    expect(next(placed, {}, { sameEvent: null })).toEqual({ kind: "choice", fieldId: "hazardType" });
+    expect(next(placed, { sameEvent: null })).toEqual({ kind: "choice", fieldId: "hazardType" });
     expect(stateFor({ kind: "sameEvent" }, "neighbourhood")).toBe("asking");
   });
 });
@@ -114,154 +79,96 @@ describe("the next question, picked by code from the field table", () => {
     expect(next({ ...placed, hazardType: tapped("flood") })).toEqual({ kind: "choice", fieldId: "hazardSubtype" });
   });
 
-  test("the guided chronology goes step by step and ends with its review", () => {
+  test("the guided chronology asks only the core steps, skipping the rest, and ends with its review", () => {
     const states = { ...placed, hazardType: tapped("flood"), hazardSubtype: tapped("riverOverflow") };
-    expect(next(states)).toEqual({ kind: "chronologyStep", step: 0 });
-    expect(next(states, {}, { chronology: { steps: [["heavyRain"], ["slowRise"]], otherText: {} } })).toEqual({
-      kind: "chronologyStep",
-      step: 2,
+    const answered = (length: number) => ({
+      chronology: { steps: Array.from({ length }, () => ["x"]), otherText: {} },
     });
-    expect(next(states, {}, { chronology: { steps: Array.from({ length: 8 }, () => ["x"]), otherText: {} } })).toEqual({
-      kind: "chronologyReview",
-    });
+    expect(next(states)).toEqual({ kind: "chronologyStep", step: 1 });
+    expect(next(states, answered(2))).toEqual({ kind: "chronologyStep", step: 2 });
+    expect(next(states, answered(3))).toEqual({ kind: "chronologyStep", step: 5 });
+    expect(next(states, answered(6))).toEqual({ kind: "chronologyReview" });
+    const fire = { ...placed, hazardType: tapped("forestFire"), hazardSubtype: tapped("unknown") };
+    expect(next(fire)).toEqual({ kind: "chronologyStep", step: 0 });
   });
 
-  test("steps the reporter's words answer are offered on one card before the first step, once", () => {
+  test("a story told is offered on one card before the steps, once", () => {
     const states = { ...placed, hazardType: tapped("flood"), hazardSubtype: tapped("riverOverflow") };
     const told = (checked: "offered" | "accepted" | "review") => ({
       storySteps: { picks: [{ optionIds: ["heavyRain"], quote: "hujan" }], checked },
     });
-    expect(next(states, {}, told("offered"))).toEqual({ kind: "chronologyCheck" });
-    expect(next(states, {}, told("review"))).toEqual({ kind: "chronologyStep", step: 0 });
-    expect(next(states, {}, { ...told("accepted"), chronology: { steps: [["heavyRain"]], otherText: {} } })).toEqual({
-      kind: "chronologyStep",
-      step: 1,
-    });
-    expect(next(states, {}, { ...told("offered"), chronology: { steps: [["heavyRain"]], otherText: {} } })).toEqual({
-      kind: "chronologyStep",
-      step: 1,
-    });
+    expect(next(states, told("offered"))).toEqual({ kind: "chronologyCheck" });
+    expect(next(states, told("review"))).toEqual({ kind: "chronologyStep", step: 1 });
+    const one = { chronology: { steps: [["heavyRain"], ["slowRise"]], otherText: {} } };
+    expect(next(states, { ...told("offered"), ...one })).toEqual({ kind: "chronologyStep", step: 2 });
   });
 
-  test("counts of a group share one form; a follow-up is asked alone once its parent is above 0", () => {
-    expect(next(event)).toEqual({
-      kind: "numberForm",
-      groupId: "victims",
-      fieldIds: ["dead", "missing", "injured"],
-      askedBefore: false,
-    });
-    expect(next({ ...event, dead: none, missing: none, injured: count(2) })).toEqual({
-      kind: "numberForm",
-      groupId: "victims",
-      fieldIds: ["injuredInpatient"],
-      askedBefore: false,
-    });
-    const victimsTold = { ...event, dead: none, missing: none, injured: none };
-    // Rescue and the situation now are asked one by one before the next form (K94 to K103).
-    expect(next(victimsTold)).toEqual({ kind: "choice", fieldId: "trapped" });
-    const situationTold = {
-      ...victimsTold,
-      ...Object.fromEntries(
-        [
-          "trapped",
-          "medicalHelp",
-          "currentState",
-          "siteAccess",
-          "threatenedResidents",
-          "movedBeforeDanger",
-          "isolatedAreas",
-        ].map((id) => [id, unknown]),
-      ),
-    };
-    expect(next(situationTold)).toEqual({
-      kind: "numberForm",
-      groupId: "affected",
-      fieldIds: ["affectedFamilies", "affectedPeople"],
-      askedBefore: false,
-    });
-  });
-
-  test("text, single choice and multiple choice questions by kind", () => {
-    expect(next(floodAllBut("shelters"))).toEqual({ kind: "summary" });
-    expect(next({ ...floodAllBut(), displacedPeople: count(3) })).toEqual({
-      kind: "textQuestion",
-      fieldId: "shelters",
-      askedBefore: false,
-    });
-    expect(next(floodAllBut("waterDepth"))).toEqual({ kind: "choice", fieldId: "waterDepth" });
-    expect(next(floodAllBut("urgentNeeds"))).toEqual({ kind: "multiChoice", fieldId: "urgentNeeds" });
+  test("after what happened only Korban and Kebutuhan are asked; BPBD's fields never", () => {
+    expect(next(event)).toEqual({ kind: "choice", fieldId: "victims" });
+    expect(next({ ...event, victims: none })).toEqual({ kind: "multiChoice", fieldId: "urgentNeeds" });
+    expect(next({ ...event, victims: unknown })).toEqual({ kind: "multiChoice", fieldId: "urgentNeeds" });
+    expect(next(floodAllBut())).toEqual({ kind: "summary" });
     expect(next(floodAllBut("eventTime"))).toEqual({ kind: "eventTime" });
   });
 
-  test("a field left empty once is asked again after every unasked field, a second empty one is settled", () => {
-    const states = { ...floodAllBut("urgentNeeds"), dead: empty, missing: empty };
-    expect(next(states, { dead: 1, missing: 1 })).toEqual({ kind: "multiChoice", fieldId: "urgentNeeds" });
-    const later = { ...states, urgentNeeds: unknown };
-    expect(next(later, { dead: 1, missing: 1 })).toEqual({
-      kind: "numberForm",
-      groupId: "victims",
-      fieldIds: ["dead", "missing"],
-      askedBefore: true,
+  test("a Ya asks who is trapped and who needs medical help, a drought only the second", () => {
+    const yes = { ...event, victims: tapped("yes") };
+    expect(next(yes)).toEqual({ kind: "choice", fieldId: "trapped" });
+    expect(next({ ...yes, trapped: unknown })).toEqual({ kind: "choice", fieldId: "medicalHelp" });
+    expect(next({ ...yes, trapped: unknown, medicalHelp: none })).toEqual({
+      kind: "multiChoice",
+      fieldId: "urgentNeeds",
     });
-    expect(next(later, { dead: 2, missing: 2 })).toEqual({ kind: "summary" });
-    expect(next({ ...later, missing: none }, {})).toEqual({
-      kind: "numberForm",
-      groupId: "victims",
-      fieldIds: ["dead"],
-      askedBefore: true,
+    expect(next({ ...yes, hazardType: tapped("drought"), hazardSubtype: tapped("unknown") })).toEqual({
+      kind: "choice",
+      fieldId: "medicalHelp",
     });
-    expect(next({ ...later, missing: none }, { dead: 1 })).toEqual({
-      kind: "numberForm",
-      groupId: "victims",
-      fieldIds: ["dead"],
-      askedBefore: true,
-    });
-    const text = { ...floodAllBut(), displacedPeople: count(2), shelters: empty };
-    expect(next(text, { shelters: 1 })).toEqual({ kind: "textQuestion", fieldId: "shelters", askedBefore: true });
-    expect(next(text, { shelters: 2 })).toEqual({ kind: "summary" });
   });
 
-  test("a reopened group shows its fields whatever they hold, then returns to the summary", () => {
-    const all = floodAllBut();
-    const edit = (done: string[]) =>
-      next(all, {}, { overlay: { kind: "edit", groupId: "victims", done: done as never } });
-    expect(edit([])).toEqual({
+  test("nothing is asked twice: a field left empty stays so", () => {
+    expect(next({ ...floodAllBut(), urgentNeeds: empty })).toEqual({ kind: "summary" });
+    expect(next({ ...floodAllBut(), dead: empty, shelters: empty })).toEqual({ kind: "summary" });
+  });
+
+  test("a reopened group asks the reporter's fields and those their words filled, then returns to the summary", () => {
+    const told = { ...floodAllBut(), dead: count(2), missing: empty, injured: count(1), injuredInpatient: count(1) };
+    const edit = (groupId: "victims" | "houses" | "event", done: string[]) =>
+      next(told, { overlay: { kind: "edit", groupId, done: done as never } });
+    expect(edit("victims", [])).toEqual({ kind: "choice", fieldId: "victims" });
+    expect(edit("victims", ["victims"])).toEqual({
       kind: "numberForm",
       groupId: "victims",
       fieldIds: ["dead", "missing", "injured"],
-      askedBefore: false,
     });
-    expect(edit(["dead", "missing", "injured"])).toEqual({ kind: "summary" });
-    expect(
-      next(
-        { ...all, dead: empty },
-        { dead: 1 },
-        { overlay: { kind: "edit", groupId: "victims", done: ["dead", "missing", "injured"] } },
-      ),
-    ).toEqual({ kind: "summary" });
-    const changedType = next(
-      { ...floodAllBut("waterDepth") },
-      {},
-      { overlay: { kind: "edit", groupId: "event", done: ["hazardType", "hazardSubtype", "chronology", "eventTime"] } },
-    );
-    expect(changedType).toEqual({ kind: "choice", fieldId: "waterDepth" });
-    const openCounts = next(
-      floodAllBut("dead", "missing", "injured"),
-      {},
-      { overlay: { kind: "edit", groupId: "event", done: ["hazardType", "hazardSubtype", "chronology", "eventTime"] } },
-    );
-    expect(openCounts).toEqual({
+    expect(edit("victims", ["victims", "dead", "missing", "injured", "injuredInpatient"])).toEqual({ kind: "summary" });
+    expect(edit("houses", [])).toEqual({ kind: "summary" });
+    expect(edit("event", ["hazardType", "hazardSubtype"])).toEqual({ kind: "chronologyStep", step: 1 });
+    const opened = next(floodAllBut("urgentNeeds"), {
+      overlay: { kind: "edit", groupId: "event", done: ["hazardType", "hazardSubtype", "chronology", "eventTime"] },
+    });
+    expect(opened).toEqual({ kind: "multiChoice", fieldId: "urgentNeeds" });
+  });
+
+  test("a figure's follow-up the words filled is asked alone, a text one by its kind", () => {
+    const told = {
+      ...floodAllBut(),
+      injured: count(2),
+      injuredInpatient: count(1),
+      displacedPeople: count(30),
+      shelters: { state: "value", value: "balai desa", origin: "quote", quote: "ke balai desa" },
+    } as FieldStates;
+    const edit = (groupId: "victims" | "displacement", done: string[]) =>
+      next(told, { overlay: { kind: "edit", groupId, done: done as never } });
+    expect(edit("victims", ["victims", "injured"])).toEqual({
       kind: "numberForm",
       groupId: "victims",
-      fieldIds: ["dead", "missing", "injured"],
-      askedBefore: false,
+      fieldIds: ["injuredInpatient"],
     });
-    const event = next(all, {}, { overlay: { kind: "edit", groupId: "event", done: ["hazardType", "hazardSubtype"] } });
-    expect(event).toEqual({ kind: "chronologyStep", step: 0 });
+    expect(edit("displacement", ["displacedPeople"])).toEqual({ kind: "textQuestion", fieldId: "shelters" });
   });
 
   test("the cancel confirm stands over every question", () => {
-    expect(next(event, {}, { overlay: { kind: "cancelConfirm" } })).toEqual({ kind: "cancelConfirm" });
+    expect(next(event, { overlay: { kind: "cancelConfirm" } })).toEqual({ kind: "cancelConfirm" });
   });
 
   test("the legacy type with no guided steps goes straight to the review", () => {
@@ -303,14 +210,11 @@ describe("what a question settles", () => {
     [{ kind: "eventTime" }, ["eventTime"]],
     [{ kind: "choice", fieldId: "waterDepth" }, ["waterDepth"]],
     [{ kind: "multiChoice", fieldId: "urgentNeeds" }, ["urgentNeeds"]],
-    [{ kind: "textQuestion", fieldId: "shelters", askedBefore: false }, ["shelters"]],
+    [{ kind: "textQuestion", fieldId: "shelters" }, ["shelters"]],
     [{ kind: "chronologyStep", step: 1 }, ["chronology"]],
     [{ kind: "chronologyCheck" }, ["chronology"]],
     [{ kind: "chronologyReview" }, ["chronology"]],
-    [
-      { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "missing"], askedBefore: false },
-      ["dead", "missing"],
-    ],
+    [{ kind: "numberForm", groupId: "victims", fieldIds: ["dead", "missing"] }, ["dead", "missing"]],
     [{ kind: "summary" }, []],
     [{ kind: "cancelConfirm" }, []],
   ])("%o", (question, fields) => {
@@ -351,9 +255,9 @@ describe("choice answers offered", () => {
 describe("the GPS reading and the photo step", () => {
   const reading = { village: placed.place as never, nearby: [], showNearby: false };
   test("a waiting reading is confirmed before RT and RW; the photo step comes before the summary", () => {
-    expect(nextQuestion("place", content({}, { placeReading: reading }), {})).toEqual({ kind: "placeConfirm" });
-    expect(next(floodAllBut(), {}, { photosDone: null })).toEqual({ kind: "photos" });
-    expect(next(floodAllBut(), {}, { photosDone: "continued" })).toEqual({ kind: "summary" });
+    expect(nextQuestion(content({}, { placeReading: reading }))).toEqual({ kind: "placeConfirm" });
+    expect(next(floodAllBut(), { photosDone: null })).toEqual({ kind: "photos" });
+    expect(next(floodAllBut(), { photosDone: "continued" })).toEqual({ kind: "summary" });
   });
 });
 
@@ -362,23 +266,23 @@ describe("an emergency", () => {
   const emergency = (victims: "yes" | null) => ({ emergency: { victims } });
 
   test("asks for its place, what happened, whether anyone is hurt, then photos, and nothing else", () => {
-    expect(next({}, {}, emergency(null))).toEqual({ kind: "place" });
-    expect(next({ place }, {}, emergency(null))).toEqual({ kind: "choice", fieldId: "hazardType" });
+    expect(next({}, emergency(null))).toEqual({ kind: "place" });
+    expect(next({ place }, emergency(null))).toEqual({ kind: "choice", fieldId: "hazardType" });
     const told = { place, hazardType: tapped("flood") };
-    expect(next(told, {}, emergency(null))).toEqual({ kind: "emergencyVictims" });
+    expect(next(told, emergency(null))).toEqual({ kind: "emergencyVictims" });
     // "Ada korban? Ya" asks who is trapped and who needs medical help (K98); "Tidak" goes on.
-    expect(next(told, {}, emergency("yes"))).toEqual({ kind: "choice", fieldId: "trapped" });
-    expect(next({ ...told, trapped: unknown }, {}, emergency("yes"))).toEqual({
+    expect(next(told, emergency("yes"))).toEqual({ kind: "choice", fieldId: "trapped" });
+    expect(next({ ...told, trapped: unknown }, emergency("yes"))).toEqual({
       kind: "choice",
       fieldId: "medicalHelp",
     });
     const rescued = { ...told, trapped: unknown, medicalHelp: unknown };
-    expect(next(rescued, {}, { ...emergency("yes"), photosDone: null })).toEqual({ kind: "photos" });
-    expect(next(rescued, {}, emergency("yes"))).toEqual({ kind: "summary" });
-    expect(next(told, {}, { emergency: { victims: "no" as const }, photosDone: null })).toEqual({ kind: "photos" });
+    expect(next(rescued, { ...emergency("yes"), photosDone: null })).toEqual({ kind: "photos" });
+    expect(next(rescued, emergency("yes"))).toEqual({ kind: "summary" });
+    expect(next(told, { emergency: { victims: "no" as const }, photosDone: null })).toEqual({ kind: "photos" });
     // A drought has no one trapped to ask about.
     const drought = { place, hazardType: tapped("drought") };
-    expect(next(drought, {}, emergency("yes"))).toEqual({ kind: "choice", fieldId: "medicalHelp" });
+    expect(next(drought, emergency("yes"))).toEqual({ kind: "choice", fieldId: "medicalHelp" });
   });
 
   test("reopened from the summary asks what happened again, once", () => {
@@ -387,10 +291,10 @@ describe("an emergency", () => {
       ...emergency("yes"),
       overlay: { kind: "edit" as const, groupId: "event" as const, done },
     });
-    expect(next(told, {}, edit([]))).toEqual({ kind: "choice", fieldId: "hazardType" });
-    expect(next(told, {}, edit(["chronology"]))).toEqual({ kind: "choice", fieldId: "hazardType" });
-    expect(next(told, {}, edit(["hazardType"]))).toEqual({ kind: "summary" });
-    expect(next(told, {}, { ...emergency("yes"), overlay: { kind: "cancelConfirm" } })).toEqual({
+    expect(next(told, edit([]))).toEqual({ kind: "choice", fieldId: "hazardType" });
+    expect(next(told, edit(["chronology"]))).toEqual({ kind: "choice", fieldId: "hazardType" });
+    expect(next(told, edit(["hazardType"]))).toEqual({ kind: "summary" });
+    expect(next(told, { ...emergency("yes"), overlay: { kind: "cancelConfirm" } })).toEqual({
       kind: "cancelConfirm",
     });
   });
@@ -405,7 +309,7 @@ describe("an emergency", () => {
   });
 
   test("a draft that is not one is asked as before", () => {
-    expect(next({ place }, {}, { emergency: null })).toEqual({ kind: "neighbourhood" });
+    expect(next({ place }, { emergency: null })).toEqual({ kind: "neighbourhood" });
   });
 });
 
@@ -416,7 +320,7 @@ describe("news for a sent report", () => {
     states,
     ...extra,
   });
-  const asks = (content: DraftContent) => nextQuestion("summary", content, {});
+  const asks = (content: DraftContent) => nextQuestion(content);
   const edit = (groupId: "event" | "victims", done: ("chronology" | "dead")[] = []) =>
     ({ overlay: { kind: "edit", groupId, done } }) as const;
 
@@ -433,18 +337,17 @@ describe("news for a sent report", () => {
     expect(photoMax(EMPTY_CONTENT)).toBe(10);
   });
 
-  test("asks nothing the report left open, only the group picked", () => {
-    expect(asks(followUp(base, edit("victims")))).toEqual({
+  test("asks the group picked: the reporter's fields, and BPBD's only where the report holds them", () => {
+    expect(asks(followUp(base, edit("victims")))).toEqual({ kind: "choice", fieldId: "victims" });
+    expect(asks(followUp(base, edit("victims", ["victims"] as never)))).toEqual({
       kind: "numberForm",
       groupId: "victims",
-      fieldIds: ["dead", "missing", "injured"],
-      askedBefore: false,
+      fieldIds: ["dead", "injured"],
     });
-    expect(asks(followUp(base, edit("victims", ["dead"])))).toMatchObject({ fieldIds: ["missing", "injured"] });
   });
 
   test("what the report is about is not asked again: its event group asks the chronology alone", () => {
-    expect(asks(followUp(base, edit("event")))).toEqual({ kind: "chronologyStep", step: 0 });
+    expect(asks(followUp(base, edit("event")))).toEqual({ kind: "chronologyStep", step: 1 });
     expect(asks(followUp(base, edit("event", ["chronology"])))).toEqual({ kind: "summary" });
   });
 
@@ -457,14 +360,9 @@ describe("news for a sent report", () => {
     expect(asks(content)).toEqual({ kind: "choice", fieldId: "hazardType" });
   });
 
-  test("a field the news opens is asked before the review", () => {
-    expect(asks(followUp({ ...base, injured: count(3) }))).toEqual({
-      kind: "numberForm",
-      groupId: "victims",
-      fieldIds: ["injuredInpatient"],
-      askedBefore: false,
-    });
-    expect(asks(followUp({ ...base, injured: count(3), injuredInpatient: none }))).toEqual({ kind: "summary" });
+  test("a field of the reporter's the news opens is asked before the review; one of BPBD's is not", () => {
+    expect(asks(followUp({ ...base, victims: tapped("yes") }))).toEqual({ kind: "choice", fieldId: "trapped" });
+    expect(asks(followUp({ ...base, injured: count(3) }))).toEqual({ kind: "summary" });
   });
 
   test("photos reopened come before the review; a cancel is confirmed first", () => {

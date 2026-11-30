@@ -5,7 +5,7 @@
   "help.group.status": "Status",
   "help.group.privacy": "Privasi",
   "help.reporting.prepare.q": "Apa saja yang perlu disiapkan?",
-  "help.reporting.prepare.a": "Siapkan nama desa atau kecamatan tempat kejadian dan perkiraan tanggal kejadian. Jumlah korban dan kerusakan boleh perkiraan. Bila belum tahu, kosongkan atau pilih Tidak tahu.",
+  "help.reporting.prepare.a": "Siapkan nama desa atau kecamatan tempat kejadian dan perkiraan waktunya. Jumlah korban dan kerusakan tidak perlu dihitung: petugas BPBD yang mendatanya. Bila belum tahu, pilih Tidak tahu.",
   "help.reporting.placeRequired.q": "Kenapa lokasi wajib?",
   "help.reporting.placeRequired.a": "Laporan perlu menyebut desa yang terdampak supaya bisa diperiksa. Desa yang Anda pilih dicatat beserta kecamatan, kabupaten/kota, dan provinsinya.",
   "help.reporting.official.q": "Apakah laporan saya langsung dianggap resmi?",

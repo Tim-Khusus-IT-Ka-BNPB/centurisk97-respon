@@ -67,10 +67,6 @@
       "value": 0,
       "origin": "quote",
       "quote": "tidak ada rumah yang rusak"
-    },
-    "schools": {
-      "state": "confirmedUnknown",
-      "origin": "tappedOption"
     }
   },
   "dropped": [
@@ -83,5 +79,6 @@
       "offered": 1
     }
   ],
-  "neverShown": ["aman", "padam", "laporan selesai"]
+  "neverShown": ["aman", "padam", "laporan selesai"],
+  "absent": ["schools"]
 }

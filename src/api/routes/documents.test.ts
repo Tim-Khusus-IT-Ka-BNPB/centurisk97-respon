@@ -122,10 +122,10 @@ describe("a report as a file", () => {
   test("what is not known, none and a number are never told the same", async () => {
     const { phone, ticket } = await sentReport();
     const text = pdfText((await own(phone, ticket)).bytes);
-    // Asked for with "Tidak ada semua" but for the dead, who were told in words.
-    expect(text).toContain("Korban jiwa: 3 orang meninggal; hilang dan luka-luka tidak ada.");
-    expect(text).toContain("Pengungsi: tidak ada.");
-    expect(text).toContain("Layanan terganggu: tidak tahu.");
+    // The dead were told in words; the other figures are BPBD's, never asked; the needs were not known.
+    expect(text).toContain("Korban jiwa: 3 orang meninggal; hilang dan luka-luka belum diketahui.");
+    expect(text).toContain("Pengungsi: belum diketahui.");
+    expect(text).toContain("Kebutuhan mendesak: tidak tahu");
   });
 
   test("a correction makes a new document that lists exactly what changed; the first stays as it was", async () => {

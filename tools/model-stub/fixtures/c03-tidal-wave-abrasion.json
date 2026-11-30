@@ -47,13 +47,6 @@
           }
         ]
       }
-    },
-    {
-      "at": "numberForm:displacement",
-      "tap": "Simpan jawaban",
-      "values": {
-        "displacedPeople": "40"
-      }
     }
   ],
   "final": {
@@ -76,11 +69,6 @@
       "origin": "quote",
       "quote": "dua belas keluarga mengungsi"
     },
-    "displacedPeople": {
-      "state": "value",
-      "value": 40,
-      "origin": "boxEntry"
-    },
     "shelters": {
       "state": "value",
       "value": "balai desa",
@@ -94,5 +82,6 @@
       "offered": "12.0"
     }
   ],
-  "summaryShows": ["Sudah lebih dari 30 hari"]
+  "summaryShows": ["Sudah lebih dari 30 hari"],
+  "absent": ["displacedPeople"]
 }

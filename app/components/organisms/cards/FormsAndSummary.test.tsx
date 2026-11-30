@@ -27,7 +27,6 @@ describe("number forms", () => {
     expect(dead.getAttribute("inputmode")).toBe("numeric");
     expect(dead.getAttribute("placeholder")).toBeNull();
     expect(screen.getAllByText("orang")).toHaveLength(3);
-    expect(screen.getByText(/Masih kosong/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tidak ada semua" }));
     await screen.findByRole("button", { name: "Menyimpan jawaban..." });
   });
@@ -81,16 +80,11 @@ describe("number forms", () => {
     expect(screen.getByText(/Jangan tulis nama orang/)).toBeTruthy();
   });
 
-  test("a text question asked again says it is still empty", async () => {
+  test("a text question with no limit counts to 0", async () => {
     const card = SAMPLE_DRAFTS.textQuestion.card as Extract<Card, { kind: "textQuestion" }>;
-    const again = {
-      ...card,
-      promptKey: null,
-      fields: card.fields.map((box) => ({ ...box, askedBefore: true, maxLength: null })),
-    };
-    draw({ ...SAMPLE_DRAFTS.textQuestion, card: again });
-    expect(await screen.findByText(/Masih kosong/)).toBeTruthy();
-    expect(screen.getByText("0 dari 0 huruf")).toBeTruthy();
+    const bare = { ...card, promptKey: null, fields: card.fields.map((box) => ({ ...box, maxLength: null })) };
+    draw({ ...SAMPLE_DRAFTS.textQuestion, card: bare });
+    expect(await screen.findByText("0 dari 0 huruf")).toBeTruthy();
   });
 });
 
@@ -137,23 +131,39 @@ describe("the time card", () => {
   });
 });
 
-describe("steps told in the reporter's words", () => {
-  test("each told step shows its question, its answers and the reporter's words, then what stays open", async () => {
+describe("what the reporter's story told", () => {
+  test("shows the story, each step it answers with the words, and what else it told", async () => {
     draw(SAMPLE_DRAFTS.chronologyCheck);
     expect(await screen.findByRole("heading", { name: "Dari cerita Anda" })).toBeTruthy();
-    expect(screen.getByText(/2 pertanyaan cerita kejadian sudah terjawab/)).toBeTruthy();
+    expect(screen.getByText("Ini yang saya tangkap dari cerita Anda. Sudah benar?")).toBeTruthy();
+    expect(screen.getByText("Cerita Anda")).toBeTruthy();
+    expect(screen.getByText(/1 rumah roboh/)).toBeTruthy();
     const rows = screen.getAllByRole("listitem");
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
     expect(rows[1]?.textContent).toContain("Kata Anda: “Listrik padam dan tanah di jalan depan retak”");
-    expect(screen.getByText("Sesudah ini tinggal 5 pertanyaan lagi.")).toBeTruthy();
+    expect(rows[2]?.textContent).toContain("Rusak berat");
+    expect(rows[2]?.textContent).toContain("1");
     expect(screen.getByRole("button", { name: "Benar, lanjut" }).getAttribute("value")).toBe("accept");
     expect(screen.getByRole("button", { name: "Periksa satu per satu" }).getAttribute("value")).toBe("review");
   });
 
-  test("with every step told it says none is left", async () => {
+  test("a none the story told shows as its state; a card with no prompt shows none", async () => {
     const card = SAMPLE_DRAFTS.chronologyCheck.card as Extract<Card, { kind: "chronologyCheck" }>;
-    draw({ ...SAMPLE_DRAFTS.chronologyCheck, card: { ...card, open: 0, promptKey: null } });
-    expect(await screen.findByText("Semua pertanyaan cerita kejadian sudah terjawab.")).toBeTruthy();
+    const none = { fieldId: "dead", state: "none" as const, value: null, origin: "quote" as const };
+    draw({ ...SAMPLE_DRAFTS.chronologyCheck, card: { ...card, promptKey: null, rows: [], told: [none] } });
+    const [row] = await screen.findAllByRole("listitem");
+    expect(row?.textContent).toContain("Meninggal");
+    expect(row?.textContent).toContain("tidak ada");
+    expect(screen.queryByText("Ini yang saya tangkap dari cerita Anda. Sudah benar?")).toBeNull();
+  });
+
+  test("a story that answers no step shows only itself and Benar, lanjut", async () => {
+    const card = SAMPLE_DRAFTS.chronologyCheck.card as Extract<Card, { kind: "chronologyCheck" }>;
+    const accept = card.options.filter((option) => option.id === "accept");
+    draw({ ...SAMPLE_DRAFTS.chronologyCheck, card: { ...card, rows: [], told: [], options: accept } });
+    expect(await screen.findByText(/1 rumah roboh/)).toBeTruthy();
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Periksa satu per satu" })).toBeNull();
   });
 });
 

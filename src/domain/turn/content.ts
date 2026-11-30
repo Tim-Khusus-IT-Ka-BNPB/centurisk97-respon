@@ -82,7 +82,7 @@ export type DraftContent = {
   readonly storySteps?: StorySteps | null;
 };
 
-// How many times each field was answered while still empty. A second empty answer settles it.
+// How many times each field was answered while still empty. No longer read: nothing is asked twice.
 export type AskedCounts = Readonly<Partial<Record<FieldId, number>>>;
 
 export const EMPTY_CONTENT: DraftContent = { states: {}, chronology: null, guesses: [], overlay: null, danger: null };
@@ -113,13 +113,8 @@ export type Question =
   | { readonly kind: "chronologyCheck" }
   | { readonly kind: "chronologyReview" }
   | { readonly kind: "eventTime" }
-  | {
-      readonly kind: "numberForm";
-      readonly groupId: GroupId;
-      readonly fieldIds: readonly FieldId[];
-      readonly askedBefore: boolean;
-    }
-  | { readonly kind: "textQuestion"; readonly fieldId: FieldId; readonly askedBefore: boolean }
+  | { readonly kind: "numberForm"; readonly groupId: GroupId; readonly fieldIds: readonly FieldId[] }
+  | { readonly kind: "textQuestion"; readonly fieldId: FieldId }
   | { readonly kind: "photos" }
   | { readonly kind: "summary" }
   | { readonly kind: "cancelConfirm" };

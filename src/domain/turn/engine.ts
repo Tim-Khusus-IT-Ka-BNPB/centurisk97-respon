@@ -62,12 +62,12 @@ export type TurnOutcome =
   | { readonly kind: "stale" };
 
 export function currentQuestion(draft: DraftSnapshot): Question {
-  return nextQuestion(draft.state, draft.content, draft.asked);
+  return nextQuestion(draft.content);
 }
 
 // Moves the draft to the question code picks next. A danger warning shows once, under that question.
 function settle(draft: TurnDraft, notices: TurnNotice[]): TurnOutcome {
-  const question = nextQuestion(draft.state, draft.content, draft.asked);
+  const question = nextQuestion(draft.content);
   const state = stateFor(question, draft.state);
   if (state !== draft.state && !canMove(draft.state, state)) throw new Error(`No move from ${draft.state} to ${state}`);
   if (draft.content.danger) notices.push({ kind: "danger", copyKey: draft.content.danger });
@@ -75,9 +75,9 @@ function settle(draft: TurnDraft, notices: TurnNotice[]): TurnOutcome {
   return { kind: "next", draft: { ...draft, state, content: { ...draft.content, danger: null } }, question, notices };
 }
 
-function remembered(draft: TurnDraft, content: DraftContent, asked: AskedCounts): TurnDraft {
+function remembered(draft: TurnDraft, content: DraftContent): TurnDraft {
   const snapshot: DraftSnapshot = { state: draft.state, content: draft.content, asked: draft.asked };
-  return { ...draft, content, asked, backStack: [...draft.backStack, snapshot].slice(-BACK_STEPS) };
+  return { ...draft, content, backStack: [...draft.backStack, snapshot].slice(-BACK_STEPS) };
 }
 
 const hasAnswers = (content: DraftContent) =>
@@ -116,7 +116,7 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       if (question.kind !== "summary") return { kind: "stale" };
       if (input.groupId === "photos")
         return draft.content.followUp
-          ? settle(remembered(draft, { ...draft.content, photosDone: null }, draft.asked), [])
+          ? settle(remembered(draft, { ...draft.content, photosDone: null }), [])
           : { kind: "stale" };
       return settle(
         { ...draft, content: { ...draft.content, overlay: { kind: "edit", groupId: input.groupId, done: [] } } },
@@ -136,7 +136,7 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       if (input.result.kind !== "found")
         return settle(draft, [{ kind: "refusal", copyKey: `refusal.place.${input.result.kind}` }]);
       const placeReading = { ...input.result.reading, showNearby: false };
-      return settle(remembered(draft, { ...draft.content, placeReading }, draft.asked), []);
+      return settle(remembered(draft, { ...draft.content, placeReading }), []);
     }
     case "story": {
       // The model's label refuses a message only when no checked value of it survives: code holds the flow.
@@ -144,15 +144,15 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       if (input.extraction.topic !== "disaster" && kept === 0)
         return refuse(draft, input.extraction.topic === "dataRequest" ? "dataRequest" : "offTopic");
       if (question.kind === "cancelConfirm") return settle(draft, []);
-      const result = applyStory(question, draft.content, draft.asked, input.message, input.extraction, context);
+      const result = applyStory(question, draft.content, input.message, input.extraction, context);
       if (result.kind === "invalid") return result;
       const notices: TurnNotice[] = input.extraction.lifeAtRisk ? [{ kind: "lifeLine" }] : [];
-      return settle(remembered(draft, result.content, result.asked), notices);
+      return settle(remembered(draft, result.content), notices);
     }
     default: {
-      const result = applyAnswer(question, input.answer, draft.content, draft.asked, context, input.village);
+      const result = applyAnswer(question, input.answer, draft.content, context, input.village);
       if (result.kind !== "applied") return result;
-      return settle(remembered(draft, result.content, result.asked as AskedCounts), []);
+      return settle(remembered(draft, result.content), []);
     }
   }
 }

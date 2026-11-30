@@ -6,13 +6,12 @@ import { chosenHazardType } from "../domain/fields/applicable";
 import type { HazardTypeId } from "../domain/hazards";
 import { LIMITS } from "../domain/limits";
 import { ticketDay } from "../domain/ticketNumber";
-import type { StorySteps } from "../domain/turn/content";
 import { currentQuestion, type TurnDraft } from "../domain/turn/engine";
+import { chronologyFromStory } from "../domain/turn/forms";
+import { stateFor } from "../domain/turn/next";
 import type { ServiceBindings } from "./bindings";
 import { MODEL_DEADLINE_MS, withinDeadline } from "./extract";
-
-// Two steps or more answered in words earn a card to take them at once; one is only marked on its step.
-const CHECK_FROM = 2;
+import { phraseOf } from "./summary";
 
 async function readSteps(
   bindings: ServiceBindings,
@@ -30,23 +29,31 @@ async function readSteps(
   return validateStorySteps(output, told, hazardType);
 }
 
-// As the guided steps start, what the reporter's own words already answer is read, once: the model
-// names steps and answers with the words that say them, and code keeps only what those words hold.
-// A turn that already asked the model reads nothing, so it stays inside its time.
+// Values the reporter's words gave, besides the steps.
+const toldValues = (draft: TurnDraft) =>
+  Object.values(draft.content.states).some((state) => state && "origin" in state && state.origin === "quote");
+
+// As the guided steps start, a reporter who told the event is asked none of them. What their words
+// answer is read, once: the model names steps and answers with the words that say them, and code
+// keeps only what those words hold. Anything read is shown on "Dari cerita Anda" to take; with
+// nothing read the story is kept as the chronology at once. The steps are reached only by a tap (a
+// subtype, a report joined, a group reopened), so this turn has not asked the model yet.
 export async function withStorySteps(
   bindings: ServiceBindings,
   draft: DraftRecord,
   after: TurnDraft,
-  modelAsked: boolean,
 ): Promise<TurnDraft> {
   const { content } = after;
   if (content.storySteps !== undefined) return after;
   const question = currentQuestion(after);
-  if (question.kind !== "chronologyStep" || question.step !== 0) return after;
+  if (question.kind !== "chronologyStep" || (content.chronology?.steps.length ?? 0) > 0) return after;
   const told = content.told ?? [];
-  const picks = told.length === 0 || modelAsked ? [] : await readSteps(bindings, draft, after, told);
-  const count = picks.filter((pick) => pick !== null).length;
-  const storySteps: StorySteps | null =
-    count === 0 ? null : { picks, checked: count >= CHECK_FROM ? "offered" : "review" };
-  return { ...after, content: { ...content, storySteps } };
+  if (told.length === 0) return { ...after, content: { ...content, storySteps: null } };
+  const picks = await readSteps(bindings, draft, after, told);
+  const offered = picks.some((pick) => pick !== null) || toldValues(after);
+  const next = offered
+    ? { ...content, storySteps: { picks, checked: "offered" as const } }
+    : chronologyFromStory({ ...content, storySteps: null }, phraseOf);
+  const settled = { ...after, content: next };
+  return { ...settled, state: stateFor(currentQuestion(settled), after.state) };
 }

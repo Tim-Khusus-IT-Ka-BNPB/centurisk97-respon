@@ -33,15 +33,11 @@ describe("cards", () => {
       displacedPeople: { state: "value", value: 4, origin: "boxEntry" },
       shelters: { state: "value", value: "balai desa", origin: "quote", quote: "ke balai desa" },
     };
-    const card = cardFor(
-      { kind: "textQuestion", fieldId: "shelters", askedBefore: true },
-      { ...EMPTY_CONTENT, states },
-      context,
-    );
+    const card = cardFor({ kind: "textQuestion", fieldId: "shelters" }, { ...EMPTY_CONTENT, states }, context);
     expect(card).toMatchObject({
       kind: "textQuestion",
       params: { max: 300 },
-      fields: [{ id: "shelters", value: "balai desa", origin: "quote", askedBefore: true, maxLength: 300 }],
+      fields: [{ id: "shelters", value: "balai desa", origin: "quote", maxLength: 300 }],
     });
   });
 
@@ -111,7 +107,7 @@ describe("summary rows", () => {
 
 describe("the reporter's line for a card answer", () => {
   const card = cardFor(
-    { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "missing"], askedBefore: false },
+    { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "missing"] },
     EMPTY_CONTENT,
     context,
   );

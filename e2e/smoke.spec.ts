@@ -7,7 +7,7 @@ test("the home offers one way to report and BNPB's contacts", async ({ page }) =
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ada bencana di sekitar Anda?");
-  await expect(page.getByRole("link", { name: "Lapor kejadian" })).toHaveAttribute("href", "/report");
+  await expect(page.getByRole("link", { name: "Lapor bencana" })).toHaveAttribute("href", "/report");
   await expect(page.getByRole("heading", { name: "Kontak BNPB" })).toBeVisible();
   await noSidewaysScroll(page);
 });
@@ -46,5 +46,5 @@ test("the api answers health", async ({ request }) => {
 test("the site root is the service's home", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/:\d+\/$/);
-  await expect(page.getByRole("link", { name: "Lapor kejadian" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Lapor bencana" })).toBeVisible();
 });

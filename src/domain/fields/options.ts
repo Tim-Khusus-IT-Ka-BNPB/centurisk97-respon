@@ -165,6 +165,9 @@ export const URGENT_NEEDS: readonly ChoiceOption[] = [
   { id: "noUrgentNeed", category: "other", meaning: "none" },
 ];
 
+// Anyone dead, missing, hurt or trapped: a Ya opens the rescue questions. BPBD counts them.
+export const VICTIMS = [{ id: "yes" }, none("noVictims")] as const satisfies readonly ChoiceOption[];
+
 // K94: someone still trapped or buried who needs rescue now.
 export const TRAPPED = [
   { id: "seen" },

@@ -41,7 +41,8 @@ test("a desk officer finds a new report, reads where each value came from, and o
   await expect(row.getByText("Diterima")).toBeVisible();
   await expect(row.getByText("Nomor belum diverifikasi")).toBeVisible();
   await expect(row.getByText("Uji Satu")).toBeVisible();
-  await expect(row.getByText("Tidak ada dampak")).toBeVisible();
+  // The figures are BPBD's to fill: the reporter is not asked them.
+  await expect(row.getByText("Dampak belum didata")).toBeVisible();
   await noSidewaysScroll(page);
   await page.screenshot({ path: info.outputPath("queue.png"), fullPage: true });
 
@@ -61,8 +62,8 @@ test("a desk officer finds a new report, reads where each value came from, and o
   ).toContainText("Banjir");
   await expect(values.getByText("Dipilih pelapor").first()).toBeVisible();
   await expect(
-    values.locator("dt", { hasText: /^Meninggal$/ }).locator("xpath=following-sibling::dd[1]"),
-  ).toContainText("tidak ada");
+    values.locator("dt", { hasText: /^Ada korban$/ }).locator("xpath=following-sibling::dd[1]"),
+  ).toContainText("Ya, ada");
   const reporter = page.getByRole("region", { name: "Pelapor" });
   await expect(reporter.getByRole("link", { name: /^Telepon \+62 800-/ })).toHaveAttribute("href", /^tel:\+62800\d+$/);
   await expect(
@@ -186,7 +187,9 @@ test("an officer answers the reporter, moves the ticket to its end, and the trac
   await actions.getByLabel("Catatan pengecekan").fill("Dicek ke kepala desa");
   await actions.getByRole("button", { name: "Simpan pengecekan" }).click();
   await expect(page.getByRole("status")).toContainText("Pengecekan tersimpan.");
-  await expect(page.getByRole("region", { name: "Riwayat tiket" }).getByText("Meninggal: 0 menjadi 2")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Riwayat tiket" }).getByText("Meninggal: belum didata menjadi 2"),
+  ).toBeVisible();
 
   for (const [label, note, short] of [
     ["Ditindaklanjuti", "Tim berangkat", "Ditindaklanjuti"],

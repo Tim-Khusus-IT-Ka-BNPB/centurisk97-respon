@@ -1,4 +1,5 @@
-import { countOf, type FieldStates, isSettled } from "../fieldState";
+import type { FieldStates } from "../fieldState";
+import { isSettled } from "../fieldState";
 import { type HazardTypeId, isHazardTypeId } from "../hazards";
 import { FIELDS, type FieldDefinition, type FieldId } from "./catalogue";
 
@@ -15,15 +16,21 @@ export function chosenHazardType(states: FieldStates): HazardTypeId | null {
   return state?.state === "value" && isHazardTypeId(state.value) ? state.value : null;
 }
 
-const parentAbove0 = (states: FieldStates) => (field: FieldDefinition) =>
+// A parent opens its follow-ups when it holds a value: a count above 0, or a Ya. A 0 and a Tidak
+// are nones.
+const parentOpen = (states: FieldStates) => (field: FieldDefinition) =>
   field.parent === undefined ||
-  (countOf(states[field.parent as FieldId]) ?? 0) > 0 ||
-  (field.alsoFor?.some((id) => id === chosenHazardType(states)) ?? false) ||
+  states[field.parent as FieldId]?.state === "value" ||
   (field.keptOnceAnswered === true && states[field.id as FieldId] !== undefined);
 
-// Fields that apply to this draft: by hazard type, and a follow-up only when its parent count is above 0.
+// Fields that apply to this draft: by hazard type, and a follow-up only when its parent opens it.
 export function applicableFields(states: FieldStates): readonly FieldDefinition[] {
-  return fieldsForHazard(chosenHazardType(states)).filter(parentAbove0(states));
+  return fieldsForHazard(chosenHazardType(states)).filter(parentOpen(states));
+}
+
+// Fields the reporter is asked: BPBD's are left to the desk.
+export function reporterFields(states: FieldStates): readonly FieldDefinition[] {
+  return applicableFields(states).filter((field) => field.byDesk !== true);
 }
 
 // Fields a value told in words may be kept for: those of the chosen type, or of any type before
@@ -33,9 +40,9 @@ export function keepableFields(states: FieldStates): readonly FieldDefinition[] 
   return hazardType === null ? FIELDS : fieldsForHazard(hazardType);
 }
 
-// "Lengkap N persen": applicable fields holding a value, a none or a confirmed unknown, rounded.
+// "Lengkap N persen": the reporter's fields holding a value, a none or a confirmed unknown, rounded.
 export function completePercent(states: FieldStates): number {
-  const applicable = applicableFields(states);
-  const settled = applicable.filter((field) => isSettled(states[field.id as FieldId])).length;
-  return Math.round((100 * settled) / applicable.length);
+  const asked = reporterFields(states);
+  const settled = asked.filter((field) => isSettled(states[field.id as FieldId])).length;
+  return Math.round((100 * settled) / asked.length);
 }

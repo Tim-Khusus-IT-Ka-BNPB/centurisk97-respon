@@ -23,6 +23,8 @@ export function defaultAnswer(card: Card, villageCode: string): Record<string, u
       return { optionIds: [(card.options[0] as { id: string }).id] };
     case "multiChoice":
       return { optionIds: ["unknown"] };
+    case "chronologyCheck":
+      return { optionIds: ["accept"] };
     case "chronologyReview":
       return { optionIds: ["done"] };
     case "timeCard":

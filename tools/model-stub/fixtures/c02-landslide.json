@@ -56,9 +56,11 @@
       "origin": "quote",
       "quote": "satu orang hilang"
     },
-    "dead": {
-      "state": "confirmedUnknown",
-      "origin": "tappedOption"
+    "victims": {
+      "state": "value",
+      "value": "yes",
+      "origin": "quote",
+      "quote": "satu orang hilang"
     }
   },
   "dropped": [
@@ -66,5 +68,6 @@
       "field": "dead",
       "offered": 2
     }
-  ]
+  ],
+  "absent": ["dead"]
 }

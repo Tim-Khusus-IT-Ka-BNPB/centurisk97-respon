@@ -111,7 +111,7 @@ describe("kembali", () => {
 
   test("goes back 12 steps at most, then says the limit", async () => {
     const { phone, draft } = await start();
-    const { draft: far } = await walkTo(phone, draft, village, { tick, stopAt: isCard("numberForm", "victims") });
+    const { draft: far } = await walkTo(phone, draft, village, { tick });
     let current = far;
     for (let step = 0; step < 12; step += 1) {
       tick();
@@ -175,87 +175,83 @@ describe("Batal", () => {
   });
 });
 
+// A figure the reporter's words told, as a story read by the model leaves it.
+async function toldFigures(draft: DraftBody, figures: Record<string, number>) {
+  for (const [fieldId, value] of Object.entries(figures)) {
+    const state = JSON.stringify({ state: "value", value, origin: "quote", quote: `${value} orang` });
+    await query`update report_draft set fields = jsonb_set(fields, ${`{states,${fieldId}}`}::text[], ${state}::jsonb)
+      where id = ${draft.draftId}`;
+  }
+}
+
 describe("number forms", () => {
-  test("a 0 is a none, a box left empty twice is not known, and no 0 is stored for it", async () => {
+  // At the summary of the default walk, with figures told in words: Ubah on Korban asks the Ya again,
+  // then the figures to put right. BPBD's figures are never asked otherwise.
+  async function figuresForm(figures: Record<string, number>) {
     const { phone, draft } = await start();
-    const victims = isCard("numberForm", "victims");
-    const { draft: form } = await walkTo(phone, draft, village, { tick, stopAt: victims });
-    const once = await post(phone, form, { values: { dead: "0", missing: "", injured: "" } });
-    const { draft: again } = await walkTo(phone, once.draft, village, { tick, stopAt: victims });
-    expect(again.card.kind === "numberForm" && again.card.fields.map((field) => [field.id, field.askedBefore])).toEqual(
-      [
-        ["missing", true],
-        ["injured", true],
-      ],
-    );
-    const twice = await post(phone, again, { values: { missing: "", injured: "4" } });
-    const { draft: summary } = await walkTo(phone, twice.draft, village, { tick });
-    expect(row(summary.card, "dead")).toMatchObject({ state: "none", value: null, origin: "boxEntry" });
-    expect(row(summary.card, "missing")).toMatchObject({ state: "confirmedUnknown", value: null, origin: "boxEntry" });
-    expect(row(summary.card, "injured")).toMatchObject({ state: "value", value: { kind: "count", count: 4 } });
-    const states = await storedFields(draft.draftId);
-    expect(states?.missing).toEqual({ state: "confirmedUnknown", origin: "boxEntry" });
+    const { draft: summary } = await walkTo(phone, draft, village, { tick });
+    await toldFigures(summary, figures);
+    const fresh = (await phone.call("GET", `/drafts/${draft.draftId}`)).draft;
+    const edit = await post(phone, fresh, { kind: "editGroup", groupId: "victims" });
+    expect(edit.draft.card).toMatchObject({ kind: "choice", fieldId: "victims" });
+    const yes = await post(phone, edit.draft, { optionIds: ["yes"] });
+    expect(yes.draft.card).toMatchObject({ kind: "numberForm", groupId: "victims" });
+    return { phone, draft: yes.draft };
+  }
+
+  test("a 0 is a none, a box left empty is not yet known and never asked again, and no 0 is stored for it", async () => {
+    const { phone, draft } = await figuresForm({ dead: 2, missing: 1 });
+    expect(draft.card.kind === "numberForm" && draft.card.fields.map((field) => [field.id, field.value])).toEqual([
+      ["dead", 2],
+      ["missing", 1],
+    ]);
+    const saved = await post(phone, draft, { values: { dead: "0", missing: "" } });
+    expect(saved.draft.card.kind).toBe("summary");
+    expect(row(saved.draft.card, "dead")).toMatchObject({ state: "none", value: null, origin: "boxEntry" });
+    expect(row(saved.draft.card, "missing")).toMatchObject({ state: "notYetKnown", value: null });
+    expect((await storedFields(draft.draftId))?.missing).toEqual({ state: "notYetKnown" });
   });
 
   test("a box saying ada is refused asking for the number, and nothing is stored", async () => {
-    const { phone, draft } = await start();
-    const { draft: form } = await walkTo(phone, draft, village, { tick, stopAt: isCard("numberForm", "victims") });
-    const refused = await post(phone, form, { values: { dead: "ada", missing: "2" } });
+    const { phone, draft } = await figuresForm({ dead: 2 });
+    const refused = await post(phone, draft, { values: { dead: "ada" } });
     expect(refused.status).toBe(422);
     expect(refused.error.fields).toEqual([
       { fieldId: "dead", copyKey: "fieldError.countNeeded", params: { label: "field.dead.label", max: 100_000 } },
     ]);
-    expect((await storedFields(draft.draftId))?.missing).toBeUndefined();
+    expect((await storedFields(draft.draftId))?.dead).toMatchObject({ value: 2 });
   });
 
-  test("Ubah on the victims group reopens it and saving returns to the summary with the others unchanged", async () => {
+  test("Ubah on Korban reopens it and an answer returns to the summary with the others unchanged", async () => {
     const { phone, draft } = await start();
     const { draft: summary } = await walkTo(phone, draft, village, { tick });
     const others = (card: Card) =>
       card.kind === "summary" ? card.groups.filter((group) => group.groupId !== "victims") : [];
     const before = others(summary.card);
     const edit = await post(phone, summary, { kind: "editGroup", groupId: "victims" });
-    expect(
-      edit.draft.card.kind === "numberForm" && edit.draft.card.fields.map((field) => [field.id, field.value]),
-    ).toEqual([
-      ["dead", 0],
-      ["missing", 0],
-      ["injured", 0],
-    ]);
-    const saved = await post(phone, edit.draft, { values: { dead: "0", missing: "2", injured: "0" } });
+    expect(edit.draft.card).toMatchObject({ kind: "choice", fieldId: "victims" });
+    const saved = await post(phone, edit.draft, { optionIds: ["noVictims"] });
     expect(saved.draft.card.kind).toBe("summary");
-    expect(row(saved.draft.card, "missing")?.value).toEqual({ kind: "count", count: 2 });
+    expect(row(saved.draft.card, "victims")).toMatchObject({ state: "none" });
     expect(others(saved.draft.card)).toEqual(before);
-  });
-
-  test("Ubah on houses and typed words correct a value", async () => {
-    const { phone, draft } = await start();
-    const { draft: summary } = await walkTo(phone, draft, village, { tick });
-    const edit = await post(phone, summary, { kind: "editGroup", groupId: "houses" });
-    const typed = await post(phone, edit.draft, { kind: "freeText", text: "rusak berat 5" });
-    expect(typed.draft.card.kind).toBe("summary");
-    expect(row(typed.draft.card, "housesHeavy")).toMatchObject({
-      state: "value",
-      value: { kind: "count", count: 5 },
-      origin: "quote",
-    });
   });
 
   test("an exclusive option with others is refused naming both, and nothing is stored", async () => {
     const { phone, draft } = await start();
-    const { draft: groups } = await walkTo(phone, draft, village, {
+    const { draft: needs } = await walkTo(phone, draft, village, {
       tick,
-      stopAt: isCard("multiChoice", "vulnerableGroups"),
+      stopAt: isCard("multiChoice", "urgentNeeds"),
     });
-    const refused = await post(phone, groups, { optionIds: ["elderly", "none"] });
+    const refused = await post(phone, needs, { optionIds: ["drinkingWater", "noUrgentNeed"] });
     expect(refused.status).toBe(422);
     expect(refused.error.fields).toEqual([
       {
-        fieldId: "vulnerableGroups",
+        fieldId: "urgentNeeds",
         copyKey: "fieldError.exclusiveWithOthers",
-        params: { label: "field.vulnerableGroups.label", option: "option.vulnerableGroups.none.label" },
+        params: { label: "field.urgentNeeds.label", option: "option.urgentNeeds.noUrgentNeed.label" },
       },
     ]);
+    expect((await storedFields(draft.draftId))?.urgentNeeds).toBeUndefined();
   });
 });
 

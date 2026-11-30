@@ -33,16 +33,10 @@ const desk = () => signedIn(2);
 // Desa Cot Seumiyong, Aceh Utara.
 const VILLAGE = "11.08.03.2031";
 
-// A sent flood report whose dead are not known, from a phone of its own.
+// A sent flood report with victims, its figures left to BPBD, from a phone of its own.
 async function sentReport(phone = browser(fetchApi), number = freshNumber().typed) {
   db = testDatabase();
-  const ticket = await sendDraft(phone, await startDraft(phone, number), VILLAGE, {
-    tick,
-    overrides: {
-      "numberForm:": () => ({ optionIds: ["allUnknown"] }),
-      numberForm: () => ({ optionIds: ["allUnknown"] }),
-    },
-  });
+  const ticket = await sendDraft(phone, await startDraft(phone, number), VILLAGE, { tick });
   return { phone, ticket, number };
 }
 
@@ -93,7 +87,7 @@ describe("news for a sent report", () => {
     });
     const told = await say(phone, draft, "dua orang meninggal");
     expect(followUpOf(told)?.changes).toMatchObject([
-      { fieldId: "dead", from: { state: "confirmedUnknown" }, to: { state: "value", value: { count: 2 } } },
+      { fieldId: "dead", from: null, to: { state: "value", value: { count: 2 } } },
     ]);
 
     const sent = await send(phone, told);
@@ -111,7 +105,7 @@ describe("news for a sent report", () => {
     expect(report.reporterWords.at(-1)?.text).toBe("dua orang meninggal");
     expect(report.impact.dead).toBe(2);
     const pdf = pdfText((await phone.file(`/reports/${ticket}/documents/2/pdf`)).bytes);
-    expect(pdf).toContain("Isian Semula Menjadi Meninggal tidak tahu 2 orang Bencana");
+    expect(pdf).toContain("Isian Semula Menjadi Meninggal belum didata 2 orang Bencana");
     expect((await own(phone, ticket)).versions[0]).toMatchObject({ version: 2, madeBy: "reporter" });
 
     // The draft is over: it tells of its report, and a retry makes nothing more.
@@ -129,25 +123,20 @@ describe("news for a sent report", () => {
     draft = await taken(phone, draft, { kind: "editGroup", groupId: "event" });
     expect(draft.card.kind).toBe("chronologyStep");
     draft = await taken(phone, draft, { kind: "back" });
-    draft = await taken(phone, draft, { kind: "editGroup", groupId: "displacement" });
-    draft = await taken(phone, draft, { values: { displacedPeople: "30", displacedFamilies: "" } });
-    // The count opens the question that follows it.
-    expect(draft.card).toMatchObject({ kind: "textQuestion", fieldId: "shelters" });
-    draft = await taken(phone, draft, { values: { shelters: "Balai desa" } });
-    expect(followUpOf(draft)?.changes.map((change) => change.fieldId)).toEqual(["displacedPeople", "shelters"]);
+    // BPBD's groups are not the reporter's to pick.
+    expect(groups.map((group) => group.groupId)).toEqual(["event", "victims", "rescue", "needs"]);
+    draft = await taken(phone, draft, { kind: "editGroup", groupId: "needs" });
+    expect(draft.card).toMatchObject({ kind: "multiChoice", fieldId: "urgentNeeds" });
+    draft = await taken(phone, draft, { optionIds: ["drinkingWater"] });
+    expect(followUpOf(draft)?.changes.map((change) => change.fieldId)).toEqual(["urgentNeeds"]);
     expect((await send(phone, draft)).status).toBe(201);
     const [, second] = await versions(ticket);
-    expect(second?.fields).toMatchObject({
-      displacedPeople: { value: 30 },
-      displacedFamilies: { state: "confirmedUnknown" },
-      shelters: { value: "Balai desa" },
-    });
+    expect(second?.fields).toMatchObject({ urgentNeeds: { value: { optionIds: ["drinkingWater"] } } });
   });
 
   test("a correction an officer made meanwhile is kept; a check on the older values is refused", async () => {
     const { phone, ticket } = await sentReport();
-    let draft = await say(phone, await opened(phone, ticket), "30 orang mengungsi");
-    draft = await taken(phone, draft, { optionIds: ["unknown"] });
+    const draft = await say(phone, await opened(phone, ticket), "30 orang mengungsi");
     await onDesk(ticket, "view");
     await onDesk(ticket, "checks", { result: "partly", note: "Dicek ke desa", boxes: { dead: "1" } });
     const stale = await read(ticket);
@@ -228,7 +217,10 @@ describe("news for a sent report", () => {
     draft = await opened(phone, ticket);
     draft = await say(phone, draft, "dua orang meninggal");
     draft = await taken(phone, draft, { kind: "editGroup", groupId: "victims" });
-    draft = await taken(phone, draft, { values: { dead: "", missing: "", injured: "tidak tahu" } });
+    draft = await taken(phone, draft, { optionIds: ["yes"] });
+    // The figure the words told comes back to be put right; left empty it takes nothing back.
+    expect(draft.card).toMatchObject({ kind: "numberForm", groupId: "victims" });
+    draft = await taken(phone, draft, { values: { dead: "" } });
     expect(followUpOf(draft)?.changes).toEqual([]);
     const answer = await send(phone, draft);
     expect([answer.status, answer.error.error.code]).toEqual([422, "followUp.nothingNew"]);
@@ -250,7 +242,10 @@ describe("news for a sent report", () => {
     const tap = await phone.call("POST", "/emergencies", { lat: 5.14705, lon: 97.0482, accuracyM: 20 });
     expect(tap.status, JSON.stringify(tap.json)).toBe(201);
     const { ticketNumber: ticket } = tap.json as { ticketNumber: string };
+    // Words of someone dead answer "Ada korban?" and ask who is trapped and who needs help.
     let draft = await say(phone, await opened(phone, ticket), "dua orang meninggal");
+    expect(draft.card).toMatchObject({ kind: "choice", fieldId: "trapped" });
+    ({ draft } = await walkTo(phone, draft, VILLAGE, { tick }));
     expect((await send(phone, draft)).status).toBe(201);
     expect((await read(ticket)).hazardType).toBe("other");
     draft = await opened(phone, ticket);

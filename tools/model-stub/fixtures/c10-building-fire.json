@@ -80,6 +80,12 @@
       "value": 1,
       "origin": "quote",
       "quote": "satu orang luka bakar dirawat di puskesmas"
+    },
+    "victims": {
+      "state": "value",
+      "value": "yes",
+      "origin": "quote",
+      "quote": "satu orang luka bakar"
     }
   },
   "dropped": [

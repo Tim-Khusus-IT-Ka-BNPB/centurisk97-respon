@@ -177,7 +177,7 @@ describe("a turn", () => {
     const edit = next(all, { kind: "editGroup", groupId: "victims" });
     expect(edit.notices).toEqual([]);
     expect(edit.draft.content.overlay).toEqual({ kind: "edit", groupId: "victims", done: [] });
-    expect(edit.question).toMatchObject({ kind: "numberForm", groupId: "victims" });
+    expect(edit.question).toEqual({ kind: "choice", fieldId: "victims" });
     expect(edit.draft.state).toBe("asking");
     expect(summary.state).toBe("summary");
   });
@@ -291,54 +291,19 @@ function floodSummary(): TurnDraft {
     chronology: { state: "value", value: { steps: [], otherText: {}, note: null, text: "" }, origin: "tappedOption" },
     eventTime: { state: "value", value: { kind: "olderThan30Days" }, origin: "tappedOption" },
   };
-  for (const id of [
-    "dead",
-    "missing",
-    "injured",
-    "affectedFamilies",
-    "affectedPeople",
-    "displacedPeople",
-    "displacedFamilies",
-    "housesHeavy",
-    "housesModerate",
-    "housesLight",
-    "housesFlooded",
-    "schools",
-    "healthFacilities",
-    "worshipPlaces",
-    "roads",
-    "vulnerableGroups",
-    "disruptedServices",
-    "waterDepth",
-    "farmland",
-    "urgentNeeds",
-    "trapped",
-    "medicalHelp",
-    "currentState",
-    "siteAccess",
-    "threatenedResidents",
-    "movedBeforeDanger",
-    "isolatedAreas",
-    "officersOnSite",
-  ])
-    states[id] = unknown;
+  for (const id of ["victims", "urgentNeeds"]) states[id] = unknown;
   return draft(states, { state: "summary" });
 }
 
 describe("a story applied", () => {
-  const question = {
-    kind: "numberForm",
-    groupId: "victims",
-    fieldIds: ["dead", "missing"],
-    askedBefore: false,
-  } as const;
+  const question = { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "missing"] } as const;
   const apply = (
     states: FieldStates,
     text: string,
     fields: Extraction["fields"] = {},
     content: Partial<DraftContent> = {},
     at = question as Parameters<typeof applyStory>[0],
-  ) => applyStory(at, { ...EMPTY_CONTENT, states, ...content }, {}, said(text), { ...nothing, fields }, context);
+  ) => applyStory(at, { ...EMPTY_CONTENT, states, ...content }, said(text), { ...nothing, fields }, context);
 
   test("keeps the reporter's last six stories, masked, for the guided steps to be read from", () => {
     const first = apply({}, "banjir di kampung");
@@ -346,6 +311,81 @@ describe("a story applied", () => {
     const told = ["satu", "dua", "tiga", "empat", "lima", "enam"];
     const seventh = apply({}, "tujuh", {}, { told });
     expect(seventh.kind === "applied" && seventh.content.told).toEqual([...told.slice(1), "tujuh"]);
+  });
+
+  test.each([
+    ["dead", { kind: "count", count: 1, quote: "w", translation: null }, true],
+    ["missing", { kind: "count", count: 1, quote: "w", translation: null }, true],
+    ["injured", { kind: "count", count: 1, quote: "w", translation: null }, true],
+    ["dead", { kind: "count", count: 0, quote: "w", translation: null }, false],
+    ["trapped", { kind: "options", optionIds: ["seen"], quote: "w", translation: null }, true],
+    ["trapped", { kind: "options", optionIds: ["heardOf"], quote: "w", translation: null }, true],
+    ["trapped", { kind: "options", optionIds: ["noneKnown"], quote: "w", translation: null }, false],
+    ["medicalHelp", { kind: "options", optionIds: ["seriousInjuries"], quote: "w", translation: null }, true],
+    ["medicalHelp", { kind: "options", optionIds: ["suddenIllness"], quote: "w", translation: null }, true],
+    ["medicalHelp", { kind: "options", optionIds: ["both"], quote: "w", translation: null }, true],
+    ["medicalHelp", { kind: "options", optionIds: ["handled"], quote: "w", translation: null }, false],
+  ] as const)("%s told as %o answers Ada korban: %s", (fieldId, value, yes) => {
+    const told = apply({}, "w", { [fieldId]: value } as Extraction["fields"]);
+    expect(told.kind === "applied" && told.content.states.victims?.state === "value").toBe(yes);
+  });
+
+  test("more of the story after the chronology is settled joins it; words on the summary do not", () => {
+    const value = { steps: [[], ["slowRise"]], otherText: {}, note: "Air naik.", text: "x" };
+    const settled = {
+      hazardType: { state: "value", value: "flood", origin: "tappedOption" },
+      chronology: { state: "value", value, origin: "quote", quote: "Air naik." },
+    } as FieldStates;
+    const later = apply(settled, "rumah roboh", {}, {}, { kind: "choice", fieldId: "victims" });
+    expect(later.kind === "applied" && later.content.states.chronology).toEqual({
+      state: "value",
+      value: {
+        ...value,
+        note: "Air naik. rumah roboh.",
+        text: "chronology.flood.step2.option.slowRise.phrase. Air naik. rumah roboh.",
+      },
+      origin: "quote",
+      quote: "Air naik. rumah roboh.",
+    });
+    const tapped = { ...settled, chronology: { state: "value", value, origin: "tappedOption" } } as FieldStates;
+    const onTaps = apply(tapped, "rumah roboh", {}, {}, { kind: "choice", fieldId: "victims" });
+    expect(onTaps.kind === "applied" && onTaps.content.states.chronology).toMatchObject({
+      origin: "tappedOption",
+      value: { note: "Air naik. rumah roboh." },
+    });
+    expect(onTaps.kind === "applied" && "quote" in (onTaps.content.states.chronology as object)).toBe(false);
+    const corrected = apply(settled, "maaf, rumah roboh", {}, {}, { kind: "summary" });
+    expect(corrected.kind === "applied" && corrected.content.states.chronology).toEqual(settled.chronology);
+    const noted = { ...settled, chronology: { ...settled.chronology, value: { ...value, note: null } } } as FieldStates;
+    const first = apply(noted, "rumah roboh", {}, {}, { kind: "choice", fieldId: "victims" });
+    expect(first.kind === "applied" && first.content.states.chronology).toMatchObject({
+      value: { note: "rumah roboh." },
+    });
+    const time = apply(settled, "kemarin jam 9", {}, {}, { kind: "eventTime" });
+    expect(time.kind === "applied" && time.content.states.chronology).toEqual(settled.chronology);
+  });
+
+  test("only words that are not the card's own answer are kept as the story", () => {
+    const time = apply({}, "kemarin jam 9", {}, {}, { kind: "eventTime" });
+    expect(time.kind === "applied" && time.content.told).toEqual([]);
+  });
+
+  test("a story that says when answers the time card, unless the time is already known", () => {
+    const told = apply({}, "Longsor tadi pagi jam 7 menimpa rumah");
+    expect(told.kind === "applied" && told.content.states.eventTime).toEqual({
+      state: "value",
+      value: { kind: "dateTime", localDate: "2026-11-23", localTime: "07:00", zone: "WIB" },
+      origin: "quote",
+      quote: "Longsor tadi pagi jam 7 menimpa rumah",
+    });
+    const known = {
+      eventTime: { state: "value", value: { kind: "olderThan30Days" }, origin: "tappedOption" },
+    } as const;
+    expect(apply(known, "tadi pagi jam 7").kind === "applied" && apply(known, "tadi pagi jam 7")).toMatchObject({
+      content: { states: known },
+    });
+    const timeless = apply({}, "rumah tertimbun longsor");
+    expect(timeless.kind === "applied" && timeless.content.states.eventTime).toBeUndefined();
   });
 
   test("never replaces a settled answer, except on the summary or in a reopened group", () => {
@@ -356,11 +396,35 @@ describe("a story applied", () => {
       changed: [],
       content: { states: settled },
     });
-    expect(apply({ dead: { state: "notYetKnown" } }, "tiga meninggal", fields)).toMatchObject({ changed: ["dead"] });
-    expect(apply(settled, "tiga meninggal", fields, {}, { kind: "summary" })).toMatchObject({ changed: ["dead"] });
+    // Words of someone dead answer "Ada korban?" too, quoting them.
+    const dead = apply({ dead: { state: "notYetKnown" } }, "tiga meninggal", fields);
+    expect(dead).toMatchObject({ changed: ["dead", "victims"] });
+    expect(dead.kind === "applied" && dead.content.states.victims).toEqual({
+      state: "value",
+      value: "yes",
+      origin: "quote",
+      quote: "tiga meninggal",
+    });
+    const answered = { dead: { state: "notYetKnown" }, victims: { state: "none", origin: "tappedOption" } };
+    expect(apply(answered as FieldStates, "tiga meninggal", fields)).toMatchObject({ changed: ["dead"] });
+    // Nobody trapped is no victim; someone needing help now is.
+    const nobody = {
+      trapped: { kind: "options", optionIds: ["noneKnown"], quote: "tidak ada", translation: null },
+    } as const;
+    expect(apply({}, "tidak ada yang terjebak", nobody)).toMatchObject({ changed: ["trapped"] });
+    const hurt = { medicalHelp: { kind: "options", optionIds: ["both"], quote: "luka", translation: null } } as const;
+    expect(apply({}, "ada yang luka", hurt)).toMatchObject({ changed: ["medicalHelp", "victims"] });
+    // On the summary the words correct a none; a Ya stays as it was.
+    const corrected = apply(answered as FieldStates, "tiga meninggal", fields, {}, { kind: "summary" });
+    expect(corrected).toMatchObject({ changed: ["dead", "victims"] });
+    const yes = { victims: { state: "value", value: "yes", origin: "tappedOption" } } as FieldStates;
+    expect(apply(yes, "tiga meninggal", fields, {}, { kind: "summary" })).toMatchObject({ changed: ["dead"] });
+    expect(apply(settled, "tiga meninggal", fields, {}, { kind: "summary" })).toMatchObject({
+      changed: ["dead", "victims"],
+    });
     const edit = apply(settled, "tiga meninggal", fields, { overlay: { kind: "edit", groupId: "victims", done: [] } });
     expect(edit).toMatchObject({
-      changed: ["dead"],
+      changed: ["dead", "victims"],
       content: { overlay: { kind: "edit", groupId: "victims", done: ["dead", "missing"] } },
     });
     const mixed = apply(
@@ -401,7 +465,6 @@ describe("a story applied", () => {
     const guessed = applyStory(
       { kind: "place" },
       { ...EMPTY_CONTENT, guesses: ["flood"] },
-      {},
       said("x"),
       {
         ...nothing,
@@ -437,6 +500,7 @@ describe("a story applied", () => {
       trapped: { state: "none", origin: "quote", quote: "ora ana", translation: "tidak ada" },
       injured: { state: "value", value: 2, origin: "quote", quote: "wong loro", translation: "dua orang" },
       housesFlooded: { state: "none", origin: "quote", quote: "ora ana omah", translation: "tidak ada rumah" },
+      victims: { state: "value", value: "yes", origin: "quote", quote: "wong loro", translation: "dua orang" },
     });
   });
 
@@ -455,7 +519,7 @@ describe("a story applied", () => {
     expect(apply({}, "belum tahu", {}, {}, { kind: "choice", fieldId: "hazardType" })).toMatchObject({ changed: [] });
     for (const text of ["ti.dak ada", "saya belum tahu", "belum tahu juga", "air tidak ada", "tidak ada lagi"])
       expect(apply({}, text), text).toMatchObject({ changed: [] });
-    const text = { kind: "textQuestion", fieldId: "shelters", askedBefore: false } as const;
+    const text = { kind: "textQuestion", fieldId: "shelters" } as const;
     expect(
       apply({ displacedPeople: { state: "value", value: 2, origin: "boxEntry" } }, "di masjid", {}, {}, text),
     ).toMatchObject({
@@ -485,6 +549,12 @@ describe("a story applied", () => {
       errors: [{ fieldId: "date", rule: "time.inFuture", params: { label: "card.timeCard.date" } }],
     });
     expect(apply({}, "tidak ada", {}, {}, { kind: "place" })).toMatchObject({ content: { states: {} } });
+    // More of the story on the time card is a story: it names no time at all.
+    const story = apply({}, "ombak gede 10 meteran, 2 orang hilang", {}, {}, { kind: "eventTime" });
+    expect(story).toMatchObject({ kind: "applied", content: { told: ["ombak gede 10 meteran, 2 orang hilang"] } });
+    expect(story.kind === "applied" && story.content.states.eventTime).toBeUndefined();
+    for (const words of ["jam 9", "pukul 25.00", "besok sore", "desember", "minggu lalu"])
+      expect(apply({}, words, {}, {}, { kind: "eventTime" }).kind, words).not.toBe("applied");
   });
 
   test("a story with words the model wrote, checked by the extraction rule, keeps only what the message holds", () => {
@@ -499,7 +569,7 @@ describe("a story applied", () => {
       message,
       null,
     );
-    const result = applyStory({ kind: "place" }, EMPTY_CONTENT, {}, message, kept, context);
+    const result = applyStory({ kind: "place" }, EMPTY_CONTENT, message, kept, context);
     expect(result.kind === "applied" && Object.keys(result.content.states)).toEqual(["housesHeavy"]);
   });
 });
@@ -564,7 +634,7 @@ describe("news for a sent report", () => {
 
   test("a chronology told again goes from the review through its steps and back", () => {
     const opened = next(followUp, { kind: "editGroup", groupId: "event" });
-    expect(opened.question).toEqual({ kind: "chronologyStep", step: 0 });
+    expect(opened.question).toEqual({ kind: "chronologyStep", step: 1 });
     expect(opened.draft.state).toBe("guided_chronology");
   });
 
@@ -578,7 +648,8 @@ describe("news for a sent report", () => {
         fields: { dead: { kind: "count", count: 2, quote: "dua orang meninggal", translation: null } },
       }),
     );
-    expect(told.question).toEqual({ kind: "summary" });
+    // News of someone dead asks whether anyone is still trapped.
+    expect(told.question).toEqual({ kind: "choice", fieldId: "trapped" });
     expect(told.draft.content.states.dead).toMatchObject({ state: "value", value: 2, quote: "dua orang meninggal" });
   });
 });

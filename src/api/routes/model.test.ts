@@ -109,14 +109,18 @@ describe("the model only extracts, code keeps what the words hold", () => {
     expect(states.housesHeavy).toEqual({ state: "value", value: 3, origin: "quote", quote: "tiga rumah rusak berat" });
     expect(states.dead).toEqual({ state: "none", origin: "quote", quote: "tidak ada korban jiwa" });
     expect(states.injured).toBeUndefined();
-    const { draft: victims } = await walkTo(phone, told.draft, village, {
+    const kinds: string[] = [];
+    const { draft: summary } = await walkTo(phone, told.draft, village, {
       tick: () => w.clock.advance(4000),
-      stopAt: (current) => current.card.kind === "numberForm" && current.card.groupId === "victims",
+      stopAt: (current) => {
+        kinds.push(current.card.kind);
+        return current.card.kind === "summary";
+      },
     });
-    expect(victims.card.kind === "numberForm" && victims.card.fields.map((field) => [field.id, field.value])).toEqual([
-      ["missing", null],
-      ["injured", null],
-    ]);
+    expect(kinds).not.toContain("numberForm");
+    const shown = summary.card.kind === "summary" ? summary.card.groups.flatMap((group) => group.rows) : [];
+    expect(shown.map((row) => row.fieldId)).toContain("housesHeavy");
+    expect(shown.map((row) => row.fieldId)).not.toContain("injured");
   });
 
   test("a reply naming a made-up hazard with a sentence and a claim of completeness changes nothing it says", async () => {
@@ -170,7 +174,7 @@ describe("the model only extracts, code keeps what the words hold", () => {
     );
   });
 
-  test("off-topic requests get the fixed refusal three times, never reach the model, and the draft goes on with templates", async () => {
+  test("off-topic requests get the fixed refusal three times, never reach the model or the story, and the draft goes on with templates", async () => {
     const model = recorded({});
     const w = world(model.port);
     const { phone, draft } = await start(w);
@@ -337,7 +341,7 @@ describe("words in another language reach the desk in Indonesian", () => {
     expect(lines(later).filter((line) => line.startsWith("safety."))).toEqual(["safety.flood"]);
   });
 
-  test("words typed on a card while the page is in Javanese are read for their Indonesian, and kept on the value", async () => {
+  test("words typed on a card while the page is in Javanese are read for their Indonesian", async () => {
     const note = "kali mbludak tekan dalan";
     const model = recorded({
       [note]: {
@@ -346,15 +350,6 @@ describe("words in another language reach the desk in Indonesian", () => {
         lifeAtRisk: false,
         language: "jv",
         indonesian: "Sungai meluap sampai ke jalan.",
-        hazardGuesses: [],
-        fields: [],
-      },
-      "bale desa": {
-        topic: "disaster",
-        reply: "none",
-        lifeAtRisk: false,
-        language: "jv",
-        indonesian: "balai desa",
         hazardGuesses: [],
         fields: [],
       },
@@ -378,20 +373,45 @@ describe("words in another language reach the desk in Indonesian", () => {
       text_language: "jv",
       text_indonesian: "Sungai meluap sampai ke jalan.",
     });
-    const { draft: shelters } = await walkTo(phone, added.draft, village, {
-      tick: tick(w),
-      overrides: {
-        numberForm: (card) =>
-          card.kind === "numberForm" && card.groupId === "displacement"
-            ? { optionIds: [], values: { displacedPeople: "12", displacedFamilies: "3" } }
-            : { optionIds: ["allNone"] },
+  });
+
+  test("words typed on a text card in Javanese keep their Indonesian on the value", async () => {
+    const model = recorded({
+      "bale desa": {
+        topic: "disaster",
+        reply: "none",
+        lifeAtRisk: false,
+        language: "jv",
+        indonesian: "balai desa",
+        hazardGuesses: [],
+        fields: [],
       },
-      stopAt: (current) => current.card.kind === "textQuestion" && current.card.fieldId === "shelters",
     });
+    const w = world(model.port);
+    const javanese = browser(w.fetchApi);
+    javanese.cookies.set("bahasa", "jv");
+    const { phone, draft } = await start(w, freshNumber().typed, javanese);
+    await walkTo(phone, draft, village, { tick: () => w.clock.advance(4000) });
+    // As a story read by the model leaves them: people displaced, and where to.
+    const told = (value: unknown) => JSON.stringify({ state: "value", value, origin: "quote", quote: "kata pelapor" });
+    await query`update report_draft set fields = jsonb_set(jsonb_set(fields, '{states,displacedPeople}', ${told(12)}::jsonb),
+      '{states,shelters}', ${told("masjid")}::jsonb) where id = ${draft.draftId}`;
+    const summary = (await phone.call("GET", `/drafts/${draft.draftId}`)).draft;
+    const edit = await phone.call(
+      "POST",
+      `/drafts/${draft.draftId}/turns`,
+      turn(summary, { kind: "editGroup", groupId: "displacement" }),
+    );
+    const count = await phone.call(
+      "POST",
+      `/drafts/${draft.draftId}/turns`,
+      turn(edit.draft, { values: { displacedPeople: "12" } }),
+    );
+    expect(count.draft.card).toMatchObject({ kind: "textQuestion", fieldId: "shelters" });
     const typed = await phone.call(
       "POST",
-      `/drafts/${shelters.draftId}/turns`,
-      turn(shelters, { optionIds: [], values: { shelters: "bale desa" } }),
+      `/drafts/${draft.draftId}/turns`,
+      turn(count.draft, { values: { shelters: "bale desa" } }),
     );
     expect(typed.status).toBe(200);
     expect((await storedStates(draft.draftId)).fields.states.shelters).toEqual({
@@ -543,7 +563,7 @@ describe("words Sigap reads nothing from still reach the desk", () => {
 
 describe("the guided steps read from the reporter's own words", () => {
   const tick = (w: ReturnType<typeof world>) => () => w.clock.advance(4000);
-  const story = "Hujan deras dari semalam, air naik cepat sekali dan masuk ke rumah warga";
+  const story = "Hujan deras, air naik cepat sekali dan masuk ke rumah warga";
   const flood = {
     topic: "disaster",
     reply: "sympathy",
@@ -566,6 +586,7 @@ describe("the guided steps read from the reporter's own words", () => {
     };
     return { port, inputs, reads: () => inputs.filter((input) => messageOf(input.user) === null) };
   };
+  const STOPS = ["chronologyCheck", "chronologyStep", "timeCard"];
   const toChronology = async (steps: unknown, before?: (draftId: string) => Promise<unknown>) => {
     const model = reading(steps);
     const w = world(model.port);
@@ -575,22 +596,22 @@ describe("the guided steps read from the reporter's own words", () => {
     await before?.(draft.draftId);
     const { draft: at } = await walkTo(phone, told.draft, village, {
       tick: tick(w),
-      stopAt: (current) => current.card.kind === "chronologyCheck" || current.card.kind === "chronologyStep",
+      stopAt: (current) => STOPS.includes(current.card.kind),
     });
     return { model, phone, at };
   };
 
-  test("two steps or more told are offered on one card; Benar, lanjut takes them and asks the first open step", async () => {
+  test("a story is offered on one card with the steps it answers; Benar, lanjut keeps it and asks none of them", async () => {
     const { model, phone, at } = await toChronology([
-      { step: 1, options: ["heavyRain"], quote: "Hujan deras dari semalam" },
+      { step: 1, options: ["heavyRain"], quote: "Hujan deras" },
       { step: 2, options: ["fastRise"], quote: "air naik cepat sekali" },
       { step: 3, options: ["homes"], quote: "masuk ke rumah warga" },
     ]);
     expect(at.card).toMatchObject({
       kind: "chronologyCheck",
-      params: { count: 3, open: 5 },
+      story: `${story}.`,
       rows: [
-        { step: 1, answerKeys: ["chronology.flood.step1.option.heavyRain.label"], quote: "Hujan deras dari semalam" },
+        { step: 1, answerKeys: ["chronology.flood.step1.option.heavyRain.label"], quote: "Hujan deras" },
         { step: 2, answerKeys: ["chronology.flood.step2.option.fastRise.label"], quote: "air naik cepat sekali" },
         { step: 3, answerKeys: ["chronology.flood.step3.option.homes.label"], quote: "masuk ke rumah warga" },
       ],
@@ -599,35 +620,34 @@ describe("the guided steps read from the reporter's own words", () => {
     expect(model.reads()[0]?.user).toContain(`<reporter_messages>${story}</reporter_messages>`);
     const taken = await phone.call("POST", `/drafts/${at.draftId}/turns`, turn(at, { optionIds: ["accept"] }));
     expect(taken.status).toBe(200);
-    expect(taken.draft.card).toMatchObject({ kind: "chronologyStep", promptKey: "chronology.flood.step4.question" });
+    expect(taken.draft.card.kind).toBe("timeCard");
+    expect((await storedStates(at.draftId)).fields.states.chronology).toMatchObject({
+      value: { steps: [["heavyRain"], ["fastRise"], ["homes"]], note: `${story}.` },
+      origin: "quote",
+    });
     expect(model.reads()).toHaveLength(1);
   });
 
-  test("one step told is not offered on a card, only marked when its step is asked", async () => {
-    const { model, phone, at } = await toChronology([
-      { step: 2, options: ["fastRise"], quote: "air naik cepat sekali" },
-      { step: 5, options: ["overOneDay"], quote: "sudah seminggu" },
-    ]);
-    expect(at.card).toMatchObject({ kind: "chronologyStep", promptKey: "chronology.flood.step1.question" });
-    expect(at.card.kind === "chronologyStep" && at.card.options.some((option) => option.guess)).toBe(false);
-    const second = await phone.call("POST", `/drafts/${at.draftId}/turns`, turn(at, { optionIds: ["heavyRain"] }));
-    const card = second.draft.card;
+  test("one step told is offered too; Periksa satu per satu asks the core steps with it marked", async () => {
+    const { phone, at } = await toChronology([{ step: 2, options: ["fastRise"], quote: "air naik cepat sekali" }]);
+    expect(at.card).toMatchObject({ kind: "chronologyCheck", rows: [{ step: 2 }] });
+    const review = await phone.call("POST", `/drafts/${at.draftId}/turns`, turn(at, { optionIds: ["review"] }));
+    const card = review.draft.card;
     expect(card).toMatchObject({ kind: "chronologyStep", promptKey: "chronology.flood.step2.question" });
     expect(card.kind === "chronologyStep" && card.options.filter((option) => option.guess)).toMatchObject([
       { id: "fastRise" },
     ]);
-    expect(model.reads()).toHaveLength(1);
   });
 
-  test("a draft past its model calls is not read; its steps are asked one by one", async () => {
+  test("a draft past its model calls is not read; its story is the chronology and no step is asked", async () => {
     const { model, at } = await toChronology(
-      [
-        { step: 1, options: ["heavyRain"], quote: "Hujan deras dari semalam" },
-        { step: 2, options: ["fastRise"], quote: "air naik cepat sekali" },
-      ],
+      [{ step: 1, options: ["heavyRain"], quote: "Hujan deras" }],
       (draftId) => query`update report_draft set model_calls = 30 where id = ${draftId}`,
     );
-    expect(at.card).toMatchObject({ kind: "chronologyStep", promptKey: "chronology.flood.step1.question" });
+    expect(at.card.kind).toBe("timeCard");
+    expect((await storedStates(at.draftId)).fields.states.chronology).toMatchObject({
+      value: { steps: [], note: `${story}.`, text: `${story}.` },
+    });
     expect(model.reads()).toEqual([]);
   });
 });

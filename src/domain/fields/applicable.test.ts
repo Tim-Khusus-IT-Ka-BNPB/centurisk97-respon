@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 import type { FieldStates } from "../fieldState";
-import { applicableFields, chosenHazardType, completePercent, fieldsForHazard, keepableFields } from "./applicable";
+import {
+  applicableFields,
+  chosenHazardType,
+  completePercent,
+  fieldsForHazard,
+  keepableFields,
+  reporterFields,
+} from "./applicable";
 import { FIELDS } from "./catalogue";
 
 const ids = (fields: readonly { id: string }[]) => fields.map((field) => field.id);
@@ -74,35 +81,48 @@ describe("fields that apply", () => {
 describe("completeness", () => {
   const flood = { hazardType: tapped("flood") } as const;
 
-  test("value, none and confirmed unknown count; not yet known and not asked do not", () => {
-    const applicable = applicableFields(flood).length;
-    expect(completePercent(flood)).toBe(Math.round(100 / applicable));
+  test("the reporter's fields count: value, none and confirmed unknown; not yet known, not asked and BPBD's do not", () => {
+    const asked = reporterFields(flood).map((field) => field.id);
+    expect(asked).toEqual([
+      "place",
+      "neighbourhood",
+      "hazardType",
+      "hazardSubtype",
+      "chronology",
+      "eventTime",
+      "victims",
+      "urgentNeeds",
+    ]);
+    expect(completePercent(flood)).toBe(13);
+    expect(completePercent({ ...flood, dead: none, housesHeavy: count(2) })).toBe(13);
     expect(
       completePercent({
         ...flood,
-        dead: none,
-        missing: { state: "confirmedUnknown", origin: "boxEntry" },
-        injured: { state: "notYetKnown" },
+        victims: none,
+        urgentNeeds: { state: "confirmedUnknown", origin: "tappedOption" },
+        eventTime: { state: "notYetKnown" },
       }),
-    ).toBe(Math.round(300 / applicable));
+    ).toBe(38);
   });
 
   test("an empty draft is 0 percent and rounding is to the nearest whole", () => {
     expect(completePercent({})).toBe(0);
-    const applicable = applicableFields({}).length;
-    expect(applicable).toBe(27);
-    expect(completePercent({ dead: none })).toBe(4);
-    expect(completePercent({ dead: none, missing: none })).toBe(7);
+    expect(reporterFields({})).toHaveLength(8);
+    expect(completePercent({ victims: none, urgentNeeds: none, place: tapped("x") })).toBe(38);
   });
 
-  test("medical help is asked after injuries, for some hazards without them, and stays once answered", () => {
-    const has = (states: Record<string, unknown>) =>
-      applicableFields(states as never).some((field) => field.id === "medicalHelp");
-    const landslide = { hazardType: { state: "value", value: "landslide", origin: "tappedOption" } };
-    expect(has(landslide)).toBe(false);
-    expect(has({ ...landslide, injured: count(1) })).toBe(true);
-    expect(has(flood)).toBe(true);
-    expect(has({ ...landslide, medicalHelp: { state: "confirmedUnknown", origin: "tappedOption" } })).toBe(true);
+  test("a Ya opens rescue; an answer told in words stays whatever the Ya", () => {
+    const has = (states: Record<string, unknown>, id: string) =>
+      applicableFields(states as never).some((field) => field.id === id);
+    const landslide = { hazardType: tapped("landslide") };
+    expect(has(landslide, "medicalHelp")).toBe(false);
+    expect(has({ ...landslide, victims: none }, "medicalHelp")).toBe(false);
+    expect(has({ ...landslide, victims: tapped("yes") }, "medicalHelp")).toBe(true);
+    expect(has({ ...landslide, victims: tapped("yes") }, "trapped")).toBe(true);
+    expect(
+      has({ ...landslide, medicalHelp: { state: "confirmedUnknown", origin: "tappedOption" } }, "medicalHelp"),
+    ).toBe(true);
+    expect(has({ hazardType: tapped("drought"), victims: tapped("yes") }, "trapped")).toBe(false);
   });
 
   test("a parent above 0 adds its follow-up to the count", () => {

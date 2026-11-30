@@ -41,12 +41,28 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
   },
   {
     "group": "victims",
+    "id": "victims",
+    "kind": "choice",
+    "options": [
+      {
+        "id": "yes",
+      },
+      {
+        "id": "noVictims",
+        "meaning": "none",
+      },
+    ],
+  },
+  {
+    "byDesk": true,
+    "group": "victims",
     "id": "dead",
     "kind": "count",
     "max": 100000,
     "unit": "people",
   },
   {
+    "byDesk": true,
     "group": "victims",
     "id": "missing",
     "kind": "count",
@@ -54,6 +70,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "people",
   },
   {
+    "byDesk": true,
     "group": "victims",
     "id": "injured",
     "kind": "count",
@@ -61,6 +78,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "people",
   },
   {
+    "byDesk": true,
     "group": "victims",
     "id": "injuredInpatient",
     "kind": "count",
@@ -75,6 +93,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
     "group": "rescue",
     "id": "trapped",
+    "keptOnceAnswered": true,
     "kind": "choice",
     "options": [
       {
@@ -92,14 +111,9 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
         "meaning": "unknown",
       },
     ],
+    "parent": "victims",
   },
   {
-    "alsoFor": [
-      "volcanicEruption",
-      "forestFire",
-      "flood",
-      "drought",
-    ],
     "group": "rescue",
     "id": "medicalHelp",
     "keptOnceAnswered": true,
@@ -123,9 +137,10 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
         "meaning": "unknown",
       },
     ],
-    "parent": "injured",
+    "parent": "victims",
   },
   {
+    "byDesk": true,
     "group": "situation",
     "id": "currentState",
     "kind": "choice",
@@ -149,6 +164,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "exceptFor": [
       "drought",
     ],
@@ -175,6 +191,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "situation",
     "id": "threatenedResidents",
     "kind": "choice",
@@ -207,6 +224,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "situation",
     "id": "movedBeforeDanger",
     "kind": "choice",
@@ -235,6 +253,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "situation",
     "id": "isolatedAreas",
     "kind": "choice",
@@ -265,6 +284,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "affected",
     "id": "affectedFamilies",
     "kind": "count",
@@ -272,6 +292,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "families",
   },
   {
+    "byDesk": true,
     "group": "affected",
     "id": "affectedPeople",
     "kind": "count",
@@ -279,6 +300,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "people",
   },
   {
+    "byDesk": true,
     "group": "displacement",
     "id": "displacedPeople",
     "kind": "count",
@@ -286,6 +308,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "people",
   },
   {
+    "byDesk": true,
     "group": "displacement",
     "id": "displacedFamilies",
     "kind": "count",
@@ -293,6 +316,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "families",
   },
   {
+    "byDesk": true,
     "group": "displacement",
     "id": "shelters",
     "kind": "text",
@@ -300,6 +324,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "parent": "displacedPeople",
   },
   {
+    "byDesk": true,
     "exceptFor": [
       "drought",
     ],
@@ -310,6 +335,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "houses",
   },
   {
+    "byDesk": true,
     "exceptFor": [
       "drought",
     ],
@@ -320,6 +346,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "houses",
   },
   {
+    "byDesk": true,
     "exceptFor": [
       "drought",
     ],
@@ -330,6 +357,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "houses",
   },
   {
+    "byDesk": true,
     "group": "houses",
     "id": "housesFlooded",
     "kind": "count",
@@ -342,6 +370,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "houses",
   },
   {
+    "byDesk": true,
     "group": "vulnerable",
     "id": "vulnerableGroups",
     "kind": "multiChoice",
@@ -369,6 +398,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "exceptFor": [
       "drought",
     ],
@@ -379,6 +409,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "units",
   },
   {
+    "byDesk": true,
     "exceptFor": [
       "drought",
     ],
@@ -389,6 +420,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "units",
   },
   {
+    "byDesk": true,
     "exceptFor": [
       "drought",
     ],
@@ -399,6 +431,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "units",
   },
   {
+    "byDesk": true,
     "exceptFor": [
       "forestFire",
       "drought",
@@ -411,6 +444,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "points",
   },
   {
+    "byDesk": true,
     "group": "facilities",
     "id": "schoolNames",
     "kind": "text",
@@ -418,6 +452,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "parent": "schools",
   },
   {
+    "byDesk": true,
     "group": "facilities",
     "id": "healthFacilityNames",
     "kind": "text",
@@ -425,6 +460,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "parent": "healthFacilities",
   },
   {
+    "byDesk": true,
     "group": "facilities",
     "id": "worshipPlaceNames",
     "kind": "text",
@@ -432,6 +468,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "parent": "worshipPlaces",
   },
   {
+    "byDesk": true,
     "group": "facilities",
     "id": "roadNames",
     "kind": "text",
@@ -439,6 +476,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "parent": "roads",
   },
   {
+    "byDesk": true,
     "group": "facilities",
     "id": "roadPassable",
     "kind": "choice",
@@ -460,6 +498,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "parent": "roads",
   },
   {
+    "byDesk": true,
     "group": "services",
     "id": "disruptedServices",
     "kind": "multiChoice",
@@ -493,6 +532,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "specific",
     "id": "waterDepth",
     "kind": "choice",
@@ -524,6 +564,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "cm",
   },
   {
+    "byDesk": true,
     "group": "specific",
     "id": "burntArea",
     "kind": "choice",
@@ -551,6 +592,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "ha",
   },
   {
+    "byDesk": true,
     "group": "specific",
     "id": "shakingFelt",
     "kind": "choice",
@@ -576,6 +618,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "specific",
     "id": "ashThickness",
     "kind": "choice",
@@ -598,6 +641,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "specific",
     "id": "seaWaterHeight",
     "kind": "choice",
@@ -624,6 +668,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "specific",
     "id": "cleanWater",
     "kind": "choice",
@@ -643,6 +688,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "specific",
     "id": "windDamageSpread",
     "kind": "choice",
@@ -662,6 +708,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "specific",
     "id": "shorelineLoss",
     "kind": "choice",
@@ -685,6 +732,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "specific",
     "id": "farmland",
     "kind": "choice",
@@ -727,6 +775,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "unit": "ha",
   },
   {
+    "byDesk": true,
     "group": "specific",
     "id": "craterDistance",
     "kind": "choice",
@@ -982,6 +1031,7 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     ],
   },
   {
+    "byDesk": true,
     "group": "needs",
     "id": "officersOnSite",
     "kind": "choice",

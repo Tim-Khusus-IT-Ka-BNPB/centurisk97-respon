@@ -11,6 +11,8 @@
   "field.chronology.question": "Ceritakan singkat apa yang terjadi.",
   "field.eventTime.label": "Waktu kejadian",
   "field.eventTime.question": "Kapan kejadian mulai? Pilih tanggal, lalu isi jamnya atau pilih Tidak tahu jamnya.",
+  "field.victims.label": "Ada korban",
+  "field.victims.question": "Apakah ada orang yang meninggal, hilang, luka, atau terjebak?",
   "field.dead.label": "Meninggal",
   "field.dead.definition": "Orang yang meninggal dunia karena kejadian ini.",
   "field.missing.label": "Hilang",

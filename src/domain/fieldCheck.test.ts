@@ -19,7 +19,10 @@ describe("the figures an officer may put right", () => {
       ["dead", 3],
       ["missing", 0],
       ["injured", null],
+      ["affectedFamilies", null],
+      ["affectedPeople", null],
       ["displacedPeople", null],
+      ["displacedFamilies", null],
       ["housesHeavy", null],
       ["housesModerate", null],
       ["housesLight", null],
@@ -30,7 +33,7 @@ describe("the figures an officer may put right", () => {
       ["roads", null],
     ]);
     expect(revisableOf(STATES)[0]).toEqual({ fieldId: "dead", unit: "people", max: 100_000, count: 3 });
-    expect(REVISABLE).toHaveLength(12);
+    expect(REVISABLE).toHaveLength(15);
   });
 
   test("leave out what does not apply to the hazard", () => {
@@ -63,7 +66,7 @@ describe("a field check", () => {
   });
 
   test("what may not be put right here is not read", () => {
-    expect(check({ hazardType: "2", affectedPeople: "9" })).toMatchObject({ changes: [] });
+    expect(check({ hazardType: "2", injuredInpatient: "9" })).toMatchObject({ changes: [] });
   });
 
   test.each([
@@ -123,8 +126,8 @@ describe("a corrected report", () => {
     expect(next.completePercent).toBeGreaterThan(0);
   });
 
-  test("is as complete as its values now are", () => {
+  test("keeps the reporter's completeness: BPBD's figures are not the reporter's to give", () => {
     const before = revised(STATES, [], NOTE).completePercent;
-    expect(revised(STATES, [{ fieldId: "injured", from: null, to: 1 }], NOTE).completePercent).toBeGreaterThan(before);
+    expect(revised(STATES, [{ fieldId: "injured", from: null, to: 1 }], NOTE).completePercent).toBe(before);
   });
 });

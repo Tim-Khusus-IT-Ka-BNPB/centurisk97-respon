@@ -65,6 +65,12 @@
       "value": 2,
       "origin": "quote",
       "quote": "dua orang belum ditemukan"
+    },
+    "victims": {
+      "state": "value",
+      "value": "yes",
+      "origin": "quote",
+      "quote": "dua orang belum ditemukan"
     }
   },
   "dropped": [

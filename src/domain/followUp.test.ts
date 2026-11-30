@@ -124,7 +124,6 @@ describe("what news may change", () => {
     expect(openedBy(base, { ...base, dead: count(1) })).toEqual([]);
     const tap: FieldStates = { hazardType: { state: "notYetKnown" } };
     expect(openedBy(tap, { hazardType: hazard("flood") })).toEqual([
-      "medicalHelp",
       "threatenedResidents",
       "movedBeforeDanger",
       "isolatedAreas",

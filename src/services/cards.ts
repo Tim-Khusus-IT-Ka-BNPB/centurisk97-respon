@@ -2,12 +2,11 @@ import type { Card } from "../contract/card";
 import { copy } from "../copy";
 import { hazardKey } from "../copy/hazardKey";
 import { localClockText, localDateText } from "../copy/time";
-import { chronologySteps, isExclusive } from "../domain/chronology";
-import type { ChronologyAnswers } from "../domain/chronology/sentence";
+import { type ChronologyStep, chronologySteps, coreSteps, isExclusive } from "../domain/chronology";
 import { VICTIM_ANSWERS } from "../domain/emergency";
 import { localClock, localDate, type Zone } from "../domain/eventTime";
-import type { FieldState } from "../domain/fieldState";
-import { chosenHazardType } from "../domain/fields/applicable";
+import type { FieldState, FieldStates } from "../domain/fieldState";
+import { applicableFields, chosenHazardType } from "../domain/fields/applicable";
 import { type FieldId, fieldById } from "../domain/fields/catalogue";
 import { isLocked, newsOf, withNews } from "../domain/followUp";
 import type { HazardTypeId } from "../domain/hazards";
@@ -24,8 +23,9 @@ import {
   type SameEvent,
   type StorySteps,
 } from "../domain/turn/content";
+import { reviewedChronology } from "../domain/turn/forms";
 import { choiceOptions, isExclusiveOption } from "../domain/turn/options";
-import { allGroups, changeRows, chronologyRow, summaryGroups } from "./summary";
+import { allGroups, changeRows, chronologyRow, summaryGroups, summaryRow } from "./summary";
 
 type CardField = Extract<Card, { kind: "numberForm" }>["fields"][number];
 type CardOption = Extract<Card, { kind: "choice" }>["options"][number];
@@ -60,7 +60,6 @@ function box(
     value,
     state: state?.state ?? "notAsked",
     origin: state && "origin" in state ? state.origin : null,
-    askedBefore: false,
     ...extra,
   };
 }
@@ -126,7 +125,16 @@ function choiceCard(base: CardBase, fieldId: FieldId, content: DraftContent, mul
   };
 }
 
-// "Dari cerita Anda": the steps the reporter's words answer, each with its question and answers.
+// What the reporter's words told besides the steps, in table order, as the summary shows it.
+const toldRows = (states: FieldStates) =>
+  applicableFields(states).flatMap((field) => {
+    const state = states[field.id as FieldId];
+    const row = state && "origin" in state && state.origin === "quote" ? summaryRow(states, field) : null;
+    return row ? [row] : [];
+  });
+
+// "Dari cerita Anda": the story, the steps it answers with their questions, and what else it told.
+// Checking one by one is offered only when the story answers a step.
 function chronologyCheckCard(base: CardBase, content: DraftContent): Card {
   const hazardType = chosenHazardType(content.states) as HazardTypeId;
   const picks = (content.storySteps as StorySteps).picks;
@@ -136,27 +144,27 @@ function chronologyCheckCard(base: CardBase, content: DraftContent): Card {
     const answerKeys = pick.optionIds.map((id) => `${prefix}.option.${id}.label`);
     return [{ step: index + 1, questionKey: `${prefix}.question`, answerKeys, quote: pick.quote }];
   });
-  const open = picks.length - rows.length;
   return {
     ...base,
     kind: "chronologyCheck",
     titleKey: "card.chronologyCheck.title",
     promptKey: "card.chronologyCheck.prompt",
-    params: { count: rows.length, open },
     hazardType,
+    story: reviewedChronology(content).story as string,
     rows,
-    open,
+    told: toldRows(content.states),
     options: [
       option("accept", "card.chronologyCheck.accept", null),
-      option("review", "card.chronologyCheck.review", null),
+      ...(rows.length > 0 ? [option("review", "card.chronologyCheck.review", null)] : []),
     ],
   };
 }
 
+// A guided step, counted among the core steps the reporter is asked.
 function chronologyStepCard(base: CardBase, step: number, content: DraftContent): Card {
   const hazardType = chosenHazardType(content.states) as HazardTypeId;
-  const steps = chronologySteps(hazardType);
-  const definition = steps[step] as (typeof steps)[number];
+  const definition = chronologySteps(hazardType)[step] as ChronologyStep;
+  const core = coreSteps(hazardType);
   const prefix = `chronology.${hazardType}.step${step + 1}`;
   // Answers the reporter's words gave are marked, and come first.
   const told = content.storySteps?.picks[step]?.optionIds ?? [];
@@ -165,10 +173,10 @@ function chronologyStepCard(base: CardBase, step: number, content: DraftContent)
     kind: "chronologyStep",
     titleKey: "card.chronologyStep.progress",
     promptKey: `${prefix}.question`,
-    params: { step: step + 1, total: steps.length },
+    params: { step: core.indexOf(step) + 1, total: core.length },
     hazardType,
     step: step + 1,
-    total: steps.length,
+    total: core.length,
     multiple: definition.multiple,
     options: definition.options.map((choice) =>
       option(choice.id, `${prefix}.option.${choice.id}.label`, null, {
@@ -195,7 +203,6 @@ function numberCard(base: CardBase, question: Extract<Question, { kind: "numberF
         definitionKey: keyIfAny(variantKey(`field.${fieldId}.definition`, hazardType)),
         min: 0,
         max: field.max,
-        askedBefore: question.askedBefore,
       });
     }),
     formActions: ["allNone", "allUnknown"],
@@ -373,7 +380,11 @@ export function cardFor(question: Question, content: DraftContent, context: Card
         kind: "chronologyReview",
         titleKey: "card.chronologyReview.title",
         promptKey: "card.chronologyReview.prompt",
-        chronology: chronologyRow(hazardType as HazardTypeId, content.chronology as ChronologyAnswers, null),
+        chronology: chronologyRow(
+          hazardType as HazardTypeId,
+          reviewedChronology(content).answers,
+          reviewedChronology(content).story,
+        ),
         fields: [
           box("note", "card.chronologyReview.noteHint", "text", undefined, { maxLength: LENGTHS.chronologyNote.max }),
         ],
@@ -414,7 +425,7 @@ export function cardFor(question: Question, content: DraftContent, context: Card
             variantKey(`field.${question.fieldId}.label`, hazardType),
             "text",
             content.states[question.fieldId],
-            { maxLength: max, askedBefore: question.askedBefore },
+            { maxLength: max },
           ),
         ],
       };
