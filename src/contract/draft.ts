@@ -43,6 +43,8 @@ export const draftBodySchema = z.object({
   keptUntil: timeSchema,
   canGoBack: z.boolean(),
   freeTextAllowed: z.boolean(),
+  // When typing to Sigap opens again for a device or number its strikes kept from the chat; null when open.
+  chatClosedUntil: timeSchema.nullable(),
   // The sent report this draft adds news to; null for a report of its own.
   followUpOf: z.string().nullable(),
   // Echo of the request's turn key.

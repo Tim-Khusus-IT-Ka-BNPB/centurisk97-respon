@@ -324,6 +324,8 @@
   "chat.aside.help": "Ida pangurupi mamboan laporan",
   "chat.posterPlace": "Lokasi sian poster: Desa/Kel. {village}, Kec. {district}. Molo di tempat na asing do hajadianna, ubah ma i di ringkasan sian dope mangirim.",
   "chat.box.story": "Paboa aha na masa",
+  "chat.closed": "Marturi-turian dohot Sigap ditutup sahat tu {retryTime}. Laporan muna tong tarsimpan, jala sungkunan na di kartu tong dope boi alusan. Molo tarancam ngolu, telepon ma 112 saonari.",
+  "chat.closed.back": "Mulak tu sungkunan na parjolo",
   "chronology.flood.step1.question": "Sian dope manaek aek, aha do na parjolo diida manang dialami hamu?",
   "chronology.flood.step1.option.heavyRain.label": "Udan na bolon marjam-jam",
   "chronology.flood.step1.option.heavyRain.phrase": "Udan na bolon intensitasna ro di tingki na leleng",

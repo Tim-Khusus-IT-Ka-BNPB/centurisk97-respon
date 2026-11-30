@@ -324,6 +324,8 @@
   "chat.aside.help": "Hiyang bantuan manyampaikan laporan",
   "chat.posterPlace": "Lokasi bara poster: Desa/Kel. {village}, Kec. {district}. Amun kajadian hong tampat beken, ubah hong ringkasan sabelum mangirim.",
   "chat.box.story": "Jarita narai je jadi",
+  "chat.closed": "Hamauh dengan Sigap ditutup sampai {retryTime}. Laporan Ikau tetap tasimpan, tuntang patanyaan hong kartu tetap tau dijawab. Amun nyawa tahancam, telepon 112 wayah tuh.",
+  "chat.closed.back": "Mulik ke patanyaan sabelum tuh",
   "chronology.flood.step1.question": "Sabelum danum manaik, nahuan je pandang ikau tuh atau ikau alami haluli?",
   "chronology.flood.step1.option.heavyRain.label": "Udan kuat jam-jaman",
   "chronology.flood.step1.option.heavyRain.phrase": "Udan je kuat intensitas manurun dohop wayah",

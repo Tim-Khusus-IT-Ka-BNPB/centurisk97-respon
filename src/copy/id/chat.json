@@ -11,5 +11,7 @@
   "chat.aside.percent": "{percent}% lengkap",
   "chat.aside.help": "Lihat bantuan melapor",
   "chat.posterPlace": "Lokasi dari poster: Desa/Kel. {village}, Kec. {district}. Bila kejadiannya di tempat lain, ubah di ringkasan sebelum mengirim.",
-  "chat.box.story": "Ceritakan apa yang terjadi"
+  "chat.box.story": "Ceritakan apa yang terjadi",
+  "chat.closed": "Obrolan dengan Sigap ditutup sampai {retryTime}. Laporan Anda tetap tersimpan, dan pertanyaan di kartu tetap bisa dijawab. Bila nyawa terancam, telepon 112 sekarang.",
+  "chat.closed.back": "Kembali ke pertanyaan sebelumnya"
 }

@@ -1,4 +1,6 @@
 import { Form } from "react-router";
+import type { DraftBody } from "../../../src/contract/draft";
+import { retryText } from "../../../src/copy/time";
 import { isLimit, problemOf } from "../../lib/envelope";
 import { useBusy, useWaitingUntil } from "../../lib/hooks";
 import { useText } from "../../lib/text";
@@ -7,6 +9,7 @@ import { Button } from "../atoms/Button";
 import { Textarea } from "../atoms/controls";
 import { Icon } from "../atoms/Icon";
 import { Field } from "../molecules/Field";
+import { Notice } from "../molecules/Notice";
 import { useDraftView } from "./cards/CardShell";
 import { useCharCount } from "./cards/FormCards";
 
@@ -14,9 +17,52 @@ const MESSAGE_MAX = 2000;
 // The count shows once it is worth watching.
 const COUNT_FROM = 1600;
 
+// In place of the box while strikes keep this device or number from the chat: until when, that the
+// card still takes its answers, and the step back that "kembali" would have typed.
+function ChatClosed({
+  draft,
+  turnKey,
+  until,
+}: {
+  draft: DraftBody;
+  turnKey: string;
+  until: NonNullable<DraftBody["chatClosedUntil"]>;
+}) {
+  const t = useText();
+  const retry = retryText(until, Date.now());
+  return (
+    <div className="dock z-10 -mx-4 mt-auto flex flex-col gap-3 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6 lg:mx-0 lg:mb-6 lg:rounded-card lg:border lg:px-4 lg:pb-3">
+      <Notice kind="limit">
+        <p>{t("chat.closed", { retryTime: t(retry.key, retry.params) })}</p>
+      </Notice>
+      {draft.canGoBack ? (
+        <Form method="post" replace preventScrollReset>
+          <input type="hidden" name="action" value="turn" />
+          <input type="hidden" name="kind" value="back" />
+          <input type="hidden" name="revision" value={draft.revision} />
+          <input type="hidden" name="turnKey" value={turnKey} />
+          <Button variant="secondary" className="w-full">
+            <Icon name="arrowLeft" />
+            {t("chat.closed.back")}
+          </Button>
+        </Form>
+      ) : null}
+    </div>
+  );
+}
+
 // Free text, docked under the live card. After a refusal the typed text stays; after a limit,
-// sending waits for the retry time while typing goes on.
+// sending waits for the retry time while typing goes on. While the chat is closed, no box.
 export function MessageBox() {
+  const { draft, turnKey } = useDraftView();
+  return draft.chatClosedUntil === null ? (
+    <OpenBox />
+  ) : (
+    <ChatClosed draft={draft} turnKey={turnKey} until={draft.chatClosedUntil} />
+  );
+}
+
+function OpenBox() {
   const t = useText();
   const { draft, turnKey, envelope, posted } = useDraftView();
   const text = postedValue(posted, "text", null);

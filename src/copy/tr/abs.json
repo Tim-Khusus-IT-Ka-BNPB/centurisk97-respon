@@ -324,6 +324,8 @@
   "chat.aside.help": "Lihat bantuan lapor",
   "chat.posterPlace": "Lokasi dari poster: Desa/Kel. {village}, Kec. {district}. Kalo kejadiannya di tempat lain, ubah di ringkasan sebelum kirim.",
   "chat.box.story": "Cerita apa yang tajadi",
+  "chat.closed": "Bakobrol deng Sigap ditutup sampe {retryTime}. Laporan beta pung tetap tasimpang, deng pertanyaan di kartu masih bisa dijawab. Kalo nyawa tarancam, telepon 112 sakarang.",
+  "chat.closed.back": "Kambali ka pertanyaan sabelumnya",
   "chronology.flood.step1.question": "Sebelum air naik, apa yang ale pertama kali lihat atau alami?",
   "chronology.flood.step1.option.heavyRain.label": "Hujan lebat berjam-jam",
   "chronology.flood.step1.option.heavyRain.phrase": "Hujan deng intensitas tinggi turun dalam waktu lama",

@@ -324,6 +324,8 @@
   "chat.aside.help": "See help for reporting",
   "chat.posterPlace": "Location from the poster: Desa/Kel. {village}, Kec. {district}. If the incident is somewhere else, change it in the summary before sending.",
   "chat.box.story": "Tell us what happened",
+  "chat.closed": "Chat with Sigap is closed until {retryTime}. Your report is still saved, and you can still answer the questions on the card. If a life is in danger, call 112 now.",
+  "chat.closed.back": "Back to the previous question",
   "chronology.flood.step1.question": "Before the water rose, what did you first see or experience?",
   "chronology.flood.step1.option.heavyRain.label": "Heavy rain for hours",
   "chronology.flood.step1.option.heavyRain.phrase": "Heavy rain fell for a long time",

@@ -324,6 +324,8 @@
   "chat.aside.help": "Ligi bantuan mangalapor",
   "chat.posterPlace": "Lokasi sian poster: Desa/Kel. {village}, Kec. {district}. Molo kejadian i di tempat na asing, ubah i ringkasan sabelum mangirim.",
   "chat.box.story": "Ceritahon aha na masa",
+  "chat.closed": "Marobrol dohot Sigap ditutup sampe {retryTime}. Laporan mu tong tarsimpan, jala patotang di kartu tong dapot dihaduai. Molo nyawa taancam, telepon 112 saonari.",
+  "chat.closed.back": "Mulak tu patotang na dung salpu",
   "chronology.flood.step1.question": "Sabelum aek monjap, aha na parjolo ni ida atap ni alami ni hamu?",
   "chronology.flood.step1.option.heavyRain.label": "Udan na godang martahan-tahan jam",
   "chronology.flood.step1.option.heavyRain.phrase": "Udan na marintensitas tinggi turun sulama-lama",

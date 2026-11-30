@@ -162,6 +162,28 @@ describe("the draft page", () => {
     expect(await screen.findByText(/Pilih jawaban di kartu di atas/)).toBeTruthy();
   });
 
+  test("while strikes keep the chat closed there is no box: the time it opens, and a step back when there is one", async () => {
+    const until = { utc: new Date(Date.now() + 3_600_000).toISOString(), zone: "WIB" as const };
+    const closed = { ...SAMPLE_DRAFTS.numberForm, chatClosedUntil: until };
+    const posts: FormData[] = [];
+    const view = renderPage(<DraftScreen page={page(closed)} acted={null} />, {
+      action: async ({ request }) => {
+        posts.push(await request.formData());
+        return null;
+      },
+    });
+    expect(await screen.findByText(/^Obrolan dengan Sigap ditutup sampai /)).toBeTruthy();
+    expect(screen.queryByLabelText("Pesan")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Kirim pesan" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Kembali ke pertanyaan sebelumnya" }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(Object.fromEntries(posts[0] as FormData)).toMatchObject({ action: "turn", kind: "back", turnKey: "k-1" });
+    view.unmount();
+    renderPage(<DraftScreen page={page({ ...closed, canGoBack: false })} acted={null} />);
+    expect(await screen.findByText(/^Obrolan dengan Sigap ditutup sampai /)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Kembali ke pertanyaan sebelumnya" })).toBeNull();
+  });
+
   test("lines that share a time and speaker still get their own key", () => {
     expect(lineKeys([reporterLine, reporterLine])).toEqual([
       `${reporterLine.at.utc}:reporter:0`,

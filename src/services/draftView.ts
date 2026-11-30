@@ -46,6 +46,8 @@ type ViewInput = {
   readonly nowMs: number;
   readonly ticket: SentTicket | null;
   readonly photos: readonly PhotoRecord[];
+  // When the chat opens again for a blocked device or number; null when it is open.
+  readonly chatClosedUntilMs: number | null;
 };
 
 function endedCard(draft: DraftRecord, ticket: SentTicket | null, cardId: string): Card {
@@ -121,6 +123,7 @@ export function draftView(input: ViewInput): DraftBody {
     keptUntil: at(draft.lastActedAt.getTime() + DRAFT_LIFE_MS, zone),
     canGoBack: !final && (draft.backStack.length > 0 || content.overlay !== null),
     freeTextAllowed: !final,
+    chatClosedUntil: input.chatClosedUntilMs === null ? null : at(input.chatClosedUntilMs, zone),
     followUpOf: draft.followUpOf,
     turnKey: input.turnKey,
   };

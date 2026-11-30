@@ -324,6 +324,8 @@
   "chat.aside.help": "Eu bantuan keu peulaporan",
   "chat.posterPlace": "Lokasi nibak poster: Desa/Kel. {village}, Kec. {district}. Meunyo kejadian nyan na di teumpat laén, ubah lam ringkasan sigohlom geukirém.",
   "chat.box.story": "Ceurita peue nyang teujadi",
+  "chat.closed": "Meuhaba ngon Sigap geututop sampoe {retryTime}. Laporan droneuh mantong teusimpan, dan peutanyöng di kartu mantong jeut tajaweueb. Meunyo nyawöng teuancam, telepon 112 natoe nyoe.",
+  "chat.closed.back": "Wo u peutanyöng sigohlom nyan",
   "chronology.flood.step1.question": "Sigohlom ie ek, peue nyang phôn that Droeneuh kalon atawa rasa?",
   "chronology.flood.step1.option.heavyRain.label": "Ujeuen deuras meujam-jam",
   "chronology.flood.step1.option.heavyRain.phrase": "Ujeuen deuras trôk lam watèe nyang paneuh",

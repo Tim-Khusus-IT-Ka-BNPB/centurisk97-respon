@@ -134,6 +134,7 @@ export async function viewOf(
   photos?: readonly PhotoRecord[],
 ): Promise<DraftBody> {
   const ticket = draft.state === "sent" && draft.followUpOf === null ? await sentDetails(bindings, draft.id) : null;
+  const chatClosedUntilMs = isFinal(draft.state) ? null : await chatBlockedUntil(bindings, draft);
   return draftView({
     draft,
     transcript: await transcript(bindings.db, draft.id),
@@ -142,6 +143,7 @@ export async function viewOf(
     nowMs: bindings.clock.now(),
     ticket,
     photos: photos ?? (await draftPhotos(bindings.db, draft.id)),
+    chatClosedUntilMs,
   });
 }
 
@@ -406,7 +408,23 @@ export async function takeTurn(
           ...acknowledgement(before, offered, prepared.input, await namedPlace(bindings, offered, prepared.input)),
         ]
       : prepared.messages;
-  return commit(bindings, draft, request, requestHash, offered, lines, photos);
+  const chatClosedUntilMs = struck?.blockedUntilMs ?? (await chatBlockedUntil(bindings, draft));
+  return commit(bindings, draft, request, requestHash, offered, lines, photos, {
+    writes: struck?.writes ?? [],
+    chatClosedUntilMs,
+  });
+}
+
+// Words typed to Sigap from a device or number its strikes (or an officer) kept from the chat are
+// refused before they reach the model; commands and the cards' own answers still go through.
+async function chatRefusal(
+  bindings: ServiceBindings,
+  draft: DraftRecord,
+  request: TurnRequest,
+): Promise<LimitRefusal | null> {
+  if (request.kind !== "freeText" || !["story", "refused"].includes(classifyFreeText(request.text).kind)) return null;
+  const until = await chatBlockedUntil(bindings, draft);
+  return until === null ? null : { limitId: "chat.blocked", retryAtMs: until };
 }
 
 // The reporter's own line of a turn, masked: the words a strike keeps.
@@ -479,6 +497,7 @@ async function commit(
   outcome: Exclude<TurnOutcome, { kind: "stale" | "invalid" | "backRefused" }>,
   messages: NewMessage[],
   photos: readonly PhotoRecord[],
+  strike: { readonly writes: readonly Query[]; readonly chatClosedUntilMs: number | null },
 ): Promise<Answer> {
   const db = bindings.db;
   const at = new Date(bindings.clock.now());
@@ -527,6 +546,7 @@ async function commit(
     nowMs: bindings.clock.now(),
     ticket: null,
     photos,
+    chatClosedUntilMs: strike.chatClosedUntilMs,
   });
   const done = await atomically(db, [
     updateDraft(draft.id, draft.revision, write, at),

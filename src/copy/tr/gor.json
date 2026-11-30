@@ -324,6 +324,8 @@
   "chat.aside.help": "Lihat bantuan melapor",
   "chat.posterPlace": "Lokasi mai to poster: Desa/Kel. {village}, Kec. {district}. Bolo kejadiannya to tempat lain, ubah to ringkasan sebelum mongirim.",
   "chat.box.story": "Tolopani wolo u mowali",
+  "chat.closed": "Obrolan wolo Sigap ditutup sambe {retryTime}. Laporan lo Anda tetap tasimpan, wawu pertanyaan ta o'ola kartu bolo tetap dijawab. Bila nyawa terancam, telepon 112 sekarang.",
+  "chat.closed.back": "Kembali lo pertanyaan ta tadu'olo",
   "chronology.flood.step1.question": "Sebelum tubo mohuhu, apa ta pertama Anda moliyango atau mongalami?",
   "chronology.flood.step1.option.heavyRain.label": "Hujan deras berjam-jam",
   "chronology.flood.step1.option.heavyRain.phrase": "Hujan wolo intensitas tinggi turun to waktu lama",

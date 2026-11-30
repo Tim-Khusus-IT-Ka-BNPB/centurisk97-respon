@@ -324,6 +324,8 @@
   "chat.aside.help": "Ila'ö bantuan melapor",
   "chat.posterPlace": "Lokasi moroi poster: Desa/Kel. {village}, Kec. {district}. Na kejadian ba mbanua sibai, ubah ba ringkasan ma'ifu mengirim.",
   "chat.box.story": "Mowuloi hadia si no tobali",
+  "chat.closed": "Obrolan ba Sigap no tefaduhu irege {retryTime}. Laporanmö no tesimpan, ba pertanyaan ba kartu tola tejawab. Na so nawö si tebe'e ba bahaya, telepon 112 ba andre.",
+  "chat.closed.back": "Mangawuli ba pertanyaan si mböröta",
   "chronology.flood.step1.question": "Sambua idanö manaö, hadia zi öföna ni'ila ma ni'ohe'ö ndra'ugö?",
   "chronology.flood.step1.option.heavyRain.label": "Hujan deras ba jam-jam",
   "chronology.flood.step1.option.heavyRain.phrase": "Hujan dengan intensitas tinggi ba waktu si lama",

@@ -324,6 +324,8 @@
   "chat.aside.help": "Cidahi bantuen ngelapor",
   "chat.posterPlace": "Lokasi i poster: Desa/Kel. {village}, Kec. {district}. Adi kejadin i ingan si deban, ubah i ringkasen sebelum ngirim.",
   "chat.box.story": "Turiken kai si jadi",
+  "chat.closed": "Cakap-cakap ras Sigap itutup deher ku {retryTime}. Laporan kam tetap isimpan, janah pertanyen i kartu tetap banci ijabapi. Adi nyawa i bas bahaya, telepon 112 genduari.",
+  "chat.closed.back": "Mulih ku pertanyen si lebe",
   "chronology.flood.step1.question": "Sebelum lau naik, kai si pemena ibegi atawa ialami kam?",
   "chronology.flood.step1.option.heavyRain.label": "Udan mbelin erjam-jam",
   "chronology.flood.step1.option.heavyRain.phrase": "Udan si mbelin turun i bas wari si mbue",

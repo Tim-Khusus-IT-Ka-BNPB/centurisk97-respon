@@ -324,6 +324,8 @@
   "chat.aside.help": "Tiroi bantuan ma'laporan",
   "chat.posterPlace": "Lokasi dio poster: Desa/Kel. {village}, Kec. {district}. Ke kajadianna dio tempo len, ubah dio ringkasan dolo pangiri.",
   "chat.box.story": "Kadanni apa nadadi",
+  "chat.closed": "Pa'kada-kada sola Sigap ditutup sae lako {retryTime}. Laporanmu tontong disimpan, anna pentanan lan kartu tontong mala dibalii. Ke nyawa den bahayana, telepon 112 ya'e wattu.",
+  "chat.closed.back": "Kembali lako pentanan dolo",
   "chronology.flood.step1.question": "Dolo na naik uai, apa mpu'na mutiro ba'tu murasai?",
   "chronology.flood.step1.option.heavyRain.label": "Uran lompo pirang-pirang jam",
   "chronology.flood.step1.option.heavyRain.phrase": "Uran lompo ma'turun lampa' masa",

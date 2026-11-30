@@ -19,7 +19,7 @@ const option = (labelKey: string, id: string) => ({
   guess: false,
   freeTextMaxLength: null,
 });
-const countBox = (id: string, max: number, askedBefore = false) => ({
+const countBox = (id: string, max: number) => ({
   id,
   inputKind: "integer" as const,
   labelKey: `field.${id}.label`,
@@ -28,9 +28,8 @@ const countBox = (id: string, max: number, askedBefore = false) => ({
   max,
   maxLength: null,
   value: null,
-  state: askedBefore ? ("notYetKnown" as const) : ("notAsked" as const),
+  state: "notAsked" as const,
   origin: null,
-  askedBefore,
 });
 const textBox = (id: string, labelKey: string, maxLength: number) => ({
   id,
@@ -43,7 +42,6 @@ const textBox = (id: string, labelKey: string, maxLength: number) => ({
   value: null,
   state: "notAsked" as const,
   origin: null,
-  askedBefore: false,
 });
 
 const lifeLine = { kind: "lifeLine" as const, copyKey: "notice.lifeLine", params: {}, retryAt: null };
@@ -69,6 +67,7 @@ function draft(state: DraftBody["state"], card: Card, extra: Partial<DraftBody> 
     keptUntil: at("2026-11-24T01:01:00.000Z"),
     canGoBack: true,
     freeTextAllowed: false,
+    chatClosedUntil: null,
     followUpOf: null,
     turnKey: null,
     ...extra,
@@ -217,7 +216,7 @@ export const SAMPLE_DRAFTS: Readonly<Record<CardKind, DraftBody>> = {
     titleKey: "group.victims.label",
     promptKey: "card.numberForm.prompt",
     groupId: "victims",
-    fields: [countBox("dead", 100_000), countBox("missing", 100_000, true), countBox("injured", 1_000_000)],
+    fields: [countBox("dead", 100_000), countBox("missing", 100_000), countBox("injured", 1_000_000)],
     formActions: ["allNone", "allUnknown"],
   }),
   timeCard: draft("asking", {
@@ -272,8 +271,9 @@ export const SAMPLE_DRAFTS: Readonly<Record<CardKind, DraftBody>> = {
     kind: "chronologyCheck",
     titleKey: "card.chronologyCheck.title",
     promptKey: "card.chronologyCheck.prompt",
-    params: { count: 2, open: 5 },
+    params: {},
     hazardType: "earthquake",
+    story: "tiba-tiba hentakan keras sekali. Listrik padam dan tanah di jalan depan retak, 1 rumah roboh",
     rows: [
       {
         step: 1,
@@ -291,7 +291,14 @@ export const SAMPLE_DRAFTS: Readonly<Record<CardKind, DraftBody>> = {
         quote: "Listrik padam dan tanah di jalan depan retak",
       },
     ],
-    open: 5,
+    told: [
+      {
+        fieldId: "housesHeavy",
+        state: "value" as const,
+        value: { kind: "count" as const, count: 1 },
+        origin: "quote" as const,
+      },
+    ],
     options: [option("card.chronologyCheck.accept", "accept"), option("card.chronologyCheck.review", "review")],
   }),
   chronologyReview: draft("guided_chronology", {
