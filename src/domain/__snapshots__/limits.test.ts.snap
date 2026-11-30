@@ -68,6 +68,12 @@ exports[`limits table > rows as agreed 1`] = `
     "subject": "address",
     "window": "clockHour",
   },
+  "chat.blocked": {
+    "effect": "refuse",
+    "max": 3,
+    "subject": "device",
+    "window": "standing",
+  },
   "comment.hour": {
     "effect": "refuse",
     "max": 10,

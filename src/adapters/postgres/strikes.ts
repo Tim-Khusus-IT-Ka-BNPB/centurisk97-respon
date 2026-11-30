@@ -1,0 +1,169 @@
+import type { StrikeReason, StrikeSubject } from "../../domain/strikes";
+import { type Database, type Query, row, rows, run, sql } from "../../platform/database";
+
+export type NewStrike = StrikeSubject & {
+  readonly id: string;
+  readonly numberKey: string;
+  readonly reason: StrikeReason;
+  readonly textMasked: string;
+};
+
+export type NewBlock = StrikeSubject & {
+  readonly id: string;
+  readonly numberKey: string;
+  readonly endsAt: Date;
+  // The officer's label; null for a block the strikes made.
+  readonly blockedBy: string | null;
+};
+
+export const addStrike = (strike: NewStrike, at: Date): Query =>
+  sql`insert into strike (id, subject, subject_key, number_key, reason, text_masked, at)
+    values (${strike.id}, ${strike.subject}, ${strike.key}, ${strike.numberKey}, ${strike.reason},
+      ${strike.textMasked}, ${at})`;
+
+export const addBlock = (block: NewBlock, at: Date): Query =>
+  sql`insert into chat_block (id, subject, subject_key, number_key, starts_at, ends_at, blocked_by)
+    values (${block.id}, ${block.subject}, ${block.key}, ${block.numberKey}, ${at}, ${block.endsAt}, ${block.blockedBy})`;
+
+// When the block holding a draft's device or number ends; null when none holds it now. A signed-in
+// draft has no device, so only its number can hold it.
+export async function blockedUntil(
+  db: Database,
+  deviceId: string | null,
+  numberKey: string,
+  now: Date,
+): Promise<Date | null> {
+  const found = await row<{ ends_at: string }>(
+    db,
+    sql`select ends_at from chat_block
+      where lifted_at is null and starts_at <= ${now} and ends_at > ${now}
+        and ((subject = 'device' and subject_key = ${deviceId}) or (subject = 'number' and subject_key = ${numberKey}))
+      order by ends_at desc limit 1`,
+  );
+  return found === null ? null : new Date(found.ends_at);
+}
+
+// When the subject's latest block up to now began; null for one never blocked.
+export async function latestBlockStart(db: Database, subject: StrikeSubject, now: Date): Promise<Date | null> {
+  const found = await row<{ starts_at: string | null }>(
+    db,
+    sql`select max(starts_at) as starts_at from chat_block
+      where subject = ${subject.subject} and subject_key = ${subject.key} and starts_at <= ${now}`,
+  );
+  return found?.starts_at ? new Date(found.starts_at) : null;
+}
+
+// Strikes of a subject after one time, up to another.
+export async function strikesAfter(db: Database, subject: StrikeSubject, since: Date, now: Date): Promise<number> {
+  const found = await row<{ count: number }>(
+    db,
+    sql`select count(*)::int as count from strike
+      where subject = ${subject.subject} and subject_key = ${subject.key} and at > ${since} and at <= ${now}`,
+  );
+  return (found as { count: number }).count;
+}
+
+export type StrikeRecord = {
+  readonly id: string;
+  readonly subject: StrikeSubject["subject"];
+  readonly subjectKey: string;
+  readonly numberKey: string;
+  readonly number: string | null;
+  readonly reason: StrikeReason;
+  readonly textMasked: string;
+  readonly at: Date;
+};
+
+// Every strike since a time, newest first, with the number it was typed under.
+export async function strikesSince(db: Database, since: Date, now: Date): Promise<StrikeRecord[]> {
+  const found = await rows<{
+    id: string;
+    subject: StrikeSubject["subject"];
+    subject_key: string;
+    number_key: string;
+    number: string | null;
+    reason: StrikeReason;
+    text_masked: string;
+    at: string;
+  }>(
+    db,
+    sql`select s.id, s.subject, s.subject_key, s.number_key, r.number, s.reason, s.text_masked, s.at
+      from strike s left join reporter r on r.number_key = s.number_key
+      where s.at > ${since} and s.at <= ${now} order by s.at desc, s.id`,
+  );
+  return found.map((one) => ({
+    id: one.id,
+    subject: one.subject,
+    subjectKey: one.subject_key,
+    numberKey: one.number_key,
+    number: one.number,
+    reason: one.reason,
+    textMasked: one.text_masked,
+    at: new Date(one.at),
+  }));
+}
+
+export type BlockRecord = StrikeSubject & {
+  readonly id: string;
+  readonly numberKey: string;
+  readonly number: string | null;
+  readonly startsAt: Date;
+  readonly endsAt: Date;
+  readonly blockedBy: string | null;
+};
+
+// The blocks holding now, the one ending last first.
+export async function activeBlocks(db: Database, now: Date): Promise<BlockRecord[]> {
+  const found = await rows<{
+    id: string;
+    subject: StrikeSubject["subject"];
+    subject_key: string;
+    number_key: string;
+    number: string | null;
+    starts_at: string;
+    ends_at: string;
+    blocked_by: string | null;
+  }>(
+    db,
+    sql`select b.id, b.subject, b.subject_key, b.number_key, r.number, b.starts_at, b.ends_at, b.blocked_by
+      from chat_block b left join reporter r on r.number_key = b.number_key
+      where b.lifted_at is null and b.starts_at <= ${now} and b.ends_at > ${now} order by b.ends_at desc, b.id`,
+  );
+  return found.map((one) => ({
+    id: one.id,
+    subject: one.subject,
+    key: one.subject_key,
+    numberKey: one.number_key,
+    number: one.number,
+    startsAt: new Date(one.starts_at),
+    endsAt: new Date(one.ends_at),
+    blockedBy: one.blocked_by,
+  }));
+}
+
+// Lifts a block still holding; false when it already ended or was lifted.
+export async function liftBlock(db: Database, id: string, by: string, at: Date): Promise<boolean> {
+  const changed = await run(
+    db,
+    sql`update chat_block set lifted_at = ${at}, lifted_by = ${by}
+      where id = ${id} and lifted_at is null and ends_at > ${at}`,
+  );
+  return changed === 1;
+}
+
+// Whether a number has a strike since a time: the desk tags its reports.
+export async function numberStruck(db: Database, numberKey: string, since: Date, now: Date): Promise<boolean> {
+  const found = await row<{ struck: boolean }>(
+    db,
+    sql`select exists (select 1 from strike where number_key = ${numberKey} and at > ${since} and at <= ${now}) as struck`,
+  );
+  return (found as { struck: boolean }).struck;
+}
+
+export async function activeBlockCount(db: Database, now: Date): Promise<number> {
+  const found = await row<{ count: number }>(
+    db,
+    sql`select count(*)::int as count from chat_block where lifted_at is null and starts_at <= ${now} and ends_at > ${now}`,
+  );
+  return (found as { count: number }).count;
+}

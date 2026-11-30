@@ -238,6 +238,16 @@ describe("the one polite status", () => {
       ],
     };
     expect(statusText(t, refused, null, now)).toBe(t("refusal.offTopic"));
+    // A warning carries its count: the page says it, never fails on it.
+    const warned = {
+      ...refused,
+      transcript: refused.transcript.map((line, index) =>
+        index === refused.transcript.length - 2
+          ? { ...line, copyKey: "refusal.strike", params: { n: 1, max: 3 } }
+          : line,
+      ),
+    };
+    expect(statusText(t, warned, null, now)).toMatch(/^Peringatan 1 dari 3: /);
     expect(statusText(t, SAMPLE_DRAFTS.placeSearch, null, now)).toContain("tempat cocok");
     expect(statusText(t, SAMPLE_DRAFTS.numberForm, null, now)).toBe("");
     expect(statusText(t, { ...SAMPLE_DRAFTS.numberForm, transcript: [] }, null, now)).toBe("");

@@ -78,6 +78,13 @@ describe("the scheduled sweep", () => {
       ('message.minute', ${subject}, ${at(DAY)}, 4)`;
     await query`insert into model_usage (number_key, wib_date, calls) values
       (${subject}, '2025-11-30', 9), (${subject}, '2025-12-01', 8)`;
+    await query`insert into strike (id, subject, subject_key, number_key, reason, text_masked, at) values
+      (${crypto.randomUUID()}, 'device', ${subject}, ${subject}, 'offTopic', 'lama', ${at(RETENTION.strikeMs + MINUTE)}),
+      (${crypto.randomUUID()}, 'device', ${subject}, ${subject}, 'offTopic', 'baru', ${at(DAY)})`;
+    await query`insert into chat_block (id, subject, subject_key, number_key, starts_at, ends_at) values
+      (${crypto.randomUUID()}, 'device', ${subject}, ${subject}, ${at(RETENTION.strikeMs + 2 * DAY)},
+        ${at(RETENTION.strikeMs + MINUTE)}),
+      (${crypto.randomUUID()}, 'device', ${subject}, ${subject}, ${at(2 * DAY)}, ${at(DAY)})`;
 
     const ended = await draftWithTurn();
     const recent = await draftWithTurn();
@@ -103,6 +110,9 @@ describe("the scheduled sweep", () => {
     expect(counters.map((row) => row.count)).toEqual([4]);
     const usage = await query<{ calls: number }>`select calls from model_usage where number_key = ${subject}`;
     expect(usage.map((row) => row.calls)).toEqual([8]);
+    const strikes = await query<{ text_masked: string }>`select text_masked from strike where subject_key = ${subject}`;
+    expect(strikes.map((row) => row.text_masked)).toEqual(["baru"]);
+    expect(await query`select 1 from chat_block where subject_key = ${subject}`).toHaveLength(1);
     expect(await query`select 1 from device where id = ${deviceId}`).toHaveLength(0);
     expect(await query`select 1 from reporter_profile where device_id = ${deviceId}`).toHaveLength(0);
     expect(await query`select 1 from reporter where id = ${reporterId}`).toHaveLength(0);

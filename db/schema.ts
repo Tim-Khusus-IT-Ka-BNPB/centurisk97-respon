@@ -703,6 +703,51 @@ export const modelUsage = pgTable(
   (t) => [primaryKey({ columns: [t.number_key, t.wib_date] }), check("model_usage_calls", sql`${t.calls} >= 0`)],
 );
 
+// A message refused as an attempt to misuse Sigap, counted against its subject: the device that sent
+// it, or the number of a signed-in account. The words are kept masked, for the desk.
+export const strike = pgTable(
+  "strike",
+  {
+    id: text().primaryKey(),
+    subject: text().notNull(),
+    subject_key: text().notNull(),
+    number_key: text().notNull(),
+    reason: text().notNull(),
+    text_masked: text().notNull(),
+    at: at("at").notNull(),
+  },
+  (t) => [
+    index("strike_subject").on(t.subject, t.subject_key, t.at),
+    index("strike_number").on(t.number_key, t.at),
+    check("strike_subject_kind", oneOf("subject", ["device", "number"])),
+    check("strike_reason", oneOf("reason", ["dataRequest", "offTopic", "steering"])),
+  ],
+);
+
+// A device or a number kept from Sigap's chat until ends_at: by its strikes (blocked_by null) or by
+// an officer, and maybe lifted early by one.
+export const chatBlock = pgTable(
+  "chat_block",
+  {
+    id: text().primaryKey(),
+    subject: text().notNull(),
+    subject_key: text().notNull(),
+    number_key: text().notNull(),
+    starts_at: at("starts_at").notNull(),
+    ends_at: at("ends_at").notNull(),
+    blocked_by: text(),
+    lifted_at: at("lifted_at"),
+    lifted_by: text(),
+  },
+  (t) => [
+    index("chat_block_subject").on(t.subject, t.subject_key, t.starts_at),
+    index("chat_block_ends").on(t.ends_at),
+    check("chat_block_subject_kind", oneOf("subject", ["device", "number"])),
+    check("chat_block_span", sql`${t.ends_at} > ${t.starts_at}`),
+    check("chat_block_lifted", sql`(${t.lifted_at} is null) = (${t.lifted_by} is null)`),
+  ],
+);
+
 // Places: each import is a snapshot, one of them active
 
 export const placeSnapshot = pgTable(

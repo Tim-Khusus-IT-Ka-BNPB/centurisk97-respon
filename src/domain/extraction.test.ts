@@ -322,7 +322,7 @@ describe("hazard guesses, flags, reply and topic", () => {
     for (const reply of ["sympathy", "thanks", "calm", "none"]) {
       expect(validateExtraction({ reply }, said("x"), null).reply).toBe(reply);
     }
-    for (const topic of ["disaster", "offTopic", "dataRequest"]) {
+    for (const topic of ["disaster", "offTopic", "dataRequest", "steering"]) {
       expect(validateExtraction({ topic }, said("x"), null).topic).toBe(topic);
     }
     expect(validateExtraction({ topic: "rahasia" }, said("x"), null).topic).toBe("disaster");

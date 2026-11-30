@@ -23,6 +23,8 @@ export const LIMITS = {
   "device.messageHour": { subject: "device", window: "clockHour", max: 150, effect: "refuse" },
   "send.rolling": { subject: "numberSlot", window: "rolling24h", max: 5, effect: "refuse" },
   "device.numbers": { subject: "device", window: "standing", max: 5, effect: "refuse" },
+  // Typed messages from a device (or a signed-in number) kept from the chat after its warnings (strikes.ts).
+  "chat.blocked": { subject: "device", window: "standing", max: 3, effect: "refuse" },
   "address.bindings": { subject: "address", window: "clockHour", max: 60, effect: "refuse" },
   "address.messages": { subject: "address", window: "clockHour", max: 2000, effect: "refuse" },
   "address.searches": { subject: "address", window: "clockHour", max: 1000, effect: "refuse" },

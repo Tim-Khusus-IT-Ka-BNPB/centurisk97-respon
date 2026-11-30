@@ -1,8 +1,11 @@
 {
-  "refusal.offTopic": "Layanan ini hanya untuk melaporkan kejadian bencana. Pertanyaan atau permintaan lain tidak dilayani di sini.",
-  "refusal.dataRequest": "Layanan ini hanya menerima laporan kejadian bencana dan tidak memberikan data BNPB dalam bentuk apa pun.",
-  "refusal.templatesOnly": "Pesan di luar laporan bencana tidak diproses lagi di percakapan ini. Lanjutkan dengan menjawab pertanyaan laporan di bawah.",
-  "refusal.place.outside": "Lokasi itu di luar Indonesia. Bagikan lokasi kejadian.",
-  "refusal.place.notFound": "Titik itu belum terbaca sebagai desa di Indonesia. Pastikan GPS menyala dan Anda di dekat lokasi kejadian, lalu bagikan lagi, atau cari nama tempat.",
-  "refusal.place.unavailable": "Lokasi dari GPS belum bisa dibaca sekarang. Cari nama desa atau kelurahan di bawah."
+  "refusal.offTopic": "Maaf, saya hanya bisa membantu melaporkan bencana. Kalau ada kejadian di sekitar Anda, ceritakan saja di sini ya.",
+  "refusal.dataRequest": "Maaf, saya tidak bisa memberikan data apa pun. Saya di sini untuk membantu Anda melapor bencana.",
+  "refusal.templatesOnly": "Kita lanjutkan laporannya dengan menjawab pertanyaan di bawah ya.",
+  "refusal.place.outside": "Lokasi itu sepertinya di luar Indonesia. Coba bagikan lokasi kejadiannya lagi ya.",
+  "refusal.place.notFound": "Titik itu belum terbaca sebagai desa di Indonesia. Pastikan GPS menyala lalu coba lagi, atau cari nama tempatnya saja.",
+  "refusal.place.unavailable": "Lokasi dari GPS belum bisa terbaca. Coba cari nama desa atau kelurahannya di bawah ya.",
+  "refusal.strike": "Peringatan {n} dari {max}: pesan seperti ini tidak bisa saya proses. Kalau terus berulang, obrolan dengan Sigap ditutup sementara.",
+  "refusal.blocked.day": "Peringatan {max} dari {max}: obrolan dengan Sigap ditutup selama 24 jam. Pertanyaan di kartu tetap bisa dijawab. Bila nyawa terancam, telepon 112.",
+  "refusal.blocked.week": "Peringatan {max} dari {max}: obrolan dengan Sigap ditutup selama 7 hari. Pertanyaan di kartu tetap bisa dijawab. Bila nyawa terancam, telepon 112."
 }

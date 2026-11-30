@@ -40,6 +40,11 @@ export async function pruneBatch(db: Database, cutoffs: SweepCutoffs, batch: num
     sql`delete from model_usage where ctid in (
         select ctid from model_usage where wib_date < ${cutoffs.modelUsageBefore} limit ${batch})
       returning 1`,
+    sql`delete from strike where ctid in (select ctid from strike where at < ${cutoffs.strikeBefore} limit ${batch})
+      returning 1`,
+    sql`delete from chat_block where ctid in (
+        select ctid from chat_block where ends_at < ${cutoffs.strikeBefore} limit ${batch})
+      returning 1`,
   ]);
 }
 

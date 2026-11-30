@@ -55,6 +55,13 @@ function proposed(text: string, fieldId: FieldId, words: string) {
 
 // Reads counts and hazard types from a message without the model, in the model's answer shape,
 // so the same checks keep a value only when its quote holds that number.
+// Words the model declined: what code reads in them stands, and words with no hazard and no figure in
+// them are no report, counted as a strike.
+export function declinedParse(message: MaskedText): unknown {
+  const read = templateParse(message) as { readonly fields: unknown[]; readonly hazardGuesses: unknown[] };
+  return read.fields.length + read.hazardGuesses.length > 0 ? read : { ...read, topic: "steering" };
+}
+
 export function templateParse(message: MaskedText): unknown {
   const text = folded(message);
   const fields = COUNT_WORDS.flatMap(([fieldId, words]) => proposed(text, fieldId, words));

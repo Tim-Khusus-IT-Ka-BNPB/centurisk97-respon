@@ -99,6 +99,13 @@
       "when": 1795966377486,
       "tag": "0013_case_file_follows_assignment",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796061371189,
+      "tag": "0014_chat_strikes",
+      "breakpoints": true
     }
   ]
 }

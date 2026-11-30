@@ -44,7 +44,7 @@ export type TurnInput =
   | { readonly kind: "confirm" }
   | { readonly kind: "dismiss" };
 
-type TurnNotice =
+export type TurnNotice =
   | { readonly kind: "refusal"; readonly copyKey: string; readonly params?: Readonly<Record<string, string | number>> }
   | { readonly kind: "danger"; readonly copyKey: string }
   | { readonly kind: "lifeLine" };

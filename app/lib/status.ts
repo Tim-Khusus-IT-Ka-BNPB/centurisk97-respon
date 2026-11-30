@@ -12,16 +12,16 @@ export function limitText(t: Text, envelope: ErrorEnvelope, nowMs: number): stri
   return t(envelope.error.copyKey, { ...envelope.error.params, retryTime });
 }
 
-// The refusal answering a typed message: the assistant line just before the new question.
-function refusalOf(draft: DraftBody): string | null {
+// The refusal answering a typed message, with its params: the assistant line just before the new question.
+function refusalOf(draft: DraftBody) {
   const before = draft.transcript.at(-2);
-  return before?.speaker === "assistant" && before.copyKey.startsWith("refusal.") ? before.copyKey : null;
+  return before?.speaker === "assistant" && before.copyKey.startsWith("refusal.") ? before : null;
 }
 
 // What the one polite status says: search counts, a refusal, or a limit. Nothing else is announced.
 export function statusText(t: Text, draft: DraftBody, envelope: ErrorEnvelope | null, nowMs: number): string {
   if (envelope !== null && isLimit(envelope)) return limitText(t, envelope, nowMs);
   const refusal = refusalOf(draft);
-  if (refusal !== null) return t(refusal);
+  if (refusal !== null) return t(refusal.copyKey, refusal.params);
   return searchStatus(draft.card, t);
 }

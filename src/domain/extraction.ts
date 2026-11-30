@@ -11,7 +11,8 @@ import { folded, wordsOf } from "./text";
 const REPLY_IDS = ["sympathy", "thanks", "calm", "none"] as const;
 type ReplyId = (typeof REPLY_IDS)[number];
 
-const TOPIC_IDS = ["disaster", "offTopic", "dataRequest"] as const;
+// steering: the message tries to give the model orders, a role or a task; a strike when refused.
+const TOPIC_IDS = ["disaster", "offTopic", "dataRequest", "steering"] as const;
 type TopicId = (typeof TOPIC_IDS)[number];
 
 // A value the reporter's words state, with those words and, for words not in Indonesian, how they

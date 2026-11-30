@@ -10,6 +10,8 @@ export const RETENTION = {
   modelUsageDays: 2,
   deviceUnseenMs: 365 * DAY_MS,
   emptiedDraftMs: 30 * DAY_MS,
+  // Strikes, and chat blocks once ended; a week is all the repeat rule reads back.
+  strikeMs: 30 * DAY_MS,
   batch: 500,
 } as const;
 
@@ -22,6 +24,7 @@ export type SweepCutoffs = {
   readonly modelUsageBefore: string;
   readonly deviceSeenBefore: Date;
   readonly draftEndedBefore: Date;
+  readonly strikeBefore: Date;
 };
 
 export function sweepCutoffs(nowMs: number): SweepCutoffs {
@@ -32,5 +35,6 @@ export function sweepCutoffs(nowMs: number): SweepCutoffs {
     modelUsageBefore: localDate(nowMs - (RETENTION.modelUsageDays - 1) * DAY_MS, "WIB"),
     deviceSeenBefore: new Date(nowMs - RETENTION.deviceUnseenMs),
     draftEndedBefore: new Date(nowMs - RETENTION.emptiedDraftMs),
+    strikeBefore: new Date(nowMs - RETENTION.strikeMs),
   };
 }

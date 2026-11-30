@@ -29,6 +29,7 @@ import { maskText } from "../domain/masking";
 import { nearestFacilities } from "../domain/nearFacilities";
 import { ownsDraft } from "../domain/ownership";
 import { placeTries } from "../domain/placeText";
+import { strikeReason } from "../domain/strikes";
 import { visible } from "../domain/text";
 import { changedNothing, newlyChosenHazard, notedFacts, typedWords, withTranslation } from "../domain/turn/acknowledge";
 import type { DraftContent, PlaceReading, Question } from "../domain/turn/content";
@@ -41,7 +42,7 @@ import {
   type TurnOutcome,
 } from "../domain/turn/engine";
 import { classifyFreeText } from "../domain/turn/freeText";
-import { atomically, changedOne, sql } from "../platform/database";
+import { atomically, changedOne, type Query, sql } from "../platform/database";
 import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { cardFor } from "./cards";
@@ -51,6 +52,7 @@ import { checkLimits, type LimitRefusal } from "./limits";
 import { locatePlace, searchPlaces } from "./places";
 import { withSameEvent } from "./sameEvent";
 import { withStorySteps } from "./storySteps";
+import { chatBlockedUntil, strike } from "./strikes";
 import { phraseOf } from "./summary";
 import { myReports, trackingOf, trackingToken } from "./tracking";
 
@@ -342,7 +344,8 @@ export async function takeTurn(
   if (stored) return replayOf(stored, requestHash);
   if (isFinal(draft.state))
     return { kind: "ok", status: 200, body: await viewOf(bindings, draft, [], request.turnKey) };
-  const refusal = await checkMessageLimits(bindings, principal, address, draft);
+  const refusal =
+    (await checkMessageLimits(bindings, principal, address, draft)) ?? (await chatRefusal(bindings, draft, request));
   if (refusal) return { kind: "limit", refusal, draft: await viewOf(bindings, draft, [LIFE_LINE], request.turnKey) };
   const changed = async () => ({ kind: "changed" as const, draft: await viewOf(bindings, draft, [], request.turnKey) });
   if (request.revision !== draft.revision) return changed();
@@ -382,10 +385,13 @@ export async function takeTurn(
       errors: [],
       draft: await viewOf(bindings, draft, [], request.turnKey),
     };
+  const reason = outcome.kind === "next" ? strikeReason(prepared.input, outcome.notices) : null;
+  const struck = reason === null ? null : await strike(bindings, draft, reason, reporterWords(prepared.messages));
   const offered =
     outcome.kind === "next"
       ? {
           ...outcome,
+          notices: struck?.notice ? [...outcome.notices, struck.notice] : outcome.notices,
           draft: await withStorySteps(
             bindings,
             draft,
@@ -402,6 +408,11 @@ export async function takeTurn(
       : prepared.messages;
   return commit(bindings, draft, request, requestHash, offered, lines, photos);
 }
+
+// The reporter's own line of a turn, masked: the words a strike keeps.
+const reporterWords = (messages: readonly NewMessage[]): string =>
+  (messages.find((message) => message.speaker === "reporter") as Extract<NewMessage, { speaker: "reporter" }>)
+    .textMasked;
 
 // A text answer typed on a card in another language keeps its Indonesian, for the desk.
 function translatedDraft(next: TurnDraft, typed: Typed | null | undefined): TurnDraft {
@@ -522,6 +533,7 @@ async function commit(
     changedOne,
     ...(undoneAfter === null ? addMessages(draft.id, lines, at) : [truncateTranscript(draft.id, undoneAfter)]),
     storeReply(draft.id, request.turnKey, { requestHash, status: 200, body }, at),
+    ...strike.writes,
   ]);
   if (done === null) return lostRace(bindings, draft.id, request, requestHash);
   return { kind: "ok", status: 200, body };
