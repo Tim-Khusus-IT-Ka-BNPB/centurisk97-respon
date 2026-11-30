@@ -45,7 +45,6 @@ const NEGATION = /(?<![\p{L}\p{N}])(?:tidak ada|tidak|nihil|tanpa|nol|belum ada)
 const MAX_GUESSES = 4;
 // Short connecting words of a text value need not appear in the message.
 const MIN_CHECKED_WORD = 3;
-// A translation runs longer than its message, but never this long.
 // A place name is searched as typed: as long as the search takes.
 const MAX_PLACE = 60;
 
