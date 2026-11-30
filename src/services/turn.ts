@@ -262,7 +262,12 @@ async function prepare(
     if (kind.kind === "back" || kind.kind === "cancel") return { input: { kind: kind.kind }, messages: [] };
     if (kind.kind === "tooLong")
       return { errors: [{ fieldId: "text", rule: "message.tooLong", params: { length: kind.length } }] };
-    if (kind.kind === "refused") return { input: { kind: "refused", topic: kind.topic }, messages: [] };
+    // The reporter sees what they typed above the refusal, masked; it never reaches the model or the story.
+    if (kind.kind === "refused")
+      return {
+        input: { kind: "refused", topic: kind.topic },
+        messages: [{ speaker: "reporter", textMasked: maskText(visible(request.text), reporter) }],
+      };
     if (kind.kind === "status") {
       const reports = await myReports(bindings, principal);
       return {

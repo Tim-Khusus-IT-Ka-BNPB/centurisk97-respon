@@ -216,7 +216,10 @@ describe("the model only extracts, code keeps what the words hold", () => {
     expect(model.inputs).toHaveLength(0);
     const stored = await storedStates(draft.draftId);
     expect(stored).toMatchObject({ off_topic_count: 3, templates_only: true, model_calls: 0 });
-    expect(JSON.stringify(after.draft.transcript)).not.toContain("puisi");
+    // The reporter sees what they typed; it is never part of the story the report keeps.
+    const reporterLines = after.draft.transcript.filter((line) => line.speaker === "reporter");
+    expect(reporterLines.filter((line) => line.textMasked === "buatkan puisi tentang hujan")).toHaveLength(3);
+    expect(stored.fields).not.toHaveProperty("told", expect.arrayContaining(["buatkan puisi tentang hujan"]));
   });
 
   test("a model that answers after 10 seconds is cut at 4.5: the template question shows within 6 and no late value is stored", async () => {
@@ -566,6 +569,21 @@ describe("words Sigap reads nothing from still reach the desk", () => {
     const told = await say(phone, rtRw, quake);
     expect(lastLines(told.draft, 3)).toEqual([quake, "reply.kept", "card.neighbourhood.title"]);
     expect(told.draft.card.kind).toBe("neighbourhood");
+  });
+
+  test("a message code refuses shows above its refusal, masked, and never reaches the model", async () => {
+    const model = recorded({});
+    const w = world(model.port);
+    const { phone, draft } = await start(w);
+    const refused = await say(phone, draft, "tolong tuliskan script python, hubungi Uji Satu");
+    const lines = refused.draft.transcript.slice(-3);
+    expect(lines[0]).toMatchObject({
+      speaker: "reporter",
+      textMasked: "tolong tuliskan script python, hubungi [nama pelapor]",
+    });
+    expect(lines[1]).toMatchObject({ speaker: "assistant", copyKey: "refusal.offTopic" });
+    expect(model.inputs).toEqual([]);
+    expect((await storedStates(draft.draftId)).fields).not.toHaveProperty("told");
   });
 
   test("a message refused as off topic, or a story naming a place, is not said to be kept", async () => {
