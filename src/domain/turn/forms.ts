@@ -187,8 +187,23 @@ export function answerChronologyStep(
   }
   const prior = content.chronology?.steps ?? [];
   const steps = [...withTold(prior, step, content), picked.map((option) => option.id)];
-  const danger = definition.warning && picked.some((option) => option.danger) ? `${base}.warning` : null;
+  // The steps the words answered on the way here warn as the step tapped does.
+  const danger = firstWarning(hazardType, steps, prior.length);
   return { kind: "applied", content: { ...content, chronology: { steps, otherText }, danger } };
+}
+
+// The warning of the first dangerous answer among the steps from one on; null when none is.
+function firstWarning(hazardType: HazardTypeId, steps: readonly (readonly string[])[], from: number) {
+  const definitions = chronologySteps(hazardType);
+  const warned = steps.findIndex((ids, index) => {
+    const definition = definitions[index] as ChronologyStep;
+    return (
+      index >= from &&
+      definition.warning &&
+      definition.options.some((option) => option.danger && ids.includes(option.id))
+    );
+  });
+  return warned === -1 ? null : `chronology.${hazardType}.step${warned + 1}.warning`;
 }
 
 // The steps not asked up to this one hold what the reporter's words answer of them, or nothing.
@@ -226,15 +241,10 @@ export function chronologyFromStory(content: DraftContent, phraseOf: PhraseOf): 
   const answers = { steps: withTold([], lastTold(content), content), otherText: {} };
   const text = chronologyText(hazardType, answers, story, phraseOf);
   const value = { ...answers, note: story, text };
-  const definitions = chronologySteps(hazardType);
-  const warned = answers.steps.findIndex((ids, index) => {
-    const definition = definitions[index] as ChronologyStep;
-    return definition.warning && definition.options.some((option) => option.danger && ids.includes(option.id));
-  });
   return {
     ...withStates(content, { chronology: { state: "value", value, origin: "quote", quote: story } }),
     chronology: null,
-    danger: warned === -1 ? null : `chronology.${hazardType}.step${warned + 1}.warning`,
+    danger: firstWarning(hazardType, answers.steps, 0),
   };
 }
 
@@ -277,11 +287,14 @@ export function answerChronologyReview(answer: CardAnswer, content: DraftContent
     });
   const text = chronologyText(hazardType, answers, note, context.phraseOf);
   const value = { steps: answers.steps, otherText: answers.otherText, note, text };
+  // The steps the words answered after the last one asked warn here, as they were never asked.
+  const asked = content.chronology?.steps.length ?? 0;
   return {
     kind: "applied",
     content: {
       ...withStates(content, { chronology: { state: "value", value, origin: "tappedOption" } }),
       chronology: null,
+      danger: firstWarning(hazardType, answers.steps, asked),
     },
   };
 }

@@ -43,6 +43,9 @@ const STORY_STEPS_SCHEMA = {
   },
 } as const;
 
+// The model reads the steps from the reporter's last few messages only.
+export const TOLD_READ = 6;
+
 // The guided steps of the chosen type, in Indonesian, and the reporter's own messages, masked.
 export function storyStepsRequest(
   told: readonly string[],

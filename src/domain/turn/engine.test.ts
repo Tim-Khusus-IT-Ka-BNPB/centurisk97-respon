@@ -305,12 +305,15 @@ describe("a story applied", () => {
     at = question as Parameters<typeof applyStory>[0],
   ) => applyStory(at, { ...EMPTY_CONTENT, states, ...content }, said(text), { ...nothing, fields }, context);
 
-  test("keeps the reporter's last six stories, masked, for the guided steps to be read from", () => {
+  test("keeps the reporter's stories, masked, the whole story the chronology keeps, up to the last forty", () => {
     const first = apply({}, "banjir di kampung");
     expect(first.kind === "applied" && first.content.told).toEqual(["banjir di kampung"]);
     const told = ["satu", "dua", "tiga", "empat", "lima", "enam"];
     const seventh = apply({}, "tujuh", {}, { told });
-    expect(seventh.kind === "applied" && seventh.content.told).toEqual([...told.slice(1), "tujuh"]);
+    expect(seventh.kind === "applied" && seventh.content.told).toEqual([...told, "tujuh"]);
+    const forty = Array.from({ length: 40 }, (_, index) => `pesan ${index}`);
+    const more = apply({}, "baru", {}, { told: forty });
+    expect(more.kind === "applied" && more.content.told).toEqual([...forty.slice(1), "baru"]);
   });
 
   test.each([

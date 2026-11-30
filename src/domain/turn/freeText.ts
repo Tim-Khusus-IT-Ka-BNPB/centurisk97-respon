@@ -41,8 +41,8 @@ export type StoryResult =
   | { readonly kind: "applied"; readonly content: DraftContent; readonly changed: readonly FieldId[] }
   | { readonly kind: "invalid"; readonly errors: readonly FieldError[] };
 
-// The guided steps are read from the reporter's last few messages.
-const TOLD_KEPT = 6;
+// The reporter's messages kept for the story, newest last; the steps are read from the last few.
+const TOLD_KEPT = 40;
 
 const UNKNOWN_WORDS = /^(?:belum tahu|tidak tahu|belum diketahui)$/i;
 const NONE_WORDS = /^(?:tidak ada|nihil)$/i;

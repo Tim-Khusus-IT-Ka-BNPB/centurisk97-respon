@@ -1,7 +1,7 @@
 import type { DraftRecord } from "../adapters/postgres/drafts";
 import { claimModelCall } from "../adapters/postgres/limits";
 import { copy } from "../copy";
-import { type StoryPick, storyStepsRequest, validateStorySteps } from "../domain/chronology/fromStory";
+import { type StoryPick, storyStepsRequest, TOLD_READ, validateStorySteps } from "../domain/chronology/fromStory";
 import { chosenHazardType } from "../domain/fields/applicable";
 import type { HazardTypeId } from "../domain/hazards";
 import { LIMITS } from "../domain/limits";
@@ -23,10 +23,11 @@ async function readSteps(
   const caps = { draft: LIMITS["model.draft"].max, day: LIMITS["model.day"].max };
   if (!(await claimModelCall(bindings.db, draft.id, draft.numberKey, ticketDay(bindings.clock.now()), caps))) return [];
   const hazardType = chosenHazardType(after.content.states) as HazardTypeId;
-  const request = storyStepsRequest(told, hazardType, (key) => copy.text(key));
+  const recent = told.slice(-TOLD_READ);
+  const request = storyStepsRequest(recent, hazardType, (key) => copy.text(key));
   const signal = AbortSignal.timeout(MODEL_DEADLINE_MS);
   const output = await withinDeadline(bindings.model.extract(request, signal), MODEL_DEADLINE_MS);
-  return validateStorySteps(output, told, hazardType);
+  return validateStorySteps(output, recent, hazardType);
 }
 
 // Values the reporter's words gave, besides the steps.

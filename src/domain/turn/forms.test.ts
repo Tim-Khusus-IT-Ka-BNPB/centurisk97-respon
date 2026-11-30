@@ -362,6 +362,7 @@ describe("a story the reporter told", () => {
     const reviewing = review.kind === "applied" ? review.content : offered;
     const second = apply(step(1), answer(["slowRise"]), reviewing);
     expect(second.kind === "applied" && second.content.chronology?.steps).toEqual([["heavyRain"], ["slowRise"]]);
+    expect(second.kind === "applied" && second.content.danger).toBeNull();
     const later = with_(flood, {
       ...reviewing,
       chronology: { steps: [["heavyRain"], ["slowRise"], ["homes"]], otherText: {} },
@@ -375,6 +376,8 @@ describe("a story the reporter told", () => {
       [],
       ["receded"],
     ]);
+    // Step 4 was never asked: the trapped residents the words told warn as the step after it is tapped.
+    expect(sixth.kind === "applied" && sixth.content.danger).toBe("chronology.flood.step4.warning");
   });
 
   test("the review keeps the story told before a typed note, and the steps it answered", () => {
@@ -388,6 +391,15 @@ describe("a story the reporter told", () => {
     expect(done.kind === "applied" && done.content.states.chronology).toMatchObject({
       value: { steps: [[], ["slowRise"], [], ["roadsBlocked", "residentsTrapped"]], note: "air naik." },
     });
+    // The steps the words told after the last one asked warn here; one already asked does not again.
+    expect(done.kind === "applied" && done.content.danger).toBe("chronology.flood.step4.warning");
+    const asked = with_(flood, {
+      chronology: { steps: [[], ["fastRise"]], otherText: {} },
+      storySteps: story("review", [null, null, said(["homes"])]),
+      told: ["air naik"],
+    });
+    const calm = apply(review, answer(["done"]), asked);
+    expect(calm.kind === "applied" && calm.content.danger).toBeNull();
     const added = apply(review, answer(["add"], { note: "di jalan Uji Satu" }), answered);
     expect(added.kind === "applied" && added.content.states.chronology).toMatchObject({
       value: { note: "air naik. di jalan [nama pelapor]" },
