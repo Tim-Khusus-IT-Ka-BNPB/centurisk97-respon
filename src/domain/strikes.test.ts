@@ -52,11 +52,11 @@ describe("strikes", () => {
 
   test("a block lasts a day, or a week when another began within the week before", () => {
     const now = 20 * DAY_MS;
-    expect(blockEnds(now, null)).toBe(now + DAY_MS);
+    expect(blockEnds(now, null)).toEqual({ endsMs: now + DAY_MS, repeat: false });
     // Never blocked is no repeat, however early the clock.
-    expect(blockEnds(DAY_MS, null)).toBe(2 * DAY_MS);
-    expect(blockEnds(now, now - 7 * DAY_MS)).toBe(now + 7 * DAY_MS);
-    expect(blockEnds(now, now - 7 * DAY_MS - 1)).toBe(now + DAY_MS);
+    expect(blockEnds(DAY_MS, null)).toEqual({ endsMs: 2 * DAY_MS, repeat: false });
+    expect(blockEnds(now, now - 7 * DAY_MS)).toEqual({ endsMs: now + 7 * DAY_MS, repeat: true });
+    expect(blockEnds(now, now - 7 * DAY_MS - 1)).toEqual({ endsMs: now + DAY_MS, repeat: false });
   });
 
   test("a strike is a message code refused, or orders the model saw that the turn refused", () => {

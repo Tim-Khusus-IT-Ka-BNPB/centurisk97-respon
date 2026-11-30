@@ -31,6 +31,7 @@ import { ownsDraft } from "../domain/ownership";
 import { placeTries } from "../domain/placeText";
 import { strikeReason } from "../domain/strikes";
 import { visible } from "../domain/text";
+import { topicGate } from "../domain/topicGate";
 import { changedNothing, newlyChosenHazard, notedFacts, typedWords, withTranslation } from "../domain/turn/acknowledge";
 import type { DraftContent, PlaceReading, Question } from "../domain/turn/content";
 import {
@@ -236,7 +237,8 @@ function nearbyVillage(content: DraftContent, code: string | null) {
 }
 
 // Words typed on a card are read for their Indonesian only, whatever the page's language, so the
-// desk reads every report in Indonesian: the card's own answer decides the values.
+// desk reads every report in Indonesian: the card's own answer decides the values. Words code refuses,
+// or typed while the chat is closed, reach no model and keep no translation.
 async function typedTranslation(
   bindings: ServiceBindings,
   draft: DraftRecord,
@@ -244,9 +246,9 @@ async function typedTranslation(
   values: Readonly<Record<string, string>>,
 ): Promise<{ readonly language: string; readonly indonesian: string } | null> {
   const typed = typedWords(question, values);
-  if (typed === null) return null;
+  if (typed === null || topicGate(typed) !== null || (await chatBlockedUntil(bindings, draft)) !== null) return null;
   const reporter = { name: draft.name, number: draft.number };
-  const message = maskText(visible(typed), reporter);
+  const message = maskText(typed, reporter);
   const read = await extractFrom(bindings, draft, draft.content as DraftContent, message, draft.templatesOnly);
   return read.indonesian === null ? null : { language: read.language as string, indonesian: read.indonesian };
 }
@@ -336,9 +338,12 @@ export async function takeTurn(
   principal: Principal,
   address: string,
   draftId: string,
-  request: TurnRequest,
+  typed: TurnRequest,
   requestHash: string,
 ): Promise<Answer> {
+  // What a reader cannot see is no answer: hidden characters go from every box before anything reads it.
+  const values = Object.fromEntries(Object.entries(typed.values).map(([name, value]) => [name, visible(value)]));
+  const request = { ...typed, values };
   const owned = await ownedDraft(bindings, principal, draftId);
   if (owned.kind !== "owned") return owned;
   const { draft } = owned;
@@ -497,7 +502,7 @@ async function commit(
   outcome: Exclude<TurnOutcome, { kind: "stale" | "invalid" | "backRefused" }>,
   messages: NewMessage[],
   photos: readonly PhotoRecord[],
-  strike: { readonly writes: readonly Query[]; readonly chatClosedUntilMs: number | null },
+  chat: { readonly writes: readonly Query[]; readonly chatClosedUntilMs: number | null },
 ): Promise<Answer> {
   const db = bindings.db;
   const at = new Date(bindings.clock.now());
@@ -546,14 +551,14 @@ async function commit(
     nowMs: bindings.clock.now(),
     ticket: null,
     photos,
-    chatClosedUntilMs: strike.chatClosedUntilMs,
+    chatClosedUntilMs: chat.chatClosedUntilMs,
   });
   const done = await atomically(db, [
     updateDraft(draft.id, draft.revision, write, at),
     changedOne,
     ...(undoneAfter === null ? addMessages(draft.id, lines, at) : [truncateTranscript(draft.id, undoneAfter)]),
     storeReply(draft.id, request.turnKey, { requestHash, status: 200, body }, at),
-    ...strike.writes,
+    ...chat.writes,
   ]);
   if (done === null) return lostRace(bindings, draft.id, request, requestHash);
   return { kind: "ok", status: 200, body };

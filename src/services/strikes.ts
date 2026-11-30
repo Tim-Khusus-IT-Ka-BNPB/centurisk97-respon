@@ -1,14 +1,6 @@
 import type { DraftRecord } from "../adapters/postgres/drafts";
-import { addBlock, addStrike, blockedUntil, latestBlockStart, strikesAfter } from "../adapters/postgres/strikes";
-import {
-  blockEnds,
-  countedFrom,
-  REPEAT_BLOCK_MS,
-  type StrikeReason,
-  strikeStep,
-  strikeSubject,
-  WARNINGS,
-} from "../domain/strikes";
+import { addBlock, addStrike, blockedUntil, blockStarts, strikesAfter } from "../adapters/postgres/strikes";
+import { blockEnds, countedFrom, type StrikeReason, strikeStep, strikeSubject, WARNINGS } from "../domain/strikes";
 import type { TurnNotice } from "../domain/turn/engine";
 import type { Query } from "../platform/database";
 import type { ServiceBindings } from "./bindings";
@@ -17,7 +9,8 @@ type Draft = Pick<DraftRecord, "ownerSlot" | "numberKey">;
 
 // When the block keeping this draft's device or number from the chat ends, in ms; null when none does.
 export async function chatBlockedUntil(bindings: ServiceBindings, draft: Draft): Promise<number | null> {
-  const device = draft.ownerSlot === "session" ? null : draft.ownerSlot;
+  const subject = strikeSubject(draft);
+  const device = subject.subject === "device" ? subject.key : null;
   const until = await blockedUntil(bindings.db, device, draft.numberKey, new Date(bindings.clock.now()));
   return until === null ? null : until.getTime();
 }
@@ -41,8 +34,8 @@ export async function strike(
   const subject = strikeSubject(draft);
   const nowMs = bindings.clock.now();
   const at = new Date(nowMs);
-  const latest = (await latestBlockStart(bindings.db, subject, at))?.getTime() ?? null;
-  const count = (await strikesAfter(bindings.db, subject, new Date(countedFrom(nowMs, latest)), at)) + 1;
+  const starts = await blockStarts(bindings.db, subject, at);
+  const count = (await strikesAfter(bindings.db, subject, new Date(countedFrom(nowMs, starts.latestMs)), at)) + 1;
   const writes = [
     addStrike({ ...subject, id: crypto.randomUUID(), numberKey: draft.numberKey, reason, textMasked }, at),
   ];
@@ -54,7 +47,7 @@ export async function strike(
       writes,
       blockedUntilMs: null,
     };
-  const endsMs = blockEnds(nowMs, latest);
+  const { endsMs, repeat } = blockEnds(nowMs, starts.keptMs);
   const block = {
     ...subject,
     id: crypto.randomUUID(),
@@ -62,9 +55,8 @@ export async function strike(
     endsAt: new Date(endsMs),
     blockedBy: null,
   };
-  const length = endsMs - nowMs === REPEAT_BLOCK_MS ? "week" : "day";
   return {
-    notice: { kind: "refusal", copyKey: `refusal.blocked.${length}`, params: { max: WARNINGS } },
+    notice: { kind: "refusal", copyKey: `refusal.blocked.${repeat ? "week" : "day"}`, params: { max: WARNINGS } },
     writes: [...writes, addBlock(block, at)],
     blockedUntilMs: endsMs,
   };

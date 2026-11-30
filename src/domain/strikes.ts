@@ -1,3 +1,4 @@
+import { SESSION_SLOT } from "./ownership";
 import { DAY_MS } from "./time";
 import type { TurnInput, TurnNotice } from "./turn/engine";
 
@@ -18,7 +19,7 @@ export const REPEAT_WITHIN_MS = 7 * DAY_MS;
 export const REPEAT_BLOCK_MS = 7 * DAY_MS;
 
 export function strikeSubject(draft: { readonly ownerSlot: string; readonly numberKey: string }): StrikeSubject {
-  return draft.ownerSlot === "session"
+  return draft.ownerSlot === SESSION_SLOT
     ? { subject: "number", key: draft.numberKey }
     : { subject: "device", key: draft.ownerSlot };
 }
@@ -39,9 +40,10 @@ export function countedFrom(nowMs: number, latestBlockStartMs: number | null): n
   return Math.max(nowMs - STRIKE_WINDOW_MS, latestBlockStartMs ?? 0);
 }
 
-export function blockEnds(nowMs: number, latestBlockStartMs: number | null): number {
-  const repeat = latestBlockStartMs !== null && nowMs - latestBlockStartMs <= REPEAT_WITHIN_MS;
-  return nowMs + (repeat ? REPEAT_BLOCK_MS : BLOCK_MS);
+// A block's end, and whether it repeats one the subject had (not lifted) within the week before.
+export function blockEnds(nowMs: number, keptBlockStartMs: number | null) {
+  const repeat = keptBlockStartMs !== null && nowMs - keptBlockStartMs <= REPEAT_WITHIN_MS;
+  return { endsMs: nowMs + (repeat ? REPEAT_BLOCK_MS : BLOCK_MS), repeat };
 }
 
 // Why this turn is a strike, or null: a message code refused, or one the model labelled as orders

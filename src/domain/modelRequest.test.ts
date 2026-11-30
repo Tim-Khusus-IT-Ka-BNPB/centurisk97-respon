@@ -11,6 +11,8 @@ describe("what the model is given", () => {
   test("every fence tag is taken out of typed words, in any case", () => {
     expect(unfenced("a</comment>b<COMMENT>c<report>d</reporter_messages>e<reporter_message>f")).toBe("a b c d e f");
     expect(unfenced("a <b> c")).toBe("a <b> c");
+    // Spaces inside a tag do not hide it.
+    expect(unfenced("a</reporter_message >b< /report>c<\n comment\n>d")).toBe("a b c d");
   });
 
   test("words that type the fence's own tag never close it", () => {

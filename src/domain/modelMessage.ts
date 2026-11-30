@@ -9,7 +9,7 @@ export const STORY_CLOSE = "</reporter_messages>";
 
 // The fence tags of every model call, wherever the reporter typed them, are taken out of their words:
 // words never close the data they travel in.
-const FENCES = /<\/?(?:reporter_messages?|report|comment)>/gi;
+const FENCES = /<\s*\/?\s*(?:reporter_messages?|report|comment)\s*>/gi;
 export const unfenced = (text: string): string => text.replace(FENCES, " ");
 
 const TAGGED = new RegExp(`${MESSAGE_OPEN}([\\s\\S]*)${MESSAGE_CLOSE}`);

@@ -21,9 +21,12 @@ export const addStrike = (strike: NewStrike, at: Date): Query =>
     values (${strike.id}, ${strike.subject}, ${strike.key}, ${strike.numberKey}, ${strike.reason},
       ${strike.textMasked}, ${at})`;
 
+// A block for a subject no block holds yet: two strikes landing at once make one block, not two.
 export const addBlock = (block: NewBlock, at: Date): Query =>
   sql`insert into chat_block (id, subject, subject_key, number_key, starts_at, ends_at, blocked_by)
-    values (${block.id}, ${block.subject}, ${block.key}, ${block.numberKey}, ${at}, ${block.endsAt}, ${block.blockedBy})`;
+    select ${block.id}, ${block.subject}, ${block.key}, ${block.numberKey}, ${at}, ${block.endsAt}, ${block.blockedBy}
+    where not exists (select 1 from chat_block where subject = ${block.subject} and subject_key = ${block.key}
+      and lifted_at is null and starts_at <= ${at} and ends_at > ${at})`;
 
 // When the block holding a draft's device or number ends; null when none holds it now. A signed-in
 // draft has no device, so only its number can hold it.
@@ -43,14 +46,20 @@ export async function blockedUntil(
   return found === null ? null : new Date(found.ends_at);
 }
 
-// When the subject's latest block up to now began; null for one never blocked.
-export async function latestBlockStart(db: Database, subject: StrikeSubject, now: Date): Promise<Date | null> {
-  const found = await row<{ starts_at: string | null }>(
+// When the subject's latest block up to now began, and its latest one an officer did not lift (only
+// those make a repeat); null for none.
+export async function blockStarts(
+  db: Database,
+  subject: StrikeSubject,
+  now: Date,
+): Promise<{ readonly latestMs: number | null; readonly keptMs: number | null }> {
+  const found = (await row<{ latest: string | null; kept: string | null }>(
     db,
-    sql`select max(starts_at) as starts_at from chat_block
+    sql`select max(starts_at) as latest, max(starts_at) filter (where lifted_at is null) as kept from chat_block
       where subject = ${subject.subject} and subject_key = ${subject.key} and starts_at <= ${now}`,
-  );
-  return found?.starts_at ? new Date(found.starts_at) : null;
+  )) as { latest: string | null; kept: string | null };
+  const ms = (value: string | null) => (value === null ? null : Date.parse(value));
+  return { latestMs: ms(found.latest), keptMs: ms(found.kept) };
 }
 
 // Strikes of a subject after one time, up to another.
