@@ -1,5 +1,5 @@
 import { type ChronologyStep, chronologySteps, isExclusive } from "../chronology";
-import { chronologyText, type PhraseOf } from "../chronology/sentence";
+import { asSentence, chronologyText, type PhraseOf } from "../chronology/sentence";
 import { checkEventTime, localDate, type Zone } from "../eventTime";
 import { type ChronologyValue, countState, type EventTimeValue, type FieldState, readCountBox } from "../fieldState";
 import { chosenHazardType } from "../fields/applicable";
@@ -191,12 +191,36 @@ export function answerChronologyStep(
   return { kind: "applied", content: { ...content, chronology: { steps, otherText }, danger } };
 }
 
-// Once the reporter has taken what their words answer, each step after the last one answered is
-// taken from them in turn, up to the first step they leave open; a warning shows for the first
-// dangerous answer among them. A group reopened from the summary asks every step again.
-function withStoryPicks(content: DraftContent, danger: string | null): DraftContent {
-  const story = content.storySteps;
-  if (story?.checked !== "accepted" || content.overlay?.kind === "edit") return { ...content, danger };
+// The steps not asked up to this one hold what the reporter's words answer of them, or nothing.
+function withTold(steps: readonly (readonly string[])[], upTo: number, content: DraftContent) {
+  const picks = content.storySteps?.picks;
+  const skipped = Array.from({ length: upTo - steps.length }, (_, offset) => {
+    return picks?.[steps.length + offset]?.optionIds ?? [];
+  });
+  return [...steps, ...skipped];
+}
+
+// Every step the reporter's words answer, past the last one asked.
+const lastTold = (content: DraftContent) =>
+  (content.storySteps?.picks ?? []).findLastIndex((pick) => pick !== null) + 1;
+
+// The reporter's own messages, oldest first: the story the chronology keeps in their words.
+const storyOf = (content: DraftContent): string | null =>
+  content.told?.length ? content.told.map(asSentence).join(" ") : null;
+
+// A settled chronology with more of the reporter's words after its note, its text built again.
+export function chronologyWithWords(state: FieldState, words: string, hazardType: HazardTypeId, phraseOf: PhraseOf) {
+  const { value, ...source } = state as Extract<FieldState, { state: "value" }>;
+  const chronology = value as ChronologyValue;
+  const note = [chronology.note, asSentence(words)].filter((part) => part !== null).join(" ");
+  const text = chronologyText(hazardType, chronology, note, phraseOf);
+  const quote = source.origin === "quote" ? { quote: note } : {};
+  return { ...source, ...quote, value: { ...chronology, note, text } } as FieldState;
+}
+
+// The chronology of a reporter who told the event: what their words answer of the steps, and the
+// words themselves. A warning shows for the first dangerous answer among them.
+export function chronologyFromStory(content: DraftContent, phraseOf: PhraseOf): DraftContent {
   const hazardType = chosenHazardType(content.states) as HazardTypeId;
   const story = storyOf(content) as string;
   const answers = { steps: withTold([], lastTold(content), content), otherText: {} };

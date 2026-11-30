@@ -19,6 +19,10 @@ export function joinChronology(sentences: readonly string[]): string {
   return text === "" || ENDS_SENTENCE.test(text) ? text : `${text}.`;
 }
 
+// Words as a sentence of their own: a full stop for one they end without, in place of a trailing comma.
+export const asSentence = (text: string): string =>
+  ENDS_SENTENCE.test(text) ? text : `${text.replace(/[,;:\s]+$/, "")}.`;
+
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 export type ChronologyAnswers = {
@@ -50,7 +54,8 @@ export function stepSentence(
   return step.prefix ? `${phraseOf(`${base}.prefix`)} ${parts.join(", ")}.` : (parts[0] as string);
 }
 
-// The whole guided chronology, with the reporter's own note last.
+// The whole guided chronology, with the reporter's own note last, as sentences of its own however it
+// starts: chat words often start in lower case, and are never a step's sentence going on.
 export function chronologyText(
   hazardType: HazardTypeId,
   answers: ChronologyAnswers,
@@ -60,6 +65,7 @@ export function chronologyText(
   const sentences = answers.steps
     .map((_picked, index) => stepSentence(hazardType, index, answers, phraseOf))
     .filter((sentence): sentence is string => sentence !== null);
-  if (note) sentences.push(note);
-  return joinChronology(sentences);
+  const steps = joinChronology(sentences);
+  if (!note) return steps;
+  return steps === "" ? asSentence(note) : `${steps} ${asSentence(note)}`;
 }

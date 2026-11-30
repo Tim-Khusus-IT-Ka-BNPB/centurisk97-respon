@@ -4,6 +4,7 @@ import {
   eventInstantMs,
   localClock,
   localDate,
+  namesATime,
   parseEventTimeText,
   provinceZone,
   zoneOffsetMs,
@@ -261,5 +262,49 @@ describe("event time from typed words", () => {
 
   test("the date words are not read as an hour", () => {
     expect(value("19.11.2026")).toEqual({ value: { kind: "dateOnly", localDate: "2026-11-19", zone: "WIB" } });
+  });
+});
+
+describe("words that try to say when", () => {
+  test.each([
+    "besok",
+    "lusa",
+    "kemarin",
+    "tadi",
+    "semalam",
+    "barusan",
+    "sekarang",
+    "pagi",
+    "siang",
+    "sore",
+    "malam",
+    "subuh",
+    "jam",
+    "pukul",
+    "pkl",
+    "tanggal",
+    "tgl",
+    "hari",
+    "minggu",
+    "bulan",
+    "tahun",
+    "senin",
+    "selasa",
+    "rabu",
+    "kamis",
+    "jumat",
+    "sabtu",
+    "ahad",
+    "lalu",
+    "awal Desember",
+    "14.30",
+  ])("%s names a time", (words) => {
+    expect(namesATime(`air naik ${words}`)).toBe(true);
+  });
+
+  test("a story with numbers but no time names none, nor does a word that only holds a time word", () => {
+    expect(namesATime("ono omah sing ambruk, kenek ombak gede 10 meteran, 5 bocah kenter")).toBe(false);
+    expect(namesATime("Tinggi sekali")).toBe(false);
+    expect(namesATime("pagiran dan jamur")).toBe(false);
   });
 });

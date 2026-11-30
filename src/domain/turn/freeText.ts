@@ -1,4 +1,4 @@
-import { parseEventTimeText } from "../eventTime";
+import { namesATime, parseEventTimeText } from "../eventTime";
 import type { Extraction, QuotedValue } from "../extraction";
 import { countOf, countState, type FieldState, isSettled, quoted } from "../fieldState";
 import { chosenHazardType, keepableFields } from "../fields/applicable";
@@ -9,8 +9,8 @@ import { LENGTHS } from "../limits";
 import type { MaskedText } from "../masking";
 import { tidy } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
-import { type AskedCounts, type DraftContent, type Question, questionFields } from "./content";
-import type { AnswerContext } from "./forms";
+import { type DraftContent, type Question, questionFields } from "./content";
+import { type AnswerContext, chronologyWithWords } from "./forms";
 
 export type FreeTextKind =
   | { readonly kind: "back" }
@@ -57,6 +57,8 @@ function directAnswer(
   const fields = questionFields(question);
   if (question.kind === "eventTime") {
     const parsed = parseEventTimeText(message, context.nowMs, context.zone);
+    // Words that do not try to say when are more of the story, not a time to refuse.
+    if ("error" in parsed && !namesATime(message)) return {};
     if ("error" in parsed)
       return {
         fieldId: "date",
@@ -134,6 +136,24 @@ export function applyStory(
     offered[fieldId] = storyState(fieldId, value);
   }
   Object.assign(offered, direct);
+  // A Ya stays; a none or a not known gives way to words of victims where words correct answers.
+  const known = content.states.victims?.state === "value" || (!correcting && isSettled(content.states.victims));
+  const victims = known || offered.victims ? null : victimsTold(offered);
+  if (victims) offered.victims = victims;
+  // A story that says when ("tadi malam jam 10") answers the time card too.
+  if (!isDirect && !isSettled(content.states.eventTime)) {
+    const time = parseEventTimeText(message, context.nowMs, context.zone);
+    if ("value" in time) offered.eventTime = { state: "value", value: time.value, origin: "quote", quote: message };
+  }
+  // More of the story after the chronology is settled joins it, unless it corrects the summary.
+  const chronology = content.states.chronology;
+  if (!isDirect && !correcting && chronology?.state === "value")
+    offered.chronology = chronologyWithWords(
+      chronology,
+      message,
+      chosenHazardType(content.states) as HazardTypeId,
+      context.phraseOf,
+    );
   const applicable = new Set(keepableFields({ ...content.states, ...offered }).map((field) => field.id));
   const states = Object.fromEntries(Object.entries(offered).filter(([fieldId]) => applicable.has(fieldId))) as Partial<
     Record<FieldId, FieldState>

@@ -173,6 +173,15 @@ function readClock(text: string): string | null {
 export type ParsedEventTime = { readonly value: EventTimeValue } | { readonly error: "dateRequired" | EventTimeError };
 
 // Reads an event time from typed words. The date is required; the hour is optional and never guessed.
+const TIME_WORDS =
+  /\b(?:besok|lusa|kemarin|tadi|semalam|barusan|sekarang|pagi|siang|sore|malam|subuh|jam|pukul|pkl|tanggal|tgl|hari|minggu|bulan|tahun|senin|selasa|rabu|kamis|jumat|sabtu|ahad|lalu)\b/;
+
+// Whether typed words try to say when at all: an hour, a date, a day or a time of day, read or not.
+export function namesATime(text: string): boolean {
+  const words = folded(text);
+  return readClock(words) !== null || TIME_WORDS.test(words) || MONTHS.some((month) => words.includes(month));
+}
+
 export function parseEventTimeText(text: string, nowMs: number, zone: Zone): ParsedEventTime {
   const words = folded(text);
   const localNowMs = nowMs + zoneOffsetMs(zone);

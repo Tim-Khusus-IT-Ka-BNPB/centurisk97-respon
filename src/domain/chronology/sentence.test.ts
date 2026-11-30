@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { chronologyText, joinChronology, stepSentence } from "./sentence";
+import { asSentence, chronologyText, joinChronology, stepSentence } from "./sentence";
 
 const phraseOf = (key: string) => {
   const parts = key.split(".");
@@ -46,8 +46,25 @@ describe("one step's sentence", () => {
       chronologyText("buildingFire", answers([["sawSmoke"], ["unknown"], ["homes"]]), "Ada tabung gas", phraseOf),
     ).toBe("Frasa sawSmoke. Frasa unknown dan menghanguskan rumah tinggal. Ada tabung gas.");
     expect(chronologyText("flood", answers([]), null, phraseOf)).toBe("");
+    // A note in lower case is the reporter's own sentence, not the step's going on.
+    expect(chronologyText("flood", answers([["heavyRain"]]), "air dari sungai", phraseOf)).toBe(
+      "Frasa heavyRain. air dari sungai.",
+    );
+    expect(chronologyText("flood", answers([]), "air dari sungai!", phraseOf)).toBe("air dari sungai!");
     expect(chronologyText("flood", answers([["heavyRain"], ["unknown"], ["roads"]]), null, phraseOf)).toBe(
       "Frasa heavyRain. Genangan merendam Frasa roads.",
     );
+  });
+});
+
+describe("a message as a sentence", () => {
+  test("ends with its own stop, or a full stop in place of a trailing comma", () => {
+    expect(asSentence("air naik")).toBe("air naik.");
+    expect(asSentence("air naik!")).toBe("air naik!");
+    expect(asSentence("air naik?")).toBe("air naik?");
+    expect(asSentence("air naik.")).toBe("air naik.");
+    expect(asSentence("hujan deras, ")).toBe("hujan deras.");
+    expect(asSentence("hujan deras;")).toBe("hujan deras.");
+    expect(asSentence("hujan deras:")).toBe("hujan deras.");
   });
 });
