@@ -53,7 +53,8 @@ function DraftBodyView({ view, quiet }: { readonly view: DraftView; readonly qui
         </Notice>
       ) : null}
       <CardView key={card.cardId} card={card} />
-      {envelope !== null && isLimit(envelope) ? (
+      {/* A closed chat says so where the box was; its limit is not said twice. */}
+      {envelope !== null && isLimit(envelope) && draft.chatClosedUntil === null ? (
         <>
           <Notice kind="limit">{limitText(t, envelope, now)}</Notice>
           <LifeLine />

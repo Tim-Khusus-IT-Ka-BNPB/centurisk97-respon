@@ -17,8 +17,9 @@ const MESSAGE_MAX = 2000;
 // The count shows once it is worth watching.
 const COUNT_FROM = 1600;
 
-// In place of the box while strikes keep this device or number from the chat: until when, that the
-// card still takes its answers, and the step back that "kembali" would have typed.
+// In place of the box while strikes keep this device or account from the chat: until when, that the
+// card still takes its answers, and the step back and the cancel that "kembali" and "batal" would have
+// typed. It follows the card rather than staying on screen, so the card keeps the room it needs.
 function ChatClosed({
   draft,
   turnKey,
@@ -31,23 +32,45 @@ function ChatClosed({
   const t = useText();
   const retry = retryText(until, Date.now());
   return (
-    <div className="dock z-10 -mx-4 mt-auto flex flex-col gap-3 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6 lg:mx-0 lg:mb-6 lg:rounded-card lg:border lg:px-4 lg:pb-3">
+    <div className="mt-auto flex flex-col gap-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:mb-6">
       <Notice kind="limit">
         <p>{t("chat.closed", { retryTime: t(retry.key, retry.params) })}</p>
       </Notice>
-      {draft.canGoBack ? (
-        <Form method="post" replace preventScrollReset>
-          <input type="hidden" name="action" value="turn" />
-          <input type="hidden" name="kind" value="back" />
-          <input type="hidden" name="revision" value={draft.revision} />
-          <input type="hidden" name="turnKey" value={turnKey} />
-          <Button variant="secondary" className="w-full">
-            <Icon name="arrowLeft" />
-            {t("chat.closed.back")}
-          </Button>
-        </Form>
-      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {draft.canGoBack ? (
+          <TurnButton draft={draft} turnKey={turnKey} kind="back" icon="arrowLeft" label={t("chat.closed.back")} />
+        ) : null}
+        <TurnButton draft={draft} turnKey={turnKey} kind="cancel" icon="x" label={t("chat.closed.cancel")} />
+      </div>
     </div>
+  );
+}
+
+// A turn the box would have taken as a typed command, sent by a button.
+function TurnButton({
+  draft,
+  turnKey,
+  kind,
+  icon,
+  label,
+}: {
+  draft: DraftBody;
+  turnKey: string;
+  kind: "back" | "cancel";
+  icon: "arrowLeft" | "x";
+  label: string;
+}) {
+  return (
+    <Form method="post" replace preventScrollReset className="flex-1 basis-56">
+      <input type="hidden" name="action" value="turn" />
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="revision" value={draft.revision} />
+      <input type="hidden" name="turnKey" value={turnKey} />
+      <Button variant="secondary" className="w-full">
+        <Icon name={icon} />
+        {label}
+      </Button>
+    </Form>
   );
 }
 

@@ -58,10 +58,13 @@ export function DraftAside({ draft }: { readonly draft: DraftBody }) {
         <h2 id="aside-words" className={heading}>
           {t("about.words.title")}
         </h2>
-        <ul className="flex flex-col gap-2 text-meta">
-          <li>{t("about.words.back")}</li>
-          <li>{t(draft.followUpOf === null ? "about.words.cancel" : "followUp.words.cancel")}</li>
-        </ul>
+        {/* With the chat closed there is no box to type them in. */}
+        {draft.chatClosedUntil === null ? (
+          <ul className="flex flex-col gap-2 text-meta">
+            <li>{t("about.words.back")}</li>
+            <li>{t(draft.followUpOf === null ? "about.words.cancel" : "followUp.words.cancel")}</li>
+          </ul>
+        ) : null}
         <Link to="/help" className="inline-flex min-h-target-min items-center text-meta font-semibold underline">
           {t("chat.aside.help")}
         </Link>

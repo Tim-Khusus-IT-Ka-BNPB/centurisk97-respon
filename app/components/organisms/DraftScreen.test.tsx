@@ -175,13 +175,41 @@ describe("the draft page", () => {
     expect(await screen.findByText(/^Obrolan dengan Sigap ditutup sampai /)).toBeTruthy();
     expect(screen.queryByLabelText("Pesan")).toBeNull();
     expect(screen.queryByRole("button", { name: "Kirim pesan" })).toBeNull();
+    // The words "kembali" and "batal" would have typed are buttons; the aside lists no words to type.
+    expect(screen.queryByText(/^kembali: membatalkan/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Kembali ke pertanyaan sebelumnya" }));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(Object.fromEntries(posts[0] as FormData)).toMatchObject({ action: "turn", kind: "back", turnKey: "k-1" });
+    fireEvent.click(screen.getByRole("button", { name: "Batalkan laporan" }));
+    await waitFor(() => expect(posts).toHaveLength(2));
+    expect(Object.fromEntries(posts[1] as FormData)).toMatchObject({ action: "turn", kind: "cancel" });
     view.unmount();
     renderPage(<DraftScreen page={page({ ...closed, canGoBack: false })} acted={null} />);
     expect(await screen.findByText(/^Obrolan dengan Sigap ditutup sampai /)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Kembali ke pertanyaan sebelumnya" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Batalkan laporan" })).toBeTruthy();
+  });
+
+  test("a block met on sending is said once, where the box was, not again over the card", async () => {
+    const until = { utc: new Date(Date.now() + 3_600_000).toISOString(), zone: "WIB" as const };
+    const closed = { ...SAMPLE_DRAFTS.numberForm, chatClosedUntil: until };
+    const blocked: ErrorEnvelope = {
+      error: { code: "limit.chat.blocked", copyKey: "limit.chat.blocked", params: { limit: 3 } },
+      fields: [],
+      retryAt: until,
+      draft: closed,
+    };
+    renderPage(
+      <DraftScreen
+        page={page(SAMPLE_DRAFTS.numberForm)}
+        acted={{ envelope: blocked, posted: {}, networkLost: false }}
+      />,
+    );
+    // Shown once; the polite status announces it too, out of sight.
+    const shown = (await screen.findAllByText(/^Obrolan dengan Sigap ditutup sampai /)).filter(
+      (one) => one.closest('[role="status"]') === null,
+    );
+    expect(shown).toHaveLength(1);
   });
 
   test("lines that share a time and speaker still get their own key", () => {

@@ -27,5 +27,5 @@
   "limit.comment.hour": "Anda sudah mengirim {limit} komentar dalam satu jam. Kirim lagi mulai {retryTime}.",
   "limit.address.commentReports": "Sudah {limit} laporan komentar dalam satu jam dari jaringan ini. Coba lagi mulai {retryTime}.",
   "limit.comment.reports": "Anda sudah melaporkan {limit} komentar dalam satu jam. Coba lagi mulai {retryTime}.",
-  "limit.chat.blocked": "Obrolan dengan Sigap ditutup sampai {retryTime} setelah {limit} peringatan. Laporan Anda tetap tersimpan, dan pertanyaan di kartu tetap bisa dijawab. Bila nyawa terancam, telepon 112 sekarang."
+  "limit.chat.blocked": "Obrolan dengan Sigap ditutup sampai {retryTime}. Laporan Anda tetap tersimpan, dan pertanyaan di kartu tetap bisa dijawab. Bila nyawa terancam, telepon 112 sekarang."
 }
