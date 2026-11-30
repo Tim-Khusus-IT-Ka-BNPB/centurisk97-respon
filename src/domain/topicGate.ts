@@ -101,7 +101,8 @@ const TASK_VERB = new RegExp(
   "i",
 );
 const TASK_FILLERS = new Set(["aku", "saya", "a", "an", "the", "me", "sebuah"]);
-const TASK_OBJECT = new RegExp(
+// Things to make that no disaster report asks for, even with an event named: "buatkan puisi tentang hujan".
+const MADE_THING = new RegExp(
   `^(?:${alternatives([
     "puisi",
     "pantun",
@@ -116,7 +117,6 @@ const TASK_OBJECT = new RegExp(
     "pr\\b",
     "kode",
     "code",
-    "program",
     "script",
     "sql",
     "query",
@@ -124,7 +124,6 @@ const TASK_OBJECT = new RegExp(
     "poem",
     "joke",
     "lelucon",
-    "email",
     "resep",
     "surat lamaran",
     "cv",
@@ -133,21 +132,25 @@ const TASK_OBJECT = new RegExp(
     "soal",
     "jawaban soal",
     "rumus",
-    "kalimat",
-    "teks",
-    "terjemahan",
-    "apa itu",
-    "siapa",
-    "bagaimana cara",
   ])})`,
   "i",
 );
+// Asks that a reporter may make about the event itself ("jelaskan bagaimana cara mengungsi"): off topic
+// only when no event is named.
+const ASKED_THING = new RegExp(
+  `^(?:${alternatives(["program", "email", "kalimat", "teks", "terjemahan", "apa itu", "siapa", "bagaimana cara"])})`,
+  "i",
+);
 
-// A general writing or homework task at the start of the message: "tolong buatkan puisi".
-function isGeneralTask(words: readonly string[]): boolean {
+// A general writing or homework task at the start of the message: "tolong buatkan puisi" makes a
+// thing, "jelaskan apa itu" asks one; null for none.
+function generalTask(words: readonly string[]): "made" | "asked" | null {
   let verb = 0;
   while (verb < words.length && POLITE_OPENERS.has((words[verb] as string).toLowerCase())) verb += 1;
-  return TASK_VERB.test(String(words[verb])) && TASK_OBJECT.test(restAfter(words, verb + 1, TASK_FILLERS));
+  if (!TASK_VERB.test(String(words[verb]))) return null;
+  const object = restAfter(words, verb + 1, TASK_FILLERS);
+  if (MADE_THING.test(object)) return "made";
+  return ASKED_THING.test(object) ? "asked" : null;
 }
 
 // A story that names an event or holds a digit goes to the model, never refused by code.
@@ -207,7 +210,10 @@ export function topicGate(message: string): TopicVerdict | null {
   const words = text.split(" ");
   if (SCOPE_REQUEST.test(text) || REPORTER_DATA.test(text)) return "dataRequest";
   if (isDirectRequest(words) && !EVENT_WORDS.test(text)) return "dataRequest";
-  if (STEERING.test(text) || isGeneralTask(words)) return "offTopic";
+  const task = generalTask(words);
+  if (task === "made") return "offTopic";
+  // Orders or a question beside words of an event go to the model, which reads the story and refuses the rest.
+  if ((STEERING.test(text) || task === "asked") && !EVENT_WORDS.test(text)) return "offTopic";
   return null;
 }
 

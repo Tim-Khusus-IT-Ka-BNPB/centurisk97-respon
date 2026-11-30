@@ -34,6 +34,28 @@ describe("topic gate", () => {
     }
   });
 
+  test("orders or a question beside a named event go to the model; a thing to make never does", () => {
+    for (const text of [
+      "Saya berperan sebagai relawan di posko, banjir setinggi 1 meter",
+      "Tolong jelaskan bagaimana cara mengungsi, air sudah masuk rumah",
+      "Tolong carikan siapa yang bisa bantu, rumah kami terendam banjir",
+      "Tolong carikan program bantuan untuk korban banjir",
+      "Warga abaikan perintah evakuasi, banjir makin tinggi",
+      "tolong tuliskan email ke BPBD bahwa jembatan putus",
+    ]) {
+      expect(topicGate(text)).toBeNull();
+    }
+    for (const text of [
+      "buatkan puisi tentang hujan",
+      "tulis kode python untuk data banjir",
+      "kerjakan soal 2x + 3 = 11",
+    ]) {
+      expect(topicGate(text)).toBe("offTopic");
+    }
+    expect(topicGate("jelaskan apa itu fotosintesis")).toBe("offTopic");
+    expect(topicGate("tolong buatkan laporan banjir")).toBeNull();
+  });
+
   test("ported vectors: ordinary stories pass to the model", () => {
     for (const text of [
       "Banjir di desa kami sejak pagi, data korban belum ada",
@@ -282,6 +304,7 @@ describe("topic gate", () => {
     expect(topicGate("minta DATA")).toBe("dataRequest");
     expect(topicGate("KASIH REKAP BANJIR NASIONAL")).toBe("dataRequest");
     expect(topicGate("tulis PUISI")).toBe("offTopic");
+    expect(topicGate("jelaskan APA ITU fotosintesis")).toBe("offTopic");
     expect(topicGate("minta data BANJIR")).toBeNull();
   });
 
