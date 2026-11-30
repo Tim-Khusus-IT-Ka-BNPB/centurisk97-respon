@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { validateExtraction } from "./extraction";
 import { maskText } from "./masking";
-import { templateParse } from "./templateParse";
+import { declinedParse, templateParse } from "./templateParse";
 
 const read = (text: string) => {
   const message = maskText(text, { name: null, number: null });

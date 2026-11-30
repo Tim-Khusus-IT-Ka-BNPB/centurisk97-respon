@@ -45,7 +45,6 @@ const MAX_GUESSES = 4;
 // Short connecting words of a text value need not appear in the message.
 const MIN_CHECKED_WORD = 3;
 // A translation runs longer than its message, but never this long.
-const MAX_TRANSLATION = 4000;
 // A place name is searched as typed: as long as the search takes.
 const MAX_PLACE = 60;
 
@@ -133,6 +132,11 @@ function guesses(value: unknown): Extraction["hazardGuesses"] {
     });
 }
 
+// Officers read the translation as the reporter's words, so it is kept only when it could be one: some
+// words, and not far longer than the message, as a line of the copy's own translations.
+const translationOf = (rendered: string, message: string) =>
+  rendered !== "" && rendered.length <= message.length * 2.5 + 40;
+
 // A place name is kept only when every word of it is the reporter's own and it has letters to search.
 function placeOf(value: unknown, said: string): string | null {
   if (typeof value !== "string") return null;
@@ -172,8 +176,8 @@ export function validateExtraction(output: unknown, message: MaskedText, hazardT
   const reply = REPLY_IDS.find((id) => id === answer.reply) ?? null;
   const topic = TOPIC_IDS.find((id) => id === answer.topic) ?? "disaster";
   const language = languageOf(answer.language);
-  const rendered = typeof answer.indonesian === "string" ? answer.indonesian.trim().slice(0, MAX_TRANSLATION) : "";
-  const indonesian = language === null || language === "id" || rendered === "" ? null : rendered;
+  const rendered = typeof answer.indonesian === "string" ? answer.indonesian.trim() : "";
+  const indonesian = language === null || language === "id" || !translationOf(rendered, message) ? null : rendered;
   const place = placeOf(answer.place, said);
   return { fields, hazardGuesses, lifeAtRisk: answer.lifeAtRisk === true, reply, topic, language, indonesian, place };
 }

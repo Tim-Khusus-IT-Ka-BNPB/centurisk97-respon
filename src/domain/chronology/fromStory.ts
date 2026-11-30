@@ -1,5 +1,5 @@
 import type { HazardTypeId } from "../hazards";
-import { STORY_CLOSE, STORY_OPEN } from "../modelMessage";
+import { STORY_CLOSE, STORY_OPEN, unfenced } from "../modelMessage";
 import type { ModelRequest } from "../modelRequest";
 import { folded } from "../text";
 import { chronologySteps } from "./index";
@@ -61,7 +61,7 @@ export function storyStepsRequest(
   const user = [
     `Hazard: ${textOf(`hazard.${hazardType}.label`)}`,
     `Steps: ${JSON.stringify(steps)}`,
-    `${STORY_OPEN}${told.join("\n")}${STORY_CLOSE}`,
+    `${STORY_OPEN}${unfenced(told.join("\n"))}${STORY_CLOSE}`,
   ].join("\n\n");
   return { system: SYSTEM, user, schema: STORY_STEPS_SCHEMA };
 }

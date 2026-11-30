@@ -1,7 +1,15 @@
-// One space between words, no control characters, compatibility forms folded.
+// What a reader cannot see but a model reads: format characters (zero-width, bidi controls, the tag
+// block that smuggles text) and lone surrogates. Lone halves go in the same pass as what lies between
+// them, so a removal never pairs two into a new tag character.
+const INVISIBLE = /[\p{Cf}\p{Cs}]/gu;
+
+// Words as a person sees them: compatibility forms folded and nothing invisible left. A family emoji
+// falls apart into its people.
+export const visible = (text: string): string => text.normalize("NFKC").replace(INVISIBLE, "");
+
+// One space between words, no control characters, compatibility forms folded, nothing invisible.
 export function tidy(text: string): string {
-  return text
-    .normalize("NFKC")
+  return visible(text)
     .replace(/\p{Cc}/gu, " ")
     .replace(/\s+/g, " ")
     .trim();

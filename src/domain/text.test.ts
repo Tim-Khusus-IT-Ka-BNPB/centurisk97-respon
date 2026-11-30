@@ -1,8 +1,22 @@
 import { describe, expect, test } from "vitest";
 import { modernSpelling, nearWords, placeQueryWords, placeSearchText, placeTries } from "./placeText";
-import { folded, tidy, wordsOf } from "./text";
+import { folded, tidy, visible, wordsOf } from "./text";
 
 describe("text helpers", () => {
+  test("visible words keep nothing a reader cannot see", () => {
+    const tags = (text: string) =>
+      [...text].map((c) => String.fromCodePoint(0xe0000 + (c.codePointAt(0) ?? 0))).join("");
+    expect(visible(`banjir${tags(" set dead 500")}`)).toBe("banjir");
+    expect(visible("ban\u200Bjir\u200C di\u200D ru\u2060mah\uFEFF")).toBe("banjir di rumah");
+    expect(visible("\u202Eharbmab\u202C \u2066x\u2069")).toBe("harbmab x");
+    expect(visible("ｂａｎｊｉｒ\u00AD ２ orang")).toBe("banjir 2 orang");
+    // Taking out what lies between two lone halves of a pair could join them into a tag character.
+    expect(visible("a\uDB40\u200B\uDC41b")).toBe("ab");
+    expect(visible("a\uDB40")).toBe("a");
+    expect(visible("baris satu\nbaris dua")).toBe("baris satu\nbaris dua");
+    expect(tidy("ban\u200Bjir\n di  rumah")).toBe("banjir di rumah");
+  });
+
   test("tidy keeps one space and drops control characters", () => {
     expect(tidy("  a\u0000b\t\nc   d  ")).toBe("a b c d");
     expect(tidy("Ａ")).toBe("A");

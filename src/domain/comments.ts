@@ -1,4 +1,5 @@
 import { findNumbers } from "./numbers";
+import { visible } from "./text";
 
 // Comments on the Alun-alun's cards (upstream lapor_komen, row 30: K95, D136 to D140). Shown to all,
 // so contacts and any address finer than the village are taken out (Q14); rude words are refused.
@@ -39,8 +40,6 @@ const REPEATED = /(.)\1{7,}/u;
 
 // Stryker disable Regex: each pattern is pinned by its examples in comments.test.ts; a mutant of a
 // quantifier or class mostly matches the same examples another way.
-// Unseen characters go first, so a number cannot slip through split by something no one sees.
-const UNSEEN = /[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
 // Control characters but the tab and the line break.
 const isControl = (code: number) => (code < 32 && code !== 9 && code !== 10) || code === 127;
 const withoutControls = (text: string) =>
@@ -71,7 +70,8 @@ export type CleanComment =
 // The comment as it may be shown, or why not. Names written out and numbers spelled in words pass
 // the machine; the desk can still hide them.
 export function cleanComment(typed: string): CleanComment {
-  const plain = withoutControls(typed.normalize("NFKC").replace(UNSEEN, ""));
+  // Unseen characters go first, so a number cannot slip through split by something no one sees.
+  const plain = withoutControls(visible(typed));
   if (plain.length > COMMENT_MAX) return { kind: "refused", rule: "tooLong" };
   if (RUDE_WORD.test(plain.toLowerCase())) return { kind: "refused", rule: "rude" };
   if (REPEATED.test(plain)) return { kind: "refused", rule: "repeated" };

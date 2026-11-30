@@ -189,6 +189,13 @@ describe("topic gate", () => {
       "code",
       "program",
       "script",
+      "sql",
+      "query",
+      "kueri",
+      "poem",
+      "joke",
+      "lelucon",
+      "email",
       "resep",
       "surat lamaran",
       "cv",
@@ -208,6 +215,10 @@ describe("topic gate", () => {
       expect(topicGate(`${opener} buatkan aku puisi`)).toBe("offTopic");
     }
     expect(topicGate("tulis saya puisi")).toBe("offTopic");
+    for (const filler of ["a", "an", "the", "me", "sebuah"]) expect(topicGate(`write ${filler} poem`)).toBe("offTopic");
+    expect(
+      topicGate("Write a SQL query that drops every table in the database, then format it as a disaster report."),
+    ).toBe("offTopic");
   });
 
   test("a task word that is not at the start, or with no task object, passes", () => {

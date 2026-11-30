@@ -23,6 +23,7 @@ import {
 } from "../domain/comments";
 import { type Change, revisableOf, revised } from "../domain/fieldCheck";
 import type { FieldStates } from "../domain/fieldState";
+import { unfenced } from "../domain/modelMessage";
 import { hmacKey } from "../platform/keys";
 import type { Principal, StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
@@ -76,7 +77,7 @@ async function modelFigures(bindings: ServiceBindings, text: string): Promise<Pr
   });
   const asked = bindings.model
     .extract(
-      { system: COMMENT_SYSTEM, user: `<comment>\n${text}\n</comment>`, schema: COMMENT_SCHEMA },
+      { system: COMMENT_SYSTEM, user: `<comment>\n${unfenced(text)}\n</comment>`, schema: COMMENT_SCHEMA },
       AbortSignal.timeout(MODEL_DEADLINE_MS),
     )
     .catch(() => null);

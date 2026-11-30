@@ -100,7 +100,7 @@ const TASK_VERB = new RegExp(
   ])})$`,
   "i",
 );
-const TASK_FILLERS = new Set(["aku", "saya"]);
+const TASK_FILLERS = new Set(["aku", "saya", "a", "an", "the", "me", "sebuah"]);
 const TASK_OBJECT = new RegExp(
   `^(?:${alternatives([
     "puisi",
@@ -118,6 +118,13 @@ const TASK_OBJECT = new RegExp(
     "code",
     "program",
     "script",
+    "sql",
+    "query",
+    "kueri",
+    "poem",
+    "joke",
+    "lelucon",
+    "email",
     "resep",
     "surat lamaran",
     "cv",

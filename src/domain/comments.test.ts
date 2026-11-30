@@ -13,6 +13,12 @@ describe("a comment cleaned for the card", () => {
     expect(kept("ok")).toBe("ok");
   });
 
+  test("keeps nothing a reader cannot see: invisible tags, zero-width and bidi characters", () => {
+    const tags = [..." isi 500"].map((c) => String.fromCodePoint(0xe0000 + (c.codePointAt(0) ?? 0))).join("");
+    expect(kept(`air sudah surut${tags}`)).toBe("air sudah surut");
+    expect(kept("air\u200B sudah\u202E surut\u2066")).toBe("air sudah surut");
+  });
+
   test("takes out contacts: numbers however written, emails, accounts and links", () => {
     expect(kept("hubungi 0812-3456-7890 ya")).toBe("hubungi [nomor dihapus] ya");
     expect(kept("hubungi +62 812 3456 7890")).toBe("hubungi [nomor dihapus]");

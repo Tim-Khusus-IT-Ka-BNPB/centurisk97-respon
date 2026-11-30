@@ -11,6 +11,7 @@ import { createClock } from "../platform/clock";
 import { sqlState } from "../platform/database";
 import { createLogger, type LogLine } from "../platform/log";
 import { createServices, photoStoreOf } from "../platform/services";
+import { DECLINED } from "../ports/model";
 import { testBindings, testBucket } from "../testing/api";
 import { cardFor } from "./cards";
 import { answerLine } from "./extract";
@@ -244,6 +245,8 @@ describe("the model over HTTP", () => {
     expect(await via(async () => Response.json(noCredit, { status: 400 }))).toBeNull();
     expect(await via(async () => new Response("overloaded", { status: 529 }))).toBeNull();
     expect(await via(async () => Response.json({ content: [{ type: "thinking" }] }))).toBeNull();
+    // A model that declines the words is told apart from one that could not answer.
+    expect(await via(async () => Response.json({ content: [], stop_reason: "refusal" }))).toBe(DECLINED);
     expect(await via(async () => Response.json({ content: [{ type: "text", text: "bukan JSON" }] }))).toBeNull();
     for (const error of [
       new DOMException("late", "TimeoutError"),
@@ -259,6 +262,7 @@ describe("the model over HTTP", () => {
       ["error", { event: "model.refused", status: 400, errorCode: "model.noCredit" }],
       ["error", { event: "model.refused", status: 529, errorCode: "model.refused" }],
       ["warn", { event: "model.failed", errorCode: "model.noText" }],
+      ["warn", { event: "model.declined" }],
       ["warn", { event: "model.failed", errorCode: "model.badAnswer" }],
       ["warn", { event: "model.failed", errorCode: "model.timeout" }],
       ["warn", { event: "model.failed", errorCode: "model.timeout" }],

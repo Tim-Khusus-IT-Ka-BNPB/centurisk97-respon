@@ -1,6 +1,7 @@
 import type { EventTimeValue, FieldStates, OptionsValue, PlaceValue } from "./fieldState";
 import { applicableFields, chosenHazardType } from "./fields/applicable";
 import type { FieldId } from "./fields/catalogue";
+import { unfenced } from "./modelMessage";
 import type { ModelRequest } from "./modelRequest";
 import { MODEL_CONCERNS, type ModelConcern, type ModelJudgement } from "./triage";
 
@@ -79,7 +80,7 @@ const SCHEMA = {
 } as const;
 
 export function triageRequest(input: TriageInput): ModelRequest {
-  return { system: SYSTEM, user: `${OPEN}${JSON.stringify(input)}${CLOSE}`, schema: SCHEMA };
+  return { system: SYSTEM, user: `${OPEN}${unfenced(JSON.stringify(input))}${CLOSE}`, schema: SCHEMA };
 }
 
 const PLAUSIBLE = ["likely", "unsure", "unlikely"] as const;

@@ -9,9 +9,10 @@ import { LIMITS } from "../domain/limits";
 import type { MaskedText } from "../domain/masking";
 import { maskText, type Reporter } from "../domain/masking";
 import { modelRequest } from "../domain/modelRequest";
-import { templateParse } from "../domain/templateParse";
+import { declinedParse, templateParse } from "../domain/templateParse";
 import { ticketDay } from "../domain/ticketNumber";
 import type { DraftContent } from "../domain/turn/content";
+import { DECLINED } from "../ports/model";
 import type { ServiceBindings } from "./bindings";
 
 // The model is stopped before a turn's 6 seconds run out; its answer is never stored late.
@@ -51,7 +52,8 @@ export async function extractFrom(
       );
     }
   }
-  return validateExtraction(output ?? templateParse(message), message, hazardType);
+  const read = output === DECLINED ? declinedParse(message) : (output ?? templateParse(message));
+  return validateExtraction(read, message, hazardType);
 }
 
 const textOf = (key: string) => (copy.has(key) ? copy.text(key) : null);

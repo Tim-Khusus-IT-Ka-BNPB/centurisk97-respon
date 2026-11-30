@@ -1,5 +1,5 @@
 import type { Logger } from "../../platform/log";
-import type { ModelPort } from "../../ports/model";
+import { DECLINED, type ModelPort } from "../../ports/model";
 
 type HttpModelSettings = {
   readonly baseUrl: string;
@@ -15,7 +15,10 @@ const MAX_TOKENS = 1024;
 // back to the template questions.
 const NO_THINKING = { type: "between_tools" } as const;
 
-type ProviderAnswer = { readonly content?: readonly { readonly type?: string; readonly text?: string }[] };
+type ProviderAnswer = {
+  readonly content?: readonly { readonly type?: string; readonly text?: string }[];
+  readonly stop_reason?: string;
+};
 
 // A call that gave no answer, by the error it threw: too slow, an answer that is not JSON, or no way through.
 const FAILURES: Readonly<Record<string, string>> = {
@@ -25,7 +28,8 @@ const FAILURES: Readonly<Record<string, string>> = {
 };
 
 // The provider's Messages API with a structured output. Any failure, refusal, abort or answer
-// that is not JSON is null, so the turn falls back to the template question. Each is logged: a
+// that is not JSON is null, so the turn falls back to the template question; a model that declines
+// the words answers DECLINED. Each is logged: a
 // refusal as an error, since only a person fixes it (an empty credit balance is named apart).
 export function httpModel(
   settings: HttpModelSettings,
@@ -63,6 +67,10 @@ export function httpModel(
         const answer = (await response.json()) as ProviderAnswer;
         const text = answer.content?.find((block) => block.type === "text")?.text;
         if (text !== undefined) return JSON.parse(text) as unknown;
+        if (answer.stop_reason === "refusal") {
+          log?.warn({ event: "model.declined" });
+          return DECLINED;
+        }
         log?.warn({ event: "model.failed", errorCode: "model.noText" });
         return null;
       } catch (error) {

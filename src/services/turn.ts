@@ -29,6 +29,7 @@ import { maskText } from "../domain/masking";
 import { nearestFacilities } from "../domain/nearFacilities";
 import { ownsDraft } from "../domain/ownership";
 import { placeTries } from "../domain/placeText";
+import { visible } from "../domain/text";
 import { changedNothing, newlyChosenHazard, notedFacts, typedWords, withTranslation } from "../domain/turn/acknowledge";
 import type { DraftContent, PlaceReading, Question } from "../domain/turn/content";
 import {
@@ -241,7 +242,7 @@ async function typedTranslation(
   const typed = typedWords(question, values);
   if (typed === null) return null;
   const reporter = { name: draft.name, number: draft.number };
-  const message = maskText(typed, reporter);
+  const message = maskText(visible(typed), reporter);
   const read = await extractFrom(bindings, draft, draft.content as DraftContent, message, draft.templatesOnly);
   return read.indonesian === null ? null : { language: read.language as string, indonesian: read.indonesian };
 }
@@ -266,10 +267,10 @@ async function prepare(
       const reports = await myReports(bindings, principal);
       return {
         input: { kind: "status", tickets: reports.map((report) => report.ticketNumber) },
-        messages: [{ speaker: "reporter", textMasked: maskText(request.text, reporter) }],
+        messages: [{ speaker: "reporter", textMasked: maskText(visible(request.text), reporter) }],
       };
     }
-    const message = maskText(request.text, reporter);
+    const message = maskText(visible(request.text), reporter);
     const extraction = await extractFrom(bindings, draft, content, message, draft.templatesOnly);
     const messages: NewMessage[] = [
       { speaker: "reporter", textMasked: message, language: extraction.language, indonesian: extraction.indonesian },

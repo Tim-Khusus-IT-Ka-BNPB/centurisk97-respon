@@ -342,14 +342,21 @@ describe("the message's language and its Indonesian", () => {
     expect(read(undefined, "")[0]).toBeNull();
   });
 
-  test("the Indonesian is kept for a message in another language only, trimmed and bounded", () => {
+  test("the Indonesian is kept for a message in another language only, trimmed, and near the message's length", () => {
     expect(read("jv", "  Banjir datang tadi malam.  ")).toEqual(["jv", "Banjir datang tadi malam."]);
     expect(read("other", "Banjir")).toEqual(["other", "Banjir"]);
     expect(read("id", "Banjir")).toEqual(["id", null]);
     expect(read(null, "Banjir")).toEqual([null, null]);
     expect(read("jv", "   ")).toEqual(["jv", null]);
     expect(read("jv", 5)).toEqual(["jv", null]);
-    expect(read("jv", `${"a".repeat(4000)}b`)).toEqual(["jv", "a".repeat(4000)]);
+    // A message of one letter holds a translation of 42 at most: 2.5 times its length and 40.
+    expect(read("jv", "a".repeat(42))).toEqual(["jv", "a".repeat(42)]);
+    expect(read("jv", "a".repeat(43))).toEqual(["jv", null]);
+    const long = validateExtraction({ language: "jv", indonesian: "b".repeat(290) }, said("a".repeat(100)), null);
+    expect(long.indonesian).toBe("b".repeat(290));
+    expect(
+      validateExtraction({ language: "jv", indonesian: "b".repeat(291) }, said("a".repeat(100)), null).indonesian,
+    ).toBeNull();
   });
 });
 
