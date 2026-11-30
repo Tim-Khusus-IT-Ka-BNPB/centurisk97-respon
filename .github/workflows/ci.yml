@@ -142,6 +142,16 @@ jobs:
         run: pnpm test:e2e --project "$MATRIX_PROJECT"
         env:
           MATRIX_PROJECT: ${{ matrix.project }}
+      # CI keeps no trace, so each failed test's page is printed as Playwright saw it, numbers masked.
+      - name: Page at each failure
+        if: failure()
+        run: |
+          for file in test-results/*/error-context.md; do
+            [ -f "$file" ] || continue
+            echo "::group::${file%/error-context.md}"
+            awk '/^```yaml$/ { on = 1; next } on && /^```$/ { exit } on' "$file" | sed -E 's/[0-9][0-9 ]{5,}[0-9]/[nomor]/g'
+            echo "::endgroup::"
+          done
 
   # The image the server runs, scanned, started as on the server and published from main.
   image:
