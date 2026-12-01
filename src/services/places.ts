@@ -12,6 +12,7 @@ import {
 } from "../adapters/postgres/places";
 import type { PlacePoint, PlaceValue } from "../domain/fieldState";
 import { GEO, inIndonesia, nearestCentres, precisionOf, resolveVillage } from "../domain/geo";
+import { readPlaceQuery } from "../domain/placeAliases";
 import { type AreaLevel, PLACE_RESULTS } from "../domain/placeSearch";
 import { nearWords, placeQueryWords } from "../domain/placeText";
 import type { LocateResult } from "../domain/turn/engine";
@@ -22,8 +23,14 @@ import type { LimitRefusal } from "./limits";
 // Counts the search against its limit; null lets it run.
 export type Admit = () => Promise<LimitRefusal | null>;
 
-// Similar: nothing held the words as typed, so these are places spelled close to them.
-export type PlaceResults = PlaceHits & { readonly cut: boolean; readonly dataDate: string; readonly similar?: boolean };
+// Similar: nothing held the words as typed, so these are places spelled close to them. Read as: the
+// full names short ones were searched by.
+export type PlaceResults = PlaceHits & {
+  readonly cut: boolean;
+  readonly dataDate: string;
+  readonly similar?: boolean;
+  readonly readAs?: string | null;
+};
 
 export type AreaResults = PlaceResults & { readonly area: Area };
 
@@ -70,13 +77,16 @@ export function searchPlaces(
   admit: Admit,
 ): Promise<PlaceAnswer<PlaceResults>> {
   return withSnapshot<PlaceResults>(bindings, admit, async (snapshot) => {
-    const words = placeQueryWords(query);
-    if (words.length === 0) return { kind: "ok", value: results({ items: [], total: 0 }, snapshot) };
-    const hits = await searchCountry(bindings.db, snapshot.id, words, PLACE_RESULTS.country);
-    if (hits.total > 0) return { kind: "ok", value: results(hits, snapshot) };
+    const read = readPlaceQuery(query);
+    if (read.words.length === 0 && read.province === null)
+      return { kind: "ok", value: results({ items: [], total: 0 }, snapshot) };
+    const readAs = read.readAs;
+    const hits = await searchCountry(bindings.db, snapshot.id, read, PLACE_RESULTS.country);
+    if (hits.total > 0) return { kind: "ok", value: { ...results(hits, snapshot), readAs } };
     // A slip of one letter or an old spelling still finds the village, said to be a close match.
-    const near = await searchCountry(bindings.db, snapshot.id, words, PLACE_RESULTS.country, words.map(nearWords));
-    return { kind: "ok", value: { ...results(near, snapshot), similar: near.total > 0 } };
+    const words = read.words.map(([typed, ...full]) => [...nearWords(typed as string), ...full]);
+    const near = await searchCountry(bindings.db, snapshot.id, { ...read, words }, PLACE_RESULTS.country);
+    return { kind: "ok", value: { ...results(near, snapshot), similar: near.total > 0, readAs } };
   });
 }
 

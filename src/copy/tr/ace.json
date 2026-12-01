@@ -300,6 +300,7 @@
   "card.video.resume": "Teuruskan peukirém",
   "card.video.failed": "Video goh teukirém. Periksa sambungan internet, laju cuba lom.",
   "card.placeSearch.similar": "Hana nyang saban that. Nyoe teumpat nyang ejaan jih hampir saban.",
+  "card.placeSearch.readAs": "Geumita sibagoe {readAs}.",
   "card.placeSearch.timeout": "Lokasi lambat that teubaca. Pindah u teumpat teubuka atawa dekat jendela, lheuëh nyan teukan Pakék lokasi jinoë lom. Atawa mita nan teumpat di yub.",
   "card.video.cutOff": "Video sigohlom nyoe goh seuleusoë teukirém. Pileh file video nyang saban untuk neulanjut dari bagian nyang ka troh.",
   "card.sent.nearest.title": "Nomor teuöh dari lokasi laporan",

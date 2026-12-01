@@ -67,6 +67,13 @@ describe("place search", () => {
     const places: Places = { ...(placeCard.places as Places), similar: true };
     renderDraft(<CardView card={{ ...placeCard, places }} />, SAMPLE_DRAFTS.placeSearch, { action: never });
     expect(await screen.findByText(/ejaan yang mirip/)).toBeTruthy();
+    expect(screen.queryByText(/^Dicari sebagai/)).toBeNull();
+  });
+
+  test("places found by a short name's full one say what it was read as", async () => {
+    const places: Places = { ...(placeCard.places as Places), readAs: "Jakarta Utara" };
+    renderDraft(<CardView card={{ ...placeCard, places }} />, SAMPLE_DRAFTS.placeSearch, { action: never });
+    expect(await screen.findByText("Dicari sebagai Jakarta Utara.")).toBeTruthy();
   });
 
   test("a refused query sits under the box, tied to it, with focus on it", async () => {

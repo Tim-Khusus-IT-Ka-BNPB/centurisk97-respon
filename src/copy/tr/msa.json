@@ -300,6 +300,7 @@
   "card.video.resume": "Sambung mengirim",
   "card.video.failed": "Video belum terkirim. Periksa sambungan internet, lalu cuba lagi.",
   "card.placeSearch.similar": "Tak ada yang sama persis. Ini tempat dengan ejaan yang hampir sama.",
+  "card.placeSearch.readAs": "Dicari sebagai {readAs}.",
   "card.placeSearch.timeout": "Lokasi terlalu lamo terbaco. Pindah ke tempat terbuka atau dekat jendela, lalu tekan Pakai lokasi saat ini lagi. Atau cari namo tempat di bawah.",
   "card.video.cutOff": "Video sebelumnyo belum selesai terkirim. Pilih file video yang samo untuk melanjutkan dari bagian yang sudah sampai.",
   "card.sent.nearest.title": "Nombor terdekat dari lokasi laporan",

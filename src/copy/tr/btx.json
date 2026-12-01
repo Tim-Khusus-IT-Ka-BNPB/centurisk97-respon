@@ -300,6 +300,7 @@
   "card.video.resume": "Lanjutken ngirim",
   "card.video.failed": "Video lenga seh. Periksa sambungen internet, terus cuba nari.",
   "card.placeSearch.similar": "Lang lit si sama kal. Enda inganen si mirip ejaanna.",
+  "card.placeSearch.readAs": "Icari bagi {readAs}.",
   "card.placeSearch.timeout": "Lokasi terlalu ndekah ibaca. Pindah ku kesain si terbuka atawa dekat jendela, kenca e tekan Pakéken lokasi enda baru. Atawa cari gelar kesain i bawah.",
   "card.video.cutOff": "Video si ndai la enggo selesai iirim. Pilih file video si sama guna ngelanjutken i bas bagin si enggo seh.",
   "card.sent.nearest.title": "Nomor si paling dekat i bas lokasi laporen",

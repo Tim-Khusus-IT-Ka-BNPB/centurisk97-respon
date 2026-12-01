@@ -34,7 +34,14 @@ const withCard = (
   envelope,
 });
 
-const placesOf = ({ items, total, cut, dataDate }: Results): Results => ({ items, total, cut, dataDate });
+const placesOf = ({ items, total, cut, dataDate, similar, readAs }: Results): Results => ({
+  items,
+  total,
+  cut,
+  dataDate,
+  similar: similar ?? false,
+  readAs: readAs ?? null,
+});
 
 // The place the reporter last named in their own words, which Sigap said back.
 function namedPlace(draft: DraftBody): string | null {

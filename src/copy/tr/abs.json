@@ -300,6 +300,7 @@
   "card.video.resume": "Lanjut kirim",
   "card.video.failed": "Video belum terkirim. Periksa sambungan internet, lalu coba lagi.",
   "card.placeSearch.similar": "Seng ada yang sama persis. Ini tampa deng ejaan yang mirip.",
+  "card.placeSearch.readAs": "Dicari sebagai {readAs}.",
   "card.placeSearch.timeout": "Lokasi tarlalu lama bakaca. Pindah ka tampa tabuka atau dekat jendela, lalu tekan Pakai lokasi saat ini lai. Atau cari nama tampa di bawah.",
   "card.video.cutOff": "Video yang tadi balum sampe salesai takirim. Pilih file video yang sama par lanjut dari bagian yang so sampe.",
   "card.sent.nearest.title": "Nomor yang paling dekat dari lokasi laporan",

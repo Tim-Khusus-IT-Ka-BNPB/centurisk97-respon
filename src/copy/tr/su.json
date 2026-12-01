@@ -300,6 +300,7 @@
   "card.video.resume": "Teraskeun ngintun",
   "card.video.failed": "Video acan kakintun. Mangga pariksa sambungan internét, teras cobian deui.",
   "card.placeSearch.similar": "Teu aya anu persis sami. Ieu tempat anu éjaanna mirip.",
+  "card.placeSearch.readAs": "Dipilarian salaku {readAs}.",
   "card.placeSearch.timeout": "Lokasi kantun lami teuing kabacana. Mangga pindah ka tempat kabuka atanapi caket jandela, teras pencét Paké lokasi ayeuna deui. Atanapi milarian nami tempat di handap.",
   "card.video.cutOff": "Video saacanna acan réngsé kakirim. Pilih file video anu sami pikeun neraskeun ti bagian anu parantos dugi.",
   "card.sent.nearest.title": "Nomer pangdeukeutna ti lokasi laporan",

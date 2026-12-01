@@ -102,6 +102,8 @@ export const placeResultsSchema = z.object({
   dataDate: z.iso.date(),
   // Nothing held the words as typed; these are spelled close to them.
   similar: z.boolean().optional(),
+  // The full names short ones were searched by ("Jakarta Utara" for jakut); null or left out for none.
+  readAs: z.string().nullable().optional(),
 });
 
 export type PlaceResults = z.infer<typeof placeResultsSchema>;

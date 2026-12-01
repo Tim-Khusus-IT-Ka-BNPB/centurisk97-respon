@@ -300,6 +300,7 @@
   "card.video.resume": "Terusake ngirim",
   "card.video.failed": "Video dereng kekirim. Mangga dipriksa sambungan internet, banjur dicoba maneh.",
   "card.placeSearch.similar": "Mboten wonten ingkang persis sami. Menika panggenan ingkang tulisanipun meh sami.",
+  "card.placeSearch.readAs": "Dipunpadosi minangka {readAs}.",
   "card.placeSearch.timeout": "Lokasi kebacut suwé anggoné diwaca. Pindhah menyang papan sing mbukak utawa cedhak jendhela, banjur pencet Gunakake lokasi saiki manèh. Utawa golèk jeneng panggonan ing ngisor.",
   "card.video.cutOff": "Video sadurungé durung rampung kakirim. Pilih berkas video sing padha kanggo nerusaké saka bagéan sing wis tekan.",
   "card.sent.nearest.title": "Nomer paling cedhak saking lokasi laporan",

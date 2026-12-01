@@ -52,6 +52,41 @@ describe("place search across the country", () => {
     expect((await search("/places/search?q=xqz%20sukamajo")).json).toMatchObject({ total: 0, similar: false });
   });
 
+  test("a short name finds its full name too, and says what it was read as", async () => {
+    const bdg = placeResultsSchema.parse((await search("/places/search?q=bdg")).json);
+    expect(bdg.items.slice(0, 2).map((item) => [item.level, item.code])).toEqual([
+      ["regency", "32.04"],
+      ["regency", "32.73"],
+    ]);
+    expect(bdg).toMatchObject({ readAs: "Bandung" });
+    expect(bdg.similar).toBeUndefined();
+    const pku = placeResultsSchema.parse((await search("/places/search?q=pku")).json);
+    expect(pku.items[0]).toMatchObject({ level: "regency", code: "14.71" });
+    // A slip in the rest of the words still finds the place, by the short name's full one.
+    const slipped = placeResultsSchema.parse((await search("/places/search?q=bdg%20sukamajo")).json);
+    expect(slipped).toMatchObject({ similar: true, readAs: "Bandung" });
+    expect(slipped.items.every((item) => item.regencyName.includes("Bandung"))).toBe(true);
+    expect(placeResultsSchema.parse((await search("/places/search?q=sukamaju")).json).readAs).toBeNull();
+  });
+
+  test("a province, short or written out, keeps the search in it", async () => {
+    const full = placeResultsSchema.parse((await search("/places/search?q=bandung%20jawa%20barat")).json);
+    expect(full.total).toBeGreaterThan(0);
+    expect(full.items.every((item) => item.provinceName === "Jawa Barat")).toBe(true);
+    expect(full.readAs).toBeNull();
+    const short = placeResultsSchema.parse((await search("/places/search?q=bdg%20jabar")).json);
+    expect(short).toMatchObject({ total: full.total, readAs: "Bandung, Jawa Barat" });
+    // A province alone lists its regencies first.
+    const province = placeResultsSchema.parse((await search("/places/search?q=jabar")).json);
+    expect(province.items.every((item) => item.level === "regency" && item.provinceName === "Jawa Barat")).toBe(true);
+    // No Bandung in Jawa Timur, not even spelled close.
+    expect((await search("/places/search?q=bandung%20jatim")).json).toMatchObject({
+      total: 0,
+      similar: false,
+      readAs: "Jawa Timur",
+    });
+  });
+
   test("no match answers an empty list, not an error", async () => {
     const answer = await search("/places/search?q=zzqx");
     expect(answer.status).toBe(200);

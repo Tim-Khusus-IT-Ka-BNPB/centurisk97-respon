@@ -300,6 +300,7 @@
   "card.video.resume": "Lanturang ngaturang",
   "card.video.failed": "Video durung kaaturang. Parisadaang sambungan internet, raris cobi malih.",
   "card.placeSearch.similar": "Nenten wenten sane pateh pisan. Puniki genah sane panyuratipun meh pateh.",
+  "card.placeSearch.readAs": "Karereh dados {readAs}.",
   "card.placeSearch.timeout": "Lokasi suwe pisan kabaca. Pindah ka genah sane terbuka utawi parek jendela, raris pencet Pakai lokasi saat ini malih. Utawi rereh adan genah ring sor.",
   "card.video.cutOff": "Video sane sadurung durung rampung kakirim. Pilih file video sane padaan mangda prasida nglanturang saking bagian sane sampun rauh.",
   "card.sent.nearest.title": "Nomor paling parek saking lokasi laporan",

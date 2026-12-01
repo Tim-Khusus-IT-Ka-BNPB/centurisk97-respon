@@ -154,8 +154,8 @@ function everyWord(words: readonly string[]): Query {
 
 const startsWith = (text: Query, word: string) => sql`starts_with(${text}, ${word})`;
 
-// Every typed word close to one of the place's words: any of its near spellings appears. Each word's
-// spellings go in as one JSON value; a spelling with "_" stands for any one letter there.
+// Every typed word matched by one of its readings: a near spelling, or the full name a short one stands
+// for. Each word's readings go in as one JSON value; a reading with "_" stands for any one letter there.
 function everyNearWord(near: readonly (readonly string[])[]): Query {
   return near.reduce(
     (fragment, spellings) =>
@@ -178,28 +178,30 @@ const REGENCY_NAME = sql`case
 export async function searchCountry(
   db: Database,
   snapshotId: number,
-  words: readonly string[],
+  // Each word by its readings, any of which matches; and the province the places must be in.
+  query: { readonly words: readonly (readonly string[])[]; readonly province: string | null },
   limit: number,
-  // Each word's near spellings, for a second search when the exact one found nothing.
-  near: readonly (readonly string[])[] | null = null,
 ): Promise<PlaceHits> {
-  const first = words[0] as string;
-  const match = near === null ? everyWord(words) : everyNearWord(near);
+  const first = query.words[0]?.[0] ?? "";
+  const match = query.words.every((readings) => readings.length === 1)
+    ? everyWord(query.words.map((readings) => readings[0] as string))
+    : everyNearWord(query.words);
+  const inProvince = query.province === null ? empty : sql` and province_name = ${query.province}`;
   const found = await rows<HitRow>(
     db,
     sql`
     with found as (
       select 'regency' as level, code, name, null as district_name, name as regency_name, province_name,
         case when ${startsWith(REGENCY_NAME, first)} then 0 else 1 end as rank
-      from place_regency where snapshot_id = ${snapshotId} ${match}
+      from place_regency where snapshot_id = ${snapshotId} ${match}${inProvince}
       union all
       select 'district', code, name, null, regency_name, province_name,
         case when ${startsWith(sql`search_text`, first)} then 2 else 3 end
-      from place_district where snapshot_id = ${snapshotId} ${match}
+      from place_district where snapshot_id = ${snapshotId} ${match}${inProvince}
       union all
       select 'village', code, name, district_name, regency_name, province_name,
         case when ${startsWith(sql`search_text`, first)} then 4 else 5 end
-      from place_village where snapshot_id = ${snapshotId} ${match}
+      from place_village where snapshot_id = ${snapshotId} ${match}${inProvince}
     )
     select level, code, name, district_name, regency_name, province_name, count(*) over () as total
     from found order by rank, name, code limit ${limit}`,

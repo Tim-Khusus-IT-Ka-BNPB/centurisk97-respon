@@ -300,6 +300,7 @@
   "card.video.resume": "Lanjutakan mangirim",
   "card.video.failed": "Video balum tarkirim. Periksa sambungan internet, lalu coba pulang.",
   "card.placeSearch.similar": "Kada ada nang pas sama. Ini tampat lawan ejaan nang mirip.",
+  "card.placeSearch.readAs": "Dicari sabagai {readAs}.",
   "card.placeSearch.timeout": "Lokasi talalu lawas tabaca. Pindah ka tempat tabuka atawa parak jandela, lalu tekan Pakai lokasi wayah ini pulang. Atawa cari ngaran tempat di bawah.",
   "card.video.cutOff": "Video sabalumnya balum tuntung takirim. Pilih file video nang sama gasan malanjutakan dari bagian nang sudah sampai.",
   "card.sent.nearest.title": "Nomor nang paling parak matan lokasi laporan",
