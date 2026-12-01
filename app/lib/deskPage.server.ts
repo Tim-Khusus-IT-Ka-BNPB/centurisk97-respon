@@ -539,9 +539,20 @@ export type DeskBlocksLoad =
       readonly saved: "lifted" | "blocked" | null;
     };
 
-// GET /desk/blocks: the devices and numbers kept from the chat, and the numbers struck this week.
+// The list and page a blocks address names; the API answers a wrong one with the first page of blocks.
+const blocksSearch = (url: URL) => {
+  const search = new URLSearchParams();
+  for (const name of ["list", "page"]) {
+    const value = url.searchParams.get(name);
+    if (value !== null) search.set(name, value);
+  }
+  const text = search.toString();
+  return text === "" ? "" : `?${text}`;
+};
+
+// GET /desk/blocks: one page of the devices and accounts kept from the chat, or of those struck this week.
 export async function loadDeskBlocks(url: URL, api: ApiCall): Promise<DeskBlocksLoad> {
-  const [response, summary] = await Promise.all([api("GET", "/desk/blocks"), summaryOf(api, "")]);
+  const [response, summary] = await Promise.all([api("GET", `/desk/blocks${blocksSearch(url)}`), summaryOf(api, "")]);
   if (!response.ok) return refusalOf(response);
   const saved = url.searchParams.get("saved");
   return {
@@ -553,15 +564,19 @@ export async function loadDeskBlocks(url: URL, api: ApiCall): Promise<DeskBlocks
   };
 }
 
-// POST /desk/blocks: a block lifted or a number blocked, then the list again, saying so.
-export async function actOnDeskBlocks(form: FormData, api: ApiCall): Promise<DeskPosted> {
+// POST /desk/blocks: a block lifted or a device or account blocked, then the same page again, saying so.
+export async function actOnDeskBlocks(url: URL, form: FormData, api: ApiCall): Promise<DeskPosted> {
   const action = formText(form, "action");
   const body =
     action === "lift"
       ? { action, id: formText(form, "id") }
       : { action, subject: formText(form, "subject"), key: formText(form, "key") };
   const response = await api("POST", "/desk/blocks", body);
-  if (response.ok) return redirectTo(`/desk/blocks?saved=${action === "lift" ? "lifted" : "blocked"}`, response);
+  if (response.ok) {
+    const search = new URLSearchParams(blocksSearch(url));
+    search.set("saved", action === "lift" ? "lifted" : "blocked");
+    return redirectTo(`/desk/blocks?${search}`, response);
+  }
   const envelope = (await response.json()) as ErrorEnvelope;
   return { kind: "render", status: response.status, envelope, typed: typedIn(form) };
 }

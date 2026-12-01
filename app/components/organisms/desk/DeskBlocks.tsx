@@ -1,5 +1,5 @@
-import { Form } from "react-router";
-import type { DeskBlocks } from "../../../../src/contract/blocks";
+import { Form, Link } from "react-router";
+import { BLOCK_LISTS, type BlockList, type DeskBlocks } from "../../../../src/contract/blocks";
 import type { DeskSummary } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { limitText } from "../../../lib/status";
@@ -7,10 +7,16 @@ import { useText } from "../../../lib/text";
 import { Button } from "../../atoms/Button";
 import { Icon } from "../../atoms/Icon";
 import { Notice } from "../../molecules/Notice";
+import { Pagination } from "../../molecules/Pagination";
 import { DeskShell } from "./DeskShell";
 import { ALL_FILTERS, whenShort } from "./parts";
 
 type Strike = DeskBlocks["blocks"][number]["strikes"][number];
+
+const BASE = "/desk/blocks";
+const chip =
+  "inline-flex min-h-target-min items-center rounded-control border border-line px-3 text-ink no-underline aria-[current=page]:border-primary aria-[current=page]:bg-selected aria-[current=page]:font-semibold";
+const listHref = (list: BlockList, page = 1) => `${BASE}?list=${list}${page === 1 ? "" : `&page=${page}`}`;
 
 // The refused messages behind a block or a flag, newest first, each with why and when.
 function Strikes({ strikes }: { readonly strikes: readonly Strike[] }) {
@@ -52,8 +58,8 @@ function Act({
   );
 }
 
-// "Obrolan diblokir": the devices and accounts Sigap's chat is closed to, and those that tried to misuse
-// it this week, each with the latest messages behind it.
+// "Obrolan diblokir": the devices and accounts Sigap's chat is closed to, or those that tried to misuse
+// it this week, a page at a time, each with the latest messages behind it.
 export function DeskBlocksView({
   view,
   summary,
@@ -85,77 +91,97 @@ export function DeskBlocksView({
           <p>{limitText(t, envelope, Date.now())}</p>
         </Notice>
       )}
-      <section aria-labelledby="blocked" className="flex flex-col gap-3">
-        <h2 id="blocked" className="text-card font-bold">
-          {t("desk.blocks.active")}
-        </h2>
-        {view.blocks.length === 0 ? (
-          <p className="flex items-start gap-3 text-muted">
-            <Icon name="inbox" className="mt-0.5" />
-            {t("desk.blocks.noneActive")}
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {view.blocks.map((one) => (
-              <li key={one.id} className="flex flex-col gap-3 card-surface p-4 md:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <p className="font-bold">
-                      {t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
-                    </p>
-                    <p className="text-meta text-muted">
-                      {one.blockedBy === null
-                        ? t("desk.blocks.byStrikes", { until: whenShort(t, one.endsAt) })
-                        : t("desk.blocks.byOfficer", { until: whenShort(t, one.endsAt), officer: one.blockedBy })}
-                    </p>
-                  </div>
-                  <Act
-                    fields={{ action: "lift", id: one.id }}
-                    label={t("desk.blocks.lift")}
-                    item={t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
-                  />
-                </div>
-                {one.strikes.length > 0 ? <Strikes strikes={one.strikes} /> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section aria-labelledby="flagged" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 id="flagged" className="text-card font-bold">
-            {t("desk.blocks.flagged")}
+      <nav aria-label={t("desk.blocks.lists")} className="flex flex-wrap gap-2">
+        {BLOCK_LISTS.map((one) => (
+          <Link key={one} to={listHref(one)} aria-current={one === view.list ? "page" : undefined} className={chip}>
+            {t(`desk.blocks.tab.${one}`, { n: view.counts[one] })}
+          </Link>
+        ))}
+      </nav>
+      {view.list === "blocked" ? (
+        <section aria-labelledby="blocked" className="flex flex-col gap-3">
+          <h2 id="blocked" className="text-card font-bold">
+            {t("desk.blocks.active")}
           </h2>
-          <p className="max-w-[65ch] text-meta text-muted">{t("desk.blocks.flaggedLead")}</p>
-        </div>
-        {view.flagged.length === 0 ? (
-          <p className="flex items-start gap-3 text-muted">
-            <Icon name="inbox" className="mt-0.5" />
-            {t("desk.blocks.noneFlagged")}
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {view.flagged.map((one) => (
-              <li key={`${one.subject}:${one.key}`} className="flex flex-col gap-3 card-surface p-4 md:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <p className="font-bold">
-                      {t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
-                    </p>
-                    <p className="text-meta text-muted">{t("desk.blocks.strikes", { n: one.total })}</p>
+          {view.blocks.length === 0 ? (
+            <p className="flex items-start gap-3 text-muted">
+              <Icon name="inbox" className="mt-0.5" />
+              {t("desk.blocks.noneActive")}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {view.blocks.map((one) => (
+                <li key={one.id} className="flex flex-col gap-3 card-surface p-4 md:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <p className="font-bold">
+                        {t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
+                      </p>
+                      <p className="text-meta text-muted">
+                        {one.blockedBy === null
+                          ? t("desk.blocks.byStrikes", { until: whenShort(t, one.endsAt) })
+                          : t("desk.blocks.byOfficer", { until: whenShort(t, one.endsAt), officer: one.blockedBy })}
+                      </p>
+                    </div>
+                    <Act
+                      fields={{ action: "lift", id: one.id }}
+                      label={t("desk.blocks.lift")}
+                      item={t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
+                    />
                   </div>
-                  <Act
-                    fields={{ action: "block", subject: one.subject, key: one.key }}
-                    label={t(`desk.blocks.block.${one.subject}`)}
-                    item={t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
-                  />
-                </div>
-                <Strikes strikes={one.strikes} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  {one.strikes.length > 0 ? <Strikes strikes={one.strikes} /> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <section aria-labelledby="flagged" className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 id="flagged" className="text-card font-bold">
+              {t("desk.blocks.flagged")}
+            </h2>
+            <p className="max-w-[65ch] text-meta text-muted">{t("desk.blocks.flaggedLead")}</p>
+          </div>
+          {view.flagged.length === 0 ? (
+            <p className="flex items-start gap-3 text-muted">
+              <Icon name="inbox" className="mt-0.5" />
+              {t("desk.blocks.noneFlagged")}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {view.flagged.map((one) => (
+                <li key={`${one.subject}:${one.key}`} className="flex flex-col gap-3 card-surface p-4 md:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <p className="font-bold">
+                        {t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
+                      </p>
+                      <p className="text-meta text-muted">{t("desk.blocks.strikes", { n: one.total })}</p>
+                    </div>
+                    <Act
+                      fields={{ action: "block", subject: one.subject, key: one.key }}
+                      label={t(`desk.blocks.block.${one.subject}`)}
+                      item={t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
+                    />
+                  </div>
+                  <Strikes strikes={one.strikes} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      <Pagination
+        page={view.page}
+        pages={view.pageCount}
+        hrefFor={(page) => listHref(view.list, page)}
+        labels={{
+          summary: t("desk.page", { page: view.page, pages: view.pageCount }),
+          previous: t("desk.previous"),
+          next: t("desk.next"),
+        }}
+      />
     </DeskShell>
   );
 }

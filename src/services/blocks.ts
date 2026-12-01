@@ -1,13 +1,16 @@
 import {
+  activeBlockCount,
   activeBlocks,
   addBlock,
   blockStarts,
+  flaggedCount,
+  flaggedSubjects,
   latestStrikeNumber,
   liftBlock,
   type StrikeRecord,
-  strikesSince,
+  strikesOf,
 } from "../adapters/postgres/strikes";
-import type { BlockAction, DeskBlocks } from "../contract/blocks";
+import type { BlockAction, BlockList, DeskBlocks } from "../contract/blocks";
 import { maskNumber } from "../domain/phoneNumber";
 import { blockEnds } from "../domain/strikes";
 import { DAY_MS } from "../domain/time";
@@ -26,46 +29,89 @@ const masked = (number: string | null) => (number === null ? null : maskNumber(n
 
 const subjectId = (subject: string, key: string) => `${subject}:${key}`;
 
-// The blocks holding now with the strikes behind them, then the devices and accounts struck this week
-// that no block holds, newest strike first. A device's number is the one typed on it, not proved.
-export async function deskBlocks(bindings: ServiceBindings, staff: StaffPrincipal): Promise<DeskAnswer<DeskBlocks>> {
-  const refused = await admitted(bindings, staff, "manageBlocks", "desk.read");
-  if (refused) return refused;
-  const nowMs = bindings.clock.now();
-  const blocks = await activeBlocks(bindings.db, new Date(nowMs));
+// A page holds this many devices and accounts.
+export const BLOCKS_PAGE_SIZE = 20;
+
+// Each subject's strikes, by subject.
+async function strikesBySubject(
+  bindings: ServiceBindings,
+  subjects: readonly { readonly subject: "device" | "number"; readonly key: string }[],
+  since: Date,
+  now: Date,
+): Promise<Map<string, StrikeRecord[]>> {
   const struck = new Map<string, StrikeRecord[]>();
-  for (const one of await strikesSince(bindings.db, new Date(nowMs - SHOWN_MS), new Date(nowMs))) {
+  for (const one of await strikesOf(bindings.db, subjects, since, now)) {
     const id = subjectId(one.subject, one.subjectKey);
     struck.set(id, [...(struck.get(id) ?? []), one]);
   }
-  const blocked = new Set(blocks.map((one) => subjectId(one.subject, one.key)));
-  return {
-    kind: "ok",
-    body: {
-      blocks: blocks.map((one) => {
-        const behind = struck.get(subjectId(one.subject, one.key)) ?? [];
-        return {
-          id: one.id,
-          subject: one.subject,
-          number: masked(one.number),
-          endsAt: at(one.endsAt, "WIB"),
-          blockedBy: one.blockedBy,
-          total: behind[0]?.total ?? 0,
-          strikes: behind.map(strikeView),
-        };
-      }),
-      flagged: [...struck]
-        .filter(([id]) => !blocked.has(id))
-        .map(([, behind]) => {
-          const latest = behind[0] as StrikeRecord;
+  return struck;
+}
+
+// One page of the blocks holding now with the strikes behind them, or of the devices and accounts
+// struck this week that no block holds, the one struck last first. A device's number is the one typed
+// on it, not proved.
+export async function deskBlocks(
+  bindings: ServiceBindings,
+  staff: StaffPrincipal,
+  query: { readonly list: BlockList; readonly page: number },
+): Promise<DeskAnswer<DeskBlocks>> {
+  const refused = await admitted(bindings, staff, "manageBlocks", "desk.read");
+  if (refused) return refused;
+  const nowMs = bindings.clock.now();
+  const now = new Date(nowMs);
+  const since = new Date(nowMs - SHOWN_MS);
+  const counts = {
+    blocked: await activeBlockCount(bindings.db, now),
+    flagged: await flaggedCount(bindings.db, since, now),
+  };
+  const offset = (query.page - 1) * BLOCKS_PAGE_SIZE;
+  const paged = {
+    list: query.list,
+    counts,
+    page: query.page,
+    pageCount: Math.ceil(counts[query.list] / BLOCKS_PAGE_SIZE),
+  };
+  if (query.list === "blocked") {
+    const blocks = await activeBlocks(bindings.db, now, offset, BLOCKS_PAGE_SIZE);
+    const struck = await strikesBySubject(bindings, blocks, since, now);
+    return {
+      kind: "ok",
+      body: {
+        ...paged,
+        blocks: blocks.map((one) => {
+          const behind = struck.get(subjectId(one.subject, one.key)) ?? [];
           return {
-            subject: latest.subject,
-            key: latest.subjectKey,
-            number: masked(latest.number),
-            total: latest.total,
+            id: one.id,
+            subject: one.subject,
+            number: masked(one.number),
+            endsAt: at(one.endsAt, "WIB"),
+            blockedBy: one.blockedBy,
+            total: behind[0]?.total ?? 0,
             strikes: behind.map(strikeView),
           };
         }),
+        flagged: [],
+      },
+    };
+  }
+  const subjects = await flaggedSubjects(bindings.db, since, now, offset, BLOCKS_PAGE_SIZE);
+  const struck = await strikesBySubject(bindings, subjects, since, now);
+  return {
+    kind: "ok",
+    body: {
+      ...paged,
+      blocks: [],
+      flagged: subjects.map((one) => {
+        const behind = struck.get(subjectId(one.subject, one.key)) as StrikeRecord[];
+        const latest = behind[0] as StrikeRecord;
+        return {
+          subject: one.subject,
+          key: one.key,
+          number: masked(latest.number),
+          total: latest.total,
+          strikes: behind.map(strikeView),
+        };
+      }),
     },
   };
 }

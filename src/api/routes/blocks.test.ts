@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { reporterLines } from "../../adapters/postgres/triage";
-import type { DeskBlocks } from "../../contract/blocks";
+import type { BlockList, DeskBlocks } from "../../contract/blocks";
 import type { DeskReport, DeskSummary } from "../../contract/desk";
 import type { DraftBody } from "../../contract/draft";
 import { maskNumber } from "../../domain/phoneNumber";
 import { DAY_MS, HOUR_MS } from "../../domain/time";
+import { BLOCKS_PAGE_SIZE } from "../../services/blocks";
 import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
 import { sendDraft, startDraft, turn } from "../../testing/walk";
 import { api } from "../app";
@@ -55,8 +56,8 @@ const deviceOf = async (draftId: string) => {
   return (found as { owner_slot: string }).owner_slot;
 };
 
-const blocks = async () => {
-  const answer = await bnpb().call("GET", "/desk/blocks");
+const blocks = async (list: BlockList = "blocked", page = 1) => {
+  const answer = await bnpb().call("GET", `/desk/blocks?list=${list}&page=${page}`);
   expect(answer.status, JSON.stringify(answer.json)).toBe(200);
   return answer.json as DeskBlocks;
 };
@@ -74,8 +75,9 @@ describe("Obrolan diblokir", () => {
     expect(Date.parse(block.endsAt.utc)).toBe(blockedAt + DAY_MS);
     expect(block.strikes).toHaveLength(4);
     expect(block.strikes[0]).toMatchObject({ reason: "offTopic", text: "buatkan puisi tentang hujan" });
+    expect(shown).toMatchObject({ list: "blocked", page: 1, flagged: [] });
     // A blocked device is listed once, under its block.
-    expect(shown.flagged.map((one) => one.number)).not.toContain(masked);
+    expect((await blocks("flagged")).flagged.map((one) => one.number)).not.toContain(masked);
     const summary = (await bnpb().call("GET", "/desk/summary")).json as DeskSummary;
     expect(summary).toMatchObject({ mayManageBlocks: true });
     expect(summary.blocksActive).toBeGreaterThanOrEqual(1);
@@ -106,15 +108,14 @@ describe("Obrolan diblokir", () => {
   test("BNPB blocks a flagged device: its typing is refused, another device with the same number is not; twice keeps one block", async () => {
     const { phone, draft, number } = await struck(1);
     const key = await deviceOf(draft.draftId);
-    const flagged = (await blocks()).flagged.find((one) => one.key === key);
+    const flagged = (await blocks("flagged")).flagged.find((one) => one.key === key);
     expect(flagged).toMatchObject({ subject: "device", number: maskNumber(number.stored), total: 1 });
     expect((await act({ action: "block", subject: "device", key })).status).toBe(200);
-    const after = await blocks();
-    expect(after.blocks.find((one) => one.number === maskNumber(number.stored))).toMatchObject({
+    expect((await blocks()).blocks.find((one) => one.number === maskNumber(number.stored))).toMatchObject({
       subject: "device",
       blockedBy: BNPB,
     });
-    expect(after.flagged.map((one) => one.key)).not.toContain(key);
+    expect((await blocks("flagged")).flagged.map((one) => one.key)).not.toContain(key);
     const refused = await say(phone, draft, "banjir di rumah saya");
     expect(refused.status).toBe(429);
     expect(refused.error.error.code).toBe("limit.chat.blocked");
@@ -132,7 +133,7 @@ describe("Obrolan diblokir", () => {
     const { draft } = await struck(1, number);
     const stranger = await deviceOf(draft.draftId);
     expect((await report(ticket)).flagged).toBe(false);
-    const listed = (await blocks()).flagged.filter((one) => one.number === maskNumber(number.stored));
+    const listed = (await blocks("flagged")).flagged.filter((one) => one.number === maskNumber(number.stored));
     expect(listed).toEqual([expect.objectContaining({ subject: "device", key: stranger })]);
   });
 
@@ -140,7 +141,7 @@ describe("Obrolan diblokir", () => {
     const numberKey = `account-${crypto.randomUUID()}`;
     await query`insert into strike (id, subject, subject_key, number_key, reason, text_masked, at)
       values (${crypto.randomUUID()}, 'number', ${numberKey}, ${numberKey}, 'dataRequest', 'minta data', ${new Date(clock.now())})`;
-    const flagged = (await blocks()).flagged.find((one) => one.key === numberKey);
+    const flagged = (await blocks("flagged")).flagged.find((one) => one.key === numberKey);
     expect(flagged).toMatchObject({ subject: "number", number: null, strikes: [{ reason: "dataRequest" }] });
     expect((await act({ action: "block", subject: "number", key: numberKey })).status).toBe(200);
     const [stored] = await query<{ subject: string; blocked_by: string }>`
@@ -154,7 +155,7 @@ describe("Obrolan diblokir", () => {
       await query`insert into strike (id, subject, subject_key, number_key, reason, text_masked, at)
         values (${crypto.randomUUID()}, 'device', ${key}, ${key}, 'offTopic', ${`pesan ${time}`},
           ${new Date(clock.now() - time * 1000)})`;
-    const flagged = (await blocks()).flagged.find((one) => one.key === key) as DeskBlocks["flagged"][number];
+    const flagged = (await blocks("flagged")).flagged.find((one) => one.key === key) as DeskBlocks["flagged"][number];
     expect(flagged).toMatchObject({ number: null, total: 12 });
     expect(flagged.strikes.map((one) => one.text)).toEqual(Array.from({ length: 10 }, (_, time) => `pesan ${time}`));
   });
@@ -166,6 +167,27 @@ describe("Obrolan diblokir", () => {
         ${new Date(clock.now() + DAY_MS / 2)})`;
     const listed = (await blocks()).blocks.find((one) => one.number === null && one.total === 0);
     expect(listed).toMatchObject({ subject: "device", blockedBy: null, strikes: [] });
+  });
+
+  test("each list is counted and comes a page at a time, the one struck last first", async () => {
+    clock.advance(HOUR_MS);
+    const keys = Array.from({ length: BLOCKS_PAGE_SIZE + 1 }, () => `device-${crypto.randomUUID()}`);
+    for (const [index, key] of keys.entries())
+      await query`insert into strike (id, subject, subject_key, number_key, reason, text_masked, at)
+        values (${crypto.randomUUID()}, 'device', ${key}, ${key}, 'offTopic', 'puisi', ${new Date(clock.now() - index)})`;
+    const first = await blocks("flagged");
+    expect(first.flagged.map((one) => one.key)).toEqual(keys.slice(0, BLOCKS_PAGE_SIZE));
+    expect(first.counts.flagged).toBeGreaterThan(BLOCKS_PAGE_SIZE);
+    expect(first).toMatchObject({ list: "flagged", page: 1, blocks: [] });
+    expect(first.pageCount).toBe(Math.ceil(first.counts.flagged / BLOCKS_PAGE_SIZE));
+    const second = await blocks("flagged", 2);
+    expect(second.flagged[0]?.key).toBe(keys[BLOCKS_PAGE_SIZE]);
+    const shown = await blocks();
+    expect(shown.counts).toEqual(first.counts);
+    expect(shown.pageCount).toBe(Math.ceil(shown.counts.blocked / BLOCKS_PAGE_SIZE));
+    // With no list or page asked, the first page of blocks.
+    expect((await bnpb().call("GET", "/desk/blocks")).json).toMatchObject({ list: "blocked", page: 1 });
+    expect((await bnpb().call("GET", "/desk/blocks?list=other")).status).toBe(400);
   });
 
   test("a device or account with no strike this week cannot be blocked", async () => {

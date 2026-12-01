@@ -11,9 +11,17 @@ const strikeSchema = z.object({
 // Who strikes count against: a device (its number typed, not proved) or a signed-in account's number.
 const subjectSchema = z.enum(["device", "number"]);
 
-// The devices and accounts kept from Sigap's chat now, and those with strikes this week that no block
-// holds, each with its latest strikes (newest first) and how many there were; numbers masked.
+export const BLOCK_LISTS = ["blocked", "flagged"] as const;
+export type BlockList = (typeof BLOCK_LISTS)[number];
+
+// One page of one list: the devices and accounts kept from Sigap's chat now, or those with strikes this
+// week that no block holds, each with its latest strikes (newest first) and how many there were; numbers
+// masked. The other list is empty; both lists are counted.
 export const deskBlocksSchema = z.object({
+  list: z.enum(BLOCK_LISTS),
+  counts: z.object({ blocked: z.number().int().nonnegative(), flagged: z.number().int().nonnegative() }),
+  page: z.number().int().positive(),
+  pageCount: z.number().int().nonnegative(),
   blocks: z.array(
     z.object({
       id: z.string(),

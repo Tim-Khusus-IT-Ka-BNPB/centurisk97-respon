@@ -8,7 +8,13 @@ import { DeskBlocksView } from "./DeskBlocks";
 const AT = { utc: "2026-12-01T03:00:00.000Z", zone: "WIB" } as const;
 const strike = (reason: "dataRequest" | "offTopic" | "steering", text: string) => ({ reason, text, at: AT });
 
-const VIEW: DeskBlocks = {
+const PAGE = { counts: { blocked: 2, flagged: 2 }, page: 1, pageCount: 1 } as const;
+const empty = (list: "blocked" | "flagged"): DeskBlocks => ({ ...PAGE, list, blocks: [], flagged: [] });
+
+const BLOCKED: DeskBlocks = {
+  ...PAGE,
+  list: "blocked",
+  flagged: [],
   blocks: [
     {
       id: "b-1",
@@ -21,6 +27,12 @@ const VIEW: DeskBlocks = {
     },
     { id: "b-2", subject: "number", number: null, endsAt: AT, blockedBy: "Petugas Uji", total: 0, strikes: [] },
   ],
+};
+
+const FLAGGED: DeskBlocks = {
+  ...PAGE,
+  list: "flagged",
+  blocks: [],
   flagged: [
     {
       subject: "device",
@@ -39,8 +51,9 @@ const show = (view: DeskBlocks, props: Partial<Parameters<typeof DeskBlocksView>
   });
 
 describe("Obrolan diblokir", () => {
-  test("each block says what is blocked, by whom, until when, and the messages behind it; each flagged device or account can be blocked", async () => {
-    await show(VIEW);
+  test("each block says what is blocked, by whom, until when, and the messages behind it", async () => {
+    await show(BLOCKED);
+    expect(screen.queryByRole("region", { name: "Ditandai minggu ini" })).toBeNull();
     const blocked = within(screen.getByRole("region", { name: "Sedang diblokir" }));
     const [device, number] = blocked.getAllByRole("listitem").filter((item) => item.querySelector("form"));
     expect(device?.textContent).toContain("Perangkat, nomor yang diketik 0800****0001");
@@ -55,6 +68,11 @@ describe("Obrolan diblokir", () => {
       blocked.getByRole("button", { name: "Buka blokir, Perangkat, nomor yang diketik 0800****0001" }),
     ).toBeTruthy();
     expect(blocked.getByRole("button", { name: "Buka blokir, Akun pelapor, nomor tidak diketahui" })).toBeTruthy();
+  });
+
+  test("each flagged device or account can be blocked", async () => {
+    await show(FLAGGED);
+    expect(screen.queryByRole("region", { name: "Sedang diblokir" })).toBeNull();
     const flagged = within(screen.getByRole("region", { name: "Ditandai minggu ini" }));
     expect(flagged.getByText("Perangkat, nomor yang diketik 0800****0002")).toBeTruthy();
     expect(flagged.getByText("12 pesan ditolak")).toBeTruthy();
@@ -76,29 +94,46 @@ describe("Obrolan diblokir", () => {
 
   test("a flagged device whose number is no longer on record names it as unknown, with no account counts", async () => {
     await show(
-      { blocks: [], flagged: [{ subject: "device", key: "d-2", number: null, total: 1, strikes: [] }] },
+      { ...empty("flagged"), flagged: [{ subject: "device", key: "d-2", number: null, total: 1, strikes: [] }] },
       { summary: null },
     );
     const flagged = within(screen.getByRole("region", { name: "Ditandai minggu ini" }));
     expect(flagged.getByText("Perangkat, nomor yang diketik tidak diketahui")).toBeTruthy();
   });
 
-  test("nothing blocked or flagged says so; a saved change and a refusal are shown", async () => {
-    await show({ blocks: [], flagged: [] }, { saved: "blocked" });
+  test("nothing blocked or flagged says so; a saved change is shown", async () => {
+    const { unmount } = await show(empty("blocked"), { saved: "blocked" });
     expect(screen.getByText("Tidak ada perangkat atau nomor yang sedang diblokir.")).toBeTruthy();
-    expect(screen.getByText("Belum ada yang ditandai minggu ini.")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("Diblokir dari obrolan dengan Sigap.");
+    unmount();
+    await show(empty("flagged"));
+    expect(screen.getByText("Belum ada yang ditandai minggu ini.")).toBeTruthy();
+  });
+
+  test("the two lists are links with their counts, the one shown marked; a long list pages", async () => {
+    await show({ ...FLAGGED, counts: { blocked: 3, flagged: 45 }, page: 2, pageCount: 3 });
+    const lists = within(screen.getByRole("navigation", { name: "Daftar" }));
+    expect(lists.getByRole("link", { name: "Sedang diblokir (3)" }).getAttribute("href")).toBe(
+      "/desk/blocks?list=blocked",
+    );
+    const flagged = lists.getByRole("link", { name: "Ditandai minggu ini (45)" });
+    expect(flagged.getAttribute("aria-current")).toBe("page");
+    expect(flagged.getAttribute("href")).toBe("/desk/blocks?list=flagged");
+    const pages = within(screen.getByRole("navigation", { name: "Halaman 2 dari 3" }));
+    expect(pages.getByRole("link", { name: "Halaman sebelumnya" }).getAttribute("href")).toBe(
+      "/desk/blocks?list=flagged",
+    );
+    expect(pages.getByRole("link", { name: "Halaman berikutnya" }).getAttribute("href")).toBe(
+      "/desk/blocks?list=flagged&page=3",
+    );
   });
 
   test("a refusal replaces the saved line; a limit shows as one", async () => {
-    const { unmount } = await show(
-      { blocks: [], flagged: [] },
-      { saved: "lifted", envelope: envelope("desk.notAllowed") },
-    );
+    const { unmount } = await show(empty("blocked"), { saved: "lifted", envelope: envelope("desk.notAllowed") });
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText(/^Akun ini belum berhak/)).toBeTruthy();
     unmount();
-    await show({ blocks: [], flagged: [] }, { envelope: envelope("limit.desk.write", { params: { limit: 120 } }) });
+    await show(empty("blocked"), { envelope: envelope("limit.desk.write", { params: { limit: 120 } }) });
     expect(screen.getByText(/^Batas tindakan meja tercapai/)).toBeTruthy();
   });
 });

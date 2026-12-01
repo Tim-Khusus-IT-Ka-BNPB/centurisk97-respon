@@ -17,7 +17,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const acted = await actOnDeskBlocks(await request.formData(), context.api);
+  const acted = await actOnDeskBlocks(new URL(request.url), await request.formData(), context.api);
   if (acted.kind === "redirect") return redirect(acted.location, { status: 303, headers: acted.headers });
   return data({ envelope: acted.envelope }, { status: acted.status });
 }

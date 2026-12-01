@@ -74,8 +74,6 @@ export async function strikesAfter(db: Database, subject: StrikeSubject, since: 
 
 // The desk shows this many of a subject's strikes, newest first, and how many there were.
 const STRIKES_SHOWN = 10;
-// The desk lists this many strikes in all at most.
-const STRIKES_LISTED = 600;
 
 export type StrikeRecord = {
   readonly id: string;
@@ -90,8 +88,46 @@ export type StrikeRecord = {
   readonly total: number;
 };
 
-// The latest strikes of each subject since a time, newest first, with the number each was typed under.
-export async function strikesSince(db: Database, since: Date, now: Date): Promise<StrikeRecord[]> {
+// No block holds the strike's subject now.
+const unheld = (now: Date) =>
+  sql`not exists (select 1 from chat_block b where b.subject = s.subject and b.subject_key = s.subject_key
+    and b.lifted_at is null and b.starts_at <= ${now} and b.ends_at > ${now})`;
+
+// How many devices and accounts were struck since a time with no block holding them now.
+export async function flaggedCount(db: Database, since: Date, now: Date): Promise<number> {
+  const found = await row<{ count: number }>(
+    db,
+    sql`select count(distinct (s.subject, s.subject_key))::int as count from strike s
+      where s.at > ${since} and s.at <= ${now} and ${unheld(now)}`,
+  );
+  return (found as { count: number }).count;
+}
+
+// One page of those, the one struck last first.
+export async function flaggedSubjects(
+  db: Database,
+  since: Date,
+  now: Date,
+  offset: number,
+  limit: number,
+): Promise<StrikeSubject[]> {
+  const found = await rows<{ subject: StrikeSubject["subject"]; subject_key: string }>(
+    db,
+    sql`select s.subject, s.subject_key from strike s
+      where s.at > ${since} and s.at <= ${now} and ${unheld(now)}
+      group by s.subject, s.subject_key order by max(s.at) desc, s.subject, s.subject_key
+      limit ${limit} offset ${offset}`,
+  );
+  return found.map((one) => ({ subject: one.subject, key: one.subject_key }));
+}
+
+// The latest strikes of these subjects since a time, newest first, with the number each was typed under.
+export async function strikesOf(
+  db: Database,
+  subjects: readonly StrikeSubject[],
+  since: Date,
+  now: Date,
+): Promise<StrikeRecord[]> {
   const found = await rows<{
     id: string;
     subject: StrikeSubject["subject"];
@@ -108,9 +144,12 @@ export async function strikesSince(db: Database, since: Date, now: Date): Promis
         select s.id, s.subject, s.subject_key, s.number_key, r.number, s.reason, s.text_masked, s.at,
           row_number() over (partition by s.subject, s.subject_key order by s.at desc, s.id) as n,
           (count(*) over (partition by s.subject, s.subject_key))::int as total
-        from strike s left join reporter r on r.number_key = s.number_key
+        from strike s
+        join jsonb_to_recordset(${subjects.map((one) => ({ ...one }))}) as w(subject text, key text)
+          on w.subject = s.subject and w.key = s.subject_key
+        left join reporter r on r.number_key = s.number_key
         where s.at > ${since} and s.at <= ${now}) shown
-      where n <= ${STRIKES_SHOWN} order by at desc, id limit ${STRIKES_LISTED}`,
+      where n <= ${STRIKES_SHOWN} order by at desc, id`,
   );
   return found.map((one) => ({
     id: one.id,
@@ -134,8 +173,8 @@ export type BlockRecord = StrikeSubject & {
   readonly blockedBy: string | null;
 };
 
-// The blocks holding now, the one ending last first.
-export async function activeBlocks(db: Database, now: Date): Promise<BlockRecord[]> {
+// One page of the blocks holding now, the one ending last first.
+export async function activeBlocks(db: Database, now: Date, offset: number, limit: number): Promise<BlockRecord[]> {
   const found = await rows<{
     id: string;
     subject: StrikeSubject["subject"];
@@ -149,7 +188,8 @@ export async function activeBlocks(db: Database, now: Date): Promise<BlockRecord
     db,
     sql`select b.id, b.subject, b.subject_key, b.number_key, r.number, b.starts_at, b.ends_at, b.blocked_by
       from chat_block b left join reporter r on r.number_key = b.number_key
-      where b.lifted_at is null and b.starts_at <= ${now} and b.ends_at > ${now} order by b.ends_at desc, b.id`,
+      where b.lifted_at is null and b.starts_at <= ${now} and b.ends_at > ${now} order by b.ends_at desc, b.id
+      limit ${limit} offset ${offset}`,
   );
   return found.map((one) => ({
     id: one.id,

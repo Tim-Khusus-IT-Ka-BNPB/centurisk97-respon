@@ -1314,18 +1314,29 @@ describe("desk routes", () => {
     expect(await screen.findByText(/^Akun ini belum berhak/)).toBeTruthy();
   });
 
-  test("chat blocks: the list, the sign-in form, a refusal, a lift and a number blocked", async () => {
+  test("chat blocks: the list and page asked, the sign-in form, a refusal, a lift and a device blocked on the same page", async () => {
     expect(deskBlocks.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(deskBlocks.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
       title: "Meja laporan, Pantau Bencana BNPB",
     });
-    const view = { blocks: [], flagged: [] };
+    const view = {
+      list: "blocked",
+      counts: { blocked: 0, flagged: 0 },
+      page: 1,
+      pageCount: 0,
+      blocks: [],
+      flagged: [],
+    };
+    const asked: string[] = [];
     const load = async (url: string, answer: () => Response) =>
       unwrap(
         await deskBlocks.loader({
           request: new Request(url),
           context: {
-            api: async (_method: string, path: string) => (path === "/desk/summary" ? json(SUMMARY)() : answer()),
+            api: async (_method: string, path: string) => {
+              asked.push(path);
+              return path === "/desk/summary" ? json(SUMMARY)() : answer();
+            },
           },
         } as Args),
       );
@@ -1335,6 +1346,13 @@ describe("desk routes", () => {
     expect(listed.data).toMatchObject({ kind: "blocks", saved: "lifted", view });
     expect((await load("http://x/desk/blocks?saved=blocked", json(view))).data).toMatchObject({ saved: "blocked" });
     expect((await load("http://x/desk/blocks?saved=x", json(view))).data).toMatchObject({ saved: null });
+    await load("http://x/desk/blocks?list=flagged&page=2&saved=x", json(view));
+    expect(asked.filter((path) => path !== "/desk/summary")).toEqual([
+      "/desk/blocks",
+      "/desk/blocks",
+      "/desk/blocks",
+      "/desk/blocks?list=flagged&page=2",
+    ]);
     show(listed.data);
     expect(await screen.findByRole("heading", { level: 1, name: "Obrolan diblokir" })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("Blokir dibuka");
@@ -1348,9 +1366,9 @@ describe("desk routes", () => {
     expect(await screen.findByRole("heading", { name: "Meja laporan belum bisa dibuka" })).toBeTruthy();
     cleanup();
     const sent: unknown[] = [];
-    const acted = (entries: [string, string][], answer: () => Response) =>
+    const acted = (entries: [string, string][], answer: () => Response, url = "http://x/desk/blocks") =>
       deskBlocks.action({
-        request: post("http://x/desk/blocks", entries),
+        request: post(url, entries),
         context: {
           api: async (_method: string, path: string, body: unknown) => {
             sent.push([path, body]);
@@ -1373,8 +1391,9 @@ describe("desk routes", () => {
         ["key", "d-1"],
       ],
       json({}),
+      "http://x/desk/blocks?list=flagged&page=3&saved=lifted",
     )) as Response;
-    expect(blocked.headers.get("location")).toBe("/desk/blocks?saved=blocked");
+    expect(blocked.headers.get("location")).toBe("/desk/blocks?list=flagged&page=3&saved=blocked");
     expect(sent).toEqual([
       ["/desk/blocks", { action: "lift", id: "b-1" }],
       ["/desk/blocks", { action: "block", subject: "device", key: "d-1" }],
