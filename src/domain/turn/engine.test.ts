@@ -56,6 +56,7 @@ const nothing: Extraction = {
   language: null,
   indonesian: null,
   place: null,
+  placeSearch: null,
 };
 const story = (text: string, extraction: Partial<Extraction> = {}): TurnInput => ({
   kind: "story",

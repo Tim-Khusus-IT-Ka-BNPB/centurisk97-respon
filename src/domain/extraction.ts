@@ -39,6 +39,10 @@ export type Extraction = {
   readonly indonesian: string | null;
   // The place the message names, in the reporter's own words, for the place search; null for none.
   readonly place: string | null;
+  // That place's official name, when the reporter wrote it short, by a nickname or in another language
+  // (jakut: Jakarta Utara). Only ever a search term, the reporter still picks from the place data, so
+  // it need not be their words; null when the place is null or already written so.
+  readonly placeSearch: string | null;
 };
 
 const NEGATION = /(?<![\p{L}\p{N}])(?:tidak ada|tidak|nihil|tanpa|nol|belum ada)(?![\p{L}\p{N}])/u;
@@ -146,6 +150,17 @@ function placeOf(value: unknown, said: string): string | null {
   return wordsOf(name).every((word) => own.has(word)) ? name : null;
 }
 
+// Letters, digits and the marks place names carry.
+const SEARCHABLE = /^[\p{L}\p{N} .,'-]+$/u;
+
+function placeSearchOf(value: unknown, place: string | null): string | null {
+  if (place === null || typeof value !== "string") return null;
+  const name = value.trim();
+  if (name.length > MAX_PLACE || !SEARCHABLE.test(name) || name.replace(/\P{L}/gu, "").length < MIN_CHECKED_WORD)
+    return null;
+  return name.toLowerCase() === place.toLowerCase() ? null : name;
+}
+
 function languageOf(value: unknown): Extraction["language"] {
   if (value === "other") return "other";
   return MESSAGE_LANGUAGES.find((id) => id === value) ?? null;
@@ -179,5 +194,16 @@ export function validateExtraction(output: unknown, message: MaskedText, hazardT
   const rendered = typeof answer.indonesian === "string" ? answer.indonesian.trim() : "";
   const indonesian = language === null || language === "id" || !translationOf(rendered, message) ? null : rendered;
   const place = placeOf(answer.place, said);
-  return { fields, hazardGuesses, lifeAtRisk: answer.lifeAtRisk === true, reply, topic, language, indonesian, place };
+  const placeSearch = placeSearchOf(answer.placeSearch, place);
+  return {
+    fields,
+    hazardGuesses,
+    lifeAtRisk: answer.lifeAtRisk === true,
+    reply,
+    topic,
+    language,
+    indonesian,
+    place,
+    placeSearch,
+  };
 }

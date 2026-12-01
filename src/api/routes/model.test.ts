@@ -576,7 +576,7 @@ describe("words in another language reach the desk in Indonesian", () => {
 
 describe("a place named in the story is searched for the reporter", () => {
   const tick = (w: ReturnType<typeof world>) => () => w.clock.advance(4000);
-  const answer = (place: string) => ({
+  const answer = (place: string, placeSearch = "") => ({
     topic: "disaster",
     reply: "thanks",
     lifeAtRisk: false,
@@ -585,7 +585,12 @@ describe("a place named in the story is searched for the reporter", () => {
     hazardGuesses: [],
     fields: [],
     place,
+    placeSearch,
   });
+  const namedParams = (draft: DraftBody) =>
+    draft.transcript.flatMap((line) =>
+      line.speaker === "assistant" && line.copyKey === "reply.notedPlace" ? [line.params] : [],
+    );
   const namedLines = (draft: DraftBody) =>
     draft.transcript.flatMap((line) =>
       line.speaker === "assistant" && line.copyKey === "reply.notedPlace" ? [line.params.place] : [],
@@ -600,6 +605,63 @@ describe("a place named in the story is searched for the reporter", () => {
     // Cot Seumiyong is in Kuta Makmur: the wrong district is left off, the village is kept.
     expect(namedLines(told.draft)).toEqual(["desa Cot Seumiyong"]);
     expect(told.draft.card.kind).toBe("placeSearch");
+  });
+
+  test("words the place data does not hold are searched by the official name read for them", async () => {
+    const nickname = "banjir di kota peuyeum, air selutut";
+    const slipped = "banjir di bandnug";
+    const nowhere = "banjir di kampung antah berantah";
+    const w = world(
+      recorded({
+        [nickname]: answer("kota peuyeum", "Bandung"),
+        [slipped]: answer("bandnug", "Bandung"),
+        [nowhere]: answer("kampung antah berantah", "Antah Berantah"),
+      }).port,
+    );
+    const said = async (story: string) => {
+      const { phone, draft } = await start(w);
+      return namedParams((await say(phone, draft, story)).draft);
+    };
+    expect(await said(nickname)).toEqual([{ place: "kota peuyeum", search: "Bandung" }]);
+    // The official name comes before a name the words only nearly spell.
+    expect(await said(slipped)).toEqual([{ place: "bandnug", search: "Bandung" }]);
+    // A name the place data does not hold either is not said.
+    expect(await said(nowhere)).toEqual([]);
+  });
+
+  test("with place search down, a place named is not said, by its words or its official name", async () => {
+    const story = "banjir di kota kembang, air selutut";
+    const w = world(recorded({ [story]: answer("kota kembang", "Bandung") }).port, {
+      MODEL_MODE: "recorded",
+      MODEL_BASE_URL: "http://localhost:8790",
+      MODEL_NAME: "recorded",
+      FAULT_PLACE: "on",
+    });
+    const { phone, draft } = await start(w);
+    const told = await say(phone, draft, story);
+    expect(told.status).toBe(200);
+    expect(namedParams(told.draft)).toEqual([]);
+  });
+
+  test("words found as written, or nearly, are searched as written", async () => {
+    const nickname = "banjir di kota kembang";
+    const short = "banjir di bdg";
+    const slipped = "banjir di bandnug";
+    const w = world(
+      recorded({
+        [nickname]: answer("kota kembang", "Bandung"),
+        [short]: answer("bdg", "Bandung"),
+        [slipped]: answer("bandnug"),
+      }).port,
+    );
+    const said = async (story: string) => {
+      const { phone, draft } = await start(w);
+      return namedParams((await say(phone, draft, story)).draft);
+    };
+    expect(await said(short)).toEqual([{ place: "bdg", search: "bdg" }]);
+    expect(await said(nickname)).toEqual([{ place: "kota kembang", search: "kota kembang" }]);
+    // With no official name read, the name the words nearly spell is asked about on the card.
+    expect(await said(slipped)).toEqual([{ place: "bandnug", search: "bandnug" }]);
   });
 
   test("a place the place data does not hold, or named once the place is given, is not said", async () => {

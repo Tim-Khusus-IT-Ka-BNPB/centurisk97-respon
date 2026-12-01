@@ -44,24 +44,29 @@ const placesOf = ({ items, total, cut, dataDate, similar, readAs, suggestion }: 
   suggestion: suggestion ?? null,
 });
 
-// The place the reporter last named in their own words, which Sigap said back.
-function namedPlace(draft: DraftBody): string | null {
+// The place the reporter last named in their own words, which Sigap said back, and what was searched
+// for it: the official name the model read for them, when their words found nothing. A line written
+// before that searched the place itself.
+function namedPlace(draft: DraftBody): { readonly place: string; readonly search: string } | null {
   const line = draft.transcript.findLast(
     (entry) => entry.speaker === "assistant" && entry.copyKey === "reply.notedPlace",
   );
-  return line?.speaker === "assistant" ? String(line.params.place) : null;
+  if (line?.speaker !== "assistant") return null;
+  const place = String(line.params.place);
+  return { place, search: String(line.params.search ?? place) };
 }
 
 // Nothing typed yet: the place the reporter named is searched for them, so they only pick their
-// village. A search that finds nothing or is refused leaves the card as it was.
+// village; an official name read for them is asked about over its places. A search that finds nothing
+// or is refused leaves the card as it was.
 async function namedSearch(draft: DraftBody, card: Card & { readonly kind: "placeSearch" }, api: ApiCall) {
   const named = namedPlace(draft);
   if (named === null) return withCard(draft, card);
-  const found = await api("GET", `/places/search?q=${encodeURIComponent(named)}`);
+  const found = await api("GET", `/places/search?q=${encodeURIComponent(named.search)}`);
   const places = found.ok ? placesOf((await found.json()) as Results) : null;
-  return places === null || places.total === 0
-    ? withCard(draft, card)
-    : withCard(draft, { ...card, query: named, places, named: true });
+  if (places === null || places.total === 0) return withCard(draft, card);
+  const read = named.search === named.place ? places : { ...places, suggestion: { text: named.search, listed: true } };
+  return withCard(draft, { ...card, query: named.place, places: read, named: true });
 }
 
 export async function draftPageLoad(draftId: string, search: URLSearchParams, api: ApiCall): Promise<DraftPageLoad> {

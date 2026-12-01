@@ -33,10 +33,10 @@ async function reporter() {
 const cardOf = (loaded: DraftPageLoad) => (loaded.kind === "draft" ? loaded.draft.card : null);
 
 // Sigap said back a place the reporter named, as the turn writes it.
-const named = (draftId: string, place: string) =>
+const named = (draftId: string, place: string, search?: string) =>
   query`insert into draft_message (draft_id, seq, speaker, copy_key, params, created_at)
     values (${draftId}, (select coalesce(max(seq), 0) + 1 from draft_message where draft_id = ${draftId}), 'assistant',
-      'reply.notedPlace', ${JSON.stringify({ place })}::jsonb, now())`;
+      'reply.notedPlace', ${JSON.stringify(search === undefined ? { place } : { place, search })}::jsonb, now())`;
 
 describe("a place the reporter named", () => {
   test("is searched for them, marked as named, so they only pick their village", async () => {
@@ -48,6 +48,24 @@ describe("a place the reporter named", () => {
     // What the reporter types instead is searched as typed.
     expect(cardOf(await load("q=sukamaju"))).toMatchObject({ query: "sukamaju", places: { total: 72 } });
     expect(cardOf(await load("q=sukamaju"))).not.toHaveProperty("named");
+  });
+
+  test("words read as an official name are asked about over its places, the reporter's words kept in the box", async () => {
+    const { draft, load } = await reporter();
+    await named(draft.draftId, "kota kembang", "Bandung");
+    expect(cardOf(await load(""))).toMatchObject({
+      kind: "placeSearch",
+      query: "kota kembang",
+      named: true,
+      places: { suggestion: { text: "Bandung", listed: true } },
+    });
+    // Searched as written, the search's own question stays.
+    const other = await reporter();
+    await named(other.draft.draftId, "bandnug", "bandnug");
+    expect(cardOf(await other.load(""))).toMatchObject({
+      query: "bandnug",
+      places: { suggestion: { text: "Bandung", listed: true } },
+    });
   });
 
   test("a name the place data does not hold, or a search refused, leaves the card as stored", async () => {

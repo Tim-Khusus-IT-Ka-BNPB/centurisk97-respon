@@ -447,20 +447,34 @@ function translatedDraft(next: TurnDraft, typed: Typed | null | undefined): Turn
   return { ...next, content: { ...next.content, states } };
 }
 
-// The place the reporter named, when the place is asked next and the place data knows it, so the
-// page can search it for them; null otherwise.
+type Named = { readonly place: string; readonly search: string };
+
+// The place the reporter named, and what to search for it, when the place is asked next and the place
+// data knows it, so the page can search it for them; null otherwise. Their own words first, read with
+// their short names; then the official name the model read for them (Kota Kembang: Bandung), which the
+// page asks about; then a name their words nearly spell, or places spelled close to them.
 async function namedPlace(
   bindings: ServiceBindings,
   { question }: { readonly question: Question },
   input: TurnInput,
-): Promise<string | null> {
-  const place = input.kind === "story" ? input.extraction.place : null;
-  if (place === null || question.kind !== "place") return null;
+): Promise<Named | null> {
+  if (input.kind !== "story" || question.kind !== "place") return null;
+  const { place, placeSearch } = input.extraction;
+  if (place === null) return null;
+  const found = async (search: string) => {
+    const answer = await searchPlaces(bindings, search, async () => null);
+    return answer.kind === "ok" ? answer.value : null;
+  };
+  const near: Named[] = [];
   for (const tried of placeTries(place)) {
-    const found = await searchPlaces(bindings, tried, async () => null);
-    if (found.kind === "ok" && found.value.total > 0) return tried;
+    const places = await found(tried);
+    if (places === null || places.total === 0) continue;
+    if (!places.similar && !places.suggestion?.listed) return { place: tried, search: tried };
+    near.push({ place: tried, search: tried });
   }
-  return null;
+  for (const tried of placeSearch === null ? [] : placeTries(placeSearch))
+    if (((await found(tried))?.total ?? 0) > 0) return { place, search: tried };
+  return near[0] ?? null;
 }
 
 // What Sigap says back before the next question: what it read from the reporter's words, the place
@@ -470,7 +484,7 @@ function acknowledgement(
   before: TurnDraft,
   { draft: after, notices }: Pick<Extract<TurnOutcome, { kind: "next" }>, "draft" | "notices">,
   input: TurnInput,
-  place: string | null,
+  place: Named | null,
 ): NewMessage[] {
   const lines: NewMessage[] = [];
   const facts = input.kind === "story" ? notedFacts(before.content.states, after.content.states) : [];
@@ -482,7 +496,7 @@ function acknowledgement(
       cardKind: null,
     });
   if (place !== null)
-    lines.push({ speaker: "assistant", copyKey: "reply.notedPlace", params: { place }, cardKind: null });
+    lines.push({ speaker: "assistant", copyKey: "reply.notedPlace", params: { ...place }, cardKind: null });
   const hazard = newlyChosenHazard(before.content.states, after.content.states);
   if (hazard !== null) lines.push({ speaker: "assistant", copyKey: `safety.${hazard}`, params: {}, cardKind: null });
   const refused = notices.some((notice) => notice.kind === "refusal");
