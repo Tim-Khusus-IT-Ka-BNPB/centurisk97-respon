@@ -208,7 +208,15 @@ export const cardSchema = z.discriminatedUnion("kind", [
     nearby: z.array(readVillageSchema.extend({ km: z.number() })).nullable(),
   }),
   z.object({ ...base, kind: z.literal("neighbourhood"), fields: z.array(cardFieldSchema) }),
-  z.object({ ...base, kind: z.literal("choice"), fieldId: z.string(), options: z.array(cardOptionSchema) }),
+  z.object({
+    ...base,
+    kind: z.literal("choice"),
+    fieldId: z.string(),
+    options: z.array(cardOptionSchema),
+    // The type card asks first whether its one guess is right, the whole list a tap away: the story
+    // named one type, it is not an emergency, and the reporter is not changing it from the summary.
+    confirm: z.boolean().optional(),
+  }),
   z.object({ ...base, kind: z.literal("multiChoice"), fieldId: z.string(), options: z.array(cardOptionSchema) }),
   z.object({
     ...base,

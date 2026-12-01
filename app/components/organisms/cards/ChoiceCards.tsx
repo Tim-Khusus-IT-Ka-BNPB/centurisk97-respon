@@ -1,5 +1,5 @@
 import type { ChangeEvent } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { Text } from "../../../../src/copy/text";
 import { errorIdOf, problemOf } from "../../../lib/envelope";
@@ -7,6 +7,7 @@ import { settleExclusive } from "../../../lib/exclusive";
 import { HAZARD_ICONS } from "../../../lib/hazardIcons";
 import { useBusy } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
+import { buttonStyles } from "../../atoms/Button";
 import { Input } from "../../atoms/controls";
 import type { IconName } from "../../atoms/icons";
 import { TileButton, TileCheck, TileGrid } from "../../molecules/ChoiceTile";
@@ -123,8 +124,47 @@ function CheckedTiles({
   );
 }
 
-// Choice, multiple choice and one step of the guided chronology.
+// The one type the story named, to confirm with a tap. "Bukan" opens the whole list: a link, so it works
+// with no script.
+function ConfirmGuess({ card }: { readonly card: ChoiceLike }) {
+  const t = useText();
+  const guess = card.options.find((option) => option.guess === true) as Option;
+  const busy = useBusy(guess.id, "optionIds");
+  return (
+    <CardShell
+      card={card}
+      title={t(card.titleKey, card.params)}
+      prompt={t("card.choice.hazardType.confirm")}
+      focusId={null}
+    >
+      <TurnForm>
+        <TileButton
+          id={`option-${guess.id}`}
+          value={guess.id}
+          label={t("card.choice.hazardType.yes", { hazard: t(guess.labelKey) })}
+          note={noteOf(guess, t)}
+          extra={t("card.choice.hazardType.guess")}
+          icon={HAZARD_ICONS[guess.id] ?? null}
+          busyLabel={busy ? t("common.saving") : null}
+        />
+      </TurnForm>
+      <Link to="?types=all" replace preventScrollReset className={buttonStyles({ variant: "secondary" })}>
+        {t("card.choice.hazardType.other")}
+      </Link>
+    </CardShell>
+  );
+}
+
+// Choice, multiple choice and one step of the guided chronology; the type card asks first about the one
+// type the story named.
 export function ChoiceCard({ card }: { readonly card: ChoiceLike }) {
+  const [search] = useSearchParams();
+  if (card.kind === "choice" && card.confirm === true && search.get("types") !== "all")
+    return <ConfirmGuess card={card} />;
+  return <ChoiceList card={card} />;
+}
+
+function ChoiceList({ card }: { readonly card: ChoiceLike }) {
   const t = useText();
   const { envelope } = useDraftView();
   const focus = useFocusField(["options", "other"]);

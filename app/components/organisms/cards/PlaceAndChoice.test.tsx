@@ -212,6 +212,40 @@ describe("choice cards", () => {
     expect(screen.getByRole("button", { name: "Tidak tahu" }).textContent).toBe("Tidak tahu");
   });
 
+  test("the one type the story named is asked about first: a tap answers it, the whole list a link away", async () => {
+    const guessed = {
+      ...hazard,
+      confirm: true,
+      options: hazard.options.map((option) => ({ ...option, guess: option.id === "flood" })),
+    };
+    const { unmount } = renderDraft(<CardView card={guessed} />, withCard(guessed), { action: never });
+    expect(await screen.findByText("Dari cerita Anda, jenis bencananya ini. Benar?")).toBeTruthy();
+    const yes = screen.getByRole("button", { name: /^Ya, Banjir/ });
+    expect([yes.getAttribute("name"), yes.getAttribute("value")]).toEqual(["optionIds", "flood"]);
+    expect(yes.textContent).toContain("Sesuai cerita Anda");
+    expect(yes.querySelector("svg")).toBeTruthy();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    const other = screen.getByRole("link", { name: "Bukan, pilih jenis lain" });
+    expect(other.getAttribute("href")).toMatch(/\?types=all$/);
+    fireEvent.click(yes);
+    expect((await screen.findByRole("button", { name: /^Menyimpan/ })).getAttribute("aria-disabled")).toBe("true");
+    unmount();
+    // A type with no icon of its own is asked about all the same.
+    const plain = {
+      ...guessed,
+      options: [{ ...(guessed.options[0] as (typeof guessed.options)[number]), id: "other", guess: true }],
+    };
+    const second = renderDraft(<CardView card={plain} />, withCard(plain));
+    expect((await screen.findByRole("button", { name: /^Ya,/ })).querySelector("svg")).toBeNull();
+    second.unmount();
+    // Asked for the whole list, it shows every type, the guess first.
+    renderDraft(<CardView card={guessed} />, withCard(guessed), { entry: "/report/d?types=all" });
+    const tiles = await screen.findAllByRole("button");
+    expect(tiles.length).toBe(hazard.options.length);
+    expect(tiles[0]?.textContent).toMatch(/^Banjir/);
+    expect(screen.queryByText("Dari cerita Anda, jenis bencananya ini. Benar?")).toBeNull();
+  });
+
   test("a refused choice ties its error to the first tile and focuses it", async () => {
     const refused = envelope("request.invalidFields", "error.request.invalidFields", [
       { fieldId: "options", copyKey: "fieldError.required", params: { label: "field.hazardType.label" } },

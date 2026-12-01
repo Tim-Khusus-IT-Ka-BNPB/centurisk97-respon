@@ -74,16 +74,15 @@ function choiceCard(base: CardBase, fieldId: FieldId, content: DraftContent, mul
   const hazardType = chosenHazardType(content.states);
   if (fieldId === "hazardType") {
     const ids = choiceOptions("hazardType", content.states).map((choice) => choice.id);
-    const ordered = [
-      ...content.guesses.filter((id) => ids.includes(id)),
-      ...ids.filter((id) => !content.guesses.includes(id as HazardTypeId)),
-    ];
+    const guessed = content.guesses.filter((id) => ids.includes(id));
+    const ordered = [...guessed, ...ids.filter((id) => !content.guesses.includes(id as HazardTypeId))];
     return {
       ...base,
       kind: "choice",
       titleKey: content.emergency ? "card.emergency.type.title" : "card.choice.hazardType.title",
       promptKey: content.emergency ? null : "card.choice.hazardType.prompt",
       fieldId,
+      confirm: guessed.length === 1 && !content.emergency && content.overlay?.kind !== "edit",
       options: ordered.map((id) =>
         option(id, `hazard.${id}.label`, keyIfAny(`hazard.${id}.note`), {
           guess: content.guesses.includes(id as HazardTypeId),

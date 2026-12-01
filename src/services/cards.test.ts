@@ -30,6 +30,19 @@ describe("choice cards", () => {
     expect(card.options.filter((option) => option.guess)).toHaveLength(2);
   });
 
+  test("one type guessed is asked about first; two, none, an emergency or a change from the summary show the list", () => {
+    const confirm = (content: Partial<typeof EMPTY_CONTENT>) => {
+      const card = cardFor({ kind: "choice", fieldId: "hazardType" }, { ...EMPTY_CONTENT, ...content }, context);
+      return card.kind === "choice" ? card.confirm : "not a choice card";
+    };
+    expect(confirm({ guesses: ["flood"] })).toBe(true);
+    expect(confirm({ guesses: ["flood", "landslide"] })).toBe(false);
+    expect(confirm({})).toBe(false);
+    expect(confirm({ guesses: ["flood"], emergency: { victims: null } })).toBe(false);
+    expect(confirm({ guesses: ["flood"], overlay: { kind: "edit", groupId: "event", done: [] } })).toBe(false);
+    expect(confirm({ guesses: ["flood"], overlay: { kind: "cancelConfirm" } })).toBe(true);
+  });
+
   test("with no guess no hazard type is flagged", () => {
     const card = cardFor({ kind: "choice", fieldId: "hazardType" }, EMPTY_CONTENT, context);
     expect(card.kind === "choice" && card.options.every((option) => option.guess === false)).toBe(true);
