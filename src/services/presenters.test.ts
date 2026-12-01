@@ -210,6 +210,12 @@ describe("the model over HTTP", () => {
       thinking: { type: "between_tools" },
       output_config: { format: { type: "json_schema" } },
     });
+    // Haiku refuses "between_tools" and turns thinking off with "disabled".
+    await httpModel({ baseUrl: "http://localhost:8790", name: "claude-haiku-5-5", apiKey: null }, fetchFn).extract(
+      request,
+      signal,
+    );
+    expect(JSON.parse(seen[2]?.body as string)).toMatchObject({ thinking: { type: "disabled" } });
   });
 
   test("a failure, an answer with no text, a text that is not JSON, or an abort is no answer", async () => {

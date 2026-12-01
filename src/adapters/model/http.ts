@@ -10,10 +10,10 @@ type HttpModelSettings = {
 
 const API_VERSION = "2023-06-01";
 const MAX_TOKENS = 1024;
-// The model answers at once rather than thinking first, so a turn stays inside its deadline. This is
-// how claude-sonnet-5-5 turns thinking off; a model that refuses it answers 400, and every turn falls
-// back to the template questions.
-const NO_THINKING = { type: "between_tools" } as const;
+// The model answers at once rather than thinking first, so a turn stays inside its deadline. Sonnet
+// and Opus turn thinking off with "between_tools", Haiku with "disabled"; a model that refuses its
+// value answers 400, and every turn falls back to the template questions.
+const noThinking = (name: string) => ({ type: name.startsWith("claude-haiku") ? "disabled" : "between_tools" });
 
 type ProviderAnswer = {
   readonly content?: readonly { readonly type?: string; readonly text?: string }[];
@@ -48,7 +48,7 @@ export function httpModel(
           body: JSON.stringify({
             model: settings.name,
             max_tokens: MAX_TOKENS,
-            thinking: NO_THINKING,
+            thinking: noThinking(settings.name),
             // The instructions never change between turns: cached for an hour, a turn reads only its message.
             system: [{ type: "text", text: request.system, cache_control: { type: "ephemeral", ttl: "1h" } }],
             messages: [{ role: "user", content: request.user }],
