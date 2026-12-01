@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { areaOf, fromHeader, networkOf, toHeader } from "./whereabouts";
+import { AREA_HEADER, areaOf, fromHeader, NETWORK_HEADER, networkOf, toHeader, withWhereabouts } from "./whereabouts";
 
 const named = (en: string) => ({ names: { en, de: `${en} (de)` } });
 
@@ -42,5 +42,29 @@ describe("where an address roughly is", () => {
     expect(fromHeader("%E0%A4%A")).toBeNull();
     expect(fromHeader("")).toBeNull();
     expect(fromHeader(undefined)).toBeNull();
+  });
+
+  test("the server's reading replaces whatever the client sent; with no files, nothing is left", () => {
+    const sent = () =>
+      new Headers({ "x-client-address": "114.124.200.10", [AREA_HEADER]: "Monaco", [NETWORK_HEADER]: "Spoofed" });
+    const read: string[] = [];
+    const known = sent();
+    withWhereabouts(known, (address) => {
+      read.push(address);
+      return { area: "Central Jakarta, Jakarta", network: "PT. Telekomunikasi Selular" };
+    });
+    expect(read).toEqual(["114.124.200.10"]);
+    expect(fromHeader(known.get(AREA_HEADER) ?? undefined)).toBe("Central Jakarta, Jakarta");
+    expect(fromHeader(known.get(NETWORK_HEADER) ?? undefined)).toBe("PT. Telekomunikasi Selular");
+    const unknown = sent();
+    withWhereabouts(unknown, () => ({ area: null, network: null }));
+    expect([unknown.get(AREA_HEADER), unknown.get(NETWORK_HEADER)]).toEqual([null, null]);
+    const none = sent();
+    none.delete("x-client-address");
+    withWhereabouts(none, null);
+    expect([none.get(AREA_HEADER), none.get(NETWORK_HEADER)]).toEqual([null, null]);
+    const noAddress = new Headers();
+    withWhereabouts(noAddress, (address) => ({ area: address === "" ? null : "x", network: null }));
+    expect(noAddress.get(AREA_HEADER)).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import { Hono } from "hono";
 import { createApp, type PageHandler, readSettings } from "../app";
 import { connect } from "../postgres";
 import { photoStoreOf } from "../services";
-import { AREA_HEADER, NETWORK_HEADER, toHeader } from "../whereabouts";
+import { withWhereabouts } from "../whereabouts";
 import { openWhereabouts } from "./whereabouts";
 
 const QUARTER_HOUR_MS = 15 * 60 * 1000;
@@ -36,12 +36,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
     const url = new URL(request.url);
     const headers = new Headers(request.headers);
     if (fromSocket) headers.set("x-client-address", (socketAddress ?? "").replace(/^::ffff:/, ""));
-    // Roughly where the address is and on whose network, read here and never taken from the client.
-    headers.delete(AREA_HEADER);
-    headers.delete(NETWORK_HEADER);
-    const seen = whereabouts?.(headers.get("x-client-address") ?? "");
-    if (seen?.area) headers.set(AREA_HEADER, toHeader(seen.area));
-    if (seen?.network) headers.set(NETWORK_HEADER, toHeader(seen.network));
+    withWhereabouts(headers, whereabouts);
     const init: RequestInit & { duplex?: "half" } = { method: request.method, headers, signal: request.signal };
     if (request.method !== "GET" && request.method !== "HEAD") {
       init.body = request.body;

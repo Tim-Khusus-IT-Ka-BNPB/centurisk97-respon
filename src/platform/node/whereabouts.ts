@@ -1,9 +1,7 @@
 import { join } from "node:path";
 import { type AsnResponse, type CityResponse, open, validate } from "maxmind";
 import type { Logger } from "../log";
-import { areaOf, networkOf } from "../whereabouts";
-
-export type Whereabouts = (address: string) => { readonly area: string | null; readonly network: string | null };
+import { areaOf, networkOf, type Whereabouts } from "../whereabouts";
 
 // The files the image downloads into GEOIP_DIR (scripts/geoip.ts). With no folder named, or files that
 // will not open, nothing is read and the desk shows no place.

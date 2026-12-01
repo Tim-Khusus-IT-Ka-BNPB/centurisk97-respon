@@ -28,6 +28,18 @@ export function areaOf(found: CityRecord | null): string | null {
 
 export const networkOf = (found: AsnRecord | null) => found?.autonomous_system_organization ?? null;
 
+// Reads an address; null where the server has no files to read it with.
+export type Whereabouts = (address: string) => { readonly area: string | null; readonly network: string | null };
+
+// The request's reading of where its x-client-address is, set here and never taken from the client.
+export function withWhereabouts(headers: Headers, whereabouts: Whereabouts | null): void {
+  headers.delete(AREA_HEADER);
+  headers.delete(NETWORK_HEADER);
+  const seen = whereabouts?.(headers.get("x-client-address") ?? "");
+  if (seen?.area) headers.set(AREA_HEADER, toHeader(seen.area));
+  if (seen?.network) headers.set(NETWORK_HEADER, toHeader(seen.network));
+}
+
 // Header values are bytes, and a place name may not be.
 export const toHeader = (text: string) => encodeURIComponent(text);
 
