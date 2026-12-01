@@ -15,8 +15,9 @@ import type { DraftContent } from "../domain/turn/content";
 import { DECLINED } from "../ports/model";
 import type { ServiceBindings } from "./bindings";
 
-// The model is stopped before a turn's 6 seconds run out; its answer is never stored late.
-export const MODEL_DEADLINE_MS = 4500;
+// The model is stopped after 6.5 s, which a long story can take on a slow call; its answer is never
+// stored late. A turn that reads the story and then its steps stays inside the page's 15 s wait.
+export const MODEL_DEADLINE_MS = 6500;
 
 export async function withinDeadline(work: Promise<unknown>, ms: number): Promise<unknown> {
   let timer: ReturnType<typeof setTimeout> | undefined;

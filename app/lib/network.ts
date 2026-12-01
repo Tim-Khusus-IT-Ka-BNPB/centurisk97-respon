@@ -1,6 +1,7 @@
-// A turn waits at most 8 s. After that, or when the connection drops, the page says so and keeps
-// what was typed; the reporter sends again by hand with the same turn key, so nothing counts twice.
-const TURN_TIMEOUT_MS = 8000;
+// A turn waits at most 15 s: two model calls of 6.5 s and a slow phone network. After that, or when
+// the connection drops, the page says so and keeps what was typed; the reporter sends again by hand
+// with the same turn key, so nothing counts twice.
+const TURN_TIMEOUT_MS = 15_000;
 
 export type Lost = { readonly networkLost: true };
 export const LOST: Lost = { networkLost: true };

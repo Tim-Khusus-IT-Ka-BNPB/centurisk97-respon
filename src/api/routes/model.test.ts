@@ -228,7 +228,7 @@ describe("the model only extracts, code keeps what the words hold", () => {
     expect(stored.fields).not.toHaveProperty("told", expect.arrayContaining(["buatkan puisi tentang hujan"]));
   });
 
-  test("a model that answers after 10 seconds is cut at 4.5: the template question shows within 6 and no late value is stored", async () => {
+  test("a model that answers after 10 seconds is cut at 6.5: the template question shows within 8 and no late value is stored", async () => {
     const slow = "dua rumah rusak berat";
     const model = recorded(
       {
@@ -246,7 +246,9 @@ describe("the model only extracts, code keeps what the words hold", () => {
     const { phone, draft } = await start(w);
     const started = Date.now();
     const told = await say(phone, draft, slow);
-    expect(Date.now() - started).toBeLessThan(6000);
+    const waited = Date.now() - started;
+    expect(waited).toBeGreaterThanOrEqual(6500);
+    expect(waited).toBeLessThan(8000);
     expect(told.draft.card.kind).toBe("placeSearch");
     const stored = await storedStates(draft.draftId);
     expect(stored.model_calls).toBe(1);
@@ -257,16 +259,16 @@ describe("the model only extracts, code keeps what the words hold", () => {
       origin: "quote",
       quote: "dua rumah rusak berat",
     });
-  }, 10_000);
+  }, 12_000);
 
-  test("a model that ignores the abort is still left behind at 4.5 seconds", async () => {
+  test("a model that ignores the abort is still left behind at 6.5 seconds", async () => {
     const deaf: ModelPort = { extract: () => new Promise(() => {}) };
     const w = world(deaf);
     const { phone, draft } = await start(w);
     const started = Date.now();
     expect((await say(phone, draft, "dua rumah rusak berat")).status).toBe(200);
-    expect(Date.now() - started).toBeLessThan(6000);
-  }, 10_000);
+    expect(Date.now() - started).toBeLessThan(8000);
+  }, 12_000);
 
   test("a draft calls the model at most 30 times, then carries on with templates", async () => {
     const model = recorded({});

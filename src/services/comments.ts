@@ -29,13 +29,12 @@ import type { Principal, StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { changeTicket, type DeskChange, ENDED } from "./desk";
 import { at } from "./draftView";
+import { MODEL_DEADLINE_MS, withinDeadline } from "./extract";
 import { checkLimits, type LimitRefusal } from "./limits";
 import { cardById, cardOfReport } from "./publicFeed";
 
 type Reporter = Extract<Principal, { kind: "device" | "session" }>;
 
-// The model is stopped before the comment waits too long; with no answer the comment has no figures.
-const MODEL_DEADLINE_MS = 4500;
 const MINUTE_MS = 60_000;
 
 // Shown to everyone to the minute only, in WIB.
@@ -69,23 +68,14 @@ const profileOf = async (bindings: ServiceBindings, principal: Reporter) =>
     )
   )[0] ?? null;
 
+// With no answer in time the comment has no figures.
 async function modelFigures(bindings: ServiceBindings, text: string): Promise<ProposedFigure[]> {
   if (bindings.settings.model.mode === "off" || !mayHoldFigures(text)) return [];
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), MODEL_DEADLINE_MS);
-  });
-  const asked = bindings.model
-    .extract(
-      { system: COMMENT_SYSTEM, user: `<comment>\n${unfenced(text)}\n</comment>`, schema: COMMENT_SCHEMA },
-      AbortSignal.timeout(MODEL_DEADLINE_MS),
-    )
-    .catch(() => null);
-  try {
-    return figuresFrom(await Promise.race([asked, late]), text);
-  } finally {
-    clearTimeout(timer);
-  }
+  const asked = bindings.model.extract(
+    { system: COMMENT_SYSTEM, user: `<comment>\n${unfenced(text)}\n</comment>`, schema: COMMENT_SCHEMA },
+    AbortSignal.timeout(MODEL_DEADLINE_MS),
+  );
+  return figuresFrom(await withinDeadline(asked, MODEL_DEADLINE_MS), text);
 }
 
 export type PostAnswer =

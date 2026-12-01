@@ -220,8 +220,13 @@ describe("a turn on a weak connection", () => {
   test("a dropped connection or a slow answer becomes a lost turn", async () => {
     await expect(withinTimeout(Promise.reject(new TypeError("offline")))).resolves.toEqual(LOST);
     vi.useFakeTimers();
-    const slow = withinTimeout(new Promise(() => undefined), 8000);
-    vi.advanceTimersByTime(8000);
+    // A turn may hold two model calls of 6.5 s: the page waits 15.
+    const slow = withinTimeout(new Promise(() => undefined));
+    vi.advanceTimersByTime(14_999);
+    await Promise.resolve();
+    const settled = await Promise.race([slow, Promise.resolve("waiting")]);
+    expect(settled).toBe("waiting");
+    vi.advanceTimersByTime(1);
     await expect(slow).resolves.toEqual(LOST);
     vi.useRealTimers();
   });
