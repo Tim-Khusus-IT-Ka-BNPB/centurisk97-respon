@@ -254,7 +254,8 @@ function Results({ card }: { readonly card: SearchCard }) {
     );
   if (card.places === null) return null;
   const villages = card.places.items.filter((item) => item.level === "village");
-  const areas = card.places.items.filter((item) => item.level !== "village");
+  // A regency's districts, then the regencies and districts a search found.
+  const areas = [...(card.places.districts ?? []), ...card.places.items.filter((item) => item.level !== "village")];
   return (
     <div className="flex flex-col gap-3">
       <p className="text-meta tabular-nums">{searchStatus(card, t)}</p>

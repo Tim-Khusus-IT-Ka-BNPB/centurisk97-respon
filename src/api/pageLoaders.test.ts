@@ -117,6 +117,7 @@ describe("the draft page with no script", () => {
     expect(card && "places" in card && card.places && Object.keys(card.places).sort()).toEqual([
       "cut",
       "dataDate",
+      "districts",
       "items",
       "readAs",
       "similar",

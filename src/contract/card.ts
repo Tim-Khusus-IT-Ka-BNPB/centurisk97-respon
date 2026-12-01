@@ -108,6 +108,8 @@ export const placeResultsSchema = z.object({
   // nearly spells, or the official name Sigap read for a place they named. Listed: these places are
   // its, as nothing held the words as typed; else a link searches it.
   suggestion: z.object({ text: z.string(), listed: z.boolean() }).nullable().optional(),
+  // A regency's districts, listed above its villages to narrow to.
+  districts: z.array(placeItemSchema).optional(),
 });
 
 export type PlaceResults = z.infer<typeof placeResultsSchema>;

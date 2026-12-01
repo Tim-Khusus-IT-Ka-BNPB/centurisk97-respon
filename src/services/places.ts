@@ -35,6 +35,8 @@ export type PlaceResults = PlaceHits & {
   readonly similar?: boolean;
   readonly readAs?: string | null;
   readonly suggestion?: { readonly text: string; readonly listed: boolean } | null;
+  // A regency's districts, to narrow its villages by.
+  readonly districts?: PlaceHits["items"];
 };
 
 export type AreaResults = PlaceResults & { readonly area: Area };
@@ -135,9 +137,9 @@ export function areaVillages(
     const words = placeQueryWords(query);
     const hits = await searchArea(bindings.db, snapshot.id, area, words, PLACE_RESULTS.area);
     if (area.level === "district") return { kind: "ok", value: { ...results(hits, snapshot), area } };
-    // A regency's districts come first, to narrow to; the count and the cut are its villages'.
+    // A regency's districts, to narrow to, come apart from its villages.
     const districts = await regencyDistricts(bindings.db, snapshot.id, area.code, words);
-    return { kind: "ok", value: { ...results(hits, snapshot), items: [...districts.items, ...hits.items], area } };
+    return { kind: "ok", value: { ...results(hits, snapshot), districts: districts.items, area } };
   });
 }
 

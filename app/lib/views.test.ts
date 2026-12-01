@@ -59,15 +59,6 @@ describe("place rows", () => {
       'Tidak ada desa di Aceh Utara yang cocok dengan "x". Periksa ejaannya atau hapus sebagian kata.',
     );
     expect(searchStatus(areaCard, t)).toBe("1 dari 844 desa. Daftar terpotong. Ketik nama desa untuk menemukannya.");
-    // A regency's districts listed above its villages are not counted as villages.
-    const village = (areaCard.places as Places).items[0] as Places["items"][number];
-    const withDistrict = {
-      ...areaCard,
-      places: { ...(areaCard.places as Places), items: [{ ...village, level: "district" as const }, village] },
-    };
-    expect(searchStatus(withDistrict, t)).toBe(
-      "1 dari 844 desa. Daftar terpotong. Ketik nama desa untuk menemukannya.",
-    );
     expect(searchStatus({ ...placeCard, places: null }, t)).toBe("");
     expect(searchStatus(SAMPLE_DRAFTS.summary.card, t)).toBe("");
   });
