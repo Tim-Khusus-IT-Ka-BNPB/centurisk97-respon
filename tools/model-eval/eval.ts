@@ -1,4 +1,4 @@
-// pnpm model:eval [case id...] [--raw]: sends each case in cases.ts to the model with the key in
+// pnpm model:eval [case id...] [--raw] (MODEL_NAME=... to try another model): sends each case in cases.ts to the model with the key in
 // .env, through respon's own request and validation, and scores what the chat would keep. A guide
 // for prompt changes, never part of the tests: it costs a call per case and the answers vary.
 import { readFileSync } from "node:fs";
@@ -22,7 +22,8 @@ if (!settings.MODEL_API_KEY) {
 }
 const model = httpModel({
   baseUrl: settings.MODEL_BASE_URL || "https://api.anthropic.com",
-  name: settings.MODEL_NAME || "claude-sonnet-5-5",
+  // MODEL_NAME in the environment wins, to compare models without editing .env.
+  name: process.env.MODEL_NAME || settings.MODEL_NAME || "claude-sonnet-5-5",
   apiKey: settings.MODEL_API_KEY,
 });
 
