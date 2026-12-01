@@ -301,6 +301,7 @@
   "card.video.failed": "The video has not been sent. Check your internet connection, then try again.",
   "card.placeSearch.similar": "No exact match. These are places with similar spellings.",
   "card.placeSearch.readAs": "Searched as {readAs}.",
+  "card.placeSearch.didYouMean": "Did you mean {suggestion}?",
   "card.placeSearch.timeout": "Your location is taking too long to load. Move to an open area or near a window, then press Use current location again. Or search for a place name below.",
   "card.video.cutOff": "The previous video did not finish sending. Choose the same video file to continue from the part that already arrived.",
   "card.sent.nearest.title": "Nearest numbers to the report location",

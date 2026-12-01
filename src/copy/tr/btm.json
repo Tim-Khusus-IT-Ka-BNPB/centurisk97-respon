@@ -301,6 +301,7 @@
   "card.video.failed": "Video inda dope taririm. Periksa sambungan internet, dung i cobai muse.",
   "card.placeSearch.similar": "Inda adong na pas sarupa. On ma tempat na mirip ejaanna.",
   "card.placeSearch.readAs": "Dilului songon {readAs}.",
+  "card.placeSearch.didYouMean": "Na {suggestion} do maksudna?",
   "card.placeSearch.timeout": "Lokasi lambat tarbaca. Pindah tu inganan na tarbuka manang jonok jendela, laos pencet Pakai lokasi saat ini muse. Manang cari goar inganan i toru.",
   "card.video.cutOff": "Video na parjolo dung so sappe tarkirim. Pilih file video na sarupa laing mangalanjuti sian bagian na dung sampe.",
   "card.sent.nearest.title": "Nomor na pinakaparpoyoan sian lokasi laporan",

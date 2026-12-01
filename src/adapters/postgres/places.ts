@@ -1,6 +1,7 @@
 import type { PlaceValue } from "../../domain/fieldState";
 import type { Centre, Outline, Point, Ring } from "../../domain/geo";
 import type { AreaLevel } from "../../domain/placeSearch";
+import type { PlaceWord } from "../../domain/placeSuggest";
 import { type Database, empty, type Query, row, rows, sql } from "../../platform/database";
 
 type VillageRow = {
@@ -207,6 +208,26 @@ export async function searchCountry(
     from found order by rank, name, code limit ${limit}`,
   );
   return hits(found);
+}
+
+// A place's own name as its search text writes it, without the district or regency after it.
+const OWN_NAME = sql`regexp_replace(lower(name), '[^a-z0-9]+', ' ', 'g')`;
+
+// The words of every place's own name, with the highest level that bears each (3 a regency, 2 a
+// district, 1 a village) and how many places do.
+export async function placeWords(db: Database, snapshotId: number): Promise<PlaceWord[]> {
+  const found = await rows<{ word: string; level: number; count: number }>(
+    db,
+    sql`with named as (
+        select ${REGENCY_NAME} as words, 3 as level from place_regency where snapshot_id = ${snapshotId}
+        union all select ${OWN_NAME}, 2 from place_district where snapshot_id = ${snapshotId}
+        union all select ${OWN_NAME}, 1 from place_village where snapshot_id = ${snapshotId})
+      select word, max(level)::int as level, count(*)::int as count
+      from named, unnest(string_to_array(words, ' ')) as word
+      where length(word) >= 4
+      group by word`,
+  );
+  return found;
 }
 
 export type Area = {

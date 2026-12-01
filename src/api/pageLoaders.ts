@@ -34,13 +34,14 @@ const withCard = (
   envelope,
 });
 
-const placesOf = ({ items, total, cut, dataDate, similar, readAs }: Results): Results => ({
+const placesOf = ({ items, total, cut, dataDate, similar, readAs, suggestion }: Results): Results => ({
   items,
   total,
   cut,
   dataDate,
   similar: similar ?? false,
   readAs: readAs ?? null,
+  suggestion: suggestion ?? null,
 });
 
 // The place the reporter last named in their own words, which Sigap said back.

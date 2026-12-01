@@ -301,6 +301,7 @@
   "card.video.failed": "Video dope tarkirim. Periksa sambungan internet, dohor pasoba be.",
   "card.placeSearch.similar": "Seng adong na persis sarupa. On ma inganan na mirip panurathonni.",
   "card.placeSearch.readAs": "Icari songon {readAs}.",
+  "card.placeSearch.didYouMean": "{suggestion} do maksudni?",
   "card.placeSearch.timeout": "Lokasi lambin lambat tarbaca. Laho ma hu inganan na tarbuka atap dohor jendela, ai pakei ma Pakei lokasi saonari sahali nari. Atap cari goran inganan i toruh.",
   "card.video.cutOff": "Video na parlobei seng dob tarhirim. Pilih ma file video na sada on laho patugah humbani bagian na dob sampei.",
   "card.sent.nearest.title": "Nomor na labih dohor humbani inganan laporan",

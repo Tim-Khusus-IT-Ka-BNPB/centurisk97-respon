@@ -301,6 +301,7 @@
   "card.video.failed": "Video dila ma'o terkirim. Periksa sambungan internet, lalu coba pilo.",
   "card.placeSearch.similar": "Diila odito ta persis sama. Tiilo tempat wolo ejaan lo mirip.",
   "card.placeSearch.readAs": "Ilohile odelo {readAs}.",
+  "card.placeSearch.didYouMean": "Maksudu {suggestion}?",
   "card.placeSearch.timeout": "Lokasi dila bolo tibaca, hulalo lo waktu. Pindah ode wadaka terbuka ba deka jendela, lalu tekan Pakai lokasi saat ini lagi. Ba cari nama wadaka to bawa.",
   "card.video.cutOff": "Video lo tolo dila lo selesai tikirim. Pilih file video u sama wau lanjutkan mai bagian u lo sampai.",
   "card.sent.nearest.title": "Nomor terdekat lo lokasi laporan",

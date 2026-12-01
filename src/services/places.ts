@@ -6,14 +6,16 @@ import {
   centresAround,
   outlinesAround,
   type PlaceHits,
+  placeWords,
   searchArea,
   searchCountry,
   villagesOf,
 } from "../adapters/postgres/places";
 import type { PlacePoint, PlaceValue } from "../domain/fieldState";
 import { GEO, inIndonesia, nearestCentres, precisionOf, resolveVillage } from "../domain/geo";
-import { readPlaceQuery } from "../domain/placeAliases";
+import { type PlaceQuery, readPlaceQuery, SHORT_NAMES } from "../domain/placeAliases";
 import { type AreaLevel, PLACE_RESULTS } from "../domain/placeSearch";
+import { type KnownWords, knownWords as knownOf, suggestPlace } from "../domain/placeSuggest";
 import { nearWords, placeQueryWords } from "../domain/placeText";
 import type { LocateResult } from "../domain/turn/engine";
 import { sqlState } from "../platform/database";
@@ -24,12 +26,14 @@ import type { LimitRefusal } from "./limits";
 export type Admit = () => Promise<LimitRefusal | null>;
 
 // Similar: nothing held the words as typed, so these are places spelled close to them. Read as: the
-// full names short ones were searched by.
+// full names short ones were searched by. Suggestion: what the reporter may have meant, asked as a
+// question; listed when these are its places, as nothing held the words as typed.
 export type PlaceResults = PlaceHits & {
   readonly cut: boolean;
   readonly dataDate: string;
   readonly similar?: boolean;
   readonly readAs?: string | null;
+  readonly suggestion?: { readonly text: string; readonly listed: boolean } | null;
 };
 
 export type AreaResults = PlaceResults & { readonly area: Area };
@@ -70,6 +74,19 @@ async function withSnapshot<T>(
   }
 }
 
+// The place data's words, read once per snapshot: a new snapshot is a new key. A read that fails
+// fails the search, and the next one reads again.
+const KNOWN = new Map<number, KnownWords>();
+
+async function knownWords(bindings: ServiceBindings, snapshotId: number): Promise<KnownWords> {
+  const cached = KNOWN.get(snapshotId);
+  if (cached) return cached;
+  const words = await placeWords(bindings.db, snapshotId);
+  const known = knownOf(words, SHORT_NAMES);
+  KNOWN.set(snapshotId, known);
+  return known;
+}
+
 // Regencies, districts and villages across the country that hold every typed word.
 export function searchPlaces(
   bindings: ServiceBindings,
@@ -80,13 +97,26 @@ export function searchPlaces(
     const read = readPlaceQuery(query);
     if (read.words.length === 0 && read.province === null)
       return { kind: "ok", value: results({ items: [], total: 0 }, snapshot) };
-    const readAs = read.readAs;
-    const hits = await searchCountry(bindings.db, snapshot.id, read, PLACE_RESULTS.country);
-    if (hits.total > 0) return { kind: "ok", value: { ...results(hits, snapshot), readAs } };
+    const search = (asked: PlaceQuery) => searchCountry(bindings.db, snapshot.id, asked, PLACE_RESULTS.country);
+    const known = await knownWords(bindings, snapshot.id);
+    const hits = await search(read);
+    if (hits.total > 0) {
+      // A word that only begins a name is asked about: "ponti" is likely Pontianak.
+      const begun = suggestPlace(read, known, true);
+      const suggestion = begun === null ? null : { text: begun, listed: false };
+      return { kind: "ok", value: { ...results(hits, snapshot), readAs: read.readAs, suggestion } };
+    }
+    // Nothing as typed: a name an edit or two away is asked about, with its places listed.
+    const mended = suggestPlace(read, known, false);
+    if (mended !== null) {
+      const meant = await search(readPlaceQuery(mended));
+      if (meant.total > 0)
+        return { kind: "ok", value: { ...results(meant, snapshot), suggestion: { text: mended, listed: true } } };
+    }
     // A slip of one letter or an old spelling still finds the village, said to be a close match.
     const words = read.words.map(([typed, ...full]) => [...nearWords(typed as string), ...full]);
-    const near = await searchCountry(bindings.db, snapshot.id, { ...read, words }, PLACE_RESULTS.country);
-    return { kind: "ok", value: { ...results(near, snapshot), similar: near.total > 0, readAs } };
+    const near = await search({ ...read, words });
+    return { kind: "ok", value: { ...results(near, snapshot), similar: near.total > 0, readAs: read.readAs } };
   });
 }
 

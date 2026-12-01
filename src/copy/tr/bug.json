@@ -301,6 +301,7 @@
   "card.video.failed": "Video dé' pa nalettu. Periksai sambungang internet, nainappa cobai paimeng.",
   "card.placeSearch.similar": "Dé' engka sipada tongeng-tongeng. Iyanaritu onrong iya sipada-pada ejaanna.",
   "card.placeSearch.readAs": "Risappa selaku {readAs}.",
+  "card.placeSearch.didYouMean": "Iyaga maksudna {suggestion}?",
   "card.placeSearch.timeout": "Lokasi'e masero malampe' nabaca. Mappindahko ri onrong mabukka iyare' macekke' jendela, nainappa pencet Pakai lokasi saat ini mubali. Iyare' sappai asenna onrong ri yawana.",
   "card.video.cutOff": "Video riolo de'pa cappu riwerekeng. Pilei file video pada-pada e untuk mappalettu polé ri bagian iya mauttama.",
   "card.sent.nearest.title": "Nomor pakkita narekko lokasi laporang",

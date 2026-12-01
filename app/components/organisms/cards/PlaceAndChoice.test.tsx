@@ -70,6 +70,20 @@ describe("place search", () => {
     expect(screen.queryByText(/^Dicari sebagai/)).toBeNull();
   });
 
+  test("a name the words may have meant is asked about: over its places, or as a search for it", async () => {
+    const listed: Places = { ...(placeCard.places as Places), suggestion: { text: "Jakarta", listed: true } };
+    const { unmount } = renderDraft(<CardView card={{ ...placeCard, places: listed }} />, SAMPLE_DRAFTS.placeSearch, {
+      action: never,
+    });
+    expect(await screen.findByText("Apakah maksudnya Jakarta?")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Apakah maksudnya Jakarta?" })).toBeNull();
+    unmount();
+    const offered: Places = { ...(placeCard.places as Places), suggestion: { text: "Pontianak", listed: false } };
+    renderDraft(<CardView card={{ ...placeCard, places: offered }} />, SAMPLE_DRAFTS.placeSearch, { action: never });
+    const link = await screen.findByRole("link", { name: "Apakah maksudnya Pontianak?" });
+    expect(link.getAttribute("href")).toMatch(/\?q=Pontianak$/);
+  });
+
   test("places found by a short name's full one say what it was read as", async () => {
     const places: Places = { ...(placeCard.places as Places), readAs: "Jakarta Utara" };
     renderDraft(<CardView card={{ ...placeCard, places }} />, SAMPLE_DRAFTS.placeSearch, { action: never });

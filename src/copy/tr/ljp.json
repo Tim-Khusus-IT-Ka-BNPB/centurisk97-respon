@@ -301,6 +301,7 @@
   "card.video.failed": "Video lom terkirim. Periksa sambungan internet, lalu coba lagi.",
   "card.placeSearch.similar": "Mak wat sai pas sama. Ani tempat jama ejaan sai mirip.",
   "card.placeSearch.readAs": "Dicari jadi {readAs}.",
+  "card.placeSearch.didYouMean": "Api maksudni {suggestion}?",
   "card.placeSearch.timeout": "Lokasi terlalu lamon terbaca. Pindah ko tempat terbuka atau cakak jendela, lalu tekan Pakai lokasi saat ini lagi. Atau cari ngan tempat di bawah.",
   "card.video.cutOff": "Video sebelumnya belum radu terkirim. Pilih file video sai sama gham melanjutkan dari bagian sai radu tiba.",
   "card.sent.nearest.title": "Nomor sai paling hampir jak lokasi laporan",

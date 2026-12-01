@@ -301,6 +301,7 @@
   "card.video.failed": "Video ghi' tak terkèrèm. Pèriksa sambungan internèt, pas cobâ pole.",
   "card.placeSearch.similar": "Tadâ' se padhâ pas. Reya tempat se ejaanna ampir padhâ.",
   "card.placeSearch.readAs": "Ècarè dhâddhi {readAs}.",
+  "card.placeSearch.didYouMean": "Ponapa maksodda {suggestion}?",
   "card.placeSearch.timeout": "Lokasi cè' lambâ'na tèrbaca. Pindah ka tempat se terbuka otabâ parak jendela, pas pèt Ghuna'aghi lokasi sateya pole. Otabâ nyaré nyamana tempat è bâbâ.",
   "card.video.cutOff": "Video se sabellunna ghi' tak rampa' tèrkérem. Pèlih file video se padhâ ka nerrossaghi dâri bhâgiân se la sampè'.",
   "card.sent.nearest.title": "Nomor se paleng parak dâri lokasi laporan",

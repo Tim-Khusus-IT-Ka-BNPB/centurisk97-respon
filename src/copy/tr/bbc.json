@@ -301,6 +301,7 @@
   "card.video.failed": "Video dang dope taririm. Paperiksa hubungan internet, dung i cobai muse.",
   "card.placeSearch.similar": "Ndang adong na tong sama. On ma tempat na mirip panuturionna.",
   "card.placeSearch.readAs": "Dilului songon {readAs}.",
+  "card.placeSearch.didYouMean": "Na {suggestion} do lomona?",
   "card.placeSearch.timeout": "Lam lea tarbaca lokasi. Pindah tu inganan na tarbuka manang tu dolok ni jendela, laos tong muse Pakke lokasi saonari. Manang alului goar inganan i di toru.",
   "card.video.cutOff": "Video na parjolo dang dope sun tarkirim. Pillit file video na sama laho manoruskon sian bagian na dung ro.",
   "card.sent.nearest.title": "Nomor na jonok sian lokasi laporan",

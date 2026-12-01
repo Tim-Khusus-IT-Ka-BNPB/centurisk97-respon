@@ -301,6 +301,7 @@
   "card.video.failed": "Video alun takirim. Pareso sambungan internet, lalu cubo baliak.",
   "card.placeSearch.similar": "Indak ado nan persis samo. Iko tampek jo ejaan nan mirip.",
   "card.placeSearch.readAs": "Dicari sabagai {readAs}.",
+  "card.placeSearch.didYouMean": "Apo maksudnyo {suggestion}?",
   "card.placeSearch.timeout": "Lokasi tarlalu lamo takaco. Pindah ka tampek tabuka atau dakek jendela, lalu tekan Pakai lokasi kini lai. Atau cari namo tampek di bawah.",
   "card.video.cutOff": "Video tadi alun salasai takirim. Pilih file video nan samo untuak malanjuikkan dari bagian nan alah sampai.",
   "card.sent.nearest.title": "Nomor tardekat dari lokasi laporan",

@@ -104,6 +104,10 @@ export const placeResultsSchema = z.object({
   similar: z.boolean().optional(),
   // The full names short ones were searched by ("Jakarta Utara" for jakut); null or left out for none.
   readAs: z.string().nullable().optional(),
+  // What the reporter may have meant, asked as "Apakah maksudnya ...?": a name a typed word begins or
+  // nearly spells, or the official name Sigap read for a place they named. Listed: these places are
+  // its, as nothing held the words as typed; else a link searches it.
+  suggestion: z.object({ text: z.string(), listed: z.boolean() }).nullable().optional(),
 });
 
 export type PlaceResults = z.infer<typeof placeResultsSchema>;

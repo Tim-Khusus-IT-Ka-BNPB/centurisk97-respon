@@ -74,10 +74,14 @@ describe("the draft page with no script", () => {
     const card = cardOf(await load("q=%20sukamaju%20"));
     expect(card).toMatchObject({ kind: "placeSearch", query: "sukamaju", places: { total: 72, cut: true } });
     expect(card?.kind === "placeSearch" && card.places?.items).toHaveLength(10);
-    expect(card).toMatchObject({ places: { similar: false, readAs: null } });
+    expect(card).toMatchObject({ places: { similar: false, readAs: null, suggestion: null } });
     // A short name says what it was read as; a slip, that these are close matches.
     expect(cardOf(await load("q=bdg"))).toMatchObject({ places: { readAs: "Bandung", similar: false } });
-    expect(cardOf(await load("q=sukamajo"))).toMatchObject({ places: { similar: true } });
+    expect(cardOf(await load("q=soekamadjoe"))).toMatchObject({ places: { similar: true } });
+    // A name mistyped is asked about.
+    expect(cardOf(await load("q=bandnug"))).toMatchObject({
+      places: { suggestion: { text: "Bandung", listed: true } },
+    });
   });
 
   test("a picked regency lists its villages under its name, filtered by the typed words", async () => {
@@ -98,6 +102,7 @@ describe("the draft page with no script", () => {
       "items",
       "readAs",
       "similar",
+      "suggestion",
       "total",
     ]);
     const district = cardOf(await load("area=11.08.01&q=zzqx"));

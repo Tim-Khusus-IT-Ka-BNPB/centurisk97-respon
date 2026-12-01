@@ -40,8 +40,37 @@ describe("place search across the country", () => {
     expect(body.items[0]).toMatchObject({ level: "regency", name: "Kota Tual" });
   });
 
-  test("a slip of one letter or an old spelling still finds the place, said to be a close match", async () => {
-    for (const typed of ["sukamajo", "sukmaju", "sukamaaju", "soekamadjoe"]) {
+  test("a regency's or district's name mistyped is asked about, its places listed", async () => {
+    for (const [typed, meant] of [
+      ["sukamajo", "Sukamaju"],
+      ["sukmaju", "Sukamaju"],
+      ["sukamaaju", "Sukamaju"],
+      // Two letters swapped, and two slips in a long word.
+      ["bandnug", "Bandung"],
+      ["pekanbaur", "Pekanbaru"],
+      ["plaembnag", "Palembang"],
+    ]) {
+      const body = placeResultsSchema.parse((await search(`/places/search?q=${typed}`)).json);
+      expect(body.suggestion, typed).toEqual({ text: meant, listed: true });
+      expect(body.similar, typed).toBeUndefined();
+      expect(body.items[0]?.name.toLowerCase(), typed).toContain((meant as string).toLowerCase());
+    }
+    // The rest of the words stay, short names as their full ones.
+    expect((await search("/places/search?q=bdg%20sukamajo")).json).toMatchObject({
+      suggestion: { text: "Bandung Sukamaju", listed: true },
+    });
+  });
+
+  test("a word that only begins a name finds it, and asks whether that name was meant", async () => {
+    const begun = placeResultsSchema.parse((await search("/places/search?q=palemb")).json);
+    expect(begun.items[0]).toMatchObject({ level: "regency", code: "16.71" });
+    expect(begun.suggestion).toEqual({ text: "Palembang", listed: false });
+    // A whole name is not asked about.
+    expect(placeResultsSchema.parse((await search("/places/search?q=palembang")).json).suggestion).toBeNull();
+  });
+
+  test("an old spelling or a slip in a village's name still finds the place, said to be a close match", async () => {
+    for (const typed of ["soekamadjoe"]) {
       const body = placeResultsSchema.parse((await search(`/places/search?q=${typed}`)).json);
       expect(body.similar, typed).toBe(true);
       expect(body.items[0]?.name.toLowerCase(), typed).toContain("sukamaju");
@@ -62,11 +91,28 @@ describe("place search across the country", () => {
     expect(bdg.similar).toBeUndefined();
     const pku = placeResultsSchema.parse((await search("/places/search?q=pku")).json);
     expect(pku.items[0]).toMatchObject({ level: "regency", code: "14.71" });
-    // A slip in the rest of the words still finds the place, by the short name's full one.
-    const slipped = placeResultsSchema.parse((await search("/places/search?q=bdg%20sukamajo")).json);
-    expect(slipped).toMatchObject({ similar: true, readAs: "Bandung" });
-    expect(slipped.items.every((item) => item.regencyName.includes("Bandung"))).toBe(true);
     expect(placeResultsSchema.parse((await search("/places/search?q=sukamaju")).json).readAs).toBeNull();
+  });
+
+  test("a city's nickname, a short name mistyped, or one texted without vowels finds the city", async () => {
+    const nickname = placeResultsSchema.parse((await search("/places/search?q=kota%20kembang")).json);
+    expect(nickname.readAs).toBe("Bandung");
+    expect(nickname.items.slice(0, 2).map((item) => item.code)).toEqual(["32.04", "32.73"]);
+    const texted = placeResultsSchema.parse((await search("/places/search?q=plmbng")).json);
+    expect(texted.suggestion).toEqual({ text: "Palembang", listed: true });
+    expect(texted.items[0]).toMatchObject({ level: "regency", code: "16.71" });
+    expect((await search("/places/search?q=bdgg")).json).toMatchObject({
+      suggestion: { text: "Bandung", listed: true },
+    });
+  });
+
+  test("a province of one word keeps the search in it too, alone or beside a place", async () => {
+    const alone = placeResultsSchema.parse((await search("/places/search?q=gorontalo")).json);
+    expect(alone.items.length).toBeGreaterThan(0);
+    expect(alone.items.every((item) => item.provinceName === "Gorontalo")).toBe(true);
+    const beside = placeResultsSchema.parse((await search("/places/search?q=pekanbaru%20riau")).json);
+    expect(beside.items[0]).toMatchObject({ level: "regency", code: "14.71" });
+    expect(beside.items.every((item) => item.provinceName === "Riau")).toBe(true);
   });
 
   test("a province, short or written out, keeps the search in it", async () => {

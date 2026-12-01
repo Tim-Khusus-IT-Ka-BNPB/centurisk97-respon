@@ -226,6 +226,19 @@ function VillageRow({ item }: { readonly item: PlaceItem }) {
   );
 }
 
+// "Apakah maksudnya ...?": above its own places when they are listed, else a search for it.
+function DidYouMean({ suggestion }: { readonly suggestion: { readonly text: string; readonly listed: boolean } }) {
+  const t = useText();
+  const asked = t("card.placeSearch.didYouMean", { suggestion: suggestion.text });
+  return suggestion.listed ? (
+    <p className="font-semibold">{asked}</p>
+  ) : (
+    <Link to={`?q=${encodeURIComponent(suggestion.text)}`} replace className="self-start font-semibold underline">
+      {asked}
+    </Link>
+  );
+}
+
 function Results({ card }: { readonly card: SearchCard }) {
   const t = useText();
   const navigation = useNavigation();
@@ -245,6 +258,7 @@ function Results({ card }: { readonly card: SearchCard }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-meta tabular-nums">{searchStatus(card, t)}</p>
+      {card.places.suggestion ? <DidYouMean suggestion={card.places.suggestion} /> : null}
       {card.places.readAs ? (
         <p className="text-meta text-muted">{t("card.placeSearch.readAs", { readAs: card.places.readAs })}</p>
       ) : null}
@@ -310,6 +324,8 @@ export function PlaceCard({ card }: { readonly card: SearchCard }) {
             <div className="flex flex-wrap gap-2">
               <Input
                 {...control}
+                // A new list starts from its own words: a regency's filter is not the search typed before it.
+                key={area ? card.areaCode : "country"}
                 type="search"
                 enterKeyHint="search"
                 autoComplete="off"
