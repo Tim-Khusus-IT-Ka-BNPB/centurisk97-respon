@@ -45,6 +45,9 @@ function withPageHeaders(response: Response): Response {
   const headers = new Headers(response.headers);
   // Same origin: nothing leaves the site, and the bridge can still check a page post's Origin.
   headers.set("referrer-policy", "same-origin");
+  // The phone's model and real system version, which Chrome leaves out of its user agent, for the desk
+  // when a message is refused as misuse. Asked here, sent with the requests after.
+  headers.set("accept-ch", "Sec-CH-UA-Model, Sec-CH-UA-Platform-Version");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 

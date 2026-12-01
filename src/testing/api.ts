@@ -192,10 +192,12 @@ export function freshAddress(): string {
 type Fetch = (request: Request) => Response | Promise<Response>;
 
 // One browser against the API: its own cookies and address, as a phone would be.
-export function browser(fetchApi: Fetch, address = freshAddress()) {
+// A phone of its own: its address, cookies kept between calls, and any headers its browser sends.
+export function browser(fetchApi: Fetch, address = freshAddress(), sent: Readonly<Record<string, string>> = {}) {
   const cookies = new Map<string, string>();
   const call = async (method: string, path: string, body?: unknown) => {
     const headers: Record<string, string> = {
+      ...sent,
       "x-client-address": address,
       origin: TEST_ORIGIN,
       "x-respon-client": "1",

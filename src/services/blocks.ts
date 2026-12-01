@@ -23,7 +23,14 @@ import { at } from "./draftView";
 // The desk shows the strikes of the last week.
 const SHOWN_MS = 7 * DAY_MS;
 
-const strikeView = (one: StrikeRecord) => ({ reason: one.reason, text: one.textMasked, at: at(one.at, "WIB") });
+const strikeView = (one: StrikeRecord) => ({
+  reason: one.reason,
+  text: one.textMasked,
+  at: at(one.at, "WIB"),
+  device: one.device,
+  area: one.area,
+  network: one.network,
+});
 
 const masked = (number: string | null) => (number === null ? null : maskNumber(number));
 

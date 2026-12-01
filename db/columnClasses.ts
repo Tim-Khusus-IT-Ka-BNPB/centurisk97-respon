@@ -399,7 +399,18 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
   model_usage: { retention: "2 days, swept", columns: { number_key: I, wib_date: I, calls: I } },
   strike: {
     retention: "30 days, swept",
-    columns: { id: I, subject: I, subject_key: I, number_key: I, reason: I, text_masked: P, at: I },
+    columns: {
+      id: I,
+      subject: I,
+      subject_key: I,
+      number_key: I,
+      reason: I,
+      text_masked: P,
+      at: I,
+      device: P,
+      area: P,
+      network: P,
+    },
   },
   chat_block: {
     retention: "30 days after it ends, swept",

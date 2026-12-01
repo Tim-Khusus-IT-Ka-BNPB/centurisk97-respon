@@ -1,11 +1,14 @@
 import { z } from "@hono/zod-openapi";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import type { Seen } from "../../adapters/postgres/strikes";
 import type { DraftBody } from "../../contract/draft";
 import type { ErrorCode } from "../../contract/errors";
+import { deviceLabel } from "../../domain/device";
 import type { FieldError } from "../../domain/identityForm";
 import { LIMITS } from "../../domain/limits";
 import type { DeviceFix } from "../../domain/photoChecks";
 import { sha256Hex } from "../../platform/keys";
+import { AREA_HEADER, fromHeader, NETWORK_HEADER } from "../../platform/whereabouts";
 import type { LimitRefusal } from "../../services/limits";
 import type { Answer } from "../../services/turn";
 import type { ApiContext } from "../context";
@@ -13,6 +16,18 @@ import { refuse } from "../envelope";
 
 export const fieldErrors = (errors: readonly FieldError[]) =>
   errors.map((error) => ({ fieldId: error.fieldId, copyKey: `fieldError.${error.rule}`, params: { ...error.params } }));
+
+// What the request says of its sender: the browser and phone it names, and what the server read of
+// its address.
+export const seenOf = (c: ApiContext): Seen => ({
+  device: deviceLabel({
+    userAgent: c.req.header("user-agent") ?? "",
+    model: c.req.header("sec-ch-ua-model") ?? "",
+    platformVersion: c.req.header("sec-ch-ua-platform-version") ?? "",
+  }),
+  area: fromHeader(c.req.header(AREA_HEADER)),
+  network: fromHeader(c.req.header(NETWORK_HEADER)),
+});
 
 // A limit refusal names the limit, its number, the time to try again with its zone, and keeps the draft.
 export function limitRefused(c: ApiContext, refusal: LimitRefusal, draft: DraftBody | null): Response {

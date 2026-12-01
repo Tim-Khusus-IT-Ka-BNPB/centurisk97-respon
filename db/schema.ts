@@ -715,6 +715,11 @@ export const strike = pgTable(
     reason: text().notNull(),
     text_masked: text().notNull(),
     at: at("at").notNull(),
+    // What the desk is told of the sender: the browser and phone it named, and roughly where its address
+    // is and on whose network; null when it was not said or not known.
+    device: text(),
+    area: text(),
+    network: text(),
   },
   (t) => [
     index("strike_subject").on(t.subject, t.subject_key, t.at),

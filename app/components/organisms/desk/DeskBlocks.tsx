@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Form, Link } from "react-router";
 import { BLOCK_LISTS, type BlockList, type DeskBlocks } from "../../../../src/contract/blocks";
 import type { DeskSummary } from "../../../../src/contract/desk";
@@ -32,6 +33,26 @@ function Strikes({ strikes }: { readonly strikes: readonly Strike[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+// What the latest refused message showed of its sender: the browser and phone it named, and roughly
+// where its address is and on whose network.
+function Sender({ latest }: { readonly latest: Strike | undefined }) {
+  const t = useText();
+  const seen = (["device", "area", "network"] as const)
+    .map((key) => [key, latest?.[key] ?? null] as const)
+    .filter((pair): pair is readonly [(typeof pair)[0], string] => pair[1] !== null);
+  if (seen.length === 0) return null;
+  return (
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-meta">
+      {seen.map(([key, value]) => (
+        <Fragment key={key}>
+          <dt className="text-muted">{t(`desk.blocks.sender.${key}`)}</dt>
+          <dd className="break-words">{value}</dd>
+        </Fragment>
+      ))}
+    </dl>
   );
 }
 
@@ -122,6 +143,7 @@ export function DeskBlocksView({
                           ? t("desk.blocks.byStrikes", { until: whenShort(t, one.endsAt) })
                           : t("desk.blocks.byOfficer", { until: whenShort(t, one.endsAt), officer: one.blockedBy })}
                       </p>
+                      <Sender latest={one.strikes[0]} />
                     </div>
                     <Act
                       fields={{ action: "lift", id: one.id }}
@@ -158,6 +180,7 @@ export function DeskBlocksView({
                         {t(`desk.blocks.subject.${one.subject}`, { number: one.number ?? unknown })}
                       </p>
                       <p className="text-meta text-muted">{t("desk.blocks.strikes", { n: one.total })}</p>
+                      <Sender latest={one.strikes[0]} />
                     </div>
                     <Act
                       fields={{ action: "block", subject: one.subject, key: one.key }}
@@ -172,6 +195,13 @@ export function DeskBlocksView({
           )}
         </section>
       )}
+      <p className="max-w-[65ch] text-meta text-muted">
+        {t("desk.blocks.whereNote")}{" "}
+        <a href="https://db-ip.com" className="underline" rel="noreferrer">
+          DB-IP
+        </a>
+        .
+      </p>
       <Pagination
         page={view.page}
         pages={view.pageCount}

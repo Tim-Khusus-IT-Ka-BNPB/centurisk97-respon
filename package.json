@@ -47,6 +47,7 @@
     "drizzle-orm": "0.45.4",
     "hono": "4.13.20",
     "maplibre-gl": "6.17.0",
+    "maxmind": "5.1.0",
     "oauth4webapi": "3.8.9",
     "pg": "8.23.1",
     "react": "19.3.1",

@@ -6,6 +6,7 @@ import type { DeskReport, DeskSummary } from "../../contract/desk";
 import type { DraftBody } from "../../contract/draft";
 import { maskNumber } from "../../domain/phoneNumber";
 import { DAY_MS, HOUR_MS } from "../../domain/time";
+import { AREA_HEADER, NETWORK_HEADER, toHeader } from "../../platform/whereabouts";
 import { BLOCKS_PAGE_SIZE } from "../../services/blocks";
 import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
 import { sendDraft, startDraft, turn } from "../../testing/walk";
@@ -188,6 +189,33 @@ describe("Obrolan diblokir", () => {
     // With no list or page asked, the first page of blocks.
     expect((await bnpb().call("GET", "/desk/blocks")).json).toMatchObject({ list: "blocked", page: 1 });
     expect((await bnpb().call("GET", "/desk/blocks?list=other")).status).toBe(400);
+  });
+
+  test("the desk is told what the sender's browser named and where the server read its address to be", async () => {
+    const phone = browser(fetchApi, undefined, {
+      "user-agent":
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36",
+      "sec-ch-ua-model": '"SM-A155F"',
+      "sec-ch-ua-platform-version": '"15.0.0"',
+      [AREA_HEADER]: toHeader("Bandung, West Java"),
+      [NETWORK_HEADER]: toHeader("PT Telekomunikasi Selular"),
+    });
+    const { draft } = await struck(1, freshNumber(), phone);
+    const key = await deviceOf(draft.draftId);
+    const flagged = (await blocks("flagged")).flagged.find((one) => one.key === key) as DeskBlocks["flagged"][number];
+    expect(flagged.strikes[0]).toMatchObject({
+      device: "Chrome 142, Android 15, SM-A155F",
+      area: "Bandung, West Java",
+      network: "PT Telekomunikasi Selular",
+    });
+    // A phone that says nothing of itself is seen as nothing.
+    const quiet = await struck(1);
+    const quietKey = await deviceOf(quiet.draft.draftId);
+    expect((await blocks("flagged")).flagged.find((one) => one.key === quietKey)?.strikes[0]).toMatchObject({
+      device: null,
+      area: null,
+      network: null,
+    });
   });
 
   test("a device or account with no strike this week cannot be blocked", async () => {

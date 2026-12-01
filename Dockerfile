@@ -20,15 +20,21 @@ COPY tools/reference-import ./tools/reference-import
 COPY scripts/db ./scripts/db
 RUN pnpm build
 
+# DB-IP's free city and ASN files, for the desk's rough place of a sender. Each build fetches the month's.
+FROM base AS geoip
+COPY scripts/geoip.ts ./
+RUN node geoip.ts /app/geoip
+
 FROM pnpm AS production-deps
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts
 
 FROM base AS runtime
 # npm and the packages it bundles only serve the build; removing them keeps their CVEs out of the image.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 GEOIP_DIR=/app/geoip
 COPY --from=production-deps /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
+COPY --from=geoip /app/geoip ./geoip
 COPY package.json ./
 COPY db/migrations ./db/migrations
 # The node user that ships in the image, by number, so the host can resolve it.

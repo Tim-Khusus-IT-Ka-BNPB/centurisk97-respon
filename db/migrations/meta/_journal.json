@@ -106,6 +106,13 @@
       "when": 1796061371189,
       "tag": "0014_chat_strikes",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796088613299,
+      "tag": "0015_strike_device",
+      "breakpoints": true
     }
   ]
 }

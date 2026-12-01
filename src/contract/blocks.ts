@@ -1,11 +1,16 @@
 import { z } from "@hono/zod-openapi";
 import { timeSchema } from "./common";
 
-// A message refused as misuse, as the desk reads it: why, the reporter's masked words, and when.
+// A message refused as misuse, as the desk reads it: why, the reporter's masked words, when, and what
+// was seen of the sender: the browser and phone it named, and roughly where its address is and on whose
+// network (null when not said or not known).
 const strikeSchema = z.object({
   reason: z.enum(["dataRequest", "offTopic", "steering"]),
   text: z.string(),
   at: timeSchema,
+  device: z.string().nullable(),
+  area: z.string().nullable(),
+  network: z.string().nullable(),
 });
 
 // Who strikes count against: a device (its number typed, not proved) or a signed-in account's number.

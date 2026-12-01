@@ -1,12 +1,20 @@
 import type { StrikeReason, StrikeSubject } from "../../domain/strikes";
 import { type Database, type Query, row, rows, run, sql } from "../../platform/database";
 
-export type NewStrike = StrikeSubject & {
-  readonly id: string;
-  readonly numberKey: string;
-  readonly reason: StrikeReason;
-  readonly textMasked: string;
+// What the desk is told of the sender; null for what was not said or not known.
+export type Seen = {
+  readonly device: string | null;
+  readonly area: string | null;
+  readonly network: string | null;
 };
+
+export type NewStrike = StrikeSubject &
+  Seen & {
+    readonly id: string;
+    readonly numberKey: string;
+    readonly reason: StrikeReason;
+    readonly textMasked: string;
+  };
 
 export type NewBlock = StrikeSubject & {
   readonly id: string;
@@ -17,9 +25,9 @@ export type NewBlock = StrikeSubject & {
 };
 
 export const addStrike = (strike: NewStrike, at: Date): Query =>
-  sql`insert into strike (id, subject, subject_key, number_key, reason, text_masked, at)
+  sql`insert into strike (id, subject, subject_key, number_key, reason, text_masked, at, device, area, network)
     values (${strike.id}, ${strike.subject}, ${strike.key}, ${strike.numberKey}, ${strike.reason},
-      ${strike.textMasked}, ${at})`;
+      ${strike.textMasked}, ${at}, ${strike.device}, ${strike.area}, ${strike.network})`;
 
 // A block for a subject no block holds yet: two strikes landing at once make one block, not two.
 export const addBlock = (block: NewBlock, at: Date): Query =>
@@ -75,7 +83,7 @@ export async function strikesAfter(db: Database, subject: StrikeSubject, since: 
 // The desk shows this many of a subject's strikes, newest first, and how many there were.
 const STRIKES_SHOWN = 10;
 
-export type StrikeRecord = {
+export type StrikeRecord = Seen & {
   readonly id: string;
   readonly subject: StrikeSubject["subject"];
   readonly subjectKey: string;
@@ -137,11 +145,15 @@ export async function strikesOf(
     reason: StrikeReason;
     text_masked: string;
     at: string;
+    device: string | null;
+    area: string | null;
+    network: string | null;
     total: number;
   }>(
     db,
     sql`select * from (
         select s.id, s.subject, s.subject_key, s.number_key, r.number, s.reason, s.text_masked, s.at,
+          s.device, s.area, s.network,
           row_number() over (partition by s.subject, s.subject_key order by s.at desc, s.id) as n,
           (count(*) over (partition by s.subject, s.subject_key))::int as total
         from strike s
@@ -160,6 +172,9 @@ export async function strikesOf(
     reason: one.reason,
     textMasked: one.text_masked,
     at: new Date(one.at),
+    device: one.device,
+    area: one.area,
+    network: one.network,
     total: one.total,
   }));
 }

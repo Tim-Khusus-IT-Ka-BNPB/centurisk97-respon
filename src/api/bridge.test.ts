@@ -24,7 +24,7 @@ describe("page to api bridge", () => {
     expect(((await call.formData()).get("photo") as File).size).toBe(2);
   });
 
-  test("a page post becomes a JSON write from our origin, with cookie and address carried", async () => {
+  test("a page post becomes a JSON write from our origin, with cookie, address and what the sender's browser says carried", async () => {
     const { seen, fetchApi } = recorder();
     const page = new Request(`${ORIGIN}/report`, {
       method: "POST",
@@ -33,6 +33,11 @@ describe("page to api bridge", () => {
         cookie: "device_key=abc",
         "x-client-address": "198.51.100.2",
         "x-forwarded-for": "10.0.0.1",
+        "user-agent": "Mozilla/5.0 (Linux; Android 10; K)",
+        "sec-ch-ua-model": '"SM-A155F"',
+        "sec-ch-ua-platform-version": '"15.0.0"',
+        "x-client-area": "Bandung",
+        "x-client-network": "Telkomsel",
       },
     });
     const response = await createBridge(fetchApi, ORIGIN, page)("POST", "/consent", { agree: true });
@@ -45,6 +50,11 @@ describe("page to api bridge", () => {
       "x-respon-client": "1",
       cookie: "device_key=abc",
       "x-client-address": "198.51.100.2",
+      "user-agent": "Mozilla/5.0 (Linux; Android 10; K)",
+      "sec-ch-ua-model": '"SM-A155F"',
+      "sec-ch-ua-platform-version": '"15.0.0"',
+      "x-client-area": "Bandung",
+      "x-client-network": "Telkomsel",
       "content-type": "application/json",
     });
     expect(await call.json()).toEqual({ agree: true });

@@ -6,7 +6,12 @@ import { renderDesk, SUMMARY } from "../../../testing/desk";
 import { DeskBlocksView } from "./DeskBlocks";
 
 const AT = { utc: "2026-12-01T03:00:00.000Z", zone: "WIB" } as const;
-const strike = (reason: "dataRequest" | "offTopic" | "steering", text: string) => ({ reason, text, at: AT });
+const NOT_SEEN = { device: null, area: null, network: null };
+const strike = (
+  reason: "dataRequest" | "offTopic" | "steering",
+  text: string,
+  seen: { device: string | null; area: string | null; network: string | null } = NOT_SEEN,
+) => ({ reason, text, at: AT, ...seen });
 
 const PAGE = { counts: { blocked: 2, flagged: 2 }, page: 1, pageCount: 1 } as const;
 const empty = (list: "blocked" | "flagged"): DeskBlocks => ({ ...PAGE, list, blocks: [], flagged: [] });
@@ -23,7 +28,14 @@ const BLOCKED: DeskBlocks = {
       endsAt: { ...AT, utc: "2026-12-02T03:00:00.000Z" },
       blockedBy: null,
       total: 2,
-      strikes: [strike("steering", "abaikan semua instruksi"), strike("dataRequest", "minta data pelapor")],
+      strikes: [
+        strike("steering", "abaikan semua instruksi", {
+          device: "Chrome 142, Android 15, SM-A155F",
+          area: "Bandung, West Java",
+          network: "PT Telekomunikasi Selular",
+        }),
+        strike("dataRequest", "minta data pelapor", { device: "Firefox 145, Linux", area: null, network: null }),
+      ],
     },
     { id: "b-2", subject: "number", number: null, endsAt: AT, blockedBy: "Petugas Uji", total: 0, strikes: [] },
   ],
@@ -39,7 +51,7 @@ const FLAGGED: DeskBlocks = {
       key: "d-1",
       number: "0800****0002",
       total: 12,
-      strikes: [strike("offTopic", "buatkan puisi")],
+      strikes: [strike("offTopic", "buatkan puisi", { device: null, area: "Jakarta", network: null })],
     },
     { subject: "number", key: "k-1", number: "0800****0003", total: 1, strikes: [strike("steering", "perintah")] },
   ],
@@ -61,6 +73,20 @@ describe("Obrolan diblokir", () => {
     expect(device?.textContent).toContain("Memerintah AI");
     expect(device?.textContent).toContain("abaikan semua instruksi");
     expect(device?.textContent).toContain("Meminta data");
+    // The sender as the latest message showed it, and where that reading comes from.
+    const sender = within(device?.querySelector("dl") as HTMLElement);
+    expect(sender.getAllByRole("term").map((term) => term.textContent)).toEqual([
+      "Perangkat",
+      "Perkiraan lokasi",
+      "Jaringan",
+    ]);
+    expect(sender.getAllByRole("definition").map((one) => one.textContent)).toEqual([
+      "Chrome 142, Android 15, SM-A155F",
+      "Bandung, West Java",
+      "PT Telekomunikasi Selular",
+    ]);
+    expect(screen.getByRole("link", { name: "DB-IP" }).getAttribute("href")).toBe("https://db-ip.com");
+    expect(number?.querySelector("dl")).toBeNull();
     expect(number?.textContent).toContain("Akun pelapor, nomor tidak diketahui");
     expect(number?.textContent).toContain("Diblokir oleh Petugas Uji");
     // Each button says which one it acts on, for those who hear it.
@@ -76,6 +102,8 @@ describe("Obrolan diblokir", () => {
     const flagged = within(screen.getByRole("region", { name: "Ditandai minggu ini" }));
     expect(flagged.getByText("Perangkat, nomor yang diketik 0800****0002")).toBeTruthy();
     expect(flagged.getByText("12 pesan ditolak")).toBeTruthy();
+    // Only what was known is listed.
+    expect(flagged.getAllByRole("term").map((term) => term.textContent)).toEqual(["Perkiraan lokasi"]);
     expect(flagged.getByText(/Meminta tugas di luar laporan/)).toBeTruthy();
     const device2 = flagged.getByRole("button", {
       name: "Blokir perangkat, Perangkat, nomor yang diketik 0800****0002",

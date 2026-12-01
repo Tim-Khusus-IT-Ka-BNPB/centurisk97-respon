@@ -49,6 +49,8 @@ describe("one fetch for every request", () => {
     const response = await app().running.fetch(new Request("http://localhost/"));
     expect(await response.text()).toBe("page test-runtime");
     expect(response.headers.get("referrer-policy")).toBe("same-origin");
+    // The phone's model and system version are asked for, for the desk's misuse list.
+    expect(response.headers.get("accept-ch")).toBe("Sec-CH-UA-Model, Sec-CH-UA-Platform-Version");
     expect(response.headers.get("x-page")).toBe("1");
   });
 

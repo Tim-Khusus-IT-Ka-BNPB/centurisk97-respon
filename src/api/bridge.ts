@@ -1,3 +1,4 @@
+import { AREA_HEADER, NETWORK_HEADER } from "../platform/whereabouts";
 import { envelope } from "./envelope";
 import { API_BASE } from "./route";
 
@@ -7,8 +8,18 @@ type ApiMethod = "GET" | "POST" | "DELETE";
 // policy and schemas are declared once and a page works with no script.
 export type ApiCall = (method: ApiMethod, path: string, body?: unknown) => Promise<Response>;
 
-// A country reading goes on too, for the GPS doubts of a photo (D11), where an edge in front sets one.
-const FORWARDED_HEADERS = ["cookie", "x-client-address", "x-client-country"] as const;
+// A country reading goes on too, for the GPS doubts of a photo (D11), where an edge in front sets one;
+// and what the desk is told of a sender: the browser, its hints, and the server's reading of the address.
+const FORWARDED_HEADERS = [
+  "cookie",
+  "x-client-address",
+  "x-client-country",
+  "user-agent",
+  "sec-ch-ua-model",
+  "sec-ch-ua-platform-version",
+  AREA_HEADER,
+  NETWORK_HEADER,
+] as const;
 
 export function createBridge(
   fetchApi: (request: Request) => Promise<Response>,

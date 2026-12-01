@@ -18,6 +18,7 @@ import {
 import { draftPhotos, type PhotoRecord } from "../adapters/postgres/photos";
 import { activeVillage, villageCentre } from "../adapters/postgres/places";
 import { type ReportRecord, referenceFile, reportByDraft } from "../adapters/postgres/reports";
+import type { Seen } from "../adapters/postgres/strikes";
 import type { DraftBody } from "../contract/draft";
 import { isFinal } from "../domain/draftStates";
 import { checkFacilityFile } from "../domain/facilities";
@@ -337,6 +338,7 @@ export async function takeTurn(
   bindings: ServiceBindings,
   principal: Principal,
   address: string,
+  seen: Seen,
   draftId: string,
   typed: TurnRequest,
   requestHash: string,
@@ -393,7 +395,7 @@ export async function takeTurn(
       draft: await viewOf(bindings, draft, [], request.turnKey),
     };
   const reason = outcome.kind === "next" ? strikeReason(prepared.input, outcome.notices) : null;
-  const struck = reason === null ? null : await strike(bindings, draft, reason, reporterWords(prepared.messages));
+  const struck = reason === null ? null : await strike(bindings, draft, reason, reporterWords(prepared.messages), seen);
   const offered =
     outcome.kind === "next"
       ? {

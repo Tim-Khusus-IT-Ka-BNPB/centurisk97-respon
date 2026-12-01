@@ -6,7 +6,7 @@ import { sendDraft } from "../../services/send";
 import { readDraft, type TurnRequest, takeTurn } from "../../services/turn";
 import { refuse } from "../envelope";
 import { type Api, addRoute, jsonBody, jsonResponse, refusal } from "../route";
-import { answered, limitRefused, requestHash } from "./shared";
+import { answered, limitRefused, requestHash, seenOf } from "./shared";
 
 const draftParams = z.object({ draftId: z.string().max(64) });
 
@@ -70,6 +70,7 @@ export function addDraftRoutes(api: Api): void {
         c.env,
         c.var.principal,
         c.var.address,
+        seenOf(c),
         c.req.valid("param").draftId,
         request,
         await requestHash(body),
