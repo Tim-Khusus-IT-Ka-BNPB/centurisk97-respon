@@ -49,6 +49,8 @@ export function searchStatus(card: Card, t: Text): string {
     const area = card.kind === "regencyVillages" ? areaName(card, t) : "";
     return t(`${prefix}.noMatch`, { query: card.query ?? "", areaName: area });
   }
-  const count = t(`${prefix}.count`, { shown: items.length, total });
+  // An area's districts are listed to narrow to; the count is of its villages.
+  const shown = items.filter((item) => card.kind === "placeSearch" || item.level === "village").length;
+  const count = t(`${prefix}.count`, { shown, total });
   return cut ? `${count} ${t(`${prefix}.cut`)}` : count;
 }

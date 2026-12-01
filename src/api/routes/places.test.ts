@@ -162,7 +162,17 @@ describe("villages inside a regency or district", () => {
   test("the largest regency lists 40 of its villages with the total, and its last village is found by name", async () => {
     const answer = await search("/places/regencies/11.08/villages");
     const body = results(answer.json);
-    expect([body.total, body.items.length, body.cut]).toEqual([844, 40, true]);
+    const villages = body.items.filter((item) => item.level === "village");
+    expect([body.total, villages.length, body.cut]).toEqual([844, 40, true]);
+    // Its districts come first, each of its own, to narrow to.
+    const districts = body.items.slice(0, body.items.length - villages.length);
+    expect(districts.length).toBeGreaterThan(0);
+    expect(districts.every((item) => item.level === "district" && item.code.startsWith("11.08."))).toBe(true);
+    const narrowed = results((await search("/places/regencies/11.08/villages?q=baktiya")).json);
+    expect(narrowed.items.filter((item) => item.level === "district").map((item) => item.name)).toEqual([
+      "Baktiya",
+      "Baktiya Barat",
+    ]);
     expect(answer.json).toMatchObject({ area: { level: "regency", code: "11.08", name: "Aceh Utara" } });
     const [last] = await query<{ name: string }>`
       select v.name from place_village v join place_snapshot s on s.id = v.snapshot_id and s.active
@@ -177,7 +187,7 @@ describe("villages inside a regency or district", () => {
     const answer = await search("/places/districts/11.08.01/villages");
     const body = results(answer.json);
     expect(body.items.length).toBeGreaterThan(0);
-    expect(body.items.every((item) => item.code.startsWith("11.08.01."))).toBe(true);
+    expect(body.items.every((item) => item.level === "village" && item.code.startsWith("11.08.01."))).toBe(true);
     expect(answer.json).toMatchObject({ area: { level: "district", code: "11.08.01", regencyName: "Aceh Utara" } });
   });
 

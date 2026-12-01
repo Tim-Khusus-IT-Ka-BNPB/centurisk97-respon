@@ -275,6 +275,24 @@ export async function searchArea(
   return hits(found);
 }
 
+// The districts of a regency, filtered by the typed words, by name: a regency's villages are many,
+// so the reporter may narrow to their district first.
+export async function regencyDistricts(
+  db: Database,
+  snapshotId: number,
+  regencyCode: string,
+  words: readonly string[],
+): Promise<PlaceHits> {
+  const found = await rows<HitRow>(
+    db,
+    sql`select 'district' as level, code, name, null as district_name, regency_name, province_name,
+      count(*) over () as total
+    from place_district where snapshot_id = ${snapshotId} and regency_code = ${regencyCode} ${everyWord(words)}
+    order by name, code`,
+  );
+  return hits(found);
+}
+
 type Box = { readonly west: number | null; readonly south: number; readonly east: number; readonly north: number };
 
 // The box around the villages of a province ("12") or a regency ("11.08") in the active place data,

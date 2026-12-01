@@ -7,6 +7,7 @@ import {
   outlinesAround,
   type PlaceHits,
   placeWords,
+  regencyDistricts,
   searchArea,
   searchCountry,
   villagesOf,
@@ -120,7 +121,7 @@ export function searchPlaces(
   });
 }
 
-// The villages of one regency or district, filtered by the typed words.
+// The villages of one regency or district, filtered by the typed words, a regency's districts first.
 export function areaVillages(
   bindings: ServiceBindings,
   level: AreaLevel,
@@ -131,8 +132,12 @@ export function areaVillages(
   return withSnapshot<AreaResults>(bindings, admit, async (snapshot) => {
     const area = await areaOf(bindings.db, snapshot.id, level, code);
     if (area === null) return { kind: "noArea" };
-    const hits = await searchArea(bindings.db, snapshot.id, area, placeQueryWords(query), PLACE_RESULTS.area);
-    return { kind: "ok", value: { ...results(hits, snapshot), area } };
+    const words = placeQueryWords(query);
+    const hits = await searchArea(bindings.db, snapshot.id, area, words, PLACE_RESULTS.area);
+    if (area.level === "district") return { kind: "ok", value: { ...results(hits, snapshot), area } };
+    // A regency's districts come first, to narrow to; the count and the cut are its villages'.
+    const districts = await regencyDistricts(bindings.db, snapshot.id, area.code, words);
+    return { kind: "ok", value: { ...results(hits, snapshot), items: [...districts.items, ...hits.items], area } };
   });
 }
 
