@@ -44,6 +44,7 @@ describe("settings read at start", () => {
     expect(parseSettings(local)).toEqual({
       appEnv: "local",
       appOrigin: "http://localhost:5173",
+      otherSites: [],
       keyHmacSecret: SECRET,
       identityAdapter: "seeded",
       auth: null,

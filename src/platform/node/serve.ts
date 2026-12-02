@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { createApp, type PageHandler, readSettings } from "../app";
 import { connect } from "../postgres";
 import { photoStoreOf } from "../services";
+import { siteIndex, sitesOf } from "../sites";
 import { withWhereabouts } from "../whereabouts";
 import { openWhereabouts } from "./whereabouts";
 
@@ -26,13 +27,17 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
   if (started === null) process.exit(1);
   const { settings, log } = started;
   const database = await connect(settings.databaseUrl);
-  const app = createApp({ ...started, db: database.db, photos: photoStoreOf(settings), pages, runtime: "node" });
+  const photos = photoStoreOf(settings);
+  const sites = sitesOf(settings);
+  const apps = sites.map((site) =>
+    createApp({ ...started, settings: site, db: database.db, photos, pages, runtime: "node" }),
+  );
   const whereabouts = await openWhereabouts(process.env.GEOIP_DIR, log);
 
   // Each request as the site's own address names it, behind Caddy's TLS. The client's address is
   // the header Caddy sets on the server; on one's own machine and in the browser tests, the socket's.
   const fromSocket = settings.appEnv === "local" || settings.appEnv === "test";
-  const addressed = (request: Request, socketAddress: string | undefined): Request => {
+  const addressed = (request: Request, socketAddress: string | undefined, origin: string): Request => {
     const url = new URL(request.url);
     const headers = new Headers(request.headers);
     if (fromSocket) headers.set("x-client-address", (socketAddress ?? "").replace(/^::ffff:/, ""));
@@ -42,7 +47,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
       init.body = request.body;
       init.duplex = "half";
     }
-    return new Request(new URL(`${url.pathname}${url.search}`, settings.appOrigin), init);
+    return new Request(new URL(`${url.pathname}${url.search}`, origin), init);
   };
 
   const web = new Hono<{ Bindings: HttpBindings }>();
@@ -57,7 +62,13 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
     );
     web.use("*", serveStatic({ root: "./build/client" }));
   }
-  web.all("*", (c) => app.fetch(addressed(c.req.raw, c.env.incoming.socket.remoteAddress)));
+  web.all("*", (c) => {
+    const { headers, socket } = c.env.incoming;
+    const index = siteIndex(sites, headers.host);
+    const [site, app] = [sites[index], apps[index]];
+    if (!site || !app) return c.body(null, 421);
+    return app.fetch(addressed(c.req.raw, socket.remoteAddress, site.appOrigin));
+  });
 
   const listener = getRequestListener(web.fetch);
   const server = createServer((request, response) => {
@@ -73,7 +84,8 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
   const runScheduled = async () => {
     if (running) return;
     running = true;
-    await app.scheduled().catch(() => undefined);
+    // Once for the server, however many addresses it has.
+    await apps[0]?.scheduled().catch(() => undefined);
     running = false;
   };
   let every: NodeJS.Timeout | undefined;

@@ -11,6 +11,8 @@ type ModelSettings =
 export type Settings = {
   readonly appEnv: AppEnv;
   readonly appOrigin: string;
+  // The other addresses this one server answers on, each with the auth its staff sign in through.
+  readonly otherSites: readonly { readonly origin: string; readonly issuer: string }[];
   readonly keyHmacSecret: string;
   readonly identityAdapter: "seeded" | "auth";
   // Where staff sign in, for the auth adapter (centurisk97-auth); null for the seeded one.
@@ -67,6 +69,19 @@ function hostOf(url: string): string | null {
 const raw = z.object({
   APP_ENV: z.enum(APP_ENVS),
   APP_ORIGIN: z.url(),
+  // JSON: [{"origin": "https://...", "issuer": "https://..."}].
+  OTHER_SITES: z
+    .string()
+    .default("[]")
+    .transform((value, ctx) => {
+      try {
+        return JSON.parse(value) as unknown;
+      } catch {
+        ctx.addIssue({ code: "custom", message: "not JSON" });
+        return z.NEVER;
+      }
+    })
+    .pipe(z.array(z.strictObject({ origin: z.url({ protocol: /^https$/ }), issuer: z.url({ protocol: /^https$/ }) }))),
   KEY_HMAC_SECRET: z.string().refine((value) => new TextEncoder().encode(value).length >= MIN_SECRET_BYTES),
   IDENTITY_ADAPTER: z.enum(["seeded", "auth"]),
   AUTH_ISSUER: z.union([z.literal(""), z.url()]).default(""),
@@ -107,6 +122,10 @@ function environmentProblems(values: Raw): SettingProblem[] {
   const originHost = hostOf(values.APP_ORIGIN) as string;
   if (development !== LOOPBACK_HOSTS.has(originHost)) refuse("APP_ORIGIN");
   if (!development && !values.APP_ORIGIN.startsWith("https://")) refuse("APP_ORIGIN");
+  const origins = [values.APP_ORIGIN, ...values.OTHER_SITES.map((site) => site.origin)].map((url) => new URL(url).host);
+  const extra = values.OTHER_SITES.length > 0;
+  if (extra && (development || values.IDENTITY_ADAPTER !== "auth")) refuse("OTHER_SITES");
+  if (new Set(origins).size < origins.length) refuse("OTHER_SITES", "invalid");
   // Production signs staff in through auth; the seeded codes are for local, test and staging only.
   if (env === "production" && values.IDENTITY_ADAPTER !== "auth") refuse("IDENTITY_ADAPTER");
   if (values.IDENTITY_ADAPTER === "auth") {
@@ -178,6 +197,7 @@ export function parseSettings(source: Readonly<Record<string, unknown>>): Settin
   return {
     appEnv: values.APP_ENV,
     appOrigin: new URL(values.APP_ORIGIN).origin,
+    otherSites: values.OTHER_SITES.map((site) => ({ origin: new URL(site.origin).origin, issuer: site.issuer })),
     keyHmacSecret: values.KEY_HMAC_SECRET,
     identityAdapter: values.IDENTITY_ADAPTER,
     auth:
