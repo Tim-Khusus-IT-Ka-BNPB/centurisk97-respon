@@ -43,23 +43,24 @@ export function judgementOfReasons(reasons: readonly TriageReason[]): ModelJudge
   return { plausible, concerns };
 }
 
-// What else the report has: another phone saying the same, a fresh photo at the place, a GPS reading.
-export type Support = { readonly otherPhones: boolean; readonly freshPhoto: boolean; readonly gps: boolean };
+// What else the report has: another phone saying the same, a fresh photo at the place. A GPS reading is none: it
+// says where the phone is, and a joke is sent from somewhere too.
+export type Support = { readonly otherPhones: boolean; readonly freshPhoto: boolean };
 
 // A report nobody has checked this long after it was sent is left alone.
 export const DOUBT_LOOK_BACK_MS = DAY_MS;
 
 export type DoubtKind = "misuse" | "suspect";
 
-// What the report may go into Diragukan as: a plain test, joke or abuse with no support at all, or a
+// What the report may go into Diragukan as: a plain test, joke or abuse with no support, or a
 // doubted one of a kind data could back that no other phone and no photo backs. Null when neither.
 export function doubtKind(
   group: HazardGroup,
   first: ModelJudgement,
-  { otherPhones, freshPhoto, gps }: Support,
+  { otherPhones, freshPhoto }: Support,
 ): DoubtKind | null {
   if (otherPhones || freshPhoto) return null;
-  if (plainMisuse(first) && !gps) return "misuse";
+  if (plainMisuse(first)) return "misuse";
   return group !== "C" && clearDoubt(first) ? "suspect" : null;
 }
 

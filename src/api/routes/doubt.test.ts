@@ -445,7 +445,7 @@ describe("what stands for a report", () => {
     expect((await doubt(nowhere.ticket))?.state).toBe("in");
   });
 
-  test("a phone's own reading keeps a plain joke of a kind no data can see in the list", async () => {
+  test("a plain joke goes in from a phone whose own reading says where it is, for that is no event seen", async () => {
     data.says.judgements = [JOKE];
     const { ticket } = await reportFrom();
     await query`update report set hazard_type = 'buildingFire' where ticket_number = ${ticket}`;
@@ -454,7 +454,7 @@ describe("what stands for a report", () => {
     const place = { ...version?.fields.place, value: { ...version?.fields.place.value, precision: "gpsPoint" } };
     await tell(ticket, { place });
     await run();
-    expect(await doubt(ticket)).toBeUndefined();
+    expect(await doubt(ticket)).toMatchObject({ state: "in", kind: "misuse" });
   });
 
   test("a kind its reporter did not know is judged by its type alone", async () => {

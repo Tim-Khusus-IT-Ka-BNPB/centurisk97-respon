@@ -11,7 +11,6 @@ import {
   type WaitingReport,
   waitingReports,
 } from "../adapters/postgres/doubt";
-import { draftPhotos } from "../adapters/postgres/photos";
 import { reporterLines } from "../adapters/postgres/triage";
 import type { HazardGroup } from "../domain/backing";
 import {
@@ -23,9 +22,8 @@ import {
   judgementOfReasons,
   neverDoubted,
   ruleStopped,
-  type Support,
 } from "../domain/doubt";
-import { type ModelJudgement, placeSignal } from "../domain/triage";
+import type { ModelJudgement } from "../domain/triage";
 import { triageInput } from "../domain/triageRequest";
 import { backingNow, peopleBehind } from "./backing";
 import type { ServiceBindings } from "./bindings";
@@ -40,15 +38,6 @@ const READ_AT_ONCE = 200;
 
 type Runs = Pick<ServiceBindings, "db" | "clock" | "settings" | "signals" | "log">;
 
-// What else stands for a report now: another sender saying the same, a fresh photo there, a GPS reading.
-async function supportOf(bindings: Runs, report: CheckedReport): Promise<Support> {
-  const [people, photos] = await Promise.all([
-    peopleBehind(bindings, report),
-    draftPhotos(bindings.db, report.draftId),
-  ]);
-  return { ...people, gps: placeSignal(report.states, photos) === "gps" };
-}
-
 type Weighed =
   | { readonly kind: null; readonly says: "stays" | "wait" }
   | { readonly kind: DoubtKind; readonly group: HazardGroup; readonly says: ReturnType<typeof dataSays> };
@@ -59,7 +48,7 @@ async function weighed(bindings: Runs, report: CheckedReport, first: ModelJudgem
   const answer = await backingNow(bindings, report.ticketNumber);
   if (answer === null) return { kind: null, says: "wait" };
   const { group, backing } = answer;
-  const kind = doubtKind(group, first, await supportOf(bindings, report));
+  const kind = doubtKind(group, first, await peopleBehind(bindings, report));
   return kind === null ? { kind, says: "stays" } : { kind, group, says: dataSays(kind, group, backing.state) };
 }
 

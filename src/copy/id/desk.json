@@ -674,7 +674,7 @@
   "desk.doubt.decideBy": "Putuskan paling lambat {date}, {time} {zone}.",
   "desk.doubt.lateBy": "Batas keputusan {date}, {time} {zone}, sudah lewat.",
   "desk.doubt.why.suspect": "AI meragukannya dua kali, dan belum ada data, pelapor lain, atau foto di tempat yang mendukungnya.",
-  "desk.doubt.why.misuse": "AI dua kali menilainya uji coba, candaan, atau hinaan, dan tidak ada GPS, foto di tempat, atau pelapor lain.",
+  "desk.doubt.why.misuse": "AI dua kali menilainya uji coba, candaan, atau hinaan, dan tidak ada foto di tempat atau pelapor lain.",
   "desk.doubt.fresh.photo": "Pelapor menambah foto baru di tempat kejadian.",
   "desk.doubt.fresh.data": "Data dari luar kini mendukung laporan ini.",
   "desk.doubt.fresh.otherPhone": "Ponsel lain melaporkan bencana yang sama di kecamatan ini.",

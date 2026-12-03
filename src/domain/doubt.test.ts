@@ -28,7 +28,7 @@ import type { ModelJudgement } from "./triage";
 const likely: ModelJudgement = { plausible: "likely", concerns: [] };
 const unlikely: ModelJudgement = { plausible: "unlikely", concerns: [] };
 const test_: ModelJudgement = { plausible: "unsure", concerns: ["test"] };
-const none = { otherPhones: false, freshPhoto: false, gps: false };
+const none = { otherPhones: false, freshPhoto: false };
 const value = (one: unknown): FieldState => ({ state: "value", value: one, origin: "tappedOption" }) as FieldState;
 
 describe("what counts as the model's doubt", () => {
@@ -77,7 +77,6 @@ describe("what a report may go into Diragukan as", () => {
     for (const support of [
       { ...none, otherPhones: true },
       { ...none, freshPhoto: true },
-      { ...none, gps: true },
     ])
       expect(kind({ group: "C", first: test_, support })).toBeNull();
   });
@@ -89,9 +88,6 @@ describe("what a report may go into Diragukan as", () => {
     expect(kind({ first: likely })).toBeNull();
     expect(kind({ support: { ...none, otherPhones: true } })).toBeNull();
     expect(kind({ support: { ...none, freshPhoto: true } })).toBeNull();
-    // A GPS reading is no backing for a doubted report, only for a plain test.
-    expect(kind({ support: { ...none, gps: true } })).toBe("suspect");
-    expect(kind({ first: test_, support: { ...none, gps: true } })).toBe("suspect");
   });
 
   test("a suspect goes in only when data is silent, a plain test unless data saw the event, and waits for that data alone", () => {
