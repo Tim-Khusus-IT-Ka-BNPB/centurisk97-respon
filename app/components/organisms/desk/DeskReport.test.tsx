@@ -152,6 +152,33 @@ describe("a report on the desk", () => {
     expect(menu.getAllByRole("link").every((link) => link.getAttribute("aria-current") === null)).toBe(true);
   });
 
+  test("words Sigap turned down are marked so, and stand among the values, in Indonesian", async () => {
+    const [line] = REPORT.reporterWords as [DeskReport["reporterWords"][number]];
+    const reporterWords = [
+      line,
+      { ...line, text: "banjir air mata", refused: true },
+      { ...line, text: "banjir eluh", language: "jv", indonesian: "banjir tangis", refused: true },
+    ];
+    await renderDesk(<DeskReportView report={{ ...REPORT, reporterWords }} summary={null} />, PATH);
+    const marked = screen.getAllByText("Ditolak Sigap: bukan laporan bencana.");
+    expect(marked).toHaveLength(2);
+    expect(within(marked[0]?.closest("li") as HTMLElement).getByText("banjir air mata")).toBeTruthy();
+    // Once, at the end of what happened.
+    const values = within(screen.getByRole("region", { name: "Isian laporan" }));
+    const row = values.getByText("Yang ditulis pelapor").parentElement as HTMLElement;
+    expect([...row.children].map((one) => one.textContent)).toEqual([
+      "Yang ditulis pelapor",
+      "banjir air matabanjir tangis",
+      "Ditolak Sigap",
+    ]);
+    expect(row.previousElementSibling?.querySelector("dt")?.textContent).toBe("Jenis bencana");
+    expect(row.nextElementSibling).toBeNull();
+    expect(values.queryByText(line.text)).toBeNull();
+    cleanup();
+    await renderDesk(<DeskReportView report={REPORT} summary={null} />, PATH);
+    expect(screen.queryByText("Yang ditulis pelapor")).toBeNull();
+  });
+
   test("a verified citizen with no answers of their own, and the reporter's photos", async () => {
     const photo = {
       photoId: "11111111-1111-4111-8111-111111111111",
