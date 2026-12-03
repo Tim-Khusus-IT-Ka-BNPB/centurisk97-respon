@@ -1,11 +1,13 @@
-import { Fragment } from "react";
-import { Link } from "react-router";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { Link, useRevalidator } from "react-router";
 import type { DeskGallery, DeskQueue, DeskSummary } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { hazardKey } from "../../../../src/copy/hazardKey";
 import { valueLines } from "../../../../src/copy/values";
+import { getJson } from "../../../lib/clientApi";
 import { cn } from "../../../lib/cn";
 import { foldEvents } from "../../../lib/deskEvents";
+import { useDeskRefresh } from "../../../lib/deskLive";
 import type { DeskFilters, DeskShown } from "../../../lib/deskTypes";
 import { hazardIcon } from "../../../lib/hazardIcons";
 import { useText } from "../../../lib/text";
@@ -391,6 +393,33 @@ function GalleryView({ gallery, filters }: { readonly gallery: DeskGallery; read
 
 const accountOf = (shown: DeskShown) => (shown.view === "gallery" ? shown.gallery : shown.queue).account.label;
 
+// The queue reads itself again as reports come and change. Asked first whether it would be answered: a page that
+// cannot be read now keeps what it shows.
+function useSelfReading() {
+  const { revalidate } = useRevalidator();
+  useDeskRefresh(() => {
+    void getJson<DeskSummary>("/desk/summary").then((answer) => {
+      if (answer.kind === "ok") void revalidate();
+    });
+  });
+}
+
+// How many reports came while the page was open, for whoever does not see them appear.
+function Arrived({ view, total }: { readonly view: string; readonly total: number }) {
+  const t = useText();
+  const before = useRef({ view, total });
+  const [more, setMore] = useState(0);
+  useEffect(() => {
+    setMore(before.current.view === view ? Math.max(0, total - before.current.total) : 0);
+    before.current = { view, total };
+  }, [view, total]);
+  return (
+    <p aria-live="polite" className="sr-only">
+      {more === 0 ? null : t("desk.live.new", { count: more })}
+    </p>
+  );
+}
+
 export function DeskQueueView({
   shown,
   summary,
@@ -402,6 +431,7 @@ export function DeskQueueView({
   readonly filters: DeskFilters;
   readonly envelope: ErrorEnvelope | null;
 }) {
+  useSelfReading();
   const t = useText();
   const inFolder = filters.has === "doubted";
   const account = summary?.account.label ?? (shown === null ? "" : accountOf(shown));
@@ -409,6 +439,7 @@ export function DeskQueueView({
   if (filters.view === "map")
     return (
       <DeskShell place={place} account={account} fill>
+        <Arrived view={deskLink(filters)} total={summary?.total ?? 0} />
         <DeskMapView
           map={shown?.view === "map" ? shown.map : null}
           queue={shown?.view === "map" ? shown.queue : null}
@@ -420,6 +451,7 @@ export function DeskQueueView({
     );
   return (
     <DeskShell place={place} account={account}>
+      <Arrived view={deskLink(filters)} total={summary?.total ?? 0} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-page font-bold">{t(inFolder ? "desk.nav.doubted" : `desk.heading.${filters.view}`)}</h1>

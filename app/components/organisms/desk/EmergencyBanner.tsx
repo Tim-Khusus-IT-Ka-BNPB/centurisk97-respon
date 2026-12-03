@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { DeskEmergencies, DeskEmergency } from "../../../../src/contract/desk";
 import { hazardKey } from "../../../../src/copy/hazardKey";
 import { alarmSound, notify } from "../../../lib/alarm";
 import { getJson } from "../../../lib/clientApi";
+import { useDeskRefresh } from "../../../lib/deskLive";
 import { useText } from "../../../lib/text";
 import { Icon } from "../../atoms/Icon";
 import { whenShort } from "./parts";
@@ -14,18 +15,22 @@ const REFRESH_MS = 20_000;
 // one to look. A read that fails keeps what was there.
 function useEmergencies(initial: readonly DeskEmergency[]): readonly DeskEmergency[] {
   const [read, setRead] = useState<readonly DeskEmergency[] | null>(null);
+  const live = useRef(true);
+  const readAgain = useCallback(async () => {
+    const answer = await getJson<DeskEmergencies>("/desk/emergencies");
+    // Refused or unreachable: the next read is 20 seconds away.
+    if (live.current && answer.kind === "ok") setRead(answer.body.emergencies);
+  }, []);
+  // At once as something changes, and every 20 seconds whatever the line does.
+  useDeskRefresh(() => void readAgain(), true);
   useEffect(() => {
-    let live = true;
-    const timer = setInterval(async () => {
-      const answer = await getJson<DeskEmergencies>("/desk/emergencies");
-      // Refused or unreachable: the next read is 20 seconds away.
-      if (live && answer.kind === "ok") setRead(answer.body.emergencies);
-    }, REFRESH_MS);
+    live.current = true;
+    const timer = setInterval(() => void readAgain(), REFRESH_MS);
     return () => {
-      live = false;
+      live.current = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [readAgain]);
   // A page moved to, or a report opened, brings its own newer list.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the server's list takes over when it changes.
   useEffect(() => setRead(null), [initial]);

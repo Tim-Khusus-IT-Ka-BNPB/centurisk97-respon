@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Form, Link, useLocation } from "react-router";
 import type { DeskSummary } from "../../../../src/contract/desk";
 import type { Text } from "../../../../src/copy/text";
+import { getJson } from "../../../lib/clientApi";
 import { cn } from "../../../lib/cn";
+import { useDeskLost, useDeskRefresh } from "../../../lib/deskLive";
 import type { DeskFilters, DeskView } from "../../../lib/deskTypes";
 import { useText } from "../../../lib/text";
 import { Emblem } from "../../atoms/Emblem";
@@ -86,11 +88,55 @@ export type DeskPlace = {
   readonly summary: DeskSummary | null;
 };
 
+// An officer's own act rings the line too, and brings the new counts with the page: they are waited for, not read twice.
+const OWN_ACT_MS = 1000;
+
+// The counts of the menu as they are now. A queue page reads its own, with its filters; the others read them here.
+function useCounts(given: DeskSummary | null, ownRead: boolean): DeskSummary | null {
+  const [read, setRead] = useState<DeskSummary | null>(null);
+  const latest = useRef(given);
+  const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // A page moved to, or an act done, brings newer ones.
+  useEffect(() => {
+    latest.current = given;
+    setRead(null);
+  }, [given]);
+  useEffect(() => () => clearTimeout(waiting.current), []);
+  useDeskRefresh(() => {
+    if (ownRead) return;
+    const before = latest.current;
+    clearTimeout(waiting.current);
+    waiting.current = setTimeout(async () => {
+      if (latest.current !== before) return;
+      const answer = await getJson<DeskSummary>("/desk/summary");
+      if (answer.kind === "ok") setRead(answer.body);
+    }, OWN_ACT_MS);
+  });
+  return read ?? given;
+}
+
+// Said only while the desk is without its line.
+function Lost() {
+  const t = useText();
+  const lost = useDeskLost();
+  return (
+    <p aria-live="polite" className={cn("px-3 text-meta text-muted", lost ? "flex items-start gap-2 pb-1" : "")}>
+      {lost ? (
+        <>
+          <Icon name="circleAlert" className="mt-0.5 size-4 text-warn-icon" />
+          {t("desk.live.lost")}
+        </>
+      ) : null}
+    </p>
+  );
+}
+
 // The emergency alarm; under it who is signed in and the way out.
 function Account({ account, className }: { readonly account: string; readonly className?: string }) {
   const t = useText();
   return (
     <div className={cn("flex flex-col gap-1", className)}>
+      <Lost />
       <AlarmSwitch />
       <div className="flex items-center gap-2 ps-3">
         <span
@@ -225,7 +271,7 @@ function Brand() {
 // The desk's frame: a side menu beside the work on a wide screen; on a phone a bar with the brand,
 // the theme and a menu that opens with no script.
 export function DeskShell({
-  place,
+  place: given,
   account,
   fill = false,
   children,
@@ -238,6 +284,8 @@ export function DeskShell({
 }) {
   const t = useText();
   const { pathname, search } = useLocation();
+  const summary = useCounts(given.summary, given.current !== null);
+  const place = { ...given, summary };
   return (
     <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="hidden border-e border-line bg-header lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
