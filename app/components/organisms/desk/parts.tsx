@@ -181,10 +181,12 @@ export function OverdueChip() {
 export function ClusterChip({ cluster }: { readonly cluster: NonNullable<Item["cluster"]> }) {
   const t = useText();
   return (
-    <span className="inline-flex items-center gap-1 rounded-chip border border-line bg-surface px-2 py-0.5 text-meta whitespace-nowrap">
-      <Icon name="users" className="size-4" />
-      {t(cluster.strong ? "desk.cluster.strong" : "desk.cluster.chip", { count: cluster.tickets.length })}
-      {cluster.sameVillage ? <span className="text-muted">, {t("desk.cluster.sameVillage")}</span> : null}
+    <span className="inline-flex items-start gap-1 rounded-chip border border-line bg-surface px-2 py-0.5 text-meta">
+      <Icon name="users" className="mt-0.5 size-4" />
+      <span className="min-w-0">
+        {t(cluster.strong ? "desk.cluster.strong" : "desk.cluster.chip", { count: cluster.tickets.length })}
+        {cluster.sameVillage ? <span className="text-muted">, {t("desk.cluster.sameVillage")}</span> : null}
+      </span>
     </span>
   );
 }
