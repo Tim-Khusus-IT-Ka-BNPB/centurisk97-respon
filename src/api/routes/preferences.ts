@@ -1,17 +1,11 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { deleteCookie, setCookie } from "hono/cookie";
 import { LANGUAGE_COOKIE, OFFERED } from "../../copy/languages";
+import { sharedDomainOf } from "../../platform/cookies";
 import { type Api, addRoute, jsonBody } from "../route";
 
 const THEME_COOKIE = "theme";
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
-
-// One theme for every module under the same parent: respon.ksbnpb.io keeps it for ksbnpb.io, so auth
-// reads the same choice. A host with no parent to share, such as localhost or an address, keeps it to itself.
-export function sharedDomainOf(origin: string): string | undefined {
-  const labels = new URL(origin).hostname.split(".");
-  return labels.length > 2 && !/^\d+$/.test(labels.at(-1) as string) ? labels.slice(1).join(".") : undefined;
-}
 
 export function addPreferenceRoutes(api: Api): void {
   // The colour theme for this browser. It names no person, so it needs no consent.

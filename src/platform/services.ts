@@ -1,6 +1,6 @@
 import { edgeCache } from "../adapters/cache/edgeCache";
 import { authIdentity } from "../adapters/identity/auth";
-import { seededIdentity } from "../adapters/identity/seeded";
+import { DEVICE_COOKIE, seededIdentity } from "../adapters/identity/seeded";
 import { httpModel } from "../adapters/model/http";
 import { modelOff } from "../adapters/model/off";
 import { oidcSignIn } from "../adapters/oidc/client";
@@ -10,6 +10,7 @@ import type { Clock } from "../ports/clock";
 import type { ModelPort } from "../ports/model";
 import type { PhotoStore } from "../ports/photoStore";
 import type { ServiceBindings } from "../services/bindings";
+import { ownCookieName } from "./cookies";
 import type { Database } from "./database";
 import type { Logger } from "./log";
 import type { Settings } from "./settings";
@@ -36,7 +37,10 @@ export function createServices(
   fetcher: typeof fetch = fetch,
 ): ServiceBindings {
   const secure = settings.appOrigin.startsWith("https://");
-  const identity = settings.auth === null ? seededIdentity(db, clock) : authIdentity(db, clock, secure);
+  const identity =
+    settings.auth === null
+      ? seededIdentity(db, clock)
+      : authIdentity(db, clock, secure, ownCookieName(DEVICE_COOKIE, settings.appOrigin));
   return {
     settings,
     log,

@@ -5,6 +5,7 @@ import { type DraftRecord, loadDraft } from "../../adapters/postgres/drafts";
 import { draftBodySchema, meResponseSchema } from "../../contract/draft";
 import { checkIdentity } from "../../domain/identityForm";
 import { PRIVACY } from "../../domain/privacy";
+import { ownCookieName } from "../../platform/cookies";
 import { LIFE_LINE } from "../../services/draftView";
 import { checkLimits } from "../../services/limits";
 import { giveConsent, knownReporters, posterVillage, removeProfile, startDraft } from "../../services/reporters";
@@ -94,7 +95,7 @@ export function addReporterRoutes(api: Api): void {
       const result = await giveConsent(c.env, principal, checked.identity, body.emergency, village, body.startDraft);
       if (result.kind === "deviceFull") return limitRefused(c, { limitId: "device.numbers", retryAtMs: null }, null);
       if (result.deviceKey !== null) {
-        setCookie(c, DEVICE_COOKIE, result.deviceKey, {
+        setCookie(c, ownCookieName(DEVICE_COOKIE, c.env.settings.appOrigin), result.deviceKey, {
           httpOnly: true,
           // Every request in production is https. WebKit drops a Secure cookie sent over plain
           // http, even from localhost, so the local and test servers send it without.

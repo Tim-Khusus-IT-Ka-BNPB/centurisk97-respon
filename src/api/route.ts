@@ -5,6 +5,7 @@ import { createMiddleware } from "hono/factory";
 import { routePath } from "hono/route";
 import { errorEnvelopeSchema } from "../contract/errors";
 import { clientAddress } from "../platform/address";
+import { ownCookieName } from "../platform/cookies";
 import { sqlState } from "../platform/database";
 import type { Principal } from "../ports/identity";
 import { CASE_COOKIE, caseMemberOf } from "../services/cases";
@@ -82,7 +83,7 @@ function policyGuard(policy: Policy) {
       return refuse(c, 401, "auth.staffSignInFirst");
     }
     if (policy === "caseTeam" && c.var.principal?.kind !== "staff") {
-      const member = await caseMemberOf(c.env, getCookie(c, CASE_COOKIE));
+      const member = await caseMemberOf(c.env, getCookie(c, ownCookieName(CASE_COOKIE, c.env.settings.appOrigin)));
       if (member === null) {
         if (c.env.signIn !== null) c.header("x-sign-in", "/api/auth/sign-in");
         return refuse(c, 401, "auth.signInFirst");

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
+import { sharedDomainOf } from "../../platform/cookies";
 import { browser, testBindings, testDatabase } from "../../testing/api";
 import { api } from "../app";
-import { sharedDomainOf } from "./preferences";
 
 const { bindings } = testBindings();
 const fetchApi = (request: Request) => api.app.fetch(request, { ...bindings, db: testDatabase() });
@@ -71,6 +71,7 @@ describe("theme preference", () => {
 
   test("only a named host has a parent to share", () => {
     expect(sharedDomainOf("https://respon.ksbnpb.io")).toBe("ksbnpb.io");
+    expect(sharedDomainOf("https://respon.bnpb.go.id")).toBeUndefined();
     expect(sharedDomainOf("http://localhost:5173")).toBeUndefined();
     expect(sharedDomainOf("https://ksbnpb.io")).toBeUndefined();
     expect(sharedDomainOf("http://203.0.113.5")).toBeUndefined();

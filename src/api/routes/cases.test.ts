@@ -527,6 +527,7 @@ describe("a member's cookie", () => {
     };
     expect(await exchanged("http://localhost:5173")).not.toMatch(/;\s*Secure/i);
     expect(await exchanged("https://respon.example.test")).toMatch(/;\s*Secure/i);
+    expect(await exchanged("https://respon.bnpb.go.id")).toMatch(/^__Host-case_access=/);
   });
 });
 

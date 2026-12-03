@@ -84,7 +84,7 @@ const principalOf = (member: MemberRow): StaffPrincipal => ({
 });
 
 // Production: staff sign in through auth; reporters are known by a typed number bound to the browser.
-export function authIdentity(db: Database, clock: Clock, secure: boolean): IdentityPort {
+export function authIdentity(db: Database, clock: Clock, secure: boolean, deviceCookie = DEVICE_COOKIE): IdentityPort {
   return {
     async officers(villageCode) {
       const found = await rows<Omit<Officer, "signedInAtMs"> & { signed_in_at: string }>(
@@ -110,7 +110,7 @@ export function authIdentity(db: Database, clock: Clock, secure: boolean): Ident
         );
         if (member) return principalOf(member);
       }
-      return deviceOf(db, clock, cookies[DEVICE_COOKIE]);
+      return deviceOf(db, clock, cookies[deviceCookie]);
     },
   };
 }

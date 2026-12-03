@@ -7,6 +7,7 @@ import {
   recordChangeSchema,
   recordInputSchema,
 } from "../../contract/cases";
+import { ownCookieName } from "../../platform/cookies";
 import {
   acceptCaseFile,
   addCaseMember,
@@ -432,7 +433,7 @@ export function addCaseRoutes(api: Api): void {
       c.header("cache-control", "private, no-store");
       const exchanged = await exchangeCaseLink(c.env, c.req.valid("param").token);
       if (exchanged === null) return refuse(c, 404, "cases.linkUsed");
-      setCookie(c, CASE_COOKIE, exchanged.cookie, {
+      setCookie(c, ownCookieName(CASE_COOKIE, c.env.settings.appOrigin), exchanged.cookie, {
         path: "/",
         httpOnly: true,
         // Every address in production is https; WebKit drops a Secure cookie over plain http, even
