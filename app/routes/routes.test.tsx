@@ -88,10 +88,10 @@ describe("route modules", () => {
       request: visit(),
       context: { api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503) }) },
     } as Args;
-    expect(meta(help, await help.loader(noTopics))).toEqual({ title: "Bantuan, Pantau Bencana BNPB" });
-    expect(meta(about, about.loader({ request: visit() } as Args))).toEqual({ title: "Tentang, Pantau Bencana BNPB" });
+    expect(meta(help, await help.loader(noTopics))).toEqual({ title: "Bantuan, Respon Bencana BNPB" });
+    expect(meta(about, about.loader({ request: visit() } as Args))).toEqual({ title: "Tentang, Respon Bencana BNPB" });
     expect(meta(privacy, privacy.loader({ request: visit() } as Args))).toEqual({
-      title: "Kebijakan privasi, Pantau Bencana BNPB",
+      title: "Kebijakan privasi, Respon Bencana BNPB",
     });
     for (const route of [draft, start, home]) expect(route.meta({ data: undefined, matches: [] } as Args)).toEqual([]);
   });
@@ -146,8 +146,8 @@ describe("route modules", () => {
       shortcuts: { url: string }[];
     };
     expect(body).toMatchObject({
-      name: "Pantau Bencana BNPB",
-      short_name: "Pantau Bencana",
+      name: "Respon Bencana BNPB",
+      short_name: "Respon Bencana",
       start_url: "/",
       display: "standalone",
     });
@@ -158,7 +158,7 @@ describe("route modules", () => {
   test("the village posters: a search, a district, one village of it, and a list that cannot be read", async () => {
     expect(poster.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(poster.meta({ data: { texts: pickTexts(PAGE_TEXTS.poster) }, matches: [] } as Args)[0]).toEqual({
-      title: "Poster QR desa, Pantau Bencana BNPB",
+      title: "Poster QR desa, Respon Bencana BNPB",
     });
     const area = {
       items: [
@@ -206,7 +206,7 @@ describe("route modules", () => {
 
   test("the regional outlook: a search by regency, an outlook, one the file has not, and one that cannot be read", async () => {
     expect(info.meta({ data: { texts: pickTexts(PAGE_TEXTS.info) }, matches: [] } as Args)[0]).toEqual({
-      title: "Info daerah, Pantau Bencana BNPB",
+      title: "Info daerah, Respon Bencana BNPB",
     });
     const place = (level: string, code: string, name: string) => ({
       level,
@@ -299,7 +299,7 @@ describe("route modules", () => {
   test("a missing person: who reports first, a village search, the form, and what was sent", async () => {
     expect(missing.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(missing.meta({ data: { texts: pickTexts(PAGE_TEXTS.missing) }, matches: [] } as Args)[0]).toEqual({
-      title: "Lapor orang hilang, Pantau Bencana BNPB",
+      title: "Lapor orang hilang, Respon Bencana BNPB",
     });
     const village = (level: string, code: string) => ({
       level,
@@ -425,7 +425,7 @@ describe("route modules", () => {
     const watchView = renderPage(routeElement(FeedRoute, { loaderData: watch }), { path: "/feed" });
     expect(await screen.findByRole("heading", { name: "Status gunung api" })).toBeTruthy();
     watchView.unmount();
-    expect(feed.meta({ data: read, matches: [] } as Args)).toContainEqual({ title: "Alun-alun, Pantau Bencana BNPB" });
+    expect(feed.meta({ data: read, matches: [] } as Args)).toContainEqual({ title: "Alun-alun, Respon Bencana BNPB" });
     renderPage(routeElement(FeedRoute, { loaderData: read }), { path: "/feed" });
     expect(await screen.findByRole("heading", { level: 1, name: "Alun-alun" })).toBeTruthy();
   });
@@ -476,7 +476,7 @@ describe("route modules", () => {
     const down = await cardAnswer(() => new Response("down", { status: 503 }));
     expect([down.data.kind, down.data.envelope, down.init.status]).toEqual(["unavailable", null, 503]);
     expect(feedCard.meta({ data: read, matches: [], params: { cardId: card } } as Args)).toContainEqual({
-      title: "Kabar warga, Pantau Bencana BNPB",
+      title: "Kabar warga, Respon Bencana BNPB",
     });
 
     const acting = (answers: Record<string, () => Response>, entries: [string, string][]) =>
@@ -560,7 +560,7 @@ describe("route modules", () => {
     const refused = unwrap(await caseFile.loader(args({ [`GET /cases/${FILE}`]: json(SAMPLE_FIELD_ERROR, 404) })));
     expect(refused).toMatchObject({ data: { kind: "refused" }, init: { status: 404 } });
     expect(caseFile.meta({ data: (read as { data: unknown }).data, matches: [] } as Args)).toContainEqual({
-      title: "Data lanjutan BPBD, Pantau Bencana BNPB",
+      title: "Data lanjutan BPBD, Respon Bencana BNPB",
     });
     const acting = (answers: Record<string, () => Response>, entries: [string, string][]) =>
       caseFile.action({
@@ -608,7 +608,7 @@ describe("route modules", () => {
 
     expect(caseJoin.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(caseJoin.meta({ data: caseJoin.loader(), matches: [] } as Args)).toContainEqual({
-      title: "Data lanjutan BPBD, Pantau Bencana BNPB",
+      title: "Data lanjutan BPBD, Respon Bencana BNPB",
     });
     const joined = (await caseJoin.action({
       params: { token: "abc" },
@@ -693,7 +693,7 @@ describe("route modules", () => {
     );
     expect(loaded.init?.status).toBe(200);
     expect(ownReport.meta({ data: loaded.data, matches: [] } as Args)).toContainEqual({
-      title: "Laporan saya, Pantau Bencana BNPB",
+      title: "Laporan saya, Respon Bencana BNPB",
     });
     renderPage(routeElement(OwnReportRoute, { loaderData: loaded.data }), { path: "/reports/LA-231126-01" });
     expect(await screen.findByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
@@ -814,7 +814,7 @@ describe("route modules", () => {
     expect(tracking.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     const loaded = tracking.loader({ request: visit() } as Args);
     expect(tracking.meta({ data: loaded, matches: [] } as Args)).toContainEqual({
-      title: "Lacak laporan, Pantau Bencana BNPB",
+      title: "Lacak laporan, Respon Bencana BNPB",
     });
     vi.stubGlobal(
       "fetch",
@@ -904,7 +904,7 @@ describe("route modules", () => {
   test("Nomor penting lists the national numbers, leads to the BPBD's, and BNPB's own", async () => {
     const loaded = numbers.loader({ request: visit() } as Args);
     expect(numbers.meta({ data: loaded, matches: [] } as Args)[0]).toEqual({
-      title: "Nomor penting, Pantau Bencana BNPB",
+      title: "Nomor penting, Respon Bencana BNPB",
     });
     renderPage(routeElement(NumbersRoute, { loaderData: loaded }), { path: "/numbers" });
     expect(await screen.findByRole("heading", { level: 1, name: "Nomor penting" })).toBeTruthy();
@@ -1109,10 +1109,10 @@ describe("desk routes", () => {
     for (const route of [desk, deskReport])
       expect(route.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(desk.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
-      title: "Meja laporan, Pantau Bencana BNPB",
+      title: "Meja laporan, Respon Bencana BNPB",
     });
     expect(deskReport.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
-      title: "Meja laporan, Pantau Bencana BNPB",
+      title: "Meja laporan, Respon Bencana BNPB",
     });
   });
 
@@ -1142,7 +1142,7 @@ describe("desk routes", () => {
   test("the response figures, the sign-in form, and a refusal with its status", async () => {
     expect(deskResponse.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(deskResponse.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
-      title: "Meja laporan, Pantau Bencana BNPB",
+      title: "Meja laporan, Respon Bencana BNPB",
     });
     const load = async (answer: () => Response) =>
       unwrap(
@@ -1198,7 +1198,7 @@ describe("desk routes", () => {
   test("follow-up files: the list, one status of it, the sign-in form and a refusal", async () => {
     expect(deskCases.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(deskCases.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
-      title: "Meja laporan, Pantau Bencana BNPB",
+      title: "Meja laporan, Respon Bencana BNPB",
     });
     const opened = { utc: "2026-11-26T03:00:00.000Z", zone: "WIB" };
     const files = [
@@ -1258,7 +1258,7 @@ describe("desk routes", () => {
   test("missing persons: the list by status, the sign-in form, a refusal, and a move", async () => {
     expect(deskMissing.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(deskMissing.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
-      title: "Meja laporan, Pantau Bencana BNPB",
+      title: "Meja laporan, Respon Bencana BNPB",
     });
     const asked: string[] = [];
     const load = async (url: string, answer: () => Response) =>
@@ -1322,7 +1322,7 @@ describe("desk routes", () => {
   test("Rawan longsor: the list, the sign-in form and a refusal", async () => {
     expect(deskSlides.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(deskSlides.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
-      title: "Meja laporan, Pantau Bencana BNPB",
+      title: "Meja laporan, Respon Bencana BNPB",
     });
     const load = async (answer: () => Response) =>
       unwrap(
@@ -1350,7 +1350,7 @@ describe("desk routes", () => {
   test("Sumber data: the list, the sign-in form and a refusal", async () => {
     expect(deskSources.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(deskSources.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
-      title: "Meja laporan, Pantau Bencana BNPB",
+      title: "Meja laporan, Respon Bencana BNPB",
     });
     const load = async (answer: () => Response) =>
       unwrap(
@@ -1378,7 +1378,7 @@ describe("desk routes", () => {
   test("chat blocks: the list and page asked, the sign-in form, a refusal, a lift and a device blocked on the same page", async () => {
     expect(deskBlocks.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(deskBlocks.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
-      title: "Meja laporan, Pantau Bencana BNPB",
+      title: "Meja laporan, Respon Bencana BNPB",
     });
     const view = {
       list: "blocked",
@@ -1468,7 +1468,7 @@ describe("desk routes", () => {
   test("numbers: either list by the address, the sign-in form, a refusal, and each edit sent and led back", async () => {
     expect(deskNumbers.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(deskNumbers.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
-      title: "Meja laporan, Pantau Bencana BNPB",
+      title: "Meja laporan, Respon Bencana BNPB",
     });
     const list = { checksum: "abc", total: 0, page: 1, pages: 1, changes: [] };
     const asked: string[] = [];
@@ -1854,7 +1854,7 @@ describe("language route", () => {
   test("with no script, the chooser is a page of its own that goes back where it came from", async () => {
     expect(language.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(language.meta({ data: { texts: pickTexts(PAGE_TEXTS.language) }, matches: [] } as Args)[0]).toEqual({
-      title: "Pilih bahasa, Pantau Bencana BNPB",
+      title: "Pilih bahasa, Respon Bencana BNPB",
     });
     const loaded = language.loader({
       request: new Request("http://x/language?back=%2Freport%3Fvillage%3D1"),

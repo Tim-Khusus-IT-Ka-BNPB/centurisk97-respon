@@ -83,7 +83,7 @@
   "help.after.notActioned.q": "Kenapa laporan saya tidak dapat ditindaklanjuti?",
   "help.after.notActioned.a": "Petugas menuliskan alasannya di halaman laporan Anda. Bila keadaan di lokasi berubah, buat laporan baru.",
   "help.terms.levels.q": "Apa arti Normal, Waspada, Siaga, dan Awas?",
-  "help.terms.levels.a": "Itu tingkat prakiraan di Info daerah, dari yang terendah. Makin tinggi tingkatnya, makin besar kemungkinan bencana di wilayah itu dalam tiga hari ke depan. Ini prakiraan Pantau Bencana, bukan peringatan resmi BMKG atau status yang ditetapkan pemerintah daerah.",
+  "help.terms.levels.a": "Itu tingkat prakiraan di Info daerah, dari yang terendah. Makin tinggi tingkatnya, makin besar kemungkinan bencana di wilayah itu dalam tiga hari ke depan. Ini prakiraan Respon Bencana, bukan peringatan resmi BMKG atau status yang ditetapkan pemerintah daerah.",
   "help.terms.agencies.q": "Apa itu BNPB, BPBD, dan Pusdalops?",
   "help.terms.agencies.a": "BNPB adalah Badan Nasional Penanggulangan Bencana. BPBD adalah badan penanggulangan bencana di provinsi dan kabupaten/kota. Pusdalops adalah pusat pengendalian operasi yang memantau laporan dan kejadian bencana.",
   "help.privacy.location.q": "Apakah lokasi saya dilacak?",

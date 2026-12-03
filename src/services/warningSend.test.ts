@@ -135,7 +135,7 @@ describe("sending the warnings", () => {
       messageOf({ regencyCode: "32.01", regencyName: "Kab. Bogor", hazard: "BNJ", date: "2026-11-28", level: 3 }),
     ).toEqual({
       title: "Prakiraan Awas banjir di Kab. Bogor",
-      body: "Sabtu, 28 November. Prakiraan Pantau Bencana, bukan peringatan resmi BMKG. Buka untuk melihat yang perlu disiapkan dan nomor darurat.",
+      body: "Sabtu, 28 November. Prakiraan Respon Bencana, bukan peringatan resmi BMKG. Buka untuk melihat yang perlu disiapkan dan nomor darurat.",
       url: "/info?regency=32.01",
     });
     // Landslide, wind and smoke have not passed their back-test: labelled as a hypothesis (KI-01).

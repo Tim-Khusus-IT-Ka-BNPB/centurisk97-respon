@@ -54,7 +54,7 @@ test("the home's tour lights each part it can show, back and on, and ends or is 
   fireEvent.click(await screen.findByRole("button", { name: "Lihat tur singkat" }));
   const tour = () => within(document.querySelector("dialog") as HTMLElement);
   expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledOnce();
-  expect(tour().getByRole("heading").textContent).toBe("Selamat datang di Pantau Bencana");
+  expect(tour().getByRole("heading").textContent).toBe("Selamat datang di Respon Bencana");
   // The hidden language is not shown, nor Laporan saya with nothing sent: the doors all are.
   expect(tour().getByText("1 dari 7")).toBeTruthy();
   expect(tour().queryByRole("button", { name: "Kembali" })).toBeNull();
@@ -70,7 +70,7 @@ test("the home's tour lights each part it can show, back and on, and ends or is 
   ]);
   await act(async () => dispatchEvent(new Event("resize")));
   fireEvent.click(tour().getByRole("button", { name: "Kembali" }));
-  expect(tour().getByRole("heading").textContent).toBe("Selamat datang di Pantau Bencana");
+  expect(tour().getByRole("heading").textContent).toBe("Selamat datang di Respon Bencana");
   for (let n = 0; n < 6; n += 1) fireEvent.click(tour().getByRole("button", { name: "Lanjut" }));
   expect(tour().getByRole("heading").textContent).toBe("Nomor penting");
   expect(scrolled.at(-1)).toBe("door-numbers");

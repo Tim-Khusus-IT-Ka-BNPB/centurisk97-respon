@@ -35,7 +35,7 @@ test("a page cut off from the service says so, keeps the numbers to call and its
   await context.setOffline(true);
   await pressTheme(page, "Pakai tema terang");
   await expect(heading(page)).toHaveText("Halaman belum bisa dibuka");
-  await expect(page).toHaveTitle("Halaman belum bisa dibuka, Pantau Bencana BNPB");
+  await expect(page).toHaveTitle("Halaman belum bisa dibuka, Respon Bencana BNPB");
   await drawn(page, "dark");
   // Nothing it needs is asked for now: it is drawn in full.
   await expect(page.getByRole("main")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");

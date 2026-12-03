@@ -37,7 +37,7 @@ test("every public page has its own title, description, canonical address and sh
     expect(tags.og("description")).toBe(tags.description);
     expect(tags.og("type")).toBe("website");
     expect(tags.og("locale")).toBe("id_ID");
-    expect(tags.og("site_name")).toBe("Pantau Bencana BNPB");
+    expect(tags.og("site_name")).toBe("Respon Bencana BNPB");
     expect(tags.twitter("card")).toBe("summary_large_image");
     expect(tags.count(/<title>/g)).toBe(1);
     expect(tags.count(/rel="canonical"/g)).toBe(1);

@@ -23,7 +23,7 @@ test("help, about and privacy open from the home with their content", async ({ p
     await expect(page.getByRole("heading", { level: 2, name: group, exact: true })).toBeVisible();
   await noSidewaysScroll(page);
   await page.goto("/about");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tentang Pantau Bencana BNPB");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tentang Respon Bencana BNPB");
   await noSidewaysScroll(page);
   await page.goto("/privacy");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kebijakan privasi");
