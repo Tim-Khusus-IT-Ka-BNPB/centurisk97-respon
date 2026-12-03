@@ -1,31 +1,41 @@
-import { type Database, row, rows, sql } from "../../platform/database";
+import { SESSION_SLOT } from "../../domain/ownership";
+import type { StrikeSubject } from "../../domain/strikes";
+import { type Database, type Query, row, rows, sql } from "../../platform/database";
 import { NOT_REFUSED } from "./drafts";
 
-// Other numbers that reported the same hazard in the same district since then.
+// Who sent a report: a signed-in account by its proved number, anyone else by the device. A typed number
+// names no one, as anybody can type it.
+const SENDER = sql`case when r.owner_slot = ${SESSION_SLOT} then r.number_key else r.owner_slot end`;
+const sentBy = (sender: StrikeSubject): Query =>
+  sender.subject === "number"
+    ? sql`(r.number_key = ${sender.key} and r.owner_slot = ${SESSION_SLOT})`
+    : sql`r.owner_slot = ${sender.key}`;
+
+// Other senders who reported the same hazard in the same district since then, none found not to be true.
 export async function otherReporters(
   db: Database,
   report: {
     readonly hazardType: string;
     readonly districtCode: string;
-    readonly numberKey: string;
+    readonly sender: StrikeSubject;
     readonly since: Date;
   },
 ): Promise<number> {
   const found = await row<{ count: number }>(
     db,
-    sql`select count(distinct number_key) as count from report
-      where hazard_type = ${report.hazardType} and district_code = ${report.districtCode}
-        and number_key <> ${report.numberKey} and sent_at > ${report.since}`,
+    sql`select count(distinct ${SENDER})::int as count from report r join ticket t on t.report_id = r.id
+      where r.hazard_type = ${report.hazardType} and r.district_code = ${report.districtCode}
+        and not ${sentBy(report.sender)} and t.status <> 'invalid' and r.sent_at > ${report.since}`,
   );
   return (found as { count: number }).count;
 }
 
-// What a number's reports came to: one found not to be true outweighs one handled.
-export async function numberHistory(db: Database, numberKey: string): Promise<"handled" | "none" | "invalid"> {
+// What a sender's reports came to: one found not to be true outweighs one handled.
+export async function senderHistory(db: Database, sender: StrikeSubject): Promise<"handled" | "none" | "invalid"> {
   const found = (await row<{ invalid: boolean | null; handled: boolean | null }>(
     db,
     sql`select bool_or(t.status = 'invalid') as invalid, bool_or(t.status = 'closed') as handled
-      from report r join ticket t on t.report_id = r.id where r.number_key = ${numberKey}`,
+      from report r join ticket t on t.report_id = r.id where ${sentBy(sender)}`,
   )) as { invalid: boolean | null; handled: boolean | null };
   if (found.invalid) return "invalid";
   return found.handled ? "handled" : "none";

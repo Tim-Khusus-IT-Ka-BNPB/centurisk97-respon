@@ -15,6 +15,7 @@ const fetchApi = (request: Request) =>
 const tick = () => clock.advance(4000);
 
 type Phone = ReturnType<typeof browser>;
+// A district for each test, so reports of one are never neighbours of another.
 let villages: string[] = [];
 beforeAll(async () => {
   const found = await query<{ code: string }>`
@@ -30,6 +31,47 @@ const bnpb = () => {
 };
 const reasonsOf = async (ticket: string) =>
   ((await bnpb().call("GET", `/desk/reports/${ticket}`)).json as DeskReport).triage.reasons;
+const sendIn = (village: string) => async (phone: Phone, number: string) =>
+  sendDraft(phone, await startDraft(phone, number), village, { tick });
+
+describe("a report is judged by the device or account it came from, not by the number typed", () => {
+  test("a stranger who typed this number and was found not true never lowers its owner", async () => {
+    const send = sendIn(villages[0] as string);
+    const number = freshNumber();
+    const junk = await send(browser(fetchApi), number.typed);
+    await query`update ticket set status = 'invalid' where ticket_number = ${junk}`;
+    const owned = await send(browser(fetchApi), number.typed);
+    expect(await reasonsOf(owned)).not.toContain("invalidBefore");
+  });
+
+  test("the same device's past still counts, whatever number it types", async () => {
+    const send = sendIn(villages[1] as string);
+    const phone = browser(fetchApi);
+    const junk = await send(phone, freshNumber().typed);
+    await query`update ticket set status = 'invalid' where ticket_number = ${junk}`;
+    expect(await reasonsOf(await send(phone, freshNumber().typed))).toContain("invalidBefore");
+  });
+
+  test("one phone with several numbers is one reporter; another phone is another", async () => {
+    const send = sendIn(villages[2] as string);
+    const phone = browser(fetchApi);
+    await send(phone, freshNumber().typed);
+    await send(phone, freshNumber().typed);
+    const third = await send(phone, freshNumber().typed);
+    expect(await reasonsOf(third)).not.toContain("otherReporters");
+    const other = await send(browser(fetchApi), freshNumber().typed);
+    expect(await reasonsOf(other)).toContain("otherReporters");
+  });
+
+  test("a report found not true is no other reporter", async () => {
+    const send = sendIn(villages[3] as string);
+    const number = freshNumber();
+    const first = await send(browser(fetchApi), number.typed);
+    await query`update ticket set status = 'invalid' where ticket_number = ${first}`;
+    const second = await send(browser(fetchApi), freshNumber().typed);
+    expect(await reasonsOf(second)).not.toContain("otherReporters");
+  });
+});
 
 describe("asking for a help number", () => {
   test("is no strike, and the report after it carries none", async () => {

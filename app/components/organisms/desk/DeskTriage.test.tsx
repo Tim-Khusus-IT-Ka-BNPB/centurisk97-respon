@@ -44,7 +44,7 @@ describe("which BPBD has a report, and how sure the desk can be of it", () => {
     expect(reasons).toEqual([
       "Lokasi dari GPS ponsel, di dalam desa yang dilaporkan.",
       "Lokasi dipilih pelapor dari pencarian nama desa.",
-      "Nomor ini pernah mengirim laporan yang dinyatakan tidak valid.",
+      "Perangkat atau akun pelapor ini pernah mengirim laporan yang dinyatakan tidak valid.",
       "AI: kejadiannya sudah lama lewat, tidak sedang terjadi.",
     ]);
     // The header carries the tier too.

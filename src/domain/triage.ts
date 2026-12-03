@@ -27,7 +27,7 @@ export type TriageSignals = {
   readonly livePhotos: number;
   // Other reporters of the same hazard in the same district in the last day.
   readonly otherReporters: number;
-  // What the reporter's number sent before: a report handled, none, or one found not to be true.
+  // What this sender's earlier reports came to: one handled, none, or one found not to be true.
   readonly history: "handled" | "none" | "invalid";
   readonly completePercent: number;
   // The device or account it came from had a message refused as misuse this week.

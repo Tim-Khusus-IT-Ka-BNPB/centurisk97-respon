@@ -72,8 +72,12 @@ const NOBODY_TRAPPED = {
   "choice:medicalHelp": () => ({ optionIds: ["handled"] }),
 };
 
-async function reportIn(village: string, bindings = off, number = freshNumber().typed): Promise<string> {
-  const phone = browser(fetchWith(bindings));
+async function reportIn(
+  village: string,
+  bindings = off,
+  number = freshNumber().typed,
+  phone = browser(fetchWith(bindings)),
+): Promise<string> {
   return sendDraft(phone, await startDraft(phone, number), village, { tick, overrides: NOBODY_TRAPPED });
 }
 
@@ -276,16 +280,18 @@ describe("Pusdalops gives a ticket to another BPBD", () => {
   });
 });
 
-describe("what the reporter's number sent before", () => {
+describe("what the sender's device sent before", () => {
   test("a report found not true lowers the next one; one handled raises it", async () => {
-    const number = freshNumber().typed;
-    const first = await reportIn(villages.aceh, off, number);
+    const phone = browser(fetchWith(off));
+    const first = await reportIn(villages.aceh, off, undefined, phone);
     await query`update ticket set status = 'invalid' where ticket_number = ${first}`;
-    expect((await stored(await reportIn(villages.aceh, off, number)))?.triage_reasons).toContain("invalidBefore");
-    const other = freshNumber().typed;
-    const handled = await reportIn(villages.aceh, off, other);
+    expect((await stored(await reportIn(villages.aceh, off, undefined, phone)))?.triage_reasons).toContain(
+      "invalidBefore",
+    );
+    const other = browser(fetchWith(off));
+    const handled = await reportIn(villages.aceh, off, undefined, other);
     await query`update ticket set status = 'closed' where ticket_number = ${handled}`;
-    const next = (await stored(await reportIn(villages.aceh, off, other)))?.triage_reasons;
+    const next = (await stored(await reportIn(villages.aceh, off, undefined, other)))?.triage_reasons;
     expect(next).toContain("handledBefore");
     expect(next).not.toContain("invalidBefore");
   });
