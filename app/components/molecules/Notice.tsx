@@ -33,12 +33,18 @@ export function Notice({ kind, children }: { readonly kind: NoticeKind; readonly
 export function LifeLine() {
   const t = useText();
   return (
-    <div className="@container rounded-control bg-signal-tint p-3">
-      <div className="flex flex-col gap-3 @actions:flex-row @actions:items-center @actions:justify-between">
-        <p className="text-body">{t("notice.lifeLine")}</p>
-        <a href="tel:112" className={cn(buttonStyles({ variant: "signal", size: "min" }), "shrink-0")}>
+    <div className="@container rounded-control bg-signal-tint p-2.5 md:p-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 text-meta md:text-body">{t("notice.lifeLine")}</p>
+        {/* In little room the button is its number alone; its name stays whole. */}
+        <a
+          href="tel:112"
+          aria-label={t("notice.lifeLine.call")}
+          className={cn(buttonStyles({ variant: "signal", size: "min" }), "shrink-0 px-3 @actions:px-4")}
+        >
           <Icon name="phone" />
-          {t("notice.lifeLine.call")}
+          <span className="@actions:hidden">112</span>
+          <span className="hidden @actions:inline">{t("notice.lifeLine.call")}</span>
         </a>
       </div>
     </div>

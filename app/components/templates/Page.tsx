@@ -61,13 +61,15 @@ export function Page({
         {banner ? <PageBanner titleKey={banner.title} leadKey={banner.lead} sigap={banner.sigap} /> : null}
         <main
           className={cn(
-            "mx-auto grid w-full flex-1 grid-cols-1 content-start px-4 pt-8 md:px-6 md:pt-10",
+            "mx-auto grid w-full flex-1 grid-cols-1 px-4 md:px-6 md:pt-10",
+            // The conversation keeps a phone's screen for itself, and fills it, so its box is at the bottom.
+            dock ? "pt-4" : "content-start pt-8",
             aside ? "gap-10 lg:grid-cols-[minmax(0,1fr)_19rem]" : "",
             dock ? "" : "pb-8 md:pb-10",
             width,
           )}
         >
-          <div className="flex min-w-0 flex-col gap-6">
+          <div className={cn("flex min-w-0 flex-col md:gap-6", dock ? "gap-4" : "gap-6")}>
             {children}
             {dock}
           </div>

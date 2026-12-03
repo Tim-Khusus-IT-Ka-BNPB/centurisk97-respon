@@ -95,7 +95,7 @@ function CheckedTiles({
   };
   return (
     <TurnForm>
-      <fieldset className="flex min-w-0 flex-col gap-3">
+      <fieldset className="flex min-w-0 flex-col gap-2 md:gap-3">
         <legend className="sr-only">{legend}</legend>
         {multiple ? <p className="text-meta text-muted">{t("card.multiChoice.hint")}</p> : null}
         <TileGrid>

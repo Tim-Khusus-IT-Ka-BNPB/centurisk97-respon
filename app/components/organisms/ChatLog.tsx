@@ -59,12 +59,19 @@ function Lines({ entries, keys }: { readonly entries: readonly Entry[]; readonly
         return (
           <li
             key={keys[index]}
-            className={cn("flex max-w-[min(88%,42rem)] items-end gap-2", own ? "self-end" : "self-start")}
+            className={cn(
+              "flex max-w-[min(92%,42rem)] items-end gap-1.5 md:max-w-[min(88%,42rem)] md:gap-2",
+              own ? "self-end" : "self-start",
+            )}
           >
-            {own ? null : closesRun ? <SigapAvatar /> : <span aria-hidden="true" className="w-9 shrink-0" />}
+            {own ? null : closesRun ? (
+              <SigapAvatar className="size-7 md:size-9" />
+            ) : (
+              <span aria-hidden="true" className="w-7 shrink-0 md:w-9" />
+            )}
             <div
               className={cn(
-                "min-w-0 rounded-[1.125rem] px-4 py-2.5 text-body",
+                "min-w-0 rounded-[1.125rem] px-3.5 py-2 text-[0.9375rem] leading-snug md:px-4 md:py-2.5 md:text-body",
                 own
                   ? "rounded-ee-chip bg-primary text-on-primary [overflow-wrap:anywhere]"
                   : "rounded-es-chip border border-line bg-surface break-words",
@@ -98,7 +105,7 @@ export function ChatLog({ transcript }: { readonly transcript: readonly Entry[] 
   // before opens on demand, so the live card stays near the top of the screen.
   const split = Math.max(0, shown.findLastIndex((entry) => entry.speaker === "reporter") - 1);
   return (
-    <div role="log" aria-live="off" aria-label={t("chat.log.label")} className="flex flex-col gap-3">
+    <div role="log" aria-live="off" aria-label={t("chat.log.label")} className="flex flex-col gap-2 md:gap-3">
       {split > 0 ? (
         <details className="group flex flex-col">
           <summary className="mx-auto flex min-h-target-min w-fit list-none items-center gap-1.5 rounded-control px-3 text-meta font-semibold text-muted hover:bg-sunken [&::-webkit-details-marker]:hidden">

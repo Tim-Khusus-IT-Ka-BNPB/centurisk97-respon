@@ -4,8 +4,9 @@ import { breakAfterSlash } from "../../lib/slash";
 import { Icon } from "../atoms/Icon";
 import type { IconName } from "../atoms/icons";
 
+// A phone's tile is as tall as a thumb needs and no more; a wider screen has room to spare.
 const tile =
-  "flex min-h-target-main w-full min-w-0 flex-col items-start gap-2 rounded-control border border-control bg-surface p-3 text-start text-ink transition-colors duration-100 motion-reduce:transition-none hover:border-primary hover:bg-[color-mix(in_oklab,var(--surface),var(--selected)_55%)] @row:flex-row @row:items-center @row:gap-3";
+  "flex min-h-target-min w-full min-w-0 flex-col items-start gap-2 rounded-control border border-control bg-surface px-3 py-2 text-start md:min-h-target-main md:p-3 text-ink transition-colors duration-100 motion-reduce:transition-none hover:border-primary hover:bg-[color-mix(in_oklab,var(--surface),var(--selected)_55%)] @row:flex-row @row:items-center @row:gap-2.5 md:@row:gap-3";
 
 type TileText = {
   readonly label: string;
@@ -19,14 +20,24 @@ function TileBody({ label, note, extra, icon }: TileText) {
   return (
     <>
       {icon ? (
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-selected text-primary">
-          <Icon name={icon} />
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-selected text-primary md:size-10">
+          <Icon name={icon} className="size-[1.125rem] md:size-5" />
         </span>
       ) : null}
       <span className="flex min-w-0 flex-col gap-0.5 break-words">
-        <span className="text-body font-semibold">{breakAfterSlash(label)}</span>
+        <span className="text-[0.9375rem] leading-snug font-semibold md:text-body">{breakAfterSlash(label)}</span>
         {extra ? <span className="text-meta font-semibold text-ink">{extra}</span> : null}
-        {note ? <span className="text-meta text-pretty text-muted">{breakAfterSlash(note)}</span> : null}
+        {/* On a phone an icon says what its note would: a list of ten must not fill two screens. */}
+        {note ? (
+          <span
+            className={cn(
+              "text-[0.8125rem] leading-snug text-pretty text-muted md:text-meta",
+              icon ? "max-md:sr-only" : "",
+            )}
+          >
+            {breakAfterSlash(note)}
+          </span>
+        ) : null}
       </span>
     </>
   );
@@ -35,7 +46,9 @@ function TileBody({ label, note, extra, icon }: TileText) {
 // Tiles fill one column in a narrow card and two in a wide one, rows of equal height.
 export function TileGrid({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
   return (
-    <div className={cn("grid grid-cols-1 gap-2 @tiles:auto-rows-fr @tiles:grid-cols-2", className)}>{children}</div>
+    <div className={cn("grid grid-cols-1 gap-1.5 md:gap-2 @tiles:auto-rows-fr @tiles:grid-cols-2", className)}>
+      {children}
+    </div>
   );
 }
 

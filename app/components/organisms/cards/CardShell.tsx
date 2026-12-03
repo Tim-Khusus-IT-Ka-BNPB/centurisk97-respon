@@ -63,7 +63,7 @@ export function TurnForm({
 }) {
   const { draft, turnKey } = useDraftView();
   return (
-    <Form method="post" replace preventScrollReset className={className ?? "flex min-w-0 flex-col gap-4"}>
+    <Form method="post" replace preventScrollReset className={className ?? "flex min-w-0 flex-col gap-3 md:gap-4"}>
       <input type="hidden" name="action" value="turn" />
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="cardId" value={draft.card.cardId} />
@@ -106,27 +106,31 @@ export function CardShell({ card, title, prompt, progress, focusId, ownProblem =
       aria-labelledby={headingIdOf(card)}
       data-card-kind={card.kind}
       data-card-id={card.cardId}
-      className="@container flex min-w-0 animate-settle flex-col gap-4 card-surface p-4 md:p-6"
+      className="@container flex min-w-0 animate-settle flex-col gap-3 card-surface p-3.5 md:gap-4 md:p-6"
     >
       {problem ? <Notice kind={refusal ? "refusal" : "error"}>{t(problem.copyKey, problem.params)}</Notice> : null}
       {networkLost ? <Notice kind="error">{t("error.network.lost")}</Notice> : null}
-      <div className="flex flex-col gap-2">
-        <p aria-hidden="true" className="flex items-center gap-2 text-meta font-semibold text-muted">
+      <div className="flex flex-col gap-1.5 md:gap-2">
+        {/* On a phone Sigap's face stands beside the heading, which has the row to itself on a wider screen. */}
+        <p aria-hidden="true" className="flex items-center gap-2 text-meta font-semibold text-muted max-md:hidden">
           <SigapAvatar className="size-7 ring-0" />
           Sigap
         </p>
-        <h2
-          id={headingIdOf(card)}
-          tabIndex={-1}
-          ref={heading}
-          autoFocus={headingFocus}
-          className="text-page font-bold text-balance"
-        >
-          {breakAfterSlash(title)}
-        </h2>
+        <div className="flex items-start gap-2">
+          <SigapAvatar className="size-6 ring-0 md:hidden" />
+          <h2
+            id={headingIdOf(card)}
+            tabIndex={-1}
+            ref={heading}
+            autoFocus={headingFocus}
+            className="min-w-0 text-card font-bold text-balance md:text-page"
+          >
+            {breakAfterSlash(title)}
+          </h2>
+        </div>
         {lifeLine ? <LifeLine /> : null}
         {progress ? <p className="text-meta text-muted tabular-nums">{progress}</p> : null}
-        {prompt ? <p className="text-body text-muted">{breakAfterSlash(prompt)}</p> : null}
+        {prompt ? <p className="text-[0.9375rem] text-muted md:text-body">{breakAfterSlash(prompt)}</p> : null}
       </div>
       {warnings.map((notice) => (
         <Notice key={notice.copyKey} kind="danger">
