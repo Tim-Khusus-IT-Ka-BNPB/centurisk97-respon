@@ -86,6 +86,21 @@ jobs:
         run: pnpm build
       - name: Bundle budget
         run: pnpm bundle:check
+      # One respon and one auth on two domains, signing in, reporting and signing out on both.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Tim-Khusus-IT-Ka-BNPB/centurisk97-auth
+          path: .auth
+          persist-credentials: false
+      - name: Build auth
+        working-directory: .auth
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Both domains, end to end
+        run: |
+          echo "127.0.0.1 auth.own.localhost auth-respon.gov.shared.localhost" | sudo tee -a /etc/hosts > /dev/null
+          pnpm test:domains
+        env:
+          AUTH_DIR: .auth
 
   # One job per browser project: the walks are paced under the message limit, so together they
   # take longer than one job may run.

@@ -5,6 +5,8 @@
     "tools/**/*",
     "e2e/**/*",
     "db/**/*",
+    "src/domain/privacy.ts",
+    "src/testing/jpegs.ts",
     "src/platform/settings.ts",
     "src/platform/database.ts",
     "src/platform/postgres.ts",

@@ -35,7 +35,8 @@
     "check": "pnpm typegen && tsc -b && biome check . && knip",
     "format": "biome check --write .",
     "scan": "git ls-files -z --cached --others --exclude-standard | xargs -0 secretlint --maskSecrets",
-    "bundle:check": "tsx scripts/bundle-check.ts"
+    "bundle:check": "tsx scripts/bundle-check.ts",
+    "test:domains": "tsx scripts/two-domains.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "5.3.0",
