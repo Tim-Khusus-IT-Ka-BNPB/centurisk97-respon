@@ -12,6 +12,8 @@ import { openWhereabouts } from "./whereabouts";
 
 const MINUTE_MS = 60 * 1000;
 const QUARTER_HOUR_MS = 15 * MINUTE_MS;
+// A stopping server finishes what it is doing for this long; Docker ends it at ten seconds.
+const GRACE_MS = 8000;
 
 type Middleware = (request: IncomingMessage, response: ServerResponse, next: () => void) => void;
 
@@ -123,8 +125,14 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
     clearInterval(minutely);
     clearTimeout(first);
     clearInterval(every);
+    // A desk's connection stays open until it is ended, and the server closes only once none is: an idle one, kept
+    // for the next request, is let go as soon as it is.
+    desks.close();
+    const idle = setInterval(() => server.closeIdleConnections(), 100);
+    setTimeout(() => server.closeAllConnections(), GRACE_MS).unref();
     server.close(() => {
-      void Promise.all([database.close(), onStop?.()]).then(() => process.exit(0));
+      clearInterval(idle);
+      void Promise.all([changes.close(), database.close(), onStop?.()]).then(() => process.exit(0));
     });
   };
   process.once("SIGTERM", stop);
