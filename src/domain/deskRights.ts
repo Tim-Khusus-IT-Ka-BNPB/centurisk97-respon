@@ -48,7 +48,9 @@ export type DeskCapability =
   | "editNumbers"
   // See the devices and numbers kept from Sigap's chat by their strikes, lift a block or block a
   // number: BNPB only.
-  | "manageBlocks";
+  | "manageBlocks"
+  // See which sources of outside data still come: BNPB only.
+  | "readSources";
 
 // The roles holding each capability. A regional officer works only its own region (StaffScope),
 // asks for a reporter's identity each time, and neither forwards nor reopens.
@@ -81,6 +83,7 @@ const HOLDERS: Readonly<Record<DeskCapability, readonly StaffRole[]>> = {
   tieQuake: ["deskOfficer", "regionalOfficer"],
   editNumbers: ["deskOfficer"],
   manageBlocks: ["deskOfficer"],
+  readSources: ["deskOfficer"],
 };
 
 export const mayUse = (role: StaffRole, capability: DeskCapability): boolean => HOLDERS[capability].includes(role);

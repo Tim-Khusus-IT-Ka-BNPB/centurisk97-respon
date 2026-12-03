@@ -10,6 +10,7 @@ import type {
   DeskResponse,
   DeskSignedOut,
   DeskSlideWatch,
+  DeskSources,
   DeskSummary,
   DeskTrackingLink,
 } from "../../src/contract/desk";
@@ -208,6 +209,22 @@ export async function loadDeskSlides(api: ApiCall): Promise<DeskSlidesLoad> {
   const [watch, summary] = await Promise.all([api("GET", "/desk/landslides"), summaryOf(api, "")]);
   if (!watch.ok) return refusalOf(watch);
   return { kind: "slides", texts: texts(), watch: (await watch.json()) as DeskSlideWatch, summary };
+}
+
+export type DeskSourcesLoad =
+  | DeskRefusal
+  | {
+      readonly kind: "sources";
+      readonly texts: Texts;
+      readonly data: DeskSources;
+      readonly summary: DeskSummary | null;
+    };
+
+// GET /desk/sources: the outside data reports are judged with, and what stopped coming.
+export async function loadDeskSources(api: ApiCall): Promise<DeskSourcesLoad> {
+  const [sources, summary] = await Promise.all([api("GET", "/desk/sources"), summaryOf(api, "")]);
+  if (!sources.ok) return refusalOf(sources);
+  return { kind: "sources", texts: texts(), data: (await sources.json()) as DeskSources, summary };
 }
 
 // POST /desk/response: pause or resume the warnings, then the page again, as it was.

@@ -1,5 +1,5 @@
 import { Form, useNavigation } from "react-router";
-import type { DeskQuake, DeskReport, DeskSummary } from "../../../../src/contract/desk";
+import type { DeskQuake, DeskReport } from "../../../../src/contract/desk";
 import type { Text } from "../../../../src/copy/text";
 import { clockTime, longDate } from "../../../../src/copy/time";
 import { cn } from "../../../lib/cn";
@@ -33,42 +33,6 @@ const ICON: Readonly<Record<Item["kind"], IconName>> = {
   riverLevel: "waves",
   rain: "droplets",
 };
-
-const SOURCES: readonly string[] = [
-  "quakes",
-  "emsc",
-  "warnings",
-  "floodLevels",
-  "hotspots",
-  "volcanoes",
-  "pusdalops",
-  "dibi",
-  "rivers",
-  "rain",
-  "jatim",
-];
-
-// Outside data that stopped coming, on top of every desk page of Pusdalops: nobody else would be told.
-export function DataNotice({ data }: { readonly data: DeskSummary["data"] }) {
-  const t = useText();
-  if (data === null) return null;
-  const sources = data.sources.map(({ name, credit, asOf }) => {
-    const source = SOURCES.includes(name) ? t(`desk.data.source.${name}`) : credit;
-    return asOf === null
-      ? t("desk.data.never", { source })
-      : t("desk.data.last", { source, date: longDate(asOf), time: clockTime(asOf), zone: asOf.zone });
-  });
-  return (
-    <section aria-label={t("desk.data")} className="flex items-start gap-2 bg-warn-tint px-4 py-2 text-meta md:px-6">
-      <Icon name="clock" className="mt-0.5 size-4 shrink-0 text-warn-icon" />
-      <p className="min-w-0 break-words">
-        {data.away === null
-          ? t("desk.data.stopped", { sources: sources.join("; ") })
-          : when(t, "desk.data.away", data.away)}
-      </p>
-    </section>
-  );
-}
 
 // Data that saw it says the most, then other people, then a danger near.
 function labelOf({ state, otherPhones, freshPhoto }: Backing): Label {

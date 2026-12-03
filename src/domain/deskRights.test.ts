@@ -32,6 +32,7 @@ const RIGHTS: readonly (readonly [DeskCapability, boolean, boolean])[] = [
   ["tieQuake", true, true],
   ["editNumbers", true, false],
   ["manageBlocks", true, false],
+  ["readSources", true, false],
 ];
 
 describe("desk capabilities", () => {

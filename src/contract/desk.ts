@@ -162,18 +162,29 @@ export const deskSummarySchema = z.object({
       stopped: z.object({ at: timeSchema, released: z.number().int(), real: z.number().int() }).nullable(),
     })
     .nullable(),
-  // Pusdalops alone: outside data that stopped coming; null while all of it comes.
-  data: z
-    .object({
-      // Since when data-processor itself is not heard of.
-      away: timeSchema.nullable(),
-      // Each with the stamp of its last good file.
-      sources: z.array(z.object({ name: z.string(), credit: z.string(), asOf: timeSchema.nullable() })),
-    })
-    .nullable(),
+  // How many sources of outside data stopped coming; null for an account that may not see them.
+  sourcesStopped: z.number().int().nonnegative().nullable(),
 });
 
 export type DeskSummary = z.infer<typeof deskSummarySchema>;
+
+// The outside data reports are judged with, what stopped coming first.
+export const deskSourcesSchema = z.object({
+  account: accountSchema,
+  // Since when data-processor itself is not heard of; then none of it comes.
+  away: timeSchema.nullable(),
+  sources: z.array(
+    z.object({
+      name: z.string(),
+      credit: z.string(),
+      // The stamp of its last good file.
+      asOf: timeSchema.nullable(),
+      well: z.boolean(),
+    }),
+  ),
+});
+
+export type DeskSources = z.infer<typeof deskSourcesSchema>;
 
 // A summary row with the reporter's own words when the value was read from them.
 const deskGroupSchema = summaryGroupSchema.extend({

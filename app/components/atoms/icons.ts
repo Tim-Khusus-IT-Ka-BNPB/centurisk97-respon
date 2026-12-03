@@ -126,6 +126,15 @@ export const ICONS = {
     ["path", { d: "m15 9-6 6" }],
     ["path", { d: "m9 9 6 6" }],
   ],
+  database: [
+    ["ellipse", { cx: "12", cy: "5", rx: "9", ry: "3" }],
+    ["path", { d: "M3 5V19A9 3 0 0 0 21 19V5" }],
+    ["path", { d: "M3 12A9 3 0 0 0 21 12" }],
+  ],
+  arrowUpRight: [
+    ["path", { d: "M7 7h10v10" }],
+    ["path", { d: "M7 17 17 7" }],
+  ],
   clock: [
     ["circle", { cx: "12", cy: "12", r: "10" }],
     ["path", { d: "M12 6v6l4 2" }],

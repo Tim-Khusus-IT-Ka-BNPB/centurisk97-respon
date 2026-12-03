@@ -12,6 +12,7 @@ import {
   deskReportSchema,
   deskSignedOutSchema,
   deskSlideWatchSchema,
+  deskSourcesSchema,
   deskSummarySchema,
   deskTrackingLinkSchema,
 } from "../../contract/desk";
@@ -36,6 +37,7 @@ import {
   revealIdentity,
   viewDeskReport,
 } from "../../services/desk";
+import { deskSources } from "../../services/deskSources";
 import { decideDoubt } from "../../services/doubtDecision";
 import { checkLimits } from "../../services/limits";
 import { officerNumber } from "../../services/officers";
@@ -385,6 +387,20 @@ export function addDeskRoutes(api: Api): void {
     async (c) => {
       c.header("x-robots-tag", "noindex");
       return answered(c, await deskSlideWatch(c.env, staffOf(c)));
+    },
+  );
+
+  addRoute(
+    api,
+    "staff",
+    createRoute({
+      method: "get",
+      path: "/desk/sources",
+      responses: { 200: jsonResponse("The outside data reports are judged with, and what stopped", deskSourcesSchema) },
+    }),
+    async (c) => {
+      c.header("x-robots-tag", "noindex");
+      return answered(c, await deskSources(c.env, staffOf(c)));
     },
   );
 

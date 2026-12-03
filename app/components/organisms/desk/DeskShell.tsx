@@ -10,7 +10,6 @@ import { Icon } from "../../atoms/Icon";
 import type { IconName } from "../../atoms/icons";
 import { ThemeSwitch } from "../../molecules/ThemeSwitch";
 import { AlarmSwitch } from "./AlarmSwitch";
-import { DataNotice } from "./DeskBacking";
 import { FolderReminder } from "./DeskDoubt";
 import { EmergencyBanner } from "./EmergencyBanner";
 import { deskLink, FolderDot, STATUSES, StatusDot } from "./parts";
@@ -330,7 +329,6 @@ export function DeskShell({
       <div className={cn("flex min-w-0 flex-col", fill ? "lg:h-dvh lg:overflow-hidden" : "")}>
         <EmergencyBanner initial={place.summary?.emergencies ?? NONE} />
         <FolderReminder folder={place.summary?.folder ?? null} />
-        <DataNotice data={place.summary?.data ?? null} />
         <main
           className={cn(
             "flex min-w-0 flex-1 flex-col",

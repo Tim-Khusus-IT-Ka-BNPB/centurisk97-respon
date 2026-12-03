@@ -26,6 +26,7 @@ import DeskNumbersRoute, * as deskNumbers from "./deskNumbers";
 import DeskReportRoute, * as deskReport from "./deskReport";
 import DeskResponseRoute, * as deskResponse from "./deskResponse";
 import DeskSlidesRoute, * as deskSlides from "./deskSlides";
+import DeskSourcesRoute, * as deskSources from "./deskSources";
 import DraftRoute, * as draft from "./draft";
 import EmergencyRoute, * as emergency from "./emergency";
 import FeedRoute, * as feed from "./feed";
@@ -1126,7 +1127,7 @@ describe("desk routes", () => {
     const queue = await load(json(QUEUE));
     expect(queue.init?.status).toBe(200);
     renderPage(routeElement(DeskRoute, { loaderData: queue.data, actionData: undefined }), { path: "/desk" });
-    expect(await screen.findAllByText("Masuk sebagai Pusdalops BNPB, Petugas Uji")).toHaveLength(2);
+    expect(await screen.findAllByText("Pusdalops BNPB, Petugas Uji")).toHaveLength(2);
     cleanup();
     const signIn = await load(json(signInFirst, 401));
     renderPage(routeElement(DeskRoute, { loaderData: signIn.data, actionData: undefined }), { path: "/desk" });
@@ -1336,6 +1337,34 @@ describe("desk routes", () => {
     const listed = await load(json({ account: { label: "Pusdalops" }, levelsRead: true, regencies: [] }));
     show(listed.data);
     expect(await screen.findByRole("heading", { level: 1, name: "Rawan longsor" })).toBeTruthy();
+    cleanup();
+    show((await load(json(signInFirst, 401))).data);
+    expect(await screen.findByRole("heading", { name: "Masuk meja laporan" })).toBeTruthy();
+    cleanup();
+    const refused = await load(json(notAllowed, 403));
+    expect(refused.init?.status).toBe(403);
+    show(refused.data);
+    expect(await screen.findByRole("heading", { name: "Meja laporan belum bisa dibuka" })).toBeTruthy();
+  });
+
+  test("Sumber data: the list, the sign-in form and a refusal", async () => {
+    expect(deskSources.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
+    expect(deskSources.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
+      title: "Meja laporan, Pantau Bencana BNPB",
+    });
+    const load = async (answer: () => Response) =>
+      unwrap(
+        await deskSources.loader({
+          context: {
+            api: async (_method: string, path: string) => (path === "/desk/summary" ? json(SUMMARY)() : answer()),
+          },
+        } as Args),
+      );
+    const show = (loaderData: unknown) =>
+      renderPage(routeElement(DeskSourcesRoute, { loaderData }), { path: "/desk/sources" });
+    const listed = await load(json({ account: { label: "Pusdalops" }, away: null, sources: [] }));
+    show(listed.data);
+    expect(await screen.findByRole("heading", { level: 1, name: "Sumber data" })).toBeTruthy();
     cleanup();
     show((await load(json(signInFirst, 401))).data);
     expect(await screen.findByRole("heading", { name: "Masuk meja laporan" })).toBeTruthy();
