@@ -143,7 +143,7 @@ describe("the side menu", () => {
       />,
       { path: "/desk" },
     );
-    const menus = screen.getAllByRole("navigation", { name: "Antrean kerja" });
+    const menus = screen.getAllByRole("navigation", { name: "Laporan" });
     // One menu beside the work, one behind the phone's menu button.
     expect(menus).toHaveLength(2);
     const queues = within(menus[0] as HTMLElement);
@@ -152,10 +152,11 @@ describe("the side menu", () => {
     expect(current.getAttribute("aria-current")).toBe("page");
     expect(current.getAttribute("href")).toBe("/desk?view=list&status=under_review");
     expect(queues.getByRole("link", { name: "Diteruskan, 0 laporan" })).toBeTruthy();
-    const views = within(screen.getAllByRole("navigation", { name: "Tampilan" })[0] as HTMLElement);
-    expect(views.getByRole("link", { name: "Daftar laporan" }).getAttribute("aria-current")).toBe("page");
-    expect(views.getByRole("link", { name: "Peta laporan" }).getAttribute("href")).toBe("/desk?status=under_review");
-    expect(screen.getAllByText("Masuk sebagai Pusdalops BNPB, Petugas Uji")).toHaveLength(2);
+    expect(queues.getByRole("link", { name: /^Tidak ditindaklanjuti, \d+ laporan$/ })).toBeTruthy();
+    const views = within(screen.getByRole("navigation", { name: "Tampilan laporan" }));
+    expect(views.getByRole("link", { name: "Daftar" }).getAttribute("aria-current")).toBe("true");
+    expect(views.getByRole("link", { name: "Peta" }).getAttribute("href")).toBe("/desk?status=under_review");
+    expect(screen.getAllByText("Pusdalops BNPB, Petugas Uji")).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "Keluar" })).toHaveLength(2);
     expect(screen.getAllByRole("link", { name: "Form lapor warga" })[0]?.getAttribute("href")).toBe("/");
     expect(screen.getAllByRole("link", { name: "Poster QR desa" })[0]?.getAttribute("href")).toBe("/poster");
@@ -172,7 +173,7 @@ describe("the side menu", () => {
     await renderDesk(<DeskQueueView shown={list(queue())} summary={null} filters={FILTERS} envelope={null} />, {
       path: "/desk",
     });
-    const queues = within(screen.getAllByRole("navigation", { name: "Antrean kerja" })[0] as HTMLElement);
+    const queues = within(screen.getAllByRole("navigation", { name: "Laporan" })[0] as HTMLElement);
     expect(queues.getByRole("link", { name: "Semua laporan" }).getAttribute("aria-current")).toBe("page");
     expect(queues.getByRole("link", { name: "Diterima" })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Orang dicari" })[0]?.getAttribute("href")).toBe("/desk/missing");
@@ -182,7 +183,9 @@ describe("the side menu", () => {
     const chips = within(screen.getByRole("navigation", { name: "Jenis bencana" }));
     expect(chips.getAllByRole("link")).toHaveLength(11);
     // The account's name comes from the view when the counts are missing.
-    expect(screen.getAllByText("Masuk sebagai Pusdalops BNPB, Petugas Uji")).toHaveLength(2);
+    expect(screen.getAllByText("Pusdalops BNPB, Petugas Uji")).toHaveLength(2);
+    // A group this account has nothing in is left out.
+    expect(screen.queryByRole("navigation", { name: "Kelola" })).toBeNull();
   });
 });
 
@@ -514,8 +517,9 @@ describe("the map and the gallery", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Peta laporan" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Peta laporan" })).toBeTruthy();
     expect(screen.getByRole("main").parentElement?.className).toContain("lg:h-dvh");
-    expect(screen.getAllByText("Masuk sebagai Petugas Uji")).toHaveLength(2);
-    const tabs = within(screen.getByRole("navigation", { name: "Tampilan laporan" }));
+    expect(screen.getAllByText("Petugas Uji")).toHaveLength(2);
+    // One for a phone, one beside the map.
+    const tabs = within(screen.getAllByRole("navigation", { name: "Tampilan laporan" })[0] as HTMLElement);
     expect(tabs.getByRole("link", { name: "Peta" }).getAttribute("aria-current")).toBe("true");
     view.unmount();
     await renderDesk(
@@ -528,7 +532,7 @@ describe("the map and the gallery", () => {
       { path: "/desk" },
     );
     expect(screen.queryByText(/Galeri menampilkan/)).toBeNull();
-    expect(screen.getAllByText("Masuk sebagai Petugas Galeri")).toHaveLength(2);
+    expect(screen.getAllByText("Petugas Galeri")).toHaveLength(2);
   });
 
   test("a refused search on the map keeps the map and the field, with no list", async () => {

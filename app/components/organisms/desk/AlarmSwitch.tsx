@@ -30,19 +30,17 @@ export function AlarmSwitch() {
         </span>
       </p>
     );
+  const hint = t(state === "off" ? "desk.alarm.turnOnHint" : "desk.alarm.wakeHint");
   return (
     <button
       type="button"
-      className="flex min-h-target-min w-full items-start gap-3 rounded-control px-3 py-2 text-start text-ink hover:bg-sunken"
+      title={hint}
+      className="flex min-h-target-min w-full items-center gap-3 rounded-control bg-warn-tint px-3 text-start text-meta font-semibold text-ink pointer-fine:min-h-10"
       onClick={() => void askForAlarm()}
     >
-      <Icon name="bellOff" className="mt-0.5 text-muted" />
-      <span className="flex flex-col gap-0.5">
-        <span className="font-semibold">{t(state === "off" ? "desk.alarm.turnOn" : "desk.alarm.wake")}</span>
-        <span className="text-meta text-muted">
-          {t(state === "off" ? "desk.alarm.turnOnHint" : "desk.alarm.wakeHint")}
-        </span>
-      </span>
+      <Icon name="bellOff" className="text-warn-icon" />
+      {t(state === "off" ? "desk.alarm.turnOn" : "desk.alarm.wake")}
+      <span className="sr-only">. {hint}</span>
     </button>
   );
 }

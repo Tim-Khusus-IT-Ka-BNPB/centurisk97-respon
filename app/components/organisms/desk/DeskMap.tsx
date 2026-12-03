@@ -124,7 +124,7 @@ export function DeskMapView({
       <div className="relative flex flex-col lg:min-h-0 lg:flex-1">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 lg:sr-only">
           <h1 className="text-page font-bold">{t("desk.heading.map")}</h1>
-          <ViewTabs filters={filters} />
+          <ViewTabs filters={filters} className="lg:hidden" />
         </div>
         <section
           aria-label={t("desk.filters")}
@@ -152,13 +152,16 @@ export function DeskMapView({
         className="flex flex-col border-line bg-header lg:h-[42dvh] lg:overflow-y-auto lg:border-t xl:h-auto xl:border-s xl:border-t-0"
       >
         <div className="flex flex-col gap-3 border-b border-line p-4 xl:p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <p className="text-card font-bold tabular-nums">
-              {queue === null ? null : t("desk.count", { count: queue.total })}
-            </p>
-            <p role="status" className="text-meta text-muted tabular-nums">
-              {listed.length < items.length ? t("desk.map.inView", { count: listed.length }) : null}
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="flex flex-col">
+              <p className="text-card font-bold tabular-nums">
+                {queue === null ? null : t("desk.count", { count: queue.total })}
+              </p>
+              <p role="status" className="text-meta text-muted tabular-nums">
+                {listed.length < items.length ? t("desk.map.inView", { count: listed.length }) : null}
+              </p>
+            </div>
+            <ViewTabs filters={filters} className="hidden lg:inline-flex" />
           </div>
           {filters.status === "" ? null : (
             <p className="text-muted">{t("desk.heading.queue", { status: `stage.short.${filters.status}` })}</p>

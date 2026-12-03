@@ -148,7 +148,7 @@ describe("a report on the desk", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Tandai sudah dilihat" })).toBeNull();
     // On a report page no view or queue is the current one.
-    const menu = within(screen.getAllByRole("navigation", { name: "Antrean kerja" })[0] as HTMLElement);
+    const menu = within(screen.getAllByRole("navigation", { name: "Laporan" })[0] as HTMLElement);
     expect(menu.getAllByRole("link").every((link) => link.getAttribute("aria-current") === null)).toBe(true);
   });
 

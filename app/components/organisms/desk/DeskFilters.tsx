@@ -267,10 +267,10 @@ export function FilterBar({ filters, summary, envelope }: Counted & { readonly e
 }
 
 // On a phone the views sit above the work; on a wide screen the side menu holds them.
-export function ViewTabs({ filters }: { readonly filters: DeskFilters }) {
+export function ViewTabs({ filters, className }: { readonly filters: DeskFilters; readonly className?: string }) {
   const t = useText();
   return (
-    <nav aria-label={t("desk.views")} className={cn(switcher, "lg:hidden")}>
+    <nav aria-label={t("desk.views")} className={cn(switcher, className)}>
       {DESK_VIEWS.map((view) => (
         <Link
           key={view}

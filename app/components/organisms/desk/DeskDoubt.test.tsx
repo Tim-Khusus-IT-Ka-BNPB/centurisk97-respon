@@ -45,7 +45,7 @@ const DOUBTED: DeskReport = {
   doubtCase: CASE,
 };
 
-const menu = () => within(screen.getAllByRole("navigation", { name: "Antrean kerja" })[0] as HTMLElement);
+const menu = () => within(screen.getAllByRole("navigation", { name: "Laporan" })[0] as HTMLElement);
 const drawQueue = (summary: DeskSummary, has = "", items = [ITEM]) =>
   renderDesk(
     <DeskQueueView

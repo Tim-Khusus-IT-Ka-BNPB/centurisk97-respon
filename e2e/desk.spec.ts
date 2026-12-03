@@ -17,7 +17,7 @@ async function searchTicket(page: Page, ticketNumber: string): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`ticket=${ticketNumber}`));
 }
 
-// A view of the desk, from the side menu on a wide screen or the tabs on a phone.
+// A view of the desk, from the tabs over its reports.
 const viewLink = (page: Page, name: "Daftar" | "Galeri") =>
   page.getByRole("link", { name: new RegExp(`^${name}( laporan| foto)?$`) });
 

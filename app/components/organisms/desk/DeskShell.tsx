@@ -3,31 +3,26 @@ import { Form, Link, useLocation } from "react-router";
 import type { DeskSummary } from "../../../../src/contract/desk";
 import type { Text } from "../../../../src/copy/text";
 import { cn } from "../../../lib/cn";
-import { DESK_VIEWS, type DeskFilters, type DeskView } from "../../../lib/deskTypes";
+import type { DeskFilters, DeskView } from "../../../lib/deskTypes";
 import { useText } from "../../../lib/text";
 import { Emblem } from "../../atoms/Emblem";
 import { Icon } from "../../atoms/Icon";
-import type { IconName } from "../../atoms/icons";
 import { ThemeSwitch } from "../../molecules/ThemeSwitch";
 import { AlarmSwitch } from "./AlarmSwitch";
 import { FolderReminder } from "./DeskDoubt";
+import { deskMenu, type MenuItem } from "./deskMenu";
 import { EmergencyBanner } from "./EmergencyBanner";
 import { deskLink, FolderDot, STATUSES, StatusDot } from "./parts";
 
 const NONE: DeskSummary["emergencies"] = [];
-const RESPONSE = "/desk/response";
-const SLIDES = "/desk/landslides";
-const MISSING = "/desk/missing";
-const NUMBERS = "/desk/numbers";
-const BLOCKS = "/desk/blocks";
-const CASES = "/desk/cases";
-
-const VIEW_ICON: Readonly<Record<DeskView, IconName>> = { list: "list", map: "map", gallery: "images" };
 
 const item =
-  "group/item flex min-h-target-min items-center gap-3 rounded-control px-3 text-ink no-underline transition-colors duration-100 motion-reduce:transition-none hover:bg-sunken pointer-fine:min-h-10 lg:text-[0.9375rem] aria-[current=page]:bg-selected aria-[current=page]:font-semibold aria-[current=page]:text-primary";
+  "group/item flex min-h-target-min items-center gap-3 rounded-control px-3 text-ink no-underline transition-colors duration-100 motion-reduce:transition-none hover:bg-sunken pointer-fine:min-h-[2.125rem] lg:text-[0.9375rem] aria-[current=page]:bg-selected aria-[current=page]:font-semibold aria-[current=page]:text-primary";
 
 const navIcon = "text-muted group-aria-[current=page]/item:text-primary";
+
+const iconButton =
+  "inline-flex min-h-target-min min-w-target-min shrink-0 items-center justify-center rounded-control text-ink hover:bg-sunken";
 
 function Count({ n }: { readonly n: number | undefined }) {
   return n === undefined ? null : (
@@ -48,10 +43,38 @@ export const counted = (t: Text, label: string, n: number | undefined, unit = t(
 
 function Group({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
-    <nav aria-label={label} className="flex flex-col gap-1">
-      <p className="px-3 pb-1 text-meta text-muted">{label}</p>
-      <ul className="flex flex-col gap-0.5">{children}</ul>
+    <nav aria-label={label} className="flex flex-col">
+      <p className="px-3 pb-1 text-meta font-semibold text-muted">{label}</p>
+      <ul className="flex flex-col">{children}</ul>
     </nav>
+  );
+}
+
+// A page of the desk in the menu, with what waits there or what stopped.
+function MenuLink({ entry }: { readonly entry: MenuItem }) {
+  const t = useText();
+  const { pathname } = useLocation();
+  const { to, icon, label, count, unit, stopped, leaves } = entry;
+  const told = (stopped ?? 0) > 0 ? t("desk.sources.stopped", { count: stopped as number }) : null;
+  return (
+    <li>
+      <Link
+        to={to}
+        aria-current={pathname === to ? "page" : undefined}
+        aria-label={told === null ? counted(t, label, count, unit) : `${label}, ${told}`}
+        className={item}
+      >
+        <Icon name={icon} className={navIcon} />
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {told === null ? null : (
+          <span className="rounded-chip bg-warn-tint px-1.5 py-0.5 text-meta font-semibold whitespace-nowrap text-ink">
+            {told}
+          </span>
+        )}
+        {leaves ? <Icon name="arrowUpRight" className="size-4 text-muted" /> : null}
+        <Count n={count} />
+      </Link>
+    </li>
   );
 }
 
@@ -63,30 +86,29 @@ export type DeskPlace = {
   readonly summary: DeskSummary | null;
 };
 
-// Who is signed in, the emergency alarm, the theme and the way out.
+// The emergency alarm; under it who is signed in and the way out.
 function Account({ account, className }: { readonly account: string; readonly className?: string }) {
   const t = useText();
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <p className="flex items-center gap-3 px-3 py-1 text-meta">
+      <AlarmSwitch />
+      <div className="flex items-center gap-2 ps-3">
         <span
           aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-on-primary uppercase"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-meta font-bold text-on-primary uppercase"
         >
           {account.slice(0, 1)}
         </span>
-        <span className="min-w-0 text-muted">{t("desk.account", { label: account })}</span>
-      </p>
-      <AlarmSwitch />
-      <div className="flex items-center justify-between gap-2">
-        <Form method="post" action="/desk" className="flex-1">
+        <p className="min-w-0 flex-1 text-meta leading-snug break-words">
+          <span className="sr-only">{t("desk.account")} </span>
+          {account}
+        </p>
+        <Form method="post" action="/desk">
           <input type="hidden" name="action" value="signOut" />
-          <button type="submit" className={cn(item, "w-full")}>
-            <Icon name="logOut" className="text-muted" />
-            {t("desk.signOut")}
+          <button type="submit" aria-label={t("desk.signOut")} title={t("desk.signOut")} className={iconButton}>
+            <Icon name="logOut" />
           </button>
         </Form>
-        <ThemeSwitch />
       </div>
     </div>
   );
@@ -129,29 +151,14 @@ function FolderItem({
 
 function DeskNav({ place }: { readonly place: DeskPlace }) {
   const t = useText();
-  const { pathname } = useLocation();
   const { current, summary } = place;
   const inFolder = place.filters.has === "doubted";
   // The folder is left by every other link of the menu.
   const filters = inFolder ? { ...place.filters, has: "" } : place.filters;
   const all = summary === null ? undefined : STATUSES.reduce((sum, status) => sum + summary.byStatus[status], 0);
   return (
-    <div className="flex flex-col gap-5">
-      <Group label={t("desk.nav.views")}>
-        {DESK_VIEWS.map((view) => (
-          <li key={view}>
-            <Link
-              to={deskLink(filters, { view, page: 1 })}
-              aria-current={current?.view === view && !inFolder ? "page" : undefined}
-              className={item}
-            >
-              <Icon name={VIEW_ICON[view]} className={navIcon} />
-              {t(`desk.nav.view.${view}`)}
-            </Link>
-          </li>
-        ))}
-      </Group>
-      <Group label={t("desk.nav.queues")}>
+    <div className="flex flex-col gap-3.5">
+      <Group label={t("desk.nav.reports")}>
         <li>
           <Link
             to={deskLink(filters, { status: "", page: 1 })}
@@ -164,103 +171,36 @@ function DeskNav({ place }: { readonly place: DeskPlace }) {
             <Count n={all} />
           </Link>
         </li>
-        {STATUSES.map((status) => (
-          <li key={status}>
-            <Link
-              to={deskLink(filters, { status, page: 1 })}
-              aria-current={current?.status === status ? "page" : undefined}
-              aria-label={counted(t, t(`stage.short.${status}`), summary?.byStatus[status])}
-              className={item}
-            >
-              <span className="flex size-5 shrink-0 items-center justify-center">
-                <StatusDot status={status} />
-              </span>
-              {t(`stage.short.${status}`)}
-              <Count n={summary?.byStatus[status]} />
-            </Link>
-          </li>
-        ))}
+        {STATUSES.map((status) => {
+          const name = t(status === "invalid" ? "desk.nav.invalid" : `stage.short.${status}`);
+          return (
+            <li key={status}>
+              <Link
+                to={deskLink(filters, { status, page: 1 })}
+                aria-current={current?.status === status ? "page" : undefined}
+                aria-label={counted(t, name, summary?.byStatus[status])}
+                className={item}
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center">
+                  <StatusDot status={status} />
+                </span>
+                {name}
+                <Count n={summary?.byStatus[status]} />
+              </Link>
+            </li>
+          );
+        })}
         {summary === null || summary.folder === null ? null : (
           <FolderItem folder={summary.folder} filters={filters} here={current !== null && inFolder} />
         )}
       </Group>
-      <Group label={t("desk.nav.doors")}>
-        <li>
-          <Link to={SLIDES} aria-current={pathname === SLIDES ? "page" : undefined} className={item}>
-            <Icon name="mountain" className={navIcon} />
-            {t("desk.slides.title")}
-          </Link>
-        </li>
-        {summary?.mayReadResponse ? (
-          <li>
-            <Link to={RESPONSE} aria-current={pathname === RESPONSE ? "page" : undefined} className={item}>
-              <Icon name="clock" className={navIcon} />
-              {t("desk.response.title")}
-            </Link>
-          </li>
-        ) : null}
-        <li>
-          <Link
-            to={MISSING}
-            aria-current={pathname === MISSING ? "page" : undefined}
-            aria-label={counted(t, t("missing.desk.title"), summary?.missingOpen)}
-            className={item}
-          >
-            <Icon name="userSearch" className={navIcon} />
-            {t("missing.desk.title")}
-            <Count n={summary?.missingOpen} />
-          </Link>
-        </li>
-        <li>
-          <Link
-            to={CASES}
-            aria-current={pathname === CASES ? "page" : undefined}
-            aria-label={counted(t, t("desk.cases.title"), summary?.casesProposed, t("desk.cases.waiting"))}
-            className={item}
-          >
-            <Icon
-              name="clipboardCheck"
-              className={cn(navIcon, (summary?.casesProposed ?? 0) > 0 && "text-warn-icon")}
-            />
-            {t("desk.cases.title")}
-            <Count n={summary?.casesProposed} />
-          </Link>
-        </li>
-        {summary?.mayEditNumbers ? (
-          <li>
-            <Link to={NUMBERS} aria-current={pathname === NUMBERS ? "page" : undefined} className={item}>
-              <Icon name="phone" className={navIcon} />
-              {t("desk.nav.numbers")}
-            </Link>
-          </li>
-        ) : null}
-        {summary?.mayManageBlocks ? (
-          <li>
-            <Link
-              to={BLOCKS}
-              aria-current={pathname === BLOCKS ? "page" : undefined}
-              aria-label={counted(t, t("desk.nav.blocks"), summary.blocksActive, t("desk.blocks.unit"))}
-              className={item}
-            >
-              <Icon name="messageCircleX" className={navIcon} />
-              {t("desk.nav.blocks")}
-              <Count n={summary.blocksActive} />
-            </Link>
-          </li>
-        ) : null}
-        <li>
-          <Link to="/poster" className={item}>
-            <Icon name="scan" className={navIcon} />
-            {t("desk.nav.poster")}
-          </Link>
-        </li>
-        <li>
-          <Link to="/" className={item}>
-            <Icon name="send" className={navIcon} />
-            {t("desk.nav.reportForm")}
-          </Link>
-        </li>
-      </Group>
+      {deskMenu(t, summary).map(({ label, items }) => (
+        <Group key={label} label={label}>
+          {items.map((entry) => (
+            <MenuLink key={entry.to} entry={entry} />
+          ))}
+        </Group>
+      ))}
     </div>
   );
 }
@@ -299,20 +239,22 @@ export function DeskShell({
   const t = useText();
   const { pathname, search } = useLocation();
   return (
-    <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+    <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="hidden border-e border-line bg-header lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-        <div className="px-4 py-3">
+        <div className="flex items-center justify-between gap-2 py-3 ps-4 pe-2">
           <Brand />
+          <ThemeSwitch />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3 [scrollbar-width:thin]">
           <DeskNav place={place} />
         </div>
-        <Account account={account} className="border-t border-line p-3" />
+        <Account account={account} className="border-t border-line p-2" />
       </aside>
       <header className="sticky top-0 z-30 border-b border-line bg-header lg:hidden">
         <div className="flex min-h-14 items-center justify-between gap-2 px-3">
           <Brand />
           <div className="flex items-center gap-1">
+            <ThemeSwitch />
             <details key={`${pathname}${search}`} className="group">
               <summary className="flex min-h-target-min cursor-pointer list-none items-center gap-2 rounded-control px-2.5 font-medium text-ink hover:bg-sunken [&::-webkit-details-marker]:hidden">
                 <Icon name="menu" />
