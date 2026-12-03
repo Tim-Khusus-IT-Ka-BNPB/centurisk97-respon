@@ -48,7 +48,8 @@ export default defineConfig({
         "src/contract/samples.ts",
       ],
       thresholds: { lines: 100, statements: 100, branches: 100, functions: 100 },
-      reporter: ["text-summary", "html"],
+      // A file that is short of the line is named, on CI too.
+      reporter: ["text-summary", ["text", { skipFull: true }], "html"],
       reportsDirectory: "coverage",
     },
   },
