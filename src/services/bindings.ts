@@ -2,6 +2,7 @@ import type { Database } from "../platform/database";
 import type { Logger } from "../platform/log";
 import type { Settings } from "../platform/settings";
 import type { Clock } from "../ports/clock";
+import type { DeskEvents } from "../ports/deskEvents";
 import type { EdgeCache } from "../ports/edgeCache";
 import type { IdentityPort } from "../ports/identity";
 import type { ModelPort } from "../ports/model";
@@ -23,4 +24,6 @@ export type ServiceBindings = {
   readonly signals: SignalPort;
   readonly photos: PhotoStore;
   readonly edge: EdgeCache;
+  // What open desks hear of changes from.
+  readonly deskEvents: DeskEvents;
 };

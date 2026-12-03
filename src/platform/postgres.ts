@@ -8,6 +8,8 @@ import { type Database, type Query, type Result, runBatch, sqlState } from "./da
 const RETRIED = new Set(["40001", "40P01"]);
 const SERIALIZE_ATTEMPTS = 5;
 
+const ignored = () => undefined;
+
 // The server, the scripts and the tests all run from the repo root, which is /app in the image.
 const MIGRATIONS = resolve("db/migrations");
 
@@ -68,7 +70,7 @@ export function postgresPool(url: string, max = 10): pg.Pool {
   const pool = new pg.Pool({ connectionString: url, max, types, options: "-c TimeZone=UTC" });
   // An idle connection the server closed (a restart, a dropped database) is let go; the next query
   // opens another. Unhandled, the pool's error would end the process.
-  pool.on("error", () => undefined);
+  pool.on("error", ignored);
   return pool;
 }
 
@@ -77,4 +79,61 @@ export async function connect(url: string): Promise<{ db: Database; close(): Pro
   const pool = postgresPool(url);
   await migrate(drizzle({ client: pool }), { migrationsFolder: MIGRATIONS });
   return { db: postgresDatabase(pool), close: () => pool.end() };
+}
+
+// How long a lost connection waits to be opened again, at first and at most, and how often a silent one is asked.
+const PACE = { firstMs: 1000, longestMs: 30_000, checkMs: 30_000 };
+
+// What the database tells on this channel, on a connection of its own. Lost, it is opened again, sooner at first and
+// then less often, and whoever listens is told that something may have passed unheard.
+export function listen(
+  url: string,
+  channel: string,
+  hear: (payload: string) => void,
+  missed: () => void,
+  pace = PACE,
+): { close(): Promise<void> } {
+  let closed = false;
+  let heardBefore = false;
+  let waitMs = pace.firstMs;
+  let again: NodeJS.Timeout | undefined;
+  let current: pg.Client | null = null;
+  const open = async () => {
+    const client = new pg.Client({ connectionString: url, keepAlive: true, query_timeout: PACE.checkMs / 3 });
+    current = client;
+    let check: NodeJS.Timeout | undefined;
+    let over = false;
+    const lost = () => {
+      if (over) return;
+      over = true;
+      clearInterval(check);
+      client.end().catch(ignored);
+      if (closed) return;
+      again = setTimeout(() => void open(), waitMs);
+      waitMs = Math.min(waitMs * 2, pace.longestMs);
+    };
+    client.on("error", lost);
+    client.on("end", lost);
+    client.on("notification", ({ payload }) => hear(String(payload)));
+    try {
+      await client.connect();
+      await client.query(`listen ${channel}`);
+    } catch {
+      lost();
+      return;
+    }
+    // A connection can die without a word: it is asked now and then.
+    check = setInterval(() => client.query("select 1").catch(lost), pace.checkMs);
+    waitMs = pace.firstMs;
+    if (heardBefore) missed();
+    heardBefore = true;
+  };
+  void open();
+  return {
+    async close() {
+      closed = true;
+      clearTimeout(again);
+      await current?.end().catch(ignored);
+    },
+  };
 }

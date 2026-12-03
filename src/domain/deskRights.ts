@@ -87,3 +87,7 @@ const HOLDERS: Readonly<Record<DeskCapability, readonly StaffRole[]>> = {
 };
 
 export const mayUse = (role: StaffRole, capability: DeskCapability): boolean => HOLDERS[capability].includes(role);
+
+// Whether a ticket assigned to this area ("31" a province, "31.75" a regency) is in an account's region.
+export const inScope = (scope: StaffScope, area: string): boolean =>
+  scope.level === "national" || (scope.level === "regency" ? area === scope.code : area.slice(0, 2) === scope.code);

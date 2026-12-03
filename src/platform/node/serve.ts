@@ -3,7 +3,8 @@ import { getRequestListener, type HttpBindings } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { createApp, type PageHandler, readSettings } from "../app";
-import { connect } from "../postgres";
+import { deskHub } from "../deskHub";
+import { connect, listen } from "../postgres";
 import { photoStoreOf } from "../services";
 import { siteIndex, sitesOf } from "../sites";
 import { withWhereabouts } from "../whereabouts";
@@ -30,8 +31,19 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
   const database = await connect(settings.databaseUrl);
   const photos = photoStoreOf(settings);
   const sites = sitesOf(settings);
+  // The open desks of every address, told of what the database says changed.
+  const desks = deskHub();
+  const changes = listen(settings.databaseUrl, "desk", desks.hear, desks.missed);
   const apps = sites.map((site) =>
-    createApp({ ...started, settings: site, db: database.db, photos, pages, runtime: "node" }),
+    createApp({
+      ...started,
+      settings: site,
+      db: database.db,
+      photos,
+      pages,
+      runtime: "node",
+      deskEvents: desks.events,
+    }),
   );
   const whereabouts = await openWhereabouts(process.env.GEOIP_DIR, log);
 

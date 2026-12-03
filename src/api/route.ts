@@ -42,7 +42,9 @@ const honoPath = (openApiPath: string) => `${API_BASE}${openApiPath.replace(/\{(
 const responseHeaders = createMiddleware<ApiEnv>(async (c, next) => {
   const started = Date.now();
   await next();
-  c.header("cache-control", "private, no-store");
+  // A stream must reach the desk line by line: nothing on the way may pack it or hold it.
+  const stream = c.res.headers.get("content-type")?.startsWith("text/event-stream") === true;
+  c.header("cache-control", stream ? "private, no-store, no-transform" : "private, no-store");
   c.header("referrer-policy", "no-referrer");
   c.env.log.info({
     event: "request",

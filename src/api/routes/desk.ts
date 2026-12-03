@@ -37,6 +37,7 @@ import {
   revealIdentity,
   viewDeskReport,
 } from "../../services/desk";
+import { deskEvents } from "../../services/deskEvents";
 import { deskSources } from "../../services/deskSources";
 import { decideDoubt } from "../../services/doubtDecision";
 import { checkLimits } from "../../services/limits";
@@ -373,6 +374,31 @@ export function addDeskRoutes(api: Api): void {
     async (c) => {
       c.header("x-robots-tag", "noindex");
       return answered(c, await deskEmergencies(c.env, staffOf(c)));
+    },
+  );
+
+  addRoute(
+    api,
+    "staff",
+    createRoute({
+      method: "get",
+      path: "/desk/events",
+      responses: {
+        200: {
+          description: "That something in the account's region changed, as it does (server-sent events)",
+          content: { "text/event-stream": { schema: z.string() } },
+        },
+      },
+    }),
+    async (c) => {
+      const answer = await deskEvents(c.env, staffOf(c));
+      if (answer.kind === "full") return refuse(c, 503, "request.unavailable");
+      if (answer.kind !== "ok") return answered(c, answer);
+      return c.body(answer.body, 200, {
+        "content-type": "text/event-stream; charset=utf-8",
+        "x-accel-buffering": "no",
+        "x-robots-tag": "noindex",
+      });
     },
   );
 

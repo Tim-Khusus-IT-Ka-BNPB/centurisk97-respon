@@ -2,6 +2,7 @@ import type { AppLoadContext } from "react-router";
 import { api } from "../api/app";
 import { type ApiCall, createBridge } from "../api/bridge";
 import type { Clock } from "../ports/clock";
+import type { DeskEvents } from "../ports/deskEvents";
 import type { PhotoStore } from "../ports/photoStore";
 import { runBacking } from "../services/backing";
 import { runDoubt } from "../services/doubt";
@@ -63,11 +64,13 @@ export type AppParts = {
   readonly pages: PageHandler;
   // Names the server in the pages' context: "node", or the test's own.
   readonly runtime: string;
+  // What open desks hear of changes from; nothing where the server listens to none.
+  readonly deskEvents?: DeskEvents;
 };
 
 // respon as one fetch for every request, and the run every 15 minutes.
-export function createApp({ settings, log, clock, db, photos, pages, runtime }: AppParts) {
-  const bindings = createServices(settings, log, db, photos, clock);
+export function createApp({ settings, log, clock, db, photos, pages, runtime, deskEvents }: AppParts) {
+  const bindings = createServices(settings, log, db, photos, clock, fetch, deskEvents);
   const fetchApi = async (apiRequest: Request) => api.app.fetch(apiRequest, bindings);
   return {
     async fetch(request: Request): Promise<Response> {

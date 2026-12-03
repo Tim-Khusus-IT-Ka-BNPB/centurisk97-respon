@@ -8,11 +8,13 @@ import { MEMORY_S3, memoryBucket } from "../adapters/s3/memoryBucket";
 import { s3PhotoStore } from "../adapters/s3/store";
 import { httpSignals, signalsOff } from "../adapters/signals/http";
 import type { Clock } from "../ports/clock";
+import type { DeskEvents } from "../ports/deskEvents";
 import type { ModelPort } from "../ports/model";
 import type { PhotoStore } from "../ports/photoStore";
 import type { ServiceBindings } from "../services/bindings";
 import { ownCookieName } from "./cookies";
 import type { Database } from "./database";
+import { deskHub } from "./deskHub";
 import type { Logger } from "./log";
 import type { Settings } from "./settings";
 
@@ -36,6 +38,7 @@ export function createServices(
   clock: Clock,
   // How auth is reached; tests hand in their own.
   fetcher: typeof fetch = fetch,
+  deskEvents: DeskEvents = deskHub().events,
 ): ServiceBindings {
   const secure = settings.appOrigin.startsWith("https://");
   const identity =
@@ -53,5 +56,6 @@ export function createServices(
     signals: settings.signals === null ? signalsOff : httpSignals(settings.signals, log),
     photos,
     edge: edgeCache(settings.appOrigin),
+    deskEvents,
   };
 }

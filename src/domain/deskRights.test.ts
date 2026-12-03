@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type DeskCapability, mayUse } from "./deskRights";
+import { type DeskCapability, inScope, mayUse } from "./deskRights";
 
 // Who may do what on the desk: a regional officer works its region's reports, asks for identity,
 // and neither forwards nor reopens.
@@ -40,4 +40,14 @@ describe("desk capabilities", () => {
     expect(mayUse("deskOfficer", capability)).toBe(deskOfficer);
     expect(mayUse("regionalOfficer", capability)).toBe(regionalOfficer);
   });
+});
+
+test("an area is in a region: all in the national one, a province's own and its regencies, a regency's own alone", () => {
+  const seen = (...scope: Parameters<typeof inScope>[0][]) =>
+    scope.map((one) => ["31", "31.75", "31.71", "32", "32.31"].filter((area) => inScope(one, area)));
+  expect(seen({ level: "national" }, { level: "province", code: "31" }, { level: "regency", code: "31.75" })).toEqual([
+    ["31", "31.75", "31.71", "32", "32.31"],
+    ["31", "31.75", "31.71"],
+    ["31.75"],
+  ]);
 });
