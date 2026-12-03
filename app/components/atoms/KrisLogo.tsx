@@ -28,7 +28,7 @@ export function KrisLogo({ place }: { readonly place: "header" | "footer" }) {
         decoding="async"
         className="size-7 max-w-none @[22rem]:size-9 @[31rem]:hidden"
       />
-      <img {...WHOLE} alt="" loading="lazy" className="hidden h-8 w-auto max-w-none @[31rem]:block @[34rem]:h-10" />
+      <img {...WHOLE} alt="" className="hidden h-8 w-auto max-w-none @[31rem]:block @[34rem]:h-10" />
     </span>
   );
 }

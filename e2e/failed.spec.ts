@@ -42,7 +42,7 @@ test("a page cut off from the service says so, keeps the numbers to call and its
   // The emblem and the KRIS mark of this width, kept by the worker, both drawn.
   await expect(page.locator("header img:visible")).toHaveCount(2);
   for (const image of await page.locator("header img:visible").all())
-    expect(await image.evaluate((one: HTMLImageElement) => one.naturalWidth)).toBeGreaterThan(0);
+    await expect.poll(() => image.evaluate((one: HTMLImageElement) => one.naturalWidth)).toBeGreaterThan(0);
   for (const number of ["112", "117"])
     await expect(page.getByRole("link", { name: new RegExp(number) })).toHaveAttribute("href", `tel:${number}`);
   await noSidewaysScroll(page);
