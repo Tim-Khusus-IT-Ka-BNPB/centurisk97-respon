@@ -15,6 +15,7 @@ function historyTitle(t: Text, entry: History[number]): string {
   if (entry.event === "released") return t("desk.history.released", { code: entry.detail?.code as string });
   if (entry.event === "commentFigure") return t("desk.history.commentFigure");
   if (entry.event === "assigned") return t("desk.history.assigned", { area: entry.detail?.area as string });
+  if (entry.event === "doubted" || entry.event === "undoubted") return t(`desk.history.${entry.event}`);
   if (entry.event === "fieldCheck")
     return t("desk.history.check", { result: `desk.check.result.${entry.detail?.result}` });
   return t(`stage.long.${entry.status}`);
@@ -54,6 +55,9 @@ export function DeskHistory({ report }: { readonly report: DeskReport }) {
             {entry.detail?.actions ? <span>{entry.detail.actions.join(", ")}</span> : null}
             {entry.forwardedTo === null ? null : (
               <span>{t("desk.history.forwardedTo", { regency: entry.forwardedTo })}</span>
+            )}
+            {entry.detail?.reason === undefined ? null : (
+              <span>{t("desk.doubt.from", { reason: `desk.doubt.reason.${entry.detail.reason}` })}</span>
             )}
             {entry.note === null ? null : <span>{entry.note}</span>}
           </span>

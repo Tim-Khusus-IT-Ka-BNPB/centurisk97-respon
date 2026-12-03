@@ -6,6 +6,8 @@
   "news.reply": "Balasan petugas",
   "news.actions": "Tindakan petugas",
   "news.correction": "Koreksi petugas di lapangan",
+  "news.doubt.waiting": "Menunggu pemeriksaan petugas",
+  "news.doubt.accepted": "Petugas menerima laporan ini",
   "news.read": "Tandai sudah dibaca",
   "news.lead": "Kabar baru ditandai di daftar Laporan saya.",
   "news.stop": "Hentikan kabar",

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import { Form, Link, useFetcher, useNavigation, useSearchParams } from "react-router";
 import type { DeskIdentity, DeskReport, DeskSummary } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
@@ -20,11 +20,12 @@ import { ChangeList, FileButtons, VersionList } from "../VersionList";
 import { DeskActions } from "./DeskActions";
 import { DeskCase } from "./DeskCase";
 import { DeskComments } from "./DeskComments";
+import { ConfirmedChip, DoubtChips, DoubtDecision } from "./DeskDoubt";
 import { DeskHistory } from "./DeskHistory";
 import { DeskOfficers } from "./DeskOfficers";
 import { Hazard, PhotoFigure } from "./DeskQueue";
 import { DeskShell } from "./DeskShell";
-import { bpbdOf, DeskAssignment, HeldChip, TriageChip } from "./DeskTriage";
+import { bpbdOf, DeskAssignment, TriageChip } from "./DeskTriage";
 import { DeskValues } from "./DeskValues";
 import {
   ALL_FILTERS,
@@ -69,8 +70,10 @@ const SAVED = [
 function useOpened(ticketNumber: string): { readonly busy: boolean; readonly refused: ErrorEnvelope | null } {
   const { submit, state, data } = useFetcher<{ readonly envelope: ErrorEnvelope } | null>();
   useEffect(() => {
+    if (rang === null && opened.current === ticketNumber) return;
+    opened.current = ticketNumber;
     submit({ action: "opened" }, { method: "post", action: `/desk/${ticketNumber}` });
-  }, [ticketNumber, submit]);
+  }, [ticketNumber, rang, submit]);
   return { busy: state === "submitting", refused: data?.envelope ?? null };
 }
 
@@ -82,7 +85,7 @@ function MarkSeen({ report, opening }: { readonly report: DeskReport; readonly o
   if (report.status !== "new") return null;
   return (
     <Form method="post" replace preventScrollReset className="flex flex-col gap-2">
-      <p className="text-meta text-muted">{t("desk.markSeen.hint")}</p>
+      <p className="text-meta text-muted">{t(report.status === "new" ? "desk.markSeen.hint" : "desk.markSeen.news")}</p>
       <Button variant="primary" className="self-start" busyLabel={busy ? t("desk.markSeen.busy") : null}>
         {t("desk.markSeen")}
       </Button>
@@ -471,7 +474,7 @@ export function DeskReportView({
   const points = useMemo(() => (point === null ? [] : [point]), [point]);
   const [search] = useSearchParams();
   const saved = search.get("saved");
-  const opened = useOpened(report.ticketNumber);
+  const opened = useOpened(report);
   const told = refusal ?? opened.refused;
   const problem = cardProblem(told);
   return (
@@ -505,9 +508,8 @@ export function DeskReportView({
           <div className="flex min-w-0 flex-col gap-2.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <h1 className="text-ticket font-bold tabular-nums">{report.ticketNumber}</h1>
-              <StatusChip status={report.status} />
-              <TriageChip triage={report.triage} />
-              {report.assignment.held ? <HeldChip /> : null}
+              {report.doubt === null ? <StatusChip status={report.status} /> : <DoubtChips doubt={report.doubt} />}
+              {report.confirmed ? <ConfirmedChip /> : <TriageChip triage={report.triage} />}
               {report.emergency === null || report.offline?.late ? null : <EmergencyChip />}
               {report.offline === null ? null : <OfflineChip offline={report.offline} />}
               {report.news ? <NewsChip /> : null}
@@ -537,8 +539,8 @@ export function DeskReportView({
             {report.mayTake ? <TakeReport /> : null}
             <MarkSeen report={report} opening={opened.busy} />
             <a href="#desk-actions" className={buttonStyles({ variant: "secondary", className: "xl:hidden" })}>
-              <Icon name="wrench" className="size-5" />
-              {t("desk.actions")}
+              <Icon name={report.doubt === null ? "wrench" : "circleHelp"} className="size-5" />
+              {t(report.doubt === null ? "desk.actions" : "desk.doubt.decide")}
             </a>
           </div>
         </div>
@@ -593,9 +595,11 @@ export function DeskReportView({
           <Section id="desk-assignment" title={t("desk.assign.title")}>
             <DeskAssignment report={report} areas={areas} envelope={refusal} />
           </Section>
-          <Section id="desk-actions" title={t("desk.actions")}>
-            <DeskActions report={report} envelope={refusal} typed={typed} />
-          </Section>
+          {report.doubt === null ? (
+            <Section id="desk-actions" title={t("desk.actions")}>
+              <DeskActions report={report} envelope={refusal} typed={typed} />
+            </Section>
+          ) : null}
           <Documents report={report} />
           <Section id="desk-reporter" title={t("desk.reporter")}>
             <Reporter report={report} identity={report.reporter.identity ?? identity} />
@@ -644,6 +648,7 @@ export function DeskReportView({
                           })}
                         </span>
                       )}
+                      {word.refused && <span className="text-meta">{t("desk.words.refused")}</span>}
                       <span className="text-meta text-muted tabular-nums">{when(t, "desk.history.at", word.at)}</span>
                     </li>
                   ))}

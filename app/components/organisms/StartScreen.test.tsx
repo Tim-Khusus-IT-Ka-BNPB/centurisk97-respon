@@ -433,6 +433,16 @@ describe("the home", () => {
     expect(within(list).queryByRole("list", { name: "Tahap penanganan" })).toBeNull();
   });
 
+  test("a report that waits for an officer says so beside its stage; any other does not", async () => {
+    const waiting = SAMPLE_ME.reports.map((report) => ({ ...report, waiting: true }));
+    const view = renderPage(<HomeScreen me={{ ...SAMPLE_ME, reports: waiting }} />, { path: "/" });
+    expect(await screen.findByText("Menunggu pemeriksaan")).toBeTruthy();
+    view.unmount();
+    renderPage(<HomeScreen me={SAMPLE_ME} />, { path: "/" });
+    expect(await screen.findByRole("region", { name: "Laporan saya" })).toBeTruthy();
+    expect(screen.queryByText("Menunggu pemeriksaan")).toBeNull();
+  });
+
   test("a report with no unread news carries no mark", async () => {
     const read = SAMPLE_ME.reports.map((report) => ({ ...report, unread: 0 }));
     renderPage(<HomeScreen me={{ ...SAMPLE_ME, reports: read }} />, { path: "/" });

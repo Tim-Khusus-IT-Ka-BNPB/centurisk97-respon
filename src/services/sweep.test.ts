@@ -127,6 +127,7 @@ describe("the scheduled sweep", () => {
       devicesRemoved: 0,
       draftsRemoved: 0,
       missingAnonymised: 0,
+      doubtedErased: 0,
       photoFilesRemoved: 0,
       videoUploadsDropped: 0,
       caseFilesErased: 0,

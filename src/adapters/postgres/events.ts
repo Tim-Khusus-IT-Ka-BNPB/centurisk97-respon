@@ -6,12 +6,13 @@ import { regionCondition } from "./deskShared";
 export type ReportEvent = { readonly code: string; readonly tickets: readonly string[] };
 
 // The event a report belongs to, with its reports in the order they joined, those of the region
-// given only; null with none.
+// given only and none in Diragukan but itself; null with none.
 export async function eventOf(db: Database, ticketNumber: string, scope?: StaffScope): Promise<ReportEvent | null> {
   const found = await rows<{ ticket_number: string; code: string }>(
     db,
     sql`select e.ticket_number, e.code from report_event e join ticket t on t.ticket_number = e.ticket_number
       where e.code = (select code from report_event where ticket_number = ${ticketNumber})
+        and (not t.doubted or t.ticket_number = ${ticketNumber})
         ${scope === undefined ? empty : regionCondition(scope)}
       order by e.at, e.ticket_number`,
   );

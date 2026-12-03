@@ -14,10 +14,11 @@ import { Icon } from "../../atoms/Icon";
 import type { IconName } from "../../atoms/icons";
 import { Notice } from "../../molecules/Notice";
 import { Pagination } from "../../molecules/Pagination";
+import { ConfirmedChip, DoubtChips, FolderHead } from "./DeskDoubt";
 import { FilterBar, ViewTabs } from "./DeskFilters";
 import { DeskMapView } from "./DeskMap";
 import { DeskShell } from "./DeskShell";
-import { AssignedLine, HeldChip, TriageChip } from "./DeskTriage";
+import { AssignedLine, TriageChip } from "./DeskTriage";
 import {
   ClusterChip,
   clearedLink,
@@ -152,9 +153,8 @@ function QueueTable({ items }: { readonly items: readonly Item[] }) {
                       {item.ticketNumber}
                     </Link>
                     <span className="flex flex-wrap gap-1.5">
-                      <StatusChip status={item.status} />
-                      <TriageChip triage={item.triage} />
-                      {item.assignment.held ? <HeldChip /> : null}
+                      {item.doubt === null ? <StatusChip status={item.status} /> : <DoubtChips doubt={item.doubt} />}
+                      {item.confirmed ? <ConfirmedChip /> : <TriageChip triage={item.triage} />}
                       {item.emergency === null || item.offline?.late ? null : <EmergencyChip />}
                       {item.offline === null ? null : <OfflineChip offline={item.offline} />}
                       {item.news ? <NewsChip /> : null}
@@ -223,14 +223,13 @@ function QueueCards({ items }: { readonly items: readonly Item[] }) {
             <span className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
               <span className="font-bold whitespace-nowrap tabular-nums">{item.ticketNumber}</span>
               <span className="flex flex-wrap justify-end gap-1.5">
-                <TriageChip triage={item.triage} />
-                {item.assignment.held ? <HeldChip /> : null}
+                {item.confirmed ? <ConfirmedChip /> : <TriageChip triage={item.triage} />}
                 {item.emergency === null || item.offline?.late ? null : <EmergencyChip />}
                 {item.offline === null ? null : <OfflineChip offline={item.offline} />}
                 {item.news ? <NewsChip /> : null}
                 {item.overdue ? <OverdueChip /> : null}
                 {item.cluster === null ? null : <ClusterChip cluster={item.cluster} />}
-                <StatusChip status={item.status} />
+                {item.doubt === null ? <StatusChip status={item.status} /> : <DoubtChips doubt={item.doubt} />}
               </span>
             </span>
             <Hazard item={item} place={placeOf(t, item)} />
@@ -281,7 +280,11 @@ function Empty({
 function ListView({ queue, filters }: { readonly queue: DeskQueue; readonly filters: DeskFilters }) {
   const t = useText();
   if (queue.items.length === 0)
-    return <Empty icon="inbox" text={t(isFiltered(filters) ? "desk.empty" : "desk.empty.none")} filters={filters} />;
+    return filters.has === "doubted" ? (
+      <Empty icon="circleHelp" text={t("desk.doubt.empty")} filters={filters} />
+    ) : (
+      <Empty icon="inbox" text={t(isFiltered(filters) ? "desk.empty" : "desk.empty.none")} filters={filters} />
+    );
   return (
     <>
       <QueueTable items={queue.items} />
@@ -397,6 +400,7 @@ export function DeskQueueView({
   readonly envelope: ErrorEnvelope | null;
 }) {
   const t = useText();
+  const inFolder = filters.has === "doubted";
   const account = summary?.account.label ?? (shown === null ? "" : accountOf(shown));
   const place = { filters, current: { view: filters.view, status: filters.status }, summary };
   if (filters.view === "map")
@@ -415,7 +419,7 @@ export function DeskQueueView({
     <DeskShell place={place} account={account}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-page font-bold">{t(`desk.heading.${filters.view}`)}</h1>
+          <h1 className="text-page font-bold">{t(inFolder ? "desk.nav.doubted" : `desk.heading.${filters.view}`)}</h1>
           <p className="flex flex-wrap items-center gap-2 text-muted">
             {shown?.view === "list" ? (
               <span className="tabular-nums">{t("desk.count", { count: shown.queue.total })}</span>
@@ -426,8 +430,9 @@ export function DeskQueueView({
             {filters.status === "" ? null : t("desk.heading.queue", { status: `stage.short.${filters.status}` })}
           </p>
         </div>
-        <ViewTabs filters={filters} />
+        {inFolder ? null : <ViewTabs filters={filters} />}
       </div>
+      {inFolder && summary?.folder ? <FolderHead folder={summary.folder} /> : null}
       <FilterBar filters={filters} summary={summary} envelope={envelope} />
       {shown === null ? <Empty icon="search" text={t("desk.refusedSearch")} filters={filters} /> : null}
       {shown?.view === "list" ? <ListView queue={shown.queue} filters={filters} /> : null}

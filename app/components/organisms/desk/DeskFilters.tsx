@@ -106,13 +106,16 @@ export function PeriodSegment({ filters, className }: Pick<Counted, "filters"> &
   );
 }
 
-const HAS_ICON: Readonly<Record<DeskHas, IconName>> = {
+// The folder of doubted reports is not one of what the reports hold: it has its own place in the menu.
+type Holding = Exclude<DeskHas, "doubted">;
+const HOLDINGS = DESK_HAS.filter((has): has is Holding => has !== "doubted");
+
+const HAS_ICON: Readonly<Record<Holding, IconName>> = {
   news: "messageSquare",
   victims: "heartCrack",
   displaced: "tent",
   houses: "house",
   photos: "camera",
-  held: "clipboardCheck",
 };
 
 function HasLink({
@@ -121,7 +124,7 @@ function HasLink({
   summary,
   className,
   children,
-}: Counted & { readonly has: DeskHas; readonly className: string; readonly children: ReactNode }) {
+}: Counted & { readonly has: Holding; readonly className: string; readonly children: ReactNode }) {
   const t = useText();
   return (
     <Link
@@ -135,16 +138,12 @@ function HasLink({
   );
 }
 
-// "Perlu dicek" holds reports no BPBD sees until Pusdalops releases them, so it is offered only to an
-// account that may forward them, as its queue in the menu is.
-const hasFor = (summary: Counted["summary"]) => DESK_HAS.filter((has) => has !== "held" || summary?.mayAssign === true);
-
 // What the reports hold, as chips in the filter bar.
 function HasChips({ filters, summary }: Counted) {
   const t = useText();
   return (
     <nav aria-label={t("desk.filter.has")} className="flex shrink-0 gap-2">
-      {hasFor(summary).map((has) => (
+      {HOLDINGS.map((has) => (
         <HasLink key={has} has={has} filters={filters} summary={summary} className={chip}>
           <Icon name={HAS_ICON[has]} className="size-4" />
           {t(`desk.has.${has}`)}
@@ -160,7 +159,7 @@ export function HasTiles({ filters, summary }: Counted) {
   const t = useText();
   return (
     <nav aria-label={t("desk.filter.has")} className="grid grid-cols-2 gap-2 lg:grid-cols-4 xl:grid-cols-2">
-      {hasFor(summary).map((has) => (
+      {HOLDINGS.map((has) => (
         <HasLink
           key={has}
           has={has}
@@ -256,8 +255,12 @@ export function FilterBar({ filters, summary, envelope }: Counted & { readonly e
       </div>
       <div className="fade-x -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
         <HazardChips filters={filters} summary={summary} className="shrink-0" />
-        <span aria-hidden="true" className="mx-1 my-2 w-px shrink-0 bg-line" />
-        <HasChips filters={filters} summary={summary} />
+        {filters.has === "doubted" ? null : (
+          <>
+            <span aria-hidden="true" className="mx-1 my-2 w-px shrink-0 bg-line" />
+            <HasChips filters={filters} summary={summary} />
+          </>
+        )}
       </div>
     </section>
   );

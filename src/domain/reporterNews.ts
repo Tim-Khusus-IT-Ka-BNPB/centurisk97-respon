@@ -5,7 +5,16 @@ import type { TicketStatus } from "./stages";
 
 export type HistoryNews = {
   readonly actor: "system" | "staff" | "reporter";
-  readonly event: "fieldCheck" | "actions" | "take" | "followUp" | "released" | "assigned" | null;
+  readonly event:
+    | "fieldCheck"
+    | "actions"
+    | "take"
+    | "followUp"
+    | "released"
+    | "assigned"
+    | "doubted"
+    | "undoubted"
+    | null;
   readonly fromStatus: TicketStatus | null;
   readonly toStatus: TicketStatus;
   readonly note: string | null;
@@ -15,11 +24,20 @@ export type HistoryNews = {
 
 export type NewsItem =
   | { readonly kind: "status"; readonly atMs: number; readonly status: TicketStatus; readonly reason: string | null }
+  // An officer looks at the report before it is in their list, or took it into the list after all.
+  | { readonly kind: "doubt"; readonly atMs: number; readonly step: "waiting" | "accepted" }
   | { readonly kind: "reply"; readonly atMs: number; readonly text: string }
   | { readonly kind: "actions"; readonly atMs: number; readonly actions: readonly string[] }
   | { readonly kind: "correction"; readonly atMs: number; readonly version: number };
 
+const DOUBT_STEP = new Map<HistoryNews["event"], "waiting" | "accepted">([
+  ["doubted", "waiting"],
+  ["undoubted", "accepted"],
+]);
+
 function fromHistory(row: HistoryNews): NewsItem[] {
+  const step = DOUBT_STEP.get(row.event);
+  if (step !== undefined) return [{ kind: "doubt", atMs: row.atMs, step }];
   if (row.actor !== "staff") return [];
   if (row.event === "actions") return [{ kind: "actions", atMs: row.atMs, actions: row.actions }];
   // Who has a report in hand is no news, and a check that moved nothing is the desk's own.

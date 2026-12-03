@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { DESK_HAS } from "../domain/deskQueue";
+import { DOUBT_REASONS, FRESH_KINDS } from "../domain/doubt";
 import { VICTIM_ANSWERS } from "../domain/emergency";
 import { CHECK_RESULTS } from "../domain/fieldCheck";
 import { GPS_DOUBTS } from "../domain/gpsDoubts";
-import { TRIAGE_REASONS, TRIAGE_TIERS } from "../domain/triage";
+import { MODEL_CONCERNS, TRIAGE_REASONS, TRIAGE_TIERS } from "../domain/triage";
 import { photoBadgeSchema, summaryGroupSchema } from "./card";
 import { deskCommentsSchema } from "./comments";
 import { hazardTypeSchema, reporterRoleSchema, timeSchema } from "./common";
@@ -53,9 +54,19 @@ const queueItemSchema = z.object({
   news: z.boolean(),
   // Still open after a week in one status (Q40).
   overdue: z.boolean(),
-  // The BPBD that owns it: a regency ("11.08") or a province ("11") by code and name, and whether
-  // Pusdalops holds it to check before any BPBD sees it.
-  assignment: z.object({ area: z.string(), name: z.string(), held: z.boolean() }),
+  // The BPBD that owns it: a regency ("11.08") or a province ("11") by code and name.
+  assignment: z.object({ area: z.string(), name: z.string() }),
+  // In Diragukan: since when, the time to decide it by, and what has come to it since. Null elsewhere.
+  doubt: z
+    .object({
+      enteredAt: timeSchema,
+      decideBy: timeSchema,
+      late: z.boolean(),
+      fresh: z.array(z.enum(FRESH_KINDS)),
+    })
+    .nullable(),
+  // An officer took it out of Diragukan as a real report.
+  confirmed: z.boolean(),
   // How sure the desk can be of it, decided when it was sent, with the reasons.
   triage: z.object({
     tier: z.enum(TRIAGE_TIERS),
@@ -121,8 +132,28 @@ export const deskSummarySchema = z.object({
   // This account may see and lift chat blocks; how many hold now (0 for an account that may not).
   mayManageBlocks: z.boolean(),
   blocksActive: z.number().int().nonnegative(),
-  // This account gives reports to BPBDs, so it checks the ones held before any BPBD sees them.
-  mayAssign: z.boolean(),
+  // The Diragukan folder of the account's region; null while there is nothing to show of it.
+  folder: z
+    .object({
+      waiting: z.number().int().nonnegative(),
+      // Of those, the ones something new came to.
+      fresh: z.number().int().nonnegative(),
+      // Undecided for longer than an officer has.
+      late: z.number().int().nonnegative(),
+      // The one waiting longest, once it has waited a day.
+      oldest: z
+        .object({
+          ticketNumber: z.string(),
+          days: z.number().int().positive(),
+          decideBy: timeSchema,
+          late: z.boolean(),
+        })
+        .nullable(),
+      // Pusdalops alone: what went in this week, and when the rule stopped itself.
+      week: z.object({ entered: z.number().int(), inADay: z.number().int(), real: z.number().int() }).nullable(),
+      stopped: z.object({ at: timeSchema, released: z.number().int(), real: z.number().int() }).nullable(),
+    })
+    .nullable(),
 });
 
 export type DeskSummary = z.infer<typeof deskSummarySchema>;
@@ -256,7 +287,19 @@ export const deskReportSchema = queueItemSchema.extend({
       // The regency whose desk it went to.
       forwardedTo: z.string().nullable(),
       // Work told in the history: what a check found and put right, or what was done.
-      event: z.enum(["fieldCheck", "actions", "take", "followUp", "released", "commentFigure", "assigned"]).nullable(),
+      event: z
+        .enum([
+          "fieldCheck",
+          "actions",
+          "take",
+          "followUp",
+          "released",
+          "commentFigure",
+          "assigned",
+          "doubted",
+          "undoubted",
+        ])
+        .nullable(),
       detail: z
         .object({
           result: z.enum(CHECK_RESULTS).optional(),
@@ -271,13 +314,22 @@ export const deskReportSchema = queueItemSchema.extend({
           version: z.number().int().optional(),
           // The BPBD Pusdalops gave the ticket to.
           area: z.string().optional(),
+          // How the officer who let it out of Diragukan knew.
+          reason: z.enum(DOUBT_REASONS).optional(),
         })
         .nullable(),
     }),
   ),
-  // A line in another language comes with its language code and how it reads in Indonesian.
+  // A line in another language comes with its language code and how it reads in Indonesian. What Sigap turned
+  // down as no report is there, marked, only when the report tells no story.
   reporterWords: z.array(
-    z.object({ text: z.string(), language: z.string().nullable(), indonesian: z.string().nullable(), at: timeSchema }),
+    z.object({
+      text: z.string(),
+      language: z.string().nullable(),
+      indonesian: z.string().nullable(),
+      at: timeSchema,
+      refused: z.boolean(),
+    }),
   ),
   // Where the ticket may go from here, and what the note must hold for each.
   nextStatuses: z.array(

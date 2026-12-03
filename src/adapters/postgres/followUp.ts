@@ -2,12 +2,16 @@ import type { FieldStates } from "../../domain/fieldState";
 import type { TicketStatus } from "../../domain/stages";
 import type { DraftContent } from "../../domain/turn/content";
 import { atomically, changedOne, type Database, type Query, row, sql } from "../../platform/database";
+import { freshPhoto, leaveFolder } from "./doubt";
 import { addMessages, endDraft, type NewMessage } from "./drafts";
 
 // Where a report stands for news: what its newest version holds, how many it has, its photos.
 export type FollowUpState = {
   readonly reportId: string;
   readonly status: TicketStatus;
+  readonly doubted: boolean;
+  readonly tier: TriageTier;
+  readonly reasons: readonly TriageReason[];
   readonly sentAt: Date;
   readonly versions: number;
   readonly photos: number;
@@ -21,6 +25,9 @@ export type FollowUpState = {
 type Stored = {
   id: string;
   status: TicketStatus;
+  doubted: boolean;
+  triage_tier: TriageTier;
+  triage_reasons: TriageReason[];
   sent_at: string;
   version: number;
   photos: number;
@@ -34,7 +41,8 @@ type Stored = {
 export async function followUpState(db: Database, ticketNumber: string): Promise<FollowUpState> {
   const found = (await row<Stored>(
     db,
-    sql`select r.id, t.status, r.sent_at, v.version, v.fields, r.hazard_type, r.village_code, r.draft_id,
+    sql`select r.id, t.status, t.doubted, t.triage_tier, t.triage_reasons, r.sent_at, v.version, v.fields, r.hazard_type,
+        r.village_code, r.draft_id,
         (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photos
       from report r
       join ticket t on t.report_id = r.id
@@ -45,6 +53,9 @@ export async function followUpState(db: Database, ticketNumber: string): Promise
   return {
     reportId: found.id,
     status: found.status,
+    doubted: found.doubted,
+    tier: found.triage_tier,
+    reasons: found.triage_reasons,
     sentAt: new Date(found.sent_at),
     versions: found.version,
     photos: found.photos,

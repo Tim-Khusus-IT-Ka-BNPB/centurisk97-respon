@@ -26,6 +26,10 @@ function eventTimeText(states: FieldStates): string {
   return value.kind === "dateTime" ? `${value.localDate} ${value.localTime} ${value.zone}` : value.localDate;
 }
 
+// The report tells the event in its reporter's own words, not by taps alone.
+export const tellsAStory = ({ chronology }: FieldStates): boolean =>
+  chronology?.state === "value" && (chronology.value as ChronologyValue).note !== null;
+
 // What the model reads of a report being sent: the ids its fields hold, a none as null, and the
 // place by name; never a name, a number or a point.
 export function triageInput(states: FieldStates, words: readonly string[], sentAtMs: number): TriageInput {

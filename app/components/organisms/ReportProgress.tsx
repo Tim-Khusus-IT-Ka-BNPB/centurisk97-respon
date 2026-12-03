@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { Tracking } from "../../../src/contract/tracking";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { clockTime, type Instant, localClockText, localDateText, longDate } from "../../../src/copy/time";
@@ -60,6 +60,22 @@ function Handling({
   );
 }
 
+// An officer looks at the report before it is in their list; nobody has refused it.
+function Waiting() {
+  const t = useText();
+  return (
+    <li className="stage-line relative flex items-start gap-4 pb-5">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warn-tint text-warn-icon">
+        <Icon name="circleHelp" className="size-5" />
+      </span>
+      <span className="flex min-w-0 flex-col pt-1">
+        <span className="font-semibold">{t("tracking.waiting.title")}</span>
+        <span className="text-meta text-muted">{t("tracking.waiting.text")}</span>
+      </span>
+    </li>
+  );
+}
+
 // The stages reached and waited for, why a report was set aside, and what was done.
 export function ReportStatus({
   tracking,
@@ -83,24 +99,27 @@ export function ReportStatus({
         {tracking.stages
           .filter((stage) => stage.reachedAt !== null || tracking.rejected === null)
           .map((stage) => (
-            <li key={stage.status} className="stage-line relative flex items-start gap-4 pb-5 last:pb-0">
-              <span
-                className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-full",
-                  stage.reachedAt ? "bg-primary text-on-primary" : "border-2 border-dashed border-control",
-                )}
-              >
-                {stage.reachedAt ? <Icon name="check" className="size-4" /> : null}
-              </span>
-              <span className="flex min-w-0 flex-col pt-1">
-                <span className={stage.reachedAt ? "font-semibold" : "text-muted"}>
-                  {t(`stage.long.${stage.status}`)}
+            <Fragment key={stage.status}>
+              <li className="stage-line relative flex items-start gap-4 pb-5 last:pb-0">
+                <span
+                  className={cn(
+                    "flex size-8 shrink-0 items-center justify-center rounded-full",
+                    stage.reachedAt ? "bg-primary text-on-primary" : "border-2 border-dashed border-control",
+                  )}
+                >
+                  {stage.reachedAt ? <Icon name="check" className="size-4" /> : null}
                 </span>
-                <span className="text-meta text-muted tabular-nums">
-                  {stage.reachedAt ? at(stage.reachedAt) : t("stage.waiting")}
+                <span className="flex min-w-0 flex-col pt-1">
+                  <span className={stage.reachedAt ? "font-semibold" : "text-muted"}>
+                    {t(`stage.long.${stage.status}`)}
+                  </span>
+                  <span className="text-meta text-muted tabular-nums">
+                    {stage.reachedAt ? at(stage.reachedAt) : t("stage.waiting")}
+                  </span>
                 </span>
-              </span>
-            </li>
+              </li>
+              {stage.status === "new" && tracking.waiting ? <Waiting /> : null}
+            </Fragment>
           ))}
         {tracking.rejected === null ? null : (
           <li className="flex items-start gap-4">

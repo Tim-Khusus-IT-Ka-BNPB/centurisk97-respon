@@ -51,6 +51,8 @@ const cardFieldSchema = z.object({
 const cardOptionSchema = z.object({
   id: z.string(),
   labelKey: copyKeySchema,
+  // What the label's blanks hold, where it has any.
+  labelParams: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
   noteKey: copyKeySchema.nullable(),
   exclusive: z.boolean(),
   danger: z.boolean(),

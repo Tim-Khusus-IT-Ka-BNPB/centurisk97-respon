@@ -1,6 +1,10 @@
 {
   "ownReport.back": "Laporan saya",
   "ownReport.lead": "{hazard} di Desa/Kel. {village}",
+  "ownReport.waiting.why": "Sistem otomatis (AI) menandai laporan ini untuk diperiksa petugas sebelum masuk daftar kerja. Petugas yang memutuskan, bukan AI.",
+  "ownReport.waiting.add": "Foto di tempat kejadian membantu petugas memeriksa lebih cepat.",
+  "ownReport.waiting.addButton": "Tambah foto",
+  "ownReport.waiting.danger": "Ada yang terluka, terjebak, atau hilang? Hubungi 112, lalu tambah kabar supaya petugas langsung tahu.",
   "ownReport.link": "Tautan lacak",
   "ownReport.linkHint": "Siapa pun yang memegang tautan ini bisa melihat status, lokasi desa, dan balasan petugas, tanpa nama, nomor, dan titik lokasi Anda.",
   "ownReport.linkOpen": "Buka halaman lacak"

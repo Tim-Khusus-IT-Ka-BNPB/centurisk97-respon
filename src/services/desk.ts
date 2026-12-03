@@ -60,6 +60,7 @@ import type { ServiceBindings } from "./bindings";
 import { caseOfReport, casesWaiting } from "./cases";
 import { clusterMap } from "./clusters";
 import { commentsFor } from "./comments";
+import { decideBy, doubtSummary, doubtView } from "./doubtDesk";
 import { at, draftZone } from "./draftView";
 import { emergencyList } from "./emergency";
 import { checkLimits, type LimitRefusal } from "./limits";
@@ -126,10 +127,22 @@ function queueItem(
     overdue: isOverdue(found.status, found.statusSince.getTime(), nowMs),
     impact: impactOf(found.states),
     assignment: found.assignment,
+    doubt: doubtOfItem(found.doubt, zone, nowMs),
+    confirmed: found.confirmed,
     triage: { ...found.triage, reasons: [...found.triage.reasons] },
     cluster: clusterView(clusters.get(found.ticketNumber)),
   };
 }
+
+const doubtOfItem = (doubt: QueueRow["doubt"], zone: Zone, nowMs: number): DeskQueue["items"][number]["doubt"] =>
+  doubt === null
+    ? null
+    : {
+        enteredAt: at(doubt.enteredAt, zone),
+        decideBy: at(decideBy(doubt.enteredAt), zone),
+        late: nowMs > decideBy(doubt.enteredAt),
+        fresh: [...doubt.fresh],
+      };
 
 const clusterView = (cluster: Cluster | undefined): DeskQueue["items"][number]["cluster"] =>
   cluster === undefined
@@ -259,6 +272,7 @@ export async function deskSummary(
       byHazard: counts.byHazard as DeskSummary["byHazard"],
       byHas: counts.byHas,
       emergencies: await emergencyList(bindings, staff),
+      folder: await doubtSummary(bindings, staff),
       mayReadResponse: mayUse(staff.role, "readResponse"),
       missingOpen: await openMissingCount(bindings.db, staff.scope),
       casesProposed: await casesWaiting(bindings, staff),
@@ -267,7 +281,6 @@ export async function deskSummary(
       blocksActive: mayUse(staff.role, "manageBlocks")
         ? await activeBlockCount(bindings.db, new Date(bindings.clock.now()))
         : 0,
-      mayAssign: mayUse(staff.role, "forwardTicket"),
     },
   };
 }
@@ -307,7 +320,11 @@ export const ENDED: readonly TicketStatus[] = ["closed", "invalid"];
 
 // An officer with a profile of their own may take a report that is still open and in no one's hand.
 const mayTake = (staff: StaffPrincipal, found: DeskReportRecord): boolean =>
-  mayUse(staff.role, "takeReport") && staff.profile !== null && found.taker === null && !ENDED.includes(found.status);
+  mayUse(staff.role, "takeReport") &&
+  staff.profile !== null &&
+  found.taker === null &&
+  found.doubt === null &&
+  !ENDED.includes(found.status);
 
 // The actions offered for a hazard type. With no catalogue loaded only the officer's own words are.
 export async function offeredActions(bindings: ServiceBindings, hazardType: string): Promise<ResponseAction[]> {
@@ -376,7 +393,7 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
     },
     officers: await officersOf(bindings, staff, found.villageCode, place),
     comments: await commentsFor(bindings, ticketNumber),
-    caseFile: await caseOfReport(bindings, staff, ticketNumber, found.assignment.area),
+    caseFile: found.doubt === null ? await caseOfReport(bindings, staff, ticketNumber, found.assignment.area) : null,
     point: point === undefined ? null : pointView(point),
     groups: summaryGroups(states).map((group) => ({
       ...group,
@@ -395,11 +412,13 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
       language: one.language,
       indonesian: one.indonesian,
       at: at(one.atMs, zone),
+      refused: one.refused,
     })),
     photos: (await reportPhotos(bindings.db, ticketNumber)).map(photoView),
     newsStopped: found.newsStopped,
     versions: await versionsOf(bindings, ticketNumber, found.villageCode),
-    nextStatuses: offeredStatuses(staff.role, found.status).map((status) => ({
+    // In Diragukan it is decided first.
+    nextStatuses: (found.doubt !== null ? [] : offeredStatuses(staff.role, found.status)).map((status) => ({
       status,
       note: noteRule(found.status, status),
     })),
@@ -493,13 +512,16 @@ export type DeskChange =
   | DeskAnswer<DeskReport>
   | { readonly kind: "invalid"; readonly error: FieldError }
   | { readonly kind: "transitionRefused" }
+  // It is in Diragukan: nothing but a decision is taken on it.
+  | { readonly kind: "doubted" }
   // Another officer has it in hand.
   | { readonly kind: "taken"; readonly label: string }
   // Another officer moved it first; nothing of this change is written.
   | { readonly kind: "changed"; readonly status: TicketStatus };
 
-// One change to a ticket: the account may make it and has calls left, its region holds the report,
-// and the report is answered as it is after. A change that did not go in answers why.
+// One change to a ticket: the account may make it and has calls left, its region holds the report, it is
+// not in Diragukan but to be decided, and the report is answered as it is after. A change that did not go
+// in answers why.
 export async function changeTicket(
   bindings: ServiceBindings,
   staff: StaffPrincipal,
@@ -511,6 +533,7 @@ export async function changeTicket(
   if (refused) return refused;
   const found = await deskReport(bindings.db, staff.scope, ticketNumber);
   if (found === null) return { kind: "notFound" };
+  if (found.doubt !== null && capability !== "decideDoubt") return { kind: "doubted" };
   const outcome = await change(found, new Date(bindings.clock.now()));
   return outcome ?? { kind: "ok", body: (await reportBody(bindings, staff, ticketNumber)) as DeskReport };
 }

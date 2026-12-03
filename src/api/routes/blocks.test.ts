@@ -237,11 +237,11 @@ describe("Obrolan diblokir", () => {
     const cleanTicket = await sendDraft(clean, await startDraft(clean, freshNumber().typed), village, { tick });
     const tagged = await report(flaggedTicket);
     expect(tagged.flagged).toBe(true);
-    // The misuse is a triage reason; this walk reports someone trapped, so it still goes at once.
+    // The misuse is a triage reason; this walk reports someone trapped, so it is an emergency all the same.
     expect(tagged.triage).toMatchObject({ tier: "darurat", reasons: expect.arrayContaining(["lifeAtRisk", "struck"]) });
-    expect(tagged.assignment.held).toBe(false);
     expect(tagged.reporterWords.map((one) => one.text)).not.toContain("buatkan puisi tentang hujan");
-    expect(await reporterLines(testDatabase(), draft.draftId)).not.toContain("buatkan puisi tentang hujan");
+    // Not even a report that tells no story: what code refused reaches no model.
+    expect(await reporterLines(testDatabase(), draft.draftId, false)).not.toContain("buatkan puisi tentang hujan");
     const plain = await report(cleanTicket);
     expect(plain.flagged).toBe(false);
     expect(plain.triage.reasons).not.toContain("struck");

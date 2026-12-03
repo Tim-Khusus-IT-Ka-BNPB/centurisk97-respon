@@ -15,6 +15,7 @@ import { ContactBlock, QrCode, TrackingLinkText, trackingPath } from "./cards/Ti
 import { OwnNews } from "./OwnNews";
 import { ReportEvent, ReportStatus } from "./ReportProgress";
 import { FileButtons, VersionList } from "./VersionList";
+import { WaitingNotice } from "./WaitingNotice";
 
 // What was kept on this page just now, by its name in the address.
 const SAVED = {
@@ -204,6 +205,7 @@ export function OwnReportScreen({
         </Notice>
       ) : null}
       {search.get("refused") === "document" ? <Notice kind="error">{t("version.refused")}</Notice> : null}
+      {tracking.waiting ? <WaitingNotice mayAdd={report.followUp.state === "open"} /> : null}
       <OwnLink report={report} origin={origin} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
         <div className="flex min-w-0 flex-col gap-6">

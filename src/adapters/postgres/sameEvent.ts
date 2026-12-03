@@ -11,7 +11,8 @@ export type CandidateRow = {
 
 const LATEST = sql`(select max(m.version) from report_version m where m.report_id = r.id)`;
 
-// Reports sent in a district since a time, newest first: what a reporter there may be telling of too.
+// Reports sent in a district since a time, newest first, none in Diragukan: what a reporter there may be
+// telling of too.
 export const districtReports = (db: Database, districtCode: string, since: Date) =>
   rows<CandidateRow>(
     db,
@@ -19,6 +20,6 @@ export const districtReports = (db: Database, districtCode: string, since: Date)
       from report r
       join ticket t on t.report_id = r.id
       join report_version v on v.report_id = r.id and v.version = ${LATEST}
-      where r.district_code = ${districtCode} and r.sent_at > ${since}
+      where r.district_code = ${districtCode} and r.sent_at > ${since} and not t.doubted
       order by r.sent_at desc limit 150`,
   );

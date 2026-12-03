@@ -22,6 +22,7 @@
   "home.reports.title": "Laporan saya",
   "home.reports.lead": "Laporan yang terkirim dari nomor Anda di perangkat ini, yang terbaru di atas.",
   "home.reports.unread": "{count} kabar baru",
+  "home.reports.waiting": "Menunggu pemeriksaan",
   "home.reports.check": "Cek status laporan",
   "home.reports.open": "Buka laporan",
   "home.reports.sentAt": "{date}, {time} {zone}",

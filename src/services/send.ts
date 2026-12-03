@@ -16,7 +16,6 @@ import { applicableFields, completePercent } from "../domain/fields/applicable";
 import type { FieldId } from "../domain/fields/catalogue";
 import { LIMITS, rollingRetryAt } from "../domain/limits";
 import { formatTicketNumber, ticketDay } from "../domain/ticketNumber";
-import type { Triage } from "../domain/triage";
 import type { DraftContent } from "../domain/turn/content";
 import { atomically, changedOne, decide, holds, row, sql } from "../platform/database";
 import { sha256Hex } from "../platform/keys";
@@ -25,7 +24,7 @@ import type { ServiceBindings } from "./bindings";
 import { draftZone, LIFE_LINE } from "./draftView";
 import { type FollowUpSent, sendFollowUp } from "./followUp";
 import { trackingToken } from "./tracking";
-import { triageOnSend } from "./triage";
+import { type SentTriage, triageOnSend } from "./triage";
 import { ownedDraft, viewOf } from "./turn";
 
 // The fault switch of local and test: the send fails after its inserts, before commit.
@@ -56,7 +55,7 @@ async function sendOnce(
   turnKey: string,
   requestHash: string,
   // Decided once per send, however often the write is tried again.
-  triaged: (sending: Parameters<typeof triageOnSend>[1]) => Promise<Triage>,
+  triaged: (sending: Parameters<typeof triageOnSend>[1]) => Promise<SentTriage>,
 ): Promise<Sent | null> {
   const db = bindings.db;
   const nowMs = bindings.clock.now();
@@ -91,6 +90,7 @@ async function sendOnce(
     villageCode: draft.villageCode as string,
     states,
     emergency: emergency !== null,
+    lifeHeard: content.lifeHeard === true,
     photos: await draftPhotos(db, draft.id),
   });
   const joined = content.sameEvent?.joined ?? null;
@@ -166,7 +166,7 @@ export async function sendDraft(
   if (owned.kind !== "owned") return owned;
   if (owned.draft.followUpOf !== null) return sendFollowUp(bindings, owned.draft, revision, turnKey, requestHash);
   let sent: Sent;
-  let triaged: Promise<Triage> | null = null;
+  let triaged: Promise<SentTriage> | null = null;
   const triageOnce = (sending: Parameters<typeof triageOnSend>[1]) => {
     triaged ??= triageOnSend(bindings, sending);
     return triaged;

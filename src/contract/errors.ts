@@ -29,6 +29,7 @@ const ERROR_CODES = [
   "ticket.transitionRefused",
   "ticket.changed",
   "ticket.taken",
+  "ticket.doubted",
   "feed.photoNotFound",
   "comments.unknownReporter",
   "comments.notShown",

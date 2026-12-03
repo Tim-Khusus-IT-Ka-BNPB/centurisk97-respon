@@ -14,7 +14,7 @@ export type AggregateRowData = {
   readonly placed_photo: boolean;
 };
 
-// Every sent report, newest first: what the weekly counts are made from.
+// Every sent report but those in Diragukan, newest first: what the weekly counts are made from.
 export const aggregateReports = (db: Database) =>
   rows<AggregateRowData>(
     db,
@@ -24,6 +24,7 @@ export const aggregateReports = (db: Database) =>
       from report r
       join ticket t on t.report_id = r.id
       join report_version v on v.report_id = r.id and v.version = 1
+      where not t.doubted
       order by r.sent_at desc limit 50000`,
   );
 

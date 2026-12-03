@@ -38,6 +38,19 @@ describe("what a reporter is told", () => {
     ]);
   });
 
+  test("a report an officer looks at first: waiting, and in the officers' list after all, whoever took it there", () => {
+    const doubt = (event: HistoryNews["event"], actor: HistoryNews["actor"], atMs: number) =>
+      row({ event, actor, fromStatus: "new", toStatus: "new", atMs });
+    expect(reporterNews([doubt("doubted", "system", 3), doubt("undoubted", "staff", 4)], [], [])).toEqual([
+      { kind: "doubt", step: "accepted", atMs: 4 },
+      { kind: "doubt", step: "waiting", atMs: 3 },
+    ]);
+    // A life told at risk takes it out with no officer.
+    expect(reporterNews([doubt("undoubted", "system", 5)], [], [])).toEqual([
+      { kind: "doubt", step: "accepted", atMs: 5 },
+    ]);
+  });
+
   test("not what the system or the reporter did, a check that moved nothing, or who took the report", () => {
     expect(
       reporterNews(

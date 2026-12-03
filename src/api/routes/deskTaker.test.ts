@@ -198,28 +198,31 @@ describe("how fast each agency answers", () => {
     expect(figures(provinceVillage.slice(0, 5))).toMatchObject({ seen: null, notSeen: 5, ease: null });
   });
 
-  test("counts a held report from when forwarding released it, and one still held for no BPBD", async () => {
+  test("counts a report from when it was made a real one, and one still in Diragukan for no BPBD", async () => {
     clock.set(Date.parse("2027-02-03T03:00:00.000Z"));
-    const held: string[] = [];
-    for (let n = 0; n < 6; n += 1) held.push(await sentReport());
-    for (const ticket of held) await query`update ticket set held = true where ticket_number = ${ticket}`;
-    clock.advance(5 * 3_600_000);
-    const move = async (ticket: string, to: string) => {
-      tick();
-      const revision = (await read(desk(), ticket)).revision;
-      expect((await desk().call("POST", `/desk/reports/${ticket}/status`, { to, note: "", revision })).status).toBe(
-        200,
-      );
-    };
-    for (const ticket of held.slice(0, 5)) {
-      await desk().call("POST", `/desk/reports/${ticket}/view`);
-      await move(ticket, "under_review");
-      await move(ticket, "forwarded");
+    const doubtful = { plausible: "unlikely", concerns: [] };
+    const doubted: string[] = [];
+    for (let n = 0; n < 6; n += 1) doubted.push(await sentReport());
+    for (const ticket of doubted) {
+      await query`update ticket set doubted = true where ticket_number = ${ticket}`;
+      await query`insert into report_doubt (ticket_number, state, kind, hazard_group, first_ai, second_ai, ai_model,
+          checked_at, entered_at)
+        values (${ticket}, 'in', 'suspect', 'B', ${doubtful}, ${doubtful}, 'recorded', ${new Date(clock.now())},
+          ${new Date(clock.now())})`;
     }
-    const released = (await read(desk(), held[0] as string)).history;
-    expect(released.at(-2)).toMatchObject({ event: "assigned", detail: { area: "Aceh Utara" } });
+    clock.advance(5 * 3_600_000);
+    for (const ticket of doubted.slice(0, 5)) {
+      tick();
+      const { revision } = await read(desk(), ticket);
+      const made = await desk().call("POST", `/desk/reports/${ticket}/doubt`, {
+        decision: "real",
+        reason: "reporterCall",
+        revision,
+      });
+      expect(made.status, JSON.stringify(made.json)).toBe(200);
+    }
     clock.advance(10 * 60_000);
-    for (const ticket of held.slice(0, 5)) await andi().call("POST", `/desk/reports/${ticket}/view`);
+    for (const ticket of doubted.slice(0, 5)) await andi().call("POST", `/desk/reports/${ticket}/view`);
     const response = deskResponseSchema.parse((await desk().call("GET", "/desk/response?month=2027-02")).json);
     const ours = response.agencies.find((one) => one.regencyCode === "11.08");
     expect(ours).toMatchObject({ reports: 5, figures: { seen: { count: 5 }, notSeen: 0 } });

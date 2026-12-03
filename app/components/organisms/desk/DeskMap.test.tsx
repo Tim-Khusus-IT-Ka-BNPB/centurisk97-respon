@@ -174,12 +174,9 @@ describe("the map view", () => {
 });
 
 describe("the figures beside the map", () => {
-  test("a BPBD's have no Perlu dicek, which only Pusdalops checks; Pusdalops keeps it", async () => {
-    const view = await draw({ summary: { ...SUMMARY, mayAssign: false } });
-    expect(screen.queryByRole("link", { name: /^Perlu dicek Pusdalops/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /^Ada korban/ })).toBeTruthy();
-    view.unmount();
+  test("name what the reports hold, and the folder of doubted ones is not among them", async () => {
     await draw();
-    expect(screen.getByRole("link", { name: /^Perlu dicek Pusdalops/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Ada korban/ })).toBeTruthy();
+    expect(within(screen.getByRole("navigation", { name: "Isi laporan" })).queryByText("Diragukan")).toBeNull();
   });
 });

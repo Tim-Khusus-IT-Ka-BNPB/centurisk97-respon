@@ -13,6 +13,7 @@ import { Icon } from "../../atoms/Icon";
 import type { IconName } from "../../atoms/icons";
 import { ProgressBar } from "../../atoms/ProgressBar";
 import { Field } from "../../molecules/Field";
+import { DoubtPast } from "./DeskDoubt";
 
 type Triage = DeskReport["triage"];
 type Assignment = DeskReport["assignment"];
@@ -77,7 +78,7 @@ const UP = new Set<TriageReason>(["gps", "livePhoto", "otherReporters", "handled
 const PLAIN = new Set<TriageReason>(["searched", "modelUnsure", "modelOff"]);
 
 function signOf(reason: TriageReason): keyof typeof SIGN {
-  if (reason === "lifeAtRisk") return "life";
+  if (reason === "lifeAtRisk" || reason === "lifeHeard") return "life";
   if (UP.has(reason)) return "up";
   return PLAIN.has(reason) ? "plain" : "down";
 }
@@ -175,8 +176,8 @@ function Reassign({
 
 const ENDED = ["closed", "invalid"];
 
-// Which BPBD has the report, whether it waits for Pusdalops, and how sure the desk can be of it,
-// with why. Pusdalops may give it on while it is open.
+// Which BPBD has the report, how sure the desk can be of it, with why, and what was decided about it in
+// Diragukan. Pusdalops may give it on while it is open.
 export function DeskAssignment({
   report,
   areas,
@@ -188,7 +189,8 @@ export function DeskAssignment({
 }) {
   const t = useText();
   const { assignment, triage } = report;
-  const mayGive = areas !== null && !ENDED.includes(report.status);
+  // In Diragukan it is decided before it is given on.
+  const mayGive = areas !== null && report.doubt === null && !ENDED.includes(report.status);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -197,10 +199,10 @@ export function DeskAssignment({
           {bpbdOf(t, assignment)}
         </p>
         <p className="text-meta text-muted">
-          {t(assignment.held ? "desk.assign.heldLead" : "desk.assign.lead", { bpbd: bpbdOf(t, assignment) })}
+          {t(report.doubt === null ? "desk.assign.lead" : "desk.assign.doubtLead", { bpbd: bpbdOf(t, assignment) })}
         </p>
       </div>
-      {assignment.held && mayGive ? <Release report={report} /> : null}
+      {report.doubtCase === null || report.doubt !== null ? null : <DoubtPast doubtCase={report.doubtCase} />}
       <div className="flex flex-col gap-3 rounded-control bg-sunken p-3.5">
         <div className="flex flex-wrap items-center gap-2">
           <TriageChip triage={triage} />

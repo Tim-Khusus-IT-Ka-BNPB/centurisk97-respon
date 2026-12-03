@@ -186,14 +186,8 @@ describe("the held queue in the side menu", () => {
         .getAttribute("aria-current"),
     ).toBeNull();
   });
-
-  test("a BPBD, which never sees a held report, has no such queue, nor its filter", async () => {
-    const view = await drawQueue({ ...SUMMARY, mayAssign: false });
-    expect(menu().queryByRole("link", { name: /^Perlu dicek/ })).toBeNull();
-    expect(screen.queryByRole("link", { name: /^Perlu dicek Pusdalops/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /^Ada korban/ })).toBeTruthy();
-    view.unmount();
-    await drawQueue(SUMMARY);
-    expect(screen.getByRole("link", { name: /^Perlu dicek Pusdalops/ })).toBeTruthy();
+  test("a danger the AI heard is a life's sign, by its colour and words", async () => {
+    await renderDesk(<DeskReportView report={judged("flood", "unknown", ["lifeHeard"])} summary={SUMMARY} />, PATH);
+    expect(panel().getByText(/AI mendengar ada orang dalam bahaya/)).toBeTruthy();
   });
 });

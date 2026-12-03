@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../../src/api/envelope";
-import type { DeskIdentity } from "../../../../src/contract/desk";
+import type { DeskIdentity, DeskReport } from "../../../../src/contract/desk";
 import { REPORT, renderDesk, SENT, SUMMARY } from "../../../testing/desk";
 import { never } from "../../../testing/render";
 
@@ -17,6 +18,14 @@ vi.mock("../DeskMapCanvas", () => ({
 import { DeskReportView } from "./DeskReport";
 
 const PATH = { path: "/desk/LA-241126-01" };
+
+// The page as it stays while its report is read again.
+let readAgain: (report: DeskReport) => void = () => {};
+function ReadAgain() {
+  const [report, setReport] = useState<DeskReport>(REPORT);
+  readAgain = setReport;
+  return <DeskReportView report={report} summary={SUMMARY} />;
+}
 
 describe("a report on the desk", () => {
   test("each version has its files, posted for as each download is logged; a refused one is told", async () => {

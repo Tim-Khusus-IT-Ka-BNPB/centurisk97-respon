@@ -13,6 +13,8 @@ export type ReportRecord = {
   readonly villageCode: string;
   readonly sentAt: Date;
   readonly status: TicketStatus;
+  // In Diragukan, waiting for an officer to decide.
+  readonly doubted: boolean;
   // The first version's fields, as the summary showed them when sent.
   readonly states: Record<string, { state: string; value?: unknown }>;
   readonly reporterName: string;
@@ -32,6 +34,7 @@ type ReportRow = {
   village_code: string;
   sent_at: string;
   status: TicketStatus;
+  doubted: boolean;
   fields: unknown;
   reporter_name: string;
   rating: number | null;
@@ -39,7 +42,7 @@ type ReportRow = {
 };
 
 const SELECT = sql`select r.id, r.ticket_number, r.draft_id, r.reporter_id, r.number_key, r.owner_slot, r.hazard_type, r.village_code,
-    r.sent_at, t.status, v.fields, v.reporter_name, g.rating,
+    r.sent_at, t.status, t.doubted, v.fields, v.reporter_name, g.rating,
     (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photo_count
   from report r
   join ticket t on t.report_id = r.id
@@ -63,6 +66,7 @@ async function withHistory(db: Database, found: ReportRow | null): Promise<Repor
     villageCode: found.village_code,
     sentAt: new Date(found.sent_at),
     status: found.status,
+    doubted: found.doubted,
     states: found.fields as ReportRecord["states"] | null as ReportRecord["states"],
     reporterName: found.reporter_name,
     rating: found.rating,
@@ -90,6 +94,7 @@ export async function ownReports(
     villageCode: string;
     sentAt: Date;
     status: TicketStatus;
+    doubted: boolean;
     unread: number;
     // The place as the newest version holds it, and how many versions there are.
     place: { villageName: string; districtName: string; regencyName: string };
@@ -105,6 +110,7 @@ export async function ownReports(
     village_code: string;
     sent_at: string;
     status: TicketStatus;
+    doubted: boolean;
     unread: number;
     place: { villageName: string; districtName: string; regencyName: string };
     versions: number;
@@ -123,6 +129,7 @@ export async function ownReports(
     villageCode: report.village_code,
     sentAt: new Date(report.sent_at),
     status: report.status,
+    doubted: report.doubted,
     unread: report.unread,
     place: report.place,
     versions: report.versions,

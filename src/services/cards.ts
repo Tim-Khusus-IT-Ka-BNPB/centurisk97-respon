@@ -5,7 +5,7 @@ import { localClockText, localDateText } from "../copy/time";
 import { type ChronologyStep, chronologySteps, coreSteps, isExclusive } from "../domain/chronology";
 import { VICTIM_ANSWERS } from "../domain/emergency";
 import { localClock, localDate, type Zone } from "../domain/eventTime";
-import type { FieldState, FieldStates } from "../domain/fieldState";
+import type { FieldState, FieldStates, PlaceValue } from "../domain/fieldState";
 import { applicableFields, chosenHazardType } from "../domain/fields/applicable";
 import { type FieldId, fieldById } from "../domain/fields/catalogue";
 import { isLocked, newsOf, withNews } from "../domain/followUp";

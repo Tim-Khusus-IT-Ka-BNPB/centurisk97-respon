@@ -890,7 +890,10 @@ describe("route modules", () => {
       path: "/privacy",
     });
     expect(await screen.findByRole("heading", { level: 2, name: "Hak Anda" })).toBeTruthy();
-    expect(screen.getByText("28 November 2026")).toBeTruthy();
+    expect(screen.getByText("3 Desember 2026")).toBeTruthy();
+    // What the machine does of a doubted report, and how long one nobody decided is kept.
+    expect(screen.getByText(/Petugas yang memutuskan, bukan AI\./)).toBeTruthy();
+    expect(screen.getByText(/belum diputuskan petugas: 90 hari\./)).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Tentang" })[0]?.getAttribute("href")).toBe("/about");
     expect(screen.getByRole("link", { name: "Hak Anda" }).getAttribute("href")).toBe("#privacy-rights-2");
     expect(screen.queryByText(/Yang berlaku secara hukum/)).toBeNull();

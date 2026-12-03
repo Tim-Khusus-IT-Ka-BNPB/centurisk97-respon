@@ -17,8 +17,8 @@ export async function deskAreas(
   return { kind: "ok", body: { areas: await areaChoices(bindings.db) } };
 }
 
-// Pusdalops gives an open ticket to a BPBD, a regency's or a province's, or releases it from its
-// hold to the one it has: that BPBD sees it from now on. The reporter is told nothing of it.
+// Pusdalops gives an open ticket to a BPBD, a regency's or a province's: that BPBD sees it from now on.
+// The reporter is told nothing of it.
 export async function assignDeskTicket(
   bindings: ServiceBindings,
   staff: StaffPrincipal,

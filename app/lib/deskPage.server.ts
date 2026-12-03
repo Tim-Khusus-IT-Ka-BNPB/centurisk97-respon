@@ -79,8 +79,10 @@ async function summaryOf(api: ApiCall, query: string): Promise<DeskSummary | nul
 export function filtersOf(search: URLSearchParams): DeskFilters {
   const page = Number(search.get("page") ?? "1");
   const view = search.get("view") ?? "";
+  const doubted = search.get("has") === "doubted";
   return {
-    view: (DESK_VIEWS as readonly string[]).includes(view) ? (view as DeskView) : "map",
+    // The folder of doubted reports is a list: they are on no map and in no gallery.
+    view: doubted ? "list" : (DESK_VIEWS as readonly string[]).includes(view) ? (view as DeskView) : "map",
     status: search.get("status") ?? "",
     hazardType: search.get("hazardType") ?? "",
     period: search.get("period") ?? "all",
@@ -352,9 +354,13 @@ export async function actOnDeskReport(ticketNumber: string, form: FormData, api:
       ? formText(form, "public") === "1"
         ? "proofShown"
         : "proofHidden"
-      : action === "release"
-        ? "released"
-        : (TOGGLED[String(action)]?.[formText(form, TOGGLE_FIELD[String(action)] as string) === "1" ? 1 : 0] ?? path);
+      : action === "doubt"
+        ? formText(form, "decision") === "real"
+          ? "doubtReal"
+          : "doubtNotTrue"
+        : action === "release"
+          ? "released"
+          : (TOGGLED[String(action)]?.[formText(form, TOGGLE_FIELD[String(action)] as string) === "1" ? 1 : 0] ?? path);
   return redirectTo(`/desk/${ticket}${path === "view" ? "" : `?saved=${saved}`}`, response);
 }
 

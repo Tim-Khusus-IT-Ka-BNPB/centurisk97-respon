@@ -41,9 +41,8 @@ export const areaChoices = (db: Database): Promise<AreaChoice[]> =>
       order by area`,
   );
 
-// Gives the ticket at this revision to an area's BPBD, released from any hold, with a history row
-// naming it, and its follow-up file to that BPBD's keeping; false when another officer changed the
-// ticket first.
+// Gives the ticket at this revision to an area's BPBD, with a history row naming it, and its follow-up
+// file to that BPBD's keeping; false when another officer changed the ticket first.
 export async function assignTicket(
   db: Database,
   staff: StaffPrincipal,
@@ -55,7 +54,7 @@ export async function assignTicket(
     ...(ticket.area.length === 2
       ? [holds(sql`not exists (select 1 from case_file where ticket_number = ${ticket.number})`)]
       : []),
-    sql`update ticket set assigned_area = ${ticket.area}, held = false, revision = revision + 1, updated_at = ${at}
+    sql`update ticket set assigned_area = ${ticket.area}, revision = revision + 1, updated_at = ${at}
       where ticket_number = ${ticket.number} and revision = ${ticket.revision}`,
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, actor_id, actor_label, at, event, detail)
       select ticket_number, status, status, 'staff', ${staff.staffId}, ${staff.label}, ${at}, 'assigned',

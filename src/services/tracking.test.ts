@@ -14,6 +14,7 @@ const report: ReportRecord = {
   villageCode: "11.08.01.2001",
   sentAt: new Date("2026-11-23T02:00:00.000Z"),
   status: "new",
+  doubted: false,
   states: {
     place: {
       state: "value",

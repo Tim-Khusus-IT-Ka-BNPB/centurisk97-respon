@@ -71,7 +71,8 @@ export type ClusterRow = {
   readonly placed_photo: boolean;
 };
 
-// Every report sent since a time, of a region or of all, to find the clusters among them.
+// Every report sent since a time, of a region or of all, to find the clusters among them; none in
+// Diragukan.
 export const recentReports = (db: Database, since: Date, scope: StaffScope = { level: "national" }) =>
   rows<ClusterRow>(
     db,
@@ -82,7 +83,7 @@ export const recentReports = (db: Database, since: Date, scope: StaffScope = { l
       from report r
       join ticket t on t.report_id = r.id
       join report_version v on v.report_id = r.id and v.version = ${LATEST}
-      where r.sent_at > ${since}${regionCondition(scope)}
+      where r.sent_at > ${since} and not t.doubted${regionCondition(scope)}
       order by r.sent_at desc limit 3000`,
   );
 

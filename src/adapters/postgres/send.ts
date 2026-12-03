@@ -1,7 +1,10 @@
 import type { EmergencyKind, VictimAnswer } from "../../domain/emergency";
+import { strikeSubject } from "../../domain/strikes";
+import { DAY_MS } from "../../domain/time";
 import type { Triage } from "../../domain/triage";
 import type { DraftContent } from "../../domain/turn/content";
 import { type Database, type Query, row, sql } from "../../platform/database";
+import { freshFromOthers } from "./doubt";
 
 export async function sentTicket(
   db: Database,
@@ -71,11 +74,12 @@ export type NewReport = {
   readonly consent: { readonly privacyVersion: number; readonly agreedAt: Date };
   readonly completePercent: number;
   readonly emergency: { readonly kind: EmergencyKind; readonly victims: VictimAnswer } | null;
-  // How sure the desk can be of it; it goes to the BPBD of its regency unless held for Pusdalops.
+  // How sure the desk can be of it; it goes to the BPBD of its regency.
   readonly triage: Triage;
 };
 
-// Report, its first version, the ticket at "new" and its first history row, as one part of the send batch.
+// Report, its first version, the ticket at "new" and its first history row, as one part of the send
+// batch. A report of the same hazard near it that waits in Diragukan is told so.
 export function insertReport(report: NewReport): Query[] {
   const code = report.villageCode;
   const { reportId } = report;
@@ -100,6 +104,11 @@ export function insertReport(report: NewReport): Query[] {
         ${report.triage.tier}, ${report.triage.score}, ${JSON.stringify(report.triage.reasons)})`,
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, at)
       values (${ticket}, null, 'new', 'system', ${report.sentAt})`,
+    freshFromOthers(
+      { hazardType: report.hazardType, districtCode: code.slice(0, 8), sender: strikeSubject(report) },
+      new Date(report.sentAt.getTime() - DAY_MS),
+      report.sentAt,
+    ),
   ];
 }
 

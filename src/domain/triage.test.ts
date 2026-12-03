@@ -257,6 +257,14 @@ describe("what the model reads of a report being sent", () => {
   const value = (value: unknown) => ({ state: "value", value, origin: "tappedOption" }) as FieldState;
   const SENT = Date.UTC(2026, 10, 29, 7, 30);
 
+  test("a report tells a story when its chronology holds words of its reporter", () => {
+    const chronology = (note: string | null) => value({ steps: [["rain"]], otherText: {}, note, text: "Hujan." });
+    expect(tellsAStory({ chronology: chronology("air naik terus") })).toBe(true);
+    expect(tellsAStory({ chronology: chronology(null) })).toBe(false);
+    expect(tellsAStory({ chronology: { state: "confirmedUnknown", origin: "tappedOption" } })).toBe(false);
+    expect(tellsAStory({})).toBe(false);
+  });
+
   test("the hazard, the place by name, the time, each value by its ids and a none as null", () => {
     const input = triageInput(
       {

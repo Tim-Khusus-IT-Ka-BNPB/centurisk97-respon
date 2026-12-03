@@ -42,7 +42,9 @@ export const ITEM: DeskQueue["items"][number] = {
   news: false,
   impact: { dead: 2, missing: null, injured: 0, displaced: null, houses: { count: 3, partial: true } },
   cluster: null,
-  assignment: { area: "11.08", name: "Aceh Utara", held: false },
+  assignment: { area: "11.08", name: "Aceh Utara" },
+  doubt: null,
+  confirmed: false,
   triage: { tier: "sedang", score: 55, reasons: ["searched", "detailed", "modelLikely"] },
 };
 
@@ -147,9 +149,15 @@ export const REPORT: DeskReport = {
     },
   ],
   reporterWords: [
-    { text: "banjir, dua orang meninggal", language: null, indonesian: null, at: SENT },
-    { text: "banjir, wong loro mati", language: "jv", indonesian: "banjir, dua orang meninggal", at: SENT },
-    { text: "flood, two dead", language: "other", indonesian: "banjir, dua meninggal", at: SENT },
+    { text: "banjir, dua orang meninggal", language: null, indonesian: null, at: SENT, refused: false },
+    {
+      text: "banjir, wong loro mati",
+      language: "jv",
+      indonesian: "banjir, dua orang meninggal",
+      at: SENT,
+      refused: false,
+    },
+    { text: "flood, two dead", language: "other", indonesian: "banjir, dua meninggal", at: SENT, refused: false },
   ],
   photos: [],
   nextStatuses: [
@@ -192,7 +200,7 @@ export const SUMMARY: DeskSummary = {
   total: 9,
   byStatus: { new: 4, seen: 1, under_review: 2, forwarded: 0, in_handling: 0, closed: 2, invalid: 0 },
   byHazard: { flood: 7, landslide: 2 },
-  byHas: { news: 2, victims: 3, displaced: 1, houses: 5, photos: 0, held: 1 },
+  byHas: { news: 2, victims: 3, displaced: 1, houses: 5, photos: 0, doubted: 1 },
   emergencies: [],
   mayReadResponse: true,
   missingOpen: 3,
@@ -200,5 +208,5 @@ export const SUMMARY: DeskSummary = {
   mayEditNumbers: true,
   mayManageBlocks: true,
   blocksActive: 2,
-  mayAssign: true,
+  folder: null,
 };

@@ -52,6 +52,18 @@ describe("the desk queue page", () => {
     expect(queueQuery({ view: "map", status: "", hazardType: "", period: "", ticket: "", has: "", page: 1 })).toBe("");
   });
 
+  test("the folder of doubted reports is a list, whatever view the address asks", async () => {
+    for (const view of ["", "view=map&", "view=gallery&"]) {
+      const { api, calls } = fakeApi(() => Response.json(QUEUE));
+      const load = await loadDeskQueue(new URL(`http://x/desk?${view}has=doubted`), api);
+      expect(load).toMatchObject({ kind: "queue", shown: { view: "list" }, filters: { view: "list", has: "doubted" } });
+      expect(calls.map((one) => one.path)).toEqual([
+        "/desk/summary?period=all&has=doubted",
+        "/desk/reports?period=all&has=doubted",
+      ]);
+    }
+  });
+
   test("a refused search keeps the filters and says why; no staff account asks to sign in; others refuse", async () => {
     const field = envelope("request.invalidFields");
     const searched = await loadDeskQueue(

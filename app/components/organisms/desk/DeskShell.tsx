@@ -10,8 +10,9 @@ import { Icon } from "../../atoms/Icon";
 import type { IconName } from "../../atoms/icons";
 import { ThemeSwitch } from "../../molecules/ThemeSwitch";
 import { AlarmSwitch } from "./AlarmSwitch";
+import { FolderReminder } from "./DeskDoubt";
 import { EmergencyBanner } from "./EmergencyBanner";
-import { deskLink, STATUSES, StatusDot } from "./parts";
+import { deskLink, FolderDot, STATUSES, StatusDot } from "./parts";
 
 const NONE: DeskSummary["emergencies"] = [];
 const RESPONSE = "/desk/response";
@@ -90,10 +91,48 @@ function Account({ account, className }: { readonly account: string; readonly cl
   );
 }
 
+// The folder in the menu, last of the queues: what waits there, and how much of it has something new.
+function FolderItem({
+  folder,
+  filters,
+  here,
+}: {
+  readonly folder: NonNullable<DeskSummary["folder"]>;
+  readonly filters: DeskFilters;
+  readonly here: boolean;
+}) {
+  const t = useText();
+  const fresh = folder.fresh === 0 ? "" : `, ${t("desk.doubt.freshCount", { count: folder.fresh })}`;
+  return (
+    <li>
+      <Link
+        to={deskLink(filters, { view: "list", status: "", has: "doubted", page: 1 })}
+        aria-current={here ? "page" : undefined}
+        aria-label={`${counted(t, t("desk.nav.doubted"), folder.waiting)}${fresh}`}
+        className={item}
+      >
+        <span className="flex size-5 shrink-0 items-center justify-center">
+          <FolderDot />
+        </span>
+        {t("desk.nav.doubted")}
+        {folder.fresh === 0 ? null : (
+          <span className="rounded-chip bg-primary px-1.5 py-0.5 text-meta font-bold text-on-primary">
+            {t("desk.doubt.freshCount", { count: folder.fresh })}
+          </span>
+        )}
+        <Count n={folder.waiting} />
+      </Link>
+    </li>
+  );
+}
+
 function DeskNav({ place }: { readonly place: DeskPlace }) {
   const t = useText();
   const { pathname } = useLocation();
-  const { filters, current, summary } = place;
+  const { current, summary } = place;
+  const inFolder = place.filters.has === "doubted";
+  // The folder is left by every other link of the menu.
+  const filters = inFolder ? { ...place.filters, has: "" } : place.filters;
   const all = summary === null ? undefined : STATUSES.reduce((sum, status) => sum + summary.byStatus[status], 0);
   return (
     <div className="flex flex-col gap-5">
@@ -102,7 +141,7 @@ function DeskNav({ place }: { readonly place: DeskPlace }) {
           <li key={view}>
             <Link
               to={deskLink(filters, { view, page: 1 })}
-              aria-current={current?.view === view ? "page" : undefined}
+              aria-current={current?.view === view && !inFolder ? "page" : undefined}
               className={item}
             >
               <Icon name={VIEW_ICON[view]} className={navIcon} />
@@ -115,7 +154,7 @@ function DeskNav({ place }: { readonly place: DeskPlace }) {
         <li>
           <Link
             to={deskLink(filters, { status: "", page: 1 })}
-            aria-current={current !== null && current.status === "" && filters.has !== "held" ? "page" : undefined}
+            aria-current={current !== null && current.status === "" && !inFolder ? "page" : undefined}
             aria-label={counted(t, t("desk.nav.all"), all)}
             className={item}
           >
@@ -124,20 +163,6 @@ function DeskNav({ place }: { readonly place: DeskPlace }) {
             <Count n={all} />
           </Link>
         </li>
-        {summary?.mayAssign ? (
-          <li>
-            <Link
-              to={deskLink(filters, { status: "", has: "held", page: 1 })}
-              aria-current={current !== null && filters.has === "held" ? "page" : undefined}
-              aria-label={counted(t, t("desk.nav.held"), summary.byHas.held)}
-              className={item}
-            >
-              <Icon name="clipboardCheck" className={cn(navIcon, summary.byHas.held > 0 && "text-warn-icon")} />
-              {t("desk.nav.held")}
-              <Count n={summary.byHas.held} />
-            </Link>
-          </li>
-        ) : null}
         {STATUSES.map((status) => (
           <li key={status}>
             <Link
@@ -154,6 +179,9 @@ function DeskNav({ place }: { readonly place: DeskPlace }) {
             </Link>
           </li>
         ))}
+        {summary === null || summary.folder === null ? null : (
+          <FolderItem folder={summary.folder} filters={filters} here={current !== null && inFolder} />
+        )}
       </Group>
       <Group label={t("desk.nav.doors")}>
         {summary?.mayReadResponse ? (
@@ -293,6 +321,7 @@ export function DeskShell({
       </header>
       <div className={cn("flex min-w-0 flex-col", fill ? "lg:h-dvh lg:overflow-hidden" : "")}>
         <EmergencyBanner initial={place.summary?.emergencies ?? NONE} />
+        <FolderReminder folder={place.summary?.folder ?? null} />
         <main
           className={cn(
             "flex min-w-0 flex-1 flex-col",

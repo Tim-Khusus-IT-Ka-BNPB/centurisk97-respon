@@ -137,6 +137,7 @@ const SAMPLE_PHOTOS: CardContext["photos"] = [
 
 const SAMPLE_TRACKING: Tracking = {
   ticketNumber: "LA-231126-01",
+  waiting: false,
   rejected: null,
   actions: [],
   proofs: [],
@@ -431,6 +432,7 @@ export const SAMPLE_ME: MeResponse = {
       hazardType: "flood",
       sentAt: at("2026-11-23T02:00:00.000Z"),
       status: "new",
+      waiting: false,
       trackingToken: "0123456789abcdef0123456789abcdef",
       unread: 2,
       place: { villageName: "Cot Seumiyong", districtName: "Seunuddon", regencyName: "Aceh Utara" },

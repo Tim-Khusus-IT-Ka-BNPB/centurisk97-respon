@@ -13,7 +13,14 @@ const ICON: Readonly<Record<Exclude<NewsItem["kind"], "status">, IconName>> = {
   reply: "messageSquare",
   actions: "wrench",
   correction: "clipboardCheck",
+  doubt: "circleHelp",
 };
+
+// An item's heading: the status reached, or what came to the report.
+function headingOf(item: NewsItem): string {
+  if (item.kind === "status") return `stage.long.${item.status}`;
+  return item.kind === "doubt" ? `news.doubt.${item.step}` : `news.${item.kind}`;
+}
 
 function iconOf(item: NewsItem): IconName {
   if (item.kind !== "status") return ICON[item.kind];
@@ -38,6 +45,8 @@ function Told({ item, hazardType }: { readonly item: NewsItem; readonly hazardTy
       );
     case "correction":
       return <ChangeList changes={item.changes} hazardType={hazardType} />;
+    case "doubt":
+      return null;
     default:
       return item.reason === null ? null : (
         <p className="break-words">{t("tracking.rejected", { reason: item.reason })}</p>

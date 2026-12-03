@@ -80,6 +80,8 @@ export type DraftContent = {
   readonly told?: readonly string[];
   // Absent until the guided steps start; null when the reporter's words answer none of them.
   readonly storySteps?: StorySteps | null;
+  // The AI heard someone in danger now in the reporter's words: the report never goes into Diragukan.
+  readonly lifeHeard?: true;
 };
 
 // How many times each field was answered while still empty. No longer read: nothing is asked twice.

@@ -35,6 +35,7 @@ import {
   revealIdentity,
   viewDeskReport,
 } from "../../services/desk";
+import { decideDoubt } from "../../services/doubtDecision";
 import { checkLimits } from "../../services/limits";
 import { officerNumber } from "../../services/officers";
 import type { ApiContext } from "../context";
@@ -84,6 +85,7 @@ export function changeAnswered(c: ApiContext, change: DeskChange): Response {
   if (change.kind === "invalid")
     return refuse(c, 422, "request.invalidFields", { fields: fieldErrors([change.error]) });
   if (change.kind === "transitionRefused") return refuse(c, 409, "ticket.transitionRefused");
+  if (change.kind === "doubted") return refuse(c, 409, "ticket.doubted");
   if (change.kind === "changed")
     return refuse(c, 409, "ticket.changed", { params: { status: `stage.short.${change.status}` } });
   if (change.kind === "taken") return refuse(c, 409, "ticket.taken", { params: { taker: change.label } });
@@ -264,10 +266,7 @@ export function addDeskRoutes(api: Api): void {
         body: jsonBody(z.object({ area: z.string().max(10), revision: z.number().int().nonnegative() })),
       },
       responses: {
-        200: jsonResponse(
-          "Given to the area's BPBD and released from any hold, with its history row",
-          deskReportSchema,
-        ),
+        200: jsonResponse("Given to the area's BPBD, with its history row", deskReportSchema),
         409: refusal("The ticket is closed, or another officer changed it first"),
         422: refusal("No province or regency has this code, on field area"),
       },

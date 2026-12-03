@@ -136,6 +136,12 @@ function ReportCard({ report }: { readonly report: OwnReport }) {
                 <Icon name={report.status === "invalid" ? "circleX" : "check"} className="size-4" />
                 {t(`stage.long.${report.status}`)}
               </span>
+              {report.waiting ? (
+                <span className="inline-flex items-center gap-1.5 rounded-chip bg-warn-tint px-2 py-1 text-meta font-semibold text-ink">
+                  <Icon name="circleHelp" className="size-4 text-warn-icon" />
+                  {t("home.reports.waiting")}
+                </span>
+              ) : null}
               {report.unread === 0 ? null : (
                 <span className="rounded-chip bg-accent px-2 py-1 text-meta font-bold text-on-accent">
                   {t("home.reports.unread", { count: report.unread })}

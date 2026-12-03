@@ -66,6 +66,7 @@ export async function trackingOf(bindings: ServiceBindings, report: ReportRecord
   return {
     ticketNumber: report.ticketNumber,
     sentAt: at(report.sentAt, zone),
+    waiting: report.doubted,
     actions: handling.actions.map((action) => action.label),
     proofs: closed
       ? handling.proofs.map((proof) => ({ proofId: proof.id, at: at(proof.atMs, zone), forwarded: proof.forwarded }))
@@ -193,6 +194,7 @@ export async function myReports(bindings: ServiceBindings, principal: Principal)
       hazardType: report.hazardType as Tracking["hazardType"],
       sentAt: at(report.sentAt, draftZone(report.villageCode)),
       status: report.status,
+      waiting: report.doubted,
       unread: report.unread,
       place: {
         villageName: report.place.villageName,

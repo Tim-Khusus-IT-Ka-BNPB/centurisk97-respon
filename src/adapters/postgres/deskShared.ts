@@ -5,12 +5,12 @@ import type { StaffPrincipal } from "../../ports/identity";
 // What every desk query and write shares: the region an account may read, and the log of its acts.
 
 // The region's condition, by the BPBD the ticket is assigned to: a regency's own, a province's
-// every one in it. A ticket held for Pusdalops is no BPBD's yet. None for a national account.
+// every one in it. None for a national account.
 export function regionParts(scope: StaffScope): Query[] {
   if (scope.level === "national") return [];
-  const area =
-    scope.level === "regency" ? sql`t.assigned_area = ${scope.code}` : sql`left(t.assigned_area, 2) = ${scope.code}`;
-  return [area, sql`not t.held`];
+  return [
+    scope.level === "regency" ? sql`t.assigned_area = ${scope.code}` : sql`left(t.assigned_area, 2) = ${scope.code}`,
+  ];
 }
 
 // The region's condition after a where clause.

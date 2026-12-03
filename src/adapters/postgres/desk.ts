@@ -1,5 +1,6 @@
 import { DESK_HAS, type DeskHas } from "../../domain/deskQueue";
 import type { StaffScope } from "../../domain/deskRights";
+import type { DoubtReason, FreshKind } from "../../domain/doubt";
 import type { EmergencyKind, VictimAnswer } from "../../domain/emergency";
 import type { Change, CheckResult } from "../../domain/fieldCheck";
 import type { GpsDoubt } from "../../domain/gpsDoubts";
@@ -7,6 +8,7 @@ import type { TakenAction } from "../../domain/handling";
 import type { KeptPhoto } from "../../domain/photoChecks";
 import type { TicketStatus } from "../../domain/stages";
 import type { TriageReason, TriageTier } from "../../domain/triage";
+import { tellsAStory } from "../../domain/triageRequest";
 import {
   atomically,
   changedOne,
@@ -21,7 +23,7 @@ import {
 } from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
 import { actionRow, regionParts } from "./deskShared";
-import { NOT_REFUSED } from "./drafts";
+import { CHATTER, NOT_REFUSED } from "./drafts";
 import { actionRows, type Handling, handlingOf, historyEvent } from "./handling";
 import { historyNotice, IF_WRITTEN, newsState, replyNotice } from "./news";
 
@@ -56,8 +58,12 @@ export type QueueRow = {
   readonly news: boolean;
   // When it came into the status it is in.
   readonly statusSince: Date;
-  // The BPBD that owns it, by its code and name, and whether Pusdalops holds it to check first.
-  readonly assignment: { readonly area: string; readonly name: string; readonly held: boolean };
+  // The BPBD that owns it, by its code and name.
+  readonly assignment: { readonly area: string; readonly name: string };
+  // In Diragukan since then, and what has come to it since; null in any other list.
+  readonly doubt: { readonly enteredAt: Date; readonly fresh: readonly FreshKind[] } | null;
+  // An officer took it out of there as a real report.
+  readonly confirmed: boolean;
   readonly triage: { readonly tier: TriageTier; readonly score: number; readonly reasons: readonly TriageReason[] };
 };
 
@@ -83,7 +89,8 @@ type QueueRecord = {
   status_since: string;
   assigned_area: string;
   assigned_name: string;
-  held: boolean;
+  doubt: { enteredAt: string; fresh: FreshKind[] } | null;
+  confirmed: boolean;
   triage_tier: TriageTier;
   triage_score: number;
   triage_reasons: TriageReason[];
@@ -103,23 +110,29 @@ const NEWS = sql`exists (select 1 from ticket_history n where n.ticket_number = 
     and not exists (select 1 from staff_action a where a.ticket_number = n.ticket_number and a.at > n.at
       and a.action not in ('view', 'identityView', 'document')))`;
 
-// When a ticket came into its status: the newest history row that moved it, not one telling work.
+// When a ticket came into its status: the newest history row that moved it, not one telling work. Out of
+// Diragukan it starts again.
 const STATUS_SINCE = sql`(select max(h.at) from ticket_history h where h.ticket_number = r.ticket_number
-    and h.event is null) as status_since`;
+    and (h.event is null or h.event = 'undoubted')) as status_since`;
+
+// When a report came into its list: sent, or out of Diragukan.
+const LISTED_AT = sql`coalesce((select d.decided_at from report_doubt d where d.ticket_number = r.ticket_number
+    and d.state in ('released', 'left')), r.sent_at)`;
 
 // The assigned BPBD's area by its name: a regency's, else a province's, from the places in use.
-const AREA_NAME_OF = sql`coalesce(
+const AREA_NAME = sql`coalesce(
     (select a.name from place_regency a join place_snapshot s on s.id = a.snapshot_id and s.active
       where a.code = t.assigned_area),
     (select a.province_name from place_regency a join place_snapshot s on s.id = a.snapshot_id and s.active
       where a.province_code = t.assigned_area limit 1),
-    t.assigned_area)`;
-const AREA_NAME = sql`${AREA_NAME_OF} as assigned_name`;
+    t.assigned_area) as assigned_name`;
 
-// Held means waiting for Pusdalops: an ended ticket waits for no one, though it stays out of the
-// BPBD's desk; opened again it waits once more.
-const HELD = sql`(t.held and t.status not in ('closed', 'invalid'))`;
-const ASSIGNMENT = sql`t.assigned_area, ${AREA_NAME}, ${HELD} as held, t.triage_tier, t.triage_score, t.triage_reasons`;
+// An officer took it out of Diragukan as a real report.
+const CONFIRMED = sql`exists (select 1 from report_doubt d where d.ticket_number = r.ticket_number and d.state = 'released')`;
+
+const DOUBT = sql`(select jsonb_build_object('enteredAt', d.entered_at, 'fresh', d.fresh_kinds)
+    from report_doubt d where d.ticket_number = r.ticket_number and d.state = 'in') as doubt`;
+const ASSIGNMENT = sql`t.assigned_area, ${AREA_NAME}, ${DOUBT}, ${CONFIRMED} as confirmed, t.triage_tier, t.triage_score, t.triage_reasons`;
 
 const SELECT = sql`select r.ticket_number, t.status, r.hazard_type, r.village_code, r.sent_at, v.fields,
     v.complete_percent, v.reporter_name, v.reporter_role, r.number_unverified, r.emergency, r.emergency_victims, ${OFFLINE},
@@ -135,7 +148,7 @@ const anyAbove = (...paths: Query[]): Query =>
     (joined, path) => sql`${joined} or ${path}`,
   )}))`;
 
-const HAS: Readonly<Record<DeskHas, Query>> = {
+const HAS: Readonly<Record<Exclude<DeskHas, "doubted">, Query>> = {
   victims: anyAbove(
     // A reporter's Ya counts until a figure is known: then the figures tell.
     sql`h.fields #>> '{victims,value}' = 'yes' and not (
@@ -154,20 +167,22 @@ const HAS: Readonly<Record<DeskHas, Query>> = {
   ),
   photos: sql`exists (select 1 from draft_photo h where h.draft_id = r.draft_id)`,
   news: NEWS,
-  held: HELD,
 };
 
 const whereAll = (parts: readonly Query[]): Query =>
   parts.reduce((joined, part, index) => (index === 0 ? sql` where ${part}` : sql`${joined} and ${part}`), empty);
 
-// The filters as a where clause, with any further conditions a query needs.
+// The filters as a where clause, with any further conditions a query needs. A report in Diragukan is in
+// that folder alone; a search by its number finds it wherever it is.
 function where(filters: QueueFilters, ...more: Query[]): Query {
   const parts: Query[] = [...regionParts(filters.scope), ...more];
   if (filters.status !== null) parts.push(sql`t.status = ${filters.status}`);
   if (filters.hazardType !== null) parts.push(sql`r.hazard_type = ${filters.hazardType}`);
-  if (filters.sentFromMs !== null) parts.push(sql`r.sent_at >= ${new Date(filters.sentFromMs)}`);
+  if (filters.sentFromMs !== null) parts.push(sql`${LISTED_AT} >= ${new Date(filters.sentFromMs)}`);
+  if (filters.has === "doubted") parts.push(sql`t.doubted`);
+  else if (filters.has !== null) parts.push(HAS[filters.has]);
   if (filters.ticketNumber !== null) parts.push(sql`r.ticket_number = ${filters.ticketNumber}`);
-  if (filters.has !== null) parts.push(HAS[filters.has]);
+  else if (filters.has !== "doubted") parts.push(sql`not t.doubted`);
   return whereAll(parts);
 }
 
@@ -195,11 +210,27 @@ const queueRow = (found: QueueRecord): QueueRow => ({
           late: found.offline_late === true,
         }
       : null,
-  assignment: { area: found.assigned_area, name: found.assigned_name, held: found.held },
+  assignment: { area: found.assigned_area, name: found.assigned_name },
+  doubt: found.doubt && { enteredAt: new Date(found.doubt.enteredAt), fresh: found.doubt.fresh },
+  confirmed: found.confirmed,
   triage: { tier: found.triage_tier, score: found.triage_score, reasons: found.triage_reasons },
 });
 
-// One page of sent reports, newest first, and how many match in all.
+// The folder: what something new came to first, then the longest waiting.
+const FOLDER_ORDER = sql`(select d.fresh_at is null from report_doubt d where d.ticket_number = r.ticket_number),
+    (select coalesce(d.entered_at, d.checked_at) from report_doubt d where d.ticket_number = r.ticket_number),
+    r.ticket_number`;
+// Newest first; among new reports, the ones the desk can be least sure of come last, but for those an
+// officer made real ones.
+const LIST_ORDER = sql`${LISTED_AT} desc, r.ticket_number desc`;
+const NEW_ORDER = sql`(t.triage_tier = 'rendah' and not ${CONFIRMED}), ${LIST_ORDER}`;
+
+const orderOf = ({ has, status }: QueueFilters): Query => {
+  if (has === "doubted") return FOLDER_ORDER;
+  return status === "new" ? NEW_ORDER : LIST_ORDER;
+};
+
+// One page of sent reports, in their order, and how many match in all.
 export async function queuePage(
   db: Database,
   filters: QueueFilters,
@@ -208,10 +239,7 @@ export async function queuePage(
 ): Promise<{ rows: QueueRow[]; total: number }> {
   const filter = where(filters);
   const [found, counted] = await Promise.all([
-    rows<QueueRecord>(
-      db,
-      sql`${SELECT}${filter} order by r.sent_at desc, r.ticket_number desc limit ${limit} offset ${offset}`,
-    ),
+    rows<QueueRecord>(db, sql`${SELECT}${filter} order by ${orderOf(filters)} limit ${limit} offset ${offset}`),
     row<{ total: number }>(
       db,
       sql`select count(*) as total from report r join ticket t on t.report_id = r.id${filter}`,
@@ -220,7 +248,16 @@ export async function queuePage(
   return { rows: found.map(queueRow), total: (counted as { total: number }).total };
 }
 
-type HistoryEvent = "fieldCheck" | "actions" | "take" | "followUp" | "released" | "commentFigure" | "assigned";
+type HistoryEvent =
+  | "fieldCheck"
+  | "actions"
+  | "take"
+  | "followUp"
+  | "released"
+  | "commentFigure"
+  | "assigned"
+  | "doubted"
+  | "undoubted";
 
 // What a check found and put right, what was done, or what the reporter added.
 type HistoryDetail = {
@@ -233,6 +270,8 @@ type HistoryDetail = {
   readonly version?: number;
   // The BPBD Pusdalops gave the ticket to, by its area's name.
   readonly area?: string;
+  // How the officer who let it out of Diragukan knew.
+  readonly reason?: DoubtReason;
 };
 
 export type DeskReportRecord = QueueRow & {
@@ -249,12 +288,14 @@ export type DeskReportRecord = QueueRow & {
     readonly event: HistoryEvent | null;
     readonly detail: HistoryDetail | null;
   }[];
-  // A line in another language comes with which one and its Indonesian.
+  // A line in another language comes with which one and its Indonesian. What Sigap turned down is there
+  // only when the report told no story when it was sent.
   readonly reporterWords: readonly {
     readonly text: string;
     readonly language: string | null;
     readonly indonesian: string | null;
     readonly atMs: number;
+    readonly refused: boolean;
   }[];
   readonly replies: readonly { readonly text: string; readonly atMs: number; readonly staffLabel: string }[];
   // Grows with every status change; a change names the one it read.
@@ -294,6 +335,7 @@ export async function deskReport(
       ${whereAll([sql`r.ticket_number = ${ticketNumber}`, ...regionParts(scope)])}`,
   );
   if (found === null) return null;
+  const told = tellsAStory(found.first_fields as QueueRow["states"] | null as QueueRow["states"]);
   const [history, words, replies, handling, news] = await Promise.all([
     rows<{
       to_status: TicketStatus;
@@ -306,10 +348,18 @@ export async function deskReport(
       db,
       sql`select to_status, at, actor_label, note, event, detail from ticket_history where ticket_number = ${ticketNumber} order by at, id`,
     ),
-    rows<{ text_masked: string; text_language: string | null; text_indonesian: string | null; created_at: string }>(
+    rows<{
+      text_masked: string;
+      text_language: string | null;
+      text_indonesian: string | null;
+      created_at: string;
+      refused: boolean;
+    }>(
       db,
-      sql`select text_masked, text_language, text_indonesian, created_at from draft_message m
-        where speaker = 'reporter' and ${NOT_REFUSED} and draft_id in (
+      sql`select text_masked, text_language, text_indonesian, created_at, ${CHATTER} as refused from draft_message m
+        where speaker = 'reporter' and (${NOT_REFUSED}${
+          told ? empty : sql` or (m.draft_id = ${found.draft_id} and ${CHATTER})`
+        }) and draft_id in (
           select ${found.draft_id}
           union all select d.id from report_draft d where d.follow_up_of = ${found.report_id} and d.state = 'sent')
         order by created_at, draft_id, seq`,
@@ -341,6 +391,7 @@ export async function deskReport(
       language: one.text_language,
       indonesian: one.text_indonesian,
       atMs: Date.parse(one.created_at),
+      refused: one.refused,
     })),
     replies: replies.map((one) => ({ text: one.text, atMs: Date.parse(one.at), staffLabel: one.staff_label })),
     revision: found.revision,
@@ -352,20 +403,10 @@ export async function deskReport(
 
 type Move = { readonly from: TicketStatus; readonly to: TicketStatus; readonly note: string | null };
 
-// The ticket moved from the status it is at.
-// Forwarding a ticket held for Pusdalops releases it to its BPBD.
+// The ticket moved from the status it is at; none in Diragukan moves but by a decision.
 const moveRow = (ticketNumber: string, { from, to }: Move, at: Date): Query =>
-  sql`update ticket set status = ${to}, revision = revision + 1, updated_at = ${at},
-      held = held and ${to} <> 'forwarded'
-    where ticket_number = ${ticketNumber} and status = ${from}`;
-
-// A forward that releases a hold gives the report to its BPBD there and then: told as a give, so the
-// BPBD's time to answer runs from it. Written before the move, and undone with it when the move fails.
-const releaseRow = (staff: StaffPrincipal, ticketNumber: string, { from }: Move, at: Date): Query =>
-  sql`insert into ticket_history (ticket_number, from_status, to_status, actor, actor_id, actor_label, at, event, detail)
-    select t.ticket_number, t.status, t.status, 'staff', ${staff.staffId}, ${staff.label}, ${at}, 'assigned',
-      jsonb_build_object('area', ${AREA_NAME_OF})
-    from ticket t where t.ticket_number = ${ticketNumber} and t.held and t.status = ${from}`;
+  sql`update ticket set status = ${to}, revision = revision + 1, updated_at = ${at}
+    where ticket_number = ${ticketNumber} and status = ${from} and not doubted`;
 
 // Its history row, written only when the move before it changed the ticket.
 const historyRow = (staff: StaffPrincipal, ticketNumber: string, { from, to, note }: Move, at: Date): Query =>
@@ -422,7 +463,6 @@ export async function moveTicket(
 ): Promise<boolean> {
   const { actions } = move;
   const done = await atomically(db, [
-    ...(move.to === "forwarded" ? [releaseRow(staff, ticketNumber, move, at)] : []),
     sql`${moveRow(ticketNumber, move, at)} and revision = ${move.revision}`,
     historyRow(staff, ticketNumber, move, at),
     changedOne,
@@ -584,7 +624,7 @@ export async function sentPhoto(db: Database, scope: StaffScope, photoId: string
 }
 
 // Reports per status, per hazard type and per holding, each under every filter but its own, so
-// each count says what picking it would show.
+// each count says what picking it would show. Picking a status leaves the Diragukan folder.
 export async function facetCounts(
   db: Database,
   filters: QueueFilters,
@@ -596,10 +636,14 @@ export async function facetCounts(
     );
     return [has, (counted as { total: number }).total] as const;
   };
-  const [statuses, hazards, ...held] = await Promise.all([
+  const [statuses, hazards, ...holdings] = await Promise.all([
     rows<{ status: string; total: number }>(
       db,
-      sql`select t.status, count(*) as total from report r join ticket t on t.report_id = r.id${where({ ...filters, status: null })}
+      sql`select t.status, count(*) as total from report r join ticket t on t.report_id = r.id${where({
+        ...filters,
+        status: null,
+        has: filters.has === "doubted" ? null : filters.has,
+      })}
         group by t.status`,
     ),
     rows<{ hazard_type: string; total: number }>(
@@ -612,6 +656,6 @@ export async function facetCounts(
   return {
     byStatus: Object.fromEntries(statuses.map((one) => [one.status, one.total])),
     byHazard: Object.fromEntries(hazards.map((one) => [one.hazard_type, one.total])),
-    byHas: Object.fromEntries(held) as Record<DeskHas, number>,
+    byHas: Object.fromEntries(holdings) as Record<DeskHas, number>,
   };
 }

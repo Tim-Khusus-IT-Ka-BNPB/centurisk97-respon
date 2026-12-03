@@ -268,6 +268,16 @@ describe("a turn", () => {
       quote: "dua rumah rusak berat",
     });
     expect(told.notices).toEqual([{ kind: "lifeLine" }]);
+    // Remembered to the end, so the report never goes into Diragukan.
+    expect(told.draft.content.lifeHeard).toBe(true);
+    const calm = next(
+      draft(placed),
+      story("dua rumah rusak berat", {
+        fields: { housesHeavy: { kind: "count", count: 2, quote: "dua rumah rusak berat", translation: null } },
+      }),
+    );
+    expect(calm.notices).toEqual([]);
+    expect(calm.draft.content.lifeHeard).toBeUndefined();
     expect(told.draft.backStack).toHaveLength(1);
     const atTime = draft({ ...floodSummary().content.states, eventTime: undefined } as FieldStates);
     expect(run(atTime, story("besok pagi"))).toEqual({

@@ -43,7 +43,7 @@ function OptionButton({
     <TileButton
       id={`option-${option.id}`}
       value={option.id}
-      label={t(option.labelKey)}
+      label={t(option.labelKey, option.labelParams)}
       note={noteOf(option, t)}
       extra={option.guess ? t("card.choice.hazardType.guess") : null}
       icon={icon}
@@ -60,7 +60,7 @@ function OtherText({ option, focus }: { readonly option: Option; readonly focus:
   return (
     <Field
       id="other"
-      label={t(option.labelKey)}
+      label={t(option.labelKey, option.labelParams)}
       hint={t("chronology.otherHint", { max: Number(option.freeTextMaxLength) })}
       problem={problemOf(envelope, "other")}
       focus={focus}
@@ -109,7 +109,7 @@ function CheckedTiles({
               checked={posted ? posted.includes(option.id) : option.guess === true}
               autoFocus={focus === "options" && index === 0}
               describedBy={refused}
-              label={t(option.labelKey)}
+              label={t(option.labelKey, option.labelParams)}
               note={noteOf(option, t)}
               extra={option.guess ? t("card.choice.hazardType.guess") : null}
               onChange={multiple ? change : undefined}

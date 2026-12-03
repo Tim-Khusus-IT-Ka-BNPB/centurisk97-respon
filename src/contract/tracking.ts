@@ -31,6 +31,8 @@ export const trackingSchema = z.object({
   ticketNumber: z.string(),
   sentAt: timeSchema,
   stages: z.array(z.object({ status: ticketStatusSchema, reachedAt: timeSchema.nullable() })),
+  // Waiting for an officer to look at it before it is in their list.
+  waiting: z.boolean(),
   // Set aside, with the reason an officer wrote for the reporter. Of what else staff write, only the
   // tracking page's replies (trackedSchema).
   rejected: z.object({ at: timeSchema, reason: z.string() }).nullable(),
@@ -63,6 +65,8 @@ export const ownReportSchema = z.object({
   hazardType: hazardTypeSchema,
   sentAt: timeSchema,
   status: ticketStatusSchema,
+  // Waiting for an officer to look at it, before it is in their list.
+  waiting: z.boolean(),
   trackingToken: z.string(),
   // What staff did that this reporter has not read.
   unread: z.number().int().nonnegative(),

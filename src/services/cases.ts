@@ -120,7 +120,8 @@ export async function openCaseFile(
   const refused = await admitted(bindings, staff, "leadCase", "desk.write");
   if (refused) return refused;
   const found = await deskReport(bindings.db, staff.scope, ticketNumber);
-  if (found === null || staff.scope.level !== "regency") return { kind: "notFound" };
+  // A report in Diragukan is decided before it is followed up.
+  if (found === null || found.doubt !== null || staff.scope.level !== "regency") return { kind: "notFound" };
   await openCase(
     bindings.db,
     { id: randomHex(8), ticketNumber, regencyCode: found.assignment.area, by: staff.label },

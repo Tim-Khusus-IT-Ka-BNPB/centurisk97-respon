@@ -22,6 +22,13 @@ const newsItemSchema = z.discriminatedUnion("kind", [
     // Why the report was set aside, in the officer's words for the reporter.
     reason: z.string().nullable(),
   }),
+  // An officer looks at the report before it is in their list, or took it in.
+  z.object({
+    kind: z.literal("doubt"),
+    at: timeSchema,
+    isNew: z.boolean(),
+    step: z.enum(["waiting", "accepted"]),
+  }),
   z.object({ kind: z.literal("reply"), at: timeSchema, isNew: z.boolean(), text: z.string() }),
   z.object({ kind: z.literal("actions"), at: timeSchema, isNew: z.boolean(), actions: z.array(z.string()) }),
   z.object({

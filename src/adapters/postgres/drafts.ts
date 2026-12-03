@@ -195,12 +195,17 @@ export function transcriptRows(messages: readonly NewMessage[], at: Date): Trans
   );
 }
 
-// Each line takes the next number of the draft's history, counted inside the batch.
-// A reporter line Sigap refused as misuse (its refusal follows it, after a place it may have named) is
-// words to the reporter only: it reaches neither the desk nor a model. The lines are read as m.
-export const NOT_REFUSED = sql`not exists (select 1 from draft_message n where n.draft_id = m.draft_id
-  and n.seq between m.seq + 1 and m.seq + 2 and n.copy_key in ('refusal.offTopic', 'refusal.dataRequest'))`;
+// A reporter line Sigap refused (its refusal follows it, after a place it may have named) is words to the
+// reporter only: it reaches neither the desk nor a model. The lines are read as m.
+const refusedAs = (keys: Query): Query =>
+  sql`exists (select 1 from draft_message n where n.draft_id = m.draft_id
+    and n.seq between m.seq + 1 and m.seq + 2 and n.copy_key in (${keys}))`;
+export const NOT_REFUSED = sql`not ${refusedAs(sql`'refusal.offTopic', 'refusal.dataRequest'`)}`;
+// The one exception: what the AI read in the chat and Sigap turned down as no report, a joke say, is all
+// the words some reports have. What code refused reached no model, so it has no language.
+export const CHATTER = sql`(m.text_language is not null and ${refusedAs(sql`'refusal.offTopic'`)})`;
 
+// Each line takes the next number of the draft's history, counted inside the batch.
 export function addMessages(draftId: string, messages: readonly NewMessage[], at: Date): Query[] {
   const next = sql`(select coalesce(max(seq), 0) + 1 from draft_message where draft_id = ${draftId})`;
   return messages.map((message) =>

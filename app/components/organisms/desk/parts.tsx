@@ -81,10 +81,16 @@ export function StatusDot({ status }: { readonly status: Status }) {
   return <span aria-hidden="true" className={`desk-dot desk-dot-${STATUS_GROUPS[status]}`} />;
 }
 
+// A report in Diragukan is out of the work like the closed ones, so it has their dot.
+export const FolderDot = () => <span aria-hidden="true" className="desk-dot desk-dot-done" />;
+
+export const statusChip =
+  "inline-flex items-center gap-1.5 rounded-chip border border-line bg-surface px-2 py-0.5 text-meta font-semibold";
+
 export function StatusChip({ status }: { readonly status: Status }) {
   const t = useText();
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-chip border border-line bg-surface px-2 py-0.5 text-meta font-semibold">
+    <span className={statusChip}>
       <StatusDot status={status} />
       {t(`stage.short.${status}`)}
     </span>

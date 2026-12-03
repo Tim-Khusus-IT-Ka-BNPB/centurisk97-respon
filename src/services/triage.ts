@@ -17,6 +17,8 @@ type Sending = {
   readonly villageCode: string;
   readonly states: FieldStates;
   readonly emergency: boolean;
+  // The AI heard someone in danger in the reporter's words.
+  readonly lifeHeard: boolean;
   readonly photos: readonly PhotoRecord[];
 };
 
@@ -43,7 +45,7 @@ export async function triageOnSend(bindings: ServiceBindings, sending: Sending):
       since: new Date(nowMs - 24 * HOUR_MS),
     }),
     senderHistory(bindings.db, sender),
-    reporterLines(bindings.db, sending.draftId),
+    reporterLines(bindings.db, sending.draftId, sending.emergency || tellsAStory(sending.states)),
   ]);
   const struck = await subjectStruck(bindings.db, sender, new Date(nowMs - STRUCK_WITHIN_MS), new Date(nowMs));
   return triage({

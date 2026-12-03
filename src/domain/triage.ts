@@ -32,12 +32,13 @@ export type TriageSignals = {
   readonly completePercent: number;
   // The device or account it came from had a message refused as misuse this week.
   readonly struck: boolean;
-  // Null when the model was off, not asked or did not answer in time.
-  readonly model: ModelJudgement | null;
+  // The AI heard someone in danger in the reporter's words, which no answer of theirs says.
+  readonly lifeHeard?: boolean;
 };
 
 export const TRIAGE_REASONS = [
   "lifeAtRisk",
+  "lifeHeard",
   "gps",
   "searched",
   "doubted",

@@ -158,9 +158,8 @@ export const reportDraft = pgTable(
   "report_draft",
   {
     id: text().primaryKey(),
-    reporter_id: text()
-      .notNull()
-      .references(() => reporter.id, { onDelete: "cascade" }),
+    // Null only once an undecided report in Diragukan lost its reporter's data.
+    reporter_id: text().references(() => reporter.id, { onDelete: "cascade" }),
     profile_id: text().references(() => reporterProfile.id, { onDelete: "set null" }),
     owner_slot: text().notNull(),
     state: text().notNull(),
@@ -350,8 +349,10 @@ export const ticket = pgTable(
     // The BPBD that owns the report: its regency ("11.08") from the place at send, or one Pusdalops
     // gave it since, a regency or a province ("11").
     assigned_area: text().notNull(),
-    // Held for Pusdalops to check before any BPBD sees it.
+    // Held for Pusdalops to check before any BPBD sees it. Kept for the previous version; nothing sets it now.
     held: boolean().notNull().default(false),
+    // In the Diragukan folder: out of every list, count and map until an officer decides by hand.
+    doubted: boolean().notNull().default(false),
     // How sure the desk can be of the report, decided at send (src/domain/triage.ts).
     triage_tier: text().notNull().default("sedang"),
     triage_score: integer().notNull().default(40),
@@ -360,6 +361,7 @@ export const ticket = pgTable(
   (t) => [
     index("ticket_status").on(t.status),
     index("ticket_assigned").on(t.assigned_area),
+    index("ticket_doubted").on(t.ticket_number).where(sql`${t.doubted}`),
     check(
       "ticket_status",
       oneOf("status", ["new", "seen", "under_review", "forwarded", "in_handling", "closed", "invalid"]),
@@ -398,7 +400,17 @@ export const ticketHistory = pgTable(
     check("ticket_history_actor", oneOf("actor", ["system", "staff", "reporter"])),
     check(
       "ticket_history_event",
-      oneOf("event", ["fieldCheck", "actions", "take", "followUp", "released", "commentFigure", "assigned"]),
+      oneOf("event", [
+        "fieldCheck",
+        "actions",
+        "take",
+        "followUp",
+        "released",
+        "commentFigure",
+        "assigned",
+        "doubted",
+        "undoubted",
+      ]),
     ),
     check(
       "ticket_history_staff",

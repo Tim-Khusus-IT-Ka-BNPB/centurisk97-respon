@@ -1,17 +1,18 @@
 import { SESSION_SLOT } from "../../domain/ownership";
 import type { StrikeSubject } from "../../domain/strikes";
-import { type Database, type Query, row, rows, sql } from "../../platform/database";
-import { NOT_REFUSED } from "./drafts";
+import { type Database, empty, type Query, row, rows, sql } from "../../platform/database";
+import { CHATTER, NOT_REFUSED } from "./drafts";
 
 // Who sent a report: a signed-in account by its proved number, anyone else by the device. A typed number
 // names no one, as anybody can type it.
 const SENDER = sql`case when r.owner_slot = ${SESSION_SLOT} then r.number_key else r.owner_slot end`;
-const sentBy = (sender: StrikeSubject): Query =>
+export const sentBy = (sender: StrikeSubject): Query =>
   sender.subject === "number"
     ? sql`(r.number_key = ${sender.key} and r.owner_slot = ${SESSION_SLOT})`
     : sql`r.owner_slot = ${sender.key}`;
 
-// Other senders who reported the same hazard in the same district since then, none found not to be true.
+// Other senders who reported the same hazard in the same district since then, none found not to be true
+// and none in Diragukan.
 export async function otherReporters(
   db: Database,
   report: {
@@ -25,7 +26,7 @@ export async function otherReporters(
     db,
     sql`select count(distinct ${SENDER})::int as count from report r join ticket t on t.report_id = r.id
       where r.hazard_type = ${report.hazardType} and r.district_code = ${report.districtCode}
-        and not ${sentBy(report.sender)} and t.status <> 'invalid' and r.sent_at > ${report.since}`,
+        and not ${sentBy(report.sender)} and t.status <> 'invalid' and not t.doubted and r.sent_at > ${report.since}`,
   );
   return (found as { count: number }).count;
 }
@@ -41,12 +42,14 @@ export async function senderHistory(db: Database, sender: StrikeSubject): Promis
   return found.handled ? "handled" : "none";
 }
 
-// The reporter's own lines of a draft, in Indonesian where they were in another language.
-export async function reporterLines(db: Database, draftId: string): Promise<string[]> {
+// The reporter's own lines of a draft, in Indonesian where they were in another language; with what Sigap
+// turned down when the report tells no story.
+export async function reporterLines(db: Database, draftId: string, told: boolean): Promise<string[]> {
   const found = await rows<{ text: string }>(
     db,
     sql`select coalesce(text_indonesian, text_masked) as text from draft_message m
-      where draft_id = ${draftId} and speaker = 'reporter' and ${NOT_REFUSED} order by seq`,
+      where draft_id = ${draftId} and speaker = 'reporter'
+        and (${NOT_REFUSED}${told ? empty : sql` or ${CHATTER}`}) order by seq`,
   );
   return found.map((one) => one.text);
 }

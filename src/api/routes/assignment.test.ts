@@ -110,67 +110,20 @@ describe("a report sent goes to its regency's BPBD at once", () => {
     expect((await read(regency(), ticket)).assignment.held).toBe(false);
   });
 
-  test("one the model doubts waits for Pusdalops: no BPBD sees it until it is given", async () => {
+  test("one the model doubts goes to its BPBD too, last among the new ones", async () => {
     const number = freshNumber().typed;
     const ticket = await reportIn(villages.aceh, on, number);
     expect(await stored(ticket)).toMatchObject({ assigned_area: "11.08", held: true, triage_tier: "rendah" });
     expect((await stored(ticket))?.triage_reasons).toEqual(expect.arrayContaining(["modelUnlikely", "concern.test"]));
-    // The model read the report's words and values, never the reporter's number.
-    const asked = judged.at(-1) as ModelRequest;
-    expect(asked.user).toContain("<report>");
-    expect(asked.user).not.toContain(number.replace(/\D/g, "").slice(-8));
-    expect((await regency().call("GET", `/desk/reports/${ticket}`)).status).toBe(404);
-    expect(await tickets(regency())).not.toContain(ticket);
-    expect(await tickets(desk(), "?has=held")).toContain(ticket);
-    const summary = deskSummarySchema.parse((await desk().call("GET", "/desk/summary")).json);
-    expect(summary.byHas.held).toBeGreaterThan(0);
-    const given = await assign(desk(), ticket, "11.08");
-    expect(given.status).toBe(200);
-    const report = deskReportSchema.parse(given.json);
-    expect(report.assignment).toEqual({ area: "11.08", name: names.aceh, held: false });
-    expect(report.history.at(-1)).toMatchObject({ event: "assigned", detail: { area: names.aceh } });
-    expect(await tickets(regency())).toContain(ticket);
-    expect(await tickets(desk(), "?has=held")).not.toContain(ticket);
-    const logged = await query<{ action: string }>`
-      select action from staff_action where ticket_number = ${ticket} order by id`;
-    expect(logged.map((one) => one.action)).toContain("assign");
-  });
-
-  test("a held report takes no write from its own regency's BPBD until Pusdalops gives it", async () => {
-    const ticket = await reportIn(villages.aceh, on);
-    const bpbd = regency();
-    const revision = (await read(desk(), ticket)).revision;
-    for (const [path, body] of [
-      ["replies", { text: "Kami segera ke lokasi" }],
-      ["take", undefined],
-      ["case", undefined],
-      ["tracking-link", undefined],
-      ["view", undefined],
-      ["status", { to: "seen", note: "", revision }],
-    ] as const)
-      expect((await bpbd.call("POST", `/desk/reports/${ticket}/${path}`, body)).status, path).toBe(404);
-    expect((await read(desk(), ticket)).revision).toBe(revision);
-  });
-
-  test("a held report set invalid waits for no one, stays off its BPBD's desk, and waits again when reopened", async () => {
-    const ticket = await reportIn(villages.aceh, on);
-    const move = async (to: string) => {
-      tick();
-      const moved = await desk().call("POST", `/desk/reports/${ticket}/status`, {
-        to,
-        note: to === "under_review" ? "Dibuka lagi" : "Laporan uji, bukan kejadian",
-        revision: (await read(desk(), ticket)).revision,
-      });
-      expect(moved.status, to).toBe(200);
-    };
-    await desk().call("POST", `/desk/reports/${ticket}/view`);
-    await move("invalid");
-    expect((await read(desk(), ticket)).assignment.held).toBe(false);
-    expect(await tickets(desk(), "?has=held")).not.toContain(ticket);
-    expect((await regency().call("GET", `/desk/reports/${ticket}`)).status).toBe(404);
-    await move("under_review");
-    expect((await read(desk(), ticket)).assignment.held).toBe(true);
-    expect(await tickets(desk(), "?has=held")).toContain(ticket);
+    // It was asked about the report's words and values, never who sent it.
+    const asked = JSON.stringify(doubting.read().at(-1));
+    expect(asked).toContain('"words":');
+    for (const own of [number.replace(/\D/g, "").slice(-8), ticket, "Uji Satu"]) expect(asked).not.toContain(own);
+    const list = await tickets(regency(), "?status=new");
+    expect(list).toEqual(expect.arrayContaining([ticket, earlier]));
+    expect(list.indexOf(ticket)).toBeGreaterThan(list.indexOf(earlier));
+    const after = await reportIn(villages.aceh, on);
+    expect((await tickets(regency(), "?status=new")).indexOf(after)).toBeGreaterThan(list.indexOf(earlier));
   });
 
   test("forwarding after a give names the BPBD it was given to", async () => {

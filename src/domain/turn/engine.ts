@@ -146,8 +146,8 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       if (question.kind === "cancelConfirm") return settle(draft, []);
       const result = applyStory(question, draft.content, input.message, input.extraction, context);
       if (result.kind === "invalid") return result;
-      const notices: TurnNotice[] = input.extraction.lifeAtRisk ? [{ kind: "lifeLine" }] : [];
-      return settle(remembered(draft, result.content), notices);
+      if (!input.extraction.lifeAtRisk) return settle(remembered(draft, result.content), []);
+      return settle(remembered(draft, { ...result.content, lifeHeard: true }), [{ kind: "lifeLine" }]);
     }
     default: {
       const result = applyAnswer(question, input.answer, draft.content, context, input.village);
