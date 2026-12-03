@@ -1,7 +1,7 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
 // kept here. Pages: the network first, the kept copy when it fails. Built files, whose names carry
 // their content's hash: the kept copy first. The API is never kept. Raise VERSION when this file changes.
-const VERSION = "lapor-9";
+const VERSION = "lapor-10";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home and the emergency page, so a report can be made with no signal. The
 // emergency page is a known reporter's only: for anyone else it leads on to the report, and that is
@@ -11,11 +11,11 @@ const EMERGENCY = "/emergency";
 // Only these pages are ever kept: never the desk, or a reporter's own report with its details.
 const KEEPABLE = new Set([...FIRST, "/help", "/about", "/privacy", "/feed", "/info", "/track"]);
 
-// Kept at install with them: the emblem and the shield every page draws, so a page with no signal is
+// Kept at install with them: the emblem and the KRIS mark every page draws, so a page with no signal is
 // drawn whole.
 // Built files are kept as they are asked for, never all at install: fetching them all there held up
 // a phone's first map.
-const SHELL = ["/bnpb-emblem.png", "/logo-pantau.svg", "/icons/192.png"];
+const SHELL = ["/bnpb-emblem.png", "/kris-swirl.webp", "/kris-logo.webp", "/icons/192.png"];
 
 // A page kept to open with no signal brings every built file it loads, or it opens and cannot run:
 // it replaces the copy kept before only once all of them are kept, from any copy or from the server.
@@ -45,7 +45,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(KEPT);
-      // The emblem and the shield first: every page drawn with no signal needs them.
+      // The emblem and the KRIS mark first: every page drawn with no signal needs them.
       await Promise.all(
         SHELL.map(async (path) => {
           const response = await fetch(path).catch(() => null);
@@ -91,7 +91,7 @@ async function keepEmergency() {
   else if (response.ok) await keepPage(cache, EMERGENCY, response);
 }
 
-const built = (path) => path.startsWith("/assets/") || /\.(?:png|svg|woff2?|css)$/.test(path);
+const built = (path) => SHELL.includes(path) || path.startsWith("/assets/") || /\.(?:png|svg|woff2?|css)$/.test(path);
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;

@@ -50,10 +50,12 @@ export function SiteHeader({
           width,
         )}
       >
-        <Link to="/" className="-mx-1 inline-flex min-h-target-min min-w-0 items-center rounded-control px-1">
-          <BrandLockup />
-        </Link>
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="@container min-w-0 flex-1">
+          <Link to="/" className="-mx-1 inline-flex min-h-target-min max-w-full items-center rounded-control px-1">
+            <BrandLockup />
+          </Link>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           {/* On a phone a page with links keeps the switch in its menu, so the bar stays one row. */}
           {/* A phone's menu holds the language too, so the bar stays one row at 320px. */}
           {languages ? <LanguagePicker className={nav ? "hidden sm:inline-flex" : undefined} /> : null}

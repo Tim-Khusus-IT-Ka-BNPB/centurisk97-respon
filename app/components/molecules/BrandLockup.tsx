@@ -1,34 +1,31 @@
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
 import { Emblem } from "../atoms/Emblem";
+import { KrisLogo } from "../atoms/KrisLogo";
 
-// BNPB's emblem and the Pantau Bencana shield (upstream's mark, chosen by the owner on 25 Nov), with
-// the service's name and BNPB's full name under it. A 320px phone keeps the emblem alone, and a
-// phone drops the full name, which the emblem carries, so the header stays one row.
+// BNPB's emblem, its KRIS mark (the owner's choice, 3 December) and the service's name over BNPB's full
+// name, each on one line. In the header all of it follows the room left beside the buttons (the parent
+// is its container): a phone has the emblem, the swirl and the name; more room brings the full name, then
+// the whole KRIS mark. The footer has the KRIS mark on its own line.
 export function BrandLockup({ tone = "page" }: { readonly tone?: "page" | "hero" }) {
   const t = useText();
+  const hero = tone === "hero";
   return (
-    <span className="inline-flex items-center gap-3">
-      <span className="flex shrink-0 items-center gap-1.5">
-        <Emblem size={tone === "hero" ? 32 : 40} className={tone === "hero" ? undefined : "size-8 sm:size-10"} />
-        <img
-          src="/logo-pantau.svg"
-          alt=""
-          width={40}
-          height={40}
-          className={cn("hidden shrink-0 min-[360px]:block", tone === "hero" ? "size-8" : "size-8 sm:size-10")}
-        />
+    <span className={cn("inline-flex items-center", hero ? "gap-3" : "gap-2 @[22rem]:gap-3")}>
+      <span className="flex shrink-0 items-center gap-1 @[22rem]:gap-1.5">
+        <Emblem size={hero ? 32 : 40} className={hero ? undefined : "size-8 @[22rem]:size-10"} />
+        {hero ? null : <KrisLogo place="header" />}
       </span>
-      <span className="flex flex-col leading-tight">
+      <span className={cn("flex flex-col leading-tight", hero ? "" : "whitespace-nowrap")}>
         <span
           className={cn(
             "font-bold tracking-[-0.01em]",
-            tone === "hero" ? "text-body text-on-hero" : "text-body sm:text-card",
+            hero ? "text-body text-on-hero" : "text-body @[22rem]:text-card",
           )}
         >
-          {t("app.name")}
+          {t("app.brand")}
         </span>
-        <span className={cn(tone === "hero" ? "text-meta text-on-hero-muted" : "hidden text-meta text-muted sm:block")}>
+        <span className={cn("text-meta", hero ? "text-on-hero-muted" : "hidden text-muted @[24.3rem]:block")}>
           {t("home.contact.organisation")}
         </span>
       </span>

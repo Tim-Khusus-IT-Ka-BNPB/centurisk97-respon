@@ -1,21 +1,34 @@
+import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
 
-// BNPB's KRIS mark (Kolaborasi, Responsif, Integratif, Sinkronisasi), as centuredu97 shows it. The
-// plate is white in both themes so its navy reads on the footer's; a contrast theme would repaint
-// the plate with its own background, so it opts out.
-export function KrisLogo() {
+// The plate is white in both themes so the mark's navy reads on a dark band; a contrast theme would
+// repaint the plate with its own background, so it opts out.
+const plate = "inline-flex shrink-0 rounded-chip bg-logo-plate forced-color-adjust-none";
+
+const WHOLE = { src: "/kris-logo.webp", width: 400, height: 93, decoding: "async" } as const;
+
+// BNPB's KRIS mark (Kolaborasi, Responsif, Integratif, Sinkronisasi). In the header it follows the room
+// its container has: the swirl alone in little room, the whole mark once the names fit beside it. The
+// names beside it speak for it there; the footer's says what it is.
+export function KrisLogo({ place }: { readonly place: "header" | "footer" }) {
   const t = useText();
+  if (place === "footer")
+    return (
+      <span className={cn(plate, "self-start p-1.5")}>
+        <img {...WHOLE} alt={t("app.krisLogo")} loading="lazy" className="h-auto w-40 max-w-none sm:w-48" />
+      </span>
+    );
   return (
-    <span className="inline-flex shrink-0 self-start rounded-chip bg-logo-plate p-1.5 forced-color-adjust-none">
+    <span className={cn(plate, "p-0.5 @[31rem]:p-1")}>
       <img
-        src="/kris-logo.webp"
-        width={400}
-        height={93}
-        alt={t("app.krisLogo")}
-        loading="lazy"
+        src="/kris-swirl.webp"
+        width={144}
+        height={144}
+        alt=""
         decoding="async"
-        className="h-auto w-40 max-w-none sm:w-48"
+        className="size-7 max-w-none @[22rem]:size-9 @[31rem]:hidden"
       />
+      <img {...WHOLE} alt="" loading="lazy" className="hidden h-8 w-auto max-w-none @[31rem]:block @[34rem]:h-10" />
     </span>
   );
 }

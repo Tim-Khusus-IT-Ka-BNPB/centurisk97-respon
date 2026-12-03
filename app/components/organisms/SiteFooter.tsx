@@ -18,7 +18,7 @@ export function SiteFooter({ width }: { readonly width: string }) {
       >
         <div className="flex flex-col gap-4">
           <BrandLockup tone="hero" />
-          <KrisLogo />
+          <KrisLogo place="footer" />
         </div>
         <nav className="flex flex-wrap gap-x-5 text-meta">
           <Link to="/help" className={link}>
