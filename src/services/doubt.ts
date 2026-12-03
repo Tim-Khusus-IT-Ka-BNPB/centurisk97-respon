@@ -60,7 +60,7 @@ async function weighed(bindings: Runs, report: CheckedReport, first: ModelJudgem
   if (answer === null) return { kind: null, says: "wait" };
   const { group, backing } = answer;
   const kind = doubtKind(group, first, await supportOf(bindings, report));
-  return kind === null ? { kind, says: "stays" } : { kind, group, says: dataSays(kind, backing.state) };
+  return kind === null ? { kind, says: "stays" } : { kind, group, says: dataSays(kind, group, backing.state) };
 }
 
 // Whether the folder takes reports: not stopped by its own line since it was started.

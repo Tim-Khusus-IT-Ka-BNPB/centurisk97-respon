@@ -94,11 +94,13 @@ describe("what a report may go into Diragukan as", () => {
     expect(kind({ first: test_, support: { ...none, gps: true } })).toBe("suspect");
   });
 
-  test("a suspect goes in only when data is silent, a plain test unless data saw the event; both wait for data", () => {
-    const says = (kind: DoubtKind) =>
-      (["none", "unchecked", "danger", "data", "unseeable"] as const).map((state) => dataSays(kind, state));
-    expect(says("suspect")).toEqual(["in", "wait", "stays", "stays", "stays"]);
-    expect(says("misuse")).toEqual(["in", "wait", "in", "stays", "in"]);
+  test("a suspect goes in only when data is silent, a plain test unless data saw the event, and waits for that data alone", () => {
+    const says = (kind: DoubtKind, group: HazardGroup) =>
+      (["none", "unchecked", "danger", "data", "unseeable"] as const).map((state) => dataSays(kind, group, state));
+    for (const group of ["A", "B"] as const)
+      expect(says("suspect", group)).toEqual(["in", "wait", "stays", "stays", "stays"]);
+    expect(says("misuse", "A")).toEqual(["in", "wait", "in", "stays", "in"]);
+    for (const group of ["B", "C"] as const) expect(says("misuse", group)).toEqual(["in", "in", "in", "stays", "in"]);
   });
 
   test("the second answer must doubt too, in the same way", () => {

@@ -65,9 +65,9 @@ export function doubtKind(
 
 // What outside data says to a report that may go in: "in", "stays", or "wait" while data cannot be asked. A
 // suspect goes in only when data that could back it is silent. A plain test, joke or abuse goes in whatever
-// danger is near, unless data saw the event there.
-export function dataSays(kind: DoubtKind, state: BackingState): "in" | "stays" | "wait" {
-  if (state === "unchecked") return "wait";
+// danger is near, unless data saw the event there; so it waits only for data that sees events (A).
+export function dataSays(kind: DoubtKind, group: HazardGroup, state: BackingState): "in" | "stays" | "wait" {
+  if (state === "unchecked") return kind === "misuse" && group !== "A" ? "in" : "wait";
   if (kind === "misuse") return state === "data" ? "stays" : "in";
   return state === "none" ? "in" : "stays";
 }

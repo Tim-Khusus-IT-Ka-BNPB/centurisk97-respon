@@ -373,6 +373,18 @@ describe("a report the AI doubts", () => {
     expect(await doubt(joke.ticket)).toMatchObject({ state: "in", kind: "misuse", hazard_group: "C" });
   });
 
+  test("a plain joke does not wait for data that shows danger alone", async () => {
+    data.says.state = "unchecked";
+    const suspect = await reportFrom();
+    const { ticket } = await reportFrom();
+    await query`update ticket set triage_reasons = '["searched", "modelUnlikely", "concern.joke"]'
+      where ticket_number = ${ticket}`;
+    data.says.judgements = [JOKE];
+    await run();
+    expect(await doubt(ticket)).toMatchObject({ state: "in", kind: "misuse", hazard_group: "B" });
+    expect((await doubt(suspect.ticket))?.state).toBe("waiting");
+  });
+
   test("older than a day when the run comes is left alone, and so is every report with the rule or the AI off", async () => {
     const { ticket } = await reportFrom();
     for (const bindings of [startedAt("").bindings, testBindings({ DOUBT_SINCE: SINCE }, { clock, model }).bindings]) {
