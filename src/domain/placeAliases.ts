@@ -118,6 +118,7 @@ const AREAS: Readonly<Record<string, string | readonly string[]>> = {
   kdi: "Kendari",
   gtlo: "Gorontalo",
   // Maluku and Papua
+  fakfak: "Fak Fak",
   amq: "Ambon",
   tte: "Ternate",
   jpr: "Jayapura",

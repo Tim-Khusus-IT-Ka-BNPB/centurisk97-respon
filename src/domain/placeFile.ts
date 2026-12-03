@@ -50,6 +50,15 @@ function isoDay(text: string): string | null {
 // A real calendar day written as "YYYY-MM-DD": "2026-02-30" and "2026-13-01" are refused.
 const validDate = (value: unknown): value is string => isoDay(`${value}`) === value;
 
+// The file with the regencies it leaves out, from our own list; a regency it names stays as it has it.
+export function withMissing(file: PlaceFile, more: Pick<PlaceFile, "regencies" | "rows">): PlaceFile {
+  const missing = Object.entries(more.regencies).filter(([code]) => file.regencies[code] === undefined);
+  if (missing.length === 0) return file;
+  const codes = new Set(missing.map(([code]) => code));
+  const rows = more.rows.filter(([code]) => codes.has(code.slice(0, 5)));
+  return { ...file, regencies: { ...file.regencies, ...Object.fromEntries(missing) }, rows: [...file.rows, ...rows] };
+}
+
 // Checks the file against its contract before anything is written. With the floor on, a file
 // that names too few villages or regencies is refused as a false empty.
 export function checkPlaceFile(

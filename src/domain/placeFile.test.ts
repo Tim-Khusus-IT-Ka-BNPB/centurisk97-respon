@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { checkPlaceFile, placeRecords, UPSTREAM_FLOOR } from "./placeFile";
+import missingPlaces from "../../db/reference/places-more.json" with { type: "json" };
+import missingShapes from "../../db/reference/village-shapes-more.json" with { type: "json" };
+import { checkPlaceFile, type PlaceFile, placeRecords, UPSTREAM_FLOOR, withMissing } from "./placeFile";
+import { checkShapeFiles } from "./shapeFile";
 
 const PROVINCES = { "11": "Aceh", "81": "Maluku" };
 const file = (overrides: Record<string, unknown> = {}) => ({
@@ -134,6 +137,41 @@ describe("place file contract", () => {
       ok: false,
       problem: { kind: "tooFew", villages, regencies: regencies - 1 },
     });
+  });
+});
+
+describe("a regency upstream leaves out", () => {
+  const read = (overrides: Record<string, unknown> = {}): PlaceFile => {
+    const checked = checkPlaceFile(file(overrides), PROVINCES, false);
+    if (!checked.ok) throw new Error("refused");
+    return checked.file;
+  };
+  const more: Pick<PlaceFile, "regencies" | "rows"> = {
+    regencies: { "81.72": "Kota Tual lain", "81.01": "Maluku Tengah" },
+    rows: [
+      ["81.72.01.2002", "Lain", "Pulau Dullah Utara"],
+      ["81.01.01.2001", "Amahai", "Amahai"],
+    ],
+  };
+
+  test("comes with its villages; one the file names stays as the file has it", () => {
+    const before = read();
+    const after = withMissing(before, more);
+    expect(after.regencies).toEqual({ "11.08": "Aceh Utara", "81.72": "Kota Tual", "81.01": "Maluku Tengah" });
+    expect(after.rows.slice(0, before.rows.length)).toEqual(before.rows);
+    expect(after.rows.slice(before.rows.length)).toEqual([["81.01.01.2001", "Amahai", "Amahai"]]);
+    expect(after.dataDate).toBe(before.dataDate);
+    expect(withMissing(after, more)).toBe(after);
+  });
+
+  test("Fakfak, whole: every village once, in a district, with an outline", () => {
+    const codes = missingPlaces.rows.map(([code]) => code as string);
+    expect(missingPlaces.regencies).toEqual({ "92.03": "Fak Fak" });
+    expect([codes.length, new Set(codes).size]).toEqual([149, 149]);
+    expect(codes.every((code) => /^92\.03\.\d{2}\.\d{4}$/.test(code))).toBe(true);
+    expect(new Set(missingPlaces.rows.map(([, , district]) => district)).size).toBe(17);
+    const shapes = checkShapeFiles([missingShapes]);
+    expect(shapes.ok && shapes.shapes.map((one) => one.code).sort()).toEqual([...codes].sort());
   });
 });
 

@@ -66,7 +66,7 @@ describe("place importer", () => {
   });
 
   test("a country file with outlines for too few of its villages is refused as a false empty", async () => {
-    // 500 regencies of 161 villages each: over the floor, with the seed outlines only.
+    // 500 regencies of 161 villages each: over the floor, with the seed outlines only, and Fakfak's, which we add.
     const provinces = Object.keys(JSON.parse(await readFile("db/reference/provinces.json", "utf8")));
     const kab: Record<string, string> = {};
     const baris: [string, string, string][] = [];
@@ -78,7 +78,7 @@ describe("place importer", () => {
     const path = join(folder, "country.json");
     await writeFile(path, JSON.stringify({ dibuat: "2026-10-25", sumber: "uji", kab, baris }));
     await expect(readPlaceFile(db, path, { source: "upstream", withFloor: true, shapesPath: SHAPES })).rejects.toThrow(
-      '"kind":"tooFewShapes","shapes":0',
+      '"kind":"tooFewShapes","shapes":149',
     );
   });
 

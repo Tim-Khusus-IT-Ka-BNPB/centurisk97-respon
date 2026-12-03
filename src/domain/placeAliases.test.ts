@@ -47,6 +47,7 @@ const AREAS: readonly (readonly [string, readonly string[]])[] = [
   ["kds", ["Kudus"]],
   ["kulpro", ["Kulon Progo"]],
   ["kulonprogo", ["Kulon Progo"]],
+  ["fakfak", ["Fak Fak"]],
   ["sby", ["Surabaya"]],
   ["mlg", ["Malang"]],
   ["sda", ["Sidoarjo"]],
