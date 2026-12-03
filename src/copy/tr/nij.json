@@ -233,7 +233,7 @@
   "card.followUp.sending": "Manguirim habar...",
   "card.followUp.parts": "Bagian laporan",
   "card.followUp.empty": "hindai diisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Isi",
   "card.followUp.addPhotos": "Tambah foto",
   "card.followUp.photosFull": "Laporan tuh jari tege foto paling banyak.",

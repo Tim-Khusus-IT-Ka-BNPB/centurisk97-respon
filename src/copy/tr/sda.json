@@ -233,7 +233,7 @@
   "card.followUp.sending": "Dikirim kareba...",
   "card.followUp.parts": "Bagian laporan",
   "card.followUp.empty": "tae' mane diisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Isi",
   "card.followUp.addPhotos": "Tambai foto",
   "card.followUp.photosFull": "Foto laporan iate'e penuh mo.",

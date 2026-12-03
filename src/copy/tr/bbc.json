@@ -233,7 +233,7 @@
   "card.followUp.sending": "Mangirim barita...",
   "card.followUp.parts": "Bagian ni laporan",
   "card.followUp.empty": "dang dope tarisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Isi",
   "card.followUp.addPhotos": "Tambahi foto",
   "card.followUp.photosFull": "Laporan on dung dohot foto na tarbanyak.",

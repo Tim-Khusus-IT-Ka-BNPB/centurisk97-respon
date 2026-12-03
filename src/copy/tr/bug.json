@@ -233,7 +233,7 @@
   "card.followUp.sending": "Mappakkirim habbara...",
   "card.followUp.parts": "Bagian laporan",
   "card.followUp.empty": "dé'pa riisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Isi",
   "card.followUp.addPhotos": "Tambai foto",
   "card.followUp.photosFull": "Foto ri laporan iyyé narapini jumlah maksimalna.",

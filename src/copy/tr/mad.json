@@ -233,7 +233,7 @@
   "card.followUp.sending": "Ngerem kabbhâr...",
   "card.followUp.parts": "Bagian laporan",
   "card.followUp.empty": "ghi' ta' èisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Isi",
   "card.followUp.addPhotos": "Tambhâ foto",
   "card.followUp.photosFull": "Laporan reya empon andhi' foto paleng bennyak.",

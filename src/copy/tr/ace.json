@@ -233,7 +233,7 @@
   "card.followUp.sending": "Teungöh kirém kabar...",
   "card.followUp.parts": "Bagian laporan",
   "card.followUp.empty": "mantong hana geuisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Peuisi",
   "card.followUp.addPhotos": "Tamah foto",
   "card.followUp.photosFull": "Laporan nyoe ka na foto paleng le.",

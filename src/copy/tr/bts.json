@@ -233,7 +233,7 @@
   "card.followUp.sending": "Mangirim habar...",
   "card.followUp.parts": "Bagian laporan",
   "card.followUp.empty": "lang ope diisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Isi",
   "card.followUp.addPhotos": "Tambah foto",
   "card.followUp.photosFull": "Foto bani laporan on domma sampe batas na tarbanyak.",

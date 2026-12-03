@@ -233,7 +233,7 @@
   "card.followUp.sending": "Ngirim béja...",
   "card.followUp.parts": "Bagian laporan",
   "card.followUp.empty": "acan diisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Eusian",
   "card.followUp.addPhotos": "Tambih poto",
   "card.followUp.photosFull": "Laporan ieu parantos gaduh poto anu pangseueurna.",

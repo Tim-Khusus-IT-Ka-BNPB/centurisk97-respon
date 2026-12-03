@@ -233,7 +233,7 @@
   "card.followUp.sending": "Sadang kirim kabar...",
   "card.followUp.parts": "Bagian laporan",
   "card.followUp.empty": "balum diisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Isi",
   "card.followUp.addPhotos": "Tambah foto",
   "card.followUp.photosFull": "Laporan ini sudah ada foto yang paling banyak.",

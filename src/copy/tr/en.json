@@ -233,7 +233,7 @@
   "card.followUp.sending": "Sending update...",
   "card.followUp.parts": "Parts of the report",
   "card.followUp.empty": "not filled in yet",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Fill in",
   "card.followUp.addPhotos": "Add photos",
   "card.followUp.photosFull": "This report already has the maximum number of photos.",

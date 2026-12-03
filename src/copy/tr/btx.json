@@ -233,7 +233,7 @@
   "card.followUp.sending": "Ngirimken kabar...",
   "card.followUp.parts": "Bagin laporen",
   "card.followUp.empty": "la dung iisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Isi",
   "card.followUp.addPhotos": "Tambahi foto",
   "card.followUp.photosFull": "Foto i laporen enda enggo paling mbue.",

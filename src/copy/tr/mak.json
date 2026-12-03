@@ -233,7 +233,7 @@
   "card.followUp.sending": "Ma'kirimi kabara...",
   "card.followUp.parts": "Bagian laporang",
   "card.followUp.empty": "tenapa niisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Isi",
   "card.followUp.addPhotos": "Tambaki foto",
   "card.followUp.photosFull": "Laporang anne le'ba' nia' foto paling bannya'.",

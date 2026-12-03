@@ -233,7 +233,7 @@
   "card.followUp.sending": "Maanta kabar...",
   "card.followUp.parts": "Bagian laporan",
   "card.followUp.empty": "alun diisi",
-  "card.followUp.value": "{label} {value}",
+  "card.followUp.value": "{label}: {value}",
   "card.followUp.fill": "Isi",
   "card.followUp.addPhotos": "Tambah foto",
   "card.followUp.photosFull": "Laporan ko alah punyo foto sabanyak-banyaknyo.",
