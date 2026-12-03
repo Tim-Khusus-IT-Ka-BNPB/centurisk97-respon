@@ -149,6 +149,29 @@ describe("event time from typed words", () => {
     for (const word of ["tadi", "barusan", "sekarang", "baru saja"]) expect(date(word)).toBe("2026-11-19");
   });
 
+  test("the night told with its hour is the last such hour up to now", () => {
+    const at = (text: string, hour: number, minute = 0) => {
+      const parsed = value(text, "WIB", Date.UTC(2026, 10, 19, hour - 7, minute));
+      return "value" in parsed && parsed.value.kind === "dateTime"
+        ? `${parsed.value.localDate} ${parsed.value.localTime}`
+        : parsed;
+    };
+    expect(at("tadi malam jam 2", 8)).toBe("2026-11-19 02:00");
+    expect(at("semalam jam 1", 8)).toBe("2026-11-19 01:00");
+    expect(at("tadi malam jam 22.00", 8)).toBe("2026-11-18 22:00");
+    expect(at("tadi malam jam 10", 8)).toBe("2026-11-18 22:00");
+    expect(at("jam 12 malam tadi", 8)).toBe("2026-11-19 00:00");
+    expect(at("tadi malam jam 12 malam", 8)).toBe("2026-11-19 00:00");
+    expect(at("tadi malam jam 2", 23)).toBe("2026-11-19 02:00");
+    expect(at("tadi malam jam 22", 20)).toBe("2026-11-18 22:00");
+    expect(at("tadi malam jam 22", 23)).toBe("2026-11-19 22:00");
+    // Up to ten minutes ahead it is still now, past that the night before.
+    expect(at("tadi malam jam 2", 1, 50)).toBe("2026-11-19 02:00");
+    expect(at("tadi malam jam 2", 1, 49)).toBe("2026-11-18 02:00");
+    expect(at("tadi malam jam 2.30", 2, 20)).toBe("2026-11-19 02:30");
+    expect(at("tadi malam jam 2.30", 2, 19)).toBe("2026-11-18 02:30");
+  });
+
   test("written and numeric dates", () => {
     const dateOf = (text: string) => {
       const parsed = value(text, "WIB", Date.UTC(2026, 11, 30, 5, 0));
@@ -224,8 +247,9 @@ describe("event time from typed words", () => {
     expect(timeOf("pkl 7 malam")).toBe("19:00");
     expect(timeOf("jam 5 malam")).toBe("05:00");
     expect(timeOf("jam 6 malam")).toBe("18:00");
+    expect(timeOf("jam 11 malam")).toBe("23:00");
     expect(timeOf("jam9")).toBe("09:00");
-    expect(timeOf("jam 12 malam")).toBe("12:00");
+    expect(timeOf("jam 12 malam")).toBe("00:00");
     expect(timeOf("08:45")).toBe("08:45");
     expect(timeOf("jam 123")).toEqual({ value: { kind: "dateOnly", localDate: "2026-11-18", zone: "WIB" } });
     expect(timeOf("jam 25")).toEqual({ error: "hourFormat" });

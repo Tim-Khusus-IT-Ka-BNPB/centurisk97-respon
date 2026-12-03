@@ -105,6 +105,7 @@ const WRITTEN_DAY = /(\d{1,2}) ([a-z]{3,9})\b/g;
 const NUMERIC_DAY = /(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/;
 const AGO = /\b(\d{1,2} ?|se)(menit|jam|hari) (?:yang )?lalu\b/;
 const AGO_MS = { menit: MINUTE_MS, jam: HOUR_MS, hari: DAY_MS } as const;
+const NIGHT_WORDS = /semalam|tadi malam/;
 const CLOCK = /(\d{1,2})[.:](\d{2})/;
 const SPOKEN_HOUR = /(?:jam|pukul|pkl)\s*(\d{1,2})(?!\d)/;
 
@@ -123,9 +124,18 @@ function relativeDay(text: string, localNowMs: number): number | null {
   if (text.includes("kemarin lusa")) return todayMs - 2 * DAY_MS;
   if (text.includes("kemarin")) return todayMs - DAY_MS;
   // "Tadi malam" said before 18.00 means last night.
-  if (/semalam|tadi malam/.test(text)) return localNowMs - todayMs < 18 * HOUR_MS ? todayMs - DAY_MS : todayMs;
+  if (NIGHT_WORDS.test(text)) return localNowMs - todayMs < 18 * HOUR_MS ? todayMs - DAY_MS : todayMs;
   if (/hari ini|tadi|barusan|sekarang|baru saja/.test(text)) return todayMs;
   return null;
+}
+
+// The night told with its hour is the last such hour up to now: "tadi malam jam 2" said at 8 is this
+// morning, "jam 22" the evening before.
+function nightDate(localNowMs: number, time: string): string {
+  const [hour, minute] = time.split(":").map(Number) as [number, number];
+  const todayMs = dayOf(localNowMs);
+  const ahead = todayMs + hour * HOUR_MS + minute * MINUTE_MS > localNowMs + EVENT_TIME_AHEAD_MS;
+  return new Date(ahead ? todayMs - DAY_MS : todayMs).toISOString().slice(0, 10);
 }
 
 // The last such day: this year's, or last year's when this year's is still to come.
@@ -166,7 +176,8 @@ function readClock(text: string): string | null {
   const minute = clock ? Number(clock[2]) : 0;
   if (text.includes("siang") && hour < 6) hour += 12;
   else if (text.includes("sore") && hour < 12) hour += 12;
-  else if (text.includes("malam") && hour >= 6 && hour < 12) hour += 12;
+  else if (text.includes("malam") && hour === 12) hour = 0;
+  else if (text.includes("malam") && hour >= 6 && hour <= 11) hour += 12;
   return `${pad(hour)}:${pad(minute)}`;
 }
 
@@ -188,8 +199,9 @@ export function parseEventTimeText(text: string, nowMs: number, zone: Zone): Par
   const explicit = writtenDate(words, localNowMs);
   const relative = explicit ? null : relativeDay(words, localNowMs);
   if (!explicit && relative === null) return { error: "dateRequired" };
-  const date = explicit ? explicit.date : new Date(relative as number).toISOString().slice(0, 10);
   const time = readClock(explicit ? words.replace(explicit.matched, " ") : words);
+  let date = explicit ? explicit.date : new Date(relative as number).toISOString().slice(0, 10);
+  if (!explicit && time !== null && NIGHT_WORDS.test(words)) date = nightDate(localNowMs, time);
   const value: EventTimeValue =
     time === null
       ? { kind: "dateOnly", localDate: date, zone }
