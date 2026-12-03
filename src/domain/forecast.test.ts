@@ -88,6 +88,29 @@ describe("a regency's three days", () => {
     });
   });
 
+  test("each hazard's figures stand under their own days, not the rain's", () => {
+    const early = checkForecastFile({
+      ...SEED,
+      kode: { ...SEED.kode, BNJ: { ...SEED.kode.BNJ, hari: ["2026-11-24", "2026-11-25", "2026-11-26"] } },
+      kab: [
+        {
+          ...SEED.kab[0],
+          id: "1108",
+          BNJ: [
+            [3, 0],
+            [1, 0],
+            [2, 0],
+          ],
+          LSR: [[0], [1], [0]],
+        },
+      ],
+    });
+    const threats = outlookOf(early as never, "11.08")?.days.map((day) =>
+      day.threats.filter((one) => ["BNJ", "LSR"].includes(one.code)).map((one) => [one.code, one.level]),
+    );
+    expect(threats).toEqual([[["BNJ", 2]], [["LSR", 1]], []]);
+  });
+
   test("a regency the file lacks has none; a day with no rain row is not known", () => {
     const file = checkForecastFile(SEED) as never;
     expect(outlookOf(file, "99.99")).toBeNull();

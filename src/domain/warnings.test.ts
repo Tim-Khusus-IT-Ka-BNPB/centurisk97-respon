@@ -127,6 +127,16 @@ describe("when a warning goes out", () => {
     // At 18.00 WIB the next day, the first day has passed.
     expect(risenWarnings(FILE, new Map(), made + 36 * HOUR_MS)).toHaveLength(3);
     expect(risenWarnings(FILE, new Map(), made + 36 * HOUR_MS + 1)).toEqual([]);
+    // A file made now may still hold a hazard's figures of days ago, or say a time nobody can read.
+    const flood = (dibuat: string | undefined) =>
+      risenWarnings(
+        { ...FILE, kode: { ...FILE.kode, BNJ: { ...(FILE.kode.BNJ as (typeof FILE.kode)[string]), dibuat } } } as never,
+        new Map(),
+        made,
+      ).filter((one) => one.hazard === "BNJ").length;
+    const ago = (ms: number) => new Date(made - ms).toISOString();
+    expect([flood(undefined) > 0, flood(ago(36 * HOUR_MS)) > 0]).toEqual([true, true]);
+    expect([flood(ago(36 * HOUR_MS + 1)), flood("kemarin")]).toEqual([0, 0]);
   });
 
   test("Waspada waits out the night, 22.00 to 05.00 WIB; Siaga and Awas never wait", () => {

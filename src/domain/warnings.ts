@@ -46,7 +46,7 @@ export type Rise = {
   readonly level: Level;
 };
 
-// An outlook older than this is never sent from.
+// An outlook older than this is never sent from, nor one hazard's figures older than this.
 const FRESH_MS = 36 * HOUR_MS;
 
 // Waspada waits out the night, 22.00 to 05.00 WIB (Q4); Siaga and Awas go at once.
@@ -60,12 +60,11 @@ export const sentKey = (rise: Pick<Rise, "regencyCode" | "hazard" | "date">) =>
 
 // Every rise of today and the days ahead, by the file's own levels.
 export function risenWarnings(file: ForecastFile, sent: ReadonlyMap<string, number>, nowMs: number): Rise[] {
-  if (nowMs - Date.parse(file.dibuat) > FRESH_MS) return [];
   const today = localDate(nowMs, "WIB");
   return file.kab.flatMap((regency) =>
     WARNING_HAZARDS.flatMap(([hazard]) => {
       const code = file.kode[hazard];
-      if (code === undefined) return [];
+      if (code === undefined || !(nowMs - Date.parse(code.dibuat ?? file.dibuat) <= FRESH_MS)) return [];
       const rows = regency[hazard] as readonly (readonly (number | null)[])[] | undefined;
       const regencyCode = `${regency.id.slice(0, 2)}.${regency.id.slice(2)}`;
       return code.hari.flatMap((date, index) => {

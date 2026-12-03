@@ -11,7 +11,16 @@ type Row = readonly (number | null)[];
 export type ForecastFile = {
   readonly dibuat: string;
   readonly kode: Readonly<
-    Record<string, { readonly label: string; readonly hari: readonly string[]; readonly kol: readonly string[] }>
+    Record<
+      string,
+      {
+        readonly label: string;
+        // The days its rows are of, and when they were made: each hazard's are its own.
+        readonly hari: readonly string[];
+        readonly dibuat?: string;
+        readonly kol: readonly string[];
+      }
+    >
   >;
   readonly kab: readonly ({
     readonly id: string;
@@ -100,7 +109,8 @@ export type Outlook = {
   readonly advice: readonly { readonly date: string; readonly text: string }[];
 };
 
-// A regency's three days ("11.08"), or null when the file has none for it.
+// A regency's three days ("11.08"), or null when the file has none for it. The days are the rain's; another hazard may
+// have been made for other days, so its figures are found by their date.
 export function outlookOf(file: ForecastFile, regencyCode: string): Outlook | null {
   const regency = file.kab.find((one) => one.id === regencyCode.replace(".", ""));
   if (regency === undefined) return null;
@@ -114,8 +124,10 @@ export function outlookOf(file: ForecastFile, regencyCode: string): Outlook | nu
       rainMm: total === null ? null : Math.round(total),
       rainLevel: cellLevel("HJN", rain.kol, rainRow),
       threats: THREATS.flatMap((code) => {
-        const level = cellLevel(code, file.kode[code]?.kol, rows(code)?.[index]) ?? 0;
-        return level > 0 ? [{ code, label: (file.kode[code] as { label: string }).label, level }] : [];
+        const hazard = file.kode[code];
+        if (hazard === undefined) return [];
+        const level = cellLevel(code, hazard.kol, rows(code)?.[hazard.hari.indexOf(date)]) ?? 0;
+        return level > 0 ? [{ code, label: hazard.label, level }] : [];
       }),
     };
   });
