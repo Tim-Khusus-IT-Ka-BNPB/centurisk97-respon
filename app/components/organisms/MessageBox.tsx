@@ -95,8 +95,8 @@ function OpenBox() {
   const waiting = useWaitingUntil(retryAt);
   const problem = problemOf(envelope, "text");
   return (
-    <div className="dock z-10 -mx-4 mt-auto border-t border-line bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] md:-mx-6 lg:mx-0 lg:mb-6 lg:rounded-card lg:border lg:pb-3">
-      <Form method="post" replace preventScrollReset className="flex flex-col gap-1 px-4 pt-3 md:px-6 lg:px-4">
+    <div className="dock z-10 -mx-4 mt-auto border-t border-line bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))] md:-mx-6 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:mx-0 lg:mb-6 lg:rounded-card lg:border lg:pb-3">
+      <Form method="post" replace preventScrollReset className="flex flex-col gap-1 px-4 pt-2 md:px-6 md:pt-3 lg:px-4">
         <input type="hidden" name="action" value="turn" />
         <input type="hidden" name="kind" value="freeText" />
         <input type="hidden" name="revision" value={draft.revision} />
@@ -111,7 +111,7 @@ function OpenBox() {
           className="flex min-w-0 flex-col gap-1"
         >
           {(control) => (
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="flex items-end gap-2">
               <Textarea
                 {...control}
                 rows={1}
@@ -123,19 +123,22 @@ function OpenBox() {
                     ? "chat.box.placeholder"
                     : "chat.box.story",
                 )}
-                className="grow-box min-w-[min(100%,12rem)] flex-1 resize-none"
+                className="grow-box min-w-0 flex-1 resize-none"
               />
               <Button
                 name="intent"
                 value="message"
                 variant="primary"
-                aria-label={t("chat.box.send")}
-                aria-disabled={waiting ? true : undefined}
-                onClick={(event) => waiting && event.preventDefault()}
-                busyLabel={busy ? t("chat.box.sending") : null}
-                className="min-w-target shrink-0 px-3"
+                aria-label={t(busy ? "chat.box.sending" : "chat.box.send")}
+                aria-disabled={busy || waiting ? true : undefined}
+                onClick={(event) => (busy || waiting) && event.preventDefault()}
+                // One square whatever it does: it must not move under a thumb.
+                className="size-target shrink-0 p-0"
               >
-                <Icon name="send" />
+                <Icon
+                  name={busy ? "loader" : "send"}
+                  className={busy ? "animate-spin motion-reduce:animate-none" : undefined}
+                />
               </Button>
             </div>
           )}

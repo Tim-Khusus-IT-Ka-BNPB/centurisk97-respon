@@ -131,6 +131,7 @@ export const ICONS = {
     ["path", { d: "M3 5V19A9 3 0 0 0 21 19V5" }],
     ["path", { d: "M3 12A9 3 0 0 0 21 12" }],
   ],
+  loader: [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56" }]],
   arrowUpRight: [
     ["path", { d: "M7 7h10v10" }],
     ["path", { d: "M7 17 17 7" }],

@@ -105,11 +105,14 @@ describe("the draft page", () => {
     expect(screen.getAllByRole("link", { name: "Telepon 112" }).length).toBeGreaterThan(0);
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("20 pesan per menit"));
     fireEvent.click(send);
-    expect(send.textContent).not.toContain("Sedang mencatat");
+    expect(send.getAttribute("aria-label")).toBe("Kirim pesan");
     act(() => vi.advanceTimersByTime(61_000));
     await waitFor(() => expect(send.getAttribute("aria-disabled")).toBeNull());
     fireEvent.click(send);
-    await waitFor(() => expect(send.textContent).toBe("Sedang mencatat..."));
+    // It says it is sending without a word in it, so it stays the square it was; pressed again it sends nothing more.
+    await waitFor(() => expect(send.getAttribute("aria-label")).toBe("Sedang mencatat..."));
+    expect([send.textContent, send.getAttribute("aria-disabled")]).toEqual(["", "true"]);
+    fireEvent.click(send);
   });
 
   test("a message too long is refused under the box, with the text kept and focus in the box", async () => {
