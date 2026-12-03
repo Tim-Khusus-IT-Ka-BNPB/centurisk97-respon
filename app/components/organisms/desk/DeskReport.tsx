@@ -1,13 +1,15 @@
-import { type ReactNode, useEffect, useMemo, useRef } from "react";
-import { Form, Link, useFetcher, useNavigation, useSearchParams } from "react-router";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Form, Link, useFetcher, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import type { DeskIdentity, DeskReport, DeskSummary } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { hazardKey } from "../../../../src/copy/hazardKey";
 import { LANGUAGES } from "../../../../src/copy/languages";
 import type { Text } from "../../../../src/copy/text";
 import { cn } from "../../../lib/cn";
+import { useDeskHears } from "../../../lib/deskLive";
 import type { DeskArea, DeskTyped, OfficerNumber } from "../../../lib/deskTypes";
 import { cardProblem, isLimit } from "../../../lib/envelope";
+import { useSettled } from "../../../lib/hooks";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
 import { Button, buttonStyles } from "../../atoms/Button";
@@ -455,6 +457,38 @@ function TrackingLink({ ticketNumber, link }: { readonly ticketNumber: string; r
   );
 }
 
+// An act of the officer's own is heard before the page has read it: told only once it stays so.
+const OWN_ACT_MS = 1500;
+
+// The report's page never changes by itself, for an officer may be writing on it: it says that the report did, and
+// is read again when they ask.
+function ChangedElsewhere({ report }: { readonly report: DeskReport }) {
+  const t = useText();
+  const { revalidate } = useRevalidator();
+  const [latest, setLatest] = useState(report.revision);
+  useDeskHears((heard) => {
+    if (heard?.ticket === report.ticketNumber && heard.revision !== null) setLatest(heard.revision);
+  });
+  const newer = latest > report.revision;
+  const told = useSettled(newer, OWN_ACT_MS) && newer;
+  return (
+    <div aria-live="polite" className="sticky bottom-4 z-20 self-center empty:hidden">
+      {told ? (
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-card border border-line bg-surface px-4 py-2.5 shadow-float">
+          <p className="flex min-w-0 flex-col">
+            <span className="font-semibold">{t("desk.live.changed")}</span>
+            <span className="text-meta text-muted">{t("desk.live.loadHint")}</span>
+          </p>
+          <Button type="button" variant="primary" size="min" onClick={() => void revalidate()}>
+            <Icon name="rotateCw" />
+            {t("desk.live.load")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function DeskReportView({
   report,
   summary,
@@ -692,6 +726,7 @@ export function DeskReportView({
           </Section>
         </div>
       </div>
+      <ChangedElsewhere report={report} />
     </DeskShell>
   );
 }
