@@ -54,38 +54,41 @@ export const TRIAGE_REASONS = [
   "modelUnlikely",
   "modelOff",
   ...MODEL_CONCERNS.map((concern) => `concern.${concern}` as const),
+  "dataSeen",
+  "dataDanger",
 ] as const;
 export type TriageReason = (typeof TRIAGE_REASONS)[number];
 
 export type Triage = {
   readonly tier: TriageTier;
   readonly score: number;
+  // What it is before the data's points: the data may say more later.
+  readonly base: number;
   readonly reasons: readonly TriageReason[];
-  // Held for Pusdalops to check before any BPBD sees it.
-  readonly held: boolean;
+};
+
+// What data-processor answers of a report, as far as the score goes.
+export type Checked = {
+  readonly judgement: ModelJudgement | null;
+  readonly state: BackingState;
+  readonly base: number;
+  readonly score: number;
 };
 
 const BASE = 40;
 const PLACE = { gps: 20, searched: 0, doubted: -20 } as const;
 const PLACE_REASON = { gps: "gps", searched: "searched", doubted: "doubted" } as const;
-const PLAUSIBLE = { likely: 10, unsure: 0, unlikely: -30 } as const;
 const PLAUSIBLE_REASON = { likely: "modelLikely", unsure: "modelUnsure", unlikely: "modelUnlikely" } as const;
-const CONCERN: Readonly<Record<ModelConcern, number>> = {
-  test: -40,
-  joke: -40,
-  abuse: -40,
-  notADisaster: -30,
-  inconsistentHazard: -10,
-  pastEvent: -5,
-};
 const TIER_FLOOR = { tinggi: 70, sedang: 40 } as const;
 
-export function triage(signals: TriageSignals): Triage {
+// What Respon knows of a report itself, before the AI and the data: its place, photos, other phones, its sender's
+// past.
+export function ownScore(signals: TriageSignals): { readonly base: number; readonly reasons: readonly TriageReason[] } {
   const reasons: TriageReason[] = [];
   let base = BASE + PLACE[signals.place];
   reasons.push(PLACE_REASON[signals.place]);
   if (signals.livePhotos > 0) {
-    score += 15;
+    base += 15;
     reasons.push("livePhoto");
   }
   if (signals.otherReporters > 0) {
@@ -93,35 +96,21 @@ export function triage(signals: TriageSignals): Triage {
     reasons.push("otherReporters");
   }
   if (signals.history === "handled") {
-    score += 10;
+    base += 10;
     reasons.push("handledBefore");
   } else if (signals.history === "invalid") {
-    score -= 25;
+    base -= 25;
     reasons.push("invalidBefore");
   }
   if (signals.completePercent >= 60) {
-    score += 5;
+    base += 5;
     reasons.push("detailed");
   }
   if (signals.struck) {
-    score -= 30;
+    base -= 30;
     reasons.push("struck");
   }
-  if (signals.model === null) reasons.push("modelOff");
-  else {
-    score += PLAUSIBLE[signals.model.plausible];
-    reasons.push(PLAUSIBLE_REASON[signals.model.plausible]);
-    for (const concern of signals.model.concerns) {
-      score += CONCERN[concern];
-      reasons.push(`concern.${concern}`);
-    }
-  }
-  score = Math.max(0, Math.min(100, score));
-  if (signals.lifeAtRisk) return { tier: "darurat", score, reasons: ["lifeAtRisk", ...reasons], held: false };
-  const tier = score >= TIER_FLOOR.tinggi ? "tinggi" : score >= TIER_FLOOR.sedang ? "sedang" : "rendah";
-  // Without the model's word, a report is never held back on what code alone can see. Misuse of the chat
-  // lowers the score and is never a hold of its own: a report that still stands reaches its BPBD.
-  return { tier, score, reasons, held: tier === "rendah" && signals.model !== null };
+  return { base, reasons };
 }
 
 const tierOf = (score: number): TriageTier =>
@@ -180,7 +169,10 @@ const RISK_STEPS = [
   "residentsTrapped",
   "peopleTrapped",
   "peopleSweptAway",
-]);
+  "stillMoving",
+  "riverBlocked",
+  "riverDammed",
+] as const;
 
 // What tells of a life at risk: someone trapped, someone needing medical help now, a landslide told still
 // growing, or one of the steps above.

@@ -1,0 +1,68 @@
+import type { Backing, BackingState, HazardGroup } from "../domain/backing";
+import type { ModelConcern, ModelJudgement } from "../domain/triage";
+import type { ReportAnswer, ReportQuestion, SignalPort } from "../ports/signals";
+
+// A data-processor whose answers a test sets as it goes. Its points are the real one's.
+const PLAUSIBLE: Readonly<Record<ModelJudgement["plausible"], number>> = { likely: 10, unsure: 0, unlikely: -30 };
+const CONCERN: Readonly<Record<ModelConcern, number>> = {
+  test: -40,
+  joke: -40,
+  abuse: -40,
+  notADisaster: -30,
+  inconsistentHazard: -10,
+  pastEvent: -5,
+};
+const DATA: Readonly<Partial<Record<BackingState, number>>> = { data: 15, danger: 5 };
+const GROUPS: Readonly<Record<string, HazardGroup>> = {
+  "earthquake tectonic": "A",
+  "earthquake unknown": "A",
+  "forestFire forest": "A",
+  "flood riverOverflow": "B",
+  "flood flashFlood": "B",
+  "landslide slide": "B",
+};
+
+export function fakeDataProcessor() {
+  const says = {
+    // It does not answer.
+    away: false,
+    state: "none" as BackingState,
+    items: [] as Backing["items"],
+    asked: ["BMKG", "Centurisk97"] as readonly string[],
+    silent: [] as readonly string[],
+    // Its AI's answers in turn, the last one again and again; null is no answer.
+    judgements: [null] as (ModelJudgement | null)[],
+  };
+  const questions: ReportQuestion[] = [];
+  const check = async (question: ReportQuestion): Promise<ReportAnswer | null> => {
+    questions.push(question);
+    if (says.away) return null;
+    const group = GROUPS[`${question.hazard} ${question.subtype}`] ?? "C";
+    const { items, asked, silent } = says;
+    const state = group === "C" && (says.state === "none" || says.state === "unchecked") ? "unseeable" : says.state;
+    const judgement =
+      question.words === null
+        ? null
+        : ((says.judgements.length > 1 ? says.judgements.shift() : says.judgements[0]) as ModelJudgement | null);
+    const points = judgement
+      ? judgement.concerns.reduce((sum, one) => sum + CONCERN[one], PLAUSIBLE[judgement.plausible])
+      : 0;
+    const base = question.base + points;
+    return {
+      rules: 2,
+      group,
+      backing: { state, items, asked, silent },
+      judgement,
+      model: judgement && "recorded",
+      base,
+      score: Math.max(0, Math.min(100, base + (DATA[state] ?? 0))),
+    };
+  };
+  return {
+    says,
+    // Every report it was asked about, and of those the ones its AI read.
+    questions,
+    read: () => questions.filter((one) => one.words !== null),
+    port: { after: async () => null, check } satisfies SignalPort,
+  };
+}

@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../../src/api/envelope";
 import { fieldErrors } from "../../../../src/api/routes/shared";
+import type { TriageReason } from "../../../../src/domain/triage";
 import { FILTERS, ITEM, list, queue, REPORT, renderDesk, SENT, SUMMARY } from "../../../testing/desk";
 import { never } from "../../../testing/render";
 
@@ -19,9 +20,6 @@ const AREAS = [
   { area: "12.01", name: "Nias", level: "regency" as const },
 ];
 const panel = () => within(screen.getByRole("region", { name: "BPBD penanggung jawab" }));
-// The chips on the reports, not the side menu's queue of the same name.
-const heldChips = () => screen.getAllByText("Perlu dicek").filter((one) => one.closest("nav") === null);
-const held = { ...REPORT, assignment: { ...REPORT.assignment, held: true } };
 
 describe("which BPBD has a report, and how sure the desk can be of it", () => {
   test("the BPBD, the tier with its score, and each reason in words", async () => {
@@ -65,18 +63,8 @@ describe("which BPBD has a report, and how sure the desk can be of it", () => {
     expect(panel().queryAllByRole("listitem")).toHaveLength(0);
   });
 
-  test("held: no BPBD sees it yet, and Pusdalops releases it to the one it has in one press", async () => {
-    await renderDesk(<DeskReportView report={held} summary={SUMMARY} areas={AREAS} />, PATH);
-    expect(panel().getByText("Ditahan untuk dicek Pusdalops. BPBD Aceh Utara belum melihat laporan ini.")).toBeTruthy();
-    expect(heldChips()).toHaveLength(2);
-    const release = panel().getByRole("button", { name: "Teruskan ke BPBD Aceh Utara" }) as HTMLButtonElement;
-    const sent = new FormData(release.form as HTMLFormElement);
-    expect(Object.fromEntries(sent)).toEqual({ action: "assign", area: "11.08", revision: String(REPORT.revision) });
-  });
-
   test("Pusdalops gives it to another BPBD: every province before its regencies, the one it has picked", async () => {
     await renderDesk(<DeskReportView report={REPORT} summary={SUMMARY} areas={AREAS} />, PATH);
-    expect(panel().queryByRole("button", { name: /Teruskan/ })).toBeNull();
     fireEvent.click(panel().getByText("Serahkan ke BPBD lain"));
     const select = panel().getByLabelText("BPBD tujuan") as HTMLSelectElement;
     expect(select.value).toBe("11.08");
@@ -107,14 +95,13 @@ describe("which BPBD has a report, and how sure the desk can be of it", () => {
     expect(panel().getByText(/Wilayah itu tidak ada dalam daftar/)).toBeTruthy();
     expect((panel().getByLabelText("BPBD tujuan") as HTMLSelectElement).getAttribute("aria-invalid")).toBe("true");
     view.unmount();
-    await renderDesk(<DeskReportView report={{ ...held, status: "closed" }} summary={SUMMARY} areas={AREAS} />, PATH);
+    await renderDesk(<DeskReportView report={{ ...REPORT, status: "closed" }} summary={SUMMARY} areas={AREAS} />, PATH);
     expect(panel().queryByText("Serahkan ke BPBD lain")).toBeNull();
-    expect(panel().queryByRole("button", { name: /Teruskan/ })).toBeNull();
   });
 
   test("a give on its way says so, and the history names the BPBD it went to", async () => {
     const given = {
-      ...held,
+      ...REPORT,
       history: [
         ...REPORT.history,
         {
@@ -130,12 +117,13 @@ describe("which BPBD has a report, and how sure the desk can be of it", () => {
     };
     await renderDesk(<DeskReportView report={given} summary={SUMMARY} areas={AREAS} />, { ...PATH, action: never });
     expect(screen.getByText("Diserahkan ke BPBD Jawa Barat")).toBeTruthy();
-    fireEvent.click(panel().getByRole("button", { name: "Teruskan ke BPBD Aceh Utara" }));
-    expect(await panel().findAllByRole("button", { name: "Menyimpan..." })).toHaveLength(2);
+    fireEvent.click(panel().getByText("Serahkan ke BPBD lain"));
+    fireEvent.click(panel().getByRole("button", { name: "Serahkan" }));
+    expect(await panel().findByRole("button", { name: "Menyimpan..." })).toBeTruthy();
   });
 
   test("a province's BPBD is named as one, on the page and in what was saved", async () => {
-    const province = { ...REPORT, assignment: { area: "12", name: "Sumatera Utara", held: false } };
+    const province = { ...REPORT, assignment: { area: "12", name: "Sumatera Utara" } };
     await renderDesk(<DeskReportView report={province} summary={SUMMARY} />, {
       ...PATH,
       entry: `${PATH.path}?saved=assignment`,
@@ -148,43 +136,23 @@ describe("which BPBD has a report, and how sure the desk can be of it", () => {
 });
 
 describe("the queue shows each report's BPBD and tier", () => {
-  test("in the table and the cards, with a held one marked", async () => {
-    const items = [ITEM, { ...ITEM, ticketNumber: "LA-241126-02", assignment: { ...ITEM.assignment, held: true } }];
+  test("in the table and the cards", async () => {
+    const items = [ITEM, { ...ITEM, ticketNumber: "LA-241126-02" }];
     await renderDesk(
       <DeskQueueView shown={list(queue({ items, total: 2 }))} filters={FILTERS} summary={SUMMARY} envelope={null} />,
       { path: "/desk" },
     );
     expect(screen.getAllByText("BPBD Aceh Utara")).toHaveLength(4);
     expect(screen.getAllByText("Keyakinan sedang")).toHaveLength(4);
-    expect(heldChips()).toHaveLength(2);
   });
 });
 
-describe("the held queue in the side menu", () => {
-  const menu = () => within(screen.getAllByRole("navigation", { name: "Antrean kerja" })[0] as HTMLElement);
-  const drawQueue = (summary: typeof SUMMARY, has = "") =>
-    renderDesk(
-      <DeskQueueView shown={list(queue())} filters={{ ...FILTERS, has }} summary={summary} envelope={null} />,
-      { path: "/desk" },
-    );
-
-  test("Pusdalops sees how many wait to be checked, and the queue is marked when open", async () => {
-    const view = await drawQueue({ ...SUMMARY, byHas: { ...SUMMARY.byHas, held: 2 } });
-    const held = menu().getByRole("link", { name: "Perlu dicek, 2 laporan" });
-    expect(held.getAttribute("href")).toBe("/desk?view=list&has=held");
-    expect(held.getAttribute("aria-current")).toBeNull();
-    view.unmount();
-    await drawQueue(SUMMARY, "held");
-    expect(
-      menu()
-        .getByRole("link", { name: /^Perlu dicek/ })
-        .getAttribute("aria-current"),
-    ).toBe("page");
-    expect(
-      menu()
-        .getByRole("link", { name: /^Semua laporan/ })
-        .getAttribute("aria-current"),
-    ).toBeNull();
+describe("what an officer is told of a report the AI alone doubts", () => {
+  const judged = (type: string, subtype: string, reasons: readonly TriageReason[]) => ({
+    ...REPORT,
+    hazardType: type as typeof REPORT.hazardType,
+    hazardSubtype: subtype,
+    triage: { tier: "rendah" as const, score: 20, reasons: [...reasons] },
   });
   test("a danger the AI heard is a life's sign, by its colour and words", async () => {
     await renderDesk(<DeskReportView report={judged("flood", "unknown", ["lifeHeard"])} summary={SUMMARY} />, PATH);

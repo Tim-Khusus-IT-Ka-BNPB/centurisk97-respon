@@ -199,8 +199,8 @@ function emptyFields(states: FieldStates): readonly string[] {
     .map((field) => field.id);
 }
 
-// What the model is given: the hazard types, the fields still empty, and the masked message. No
-// name, number, place or earlier answer.
+// What the model is given: the hazard types, the fields these states leave empty, and the masked
+// message. No name, number, place or earlier answer.
 export function modelRequest(message: MaskedText, states: FieldStates): ModelRequest {
   const hazardTypes = SELECTABLE_HAZARD_TYPES.map((id) => ({ hazardType: id, subtypes: subtypeChoices(id) }));
   const user = [

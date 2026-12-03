@@ -172,6 +172,7 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
       doubted: I,
       triage_tier: I,
       triage_score: I,
+      triage_base: I,
       triage_reasons: I,
     },
   },

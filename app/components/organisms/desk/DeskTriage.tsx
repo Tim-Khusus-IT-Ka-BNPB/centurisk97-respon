@@ -41,17 +41,6 @@ export function TriageChip({ triage }: { readonly triage: Pick<Triage, "tier"> }
   );
 }
 
-// Held for Pusdalops to check before any BPBD sees it.
-export function HeldChip() {
-  const t = useText();
-  return (
-    <span className="inline-flex items-center gap-1 rounded-chip border border-warn-icon/40 bg-warn-tint px-2 py-0.5 text-meta font-semibold whitespace-nowrap">
-      <Icon name="clipboardCheck" className="size-4 text-warn-icon" />
-      {t("desk.held.chip")}
-    </span>
-  );
-}
-
 // A BPBD by its area: a province's ("11") is named as one, a regency's or city's by its name.
 export const bpbdOf = (t: Text, { area, name }: Pick<Assignment, "area" | "name">): string =>
   t(area.includes(".") ? "desk.assign.bpbd" : "desk.assign.province", { area: name });
@@ -74,7 +63,16 @@ const SIGN: Readonly<Record<"up" | "down" | "plain" | "life", { icon: IconName; 
   life: { icon: "triangleAlert", className: "text-signal" },
 };
 
-const UP = new Set<TriageReason>(["gps", "livePhoto", "otherReporters", "handledBefore", "detailed", "modelLikely"]);
+const UP = new Set<TriageReason>([
+  "gps",
+  "livePhoto",
+  "otherReporters",
+  "handledBefore",
+  "detailed",
+  "modelLikely",
+  "dataSeen",
+  "dataDanger",
+]);
 const PLAIN = new Set<TriageReason>(["searched", "modelUnsure", "modelOff"]);
 
 function signOf(reason: TriageReason): keyof typeof SIGN {
@@ -94,27 +92,6 @@ function ScoreBar({ score }: { readonly score: number }) {
   );
 }
 
-function useAssigning(): boolean {
-  return useNavigation().formData?.get("action") === "assign";
-}
-
-// Gives the report to the BPBD it has, out of its hold.
-function Release({ report }: { readonly report: DeskReport }) {
-  const t = useText();
-  const busy = useAssigning();
-  return (
-    <Form method="post" replace preventScrollReset className="flex flex-col gap-2">
-      <input type="hidden" name="action" value="assign" />
-      <input type="hidden" name="area" value={report.assignment.area} />
-      <input type="hidden" name="revision" value={report.revision} />
-      <Button type="submit" variant="primary" busyLabel={busy ? t("desk.busy") : null}>
-        <Icon name="send" className="size-5" />
-        {t("desk.assign.release", { bpbd: bpbdOf(t, report.assignment) })}
-      </Button>
-    </Form>
-  );
-}
-
 // Every province's BPBD before its regencies', the one it has picked.
 function Reassign({
   report,
@@ -126,7 +103,7 @@ function Reassign({
   readonly envelope: ErrorEnvelope | null;
 }) {
   const t = useText();
-  const busy = useAssigning();
+  const busy = useNavigation().formData?.get("action") === "assign";
   const problem = problemOf(envelope, "area");
   const provinces = areas.filter((one) => one.level === "province");
   return (
@@ -206,7 +183,6 @@ export function DeskAssignment({
       <div className="flex flex-col gap-3 rounded-control bg-sunken p-3.5">
         <div className="flex flex-wrap items-center gap-2">
           <TriageChip triage={triage} />
-          {assignment.held ? <HeldChip /> : null}
         </div>
         <ScoreBar score={triage.score} />
         {triage.reasons.length === 0 ? <p className="text-meta">{t("desk.triage.before")}</p> : null}

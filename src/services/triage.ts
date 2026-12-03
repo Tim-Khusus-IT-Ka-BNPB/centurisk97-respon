@@ -7,10 +7,18 @@ import type { FieldStates } from "../domain/fieldState";
 import { chosenHazardType, completePercent } from "../domain/fields/applicable";
 import { strikeSubject } from "../domain/strikes";
 import { DAY_MS, HOUR_MS } from "../domain/time";
-import { lifeAtRiskOf, livePhotoCount, type ModelJudgement, placeSignal, type Triage, triage } from "../domain/triage";
-import { type TriageInput, triageInput, triageRequest, validateJudgement } from "../domain/triageRequest";
+import {
+  lifeAtRiskOf,
+  livePhotoCount,
+  ownScore,
+  placeSignal,
+  type Triage,
+  type TriageSignals,
+  triage,
+} from "../domain/triage";
+import { tellsAStory, triageInput } from "../domain/triageRequest";
 import type { ServiceBindings } from "./bindings";
-import { MODEL_DEADLINE_MS, withinDeadline } from "./extract";
+import { reportQuestion } from "./reportQuestion";
 
 type Sending = {
   readonly draftId: string;

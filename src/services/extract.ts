@@ -12,6 +12,7 @@ import { modelRequest } from "../domain/modelRequest";
 import { declinedParse, templateParse } from "../domain/templateParse";
 import { ticketDay } from "../domain/ticketNumber";
 import type { DraftContent } from "../domain/turn/content";
+import { answeredFor } from "../domain/turn/freeText";
 import { DECLINED } from "../ports/model";
 import type { ServiceBindings } from "./bindings";
 
@@ -75,7 +76,11 @@ export function answerLine(
   const parts: string[] = [];
   const options = "options" in card ? card.options : [];
   for (const id of optionIds) {
-    const label = textOf(options.find((option) => option.id === id)?.labelKey ?? `common.${id}`);
+    const picked = options.find((option) => option.id === id);
+    const label =
+      picked && "labelParams" in picked && picked.labelParams
+        ? copy.format(picked.labelKey, picked.labelParams)
+        : textOf(picked?.labelKey ?? `common.${id}`);
     if (label) parts.push(label);
   }
   const fields = "fields" in card ? card.fields : [];

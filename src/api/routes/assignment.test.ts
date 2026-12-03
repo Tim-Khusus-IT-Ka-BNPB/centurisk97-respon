@@ -1,10 +1,9 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
-import { deskQueueSchema, deskReportSchema, deskSummarySchema } from "../../contract/desk";
-import type { ModelRequest } from "../../domain/modelRequest";
+import { deskQueueSchema, deskReportSchema } from "../../contract/desk";
 import type { Database } from "../../platform/database";
-import type { ModelPort } from "../../ports/model";
 import { browser, freshNumber, losesOnce, manualClock, query, testBindings, testDatabase } from "../../testing/api";
+import { fakeDataProcessor } from "../../testing/dataProcessor";
 import { sendDraft, startDraft } from "../../testing/walk";
 import { api } from "../app";
 import type { ApiBindings } from "../context";
@@ -14,16 +13,9 @@ vi.setConfig({ testTimeout: 120_000 });
 const clock = manualClock(Date.UTC(2071, 0, 1) + Math.floor(Math.random() * 1e11));
 const tick = () => clock.advance(4000);
 
-// A model that finds every report it judges made up, and reads nothing from any message.
-const judged: ModelRequest[] = [];
-const doubting: ModelPort = {
-  extract: async (request) => {
-    if (!request.system.startsWith("You check a disaster report")) return null;
-    judged.push(request);
-    return { plausible: "unlikely", concerns: ["test"] };
-  },
-};
-const MODEL_ON = { MODEL_MODE: "recorded", MODEL_BASE_URL: "http://localhost:8790", MODEL_NAME: "recorded" };
+// A data-processor whose AI finds every report it reads made up.
+const doubting = fakeDataProcessor();
+doubting.says.judgements = [{ plausible: "unlikely", concerns: ["test"] }];
 const off = testBindings({}, { clock }).bindings;
 const on = testBindings({}, { clock, signals: doubting.port }).bindings;
 const fetchWith =
@@ -94,26 +86,27 @@ const assign = async (phone: Phone, ticket: string, area: string, revision?: num
 };
 const stored = async (ticket: string) =>
   (
-    await query<{ assigned_area: string; held: boolean; triage_tier: string; triage_reasons: string[] }>`
-      select assigned_area, held, triage_tier, triage_reasons from ticket where ticket_number = ${ticket}`
+    await query<{ assigned_area: string; triage_tier: string; triage_reasons: string[] }>`
+      select assigned_area, triage_tier, triage_reasons from ticket where ticket_number = ${ticket}`
   )[0];
 
 describe("a report sent goes to its regency's BPBD at once", () => {
-  test("with the model off nothing is held, and the desk reads why it is as sure as it is", async () => {
+  test("the desk reads why it is as sure as it is", async () => {
     const ticket = await reportIn(villages.aceh);
-    expect(await stored(ticket)).toMatchObject({ assigned_area: "11.08", held: false });
+    expect(await stored(ticket)).toMatchObject({ assigned_area: "11.08" });
     const report = await read(desk(), ticket);
-    expect(report.assignment).toEqual({ area: "11.08", name: names.aceh, held: false });
+    expect(report.assignment).toEqual({ area: "11.08", name: names.aceh });
     expect(report.triage.reasons).toContain("modelOff");
     expect(report.triage.reasons).not.toContain("modelUnlikely");
     expect(await tickets(regency())).toContain(ticket);
-    expect((await read(regency(), ticket)).assignment.held).toBe(false);
   });
 
   test("one the model doubts goes to its BPBD too, last among the new ones", async () => {
     const number = freshNumber().typed;
     const ticket = await reportIn(villages.aceh, on, number);
-    expect(await stored(ticket)).toMatchObject({ assigned_area: "11.08", held: true, triage_tier: "rendah" });
+    tick();
+    const earlier = await reportIn(villages.aceh);
+    expect(await stored(ticket)).toMatchObject({ assigned_area: "11.08", triage_tier: "rendah" });
     expect((await stored(ticket))?.triage_reasons).toEqual(expect.arrayContaining(["modelUnlikely", "concern.test"]));
     // It was asked about the report's words and values, never who sent it.
     const asked = JSON.stringify(doubting.read().at(-1));
@@ -143,23 +136,6 @@ describe("a report sent goes to its regency's BPBD at once", () => {
       forwardedTo: names.sumutRegency,
     });
   });
-
-  test("forwarding a held report releases it to its BPBD", async () => {
-    const ticket = await reportIn(villages.aceh, on);
-    expect((await stored(ticket))?.held).toBe(true);
-    await desk().call("POST", `/desk/reports/${ticket}/view`);
-    for (const to of ["under_review", "forwarded"]) {
-      tick();
-      const moved = await desk().call("POST", `/desk/reports/${ticket}/status`, {
-        to,
-        note: "",
-        revision: (await read(desk(), ticket)).revision,
-      });
-      expect(moved.status, to).toBe(200);
-    }
-    expect((await stored(ticket))?.held).toBe(false);
-    expect(await tickets(regency())).toContain(ticket);
-  });
 });
 
 describe("Pusdalops gives a ticket to another BPBD", () => {
@@ -171,7 +147,7 @@ describe("Pusdalops gives a ticket to another BPBD", () => {
   test("the BPBD it had loses it, the one given it sees it, and the history names it", async () => {
     const toProvince = await assign(desk(), ticket, "12");
     expect(toProvince.status).toBe(200);
-    expect(deskReportSchema.parse(toProvince.json).assignment).toEqual({ area: "12", name: names.sumut, held: false });
+    expect(deskReportSchema.parse(toProvince.json).assignment).toEqual({ area: "12", name: names.sumut });
     expect((await regency().call("GET", `/desk/reports/${ticket}`)).status).toBe(404);
     expect(await tickets(province())).toContain(ticket);
     const toRegency = await assign(desk(), ticket, sumutRegency);
@@ -225,11 +201,6 @@ describe("Pusdalops gives a ticket to another BPBD", () => {
     expect(areas.find((one) => one.area === "12")).toEqual({ area: "12", name: names.sumut, level: "province" });
     expect(new Set(codes).size).toBe(codes.length);
     expect((await regency().call("GET", "/desk/areas")).status).toBe(403);
-    // Only who gives reports on is shown the reports held for checking.
-    const mayAssign = async (phone: Phone) =>
-      deskSummarySchema.parse((await phone.call("GET", "/desk/summary")).json).mayAssign;
-    expect(await mayAssign(desk())).toBe(true);
-    expect(await mayAssign(regency())).toBe(false);
   });
 });
 

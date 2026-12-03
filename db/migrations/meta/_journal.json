@@ -141,6 +141,13 @@
       "when": 1796259933116,
       "tag": "0019_news_alarm",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796265158818,
+      "tag": "0020_report_check",
+      "breakpoints": true
     }
   ]
 }

@@ -363,6 +363,8 @@ export const ticket = pgTable(
     // How sure the desk can be of the report, decided at send (src/domain/triage.ts).
     triage_tier: text().notNull().default("sedang"),
     triage_score: integer().notNull().default(40),
+    // What the score is before the data's points, which may change later; below 0 or above 100 too.
+    triage_base: integer().notNull().default(40),
     triage_reasons: jsonb().notNull().default([]),
   },
   (t) => [
@@ -424,6 +426,126 @@ export const ticketHistory = pgTable(
       sql`(${t.actor} = 'staff') = (${t.actor_id} is not null and ${t.actor_label} is not null)`,
     ),
     check("ticket_history_reporter", sql`${t.actor} <> 'reporter' or ${t.event} is not distinct from 'followUp'`),
+  ],
+);
+
+// A report the AI doubted twice, with both answers and what came after. "waiting": it waits out its
+// hour. Then "in" the folder, or "stayed" in the list, as something stands for it. "cleared": the AI's second
+// answer did not doubt it. From the folder it goes out "released" or "invalid" by an officer, or "left" when
+// a life is told at risk. One per ticket.
+export const reportDoubt = pgTable(
+  "report_doubt",
+  {
+    ticket_number: text()
+      .primaryKey()
+      .references(() => ticket.ticket_number),
+    state: text().notNull(),
+    kind: text().notNull(),
+    hazard_group: text().notNull(),
+    first_ai: jsonb().notNull(),
+    second_ai: jsonb().notNull(),
+    ai_model: text().notNull(),
+    checked_at: at("checked_at").notNull(),
+    entered_at: at("entered_at"),
+    // The last thing that came since, and what all of them were.
+    fresh_at: at("fresh_at"),
+    fresh_kinds: jsonb().notNull().default([]),
+    decided_at: at("decided_at"),
+    decided_by: text(),
+    decided_label: text(),
+    reason: text(),
+    note: text(),
+    erased_at: at("erased_at"),
+  },
+  (t) => [
+    index("report_doubt_state").on(t.state, t.entered_at),
+    check("report_doubt_state", oneOf("state", ["waiting", "in", "stayed", "cleared", "released", "invalid", "left"])),
+    check("report_doubt_kind", oneOf("kind", ["misuse", "suspect"])),
+    check("report_doubt_group", oneOf("hazard_group", ["A", "B", "C"])),
+    check(
+      "report_doubt_reason",
+      sql`${t.reason} is null or ${t.reason} in ('reporterCall', 'bpbdCall', 'news', 'photo', 'newData', 'other')`,
+    ),
+    check(
+      "report_doubt_entered",
+      sql`${t.state} not in ('in', 'released', 'invalid', 'left') or ${t.entered_at} is not null`,
+    ),
+  ],
+);
+
+// Too many real reports had passed through the folder: it takes no more, until the rule is started again
+// with a later DOUBT_SINCE.
+export const doubtStop = pgTable("doubt_stop", {
+  at: at("at").primaryKey(),
+  released: integer().notNull(),
+  real: integer().notNull(),
+});
+
+// Outside data, copied from data-processor, which owns it: what each source says, its newest version. Only
+// what is not long over is kept.
+export const signal = pgTable(
+  "signal",
+  {
+    source: text().notNull(),
+    key: text().notNull(),
+    kind: text().notNull(),
+    starts_at: at("starts_at").notNull(),
+    ends_at: at("ends_at"),
+    lat: doublePrecision(),
+    lon: doublePrecision(),
+    areas: jsonb().notNull(),
+    value: jsonb().notNull(),
+    version: integer().notNull(),
+    // Its place in data-processor's line: the next read asks for what is after the last.
+    seq: bigint({ mode: "number" }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.source, t.key] }),
+    index("signal_kind_time").on(t.kind, t.starts_at),
+    uniqueIndex("signal_seq").on(t.seq),
+  ],
+);
+
+// How each source does: since when it is read well without a break, null while it is not.
+export const signalSource = pgTable("signal_source", {
+  name: text().primaryKey(),
+  credit: text().notNull(),
+  as_of: at("as_of"),
+  ok_since: at("ok_since"),
+  synced_at: at("synced_at").notNull(),
+});
+
+// What outside data says of a report, as last checked, and by which rules.
+export const reportBacking = pgTable("report_backing", {
+  report_id: text()
+    .primaryKey()
+    .references(() => report.id),
+  checked_at: at("checked_at").notNull(),
+  rules: integer().notNull(),
+  state: text().notNull(),
+  result: jsonb().notNull(),
+});
+
+// The quake a report tells of, as its reporter picked it, the rule found it or an officer set it; with the
+// quake as it was then. No quake: the reporter felt another, was not sure, or an officer took it off.
+export const reportQuake = pgTable(
+  "report_quake",
+  {
+    report_id: text()
+      .primaryKey()
+      .references(() => report.id),
+    made_by: text().notNull(),
+    sure: boolean().notNull(),
+    quake: jsonb(),
+    // "other" or "unsure", when the reporter picked no quake.
+    answer: text(),
+    staff_label: text(),
+    at: at("at").notNull(),
+  },
+  (t) => [
+    check("report_quake_made_by", oneOf("made_by", ["reporter", "rule", "officer"])),
+    check("report_quake_answer", sql`${t.answer} is null or ${t.answer} in ('other', 'unsure')`),
+    check("report_quake_staff", sql`(${t.made_by} = 'officer') = (${t.staff_label} is not null)`),
   ],
 );
 

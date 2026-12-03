@@ -116,7 +116,7 @@ export async function ownReports(
     versions: number;
   }>(
     db,
-    sql`select r.id, r.ticket_number, r.hazard_type, r.village_code, r.sent_at, t.status, ${UNREAD} as unread,
+    sql`select r.id, r.ticket_number, r.hazard_type, r.village_code, r.sent_at, t.status, t.doubted, ${UNREAD} as unread,
         (select v.fields->'place'->'value' from report_version v where v.report_id = r.id
           order by v.version desc limit 1) as place,
         (select count(*)::int from report_version v where v.report_id = r.id) as versions

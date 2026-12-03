@@ -328,6 +328,34 @@ function sameEventCard(base: CardBase, sameEvent: SameEvent, zone: Zone): Card {
   };
 }
 
+// Each quake by its strength, when it was and how far, as the list had it when it was offered.
+function quakeCard(base: CardBase, quakes: QuakePick, content: DraftContent, zone: Zone): Card {
+  const place = (content.states.place as { readonly value: PlaceValue }).value;
+  return {
+    ...base,
+    params: { village: place.villageName },
+    kind: "choice",
+    titleKey: "card.quake.title",
+    promptKey: "card.quake.prompt",
+    fieldId: "quake",
+    options: [
+      ...quakes.offers.map(({ quake, km }, index) =>
+        option(String(index), "card.quake.option", null, {
+          labelParams: {
+            magnitude: Number(quake.value.magnitude).toFixed(1).replace(".", ","),
+            date: localDateText(localDate(quake.startsAtMs, zone)),
+            time: localClockText(localClock(quake.startsAtMs, zone)),
+            zone,
+            km: Math.round(km),
+          },
+        }),
+      ),
+      option("other", "card.quake.other", null),
+      option("unsure", "card.quake.unsure", null),
+    ],
+  };
+}
+
 export function cardFor(question: Question, content: DraftContent, context: CardContext): Card {
   const base: CardBase = { cardId: context.cardId, params: {} };
   const hazardType = chosenHazardType(content.states);

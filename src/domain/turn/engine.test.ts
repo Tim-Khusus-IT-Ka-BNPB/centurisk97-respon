@@ -665,5 +665,77 @@ describe("news for a sent report", () => {
     // News of someone dead asks whether anyone is still trapped.
     expect(told.question).toEqual({ kind: "choice", fieldId: "trapped" });
     expect(told.draft.content.states.dead).toMatchObject({ state: "value", value: 2, quote: "dua orang meninggal" });
+    // The value says it: the words are no part of the story.
+    expect(told.draft.content.states.chronology).toBeUndefined();
+  });
+
+  test("the AI is asked again for what was answered, where words correct it; else for what is empty", () => {
+    const hazardType = tapped("flood");
+    const held: FieldStates = { ...base, victims: { state: "none", origin: "tappedOption" } };
+    const news = followUpContent({ ticketNumber: "LA-251126-01", base: held, photosLeft: 4 });
+    expect(answeredFor(news)).toEqual({ hazardType });
+    // In a group of it reopened too, and in the review of a report not sent yet.
+    expect(answeredFor({ ...news, overlay: { kind: "edit", groupId: "victims", done: [] } })).toEqual({ hazardType });
+    expect(answeredFor(floodSummary().content)).toEqual({ hazardType });
+    expect(answeredFor(followUpContent({ ticketNumber: "LA-251126-01", base: placed, photosLeft: 4 }))).toEqual({});
+    // On the way to the review, and in a question the news opened, it is not.
+    const asking = { ...EMPTY_CONTENT, states: held };
+    expect(answeredFor(asking)).toBe(held);
+    const opened = { ...news, states: { ...held, victims: tapped("yes") } };
+    expect(answeredFor(opened)).toBe(opened.states);
+  });
+
+  describe("words of a danger", () => {
+    const cry = story("tolong, kami masih di atap", { lifeAtRisk: true });
+    const chronology: FieldState = {
+      state: "value",
+      value: { steps: [["houses"]], otherText: {}, note: "Air masuk rumah.", text: "Air masuk rumah." },
+      origin: "tappedOption",
+    };
+    const holding = (states: FieldStates): TurnDraft => ({
+      ...followUp,
+      content: followUpContent({ ticketNumber: "LA-251126-01", base: states, photosLeft: 4 }),
+    });
+
+    test("join the story, so they can be sent though they change no answer", () => {
+      const told = next(holding({ ...base, chronology }), cry);
+      expect(told.question).toEqual({ kind: "summary" });
+      expect(told.notices).toContainEqual({ kind: "lifeLine" });
+      expect(told.draft.content.lifeHeard).toBe(true);
+      expect(told.draft.content.states.chronology).toMatchObject({
+        origin: "tappedOption",
+        value: { steps: [["houses"]], note: "Air masuk rumah. tolong, kami masih di atap." },
+      });
+      expect(told.draft.content.states.chronology).not.toHaveProperty("quote");
+    });
+
+    test("are the story where there is none yet, of a kind that is known or not", () => {
+      for (const states of [base, placed, { ...base, chronology: unknown }]) {
+        const told = next(holding(states), cry);
+        expect(told.draft.content.states.chronology).toEqual({
+          state: "value",
+          value: {
+            steps: [],
+            otherText: {},
+            note: "tolong, kami masih di atap.",
+            text: "tolong, kami masih di atap.",
+          },
+          origin: "quote",
+          quote: "tolong, kami masih di atap.",
+        });
+      }
+    });
+
+    test("are no part of it where none is in danger, or in the review of a report not sent yet", () => {
+      const calm = next(holding({ ...base, chronology }), story("air sudah surut"));
+      expect(calm.draft.content.states.chronology).toEqual(chronology);
+      const review = { ...followUp, content: { ...followUp.content, states: { ...base, chronology }, followUp: null } };
+      for (const followUpOf of [null, undefined]) {
+        const content = { ...review.content, followUp: followUpOf, emergency: { victims: "no" as const } };
+        const told = next({ ...review, content }, cry);
+        expect(told.draft.content.states.chronology).toEqual(chronology);
+        expect(told.draft.content.lifeHeard).toBe(true);
+      }
+    });
   });
 });
