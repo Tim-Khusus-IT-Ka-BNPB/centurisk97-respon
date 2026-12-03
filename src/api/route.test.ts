@@ -486,5 +486,6 @@ describe("response schemas and the OpenAPI document", () => {
     ]);
     const search = document.paths?.["/api/places/search"]?.get?.responses ?? {};
     expect(Object.keys(search).sort()).toEqual(["200", "400", "404", "422", "429", "503"]);
-  });
+    // Building the document takes a small machine half a minute.
+  }, 60_000);
 });
