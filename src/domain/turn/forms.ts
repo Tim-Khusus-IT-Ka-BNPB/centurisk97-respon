@@ -223,9 +223,22 @@ const lastTold = (content: DraftContent) =>
 const storyOf = (content: DraftContent): string | null =>
   content.told?.length ? content.told.map(asSentence).join(" ") : null;
 
-// A settled chronology with more of the reporter's words after its note, its text built again.
-export function chronologyWithWords(state: FieldState, words: string, hazardType: HazardTypeId, phraseOf: PhraseOf) {
-  const { value, ...source } = state as Extract<FieldState, { state: "value" }>;
+const NO_CHRONOLOGY = {
+  state: "value",
+  value: { steps: [], otherText: {}, note: null, text: "" },
+  origin: "quote",
+  quote: "",
+} as const;
+
+// The chronology with more of the reporter's words after its note, its text built again; the words alone where
+// there is none.
+export function chronologyWithWords(
+  state: FieldState | undefined,
+  words: string,
+  hazardType: HazardTypeId,
+  phraseOf: PhraseOf,
+): FieldState {
+  const { value, ...source } = state?.state === "value" ? state : NO_CHRONOLOGY;
   const chronology = value as ChronologyValue;
   const note = [chronology.note, asSentence(words)].filter((part) => part !== null).join(" ");
   const text = chronologyText(hazardType, chronology, note, phraseOf);

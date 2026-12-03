@@ -63,9 +63,7 @@ function Item({ item, hazardType }: { readonly item: NewsItem; readonly hazardTy
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-semibold">
-            {t(item.kind === "status" ? `stage.long.${item.status}` : `news.${item.kind}`)}
-          </span>
+          <span className="font-semibold">{t(headingOf(item))}</span>
           {item.isNew ? (
             <span className="rounded-chip bg-primary px-1.5 py-0.5 text-meta font-bold text-on-primary">
               {t("news.new")}

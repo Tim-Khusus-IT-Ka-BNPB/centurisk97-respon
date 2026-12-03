@@ -65,16 +65,20 @@ export async function sendOneTap(
 
 export type OpenEmergency = {
   readonly ticketNumber: string;
-  readonly kind: EmergencyKind;
-  readonly victims: VictimAnswer;
+  readonly kind: EmergencyKind | null;
+  readonly victims: VictimAnswer | null;
+  // Why it rings; null for an emergency, which rings by itself.
+  readonly alarm: Ring | null;
   readonly hazardType: string;
   readonly villageCode: string;
   readonly villageName: string;
   readonly regencyName: string;
+  // The report, or the news that rings.
   readonly sentAt: Date;
 };
 
-// Emergencies nobody has opened yet, newest first.
+// What rings and nobody has opened yet: news of a life at risk on any report, emergencies and reports of a life at
+// risk, then landslides that ring for less, the newest first of each.
 export async function openEmergencies(db: Database, scope: StaffScope, limit: number): Promise<OpenEmergency[]> {
   const found = await rows<{
     ticket_number: string;
@@ -88,15 +92,19 @@ export async function openEmergencies(db: Database, scope: StaffScope, limit: nu
     sent_at: string;
   }>(
     db,
-    sql`select r.ticket_number, r.emergency, r.emergency_victims, r.hazard_type, r.village_code, r.sent_at,
+    sql`select r.ticket_number, r.emergency, r.emergency_victims, r.hazard_type, r.village_code,
+        case when r.news_alarm_at is null then r.alarm else 'news' end as alarm,
+        coalesce(r.news_alarm_at, r.sent_at) as sent_at,
         (v.fields #>> '{place,value,villageName}') as village_name,
         (v.fields #>> '{place,value,regencyName}') as regency_name
       from report r
       join ticket t on t.report_id = r.id
       join report_version v on v.report_id = r.id and v.version = 1
-      where r.emergency is not null and t.status = 'new'${regionCondition(scope)}
-        and not exists (select 1 from offline_send o where o.ticket_number = r.ticket_number and o.late)
-      order by r.sent_at desc, r.ticket_number desc limit ${limit}`,
+      where not t.doubted${regionCondition(scope)} and (r.news_alarm_at is not null
+        or ((r.emergency is not null or r.alarm is not null) and t.status = 'new'
+          and not exists (select 1 from offline_send o where o.ticket_number = r.ticket_number and o.late)))
+      order by (r.news_alarm_at is null and r.emergency is null and r.alarm <> 'lifeAtRisk'),
+        coalesce(r.news_alarm_at, r.sent_at) desc, r.ticket_number desc limit ${limit}`,
   );
   return found.map((one) => ({
     ticketNumber: one.ticket_number,

@@ -5,6 +5,7 @@ import { profileBySlot } from "../adapters/postgres/reporters";
 import { neverDoubted } from "../domain/doubt";
 import { chosenHazardType, completePercent } from "../domain/fields/applicable";
 import { type FollowUpRefusal, followUpPhotos, followUpRefusal, newsOf, withNews } from "../domain/followUp";
+import { riskTold, type TriageReason } from "../domain/triage";
 import { type DraftContent, type FollowUpOf, followUpContent } from "../domain/turn/content";
 import { versionChanges } from "../domain/versions";
 import { atomically, decide, sql } from "../platform/database";
@@ -127,6 +128,15 @@ export async function sendFollowUp(
     const photos = await draftPhotos(db, now.id);
     if (versionChanges(report.states, states).length === 0 && photos.length === 0)
       return { kind: "invalid", code: "followUp.nothingNew", errors: [], draft: await view() };
+    // News of a life at risk rings, and takes a report out of Diragukan: one it did not tell of before, or one the
+    // AI heard in these words, which no question follows up. What was told before kept a report out of there.
+    const told = riskTold(report.states, states) || (report.doubted && neverDoubted(states, []));
+    const heard = content.lifeHeard === true;
+    const rings = told || heard;
+    const why: TriageReason[] = [
+      ...(told ? (["lifeAtRisk"] as const) : []),
+      ...(heard ? (["lifeHeard"] as const) : []),
+    ];
     const done = await sendFollowUpDraft(
       db,
       {
@@ -137,6 +147,10 @@ export async function sendFollowUp(
         states,
         completePercent: completePercent(states),
         hazardType: chosenHazardType(states) ?? report.hazardType,
+        tier: rings ? "darurat" : report.tier,
+        reasons: [...new Set([...why, ...report.reasons])],
+        rings,
+        backed: report.doubted && (await photosBack(bindings, photos, states, report.sentAt.getTime())),
         turnKey,
         requestHash,
       },

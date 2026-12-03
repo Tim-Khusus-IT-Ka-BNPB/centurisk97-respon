@@ -16,7 +16,15 @@ function told(t: Text, row: Change["from"], hazardType: string | null): string {
   return parts.value ?? t(`state.${parts.state}`);
 }
 
-// The values that changed, each with what it said before and says now.
+// What was added to a story that says all it said before; null for one told differently, or any other value.
+function addedTo(t: Text, change: Change, hazardType: string | null): string | null {
+  if (change.fieldId !== "chronology") return null;
+  const before = `${told(t, change.from, hazardType)} `;
+  const now = told(t, change.to, hazardType);
+  return now.startsWith(before) ? now.slice(before.length) : null;
+}
+
+// The values that changed, each with what it said before and says now, or with the words added to it.
 export function ChangeList({
   changes,
   hazardType,
@@ -27,13 +35,16 @@ export function ChangeList({
   const t = useText();
   return (
     <ul className="flex flex-col gap-1">
-      {changes.map((change) => (
-        <li key={change.fieldId} className="min-w-0 break-words">
-          <span className="text-muted">{t(t.variant(`field.${change.fieldId}.label`, hazardType))}: </span>
-          {t("version.change", { from: told(t, change.from, hazardType) })}{" "}
-          <span className="font-semibold">{told(t, change.to, hazardType)}</span>
-        </li>
-      ))}
+      {changes.map((change) => {
+        const added = addedTo(t, change, hazardType);
+        return (
+          <li key={change.fieldId} className="min-w-0 break-words">
+            <span className="text-muted">{t(t.variant(`field.${change.fieldId}.label`, hazardType))}: </span>
+            {added === null ? <>{t("version.change", { from: told(t, change.from, hazardType) })} </> : null}
+            <span className="font-semibold">{added ?? told(t, change.to, hazardType)}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }

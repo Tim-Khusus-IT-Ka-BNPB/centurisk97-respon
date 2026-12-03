@@ -364,7 +364,9 @@ export function addDeskRoutes(api: Api): void {
     createRoute({
       method: "get",
       path: "/desk/emergencies",
-      responses: { 200: jsonResponse("Emergencies nobody has opened yet, newest first", deskEmergenciesSchema) },
+      responses: {
+        200: jsonResponse("What rings and nobody has opened yet, a life at risk first", deskEmergenciesSchema),
+      },
     }),
     async (c) => {
       c.header("x-robots-tag", "noindex");

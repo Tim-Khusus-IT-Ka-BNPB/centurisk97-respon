@@ -1,0 +1,2 @@
+ALTER TABLE "report" ADD COLUMN "news_alarm_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "report_news_alarm" ON "report" USING btree ("news_alarm_at") WHERE "report"."news_alarm_at" is not null;

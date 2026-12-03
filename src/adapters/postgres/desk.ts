@@ -305,6 +305,8 @@ export type DeskReportRecord = QueueRow & {
   // Grows with every status change; a change names the one it read.
   readonly revision: number;
   readonly reportId: string;
+  // When news of a life at risk came that no officer has opened since.
+  readonly newsAlarmAt: Date | null;
   readonly handling: Handling;
   // The reporter asked to be told no more of this report.
   readonly newsStopped: boolean;
@@ -325,12 +327,15 @@ export async function deskReport(
       officer_position: string | null;
       revision: number;
       report_id: string;
+      news_alarm_at: string | null;
+      first_fields: unknown;
     }
   >(
     db,
     sql`select r.ticket_number, t.status, r.hazard_type, r.village_code, r.sent_at, v.fields,
-        v.complete_percent, v.reporter_name, v.reporter_role, r.number_unverified, r.emergency, r.emergency_victims, ${OFFLINE},
-    (select k.label from report_taker k where k.ticket_number = r.ticket_number and k.area = t.assigned_area) as taker, ${NEWS} as news, r.draft_id, r.number_key, r.owner_slot, r.id as report_id, t.revision, ${ASSIGNMENT},
+        v.complete_percent, v.reporter_name, v.reporter_role, r.number_unverified, r.emergency, r.emergency_victims, r.alarm, ${OFFLINE},
+    (select k.label from report_taker k where k.ticket_number = r.ticket_number and k.area = t.assigned_area) as taker, ${NEWS} as news, r.draft_id, r.number_key, r.owner_slot, r.id as report_id, r.news_alarm_at, t.revision, ${ASSIGNMENT},
+        (select f.fields from report_version f where f.report_id = r.id and f.version = 1) as first_fields,
         v.reporter_number, v.officer_regency, v.officer_position,
         (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photo_count, ${STATUS_SINCE}
       from report r
@@ -400,6 +405,7 @@ export async function deskReport(
     replies: replies.map((one) => ({ text: one.text, atMs: Date.parse(one.at), staffLabel: one.staff_label })),
     revision: found.revision,
     reportId: found.report_id,
+    newsAlarmAt: found.news_alarm_at === null ? null : new Date(found.news_alarm_at),
     handling,
     newsStopped: news.stopped,
   };
@@ -421,12 +427,14 @@ const SEEN: Move = { from: "new", to: "seen", note: null };
 const REVIEWED: Move = { from: "seen", to: "under_review", note: null };
 
 // Opening a report: a ticket at "new" becomes "seen" with one history row by this officer, and
-// the open is logged either way. When two officers open it at once only one moves it.
+// the open is logged either way. When two officers open it at once only one moves it. One in Diragukan
+// stays as it is. News that rang rings no more.
 export async function markViewed(db: Database, staff: StaffPrincipal, ticketNumber: string, at: Date): Promise<void> {
   await atomically(db, [
     moveRow(ticketNumber, SEEN, at),
     historyRow(staff, ticketNumber, SEEN, at),
     historyNotice(ticketNumber, "status", at, IF_WRITTEN),
+    sql`update report set news_alarm_at = null where ticket_number = ${ticketNumber} and news_alarm_at is not null`,
     actionRow(staff, ticketNumber, "view", at),
   ]);
 }

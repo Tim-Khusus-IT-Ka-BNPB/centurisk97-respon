@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { ALARMS, RINGS } from "../domain/alarm";
+import { BACKING_STATES, SIGNAL_KINDS } from "../domain/backing";
 import { DESK_HAS } from "../domain/deskQueue";
 import { DOUBT_REASONS, FRESH_KINDS } from "../domain/doubt";
 import { VICTIM_ANSWERS } from "../domain/emergency";
@@ -45,6 +47,8 @@ const queueItemSchema = z.object({
   numberUnverified: z.boolean(),
   // Raised as an emergency, and what the reporter said of victims. One tap's kind is not known.
   emergency: emergencySchema.nullable(),
+  // Why it rang when it came; null when it did not, and for an emergency, which rings by itself.
+  alarm: z.enum(ALARMS).nullable(),
   // Kept on the reporter's phone with no signal (LR-09): when the phone saved it, null when its clock
   // could not be believed, and whether it came more than 2 hours late, so it does not ring.
   offline: z.object({ savedAt: timeSchema.nullable(), late: z.boolean() }).nullable(),
@@ -97,8 +101,12 @@ export const deskQueueSchema = z.object({
 
 export type DeskQueue = z.infer<typeof deskQueueSchema>;
 
-// An emergency nobody has opened yet.
-const deskEmergencySchema = emergencySchema.extend({
+// What rings and nobody has opened yet: an emergency, a report and why it rings, or news of a life at risk, with
+// the time that news came.
+const deskEmergencySchema = z.object({
+  kind: emergencySchema.shape.kind.nullable(),
+  victims: emergencySchema.shape.victims.nullable(),
+  alarm: z.enum(RINGS).nullable(),
   ticketNumber: z.string(),
   hazardType: hazardTypeSchema,
   villageName: z.string(),
@@ -414,6 +422,8 @@ export const deskReportSchema = queueItemSchema.extend({
   ),
   // Sent back with a change, so a change made on an old reading is refused.
   revision: z.number().int().nonnegative(),
+  // When news of a life at risk came that no officer has opened since.
+  newsAlarm: timeSchema.nullable(),
   // This officer may take the report in hand.
   mayTake: z.boolean(),
   // The figures a field check may put right, with what each holds.

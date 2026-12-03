@@ -170,6 +170,7 @@ export const REPORT: DeskReport = {
     { status: "invalid", note: "reason" },
   ],
   revision: 1,
+  newsAlarm: null,
   mayTake: false,
   revisable: [
     { fieldId: "dead", unit: "people", max: 100_000, count: 2 },

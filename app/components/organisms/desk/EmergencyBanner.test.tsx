@@ -74,6 +74,70 @@ describe("the desk's emergencies", () => {
     expect(alarm.sound).toHaveBeenCalledTimes(1);
   });
 
+  test("a landslide that rings says why, in the banner and in its notification", async () => {
+    const slide = (alarm: NonNullable<DeskEmergency["alarm"]>): DeskEmergency => ({
+      ...FIRST,
+      ticketNumber: `LA-241126-${alarm}`,
+      kind: null,
+      victims: null,
+      alarm,
+      hazardType: "landslide",
+    });
+    const all = [slide("lifeAtRisk"), slide("signs"), slide("gps"), slide("phones")];
+    answer(() => Response.json({ emergencies: [...all, FIRST] }));
+    await draw([FIRST]);
+    await later(20_000);
+    expect(screen.getByRole("alert").textContent).toBe("5 laporan mendesak belum dibuka");
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      expect.stringContaining("nyawa terancam, 24 Nov 2026"),
+      expect.stringContaining("tanda longsor: retakan atau gemuruh, 24 Nov 2026"),
+      expect.stringContaining("lokasi dari GPS ponsel, 24 Nov 2026"),
+      expect.stringContaining("dilaporkan lebih dari satu ponsel, 24 Nov 2026"),
+      expect.stringContaining("ada korban, 24 Nov 2026"),
+    ]);
+    expect(alarm.notify.mock.calls.map(([title]) => title)).toEqual([
+      "Tanah longsor, nyawa terancam",
+      "Tanda longsor",
+      "Laporan longsor baru",
+      "Laporan longsor baru",
+    ]);
+  });
+
+  test("a life at risk of any kind is an emergency like any other, named by its kind", async () => {
+    const trapped: DeskEmergency = {
+      ...FIRST,
+      ticketNumber: "LA-241126-09",
+      kind: null,
+      victims: null,
+      alarm: "lifeAtRisk",
+    };
+    answer(() => Response.json({ emergencies: [trapped, FIRST] }));
+    await draw([FIRST]);
+    await later(20_000);
+    expect(screen.getByRole("alert").textContent).toBe("2 laporan darurat belum dibuka");
+    expect(alarm.notify.mock.calls).toEqual([
+      ["Banjir, nyawa terancam", "Cot Seumiyong, Aceh Utara", "/desk/LA-241126-09"],
+    ]);
+  });
+
+  test("news of a life at risk rings for a report that rang before, named as news with its own time", async () => {
+    const news: DeskEmergency = { ...FIRST, alarm: "news", sentAt: { ...SENT, utc: "2026-11-24T04:00:00.000Z" } };
+    answer(() => Response.json({ emergencies: [news] }));
+    await draw([FIRST]);
+    await later(20_000);
+    expect(screen.getByRole("alert").textContent).toBe("1 laporan darurat belum dibuka");
+    expect(screen.getByRole("link").textContent).toContain(
+      "kabar baru, nyawa terancam, 24 Nov 2026, 11.00 WIB, LA-241126-01",
+    );
+    expect(alarm.sound).toHaveBeenCalledTimes(1);
+    expect(alarm.notify.mock.calls).toEqual([
+      ["Banjir, kabar baru: nyawa terancam", "Cot Seumiyong, Aceh Utara", "/desk/LA-241126-01"],
+    ]);
+    // Read again as it is, it is nothing new.
+    await later(20_000);
+    expect(alarm.sound).toHaveBeenCalledTimes(1);
+  });
+
   test("go once opened; none leaves no banner", async () => {
     answer(() => Response.json({ emergencies: [] }));
     await draw([FIRST]);

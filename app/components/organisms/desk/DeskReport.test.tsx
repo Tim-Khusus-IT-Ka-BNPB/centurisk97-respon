@@ -196,6 +196,34 @@ describe("a report on the desk", () => {
     expect(screen.getByRole("button", { name: "Tandai sudah dilihat" })).toBeTruthy();
   });
 
+  test("news that rings while the page is there is opened too, once for each; a page with no script has its button", async () => {
+    const posted = vi.fn(() => null);
+    const rang = (utc: string) => ({ ...REPORT, newsAlarm: { utc, zone: "WIB" as const } });
+    await renderDesk(<ReadAgain />, { path: "/desk/:ticketNumber", entry: PATH.path, action: posted });
+    await waitFor(() => expect(posted).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("button", { name: "Tandai sudah dilihat" })).toBeNull();
+    const shows = async (report: DeskReport, times: number) => {
+      await act(async () => readAgain(report));
+      await waitFor(() => expect(posted).toHaveBeenCalledTimes(times));
+    };
+    await shows(rang("2026-11-24T04:00:00.000Z"), 2);
+    expect(screen.getByRole("button", { name: "Tandai sudah dilihat" })).toBeTruthy();
+    expect(screen.getByText(/^Kabar nyawa terancam dari pelapor belum ditandai dilihat/)).toBeTruthy();
+    await shows(REPORT, 2);
+    await shows(rang("2026-11-24T05:00:00.000Z"), 3);
+    await shows({ ...REPORT, ticketNumber: "LA-241126-02" }, 4);
+  });
+
+  test("a report opened for its news is opened once", async () => {
+    const posted = vi.fn(() => null);
+    const report = { ...REPORT, status: "new" as const, newsAlarm: SENT };
+    await renderDesk(<DeskReportView report={report} summary={SUMMARY} />, { ...PATH, action: posted });
+    await waitFor(() => expect(posted).toHaveBeenCalledTimes(1));
+    await act(async () => undefined);
+    expect(posted).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/^Laporan baru ini belum ditandai dilihat/)).toBeTruthy();
+  });
+
   test("an open on its way shows the button busy", async () => {
     await renderDesk(<DeskReportView report={{ ...REPORT, status: "new" }} summary={SUMMARY} />, {
       ...PATH,

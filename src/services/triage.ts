@@ -27,8 +27,11 @@ type Sending = {
 // A report is lowered when its device or account misused the chat this week.
 const STRUCK_WITHIN_MS = 7 * DAY_MS;
 
-// How sure the desk can be of a report being sent: code reads the signals, the model reads the words.
-export async function triageOnSend(bindings: ServiceBindings, sending: Sending): Promise<Triage> {
+export type SentTriage = { readonly triage: Triage; readonly alarm: Alarm | null };
+
+// How sure the desk can be of a report being sent: what respon knows, and what data-processor's AI and data say of
+// it. And whether it rings.
+export async function triageOnSend(bindings: ServiceBindings, sending: Sending): Promise<SentTriage> {
   const nowMs = bindings.clock.now();
   const sender = strikeSubject(sending);
   const [others, history, words] = await Promise.all([
@@ -51,6 +54,22 @@ export async function triageOnSend(bindings: ServiceBindings, sending: Sending):
     history,
     completePercent: completePercent(sending.states),
     struck,
-    model: await judgement(bindings, triageInput(sending.states, words, nowMs)),
-  });
+  };
+  const answer = await bindings.signals.check(
+    reportQuestion({
+      hazardType: String(chosenHazardType(sending.states)),
+      states: sending.states,
+      districtCode: sending.villageCode.slice(0, 8),
+      point: await pointOf(bindings.db, sending.states, sending.villageCode),
+      sentMs: nowMs,
+      base: ownScore(signals).base,
+      words: triageInput(sending.states, words, nowMs),
+    }),
+  );
+  const checked = answer && { ...answer, state: answer.backing.state };
+  return {
+    triage: triage(signals, checked),
+    // An emergency rings by itself.
+    alarm: sending.emergency ? null : alarmOf(sending.states, signals, answer?.judgement ?? null),
+  };
 }

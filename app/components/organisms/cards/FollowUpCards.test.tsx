@@ -44,9 +44,9 @@ describe("news for a sent report", () => {
     expect(await screen.findByRole("heading", { name: "Tambah kabar untuk LA-231126-01" })).toBeTruthy();
     expect(screen.getByText("Belum ada yang berubah.")).toBeTruthy();
     const parts = within(screen.getByRole("region", { name: "Bagian laporan" }));
-    expect(parts.getByText("Meninggal 2 orang; Hilang belum didata")).toBeTruthy();
+    expect(parts.getByText("Meninggal: 2 orang; Hilang: belum didata")).toBeTruthy();
     // The hazard words the label, though the hazard itself may not be changed here.
-    expect(parts.getByText("Sawah atau kebun terendam tidak ada")).toBeTruthy();
+    expect(parts.getByText("Sawah atau kebun terendam: tidak ada")).toBeTruthy();
     expect(parts.getByText("belum diisi")).toBeTruthy();
     expect(parts.getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Ubah",
@@ -81,6 +81,30 @@ describe("news for a sent report", () => {
     expect(new FormData(button.form as HTMLFormElement).get("action")).toBe("send");
     fireEvent.click(button);
     expect(await sent.findByRole("button", { name: "Mengirim kabar..." })).toBeTruthy();
+  });
+
+  test("words added to the story are shown alone; a story told differently, with what it said before", async () => {
+    const told = (text: string) => ({
+      fieldId: "chronology",
+      state: "value" as const,
+      value: { kind: "chronology" as const, hazardType: "flood", steps: [], note: null, text },
+      origin: "quote" as const,
+    });
+    const shown = async (from: ReturnType<typeof told> | null, to: string) => {
+      const view = draw(news({ changes: [{ fieldId: "chronology", from, to: told(to) }] }));
+      const sent = within(await screen.findByRole("region", { name: "Yang akan dikirim" }));
+      const line = sent.getByRole("listitem").textContent;
+      view.unmount();
+      return line;
+    };
+    const before = told("Air masuk rumah.");
+    expect(await shown(before, "Air masuk rumah. tolong, kami di atap.")).toBe(
+      "Kronologi singkat: tolong, kami di atap.",
+    );
+    expect(await shown(before, "Air masuk rumahku.")).toBe(
+      "Kronologi singkat: Air masuk rumah. menjadi Air masuk rumahku.",
+    );
+    expect(await shown(null, "Kami di atap.")).toBe("Kronologi singkat: belum didata menjadi Kami di atap.");
   });
 
   test("a refused send says why beside its button", async () => {

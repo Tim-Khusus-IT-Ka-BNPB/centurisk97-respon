@@ -1,5 +1,6 @@
 import type { FieldStates } from "../../domain/fieldState";
 import type { TicketStatus } from "../../domain/stages";
+import type { TriageReason, TriageTier } from "../../domain/triage";
 import type { DraftContent } from "../../domain/turn/content";
 import { atomically, changedOne, type Database, type Query, row, sql } from "../../platform/database";
 import { freshPhoto, leaveFolder } from "./doubt";
@@ -98,6 +99,13 @@ type News = {
   readonly completePercent: number;
   // The report's hazard, known from now on or as it was.
   readonly hazardType: string;
+  // The report's own, with what this news adds.
+  readonly tier: TriageTier;
+  readonly reasons: readonly TriageReason[];
+  // It tells of a life at risk: it rings until an officer opens the report, and takes it out of Diragukan.
+  readonly rings: boolean;
+  // It brings a photo that backs a report in Diragukan.
+  readonly backed: boolean;
   readonly turnKey: string;
   readonly requestHash: string;
 };
@@ -112,7 +120,8 @@ export async function sendFollowUpDraft(db: Database, news: News, at: Date): Pro
     sql`update report_draft set revision = revision where id = ${draftId} and revision = ${news.revision}
       and state = 'summary'`,
     changedOne,
-    sql`update ticket set revision = revision + 1, updated_at = ${at}
+    sql`update ticket set revision = revision + 1, updated_at = ${at}, triage_tier = ${news.tier},
+        triage_reasons = ${JSON.stringify(news.reasons)}
       where ticket_number = ${ticketNumber} and status = ${report.status}`,
     changedOne,
     sql`insert into report_version (report_id, version, fields, reporter_name, reporter_number, reporter_role,
@@ -121,10 +130,14 @@ export async function sendFollowUpDraft(db: Database, news: News, at: Date): Pro
         officer_regency, officer_position, privacy_version, consent_agreed_at, ${news.completePercent}, ${at}
       from report_version where report_id = ${report.reportId} and version = ${report.versions}`,
     changedOne,
-    sql`update report set hazard_type = ${news.hazardType} where id = ${report.reportId}`,
+    sql`update report set hazard_type = ${news.hazardType},
+        news_alarm_at = case when ${news.rings} then ${at} else news_alarm_at end
+      where id = ${report.reportId}`,
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, at, event, detail)
       values (${ticketNumber}, ${report.status}, ${report.status}, 'reporter', ${at}, 'followUp', ${{ version }})`,
     sql`update draft_photo set draft_id = ${report.draftId}, version = ${version} where draft_id = ${draftId}`,
+    ...(news.rings && report.doubted ? leaveFolder(ticketNumber, at) : []),
+    ...(news.backed ? [freshPhoto(ticketNumber, at)] : []),
     ...endDraft(draftId, "sent", at),
     sql`insert into turn_reply (draft_id, turn_key, request_hash, status, body, created_at)
       values (${draftId}, ${news.turnKey}, ${news.requestHash}, 201,

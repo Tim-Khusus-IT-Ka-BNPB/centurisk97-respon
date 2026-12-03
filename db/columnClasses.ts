@@ -138,6 +138,8 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
       tracking_hash: I,
       emergency: I,
       emergency_victims: I,
+      alarm: I,
+      news_alarm_at: I,
     },
   },
   report_version: {

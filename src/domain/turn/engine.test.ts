@@ -5,7 +5,7 @@ import { type MaskedText, maskText } from "../masking";
 import type { AnswerContext } from "./answer";
 import { type DraftContent, EMPTY_CONTENT, followUpContent } from "./content";
 import { runTurn, type TurnDraft, type TurnInput } from "./engine";
-import { applyStory, classifyFreeText } from "./freeText";
+import { answeredFor, applyStory, classifyFreeText } from "./freeText";
 
 const NOW = Date.parse("2026-11-23T03:00:00.000Z");
 const context: AnswerContext = {

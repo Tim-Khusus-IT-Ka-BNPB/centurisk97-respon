@@ -70,10 +70,15 @@ const SAVED = [
   "quake",
 ];
 
-// With script the open is posted once per visit, beside the page: a navigation would take what the
-// address says was just done off it.
-function useOpened(ticketNumber: string): { readonly busy: boolean; readonly refused: ErrorEnvelope | null } {
+// With script the open is posted once per visit, and again for news that rings while the page is there, beside
+// the page: a navigation would take what the address says was just done off it.
+function useOpened({ ticketNumber, newsAlarm }: DeskReport): {
+  readonly busy: boolean;
+  readonly refused: ErrorEnvelope | null;
+} {
   const { submit, state, data } = useFetcher<{ readonly envelope: ErrorEnvelope } | null>();
+  const opened = useRef<string | null>(null);
+  const rang = newsAlarm?.utc ?? null;
   useEffect(() => {
     if (rang === null && opened.current === ticketNumber) return;
     opened.current = ticketNumber;
@@ -82,12 +87,13 @@ function useOpened(ticketNumber: string): { readonly busy: boolean; readonly ref
   return { busy: state === "submitting", refused: data?.envelope ?? null };
 }
 
-// Without script the officer marks a new report as seen.
+// Without script the officer marks a new report, or news that rings, as seen.
 function MarkSeen({ report, opening }: { readonly report: DeskReport; readonly opening: boolean }) {
   const t = useText();
   const navigation = useNavigation();
   const busy = opening || navigation.state === "submitting";
-  if (report.status !== "new") return null;
+  // Opening a report in Diragukan changes nothing about it.
+  if (report.newsAlarm === null && (report.status !== "new" || report.doubt !== null)) return null;
   return (
     <Form method="post" replace preventScrollReset className="flex flex-col gap-2">
       <p className="text-meta text-muted">{t(report.status === "new" ? "desk.markSeen.hint" : "desk.markSeen.news")}</p>

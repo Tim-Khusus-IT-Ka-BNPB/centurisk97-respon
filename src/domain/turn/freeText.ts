@@ -1,6 +1,6 @@
 import { namesATime, parseEventTimeText } from "../eventTime";
 import type { Extraction, QuotedValue } from "../extraction";
-import { countOf, countState, type FieldState, isSettled, quoted } from "../fieldState";
+import { countOf, countState, type FieldState, type FieldStates, isSettled, quoted } from "../fieldState";
 import { chosenHazardType, keepableFields } from "../fields/applicable";
 import { type FieldId, fieldById } from "../fields/catalogue";
 import type { HazardTypeId } from "../hazards";
@@ -11,6 +11,7 @@ import { tidy } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
 import { type DraftContent, type Question, questionFields } from "./content";
 import { type AnswerContext, chronologyWithWords } from "./forms";
+import { nextQuestion } from "./next";
 
 export type FreeTextKind =
   | { readonly kind: "back" }
@@ -115,8 +116,19 @@ function victimsTold(states: Partial<Record<FieldId, FieldState>>): FieldState |
   return { state: "value", value: "yes", ...quoted(state.quote, state.translation ?? null) };
 }
 
+// On the summary and in a reopened group, words put right what was answered before.
+const wordsCorrect = (question: Question, content: DraftContent): boolean =>
+  question.kind === "summary" || content.overlay?.kind === "edit";
+
+// What the AI takes as answered and need not look for; where words correct answers, the kind of disaster alone.
+export function answeredFor(content: DraftContent): FieldStates {
+  if (!wordsCorrect(nextQuestion(content), content)) return content.states;
+  const { hazardType } = content.states;
+  return { hazardType };
+}
+
 // Applies a story: the card's own answer, then each value the extraction kept. A value never
-// replaces a settled answer, except on the summary or in a reopened group, where words correct it.
+// replaces a settled answer, except where words correct it.
 // Only words that are not the card's own answer are kept as the story.
 export function applyStory(
   question: Question,
@@ -128,7 +140,7 @@ export function applyStory(
   const direct = directAnswer(question, message, context);
   if ("rule" in direct) return { kind: "invalid", errors: [direct as FieldError] };
   const isDirect = Object.keys(direct).length > 0;
-  const correcting = question.kind === "summary" || content.overlay?.kind === "edit";
+  const correcting = wordsCorrect(question, content);
   const offered: Partial<Record<FieldId, FieldState>> = {};
   for (const [id, value] of Object.entries(extraction.fields)) {
     const fieldId = id as FieldId;
@@ -145,9 +157,11 @@ export function applyStory(
     const time = parseEventTimeText(message, context.nowMs, context.zone);
     if ("value" in time) offered.eventTime = { state: "value", value: time.value, origin: "quote", quote: message };
   }
-  // More of the story after the chronology is settled joins it, unless it corrects the summary.
+  // More of the story after the chronology is settled joins it, unless it corrects the summary. In news, words of
+  // a danger join it always: they may change no answer, and then could not be sent.
   const chronology = content.states.chronology;
-  if (!isDirect && !correcting && chronology?.state === "value")
+  const cry = content.followUp != null && extraction.lifeAtRisk;
+  if (!isDirect && (cry || (!correcting && chronology?.state === "value")))
     offered.chronology = chronologyWithWords(
       chronology,
       message,

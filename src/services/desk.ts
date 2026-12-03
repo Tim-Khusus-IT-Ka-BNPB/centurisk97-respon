@@ -429,6 +429,7 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
       note: noteRule(found.status, status),
     })),
     revision: found.revision,
+    newsAlarm: found.newsAlarmAt === null ? null : at(found.newsAlarmAt, zone),
     mayTake: mayTake(staff, found),
     revisable: revisableOf(states),
     offeredActions: await offeredActions(bindings, found.hazardType),

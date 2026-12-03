@@ -77,6 +77,8 @@ export type NewReport = {
   readonly emergency: { readonly kind: EmergencyKind; readonly victims: VictimAnswer } | null;
   // How sure the desk can be of it; it goes to the BPBD of its regency.
   readonly triage: Triage;
+  // Why it rings there, when it does.
+  readonly alarm: Alarm | null;
 };
 
 // Report, its first version, the ticket at "new" and its first history row, as one part of the send

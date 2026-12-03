@@ -240,7 +240,7 @@ export async function addOfflinePhoto(
 
 const SHOWN = 20;
 
-// Emergencies in this account's region that nobody has opened: what the desk alarms for.
+// What rings in this account's region and nobody has opened: what the desk alarms for.
 export async function emergencyList(bindings: ServiceBindings, staff: StaffPrincipal): Promise<DeskEmergency[]> {
   return (await openEmergencies(bindings.db, staff.scope, SHOWN)).map(({ villageCode, sentAt, ...one }) => ({
     ...one,
