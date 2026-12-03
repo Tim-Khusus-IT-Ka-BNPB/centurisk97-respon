@@ -1,0 +1,192 @@
+import type { Backing, BackingState, HazardGroup, Signal } from "../../domain/backing";
+import type { EmergencyKind } from "../../domain/emergency";
+import type { FieldStates, PlaceValue } from "../../domain/fieldState";
+import type { Point } from "../../domain/geo";
+import { type StrikeSubject, strikeSubject } from "../../domain/strikes";
+import { rescored, type Triage } from "../../domain/triage";
+import { tellsAStory } from "../../domain/triageRequest";
+import type { QuakePick } from "../../domain/turn/content";
+import { atomically, type Database, type Query, row, rows, sql } from "../../platform/database";
+import type { ReportAnswer } from "../../ports/signals";
+
+const LATEST = sql`(select max(m.version) from report_version m where m.report_id = r.id)`;
+
+// A report as its backing is looked up: where it is, when, and who sent it.
+export type BackedReport = {
+  readonly reportId: string;
+  readonly draftId: string;
+  readonly hazardType: string;
+  readonly districtCode: string;
+  readonly sentMs: number;
+  readonly sender: StrikeSubject;
+  readonly states: FieldStates;
+  // Its own point, else its village's centre; null when neither is known.
+  readonly point: Point | null;
+  readonly triage: Pick<Triage, "tier" | "base" | "reasons">;
+  // It told a story when it was sent, or is an emergency: what Sigap turned down is no part of it.
+  readonly told: boolean;
+  // Raised by one tap, with no words for an AI to read.
+  readonly oneTap: boolean;
+};
+
+type BackedRow = {
+  id: string;
+  draft_id: string;
+  hazard_type: string;
+  district_code: string;
+  sent_at: string;
+  owner_slot: string;
+  number_key: string;
+  fields: unknown;
+  lat: number | null;
+  lon: number | null;
+  triage_tier: Triage["tier"];
+  triage_base: number;
+  triage_reasons: Triage["reasons"];
+  emergency: EmergencyKind | null;
+  first_fields: unknown;
+};
+
+const BACKED = sql`select r.id, r.draft_id, r.hazard_type, r.district_code, r.sent_at, r.owner_slot, r.number_key, v.fields,
+    coalesce((v.fields #>> '{place,value,point,lat}')::float8, s.centre_lat) as lat,
+    coalesce((v.fields #>> '{place,value,point,lon}')::float8, s.centre_lon) as lon,
+    t.triage_tier, t.triage_base, t.triage_reasons, r.emergency,
+    (select f.fields from report_version f where f.report_id = r.id and f.version = 1) as first_fields
+  from report r
+  join ticket t on t.report_id = r.id
+  join report_version v on v.report_id = r.id and v.version = ${LATEST}
+  left join place_snapshot p on p.active
+  left join place_village_shape s on s.snapshot_id = p.id and s.code = r.village_code
+  left join report_backing b on b.report_id = r.id`;
+
+const backedOf = (found: BackedRow): BackedReport => ({
+  reportId: found.id,
+  draftId: found.draft_id,
+  hazardType: found.hazard_type,
+  districtCode: found.district_code,
+  sentMs: Date.parse(found.sent_at),
+  sender: strikeSubject({ ownerSlot: found.owner_slot, numberKey: found.number_key }),
+  states: found.fields as FieldStates | null as FieldStates,
+  point: found.lat === null || found.lon === null ? null : { lat: found.lat, lon: found.lon },
+  triage: { tier: found.triage_tier, base: found.triage_base, reasons: found.triage_reasons },
+  told: found.emergency !== null || tellsAStory(found.first_fields as FieldStates | null as FieldStates),
+  oneTap: found.emergency === "oneTap",
+});
+
+// Reports sent after a time that were not checked since another, those never checked first.
+export async function reportsToBack(
+  db: Database,
+  { sentAfter, checkedBefore, limit }: { sentAfter: Date; checkedBefore: Date; limit: number },
+): Promise<BackedReport[]> {
+  const found = await rows<BackedRow>(
+    db,
+    sql`${BACKED} where r.sent_at > ${sentAfter} and (b.checked_at is null or b.checked_at < ${checkedBefore})
+      order by b.checked_at nulls first, r.sent_at limit ${limit}`,
+  );
+  return found.map(backedOf);
+}
+
+export async function backedReport(db: Database, ticketNumber: string): Promise<BackedReport> {
+  return backedOf((await row<BackedRow>(db, sql`${BACKED} where r.ticket_number = ${ticketNumber}`)) as BackedRow);
+}
+
+// Where a report being sent is: its own point, else its village's centre; null when neither is known.
+export async function pointOf(db: Database, states: FieldStates, villageCode: string): Promise<Point | null> {
+  const own = (states.place as { readonly value: PlaceValue }).value.point;
+  if (own) return { lat: own.lat, lon: own.lon };
+  const centre = await row<{ lat: number; lon: number }>(
+    db,
+    sql`select s.centre_lat as lat, s.centre_lon as lon from place_village_shape s
+      join place_snapshot p on p.id = s.snapshot_id and p.active where s.code = ${villageCode}`,
+  );
+  return centre && { lat: centre.lat, lon: centre.lon };
+}
+
+// What people say for a report, beside the data.
+export type People = { readonly otherPhones: boolean; readonly freshPhoto: boolean };
+
+export const keepBacking = (
+  reportId: string,
+  { rules, group, backing }: ReportAnswer,
+  people: People,
+  at: Date,
+): Query =>
+  sql`insert into report_backing (report_id, checked_at, rules, state, result)
+    values (${reportId}, ${at}, ${rules}, ${backing.state}, ${{ ...backing, group, people }})
+    on conflict (report_id) do update set checked_at = excluded.checked_at, rules = excluded.rules,
+      state = excluded.state, result = excluded.result`;
+
+// How sure the report is, with what the data and the AI say now; unless news changed it since it was read.
+export function keepScore({ reportId, triage }: BackedReport, answer: ReportAnswer): Query {
+  const now = rescored(triage, { ...answer, state: answer.backing.state });
+  return sql`update ticket set triage_tier = ${now.tier}, triage_score = ${now.score}, triage_base = ${now.base},
+      triage_reasons = ${JSON.stringify(now.reasons)}
+    where report_id = ${reportId} and triage_reasons = ${JSON.stringify(triage.reasons)}`;
+}
+
+// The quake the rule found. What the reporter picked or an officer set stays.
+export const keepTie = (reportId: string, quake: Signal, sure: boolean, at: Date): Query =>
+  sql`insert into report_quake (report_id, made_by, sure, quake, at) values (${reportId}, 'rule', ${sure}, ${quake}, ${at})
+    on conflict (report_id) do update set sure = excluded.sure, quake = excluded.quake, at = excluded.at
+    where report_quake.made_by = 'rule'`;
+
+// What the reporter answered in the chat: the quake they felt, or that it was another or they are not sure.
+export const pickedTie = (reportId: string, { offers, answer }: QuakePick, at: Date): Query => {
+  const quake = typeof answer === "number" ? (offers[answer] as QuakePick["offers"][number]).quake : null;
+  return sql`insert into report_quake (report_id, made_by, sure, quake, answer, at)
+    values (${reportId}, 'reporter', ${quake !== null}, ${quake}, ${quake === null ? answer : null}, ${at})`;
+};
+
+// The quake an officer set, or none: the rule no longer changes it.
+export const setTie = (reportId: string, quake: Signal | null, staffLabel: string, at: Date): Query =>
+  sql`insert into report_quake (report_id, made_by, sure, quake, staff_label, at)
+    values (${reportId}, 'officer', ${quake !== null}, ${quake}, ${staffLabel}, ${at})
+    on conflict (report_id) do update set made_by = 'officer', sure = excluded.sure, quake = excluded.quake,
+      answer = null, staff_label = excluded.staff_label, at = excluded.at`;
+
+export const saveAll = (db: Database, queries: readonly Query[]) => atomically(db, queries);
+
+export type KeptBacking = {
+  readonly checkedAt: Date;
+  readonly state: BackingState;
+  readonly result: Backing & { readonly group: HazardGroup; readonly people: People };
+};
+
+// What was last found to stand behind a report; null before its first check.
+export async function backingOfReport(db: Database, reportId: string): Promise<KeptBacking | null> {
+  const found = await row<{ checked_at: string; state: BackingState; result: KeptBacking["result"] }>(
+    db,
+    sql`select checked_at, state, result from report_backing where report_id = ${reportId}`,
+  );
+  return found === null ? null : { checkedAt: new Date(found.checked_at), state: found.state, result: found.result };
+}
+
+export type QuakeTie = {
+  readonly madeBy: "reporter" | "rule" | "officer";
+  readonly sure: boolean;
+  readonly quake: Signal | null;
+  readonly answer: "other" | "unsure" | null;
+  readonly staffLabel: string | null;
+  readonly at: Date;
+};
+
+export async function quakeOfReport(db: Database, reportId: string): Promise<QuakeTie | null> {
+  const found = await row<{
+    made_by: QuakeTie["madeBy"];
+    sure: boolean;
+    quake: Signal | null;
+    answer: QuakeTie["answer"];
+    staff_label: string | null;
+    at: string;
+  }>(db, sql`select made_by, sure, quake, answer, staff_label, at from report_quake where report_id = ${reportId}`);
+  return found === null
+    ? null
+    : {
+        madeBy: found.made_by,
+        sure: found.sure,
+        quake: found.quake,
+        answer: found.answer,
+        staffLabel: found.staff_label,
+        at: new Date(found.at),
+      };
+}

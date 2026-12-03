@@ -148,6 +148,8 @@ export const REPORT: DeskReport = {
       detail: null,
     },
   ],
+  backing: null,
+  quake: null,
   reporterWords: [
     { text: "banjir, dua orang meninggal", language: null, indonesian: null, at: SENT, refused: false },
     {

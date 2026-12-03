@@ -5,7 +5,14 @@ import type { FieldId } from "../fields/catalogue";
 import type { HazardTypeId } from "../hazards";
 import { maskText } from "../masking";
 import { tidy } from "../text";
-import { type DraftContent, type PlaceReading, type Question, questionFields, type SameEvent } from "./content";
+import {
+  type DraftContent,
+  type PlaceReading,
+  type QuakePick,
+  type Question,
+  questionFields,
+  type SameEvent,
+} from "./content";
 import {
   type AnswerContext,
   type Applied,
@@ -87,6 +94,15 @@ function answerSameEvent(answer: CardAnswer, content: DraftContent): Applied {
     ...withStates(content, taken),
     sameEvent: { ...sameEvent, answered: true, joined: offer.ticketNumber },
   });
+}
+
+// Which quake was felt, by its place in the list, or that it was another or they are not sure.
+function answerQuake(answer: CardAnswer, content: DraftContent): Applied {
+  const [picked, ...rest] = answer.optionIds;
+  const quakes = content.quakes as QuakePick;
+  const index = quakes.offers.findIndex((_, at) => String(at) === picked);
+  if (rest.length > 0 || (index === -1 && picked !== "other" && picked !== "unsure")) return STALE;
+  return applied({ ...content, quakes: { ...quakes, answer: index === -1 ? (picked as "other" | "unsure") : index } });
 }
 
 function answerNeighbourhood(answer: CardAnswer, content: DraftContent): Applied {
@@ -199,6 +215,8 @@ function dispatch(
       return answerVictims(answer, content);
     case "sameEvent":
       return answerSameEvent(answer, content);
+    case "quakePick":
+      return answerQuake(answer, content);
     case "neighbourhood":
       return answerNeighbourhood(answer, content);
     case "choice":

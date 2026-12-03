@@ -47,10 +47,8 @@ export async function extractFrom(
     const day = ticketDay(bindings.clock.now());
     if (await claimModelCall(bindings.db, draft.id, draft.numberKey, day, caps)) {
       const signal = AbortSignal.timeout(MODEL_DEADLINE_MS);
-      output = await withinDeadline(
-        bindings.model.extract(modelRequest(message, content.states), signal),
-        MODEL_DEADLINE_MS,
-      );
+      const request = modelRequest(message, answeredFor(content));
+      output = await withinDeadline(bindings.model.extract(request, signal), MODEL_DEADLINE_MS);
     }
   }
   const read = output === DECLINED ? declinedParse(message) : (output ?? templateParse(message));

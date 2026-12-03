@@ -1,3 +1,4 @@
+import type { Signal } from "../backing";
 import type { StoryPick } from "../chronology/fromStory";
 import type { ChronologyAnswers } from "../chronology/sentence";
 import type { VictimAnswer } from "../emergency";
@@ -50,6 +51,13 @@ export type SameEvent = {
   readonly joined: string | null;
 };
 
+// The quakes that could be felt at the place, offered once the reporter says it was one: which they felt, or
+// "other" or "unsure". It only says which, and changes nothing else of the report.
+export type QuakePick = {
+  readonly offers: readonly { readonly quake: Signal; readonly km: number }[];
+  readonly answer: "other" | "unsure" | number | null;
+};
+
 // The guided steps read once from the reporter's words as the steps start, by step: shown on one card
 // to check while "offered", then taken for the steps they answer ("accepted"), or only marked on each
 // step as it is asked ("review").
@@ -76,6 +84,8 @@ export type DraftContent = {
   readonly followUp?: FollowUpOf | null;
   // Absent until the place is known; null when no report nearby was offered.
   readonly sameEvent?: SameEvent | null;
+  // Absent until the reporter says it was an earthquake; null when none could be felt there.
+  readonly quakes?: QuakePick | null;
   // The reporter's own messages, masked, newest last: what the guided steps are read from.
   readonly told?: readonly string[];
   // Absent until the guided steps start; null when the reporter's words answer none of them.
@@ -109,6 +119,7 @@ export type Question =
   | { readonly kind: "choice"; readonly fieldId: FieldId }
   | { readonly kind: "emergencyVictims" }
   | { readonly kind: "sameEvent" }
+  | { readonly kind: "quakePick" }
   | { readonly kind: "multiChoice"; readonly fieldId: FieldId }
   | { readonly kind: "chronologyStep"; readonly step: number }
   // "Dari cerita Anda": the steps the reporter's words already answer, to check at once.

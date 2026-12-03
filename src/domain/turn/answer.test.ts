@@ -304,6 +304,28 @@ describe("victims of an emergency", () => {
   });
 });
 
+describe("which quake was felt", () => {
+  const offer = { quake: {} as never, km: 12 };
+  const quakes = { offers: [offer, offer], answer: null };
+  const pick = (...optionIds: string[]) => apply({ kind: "quakePick" }, answer(optionIds), with_({}, { quakes }));
+
+  test("one of those offered by its place in the list, another, or not sure; nothing else changes", () => {
+    const picked = (given: "other" | "unsure" | number) => ({
+      kind: "applied",
+      content: with_({}, { quakes: { ...quakes, answer: given } }),
+    });
+    expect(pick("0")).toEqual(picked(0));
+    expect(pick("1")).toEqual(picked(1));
+    expect(pick("other")).toEqual(picked("other"));
+    expect(pick("unsure")).toEqual(picked("unsure"));
+  });
+
+  test("none picked, two, or one not offered is stale", () => {
+    for (const ids of [[], ["0", "1"], ["2"], ["-1"], ["00"], ["none"]])
+      expect(pick(...ids), JSON.stringify(ids)).toEqual({ kind: "stale" });
+  });
+});
+
 describe("the same event", () => {
   const timed = { kind: "dateTime", localDate: "2026-11-23", localTime: "08:00", zone: "WIB" } as const;
   const offer = { ticketNumber: "LA-231126-01", hazardSubtype: null, eventTime: null, sinceMs: NOW, reporters: 1 };

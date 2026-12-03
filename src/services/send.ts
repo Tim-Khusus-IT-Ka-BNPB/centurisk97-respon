@@ -1,3 +1,4 @@
+import { pickedTie } from "../adapters/postgres/backing";
 import { DRAFT_LIFE_MS, endDraft, loadDraft, storedReply } from "../adapters/postgres/drafts";
 import { draftPhotos } from "../adapters/postgres/photos";
 import { latestConsent, profileById } from "../adapters/postgres/reporters";
@@ -138,6 +139,7 @@ async function sendOnce(
     ...(joined !== null && joinedAt !== null
       ? linkReport(reportId, joined, ticketDay(Date.parse(joinedAt.sent_at)), at)
       : []),
+    ...(content.quakes && draft.hazardType === "earthquake" ? [pickedTie(reportId, content.quakes, at)] : []),
     storeTicketReply(draft.id, turnKey, requestHash, ticketNumber, at),
     ...(bindings.settings.faultSend ? [ROLL_BACK] : []),
   ]);

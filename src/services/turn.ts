@@ -52,6 +52,7 @@ import { draftView, draftZone, LIFE_LINE, type Notice, noticesOnRead, type SentT
 import { answerLine, extractFrom } from "./extract";
 import { checkLimits, type LimitRefusal } from "./limits";
 import { locatePlace, searchPlaces } from "./places";
+import { withQuakes } from "./quakes";
 import { withSameEvent } from "./sameEvent";
 import { withStorySteps } from "./storySteps";
 import { chatBlockedUntil, strike } from "./strikes";
@@ -404,7 +405,10 @@ export async function takeTurn(
           draft: await withStorySteps(
             bindings,
             draft,
-            await withSameEvent(bindings, before, translatedDraft(outcome.draft, prepared.typed)),
+            await withQuakes(
+              bindings,
+              await withSameEvent(bindings, before, translatedDraft(outcome.draft, prepared.typed)),
+            ),
           ),
         }
       : outcome;

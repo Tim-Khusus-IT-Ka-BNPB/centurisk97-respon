@@ -71,6 +71,30 @@ describe("the same event", () => {
   });
 });
 
+describe("which quake was felt", () => {
+  const quakes = { offers: [], answer: null };
+  const earthquake = {
+    ...placed,
+    hazardType: { state: "value", value: "earthquake", origin: "tappedOption" },
+  } as const;
+
+  test("is asked once an earthquake is told, after the same event, until it is answered", () => {
+    expect(next(earthquake, { quakes })).toEqual({ kind: "quakePick" });
+    expect(next(placed, { quakes })).toEqual({ kind: "choice", fieldId: "hazardType" });
+    const sameEvent = { districtName: "B", offers: [], answered: false, joined: null };
+    expect(next(earthquake, { quakes, sameEvent })).toEqual({ kind: "sameEvent" });
+    for (const answer of ["other", "unsure", 0] as const)
+      expect(next(earthquake, { quakes: { offers: [], answer } })).toEqual({
+        kind: "choice",
+        fieldId: "hazardSubtype",
+      });
+    expect(next(earthquake, { quakes: null })).toEqual({ kind: "choice", fieldId: "hazardSubtype" });
+    expect(next(earthquake)).toEqual({ kind: "choice", fieldId: "hazardSubtype" });
+    expect(stateFor({ kind: "quakePick" }, "neighbourhood")).toBe("asking");
+    expect(questionFields({ kind: "quakePick" })).toEqual([]);
+  });
+});
+
 describe("the next question, picked by code from the field table", () => {
   test("place first, then RT and RW, then the hazard type and its subtype", () => {
     expect(next({})).toEqual({ kind: "place" });

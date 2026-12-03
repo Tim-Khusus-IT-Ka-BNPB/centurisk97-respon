@@ -282,6 +282,61 @@ export function addDeskRoutes(api: Api): void {
     api,
     "staff",
     createRoute({
+      method: "post",
+      path: "/desk/reports/{ticketNumber}/quake",
+      request: {
+        params: ticketParams,
+        // No source and no key takes the tie off.
+        body: jsonBody(z.object({ source: z.string().max(40).default(""), key: z.string().max(120).default("") })),
+      },
+      responses: {
+        200: jsonResponse("Tied to that quake, or to none", deskReportSchema),
+        409: refusal("It is not of an earthquake, or no such quake is known"),
+      },
+    }),
+    async (c) => {
+      c.header("x-robots-tag", "noindex");
+      const { source, key } = c.req.valid("json");
+      const picked = source === "" ? null : { source, key };
+      const { ticketNumber } = c.req.valid("param");
+      return changeAnswered(c, await tieQuake(c.env, staffOf(c), ticketNumber, picked));
+    },
+  );
+
+  addRoute(
+    api,
+    "staff",
+    createRoute({
+      method: "post",
+      path: "/desk/reports/{ticketNumber}/doubt",
+      request: {
+        params: ticketParams,
+        body: jsonBody(
+          z.object({
+            decision: z.enum(["real", "notTrue"]),
+            reason: z.string().max(30),
+            note: staffText.default(""),
+            revision: z.number().int().nonnegative(),
+          }),
+        ),
+      },
+      responses: {
+        200: jsonResponse("Decided: a new report from now, or not true", deskReportSchema),
+        409: refusal("It is not in Diragukan, or another officer changed it first"),
+        422: refusal("The reason or the note is missing or too long, on fields reason or note"),
+      },
+    }),
+    async (c) => {
+      c.header("x-robots-tag", "noindex");
+      const { ticketNumber } = c.req.valid("param");
+      return changeAnswered(c, await decideDoubt(c.env, staffOf(c), ticketNumber, c.req.valid("json")));
+    },
+  );
+
+  addRoute(
+    api,
+    "staff",
+    createRoute({
       method: "get",
       path: "/desk/areas",
       responses: {

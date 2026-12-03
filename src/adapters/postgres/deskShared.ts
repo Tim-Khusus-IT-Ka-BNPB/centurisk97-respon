@@ -28,7 +28,9 @@ type LoggedAction =
   | "take"
   | "document"
   | "trackingLink"
-  | "assign";
+  | "assign"
+  | "doubt"
+  | "quake";
 
 // The act, with the region the account worked in then, so a later change of its scope moves nothing.
 export const actionRow = (staff: StaffPrincipal, ticketNumber: string, action: LoggedAction, at: Date): Query =>

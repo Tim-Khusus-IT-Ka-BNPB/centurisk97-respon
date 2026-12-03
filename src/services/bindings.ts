@@ -6,6 +6,7 @@ import type { EdgeCache } from "../ports/edgeCache";
 import type { IdentityPort } from "../ports/identity";
 import type { ModelPort } from "../ports/model";
 import type { PhotoStore } from "../ports/photoStore";
+import type { SignalPort } from "../ports/signals";
 import type { SignInPort } from "../ports/signIn";
 
 // What every service is handed in place of raw platform bindings. The Worker builds it once per
@@ -19,6 +20,7 @@ export type ServiceBindings = {
   // Staff sign-in through auth; null where staff sign in with seeded codes.
   readonly signIn: SignInPort | null;
   readonly model: ModelPort;
+  readonly signals: SignalPort;
   readonly photos: PhotoStore;
   readonly edge: EdgeCache;
 };

@@ -242,6 +242,19 @@ const deskOfficerSchema = z.object({
   signedInAt: timeSchema.nullable(),
 });
 
+// A quake as a report is tied to it: what its list said of it then.
+const quakeSchema = z.object({
+  source: z.string(),
+  key: z.string(),
+  at: timeSchema,
+  magnitude: z.number(),
+  depthKm: z.number().nullable(),
+  place: z.string(),
+  // From the report's place, where that is known.
+  km: z.number().nullable(),
+});
+export type DeskQuake = z.infer<typeof quakeSchema>;
+
 export const deskReportSchema = queueItemSchema.extend({
   account: accountSchema,
   // The reporter's number had a message refused as misuse in the last week.

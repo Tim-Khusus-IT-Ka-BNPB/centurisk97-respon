@@ -1,6 +1,7 @@
 import { type EdgeStore, edgeCache } from "../adapters/cache/edgeCache";
 import { seededIdentity } from "../adapters/identity/seeded";
 import { modelOff } from "../adapters/model/off";
+import { signalsOff } from "../adapters/signals/http";
 import type { ApiBindings } from "../api/context";
 import type { DraftBody } from "../contract/draft";
 import type { ErrorEnvelope } from "../contract/errors";
@@ -9,6 +10,7 @@ import { createLogger, type LogLine } from "../platform/log";
 import { parseSettings } from "../platform/settings";
 import type { ModelPort } from "../ports/model";
 import type { PhotoStore } from "../ports/photoStore";
+import type { SignalPort } from "../ports/signals";
 
 export const TEST_ORIGIN = "http://localhost:5173";
 
@@ -114,7 +116,12 @@ export function manualClock(start: string | number) {
   };
 }
 
-type TestOptions = { readonly clock?: { now(): number }; readonly model?: ModelPort; readonly edge?: EdgeStore };
+type TestOptions = {
+  readonly clock?: { now(): number };
+  readonly model?: ModelPort;
+  readonly signals?: SignalPort;
+  readonly edge?: EdgeStore;
+};
 
 // Cloudflare's cache as a map that honours max-age by the test's clock.
 export function testEdgeStore(clock: { now(): number }): EdgeStore {
@@ -159,6 +166,7 @@ export function testBindings(
       identity: seededIdentity(db, clock),
       signIn: null,
       model: options.model ?? modelOff,
+      signals: options.signals ?? signalsOff,
       photos: testBucket(),
       // No cache unless a test hands one in, so a change shows on the next read.
       edge: edgeCache(TEST_ORIGIN, options.edge ?? null),

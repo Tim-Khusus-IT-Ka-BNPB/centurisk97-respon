@@ -640,6 +640,8 @@ export const staffAction = pgTable(
         "document",
         "trackingLink",
         "assign",
+        "doubt",
+        "quake",
       ]),
     ),
   ],

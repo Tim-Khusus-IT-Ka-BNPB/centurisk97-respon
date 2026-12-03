@@ -3,6 +3,9 @@ import { api } from "../api/app";
 import { type ApiCall, createBridge } from "../api/bridge";
 import type { Clock } from "../ports/clock";
 import type { PhotoStore } from "../ports/photoStore";
+import { runBacking } from "../services/backing";
+import { runDoubt } from "../services/doubt";
+import { syncSignals } from "../services/signals";
 import { runSweep } from "../services/sweep";
 import { sendWarnings } from "../services/warningSend";
 import { createClock } from "./clock";
@@ -71,6 +74,20 @@ export function createApp({ settings, log, clock, db, photos, pages, runtime }: 
       if (new URL(request.url).pathname.startsWith("/api/")) return fetchApi(request);
       const context = { runtime, origin: settings.appOrigin, api: createBridge(fetchApi, settings.appOrigin, request) };
       return withPageHeaders(await pages(request, context));
+    },
+    // Outside data, what it says of the reports of late, and which of them go into Diragukan. Away or failing, it is
+    // tried again next minute.
+    async minutely(): Promise<void> {
+      let step = "backing";
+      try {
+        await syncSignals(bindings);
+        await runBacking(bindings);
+        step = "doubt";
+        await runDoubt(bindings);
+      } catch (error) {
+        const code = sqlState(error);
+        log.error({ event: `${step}.failed`, errorCode: `${step}.failed`, ...(code ? { sqlState: code } : {}) });
+      }
     },
     // The sweep, then the warnings. A failure is logged by its step and SQL state, and fails the run.
     async scheduled(): Promise<void> {

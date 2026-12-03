@@ -9,7 +9,8 @@ import { siteIndex, sitesOf } from "../sites";
 import { withWhereabouts } from "../whereabouts";
 import { openWhereabouts } from "./whereabouts";
 
-const QUARTER_HOUR_MS = 15 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const QUARTER_HOUR_MS = 15 * MINUTE_MS;
 
 type Middleware = (request: IncomingMessage, response: ServerResponse, next: () => void) => void;
 
@@ -79,6 +80,15 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
     log.info({ event: "server.started" }),
   );
 
+  // Each minute, unless the last one is still going. Once for the server, however many addresses it has.
+  let reading = false;
+  const minutely = setInterval(async () => {
+    if (reading) return;
+    reading = true;
+    await apps[0]?.minutely();
+    reading = false;
+  }, MINUTE_MS);
+
   // On each quarter hour, as the old cron trigger was; a run still going skips the next.
   let running = false;
   const runScheduled = async () => {
@@ -98,6 +108,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
   );
 
   const stop = () => {
+    clearInterval(minutely);
     clearTimeout(first);
     clearInterval(every);
     server.close(() => {

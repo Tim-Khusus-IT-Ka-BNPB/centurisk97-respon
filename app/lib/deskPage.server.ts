@@ -263,6 +263,10 @@ function deskPost(form: FormData): readonly [path: string, body?: unknown] {
   switch (text("action")) {
     case "status":
       return ["status", { to: text("to"), note: text("note"), revision, ...done }];
+    case "doubt":
+      return ["doubt", { decision: text("decision"), reason: text("reason"), note: text("note"), revision }];
+    case "quake":
+      return ["quake", { source: text("source"), key: text("key") }];
     case "reply":
       return ["replies", { text: text("reply") }];
     case "assign":

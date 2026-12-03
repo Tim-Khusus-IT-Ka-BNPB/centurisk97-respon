@@ -28,6 +28,8 @@ const RIGHTS: readonly (readonly [DeskCapability, boolean, boolean])[] = [
   ["leadCase", false, true],
   ["revealCase", true, false],
   ["acceptCase", true, false],
+  ["decideDoubt", true, true],
+  ["tieQuake", true, true],
   ["editNumbers", true, false],
   ["manageBlocks", true, false],
 ];

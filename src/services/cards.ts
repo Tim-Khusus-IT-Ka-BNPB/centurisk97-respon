@@ -19,6 +19,7 @@ import {
   type FollowUpOf,
   type PlaceReading,
   photoMax,
+  type QuakePick,
   type Question,
   type SameEvent,
   type StorySteps,
@@ -346,6 +347,8 @@ export function cardFor(question: Question, content: DraftContent, context: Card
       };
     case "sameEvent":
       return sameEventCard(base, content.sameEvent as SameEvent, context.zone);
+    case "quakePick":
+      return quakeCard(base, content.quakes as QuakePick, content, context.zone);
     case "emergencyVictims":
       return {
         ...base,

@@ -91,6 +91,46 @@ describe("the run every 15 minutes", () => {
     expect(lines.map((line) => line.event)).toEqual(["sweep.done", "warnings.done"]);
   });
 
+  test("each minute outside data is copied and reports are looked up; with data-processor away it goes on", async () => {
+    const data = { DATA_URL: "http://localhost:1", DATA_SECRET: "test-sample-data-secret-at-least-32-bytes" };
+    const { running, lines } = app({ ...SETTINGS, ...data });
+    await running.minutely();
+    expect(lines).toEqual([{ event: "signals.failed", errorCode: "signals.unreachable" }]);
+  });
+
+  test("a failed minute is logged by its SQL state when it has one, and the next one tries again", async () => {
+    const plain = app(SETTINGS, failingDatabase("network lost near a sukamaju row"));
+    await plain.running.minutely();
+    expect(plain.lines).toEqual([{ event: "backing.failed", errorCode: "backing.failed" }]);
+    const coded = app(SETTINGS, failingDatabase("broken", "42P01"));
+    await coded.running.minutely();
+    expect(coded.lines).toEqual([{ event: "backing.failed", errorCode: "backing.failed", sqlState: "42P01" }]);
+  });
+
+  test("a failed check of doubted reports is logged as its own step of the minute", async () => {
+    const real = testDatabase();
+    const db: Database = {
+      query: async (text, values) => {
+        if (text.includes("report_doubt d on")) throw Object.assign(new Error("broken"), { code: "42P01" });
+        return real.query(text, values);
+      },
+      batch: (queries) => real.batch(queries),
+    };
+    const { running, lines } = app(
+      {
+        ...SETTINGS,
+        DATA_URL: "http://data-processor:3000",
+        DATA_SECRET: "x".repeat(32),
+        DOUBT_SINCE: "2026-12-01T00:00:00Z",
+      },
+      db,
+    );
+    await running.minutely();
+    expect(lines.filter((line) => line.event !== "signals.failed")).toEqual([
+      { event: "doubt.failed", errorCode: "doubt.failed", sqlState: "42P01" },
+    ]);
+  });
+
   test("a failed warnings send is logged as its own step, after the sweep", async () => {
     const real = testDatabase();
     // The sweep reads and writes as usual; the warnings' first read breaks.

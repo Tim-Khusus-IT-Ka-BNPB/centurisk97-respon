@@ -53,11 +53,34 @@ describe("settings read at start", () => {
       faultSend: false,
       faultPlace: false,
       addressFallback: null,
+      signals: null,
+      doubtSinceMs: null,
       push: null,
       s3: null,
       databaseUrl: "postgres://localhost:5432/respon",
       logLevel: "info",
     });
+  });
+
+  test("data-processor is named with a secret long enough, or not at all", () => {
+    const named = { ...staging, DATA_URL: "http://data-processor:3000/", DATA_SECRET: "x".repeat(32) };
+    expect(parseSettings(named).signals).toEqual({ url: "http://data-processor:3000", secret: "x".repeat(32) });
+    expect(refusal({ ...named, DATA_SECRET: "x".repeat(31) }).problems).toEqual([
+      { setting: "DATA_SECRET", reason: "missing" },
+    ]);
+    expect(refusal({ ...named, DATA_URL: "data-processor" }).problems).toEqual([
+      { setting: "DATA_URL", reason: "invalid" },
+    ]);
+  });
+
+  test("Diragukan is off until a named moment it was started at", () => {
+    expect(parseSettings({ ...staging, DOUBT_SINCE: "" }).doubtSinceMs).toBeNull();
+    expect(parseSettings({ ...staging, DOUBT_SINCE: "2027-01-05T00:00:00Z" }).doubtSinceMs).toBe(
+      Date.parse("2027-01-05T00:00:00Z"),
+    );
+    expect(refusal({ ...local, DOUBT_SINCE: "kemarin" }).problems).toEqual([
+      { setting: "DOUBT_SINCE", reason: "invalid" },
+    ]);
   });
 
   test("the three push settings come together, each of its shape, or warnings stay shut", () => {

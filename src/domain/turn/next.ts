@@ -87,6 +87,8 @@ export function nextQuestion(content: DraftContent): Question {
   if (content.emergency) return emergencyQuestion(content, content.emergency.victims);
   if (content.states.neighbourhood === undefined) return { kind: "neighbourhood" };
   if (content.sameEvent && !content.sameEvent.answered) return { kind: "sameEvent" };
+  if (content.quakes?.answer === null && chosenHazardType(content.states) === "earthquake")
+    return { kind: "quakePick" };
   // The place and RT/RW are answered by now.
   const unasked = reporterFields(content.states).filter((field) => content.states[field.id as FieldId] === undefined);
   if (content.overlay?.kind === "edit") {

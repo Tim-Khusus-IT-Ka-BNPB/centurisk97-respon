@@ -25,7 +25,7 @@ const doubting: ModelPort = {
 };
 const MODEL_ON = { MODEL_MODE: "recorded", MODEL_BASE_URL: "http://localhost:8790", MODEL_NAME: "recorded" };
 const off = testBindings({}, { clock }).bindings;
-const on = testBindings(MODEL_ON, { clock, model: doubting }).bindings;
+const on = testBindings({}, { clock, signals: doubting.port }).bindings;
 const fetchWith =
   (bindings: ApiBindings, db: Database = testDatabase()) =>
   (request: Request) =>

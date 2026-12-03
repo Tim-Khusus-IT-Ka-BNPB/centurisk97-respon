@@ -12,6 +12,7 @@ import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { LIFE_LINE } from "./draftView";
 import { checkLimits, type LimitRefusal } from "./limits";
+import { photosBack } from "./photoBacking";
 import { ownedReport } from "./tracking";
 import { type Answer, viewOf } from "./turn";
 

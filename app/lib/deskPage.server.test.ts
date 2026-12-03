@@ -206,6 +206,43 @@ describe("a change to a ticket", () => {
     ]);
   });
 
+  test("a decision on a report in Diragukan is posted to its route and named on the page after", async () => {
+    for (const [decision, saved] of [
+      ["real", "doubtReal"],
+      ["notTrue", "doubtNotTrue"],
+    ] as const) {
+      const { api, calls } = fakeApi(() => Response.json({}));
+      const typed = { action: "doubt", decision, reason: "news", note: "Antara", revision: "3" };
+      expect(await actOnDeskReport("LA-241126-01", form(typed), api)).toMatchObject({
+        kind: "redirect",
+        location: `/desk/LA-241126-01?saved=${saved}`,
+      });
+      expect(calls).toEqual([
+        {
+          method: "POST",
+          path: "/desk/reports/LA-241126-01/doubt",
+          body: { decision, reason: "news", note: "Antara", revision: 3 },
+        },
+      ]);
+    }
+  });
+
+  test("the quake an officer ties, or takes off, is posted to its route and named on the page after", async () => {
+    const { api, calls } = fakeApi(() => Response.json({}));
+    for (const picked of [
+      { source: "quakes", key: "q1" },
+      { source: "", key: "" },
+    ])
+      expect(await actOnDeskReport("LA-241126-01", form({ action: "quake", ...picked }), api)).toMatchObject({
+        kind: "redirect",
+        location: "/desk/LA-241126-01?saved=quake",
+      });
+    expect(calls.map((call) => [call.path, call.body])).toEqual([
+      ["/desk/reports/LA-241126-01/quake", { source: "quakes", key: "q1" }],
+      ["/desk/reports/LA-241126-01/quake", { source: "", key: "" }],
+    ]);
+  });
+
   test("a photo of the work is shown on the Alun-alun or taken off, and named on the page after", async () => {
     const { api, calls } = fakeApi(() => Response.json({}));
     const shown = await actOnDeskReport(

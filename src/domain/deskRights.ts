@@ -40,6 +40,10 @@ export type DeskCapability =
   | "leadCase"
   | "revealCase"
   | "acceptCase"
+  // Decide a report in Diragukan: a real one, or not true.
+  | "decideDoubt"
+  // Tie an earthquake report to the quake it tells of, or take the tie off.
+  | "tieQuake"
   // Keep the BPBD numbers and the facility numbers a reporter is shown: BNPB only.
   | "editNumbers"
   // See the devices and numbers kept from Sigap's chat by their strikes, lift a block or block a
@@ -73,6 +77,8 @@ const HOLDERS: Readonly<Record<DeskCapability, readonly StaffRole[]>> = {
   leadCase: ["regionalOfficer"],
   revealCase: ["deskOfficer"],
   acceptCase: ["deskOfficer"],
+  decideDoubt: ["deskOfficer", "regionalOfficer"],
+  tieQuake: ["deskOfficer", "regionalOfficer"],
   editNumbers: ["deskOfficer"],
   manageBlocks: ["deskOfficer"],
 };

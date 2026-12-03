@@ -6,6 +6,7 @@ import { modelOff } from "../adapters/model/off";
 import { oidcSignIn } from "../adapters/oidc/client";
 import { MEMORY_S3, memoryBucket } from "../adapters/s3/memoryBucket";
 import { s3PhotoStore } from "../adapters/s3/store";
+import { httpSignals, signalsOff } from "../adapters/signals/http";
 import type { Clock } from "../ports/clock";
 import type { ModelPort } from "../ports/model";
 import type { PhotoStore } from "../ports/photoStore";
@@ -49,6 +50,7 @@ export function createServices(
     identity,
     signIn: settings.auth === null ? null : oidcSignIn(settings.auth, fetcher),
     model: modelFor(settings, log),
+    signals: settings.signals === null ? signalsOff : httpSignals(settings.signals, log),
     photos,
     edge: edgeCache(settings.appOrigin),
   };

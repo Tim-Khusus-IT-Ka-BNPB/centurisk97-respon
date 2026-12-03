@@ -212,6 +212,31 @@ describe("choice cards", () => {
     expect(screen.getByRole("button", { name: "Tidak tahu" }).textContent).toBe("Tidak tahu");
   });
 
+  test("a quake to pick is named by its strength, its time and how far it was", async () => {
+    const card: Card = {
+      ...hazard,
+      titleKey: "card.quake.title",
+      promptKey: "card.quake.prompt",
+      params: { village: "Sukamaju" },
+      fieldId: "quake",
+      options: [
+        {
+          id: "0",
+          labelKey: "card.quake.option",
+          labelParams: { magnitude: "5,0", date: "2 Desember 2026", time: "15.04", zone: "WIB", km: 22 },
+          noteKey: null,
+          exclusive: false,
+          danger: false,
+          freeTextMaxLength: null,
+        },
+      ],
+    };
+    renderDraft(<CardView card={card} />, withCard(card));
+    const name = "Magnitudo 5,0, 2 Desember 2026 pukul 15.04 WIB, 22 km dari sini";
+    expect((await screen.findByRole("button", { name })).getAttribute("value")).toBe("0");
+    expect(screen.getByText(/gempa ini bisa terasa di Sukamaju/)).toBeTruthy();
+  });
+
   test("the one type the story named is asked about first: a tap answers it, the whole list a link away", async () => {
     const guessed = {
       ...hazard,

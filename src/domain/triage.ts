@@ -1,9 +1,10 @@
-import type { ChronologyValue, FieldStates, PlaceValue } from "./fieldState";
+import { BACKED, type BackingState } from "./backing";
+import { type ChronologyValue, countOf, type FieldStates, type PlaceValue } from "./fieldState";
 import type { FieldId } from "./fields/catalogue";
 
-// How sure the desk can be of a report, decided when it is sent, so the right BPBD gets it at once
-// and Pusdalops checks first only what needs checking. Code decides; the model is one signal among
-// several, never the judge. A life at risk is never held back.
+// How sure the desk can be of a report, decided when it is sent, so the right BPBD gets it at once and
+// the desk knows what to look at first. Respon adds up what it knows itself; data-processor adds what its AI and
+// the data say, and answers the score. No report is held back on it (src/domain/doubt.ts sets some aside, later).
 
 export const TRIAGE_TIERS = ["darurat", "tinggi", "sedang", "rendah"] as const;
 export type TriageTier = (typeof TRIAGE_TIERS)[number];
@@ -81,14 +82,14 @@ const TIER_FLOOR = { tinggi: 70, sedang: 40 } as const;
 
 export function triage(signals: TriageSignals): Triage {
   const reasons: TriageReason[] = [];
-  let score = BASE + PLACE[signals.place];
+  let base = BASE + PLACE[signals.place];
   reasons.push(PLACE_REASON[signals.place]);
   if (signals.livePhotos > 0) {
     score += 15;
     reasons.push("livePhoto");
   }
   if (signals.otherReporters > 0) {
-    score += Math.min(signals.otherReporters, 2) * 10;
+    base += Math.min(signals.otherReporters, 2) * 10;
     reasons.push("otherReporters");
   }
   if (signals.history === "handled") {

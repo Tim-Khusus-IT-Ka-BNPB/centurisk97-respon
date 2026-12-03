@@ -22,6 +22,11 @@ export type Settings = {
   readonly faultSend: boolean;
   readonly faultPlace: boolean;
   readonly addressFallback: "loopback" | null;
+  // Where data-processor answers, inside the server; null when there is none.
+  readonly signals: { readonly url: string; readonly secret: string } | null;
+  // When the Diragukan rule was last started, or null while it is off: a stop it made of itself before then
+  // no longer holds.
+  readonly doubtSinceMs: number | null;
   // The VAPID pair the warnings are signed with, and who the push services may write to. Null:
   // warnings are shut.
   readonly push: { readonly publicKey: string; readonly privateKey: string; readonly subject: string } | null;
@@ -95,6 +100,9 @@ const raw = z.object({
   FAULT_SEND: z.enum(["", "on"]).default(""),
   FAULT_PLACE: z.enum(["", "on"]).default(""),
   ADDRESS_FALLBACK: z.enum(["", "loopback"]).default(""),
+  DOUBT_SINCE: z.union([z.literal(""), z.iso.datetime()]).default(""),
+  DATA_URL: z.union([z.literal(""), z.url()]).default(""),
+  DATA_SECRET: z.string().default(""),
   // base64url: an uncompressed P-256 point, its private scalar, and a contact the push services accept.
   PUSH_PUBLIC_KEY: z.union([z.literal(""), z.string().regex(/^B[A-Za-z0-9_-]{86}$/)]).default(""),
   PUSH_PRIVATE_KEY: z.union([z.literal(""), z.string().regex(/^[A-Za-z0-9_-]{43}$/)]).default(""),
@@ -157,6 +165,8 @@ function environmentProblems(values: Raw): SettingProblem[] {
   // The Node server sets x-client-address itself, so only the test runner may fall back.
   if (env !== "test" && values.ADDRESS_FALLBACK !== "") refuse("ADDRESS_FALLBACK");
   if (!development && values.LOG_LEVEL !== "info") refuse("LOG_LEVEL");
+  if (values.DATA_URL !== "" && new TextEncoder().encode(values.DATA_SECRET).length < MIN_SECRET_BYTES)
+    refuse("DATA_SECRET", "missing");
   // The three push settings come together or not at all.
   const push = [values.PUSH_PUBLIC_KEY, values.PUSH_PRIVATE_KEY, values.PUSH_SUBJECT];
   if (push.some((value) => value !== "") && push.some((value) => value === ""))
@@ -209,6 +219,8 @@ export function parseSettings(source: Readonly<Record<string, unknown>>): Settin
     faultSend: values.FAULT_SEND === "on",
     faultPlace: values.FAULT_PLACE === "on",
     addressFallback: values.ADDRESS_FALLBACK === "" ? null : "loopback",
+    signals: values.DATA_URL === "" ? null : { url: values.DATA_URL.replace(/\/$/, ""), secret: values.DATA_SECRET },
+    doubtSinceMs: values.DOUBT_SINCE === "" ? null : Date.parse(values.DOUBT_SINCE),
     push:
       values.PUSH_PUBLIC_KEY === ""
         ? null

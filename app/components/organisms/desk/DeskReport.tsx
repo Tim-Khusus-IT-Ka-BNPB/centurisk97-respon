@@ -18,6 +18,7 @@ import { CopyButton } from "../cards/TicketCards";
 import { DeskMapCanvas, SMALL } from "../DeskMapCanvas";
 import { ChangeList, FileButtons, VersionList } from "../VersionList";
 import { DeskActions } from "./DeskActions";
+import { DeskBacking, DeskQuakeTie } from "./DeskBacking";
 import { DeskCase } from "./DeskCase";
 import { DeskComments } from "./DeskComments";
 import { ConfirmedChip, DoubtChips, DoubtDecision } from "./DeskDoubt";
@@ -63,6 +64,9 @@ const SAVED = [
   "commentShown",
   "figureAccepted",
   "figureRejected",
+  "doubtReal",
+  "doubtNotTrue",
+  "quake",
 ];
 
 // With script the open is posted once per visit, beside the page: a navigation would take what the
@@ -592,6 +596,19 @@ export function DeskReportView({
           <DeskValues report={report} />
         </div>
         <div className="flex min-w-0 flex-col gap-5 xl:col-start-2 xl:row-start-1">
+          {report.doubt === null || report.doubtCase === null ? null : (
+            <Section id="desk-actions" title={t("desk.doubt.decide")}>
+              <DoubtDecision report={report} doubtCase={report.doubtCase} envelope={refusal} typed={typed} />
+            </Section>
+          )}
+          <Section id="desk-backing" title={t("desk.backing")}>
+            <DeskBacking backing={report.backing} />
+          </Section>
+          {report.quake === null ? null : (
+            <Section id="desk-quake" title={t("desk.quake")}>
+              <DeskQuakeTie report={report} />
+            </Section>
+          )}
           <Section id="desk-assignment" title={t("desk.assign.title")}>
             <DeskAssignment report={report} areas={areas} envelope={refusal} />
           </Section>
