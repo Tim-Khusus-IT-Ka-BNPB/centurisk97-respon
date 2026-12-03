@@ -61,6 +61,7 @@ import type { ServiceBindings } from "./bindings";
 import { caseOfReport, casesWaiting } from "./cases";
 import { clusterMap } from "./clusters";
 import { commentsFor } from "./comments";
+import { stoppedData } from "./dataHealth";
 import { decideBy, doubtSummary, doubtView } from "./doubtDesk";
 import { at, draftZone } from "./draftView";
 import { emergencyList } from "./emergency";
@@ -275,6 +276,7 @@ export async function deskSummary(
       byHas: counts.byHas,
       emergencies: await emergencyList(bindings, staff),
       folder: await doubtSummary(bindings, staff),
+      data: await stoppedData(bindings, staff),
       mayReadResponse: mayUse(staff.role, "readResponse"),
       missingOpen: await openMissingCount(bindings.db, staff.scope),
       casesProposed: await casesWaiting(bindings, staff),

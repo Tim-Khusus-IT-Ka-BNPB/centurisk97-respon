@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { DeskQuake, DeskReport } from "../../../../src/contract/desk";
-import { REPORT, renderDesk, SENT } from "../../../testing/desk";
+import type { DeskQuake, DeskReport, DeskSummary } from "../../../../src/contract/desk";
+import { REPORT, renderDesk, SENT, SUMMARY } from "../../../testing/desk";
 import { never } from "../../../testing/render";
 
 vi.mock("../DeskMapCanvas", () => ({ SMALL: {}, DeskMapCanvas: () => null }));
@@ -246,5 +246,25 @@ describe("the quake an earthquake report tells of", () => {
     const doubt = { enteredAt: SENT, decideBy: SENT, late: false, fresh: [] };
     const { card } = await drawQuake({ tie: tie(), choices: [quake("b")] }, { doubt });
     expect(card.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("data that stopped coming", () => {
+  const shown = async (data: DeskSummary["data"]) => {
+    const view = await renderDesk(<DeskReportView report={REPORT} summary={{ ...SUMMARY, data }} />, PATH);
+    const text = screen.queryByRole("region", { name: "Sumber data" })?.textContent ?? null;
+    view.unmount();
+    return text;
+  };
+
+  test("is named with when it last came, on every page of the desk", async () => {
+    expect(await shown(null)).toBeNull();
+    const source = { name: "rivers", credit: "Kementerian PU", asOf: SENT };
+    expect(await shown({ away: null, sources: [source, { name: "tides", credit: "BIG", asOf: null }] })).toBe(
+      "Data yang berhenti datang: pos air sungai (terakhir 24 November 2026, 09.30 WIB); BIG (belum pernah terbaca). Laporan dinilai tanpa data itu.",
+    );
+    expect(await shown({ away: SENT, sources: [] })).toBe(
+      "Pemeriksaan data dan AI berhenti sejak 24 November 2026, 09.30 WIB. Laporan tetap masuk, dan diperiksa setelah kembali.",
+    );
   });
 });

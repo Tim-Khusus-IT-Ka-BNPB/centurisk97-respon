@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { backingOfReport } from "../../adapters/postgres/backing";
 import { lastSeq, signalByKey } from "../../adapters/postgres/signals";
-import { deskReportSchema } from "../../contract/desk";
+import { deskReportSchema, deskSummarySchema } from "../../contract/desk";
 import type { DraftBody } from "../../contract/draft";
 import type { Backing, BackingState } from "../../domain/backing";
 import { PRIVACY } from "../../domain/privacy";
@@ -157,6 +157,42 @@ describe("the copy of outside data", () => {
     pages = [feed({ sources: [{ ...source, asOf: at(-30 * MINUTE_MS).toISOString() }] })];
     await syncSignals(bindings);
     expect(await okSince()).toBe(at(-DAY_MS).toISOString());
+  });
+
+  test("Pusdalops is told what stopped, and when data-processor itself is away; nobody else is", async () => {
+    const told = async (index = 2, bindings_ = bindings) => {
+      const phone = browser((request) =>
+        api.app.fetch(request, { ...bindings_, db: testDatabase() } satisfies ApiBindings),
+      );
+      phone.cookies.set("seeded_session", (SEEDED_SESSIONS[index] as { token: string }).token);
+      return deskSummarySchema.parse((await phone.call("GET", "/desk/summary")).json).data;
+    };
+    const wib = (ms: number) => ({ utc: at(ms).toISOString(), zone: "WIB" });
+    await query`delete from signal_source`;
+    expect(await told()).toBeNull();
+    const source = feed().sources[0] as SignalFeed["sources"][number];
+    pages = [feed()];
+    await syncSignals(bindings);
+    expect(await told()).toBeNull();
+    const asOf = at(-31 * MINUTE_MS).toISOString();
+    pages = [
+      feed({ sources: [source, { ...source, name: "rivers", asOf }, { ...source, name: "tides", asOf: null }] }),
+    ];
+    await syncSignals(bindings);
+    expect(await told()).toEqual({
+      away: null,
+      sources: [
+        { name: "rivers", credit: source.credit, asOf: wib(-31 * MINUTE_MS) },
+        { name: "tides", credit: source.credit, asOf: null },
+      ],
+    });
+    // A BPBD's desk, and one with no data-processor at all.
+    expect(await told(3)).toBeNull();
+    expect(await told(2, testBindings({}, { clock, signals }).bindings)).toBeNull();
+    clock.advance(10 * MINUTE_MS);
+    expect((await told())?.away).toBeNull();
+    clock.advance(1);
+    expect(await told()).toEqual({ away: wib(-10 * MINUTE_MS - 1), sources: [] });
   });
 });
 

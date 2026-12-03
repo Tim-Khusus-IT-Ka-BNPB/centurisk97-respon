@@ -215,4 +215,5 @@ export const SUMMARY: DeskSummary = {
   mayManageBlocks: true,
   blocksActive: 2,
   folder: null,
+  data: null,
 };

@@ -57,6 +57,29 @@ export async function sourceHealth(
   return found.map(({ name, ok_since }) => ({ name, okSinceMs: ok_since === null ? null : Date.parse(ok_since) }));
 }
 
+// How each source does: whether it is read well, the stamp of its last good file, and when data-processor said so.
+export async function sourceStates(db: Database): Promise<
+  {
+    readonly name: string;
+    readonly credit: string;
+    readonly asOf: Date | null;
+    readonly well: boolean;
+    readonly syncedAt: Date;
+  }[]
+> {
+  const found = await rows<{ name: string; credit: string; as_of: string | null; well: boolean; synced_at: string }>(
+    db,
+    sql`select name, credit, as_of, ok_since is not null as well, synced_at from signal_source order by name`,
+  );
+  return found.map(({ name, credit, as_of, well, synced_at }) => ({
+    name,
+    credit,
+    well,
+    asOf: as_of === null ? null : new Date(as_of),
+    syncedAt: new Date(synced_at),
+  }));
+}
+
 type SignalRow = {
   source: string;
   key: string;

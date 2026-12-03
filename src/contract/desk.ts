@@ -162,6 +162,15 @@ export const deskSummarySchema = z.object({
       stopped: z.object({ at: timeSchema, released: z.number().int(), real: z.number().int() }).nullable(),
     })
     .nullable(),
+  // Pusdalops alone: outside data that stopped coming; null while all of it comes.
+  data: z
+    .object({
+      // Since when data-processor itself is not heard of.
+      away: timeSchema.nullable(),
+      // Each with the stamp of its last good file.
+      sources: z.array(z.object({ name: z.string(), credit: z.string(), asOf: timeSchema.nullable() })),
+    })
+    .nullable(),
 });
 
 export type DeskSummary = z.infer<typeof deskSummarySchema>;
