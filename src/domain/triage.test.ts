@@ -220,10 +220,16 @@ describe("signals read from the report", () => {
     expect(lifeAtRiskOf({ missing: value(0), dead: value(0), injured: value(0) }, false)).toBe(false);
   });
 
-  test("people dead or hurt are a life at risk too", () => {
+  test("people dead, hurt or buried are a life at risk too", () => {
     expect(lifeAtRiskOf({ victims: value("yes"), dead: value(2), injured: value(5) }, false)).toBe(true);
     expect(lifeAtRiskOf({ injured: value(1) }, false)).toBe(true);
     expect(lifeAtRiskOf({ dead: value(1) }, false)).toBe(true);
+    const chronology = (...steps: string[][]) =>
+      ({ state: "value", value: { steps, otherText: {}, note: null, text: "" }, origin: "tappedOption" }) as FieldState;
+    for (const id of ["peopleBuried", "residentsTrapped", "peopleTrapped", "peopleSweptAway"]) {
+      expect(lifeAtRiskOf({ chronology: chronology([], [], ["houses", id]) }, false), id).toBe(true);
+    }
+    expect(lifeAtRiskOf({ chronology: chronology(["houses", "riverBlocked"]) }, false)).toBe(false);
   });
 
   test("the place: a doubted reading outweighs all, then a phone's reading, then a search", () => {

@@ -1,4 +1,4 @@
-import type { FieldStates, PlaceValue } from "./fieldState";
+import type { ChronologyValue, FieldStates, PlaceValue } from "./fieldState";
 import type { FieldId } from "./fields/catalogue";
 
 // How sure the desk can be of a report, decided when it is sent, so the right BPBD gets it at once
@@ -122,8 +122,16 @@ export function triage(signals: TriageSignals): Triage {
   return { tier, score, reasons, held: tier === "rendah" && signals.model !== null };
 }
 
+// Steps of the guided chronology that tell of people trapped, buried or swept away.
+const PEOPLE_AT_RISK: ReadonlySet<string> = new Set([
+  "peopleBuried",
+  "residentsTrapped",
+  "peopleTrapped",
+  "peopleSweptAway",
+]);
+
 // A life at risk, as the report tells it: the emergency path, someone trapped, someone needing medical
-// help now, or anyone missing, dead or hurt.
+// help now, anyone missing, dead or hurt, or people told trapped, buried or swept away in the steps.
 export function lifeAtRiskOf(states: FieldStates, emergency: boolean): boolean {
   const value = (id: FieldId) => {
     const state = states[id];
@@ -133,7 +141,8 @@ export function lifeAtRiskOf(states: FieldStates, emergency: boolean): boolean {
     emergency ||
     ["seen", "heardOf"].includes(value("trapped") as string) ||
     ["seriousInjuries", "suddenIllness", "both"].includes(value("medicalHelp") as string) ||
-    ["missing", "dead", "injured"].some((id) => Number(value(id as FieldId)) > 0)
+    ["missing", "dead", "injured"].some((id) => Number(value(id as FieldId)) > 0) ||
+    (value("chronology") as ChronologyValue | null)?.steps.flat().some((id) => PEOPLE_AT_RISK.has(id)) === true
   );
 }
 
