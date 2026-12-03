@@ -123,6 +123,17 @@ export function EmergencyChip() {
   );
 }
 
+// Cracks or rumbling told, and nothing that has come down.
+export function SlideSignsChip() {
+  const t = useText();
+  return (
+    <span className="inline-flex items-center gap-1 rounded-chip border border-warn-icon/40 bg-warn-tint px-2 py-0.5 text-meta font-semibold whitespace-nowrap text-ink">
+      <Icon name="triangleAlert" className="size-4 text-warn-icon" />
+      {t("desk.slide.chip")}
+    </span>
+  );
+}
+
 // A report kept on the reporter's phone with no signal: from offline, or more than 2 hours late, with
 // when the phone saved it as a note (LR-09).
 export function OfflineChip({ offline }: { readonly offline: NonNullable<Item["offline"]> }) {

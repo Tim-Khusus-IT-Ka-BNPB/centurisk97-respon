@@ -229,7 +229,63 @@ describe("signals read from the report", () => {
     for (const id of ["peopleBuried", "residentsTrapped", "peopleTrapped", "peopleSweptAway"]) {
       expect(lifeAtRiskOf({ chronology: chronology([], [], ["houses", id]) }, false), id).toBe(true);
     }
-    expect(lifeAtRiskOf({ chronology: chronology(["houses", "riverBlocked"]) }, false)).toBe(false);
+    // So are a slope still moving and a river a landslide has closed.
+    for (const id of ["stillMoving", "riverBlocked", "riverDammed"])
+      expect(lifeAtRiskOf({ chronology: chronology(["houses", id]) }, false), id).toBe(true);
+    expect(lifeAtRiskOf({ chronology: chronology(["houses", "newCracksNotMoving"]) }, false)).toBe(false);
+  });
+
+  test("victims told with no number are one when the AI also heard someone in danger", () => {
+    expect(lifeAtRiskOf({ victims: value("yes") }, false, true)).toBe(true);
+    expect(lifeAtRiskOf({ victims: value("yes") }, false, false)).toBe(false);
+    expect(lifeAtRiskOf({ victims: value("yes") }, false)).toBe(false);
+    expect(lifeAtRiskOf({ victims: value("noVictims") }, false, true)).toBe(false);
+    expect(lifeAtRiskOf({}, false, true)).toBe(false);
+  });
+
+  test("a landslide told still growing is one; no other kind is by that alone", () => {
+    const growing = { currentState: value("growing") };
+    expect(lifeAtRiskOf({ hazardType: value("landslide"), ...growing }, false)).toBe(true);
+    expect(lifeAtRiskOf({ hazardType: value("flood"), ...growing }, false)).toBe(false);
+    expect(lifeAtRiskOf({ hazardType: value("landslide"), currentState: value("over") }, false)).toBe(false);
+  });
+
+  test("news tells of a life at risk only where the report did not tell of it before", () => {
+    const trapped = { trapped: value("seen") };
+    const hurt = { medicalHelp: value("both") };
+    expect(riskTold({}, {})).toBe(false);
+    expect(riskTold({}, trapped)).toBe(true);
+    expect(riskTold(trapped, trapped)).toBe(false);
+    expect(riskTold(trapped, { trapped: value("heardOf") })).toBe(false);
+    expect(riskTold(trapped, { ...trapped, ...hurt })).toBe(true);
+    expect(riskTold({ ...trapped, ...hurt }, hurt)).toBe(false);
+    const slope = (state: string) => ({ hazardType: value("landslide"), currentState: value(state) });
+    expect(riskTold(slope("steady"), slope("growing"))).toBe(true);
+    expect(riskTold(slope("growing"), slope("growing"))).toBe(false);
+    const steps = (...ids: string[]) => ({
+      chronology: {
+        state: "value",
+        value: { steps: [["houses"], ids], otherText: {}, note: null, text: "" },
+        origin: "tappedOption",
+      } as FieldState,
+    });
+    expect(riskTold(steps("peopleTrapped"), steps("peopleTrapped", "roads"))).toBe(false);
+    expect(riskTold(steps("peopleTrapped"), steps("peopleTrapped", "peopleSweptAway"))).toBe(true);
+  });
+
+  test("more people missing, dead or hurt are news of one; as many or fewer are not", () => {
+    const none = { state: "none", origin: "boxEntry" } as const;
+    for (const id of ["missing", "dead", "injured"] as const) {
+      expect(riskTold({}, { [id]: value(1) }), id).toBe(true);
+      expect(riskTold({ [id]: none }, { [id]: value(1) }), id).toBe(true);
+      expect(riskTold({ [id]: value(2) }, { [id]: value(3) }), id).toBe(true);
+      expect(riskTold({ [id]: value(2) }, { [id]: value(2) }), id).toBe(false);
+      expect(riskTold({ [id]: value(3) }, { [id]: value(2) }), id).toBe(false);
+      expect(riskTold({ [id]: value(1) }, { [id]: none }), id).toBe(false);
+      expect(riskTold({ [id]: value(1) }, {}), id).toBe(false);
+    }
+    // Other counts tell of none.
+    expect(riskTold({}, { displacedPeople: value(40), housesHeavy: value(3) })).toBe(false);
   });
 
   test("the place: a doubted reading outweighs all, then a phone's reading, then a search", () => {

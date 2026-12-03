@@ -124,29 +124,87 @@ export function triage(signals: TriageSignals): Triage {
   return { tier, score, reasons, held: tier === "rendah" && signals.model !== null };
 }
 
-// Steps of the guided chronology that tell of people trapped, buried or swept away.
-const PEOPLE_AT_RISK: ReadonlySet<string> = new Set([
+const tierOf = (score: number): TriageTier =>
+  score >= TIER_FLOOR.tinggi ? "tinggi" : score >= TIER_FLOOR.sedang ? "sedang" : "rendah";
+
+const dataReason = (state: BackingState): TriageReason[] =>
+  BACKED.includes(state) ? [state === "data" ? "dataSeen" : "dataDanger"] : [];
+
+const judged = (judgement: ModelJudgement | null): TriageReason[] =>
+  judgement === null
+    ? ["modelOff"]
+    : [PLAUSIBLE_REASON[judgement.plausible], ...judgement.concerns.map((one) => `concern.${one}` as const)];
+
+// How sure the desk can be of a report: what Respon knows, with data-processor's answer; null when it gave none.
+export function triage(signals: TriageSignals, checked: Checked | null): Triage {
+  const own = ownScore(signals);
+  const reasons = [
+    ...own.reasons,
+    ...judged(checked?.judgement ?? null),
+    ...(checked === null ? [] : dataReason(checked.state)),
+  ];
+  const { base, score } = checked ?? { base: own.base, score: Math.max(0, Math.min(100, own.base)) };
+  if (signals.lifeAtRisk) return { tier: "darurat", score, base, reasons: ["lifeAtRisk", ...reasons] };
+  // Heard by the AI alone, it raises no alarm: the report only never goes into Diragukan.
+  return { tier: tierOf(score), score, base, reasons: signals.lifeHeard ? ["lifeHeard", ...reasons] : reasons };
+}
+
+const DATA_REASONS: readonly TriageReason[] = ["dataSeen", "dataDanger"];
+
+// The same, when the data says something else later, or the AI answers at last. A life at risk stays what it is.
+export const rescored = (before: Pick<Triage, "tier" | "reasons">, checked: Checked): Triage => ({
+  tier: before.tier === "darurat" ? "darurat" : tierOf(checked.score),
+  score: checked.score,
+  base: checked.base,
+  reasons: [
+    ...before.reasons.filter(
+      (one) => !DATA_REASONS.includes(one) && (checked.judgement === null || one !== "modelOff"),
+    ),
+    ...(checked.judgement === null ? [] : judged(checked.judgement)),
+    ...dataReason(checked.state),
+  ],
+});
+
+const told = (states: FieldStates, id: FieldId): unknown => {
+  const state = states[id];
+  return state?.state === "value" ? state.value : null;
+};
+
+const toldOneOf = (states: FieldStates, id: FieldId, options: readonly string[]): boolean =>
+  options.includes(told(states, id) as string);
+
+// Steps of the guided chronology that tell of people trapped, buried or swept away, of a slope still moving, or
+// of a river a landslide has closed.
+const RISK_STEPS = [
   "peopleBuried",
   "residentsTrapped",
   "peopleTrapped",
   "peopleSweptAway",
 ]);
 
-// A life at risk, as the report tells it: the emergency path, someone trapped, someone needing medical
-// help now, anyone missing, dead or hurt, or people told trapped, buried or swept away in the steps.
-export function lifeAtRiskOf(states: FieldStates, emergency: boolean): boolean {
-  const value = (id: FieldId) => {
-    const state = states[id];
-    return state?.state === "value" ? state.value : null;
-  };
-  return (
-    emergency ||
-    ["seen", "heardOf"].includes(value("trapped") as string) ||
-    ["seriousInjuries", "suddenIllness", "both"].includes(value("medicalHelp") as string) ||
-    ["missing", "dead", "injured"].some((id) => Number(value(id as FieldId)) > 0) ||
-    (value("chronology") as ChronologyValue | null)?.steps.flat().some((id) => PEOPLE_AT_RISK.has(id)) === true
-  );
-}
+// What tells of a life at risk: someone trapped, someone needing medical help now, a landslide told still
+// growing, or one of the steps above.
+const RISKS: readonly ((states: FieldStates) => boolean)[] = [
+  (states) => toldOneOf(states, "trapped", ["seen", "heardOf"]),
+  (states) => toldOneOf(states, "medicalHelp", ["seriousInjuries", "suddenIllness", "both"]),
+  (states) => told(states, "hazardType") === "landslide" && told(states, "currentState") === "growing",
+  ...RISK_STEPS.map(
+    (step) => (states: FieldStates) =>
+      (told(states, "chronology") as ChronologyValue | null)?.steps.flat().includes(step) === true,
+  ),
+];
+// And anyone missing, dead or hurt.
+const RISK_COUNTS = ["missing", "dead", "injured"] as const;
+
+// The later values tell of a life at risk that the earlier ones did not, or of more people missing, dead or hurt.
+export const riskTold = (before: FieldStates, after: FieldStates): boolean =>
+  RISKS.some((risk) => risk(after) && !risk(before)) ||
+  RISK_COUNTS.some((id) => (countOf(after[id]) ?? 0) > (countOf(before[id]) ?? 0));
+
+// A life at risk, as the report tells it: the emergency path, or any of the above. Victims told with no number
+// count when the AI also heard someone in danger now: "hanyut, belum ketemu".
+export const lifeAtRiskOf = (states: FieldStates, emergency: boolean, heard = false): boolean =>
+  emergency || (heard && told(states, "victims") === "yes") || riskTold({}, states);
 
 type SentPhoto = { readonly badge: string; readonly far: boolean; readonly doubts: readonly string[] };
 

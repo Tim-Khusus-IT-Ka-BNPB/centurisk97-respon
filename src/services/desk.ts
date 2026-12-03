@@ -56,6 +56,7 @@ import { strikeSubject } from "../domain/strikes";
 import { checkMove, checkReply, moveCapability, noteRule, offeredStatuses } from "../domain/ticketMoves";
 import { DAY_MS } from "../domain/time";
 import type { StaffPrincipal } from "../ports/identity";
+import { backingView, quakeView, slideNoteView } from "./backingDesk";
 import type { ServiceBindings } from "./bindings";
 import { caseOfReport, casesWaiting } from "./cases";
 import { clusterMap } from "./clusters";
@@ -372,6 +373,10 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
   const body: DeskReport = {
     ...queueItem(staff, found, await clusterMap(bindings, staff.scope), bindings.clock.now()),
     account: { label: staff.label },
+    doubtCase: await doubtView(bindings, ticketNumber, zone),
+    backing: await backingView(bindings, found.reportId, zone),
+    quake: found.hazardType === "earthquake" ? await quakeView(bindings, ticketNumber, zone) : null,
+    slideNote: await slideNoteView(bindings, found, zone),
     flagged: await subjectStruck(
       bindings.db,
       strikeSubject(found),

@@ -71,6 +71,8 @@ export const queue = (overrides: Partial<DeskQueue> = {}): DeskQueue => ({
 export const list = (queue: DeskQueue) => ({ view: "list" as const, queue });
 
 export const REPORT: DeskReport = {
+  doubtCase: null,
+  slideNote: null,
   flagged: false,
   event: null,
   videos: [],

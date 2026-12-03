@@ -20,6 +20,7 @@ export default [
   route("desk", "routes/desk.tsx"),
   route("desk/response", "routes/deskResponse.tsx"),
   route("desk/response/aggregates", "routes/deskAggregates.tsx"),
+  route("desk/landslides", "routes/deskSlides.tsx"),
   route("desk/missing", "routes/deskMissing.tsx"),
   route("desk/cases", "routes/deskCases.tsx"),
   route("desk/numbers", "routes/deskNumbers.tsx"),

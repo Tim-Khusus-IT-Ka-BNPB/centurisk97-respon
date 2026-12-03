@@ -9,6 +9,7 @@ import type {
   DeskReport,
   DeskResponse,
   DeskSignedOut,
+  DeskSlideWatch,
   DeskSummary,
   DeskTrackingLink,
 } from "../../src/contract/desk";
@@ -191,6 +192,22 @@ export async function loadDeskResponse(month: string | null, api: ApiCall): Prom
     summary,
     warnings: warnings.ok ? ((await warnings.json()) as WarningControl) : null,
   };
+}
+
+export type DeskSlidesLoad =
+  | DeskRefusal
+  | {
+      readonly kind: "slides";
+      readonly texts: Texts;
+      readonly watch: DeskSlideWatch;
+      readonly summary: DeskSummary | null;
+    };
+
+// GET /desk/landslides: where a landslide is likelier now.
+export async function loadDeskSlides(api: ApiCall): Promise<DeskSlidesLoad> {
+  const [watch, summary] = await Promise.all([api("GET", "/desk/landslides"), summaryOf(api, "")]);
+  if (!watch.ok) return refusalOf(watch);
+  return { kind: "slides", texts: texts(), watch: (await watch.json()) as DeskSlideWatch, summary };
 }
 
 // POST /desk/response: pause or resume the warnings, then the page again, as it was.

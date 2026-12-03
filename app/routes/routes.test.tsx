@@ -25,6 +25,7 @@ import DeskMissingRoute, * as deskMissing from "./deskMissing";
 import DeskNumbersRoute, * as deskNumbers from "./deskNumbers";
 import DeskReportRoute, * as deskReport from "./deskReport";
 import DeskResponseRoute, * as deskResponse from "./deskResponse";
+import DeskSlidesRoute, * as deskSlides from "./deskSlides";
 import DraftRoute, * as draft from "./draft";
 import EmergencyRoute, * as emergency from "./emergency";
 import FeedRoute, * as feed from "./feed";
@@ -1317,6 +1318,34 @@ describe("desk routes", () => {
     expect(await screen.findByText(/^Akun ini belum berhak/)).toBeTruthy();
   });
 
+  test("Rawan longsor: the list, the sign-in form and a refusal", async () => {
+    expect(deskSlides.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
+    expect(deskSlides.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
+      title: "Meja laporan, Pantau Bencana BNPB",
+    });
+    const load = async (answer: () => Response) =>
+      unwrap(
+        await deskSlides.loader({
+          context: {
+            api: async (_method: string, path: string) => (path === "/desk/summary" ? json(SUMMARY)() : answer()),
+          },
+        } as Args),
+      );
+    const show = (loaderData: unknown) =>
+      renderPage(routeElement(DeskSlidesRoute, { loaderData }), { path: "/desk/landslides" });
+    const listed = await load(json({ account: { label: "Pusdalops" }, levelsRead: true, regencies: [] }));
+    show(listed.data);
+    expect(await screen.findByRole("heading", { level: 1, name: "Rawan longsor" })).toBeTruthy();
+    cleanup();
+    show((await load(json(signInFirst, 401))).data);
+    expect(await screen.findByRole("heading", { name: "Masuk meja laporan" })).toBeTruthy();
+    cleanup();
+    const refused = await load(json(notAllowed, 403));
+    expect(refused.init?.status).toBe(403);
+    show(refused.data);
+    expect(await screen.findByRole("heading", { name: "Meja laporan belum bisa dibuka" })).toBeTruthy();
+  });
+
   test("chat blocks: the list and page asked, the sign-in form, a refusal, a lift and a device blocked on the same page", async () => {
     expect(deskBlocks.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
     expect(deskBlocks.meta({ data: { texts: pickTexts(PAGE_TEXTS.desk) }, matches: [] } as Args)[0]).toEqual({
@@ -1628,7 +1657,13 @@ describe("desk routes", () => {
       replies: [],
       versions: [],
       impact: { dead: null, missing: null, injured: null, displaced: null, houses: null },
-      assignment: { area: "11.08", name: "Aceh Utara", held: false },
+      assignment: { area: "11.08", name: "Aceh Utara" },
+      doubt: null,
+      confirmed: false,
+      doubtCase: null,
+      backing: null,
+      quake: null,
+      slideNote: null,
       triage: { tier: "sedang", score: 50, reasons: ["searched", "modelLikely"] },
     };
     const load = async (answer: () => Response) =>

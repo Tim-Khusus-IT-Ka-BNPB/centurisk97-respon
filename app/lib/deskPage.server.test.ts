@@ -8,6 +8,7 @@ import {
   loadDeskQueue,
   loadDeskReport,
   loadDeskResponse,
+  loadDeskSlides,
   pauseWarnings,
   queueQuery,
 } from "./deskPage.server";
@@ -398,6 +399,14 @@ describe("taking a report and the response figures", () => {
       location: "/desk/LA-241126-01?saved=take",
     });
     expect(calls[0]?.path).toBe("/desk/reports/LA-241126-01/take");
+  });
+
+  test("the landslide list is read with the menu's counts, and a refusal is kept", async () => {
+    const { api, calls } = fakeApi(() => Response.json({ levelsRead: true, regencies: [] }));
+    expect(await loadDeskSlides(api)).toMatchObject({ kind: "slides", watch: { regencies: [] } });
+    expect(calls.map((call) => call.path)).toEqual(["/desk/landslides", "/desk/summary"]);
+    const refused = fakeApi(() => Response.json(envelope("desk.notAllowed"), { status: 403 }));
+    expect(await loadDeskSlides(refused.api)).toMatchObject({ kind: "refused", status: 403 });
   });
 
   test("the figures are read for the month asked, or this one, with the menu's counts", async () => {

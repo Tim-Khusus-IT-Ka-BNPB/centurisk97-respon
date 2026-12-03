@@ -38,6 +38,7 @@ import {
   OfflineChip,
   OverdueChip,
   roleText,
+  SlideSignsChip,
   StatusChip,
   spacedNumber,
   Taker,
@@ -507,6 +508,15 @@ export function DeskReportView({
           </Notice>
         </div>
       ) : null}
+      {report.slideNote === null ? null : (
+        <Notice kind="danger">
+          <p>
+            {t(`desk.slides.note.${report.slideNote.kind}`, {
+              until: when(t, "desk.backing.at", report.slideNote.until),
+            })}
+          </p>
+        </Notice>
+      )}
       <header className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="flex min-w-0 flex-col gap-2.5">
@@ -515,6 +525,7 @@ export function DeskReportView({
               {report.doubt === null ? <StatusChip status={report.status} /> : <DoubtChips doubt={report.doubt} />}
               {report.confirmed ? <ConfirmedChip /> : <TriageChip triage={report.triage} />}
               {report.emergency === null || report.offline?.late ? null : <EmergencyChip />}
+              {report.alarm === "signs" ? <SlideSignsChip /> : null}
               {report.offline === null ? null : <OfflineChip offline={report.offline} />}
               {report.news ? <NewsChip /> : null}
               {report.overdue ? <OverdueChip /> : null}

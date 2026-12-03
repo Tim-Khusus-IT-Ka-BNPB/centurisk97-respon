@@ -11,6 +11,7 @@ import {
   deskQueueSchema,
   deskReportSchema,
   deskSignedOutSchema,
+  deskSlideWatchSchema,
   deskSummarySchema,
   deskTrackingLinkSchema,
 } from "../../contract/desk";
@@ -38,6 +39,8 @@ import {
 import { decideDoubt } from "../../services/doubtDecision";
 import { checkLimits } from "../../services/limits";
 import { officerNumber } from "../../services/officers";
+import { tieQuake } from "../../services/quakeDecision";
+import { deskSlideWatch } from "../../services/slideWatch";
 import type { ApiContext } from "../context";
 import { refuse } from "../envelope";
 import { type Api, addRoute, jsonBody, jsonResponse, refusal } from "../route";
@@ -366,6 +369,20 @@ export function addDeskRoutes(api: Api): void {
     async (c) => {
       c.header("x-robots-tag", "noindex");
       return answered(c, await deskEmergencies(c.env, staffOf(c)));
+    },
+  );
+
+  addRoute(
+    api,
+    "staff",
+    createRoute({
+      method: "get",
+      path: "/desk/landslides",
+      responses: { 200: jsonResponse("Regencies where a landslide is likelier now, and why", deskSlideWatchSchema) },
+    }),
+    async (c) => {
+      c.header("x-robots-tag", "noindex");
+      return answered(c, await deskSlideWatch(c.env, staffOf(c)));
     },
   );
 

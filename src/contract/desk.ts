@@ -257,6 +257,70 @@ export type DeskQuake = z.infer<typeof quakeSchema>;
 
 export const deskReportSchema = queueItemSchema.extend({
   account: accountSchema,
+  // What stands behind it, as last looked up; null before the first look.
+  backing: z
+    .object({
+      state: z.enum(BACKING_STATES),
+      checkedAt: timeSchema,
+      otherPhones: z.boolean(),
+      freshPhoto: z.boolean(),
+      items: z.array(
+        z.object({
+          strength: z.enum(["data", "danger"]),
+          kind: z.enum(SIGNAL_KINDS),
+          // Who made the data.
+          credit: z.string(),
+          at: timeSchema,
+          until: timeSchema.nullable(),
+          km: z.number().nullable(),
+          more: z.number().int(),
+          value: z.record(z.string(), z.union([z.string(), z.number(), z.null()])),
+        }),
+      ),
+      // Whose data could see its kind, and whose of it could not be read.
+      asked: z.array(z.string()),
+      silent: z.array(z.string()),
+    })
+    .nullable(),
+  // Slopes to watch after it, and until when: a flood, or a quake that shook its place hard.
+  slideNote: z.object({ kind: z.enum(["flood", "quake"]), until: timeSchema }).nullable(),
+  // For an earthquake: the one it tells of, how that is known, and those felt there to pick from.
+  quake: z
+    .object({
+      tie: z
+        .object({
+          madeBy: z.enum(["reporter", "rule", "officer"]),
+          sure: z.boolean(),
+          quake: quakeSchema.nullable(),
+          answer: z.enum(["other", "unsure"]).nullable(),
+          by: z.string().nullable(),
+          at: timeSchema,
+        })
+        .nullable(),
+      choices: z.array(quakeSchema),
+    })
+    .nullable(),
+  // It is or was in Diragukan: why, since when, what came to it, and what an officer decided.
+  doubtCase: z
+    .object({
+      state: z.enum(["in", "released", "invalid", "left"]),
+      kind: z.enum(["misuse", "suspect"]),
+      group: z.enum(["A", "B", "C"]),
+      concerns: z.array(z.enum(["unlikely", ...MODEL_CONCERNS])),
+      enteredAt: timeSchema,
+      decideBy: timeSchema,
+      late: z.boolean(),
+      fresh: z.array(z.enum(FRESH_KINDS)),
+      decided: z
+        .object({
+          at: timeSchema,
+          by: z.string().nullable(),
+          reason: z.enum(DOUBT_REASONS).nullable(),
+          note: z.string().nullable(),
+        })
+        .nullable(),
+    })
+    .nullable(),
   // The reporter's number had a message refused as misuse in the last week.
   flagged: z.boolean(),
   // Videos of the scene, in the order they came; each played from its own address.
@@ -418,3 +482,27 @@ export const deskResponseSchema = z.object({
 });
 
 export type DeskResponse = z.infer<typeof deskResponseSchema>;
+
+// "Rawan longsor": regencies where a landslide is likelier now, and why.
+export const deskSlideWatchSchema = z.object({
+  account: accountSchema,
+  // The flood levels could be read; without them the list is short.
+  levelsRead: z.boolean(),
+  regencies: z.array(
+    z.object({
+      code: z.string(),
+      name: z.string(),
+      province: z.string(),
+      reasons: z.array(
+        z.discriminatedUnion("kind", [
+          // Among the regencies with the most landslides in these months, with a flood level above Aman.
+          z.object({ kind: z.literal("season"), level: z.number().int(), count: z.number().int() }),
+          z.object({ kind: z.literal("flood"), until: timeSchema }),
+          z.object({ kind: z.literal("quake"), magnitude: z.number(), until: timeSchema }),
+        ]),
+      ),
+    }),
+  ),
+});
+
+export type DeskSlideWatch = z.infer<typeof deskSlideWatchSchema>;

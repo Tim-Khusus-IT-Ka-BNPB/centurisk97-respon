@@ -32,6 +32,7 @@ import {
   OfflineChip,
   OverdueChip,
   roleText,
+  SlideSignsChip,
   StatusChip,
   Taker,
   UnverifiedMark,
@@ -156,6 +157,7 @@ function QueueTable({ items }: { readonly items: readonly Item[] }) {
                       {item.doubt === null ? <StatusChip status={item.status} /> : <DoubtChips doubt={item.doubt} />}
                       {item.confirmed ? <ConfirmedChip /> : <TriageChip triage={item.triage} />}
                       {item.emergency === null || item.offline?.late ? null : <EmergencyChip />}
+                      {item.alarm === "signs" ? <SlideSignsChip /> : null}
                       {item.offline === null ? null : <OfflineChip offline={item.offline} />}
                       {item.news ? <NewsChip /> : null}
                       {item.overdue ? <OverdueChip /> : null}
@@ -225,6 +227,7 @@ function QueueCards({ items }: { readonly items: readonly Item[] }) {
               <span className="flex flex-wrap justify-end gap-1.5">
                 {item.confirmed ? <ConfirmedChip /> : <TriageChip triage={item.triage} />}
                 {item.emergency === null || item.offline?.late ? null : <EmergencyChip />}
+                {item.alarm === "signs" ? <SlideSignsChip /> : null}
                 {item.offline === null ? null : <OfflineChip offline={item.offline} />}
                 {item.news ? <NewsChip /> : null}
                 {item.overdue ? <OverdueChip /> : null}

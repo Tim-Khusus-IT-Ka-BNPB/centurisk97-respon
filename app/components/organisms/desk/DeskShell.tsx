@@ -16,6 +16,7 @@ import { deskLink, FolderDot, STATUSES, StatusDot } from "./parts";
 
 const NONE: DeskSummary["emergencies"] = [];
 const RESPONSE = "/desk/response";
+const SLIDES = "/desk/landslides";
 const MISSING = "/desk/missing";
 const NUMBERS = "/desk/numbers";
 const BLOCKS = "/desk/blocks";
@@ -184,6 +185,12 @@ function DeskNav({ place }: { readonly place: DeskPlace }) {
         )}
       </Group>
       <Group label={t("desk.nav.doors")}>
+        <li>
+          <Link to={SLIDES} aria-current={pathname === SLIDES ? "page" : undefined} className={item}>
+            <Icon name="mountain" className={navIcon} />
+            {t("desk.slides.title")}
+          </Link>
+        </li>
         {summary?.mayReadResponse ? (
           <li>
             <Link to={RESPONSE} aria-current={pathname === RESPONSE ? "page" : undefined} className={item}>
