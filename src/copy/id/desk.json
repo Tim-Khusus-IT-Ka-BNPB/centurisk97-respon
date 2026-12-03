@@ -460,7 +460,7 @@
   "desk.triage.chip.rendah": "Keyakinan rendah",
   "desk.triage.score": "Skor keyakinan {score} dari 100",
   "desk.triage.note": "Dihitung saat laporan dikirim, dari tanda di laporan dan pemeriksaan AI atas kata-kata pelapor. Ini bukan keputusan: petugas yang memutuskan.",
-  "desk.triage.reason.lifeAtRisk": "Pelapor menyebut nyawa terancam: ada yang terjebak, hilang, atau luka berat. Langsung ke BPBD, tidak ditahan.",
+  "desk.triage.reason.lifeAtRisk": "Pelapor menyebut nyawa terancam: ada yang terjebak, hilang, luka, atau meninggal. Langsung ke BPBD, tidak ditahan.",
   "desk.triage.reason.gps": "Lokasi dari GPS ponsel, di dalam desa yang dilaporkan.",
   "desk.triage.reason.searched": "Lokasi dipilih pelapor dari pencarian nama desa.",
   "desk.triage.reason.doubted": "Lokasi foto atau ponsel meragukan: zona waktu lain, di luar negeri, atau berpindah jauh.",

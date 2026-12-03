@@ -217,7 +217,13 @@ describe("signals read from the report", () => {
       expect(lifeAtRiskOf({ medicalHelp: value(help) }, false)).toBe(true);
     expect(lifeAtRiskOf({ medicalHelp: { state: "none", origin: "tappedOption" } }, false)).toBe(false);
     expect(lifeAtRiskOf({ missing: value(1) }, false)).toBe(true);
-    expect(lifeAtRiskOf({ missing: value(0), dead: value(4) }, false)).toBe(false);
+    expect(lifeAtRiskOf({ missing: value(0), dead: value(0), injured: value(0) }, false)).toBe(false);
+  });
+
+  test("people dead or hurt are a life at risk too", () => {
+    expect(lifeAtRiskOf({ victims: value("yes"), dead: value(2), injured: value(5) }, false)).toBe(true);
+    expect(lifeAtRiskOf({ injured: value(1) }, false)).toBe(true);
+    expect(lifeAtRiskOf({ dead: value(1) }, false)).toBe(true);
   });
 
   test("the place: a doubted reading outweighs all, then a phone's reading, then a search", () => {

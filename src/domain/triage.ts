@@ -123,7 +123,7 @@ export function triage(signals: TriageSignals): Triage {
 }
 
 // A life at risk, as the report tells it: the emergency path, someone trapped, someone needing medical
-// help now, or anyone missing.
+// help now, or anyone missing, dead or hurt.
 export function lifeAtRiskOf(states: FieldStates, emergency: boolean): boolean {
   const value = (id: FieldId) => {
     const state = states[id];
@@ -133,7 +133,7 @@ export function lifeAtRiskOf(states: FieldStates, emergency: boolean): boolean {
     emergency ||
     ["seen", "heardOf"].includes(value("trapped") as string) ||
     ["seriousInjuries", "suddenIllness", "both"].includes(value("medicalHelp") as string) ||
-    Number(value("missing")) > 0
+    ["missing", "dead", "injured"].some((id) => Number(value(id as FieldId)) > 0)
   );
 }
 
