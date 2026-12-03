@@ -1,3 +1,4 @@
+import type { Ring } from "../../domain/alarm";
 import type { StaffScope } from "../../domain/deskRights";
 import type { EmergencyKind, VictimAnswer } from "../../domain/emergency";
 import { ONE_TAP } from "../../domain/emergency";
@@ -77,8 +78,9 @@ export type OpenEmergency = {
 export async function openEmergencies(db: Database, scope: StaffScope, limit: number): Promise<OpenEmergency[]> {
   const found = await rows<{
     ticket_number: string;
-    emergency: EmergencyKind;
-    emergency_victims: VictimAnswer;
+    emergency: EmergencyKind | null;
+    emergency_victims: VictimAnswer | null;
+    alarm: Ring | null;
     hazard_type: string;
     village_code: string;
     village_name: string;
@@ -100,6 +102,7 @@ export async function openEmergencies(db: Database, scope: StaffScope, limit: nu
     ticketNumber: one.ticket_number,
     kind: one.emergency,
     victims: one.emergency_victims,
+    alarm: one.alarm,
     hazardType: one.hazard_type,
     villageCode: one.village_code,
     villageName: one.village_name,

@@ -1,3 +1,4 @@
+import type { Alarm } from "../../domain/alarm";
 import { DESK_HAS, type DeskHas } from "../../domain/deskQueue";
 import type { StaffScope } from "../../domain/deskRights";
 import type { DoubtReason, FreshKind } from "../../domain/doubt";
@@ -50,6 +51,7 @@ export type QueueRow = {
   readonly reporterRole: "citizen" | "claimedOfficer";
   readonly numberUnverified: boolean;
   readonly emergency: { readonly kind: EmergencyKind; readonly victims: VictimAnswer } | null;
+  readonly alarm: Alarm | null;
   // Kept on the reporter's phone with no signal: when it was saved there (null when the phone's clock
   // could not be believed), and whether it came more than 2 hours late (LR-09).
   readonly offline: { readonly savedAt: Date | null; readonly late: boolean } | null;
@@ -81,6 +83,7 @@ type QueueRecord = {
   number_unverified: boolean;
   emergency: EmergencyKind | null;
   emergency_victims: VictimAnswer | null;
+  alarm: Alarm | null;
   offline_kept: boolean | null;
   offline_saved_at: string | null;
   offline_late: boolean | null;
@@ -135,7 +138,7 @@ const DOUBT = sql`(select jsonb_build_object('enteredAt', d.entered_at, 'fresh',
 const ASSIGNMENT = sql`t.assigned_area, ${AREA_NAME}, ${DOUBT}, ${CONFIRMED} as confirmed, t.triage_tier, t.triage_score, t.triage_reasons`;
 
 const SELECT = sql`select r.ticket_number, t.status, r.hazard_type, r.village_code, r.sent_at, v.fields,
-    v.complete_percent, v.reporter_name, v.reporter_role, r.number_unverified, r.emergency, r.emergency_victims, ${OFFLINE},
+    v.complete_percent, v.reporter_name, v.reporter_role, r.number_unverified, r.emergency, r.emergency_victims, r.alarm, ${OFFLINE},
     (select k.label from report_taker k where k.ticket_number = r.ticket_number and k.area = t.assigned_area) as taker, ${NEWS} as news,
     (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photo_count, ${STATUS_SINCE}, ${ASSIGNMENT}
   from report r
@@ -203,6 +206,7 @@ const queueRow = (found: QueueRecord): QueueRow => ({
   statusSince: new Date(found.status_since),
   emergency:
     found.emergency === null ? null : { kind: found.emergency, victims: found.emergency_victims as VictimAnswer },
+  alarm: found.alarm,
   offline:
     found.offline_kept === true
       ? {

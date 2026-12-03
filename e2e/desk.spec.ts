@@ -34,8 +34,10 @@ test("a desk officer finds a new report, reads where each value came from, and o
   await viewLink(page, "Daftar").click();
   await expect(page.getByRole("heading", { level: 1, name: "Daftar laporan" })).toBeVisible();
   await searchTicket(page, ticketNumber);
-  // A table row on a wide screen, a card on a phone.
-  const row = page.locator("tr:visible, li:visible").filter({ hasText: ticketNumber });
+  // A table row on a wide screen, a card on a phone. It tells of someone trapped, so it stands in the alarm too.
+  const row = page
+    .locator("tr:visible, li:visible:not([aria-labelledby=desk-emergency] li)")
+    .filter({ hasText: ticketNumber });
   await expect(row).toHaveCount(1);
   await expect(page.getByText("1 laporan", { exact: true })).toBeVisible();
   await expect(row.getByText("Diterima")).toBeVisible();

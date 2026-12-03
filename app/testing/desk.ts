@@ -36,6 +36,7 @@ export const ITEM: DeskQueue["items"][number] = {
   reporter: { name: "Uji Satu", role: "citizen" },
   numberUnverified: true,
   emergency: null,
+  alarm: null,
   offline: null,
   overdue: false,
   taker: null,

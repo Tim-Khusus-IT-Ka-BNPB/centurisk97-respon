@@ -2,6 +2,7 @@ import { pointOf } from "../adapters/postgres/backing";
 import type { PhotoRecord } from "../adapters/postgres/photos";
 import { subjectStruck } from "../adapters/postgres/strikes";
 import { otherReporters, reporterLines, senderHistory } from "../adapters/postgres/triage";
+import { type Alarm, alarmOf } from "../domain/alarm";
 import type { FieldStates } from "../domain/fieldState";
 import { chosenHazardType, completePercent } from "../domain/fields/applicable";
 import { strikeSubject } from "../domain/strikes";

@@ -16,6 +16,7 @@ const FIRST: DeskEmergency = {
   ticketNumber: "LA-241126-01",
   kind: "chat",
   victims: "yes",
+  alarm: null,
   hazardType: "flood",
   villageName: "Cot Seumiyong",
   regencyName: "Aceh Utara",

@@ -63,6 +63,7 @@
   "desk.markSeen": "Tandai sudah dilihat",
   "desk.markSeen.busy": "Menyimpan...",
   "desk.markSeen.hint": "Laporan baru ini belum ditandai dilihat. Pelapor melihat tahap Sudah dilihat petugas setelah ditandai.",
+  "desk.markSeen.news": "Kabar nyawa terancam dari pelapor belum ditandai dilihat. Alarm berhenti setelah ditandai.",
   "desk.words.show": "Tampilkan {count} jawaban, urut waktu",
   "desk.words.refused": "Ditolak Sigap: bukan laporan bencana.",
   "desk.views": "Tampilan laporan",

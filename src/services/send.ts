@@ -84,7 +84,7 @@ async function sendOnce(
   const consent = await latestConsent(db, profile.id);
   // Removed with its number between the reads: decide again on what is there now.
   if (consent === null) return null;
-  const triage = await triaged({
+  const { triage, alarm } = await triaged({
     draftId: draft.id,
     numberKey: draft.numberKey,
     ownerSlot: draft.ownerSlot,
@@ -134,6 +134,7 @@ async function sendOnce(
       consent,
       completePercent: completePercent(states),
       triage,
+      alarm,
     }),
     ...endDraft(draft.id, "sent", at),
     ...(joined !== null && joinedAt !== null

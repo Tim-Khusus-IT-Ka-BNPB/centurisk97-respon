@@ -32,20 +32,27 @@ function useEmergencies(initial: readonly DeskEmergency[]): readonly DeskEmergen
   return read ?? initial;
 }
 
-// Emergencies on top of every desk page until an officer opens them, with a sound and a
+const isEmergency = ({ alarm }: DeskEmergency): boolean => alarm === null || alarm === "lifeAtRisk" || alarm === "news";
+
+// What rang: the report when it came, and each news of it, by their times.
+const ringOf = ({ ticketNumber, sentAt }: DeskEmergency): string => `${ticketNumber} ${sentAt.utc}`;
+
+// Emergencies, and reports that ring, on top of every desk page until an officer opens them, with a sound and a
 // notification for each new one once the officer has turned the alarm on in the menu.
 export function EmergencyBanner({ initial }: { readonly initial: readonly DeskEmergency[] }) {
   const t = useText();
   const emergencies = useEmergencies(initial);
-  const known = useRef(new Set(initial.map((one) => one.ticketNumber)));
+  const known = useRef(new Set(initial.map(ringOf)));
   useEffect(() => {
-    const fresh = emergencies.filter((one) => !known.current.has(one.ticketNumber));
-    known.current = new Set(emergencies.map((one) => one.ticketNumber));
+    const fresh = emergencies.filter((one) => !known.current.has(ringOf(one)));
+    known.current = new Set(emergencies.map(ringOf));
     if (fresh.length === 0) return;
     alarmSound();
     for (const one of fresh)
       notify(
-        t("desk.emergency.notice"),
+        one.alarm === null
+          ? t("desk.emergency.notice")
+          : t(`desk.alarm.notice.${one.alarm}`, { hazard: hazardKey(one.hazardType) }),
         t("desk.emergency.place", { village: one.villageName, regency: one.regencyName }),
         `/desk/${one.ticketNumber}`,
       );
@@ -62,7 +69,7 @@ export function EmergencyBanner({ initial }: { readonly initial: readonly DeskEm
         role="alert"
       >
         <Icon name="triangleAlert" className="size-5" />
-        {t("desk.emergency.title", { count: emergencies.length })}
+        {t(emergencies.every(isEmergency) ? "desk.emergency.title" : "desk.alarm.title", { count: emergencies.length })}
       </h2>
       <ul className="fade-x order-last flex w-full min-w-0 gap-2 overflow-x-auto lg:order-none lg:w-auto lg:flex-1">
         {emergencies.map((one) => (
@@ -77,7 +84,8 @@ export function EmergencyBanner({ initial }: { readonly initial: readonly DeskEm
                 {t("desk.emergency.place", { village: one.villageName, regency: one.regencyName })}
               </span>
               <span className="truncate tabular-nums first-letter:uppercase">
-                {t(`desk.emergency.victims.${one.victims}`)}, {whenShort(t, one.sentAt)}, {one.ticketNumber}
+                {t(one.alarm === null ? `desk.emergency.victims.${one.victims}` : `desk.alarm.why.${one.alarm}`)},{" "}
+                {whenShort(t, one.sentAt)}, {one.ticketNumber}
               </span>
             </Link>
           </li>

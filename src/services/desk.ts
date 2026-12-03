@@ -116,6 +116,7 @@ function queueItem(
     reporter: { name: mayUse(staff.role, "readIdentity") ? found.reporterName : null, role: found.reporterRole },
     numberUnverified: found.numberUnverified,
     emergency: found.emergency,
+    alarm: found.alarm,
     offline:
       found.offline === null
         ? null

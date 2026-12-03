@@ -304,6 +304,7 @@ export const report = pgTable(
     check("report_ticket_number", sql.raw(`ticket_number ~ '^LA-[0-9]{6}-[0-9]{2,}$'`)),
     check("report_emergency", oneOf("emergency", ["chat", "oneTap"])),
     check("report_emergency_victims", oneOf("emergency_victims", ["yes", "no", "unknown"])),
+    check("report_alarm_why", oneOf("alarm", ["lifeAtRisk", "signs", "gps", "phones"])),
   ],
 );
 

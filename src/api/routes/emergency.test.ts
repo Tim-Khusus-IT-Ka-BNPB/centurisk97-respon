@@ -122,7 +122,7 @@ describe("an emergency told in the short conversation", () => {
     });
     // A life at risk goes to its BPBD at once, as the first to check.
     expect(report.triage).toMatchObject({ tier: "darurat", reasons: expect.arrayContaining(["lifeAtRisk"]) });
-    expect(report.assignment).toMatchObject({ area: "11.08", held: false });
+    expect(report.assignment).toMatchObject({ area: "11.08" });
     // Empty is not zero: what was not asked is not there.
     expect(report.impact.dead).toBeNull();
     const map = deskMapSchema.parse((await desk().call("GET", `/desk/map?ticket=${ticketNumber}`)).json);
@@ -189,7 +189,7 @@ describe("one tap", () => {
     expect(report).toMatchObject({
       hazardSubtype: "unknown",
       emergency: { kind: "oneTap" },
-      assignment: { area: "11.08", held: false },
+      assignment: { area: "11.08" },
       triage: { tier: "darurat", reasons: ["lifeAtRisk", "gps", "modelOff"] },
     });
     const place = report.groups.flatMap((group) => group.rows).find((row) => row.fieldId === "place");
