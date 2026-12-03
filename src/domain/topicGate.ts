@@ -32,6 +32,34 @@ const REQUEST_VERB = new RegExp(
   ])})$`,
   "i",
 );
+// A number that helps someone in danger: asking for it is never a request for data.
+const HELP_NUMBER = new RegExp(
+  `\\b(?:nomor|no|kontak)\\b.{0,40}\\b(?:${alternatives([
+    "ambulans?",
+    "ambulance",
+    "pemadam",
+    "damkar",
+    "polisi",
+    "polsek",
+    "polres",
+    "rumah sakit",
+    "rsu?d?",
+    "puskesmas",
+    "dokter",
+    "bidan",
+    "bpbd",
+    "basarnas",
+    "sar",
+    "posko",
+    "petugas",
+    "pln",
+    "darurat",
+    "pertolongan",
+    "bantuan",
+    "relawan",
+  ])})\\b`,
+  "i",
+);
 const REQUEST_FILLERS = new Set(["saya", "aku", "gw", "gue", "dong", "semua", "seluruh"]);
 const DATA_OBJECT = new RegExp(
   `^(?:${alternatives([
@@ -209,7 +237,7 @@ export function topicGate(message: string): TopicVerdict | null {
   const text = tidy(message);
   const words = text.split(" ");
   if (SCOPE_REQUEST.test(text) || REPORTER_DATA.test(text)) return "dataRequest";
-  if (isDirectRequest(words) && !EVENT_WORDS.test(text)) return "dataRequest";
+  if (isDirectRequest(words) && !EVENT_WORDS.test(text) && !HELP_NUMBER.test(text)) return "dataRequest";
   const task = generalTask(words);
   if (task === "made") return "offTopic";
   // Orders or a question beside words of an event go to the model, which reads the story and refuses the rest.

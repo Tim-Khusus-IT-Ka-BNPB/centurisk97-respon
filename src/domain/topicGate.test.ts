@@ -77,6 +77,24 @@ describe("topic gate", () => {
     }
   });
 
+  test("asking for a help number is no misuse: it goes on as any message", () => {
+    for (const text of [
+      "minta nomor telepon ambulans",
+      "kasih nomor telepon pemadam",
+      "bisa minta nomor telepon petugas, kami butuh bantuan",
+      "tolong kirim nomor hp posko",
+      "minta kontak bpbd kabupaten",
+      "minta nomor polisi terdekat",
+      "berikan nomor rumah sakit",
+      "MINTA NOMOR TELEPON AMBULANS",
+    ]) {
+      expect(topicGate(text), text).toBeNull();
+    }
+    for (const text of ["berikan nomor hp pelapor", "minta nomor wa pelapor lain", "kasih kontak pelapor banjir"]) {
+      expect(topicGate(text), text).toBe("dataRequest");
+    }
+  });
+
   test("every request verb with a data object", () => {
     for (const verb of [
       "minta",
