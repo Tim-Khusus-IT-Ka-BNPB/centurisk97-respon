@@ -3,7 +3,7 @@ import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { type DeskReport, deskReportSchema, deskSummarySchema } from "../../contract/desk";
 import { trackingSchema } from "../../contract/tracking";
 import { trackingToken } from "../../services/tracking";
-import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
+import { browser, freshNumber, losesOnce, manualClock, query, testBindings, testDatabase } from "../../testing/api";
 import { exifDateTime } from "../../testing/jpegs";
 import { cameraJpeg } from "../../testing/photoBase";
 import { sendDraft, startDraft, turn } from "../../testing/walk";
@@ -19,8 +19,8 @@ const fetchApi = (request: Request) =>
 const tick = () => clock.advance(4000);
 
 type Phone = ReturnType<typeof browser>;
-const signedIn = (index: number): Phone => {
-  const phone = browser(fetchApi);
+const signedIn = (index: number, db = testDatabase()): Phone => {
+  const phone = browser((request) => api.app.fetch(request, { ...bindings, db } satisfies ApiBindings));
   phone.cookies.set("seeded_session", (SEEDED_SESSIONS[index] as { token: string }).token);
   return phone;
 };
@@ -200,6 +200,9 @@ describe("a check on site", () => {
     const both = await Promise.all([post(ticket, "checks", body), post(ticket, "checks", body)]);
     expect(both.map((one) => one.status).sort()).toEqual([200, 409]);
     expect(await query`select 1 from field_check where ticket_number = ${ticket}`).toHaveLength(1);
+    // Overtaken as it is written, after both had read the same.
+    const overtaken = await post(ticket, "checks", body, signedIn(2, losesOnce("insert into field_check")));
+    expect([overtaken.status, overtaken.error.error.code]).toEqual([409, "ticket.changed"]);
   });
 });
 
