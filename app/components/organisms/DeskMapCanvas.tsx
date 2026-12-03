@@ -34,6 +34,7 @@ export function DeskMapCanvas({
   pointed = null,
   onView = NOBODY,
   framing = WIDE,
+  frameKey,
 }: {
   readonly points: readonly MapPoint[];
   // A regional account's own province or regency, which the map opens on while it has no reports.
@@ -45,6 +46,9 @@ export function DeskMapCanvas({
   readonly onView?: (tickets: ReadonlySet<string>) => void;
   // How close the points are framed; one of the two above.
   readonly framing?: typeof WIDE | typeof SMALL;
+  // What is looked at, by name. While it stays the same, points that come and go are drawn where the reader has
+  // moved the map to; without it every change frames the points anew.
+  readonly frameKey?: string;
 }) {
   const t = useText();
   const container = useRef<HTMLElement>(null);
@@ -53,7 +57,9 @@ export function DeskMapCanvas({
   // The map is made once and kept while the filters change, so it reads the latest of these.
   const latest = useRef({ points, home, t });
   latest.current = { points, home, t };
-  const show = useRef<(() => void) | null>(null);
+  const show = useRef<((framed: boolean) => void) | null>(null);
+  const framedFor = useRef(frameKey);
+  const drawnPoints = useRef("");
   useEffect(() => {
     let closed = false;
     let remove = () => {};
@@ -117,6 +123,7 @@ export function DeskMapCanvas({
       map.on("moveend", draw);
       const showPoints = (duration: number, bounds?: [[number, number], [number, number]]) => {
         index = clusterIndex(latest.current.points);
+        drawnPoints.current = JSON.stringify(latest.current.points);
         frame(duration, bounds);
         draw();
       };
@@ -126,7 +133,14 @@ export function DeskMapCanvas({
         map.resize();
         // The reports when there are any; with none, a regional account's own region.
         showPoints(0, boundsOf(latest.current.points) ?? latest.current.home ?? undefined);
-        show.current = () => showPoints(400);
+        show.current = (framed) => {
+          if (framed) return showPoints(400);
+          // Nothing moved: an open popup stays open.
+          if (JSON.stringify(latest.current.points) === drawnPoints.current) return;
+          drawnPoints.current = JSON.stringify(latest.current.points);
+          index = clusterIndex(latest.current.points);
+          draw();
+        };
       });
       remove = () => {
         theme.disconnect();
@@ -140,7 +154,11 @@ export function DeskMapCanvas({
     };
   }, [onView, framing]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: new points are read through the ref.
-  useEffect(() => show.current?.(), [points]);
+  useEffect(() => {
+    const same = frameKey !== undefined && framedFor.current === frameKey;
+    framedFor.current = frameKey;
+    show.current?.(!same);
+  }, [points, frameKey]);
   useEffect(() => {
     const holder = pointed === null ? undefined : holders.current.get(pointed);
     holder?.classList.add("desk-pointed");

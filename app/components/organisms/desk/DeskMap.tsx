@@ -140,6 +140,7 @@ export function DeskMapView({
             label={t("desk.map.title")}
             pointed={pointed}
             onView={setInView}
+            frameKey={deskLink(filters)}
           />
           <noscript>
             <p className="absolute inset-x-4 top-1/2 text-center">{t("desk.map.noscript")}</p>

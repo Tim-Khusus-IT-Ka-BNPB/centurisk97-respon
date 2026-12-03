@@ -264,6 +264,30 @@ describe("the desk map canvas", () => {
     cleanup();
   });
 
+  test("while the same is looked at, points come and go without moving the map; looked at anew, it is framed", async () => {
+    made.maps.length = 0;
+    made.markers.length = 0;
+    const ui = (points: MapPoint[], frameKey: string) => (
+      <TextContext.Provider value={TEXT}>
+        <DeskMapCanvas points={points} label="Peta laporan" frameKey={frameKey} />
+      </TextContext.Provider>
+    );
+    const view = render(ui(POINTS, "/desk"));
+    await waitFor(() => expect(made.maps).toHaveLength(1));
+    const map = made.maps[0] as FakeMap;
+    map.load?.();
+    expect([map.fitted.length, made.markers.length]).toEqual([1, 2]);
+    // The same points again: nothing is drawn, so an open popup stays.
+    view.rerender(ui([...POINTS], "/desk"));
+    expect([map.fitted.length, made.markers.length]).toEqual([1, 2]);
+    const [first] = POINTS as [MapPoint];
+    view.rerender(ui([...POINTS, { ...first, ticketNumber: "LA-241126-03", lat: 1, lon: 110 }], "/desk"));
+    expect([map.fitted.length, made.markers.filter(({ removed }) => !removed).length]).toEqual([1, 3]);
+    view.rerender(ui([first], "/desk?status=new"));
+    expect([map.fitted.length, made.markers.filter(({ removed }) => !removed).length]).toEqual([2, 1]);
+    cleanup();
+  });
+
   test("new points are shown on the same map, and every draw says which tickets are in view", async () => {
     made.maps.length = 0;
     made.markers.length = 0;
