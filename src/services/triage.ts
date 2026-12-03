@@ -28,7 +28,7 @@ async function judgement(bindings: ServiceBindings, input: TriageInput): Promise
   );
 }
 
-// A report is held when its device or account misused the chat this week.
+// A report is lowered when its device or account misused the chat this week.
 const STRUCK_WITHIN_MS = 7 * DAY_MS;
 
 // How sure the desk can be of a report being sent: code reads the signals, the model reads the words.

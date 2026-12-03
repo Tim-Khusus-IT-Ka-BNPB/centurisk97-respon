@@ -100,15 +100,21 @@ describe("how sure the desk can be of a report", () => {
     });
   });
 
-  test("misuse of the chat by its device or account holds a report for Pusdalops, with or without the model", () => {
-    expect(judged({ struck: true, place: "gps", livePhotos: 1 })).toEqual({
+  test("misuse of the chat lowers a report but never holds a good one by itself", () => {
+    expect(judged({ struck: true, place: "gps", livePhotos: 1, otherReporters: 1 })).toEqual({
       tier: "sedang",
-      score: 55,
-      reasons: ["gps", "livePhoto", "struck", "modelLikely"],
-      held: true,
+      score: 65,
+      reasons: ["gps", "livePhoto", "otherReporters", "struck", "modelLikely"],
+      held: false,
     });
     expect(judged({ struck: true, model: null })).toMatchObject({
       reasons: ["searched", "struck", "modelOff"],
+      held: false,
+    });
+    // A thin report the misuse brings under 40 still waits, as any other low one.
+    expect(judged({ struck: true, model: { plausible: "unsure", concerns: [] } })).toMatchObject({
+      tier: "rendah",
+      score: 10,
       held: true,
     });
     // A life at risk still goes at once.

@@ -117,9 +117,9 @@ export function triage(signals: TriageSignals): Triage {
   score = Math.max(0, Math.min(100, score));
   if (signals.lifeAtRisk) return { tier: "darurat", score, reasons: ["lifeAtRisk", ...reasons], held: false };
   const tier = score >= TIER_FLOOR.tinggi ? "tinggi" : score >= TIER_FLOOR.sedang ? "sedang" : "rendah";
-  // Without the model's word, a report is never held back on what code alone can see, but for misuse
-  // of the chat by the device or account it came from: Pusdalops checks those first.
-  return { tier, score, reasons, held: (tier === "rendah" && signals.model !== null) || signals.struck };
+  // Without the model's word, a report is never held back on what code alone can see. Misuse of the chat
+  // lowers the score and is never a hold of its own: a report that still stands reaches its BPBD.
+  return { tier, score, reasons, held: tier === "rendah" && signals.model !== null };
 }
 
 // A life at risk, as the report tells it: the emergency path, someone trapped, someone needing medical
