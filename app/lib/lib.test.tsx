@@ -202,7 +202,7 @@ describe("small rules", () => {
     expect(contactHref("tel", "021 2982 7793")).toBe("tel:02129827793");
     expect(contactHref("mail", "a@b.id")).toBe("mailto:a@b.id");
     expect(contactHref("web", "bnpb.go.id")).toBe("https://bnpb.go.id");
-    expect(contactHref(null, "x")).toBeNull();
+    expect(contactHref("map", "Jl. A, B 1")).toBe("https://www.google.com/maps/search/?api=1&query=Jl.%20A%2C%20B%201");
   });
 
   test("only a sent or cancelled card is final", () => {

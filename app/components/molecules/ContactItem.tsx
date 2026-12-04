@@ -2,8 +2,8 @@ import { cn } from "../../lib/cn";
 import { Icon } from "../atoms/Icon";
 import type { IconName } from "../atoms/icons";
 
-// One way to reach BNPB as a card: its mark, what it is, and the value. A value that opens something
-// makes the whole card the link.
+// One way to reach BNPB as a card: its mark, what it is, and the value. The whole card is the link,
+// and a web page or a map opens in its own tab.
 export function ContactItem({
   icon,
   label,
@@ -14,14 +14,14 @@ export function ContactItem({
   readonly icon: IconName;
   readonly label: string;
   readonly value: string;
-  readonly href: string | null;
+  readonly href: string;
   readonly wide?: boolean;
 }) {
   return (
     <div
       className={cn(
         "relative flex min-w-0 items-center gap-4 card-surface px-4 py-3.5 transition-colors duration-100 motion-reduce:transition-none",
-        href && "hover:border-primary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-primary",
+        "hover:border-primary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-primary",
         wide && "sm:col-span-2 lg:col-span-4",
       )}
     >
@@ -34,13 +34,13 @@ export function ContactItem({
       <span className="flex min-w-0 flex-col">
         <dt className="text-meta text-muted">{label}</dt>
         <dd className="min-w-0 font-semibold [overflow-wrap:anywhere] tabular-nums">
-          {href ? (
-            <a href={href} className="text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none">
-              {value}
-            </a>
-          ) : (
-            value
-          )}
+          <a
+            href={href}
+            {...(href.startsWith("https:") && { target: "_blank", rel: "noopener noreferrer" })}
+            className="text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none"
+          >
+            {value}
+          </a>
         </dd>
       </span>
     </div>

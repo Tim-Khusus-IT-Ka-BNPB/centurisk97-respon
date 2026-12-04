@@ -352,7 +352,7 @@ describe("the home", () => {
       `/report?discard=${withDraft.profileId}`,
     );
     expect(screen.getByRole("link", { name: "021 2982 7793" }).getAttribute("href")).toBe("tel:02129827793");
-    expect(screen.getByText(/Graha BNPB/).closest("a")).toBeNull();
+    expect(screen.getByRole("link", { name: /Graha BNPB/ }).getAttribute("href")).toContain("google.com/maps");
     // The other services sit on credited photos, each a small file for a phone and a larger one wider.
     const more = within(screen.getByRole("navigation", { name: "Layanan lain" }));
     expect(

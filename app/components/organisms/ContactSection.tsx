@@ -23,7 +23,7 @@ export function ContactSection() {
               label={t(row.label)}
               value={value}
               href={contactHref(row.link, value)}
-              wide={row.link === null}
+              wide={row.link === "map"}
             />
           );
         })}

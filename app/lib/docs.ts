@@ -57,15 +57,15 @@ export const CONTACT_ROWS = [
   { label: "home.contact.phoneLabel", value: "home.contact.phone", link: "tel", icon: "phone" },
   { label: "home.contact.emailLabel", value: "home.contact.email", link: "mail", icon: "mail" },
   { label: "home.contact.websiteLabel", value: "home.contact.website", link: "web", icon: "globe" },
-  { label: "home.contact.addressLabel", value: "home.contact.address", link: null, icon: "mapPin" },
+  { label: "home.contact.addressLabel", value: "home.contact.address", link: "map", icon: "mapPin" },
 ] as const;
 
 // The link a contact value opens, made from the value itself so the two never disagree.
-export function contactHref(link: "tel" | "mail" | "web" | null, value: string): string | null {
+export function contactHref(link: "tel" | "mail" | "web" | "map", value: string): string {
   if (link === "tel") return `tel:${value.replace(/[^\d+]/g, "")}`;
   if (link === "mail") return `mailto:${value}`;
   if (link === "web") return `https://${value}`;
-  return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`;
 }
 
 // BNPB's own channels, checked 4 December 2026. Its site's Facebook link is dead; this page is the live one.
