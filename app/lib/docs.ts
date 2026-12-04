@@ -68,11 +68,12 @@ export function contactHref(link: "tel" | "mail" | "web" | null, value: string):
   return null;
 }
 
+// BNPB's own channels, checked 4 December 2026. Its site's Facebook link is dead; this page is the live one.
 export const CONTACT_SOCIAL = [
-  "home.contact.dataPortal",
-  "home.contact.instagram",
-  "home.contact.x",
-  "home.contact.facebook",
-  "home.contact.youtube",
-  "home.contact.tiktok",
+  { key: "home.contact.dataPortal", href: "https://data.bnpb.go.id" },
+  { key: "home.contact.instagram", href: "https://www.instagram.com/bnpb_indonesia" },
+  { key: "home.contact.x", href: "https://x.com/BNPB_Indonesia" },
+  { key: "home.contact.facebook", href: "https://www.facebook.com/InfoBencanaBNPB" },
+  { key: "home.contact.youtube", href: "https://www.youtube.com/@bnpb_indonesia" },
+  { key: "home.contact.tiktok", href: "https://www.tiktok.com/@bnpbindonesia" },
 ] as const;

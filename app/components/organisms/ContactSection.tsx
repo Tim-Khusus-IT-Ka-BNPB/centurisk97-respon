@@ -1,5 +1,6 @@
 import { CONTACT_ROWS, CONTACT_SOCIAL, contactHref } from "../../lib/docs";
 import { useText } from "../../lib/text";
+import { Icon } from "../atoms/Icon";
 import { ContactItem } from "../molecules/ContactItem";
 
 export function ContactSection() {
@@ -30,9 +31,17 @@ export function ContactSection() {
       <div className="flex flex-col gap-2">
         <h3 className="text-meta font-semibold text-muted">{t("home.contact.channels")}</h3>
         <ul className="flex flex-wrap gap-2">
-          {CONTACT_SOCIAL.map((key) => (
-            <li key={key} className="rounded-full border border-line bg-surface px-3 py-1.5 text-meta text-ink">
-              {t(key)}
+          {CONTACT_SOCIAL.map(({ key, href }) => (
+            <li key={key}>
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-target-min items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-meta text-ink no-underline transition-colors duration-100 motion-reduce:transition-none hover:border-primary hover:text-primary pointer-fine:min-h-9"
+              >
+                {t(key)}
+                <Icon name="arrowUpRight" className="size-4 text-muted" />
+              </a>
             </li>
           ))}
         </ul>
