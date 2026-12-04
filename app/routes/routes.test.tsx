@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { createElement, type FC } from "react";
 import { describe, expect, test, vi } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
@@ -920,11 +920,33 @@ describe("route modules", () => {
     renderPage(routeElement(HelpRoute, { loaderData: without }), { path: "/help" });
     expect(await screen.findByText(/Topik edukasi siaga belum bisa dimuat/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Baca kebijakan privasi lengkap" }).getAttribute("href")).toBe("/privacy");
+    cleanup();
     renderPage(routeElement(AboutRoute, { loaderData: about.loader({ request: visit() } as Args) }), {
       path: "/about",
     });
-    expect(await screen.findByRole("link", { name: /112 Darurat terpadu/ })).toHaveProperty("href", "tel:112");
-    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(6);
+    // Trimmed: who, promise, what happens, trust, contact, then the photo credits.
+    expect(
+      (await within(await screen.findByRole("main")).findAllByRole("heading", { level: 2 })).map(
+        (heading) => heading.textContent,
+      ),
+    ).toEqual([
+      "Siapa yang menjalankan",
+      "Yang kami janjikan",
+      "Apa yang terjadi pada laporan Anda",
+      "Dasar kepercayaan",
+      "Hubungi BNPB",
+      "Kredit foto",
+    ]);
+    const aboutMain = within(screen.getByRole("main"));
+    expect(aboutMain.getByRole("link", { name: "Lapor bencana" }).getAttribute("href")).toBe("/report");
+    expect(aboutMain.getByRole("link", { name: "Telepon 112" }).getAttribute("href")).toBe("tel:112");
+    expect(aboutMain.getByRole("link", { name: "117" }).getAttribute("href")).toBe("tel:117");
+    expect(aboutMain.getByRole("link", { name: "Baca kebijakan privasi lengkap" }).getAttribute("href")).toBe(
+      "/privacy",
+    );
+    // Old section addresses still land: the first section took over "Apa itu", contact the emergency lines.
+    expect(document.getElementById("about-what")?.closest("section")?.id).toBe("about-who");
+    expect(document.getElementById("about-emergency")?.closest("section")?.id).toBe("about-contact");
     // Each photo of the home is credited with its author, its licence's page and its source.
     const credits = screen.getByRole("heading", { level: 2, name: "Kredit foto" }).closest("section") as HTMLElement;
     expect(within(credits).getByText("Foto: DenY Krisbiyantoro")).toBeTruthy();
@@ -955,14 +977,62 @@ describe("route modules", () => {
     renderPage(routeElement(PrivacyRoute, { loaderData: privacy.loader({ request: visit() } as Args) }), {
       path: "/privacy",
     });
-    expect(await screen.findByRole("heading", { level: 2, name: "Hak Anda" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "11. Hak Anda" })).toBeTruthy();
     expect(screen.getByText("5 Desember 2026")).toBeTruthy();
+    // The draft status sits at the top as a notice, with the version and its date.
+    expect(screen.getByText("Draf uji coba")).toBeTruthy();
+    expect(screen.getByText("Versi 5, berlaku 5 Desember 2026")).toBeTruthy();
+    expect(screen.getAllByText(/Ini draf uji coba\./)).toHaveLength(1);
     // What the machine does of a doubted report, and how long one nobody decided is kept.
     expect(screen.getByText(/Petugas yang memutuskan, bukan SI\./)).toBeTruthy();
     expect(screen.getByText(/belum diputuskan petugas: 90 hari\./)).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Tentang" })[0]?.getAttribute("href")).toBe("/about");
-    expect(screen.getByRole("link", { name: "Hak Anda" }).getAttribute("href")).toBe("#privacy-rights-2");
+    expect(screen.getByRole("link", { name: "11. Hak Anda" }).getAttribute("href")).toBe("#privacy-rights-2");
     expect(screen.queryByText(/Yang berlaku secara hukum/)).toBeNull();
+  });
+
+  test("help reads its search and the question to open from the address, and sends neither on", async () => {
+    const asked: string[] = [];
+    const loaded = await help.loader({
+      request: visit("/help?q=%20Budi%200812%20&open=q-after-track"),
+      context: {
+        api: async (_method: string, path: string) => {
+          asked.push(path);
+          return Response.json(SAMPLE_FIELD_ERROR, { status: 503 });
+        },
+      },
+    } as Args);
+    expect([loaded.query, loaded.open, asked]).toEqual(["Budi 0812", "q-after-track", ["/education"]]);
+    const robots = (data: unknown) =>
+      help.meta({ data, matches: [] } as Args).find((tag) => "name" in tag && tag.name === "robots");
+    expect(robots(loaded)).toEqual({ name: "robots", content: "noindex, nofollow" });
+    expect(robots({ ...loaded, query: null })).toEqual({ name: "robots", content: "index, follow" });
+    renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help", entry: "/help?q=Budi%200812" });
+    expect(await screen.findByRole("heading", { level: 2, name: 'Tidak ada hasil untuk "Budi 0812"' })).toBeTruthy();
+  });
+
+  test("help opened from the copy kept for no signal at a search's address says search needs a signal", async () => {
+    const loaded = await help.loader({
+      request: visit("/help"),
+      context: { api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503) }) },
+    } as Args);
+    window.history.replaceState(null, "", "/help?q=foto");
+    renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help" });
+    expect(await screen.findByText("Pencarian perlu sinyal. Semua pertanyaan tampil di bawah.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /hasil untuk/ })).toBeNull();
+    window.history.replaceState(null, "", "/");
+  });
+
+  test("help searched with no signal keeps the page and says search needs a signal", async () => {
+    const loaded = await help.loader({
+      request: visit("/help"),
+      context: { api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503) }) },
+    } as Args);
+    renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help" });
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    fireEvent.submit(await screen.findByRole("search"));
+    expect(await screen.findByText("Pencarian perlu sinyal. Semua pertanyaan tampil di bawah.")).toBeTruthy();
+    online.mockRestore();
   });
 
   test("Nomor penting lists the national numbers, leads to the BPBD's, and BNPB's own", async () => {

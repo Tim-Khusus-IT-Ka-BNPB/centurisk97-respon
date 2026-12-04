@@ -1,7 +1,7 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
 // kept here. Pages: the network first, the kept copy when it fails. Built files, whose names carry
 // their content's hash: the kept copy first. The API is never kept. Raise VERSION when this file changes.
-const VERSION = "lapor-11";
+const VERSION = "lapor-12";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home and the emergency page, so a report can be made with no signal. The
 // emergency page is a known reporter's only: for anyone else it leads on to the report, and that is
@@ -98,6 +98,10 @@ const built = (path) => SHELL.includes(path) || path.startsWith("/assets/") || /
 // another page's copy.
 const unreached = async () => (await caches.match(OFFLINE)) ?? Response.error();
 
+// Help is kept whole: a search or one opened question never takes the place of the full page, so a
+// search asked with no signal is answered by every question.
+const keepable = (url) => url.pathname !== "/help" || url.search === "";
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -111,7 +115,7 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         try {
           const response = await fetch(request);
-          if (response.ok && !response.redirected) {
+          if (response.ok && !response.redirected && keepable(url)) {
             const copy = response.clone();
             event.waitUntil(caches.open(KEPT).then((cache) => cache.put(url.pathname, copy)));
           }

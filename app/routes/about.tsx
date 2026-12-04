@@ -1,4 +1,4 @@
-import { AboutScreen } from "../components/organisms/DocScreens";
+import { AboutScreen } from "../components/organisms/AboutScreen";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";

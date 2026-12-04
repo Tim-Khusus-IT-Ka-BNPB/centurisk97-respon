@@ -37,7 +37,13 @@ export function Page({
   // A full-width opening band above the column, for the home.
   readonly hero?: ReactNode;
   // A text page's title band: its catalogue keys.
-  readonly banner?: { readonly title: string; readonly lead?: string; readonly sigap?: BannerSigap };
+  readonly banner?: {
+    readonly title: string;
+    readonly lead?: string;
+    readonly sigap?: BannerSigap;
+    // What the band holds under its words, as help's search.
+    readonly children?: ReactNode;
+  };
   readonly children: ReactNode;
   // A column beside the content on a wide screen, as the report's progress beside its conversation.
   readonly aside?: ReactNode;
@@ -63,7 +69,11 @@ export function Page({
         {/* The skip link's mark: the page's own opening band and content, after the menus. */}
         <div id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           {hero}
-          {banner ? <PageBanner titleKey={banner.title} leadKey={banner.lead} sigap={banner.sigap} /> : null}
+          {banner ? (
+            <PageBanner titleKey={banner.title} leadKey={banner.lead} sigap={banner.sigap}>
+              {banner.children}
+            </PageBanner>
+          ) : null}
           <main
             className={cn(
               "mx-auto grid w-full flex-1 grid-cols-1 px-4 md:px-6 md:pt-10",

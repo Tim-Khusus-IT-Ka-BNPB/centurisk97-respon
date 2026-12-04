@@ -35,7 +35,7 @@ const form = (entries: readonly (readonly [string, string])[]) => {
 describe("copy for a page", () => {
   test("a page gets its namespaces and every key its draft names, nothing more", () => {
     const texts = pickTexts(PAGE_TEXTS.help);
-    expect(texts["help.group.reporting"]).toBe("Melapor");
+    expect(texts["help.group.before"]).toBe("Sebelum melapor");
     expect(texts["app.name"]).toBeDefined();
     expect(texts["card.summary.send"]).toBeUndefined();
     const draft = pickTexts(["app."], SAMPLE_DRAFTS.chronologyStep);

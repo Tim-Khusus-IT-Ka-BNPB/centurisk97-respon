@@ -1,0 +1,158 @@
+import { Link } from "react-router";
+import { contactHref } from "../../lib/docs";
+import { type Education, HELP_TOPICS } from "../../lib/help";
+import { useText } from "../../lib/text";
+import { buttonStyles } from "../atoms/Button";
+import { Icon } from "../atoms/Icon";
+import type { IconName } from "../atoms/icons";
+import { CallRow } from "../molecules/CallRow";
+import { ContactItem } from "../molecules/ContactItem";
+
+const LINK_DOORS = [
+  { key: "report", to: "/report", icon: "send" },
+  { key: "reports", to: "/reports", icon: "inbox" },
+  { key: "missing", to: "/missing", icon: "userSearch" },
+] as const satisfies readonly { key: string; to: string; icon: IconName }[];
+
+const ICON_BOX = "grid size-10 shrink-0 place-items-center rounded-control";
+
+// What a visitor came to do, first: a life in danger before anything else, then three ways in.
+export function HelpDoors() {
+  const t = useText();
+  return (
+    <section aria-labelledby="help-doors" className="flex flex-col">
+      <h2 id="help-doors" className="sr-only">
+        {t("help.doors.label")}
+      </h2>
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
+        <div className="flex flex-col gap-3 rounded-card border border-signal bg-signal-tint p-4 md:col-span-2 md:p-5 lg:col-span-1">
+          <div className="flex items-start gap-3">
+            <span className={`${ICON_BOX} bg-signal text-on-signal`}>
+              <Icon name="siren" className="size-5" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h3 className="text-card font-extrabold">{t("help.door.danger.title")}</h3>
+              <p className="text-body text-ink">{t("help.door.danger.note")}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href="tel:112" className={buttonStyles({ variant: "signal", size: "main" })}>
+              <Icon name="phone" />
+              {t("notice.lifeLine.call")}
+            </a>
+            <Link to="/emergency" className={buttonStyles({ variant: "secondary", size: "main" })}>
+              {t("nav.emergency")}
+            </Link>
+          </div>
+        </div>
+        {LINK_DOORS.map((door) => (
+          <Link
+            key={door.key}
+            to={door.to}
+            aria-labelledby={`help-door-${door.key}-title`}
+            aria-describedby={`help-door-${door.key}`}
+            className="flex min-h-target-main items-center gap-4 card-surface p-4 text-ink no-underline transition-colors duration-100 hover:border-control motion-reduce:transition-none lg:flex-col lg:items-start lg:gap-3 lg:p-5"
+          >
+            <span className={`${ICON_BOX} bg-selected text-primary`}>
+              <Icon name={door.icon} className="size-5" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span id={`help-door-${door.key}-title`} className="font-bold">
+                {t(`help.door.${door.key}.title`)}
+              </span>
+              <span id={`help-door-${door.key}`} className="text-meta text-muted">
+                {t(`help.door.${door.key}.note`)}
+              </span>
+            </span>
+            <Icon name="chevronRight" className="shrink-0 text-muted lg:hidden" />
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// The count a topic shows: its questions, or the hazards the file gave; none when the file failed.
+export function topicCount(
+  t: ReturnType<typeof useText>,
+  topic: (typeof HELP_TOPICS)[number],
+  education: Education | null,
+) {
+  if (topic.id !== "education") return t("help.topic.count", { count: topic.questions.length });
+  return education ? t("help.topic.countHazards", { count: education.topics.length }) : undefined;
+}
+
+// The map of help: every topic with its icon, purpose and size; a card moves to its topic.
+export function TopicDirectory({ education }: { readonly education: Education | null }) {
+  const t = useText();
+  return (
+    <section aria-labelledby="help-topics" className="flex flex-col gap-4">
+      <h2 id="help-topics" className="text-page font-bold tracking-[-0.01em]">
+        {t("help.nav.label")}
+      </h2>
+      <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
+        {HELP_TOPICS.map((topic) => {
+          const count = topicCount(t, topic, education);
+          return (
+            <li key={topic.id} className="flex">
+              <a
+                href={`#help-${topic.id}`}
+                className="flex min-h-target-main w-full items-center gap-3 card-surface p-4 text-ink no-underline transition-colors duration-100 hover:border-control motion-reduce:transition-none md:flex-col md:items-stretch md:gap-2 md:p-5"
+              >
+                <span className="flex items-center justify-between gap-3">
+                  <span className={`${ICON_BOX} bg-selected text-primary`}>
+                    <Icon name={topic.icon} className="size-5" />
+                  </span>
+                  {count ? (
+                    <span className="hidden text-meta font-semibold text-muted tabular-nums md:inline">{count}</span>
+                  ) : null}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="text-body font-bold md:text-card">{t(`help.group.${topic.id}`)}</span>
+                  {count ? <span className="text-meta text-muted tabular-nums md:hidden">{count}</span> : null}
+                  <span className="hidden text-meta text-muted md:block">{t(`help.purpose.${topic.id}`)}</span>
+                </span>
+                <Icon name="chevronRight" className="shrink-0 text-muted md:hidden" />
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+// The end of help: a person to call, an address to write to, and the way to report.
+export function HelpClosing() {
+  const t = useText();
+  const email = t("home.contact.email");
+  return (
+    <section
+      aria-labelledby="help-more"
+      className="grid items-start gap-6 rounded-card bg-selected p-6 text-ink md:p-8 lg:grid-cols-2"
+    >
+      <div className="flex flex-col gap-2">
+        <h2 id="help-more" className="text-section font-extrabold tracking-[-0.01em]">
+          {t("help.more.title")}
+        </h2>
+        <p className="max-w-[50ch]">{t("help.more.lead")}</p>
+      </div>
+      <div className="flex flex-col gap-3">
+        <CallRow number="112" label={t("about.emergency.112Label")} first />
+        <CallRow number="117" label={t("about.emergency.117Label")} />
+        <dl className="grid">
+          <ContactItem icon="mail" label={t("help.more.emailLabel")} value={email} href={contactHref("mail", email)} />
+        </dl>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/report" className={buttonStyles({ variant: "primary", size: "main" })}>
+            <Icon name="send" />
+            {t("help.more.report")}
+          </Link>
+          <Link to="/numbers" className={buttonStyles({ variant: "link", size: "main" })}>
+            {t("help.more.numbers")}
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}

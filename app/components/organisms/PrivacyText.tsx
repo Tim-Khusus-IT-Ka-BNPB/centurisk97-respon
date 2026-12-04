@@ -5,13 +5,15 @@ import { useText } from "../../lib/text";
 
 const APP = { appName: "app.name" };
 
-// The privacy text, read in place on the form and as its own page.
+// The privacy text, read in place on the form and as its own page. The page numbers its sections
+// and shows the draft note above the text itself.
 export function PrivacyText({ headingLevel }: { readonly headingLevel: 2 | 3 }) {
   const t = useText();
-  const Heading = headingLevel === 2 ? "h2" : "h3";
+  const page = headingLevel === 2;
+  const Heading = page ? "h2" : "h3";
   return (
     <div className="flex max-w-[65ch] flex-col gap-4">
-      <p className="text-meta text-muted">{t("privacy.draftNote")}</p>
+      {page ? null : <p className="text-meta text-muted">{t("privacy.draftNote")}</p>}
       {t("app.lang") === "id" ? null : <p className="text-meta text-muted">{t("privacy.translationNote")}</p>}
       <p>{t("privacy.intro", APP)}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-meta">
@@ -24,22 +26,23 @@ export function PrivacyText({ headingLevel }: { readonly headingLevel: 2 | 3 }) 
           </div>
         ))}
       </dl>
-      {PRIVACY_SECTIONS.map(({ section, parts }) => {
+      {PRIVACY_SECTIONS.map(({ section, parts }, index) => {
         const items = parts.filter((part) => part.startsWith("item"));
         return (
           <section
             key={section}
             aria-labelledby={`privacy-${section}-${headingLevel}`}
-            className="flex flex-col gap-2 pt-2"
+            className={page ? "flex flex-col gap-3 pt-8" : "flex flex-col gap-2 pt-2"}
           >
             <Heading
               id={`privacy-${section}-${headingLevel}`}
               className={
-                headingLevel === 2
-                  ? "scroll-mt-6 pt-4 text-page font-bold tracking-[-0.01em]"
+                page
+                  ? "scroll-mt-20 text-page font-bold tracking-[-0.01em] lg:scroll-mt-6"
                   : "scroll-mt-4 text-body font-bold"
               }
             >
+              {page ? <span className="me-2 text-muted tabular-nums">{index + 1}.</span> : null}{" "}
               {t(`privacy.${section}.title`)}
             </Heading>
             {parts

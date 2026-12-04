@@ -105,7 +105,8 @@ export const PAGE_TEXTS = {
   ],
   // A draft that cannot be opened needs only its card's words.
   refused: [...SHELL, "card.expired.new", "common.retryTime."],
-  help: [...SHELL, "help."],
+  // The closing block names who answers 112 and 117.
+  help: [...SHELL, "help.", "about.emergency."],
   poster: [...SHELL, "poster."],
   info: [
     ...SHELL,

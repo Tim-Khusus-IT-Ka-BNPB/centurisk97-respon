@@ -1,33 +1,3 @@
-// The order of the text pages: catalogue keys are flat, the reading order lives here.
-export const HELP_GROUPS = [
-  {
-    group: "reporting",
-    items: [
-      "prepare",
-      "emergency",
-      "sigap",
-      "storyLanguage",
-      "correct",
-      "placeRequired",
-      "noVillageName",
-      "forOthers",
-      "media",
-      "missing",
-      "language",
-      "official",
-      "free",
-      "whyNumber",
-      "words",
-      "unsent",
-    ],
-  },
-  { group: "after", items: ["who", "track", "addNews", "contact", "notActioned"] },
-  { group: "terms", items: ["displaced", "familyCard", "houseDamage", "shakingScale", "levels", "agencies"] },
-  { group: "status", items: ["meaning", "missing", "numbers"] },
-  { group: "info", items: ["outlook", "warnings"] },
-  { group: "privacy", items: ["who", "location", "remove"] },
-] as const;
-
 // In the order UU 27/2022 asks a notice to tell it (upstream, 25 Nov).
 export const PRIVACY_SECTIONS = [
   { section: "who", parts: ["p1"] },
@@ -49,7 +19,6 @@ export const PRIVACY_SECTIONS = [
 
 export const PRIVACY_META = ["effective", "kind", "audience", "language"] as const;
 
-export const ABOUT_POINTS = ["guided", "ticket", "ownWords"] as const;
 export const ABOUT_STEPS = [1, 2, 3, 4, 5, 6] as const;
 
 export const CONTACT_ROWS = [

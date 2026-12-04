@@ -17,7 +17,7 @@ test("help, about and privacy open from the home with their content", async ({ p
   // Bantuan sits in the site map at every width.
   await page.getByRole("navigation", { name: "Peta situs" }).getByRole("link", { name: "Bantuan" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bantuan");
-  for (const group of ["Melapor", "Sesudah melapor", "Istilah", "Status", "Privasi"])
+  for (const group of ["Sebelum melapor", "Saat melapor", "Sesudah melapor", "Data dan privasi", "Istilah"])
     await expect(page.getByRole("heading", { level: 2, name: group, exact: true })).toBeVisible();
   await noSidewaysScroll(page);
   await page.goto("/about");
