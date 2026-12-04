@@ -59,7 +59,7 @@
   "help.info.warnings.a": "Di Info daerah, pilih paling banyak 3 kecamatan, jenis bencana, dan tingkat yang ingin Anda terima, lalu izinkan notifikasi. Peringatan longsor, angin kencang, dan asap berlabel Hipotesis karena belum diuji dengan kejadian nyata. Hentikan kapan saja dari halaman yang sama.",
   "help.group.after": "Sesudah melapor",
   "help.reporting.sigap.q": "Siapa Sigap?",
-  "help.reporting.sigap.a": "Sigap adalah asisten AI yang membantu Anda melapor. Sigap membaca pesan Anda, mencatat yang penting seperti jumlah korban, kerusakan, dan kebutuhan, lalu menanyakan yang belum ada. Sigap tidak menebak: yang dicatat hanya yang Anda tulis, dan catatannya tampil di percakapan.",
+  "help.reporting.sigap.a": "Sigap adalah asisten SI (Super Intelligence) yang membantu Anda melapor. Sigap membaca pesan Anda, mencatat yang penting seperti jumlah korban, kerusakan, dan kebutuhan, lalu menanyakan yang belum ada. Sigap tidak menebak: yang dicatat hanya yang Anda tulis, dan catatannya tampil di percakapan.",
   "help.reporting.storyLanguage.q": "Bisakah bercerita dalam bahasa daerah?",
   "help.reporting.storyLanguage.a": "Bisa. Tulis dengan bahasa yang paling nyaman, misalnya bahasa Jawa, Sunda, Aceh, atau Bugis. Sigap membacanya, dan petugas menerima terjemahan bahasa Indonesia bersama kata-kata asli Anda.",
   "help.reporting.correct.q": "Bagaimana kalau Sigap salah mencatat?",

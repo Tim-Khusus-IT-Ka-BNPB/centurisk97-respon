@@ -25,7 +25,7 @@ describe("a report an officer looks at first, on its sender's page", () => {
     draw(true);
     const waiting = await notice();
     expect(screen.getAllByRole("region")[0]).toBe(screen.getByRole("region", { name: "Menunggu pemeriksaan petugas" }));
-    expect(waiting.getByText(/Petugas yang memutuskan, bukan AI/)).toBeTruthy();
+    expect(waiting.getByText(/Petugas yang memutuskan, bukan SI/)).toBeTruthy();
     expect(waiting.getByText(/Ada yang terluka, terjebak, atau hilang\? Hubungi 112/)).toBeTruthy();
     // The one thing to do is to add a photo: nobody is asked whether it is true.
     expect(waiting.getAllByRole("button").map((one) => one.textContent)).toEqual(["Tambah foto"]);
