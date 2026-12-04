@@ -1,19 +1,13 @@
 @import "tailwindcss";
 @import "@fontsource-variable/plus-jakarta-sans";
+/* The thirteen colours every module shares, light and dark: the grounds, the inks, the lines, the primary,
+   the danger pair and the header. Typed once, in the platform package. */
+@import "@centurisk97/platform/colors.css";
 
 /* Evacuation route signage: one navy ink on a near-white ground, one signal colour for 112. */
+/* Respon's own colours. The shared ones are above. */
 :root {
   color-scheme: light;
-  --bg: oklch(97.8% 0.005 255);
-  --surface: oklch(100% 0 0);
-  --sunken: oklch(95% 0.012 255);
-  --ink: oklch(25% 0.07 256);
-  --muted: oklch(45% 0.04 258);
-  --line: oklch(90.5% 0.01 255);
-  --control: oklch(62% 0.027 258);
-  --primary: oklch(37% 0.125 258);
-  --on-primary: oklch(100% 0 0);
-  --selected: oklch(94.5% 0.028 255);
   --focus-page: oklch(52% 0.17 255);
   /* The ring in use: a coloured ground sets its own, and a panel on it takes the page's back. */
   --focus: var(--focus-page);
@@ -27,8 +21,6 @@
   --care: oklch(47% 0.12 155);
   --on-care: oklch(100% 0 0);
   --care-tint: oklch(96% 0.03 155);
-  --danger: oklch(50% 0.19 27);
-  --danger-tint: oklch(96% 0.02 27);
   --warn-tint: oklch(95% 0.05 85);
   --warn-icon: oklch(50% 0.11 65);
   /* Reports nobody has handled yet, on dots and markers; words sit beside it. */
@@ -48,7 +40,6 @@
   --on-hero: oklch(98% 0.005 255);
   --on-hero-muted: oklch(84% 0.03 255);
   --hero-line: oklch(100% 0 0 / 0.07);
-  --header: oklch(100% 0 0);
   /* Under BNPB's KRIS mark, white in both themes: its navy needs it on the footer's. */
   --logo-plate: oklch(100% 0 0);
 }
@@ -56,16 +47,6 @@
 /* Dark: picked with the theme switch. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: oklch(17% 0.03 256);
-  --surface: oklch(21% 0.035 256);
-  --sunken: oklch(25% 0.04 256);
-  --ink: oklch(95% 0.01 255);
-  --muted: oklch(78% 0.03 255);
-  --line: oklch(32% 0.035 256);
-  --control: oklch(62% 0.03 256);
-  --primary: oklch(82% 0.09 252);
-  --on-primary: oklch(17% 0.03 256);
-  --selected: oklch(29% 0.05 255);
   --focus-page: oklch(78% 0.11 252);
   --signal: oklch(57% 0.205 27);
   --on-signal: oklch(100% 0 0);
@@ -75,8 +56,6 @@
   --care: oklch(74% 0.13 155);
   --on-care: oklch(17% 0.03 256);
   --care-tint: oklch(26% 0.04 155);
-  --danger: oklch(76% 0.14 27);
-  --danger-tint: oklch(25% 0.05 27);
   --warn-tint: oklch(27% 0.04 80);
   --warn-icon: oklch(80% 0.12 80);
   --open: oklch(80% 0.13 75);
@@ -92,7 +71,6 @@
   --on-hero: oklch(96% 0.01 255);
   --on-hero-muted: oklch(80% 0.03 255);
   --hero-line: oklch(100% 0 0 / 0.05);
-  --header: oklch(19% 0.035 256);
 }
 
 @theme inline {
