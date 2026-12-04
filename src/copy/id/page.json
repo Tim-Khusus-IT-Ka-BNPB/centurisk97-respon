@@ -17,5 +17,7 @@
   "page.language.title": "Pilih bahasa, {appName}",
   "page.numbers.title": "Nomor penting, {appName}",
   "page.feedCard.title": "Kabar warga, {appName}",
-  "page.case.title": "Data lanjutan BPBD, {appName}"
+  "page.case.title": "Data lanjutan BPBD, {appName}",
+  "page.reports.title": "Laporan saya, {appName}",
+  "page.savedAt": "Disimpan di perangkat ini pada {date}, {time} {zone}. Isinya mungkin sudah berubah."
 }

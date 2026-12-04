@@ -1,10 +1,10 @@
 {
   "info.title": "Info daerah",
-  "info.lead": "Prakiraan hujan dan ancaman bencana tiga hari ke depan untuk kabupaten atau kota Anda, dan nomor yang bisa ditelepon.",
+  "info.lead": "Pilih kabupaten atau kota Anda untuk melihat prakiraan hujan dan ancaman bencana tiga hari ke depan, serta nomor BPBD setempat.",
   "info.search.label": "Kabupaten, kota, kecamatan, atau desa",
   "info.search.submit": "Cari",
   "info.search.short": "Ketik paling sedikit 3 huruf.",
-  "info.search.none": "Tidak ada wilayah yang cocok dengan \"{query}\". Periksa ejaannya, atau ketik nama kabupaten atau kota.",
+  "info.search.none": "Tidak ada wilayah yang cocok dengan \"{query}\". Coba nama yang lebih pendek, atau nama kabupaten atau kota.",
   "info.search.results": "Pilih kabupaten atau kota",
   "info.search.regency": "{name}, {province}",
   "info.unavailable": "Prakiraan belum bisa dibuka sekarang. Coba lagi beberapa saat lagi. Bila nyawa terancam, telepon 112.",
@@ -65,5 +65,7 @@
   "info.analysis.peakRain": "Hujan terbesar",
   "info.analysis.days": "{count} dari 3 hari",
   "info.analysis.threatCount": "Ancaman",
-  "info.locate.none": "Lokasi Anda belum cocok dengan desa mana pun di data wilayah. Cari nama kabupaten, kota, kecamatan, atau desa di bawah."
+  "info.locate.none": "Lokasi Anda belum cocok dengan desa mana pun di data wilayah. Cari nama kabupaten, kota, kecamatan, atau desa di bawah.",
+  "info.search.unreachable": "Pencarian wilayah belum bisa dijangkau sekarang. Periksa sinyal, lalu coba lagi.",
+  "info.search.retry": "Coba lagi"
 }

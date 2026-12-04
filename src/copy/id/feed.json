@@ -1,6 +1,6 @@
 {
   "feed.title": "Alun-alun",
-  "feed.lead": "Laporan warga yang sedang atau sudah ditangani petugas BNPB dan BPBD. Nama, nomor, dan titik lokasi pelapor tidak pernah ditampilkan. Titik di peta adalah pusat desa.",
+  "feed.lead": "Laporan warga yang sedang atau sudah ditangani petugas BNPB dan BPBD.",
   "feed.filter.label": "Jenis bencana",
   "feed.filter.all": "Semua jenis",
   "feed.count": "{count} kejadian",
@@ -55,5 +55,11 @@
   "feed.comments.reportFirst": "Laporkan kejadian",
   "feed.card.lead": "Satu kejadian di Alun-alun, dengan kabar dari warga sekitar.",
   "feed.card.gone": "Kejadian ini sudah tidak tampil di Alun-alun",
-  "feed.card.back": "Kembali ke Alun-alun"
+  "feed.card.back": "Kembali ke Alun-alun",
+  "feed.privacy": "Nama, nomor, dan titik lokasi pelapor tidak pernah ditampilkan. Titik di peta adalah pusat desa.",
+  "feed.filter.selected": "dipilih",
+  "feed.hazard.more": "Geser ke samping untuk jenis lain",
+  "feed.empty.period": "Tidak ada kejadian pada rentang waktu yang dipilih",
+  "feed.empty.periodLead": "Coba rentang yang lebih panjang.",
+  "feed.empty.periodAll": "Lihat semua waktu"
 }

@@ -1,0 +1,18 @@
+{
+  "reports.title": "Laporan saya",
+  "reports.lead": "Laporan yang terkirim dari nomor Anda di perangkat ini, yang terbaru di atas.",
+  "reports.kind.disaster": "Bencana",
+  "reports.kind.missing": "Orang hilang",
+  "reports.empty.title": "Perangkat ini belum punya laporan",
+  "reports.empty.body": "Laporan yang Anda kirim dari perangkat ini tampil di sini. Laporan dari perangkat lain dibuka dengan tautan lengkapnya.",
+  "reports.empty.report": "Lapor bencana",
+  "reports.error.title": "Daftar laporan belum bisa dimuat",
+  "reports.error.body": "Layanan sedang terganggu. Coba lagi sebentar lagi. Kolom tautan di bawah tetap bisa dipakai.",
+  "reports.error.retry": "Muat ulang daftar",
+  "reports.link.title": "Laporan dari perangkat lain",
+  "reports.link.lead": "Punya tautan lacak dari perangkat lain? Tempel di sini untuk membuka laporannya.",
+  "reports.link.label": "Tautan lacak laporan",
+  "reports.link.hint": "Tautan lengkap yang Anda terima saat melapor, bukan nomor tiketnya.",
+  "reports.link.submit": "Buka laporan",
+  "reports.link.error": "Tautan lacak laporan belum benar. Nomor tiket saja tidak bisa membuka laporan, demi privasi. Tempel tautan lengkap yang Anda terima saat melapor."
+}

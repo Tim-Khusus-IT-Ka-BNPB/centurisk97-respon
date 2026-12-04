@@ -57,11 +57,16 @@
   "home.demo.next": "Di desa atau kelurahan mana kejadiannya? Ketik namanya, atau pakai lokasi Anda.",
   "home.flow.title": "Cara kerjanya",
   "home.flow.link": "Lihat cara kerjanya",
-  "home.flow.tell.title": "Ceritakan",
-  "home.flow.tell.body": "Tulis apa yang terjadi dengan kata-kata Anda sendiri, dalam bahasa Indonesia atau bahasa daerah. Foto boleh menyusul.",
+  "home.flow.tell.title": "Ceritakan kepada Sigap",
+  "home.flow.tell.body": "Tulis apa yang terjadi dengan kata-kata Anda sendiri, bahasa daerah pun boleh. Sigap mencatat yang penting dan menanyakan yang belum ada. Foto boleh menyusul.",
   "home.flow.complete.title": "Sigap melengkapi",
   "home.flow.complete.body": "Sigap mencatat yang Anda sebut, lalu menanyakan yang belum ada: lokasi, waktu, korban, dan kebutuhan. Sebagian besar cukup diketuk.",
   "home.flow.track.title": "BPBD menerima",
   "home.flow.track.body": "Laporan langsung masuk ke antrean BPBD setempat. Anda mendapat nomor tiket untuk melacak kabarnya.",
-  "home.flow.tell.sample": "Air sudah sepinggang di RT 03, ada lansia yang belum dievakuasi."
+  "home.flow.tell.sample": "Air sudah sepinggang di RT 03, ada lansia yang belum dievakuasi.",
+  "home.summary.title": "Laporan terbaru Anda",
+  "home.summary.all": "Lihat semua laporan",
+  "home.summary.error": "Laporan Anda belum bisa dimuat sekarang. Coba lagi dari Laporan saya.",
+  "home.flow.who.title": "Kenalkan diri",
+  "home.flow.who.body": "Tulis nama dan nomor HP Anda, lalu setujui kebijakan privasi. Di perangkat yang sama, nomor Anda dikenali."
 }
