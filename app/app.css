@@ -1,16 +1,12 @@
 @import "tailwindcss";
 @import "@fontsource-variable/plus-jakarta-sans";
-/* The thirteen colours every module shares, light and dark: the grounds, the inks, the lines, the primary,
-   the danger pair and the header. Typed once, in the platform package. */
-@import "@centurisk97/platform/colors.css";
+/* The look every module shares, typed once in the platform package: its colours by purpose, light and dark, and
+   the names of its sizes, corners, shadows and curve. */
+@import "@centurisk97/platform/theme.css";
 
 /* Evacuation route signage: one navy ink on a near-white ground, one signal colour for 112. */
 /* Respon's own colours. The shared ones are above. */
 :root {
-  color-scheme: light;
-  --focus-page: oklch(52% 0.17 255);
-  /* The ring in use: a coloured ground sets its own, and a panel on it takes the page's back. */
-  --focus: var(--focus-page);
   --signal: oklch(53% 0.205 28);
   --on-signal: oklch(100% 0 0);
   --signal-deep: oklch(45% 0.18 28);
@@ -21,16 +17,12 @@
   --care: oklch(47% 0.12 155);
   --on-care: oklch(100% 0 0);
   --care-tint: oklch(96% 0.03 155);
-  --warn-tint: oklch(95% 0.05 85);
-  --warn-icon: oklch(50% 0.11 65);
   /* Reports nobody has handled yet, on dots and markers; words sit beside it. */
   --open: oklch(62% 0.15 58);
   --on-open: oklch(100% 0 0);
   /* The outlook's Siaga level, between Waspada's tint and Awas's signal. */
   --siaga: oklch(80% 0.14 65);
   --on-siaga: oklch(25% 0.07 256);
-  --dock-shadow: oklch(25% 0.07 256 / 0.1);
-  --card-shadow: oklch(25% 0.07 256 / 0.05);
   /* BNPB's orange from the emblem, for the one main action on navy. */
   --accent: oklch(74% 0.17 60);
   --on-accent: oklch(22% 0.07 256);
@@ -46,8 +38,6 @@
 
 /* Dark: picked with the theme switch. */
 :root[data-theme="dark"] {
-  color-scheme: dark;
-  --focus-page: oklch(78% 0.11 252);
   --signal: oklch(57% 0.205 27);
   --on-signal: oklch(100% 0 0);
   --signal-deep: oklch(47% 0.18 27);
@@ -56,14 +46,10 @@
   --care: oklch(74% 0.13 155);
   --on-care: oklch(17% 0.03 256);
   --care-tint: oklch(26% 0.04 155);
-  --warn-tint: oklch(27% 0.04 80);
-  --warn-icon: oklch(80% 0.12 80);
   --open: oklch(80% 0.13 75);
   --on-open: oklch(17% 0.03 256);
   --siaga: oklch(80% 0.13 75);
   --on-siaga: oklch(17% 0.03 256);
-  --dock-shadow: oklch(0% 0 0 / 0.4);
-  --card-shadow: oklch(0% 0 0 / 0.2);
   --accent: oklch(76% 0.16 62);
   --on-accent: oklch(20% 0.05 256);
   --accent-ink: oklch(80% 0.13 65);
@@ -74,18 +60,6 @@
 }
 
 @theme inline {
-  --font-sans: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-sunken: var(--sunken);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-control: var(--control);
-  --color-primary: var(--primary);
-  --color-on-primary: var(--on-primary);
-  --color-selected: var(--selected);
-  --color-focus: var(--focus);
   --color-signal: var(--signal);
   --color-on-signal: var(--on-signal);
   --color-signal-deep: var(--signal-deep);
@@ -94,10 +68,6 @@
   --color-care: var(--care);
   --color-on-care: var(--on-care);
   --color-care-tint: var(--care-tint);
-  --color-danger: var(--danger);
-  --color-danger-tint: var(--danger-tint);
-  --color-warn-tint: var(--warn-tint);
-  --color-warn-icon: var(--warn-icon);
   --color-siaga: var(--siaga);
   --color-on-siaga: var(--on-siaga);
   --color-accent: var(--accent);
@@ -106,15 +76,10 @@
   --color-hero: var(--hero);
   --color-on-hero: var(--on-hero);
   --color-on-hero-muted: var(--on-hero-muted);
-  --color-header: var(--header);
   --color-logo-plate: var(--logo-plate);
 }
 
 @theme {
-  /* Insets and gaps stay in px, so 200% text gets the width instead of wider padding. */
-  --spacing: 4px;
-  --breakpoint-md: 37.5rem;
-  --breakpoint-lg: 60rem;
   /* Wide enough for an icon or a box beside its words; text at 200% stacks them. */
   --container-row: 13rem;
   --container-tiles: 22rem;
@@ -122,30 +87,12 @@
   --container-split: 48rem;
   /* Five stage names side by side, "Ditindaklanjuti" whole. */
   --container-steps: 34rem;
-  --text-meta: 0.875rem;
-  --text-meta--line-height: 1.45;
-  --text-body: 1rem;
-  --text-body--line-height: 1.5;
-  --text-card: 1.125rem;
-  --text-card--line-height: 1.35;
-  --text-page: 1.375rem;
-  --text-page--line-height: 1.3;
   --text-ticket: 1.75rem;
   --text-ticket--line-height: 1.2;
   --text-display: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
   --text-display--line-height: 1.1;
   --text-section: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
   --text-section--line-height: 1.25;
-  --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-chip: 4px;
-  --spacing-target-min: 44px;
-  --spacing-target: 48px;
-  --spacing-target-main: 56px;
-  --shadow-dock: 0 -2px 8px var(--dock-shadow);
-  --shadow-card: 0 1px 2px var(--card-shadow), 0 2px 8px var(--card-shadow);
-  --shadow-float: 0 2px 4px var(--dock-shadow), 0 8px 24px var(--dock-shadow);
-  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
