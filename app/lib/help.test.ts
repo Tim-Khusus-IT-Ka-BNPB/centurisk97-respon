@@ -9,6 +9,7 @@ import {
   questionId,
   searchHelp,
   splitMatches,
+  topicsFor,
 } from "./help";
 
 const EDUCATION: Education = {
@@ -77,6 +78,19 @@ describe("searching", () => {
     expect(searchHelp(text, null, "tas siaga")).toEqual([]);
     // A term with pattern characters is searched as typed.
     expect(searchHelp(text, null, "(.*)")).toEqual([]);
+  });
+
+  test("never sends anyone to warnings this service cannot send", () => {
+    expect(topicsFor(true)).toBe(HELP_TOPICS);
+    const shut = topicsFor(false);
+    expect(shut.flatMap((topic) => topic.questions)).not.toContain("info.warnings");
+    expect(shut.find((topic) => topic.id === "info")?.questions).toEqual(["info.outlook", "info.numbers"]);
+    expect(searchHelp(text, null, "peringatan dini", shut)).toEqual([]);
+    expect(searchHelp(text, null, "peringatan dini")).toContainEqual({
+      kind: "question",
+      topic: "info",
+      stem: "info.warnings",
+    });
   });
 
   test("marks each match in the text, case kept", () => {

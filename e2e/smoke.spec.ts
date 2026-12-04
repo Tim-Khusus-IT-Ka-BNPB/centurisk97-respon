@@ -8,7 +8,9 @@ test("the home offers one way to report and BNPB's contacts", async ({ page }) =
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ada bencana di sekitar Anda?");
   await expect(page.getByRole("link", { name: "Lapor bencana" }).first()).toHaveAttribute("href", "/report");
-  await expect(page.getByRole("heading", { name: "Kontak BNPB" })).toBeVisible();
+  // BNPB's contacts live once, in the footer's site map.
+  await expect(page.getByRole("heading", { name: "Kontak BNPB" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Peta situs" }).getByText("persuratan@bnpb.go.id")).toBeVisible();
   await noSidewaysScroll(page);
 });
 
@@ -44,5 +46,7 @@ test("the api answers health", async ({ request }) => {
 test("the site root is the service's home", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/:\d+\/$/);
-  await expect(page.getByRole("link", { name: "Lapor bencana" })).toBeVisible();
+  // The hero's own door: the menus carry a link of the same name.
+  const hero = page.getByRole("region", { name: "Ada bencana di sekitar Anda?" });
+  await expect(hero.getByRole("link", { name: "Lapor bencana" })).toBeVisible();
 });

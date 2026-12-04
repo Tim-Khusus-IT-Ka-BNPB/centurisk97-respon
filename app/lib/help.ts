@@ -80,6 +80,14 @@ export const HELP_TOPICS = [
 ] as const satisfies readonly { id: string; icon: IconName; questions: readonly string[] }[];
 
 export type TopicId = (typeof HELP_TOPICS)[number]["id"];
+export type Topic = { readonly id: TopicId; readonly icon: IconName; readonly questions: readonly string[] };
+
+// The topics as this service can answer them: when it cannot send warnings to phones, the question
+// that leads to them is not asked.
+export const topicsFor = (warnings: boolean): readonly Topic[] =>
+  warnings
+    ? HELP_TOPICS
+    : HELP_TOPICS.map((topic) => ({ ...topic, questions: topic.questions.filter((stem) => stem !== "info.warnings") }));
 
 // Section addresses that the regroup retired, kept so old links land on the topic that took them over.
 export const RETIRED_SECTIONS: Partial<Record<TopicId, readonly string[]>> = {
@@ -141,10 +149,11 @@ export function searchHelp(
   text: (key: string) => string,
   education: Education | null,
   query: string,
+  topics: readonly Topic[] = HELP_TOPICS,
 ): readonly HelpHit[] {
   const matches = (words: string) => pattern(query, "iu").test(words);
   const hits: HelpHit[] = [];
-  for (const topic of HELP_TOPICS)
+  for (const topic of topics)
     for (const stem of topic.questions)
       if (matches(`${text(`help.${stem}.q`)}\n${text(`help.${stem}.a`)}`))
         hits.push({ kind: "question", topic: topic.id, stem });

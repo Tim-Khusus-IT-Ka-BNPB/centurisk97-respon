@@ -271,7 +271,7 @@ export function StartHeading() {
         </p>
         <ol aria-hidden="true" className="grid grid-flow-col gap-1">
           {ABOUT_STEPS.map((step) => (
-            <li key={step} className={cn("h-1.5 rounded-full", step === 1 ? "bg-primary" : "bg-sunken")} />
+            <li key={step} className={cn("h-1.5 rounded-chip", step === 1 ? "bg-primary" : "bg-sunken")} />
           ))}
         </ol>
       </div>

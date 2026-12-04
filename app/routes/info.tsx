@@ -1,6 +1,7 @@
 import { redirect } from "react-router";
 import type { PlaceResults } from "../../src/contract/card";
 import type { OutlookView } from "../../src/contract/outlook";
+import { drawnNow } from "../components/molecules/SavedNotice";
 import { type InfoLoad, InfoScreen, type Located } from "../components/organisms/InfoScreen";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
@@ -39,9 +40,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const response = await context.api("GET", `/places/search?q=${encodeURIComponent(query)}`);
     load = response.ok
       ? { kind: "results", query, regencies: regenciesOf(((await response.json()) as PlaceResults).items) }
-      : { kind: "unavailable", query };
+      : { kind: "unreachable", query };
   } else if (query.length > 0) load = { kind: "short", query };
-  return { load, texts };
+  return { load, texts, savedAt: drawnNow() };
 }
 
 // POST /info: the phone's reading, as its regency's three days. The reading is read and dropped.
@@ -60,14 +61,14 @@ export async function action({ request, context }: Route.ActionArgs): Promise<{ 
   return { located: response.status === 404 || response.status === 400 ? "none" : "unavailable" };
 }
 
-export default function InfoRoute({ loaderData: { load, texts }, actionData }: Route.ComponentProps) {
+export default function InfoRoute({ loaderData: { load, texts, savedAt }, actionData }: Route.ComponentProps) {
   return (
     <Page
       texts={texts}
       wide
       banner={{ title: "info.title", lead: "info.lead", sigap: { scene: "info", copy: "sigap.info" } }}
     >
-      <InfoScreen load={load} located={actionData?.located ?? null} />
+      <InfoScreen load={load} located={actionData?.located ?? null} savedAt={savedAt} />
     </Page>
   );
 }

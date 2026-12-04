@@ -34,10 +34,14 @@
   --hero-line: oklch(100% 0 0 / 0.07);
   /* Under BNPB's KRIS mark, white in both themes: its navy needs it on the footer's. */
   --logo-plate: oklch(100% 0 0);
+  /* The end of a navy title band: navy on the light ground needs no edge. */
+  --band-edge: transparent;
 }
 
 /* Dark: picked with the theme switch. */
 :root[data-theme="dark"] {
+  /* Dark navy on the dark ground melts: the band ends on an edge that reaches 3:1 against both. */
+  --band-edge: var(--control);
   --signal: oklch(57% 0.205 27);
   --on-signal: oklch(100% 0 0);
   --signal-deep: oklch(47% 0.18 27);
@@ -77,6 +81,7 @@
   --color-on-hero: var(--on-hero);
   --color-on-hero-muted: var(--on-hero-muted);
   --color-logo-plate: var(--logo-plate);
+  --color-band-edge: var(--band-edge);
 }
 
 @theme {

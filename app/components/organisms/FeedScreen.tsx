@@ -3,8 +3,8 @@ import { Link } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Feed, FeedEntry } from "../../../src/contract/publicFeed";
 import { hazardKey } from "../../../src/copy/hazardKey";
-import { FEED_PERIODS, type FeedPeriod } from "../../../src/domain/feedPeriod";
-import { SELECTABLE_HAZARD_TYPES } from "../../../src/domain/hazards";
+import type { Instant } from "../../../src/copy/time";
+import type { FeedPeriod } from "../../../src/domain/feedPeriod";
 import { provinceRings } from "../../../src/domain/provinceRings";
 import { cn } from "../../lib/cn";
 import { feedMarkers } from "../../lib/deskMap";
@@ -15,59 +15,10 @@ import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
-import { SigapSays } from "../molecules/Sigap";
+import { SavedNotice } from "../molecules/SavedNotice";
 import { eventShort, Impact, StatusDot, whenShort } from "./desk/parts";
+import { FeedModes, FeedPrivacy, Filters, feedQuery } from "./FeedFilters";
 import { FeedMap } from "./FeedMap";
-
-export const chip =
-  "inline-flex min-h-target-min shrink-0 items-center gap-2 rounded-control border border-line bg-surface px-3 text-ink no-underline transition-colors duration-100 motion-reduce:transition-none hover:border-control aria-[current=true]:border-primary aria-[current=true]:bg-selected aria-[current=true]:font-semibold aria-[current=true]:text-primary";
-
-// The feed's query: a hazard, a period other than all, or neither. Each filter keeps the other.
-export function feedQuery(hazard: string | null, period: FeedPeriod): string {
-  const parts = [...(hazard === null ? [] : [`hazard=${hazard}`]), ...(period === "all" ? [] : [`period=${period}`])];
-  return parts.length === 0 ? "" : `?${parts.join("&")}`;
-}
-
-function Filters({ hazard, period }: { readonly hazard: string | null; readonly period: FeedPeriod }) {
-  const t = useText();
-  return (
-    <div className="flex flex-col gap-2">
-      <nav aria-label={t("feed.period.label")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:-mx-6 md:px-6">
-        {FEED_PERIODS.map((id) => (
-          <Link
-            key={id}
-            to={`/feed${feedQuery(hazard, id)}`}
-            aria-current={period === id ? "true" : undefined}
-            className={chip}
-          >
-            <Icon name="clock" className="size-4" />
-            {t(`feed.period.${id}`)}
-          </Link>
-        ))}
-      </nav>
-      <nav aria-label={t("feed.filter.label")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:-mx-6 md:px-6">
-        <Link
-          to={`/feed${feedQuery(null, period)}`}
-          aria-current={hazard === null ? "true" : undefined}
-          className={chip}
-        >
-          {t("feed.filter.all")}
-        </Link>
-        {SELECTABLE_HAZARD_TYPES.map((id) => (
-          <Link
-            key={id}
-            to={`/feed${feedQuery(id, period)}`}
-            aria-current={hazard === id ? "true" : undefined}
-            className={chip}
-          >
-            <Icon name={hazardIcon(id)} className="size-4" />
-            {t(hazardKey(id))}
-          </Link>
-        ))}
-      </nav>
-    </div>
-  );
-}
 
 // Follow an event on this device (D86); a status changed since it was followed is marked.
 function FollowButton({
@@ -193,16 +144,30 @@ export function FeedCard({
   );
 }
 
-function Empty({ hazard }: { readonly hazard: string | null }) {
+// Nothing to show, said by why: a time picked with nothing in it, a hazard with nothing handled, or
+// nothing handled yet. Never the words of a feed that failed.
+function Empty({ hazard, period }: { readonly hazard: string | null; readonly period: FeedPeriod }) {
   const t = useText();
+  const quietPeriod = period !== "all";
   return (
-    <section aria-labelledby="feed-empty" className="flex flex-col items-start gap-3 card-surface p-5 md:p-7">
-      <h2 id="feed-empty" className="text-section font-bold tracking-[-0.015em]">
-        {hazard === null ? t("feed.empty.title") : t("feed.empty.filtered", { hazard: hazardKey(hazard) })}
+    <section aria-labelledby="feed-empty" className="flex flex-col items-start gap-3 card-surface p-6 md:p-7">
+      <span className="grid size-10 place-items-center rounded-control bg-sunken text-ink">
+        <Icon name={quietPeriod ? "clock" : "inbox"} />
+      </span>
+      <h2 id="feed-empty" className="text-page font-bold">
+        {quietPeriod
+          ? t("feed.empty.period")
+          : hazard === null
+            ? t("feed.empty.title")
+            : t("feed.empty.filtered", { hazard: hazardKey(hazard) })}
       </h2>
-      <p className="text-body text-muted">{t("feed.empty.lead")}</p>
+      <p className="text-body text-muted">{t(quietPeriod ? "feed.empty.periodLead" : "feed.empty.lead")}</p>
       <div className="flex flex-wrap gap-3">
-        {hazard === null ? null : (
+        {quietPeriod ? (
+          <Link to={`/feed${feedQuery(hazard, "all")}`} className={buttonStyles({ variant: "secondary" })}>
+            {t("feed.empty.periodAll")}
+          </Link>
+        ) : hazard === null ? null : (
           <Link to="/feed" className={buttonStyles({ variant: "secondary" })}>
             {t("feed.empty.all")}
           </Link>
@@ -227,60 +192,20 @@ export function Unavailable({
   const t = useText();
   const limited = envelope !== null && isLimit(envelope) ? limitText(t, envelope, Date.now()) : null;
   return (
-    <section aria-labelledby="feed-unavailable" className="flex flex-col items-start gap-3 card-surface p-5 md:p-7">
-      <h2 id="feed-unavailable" className="text-section font-bold tracking-[-0.015em]">
+    <section
+      aria-labelledby="feed-unavailable"
+      className="flex flex-col items-start gap-3 rounded-card bg-warn-tint p-6 text-ink md:p-7"
+    >
+      <Icon name="triangleAlert" className="size-6 text-warn-icon" />
+      <h2 id="feed-unavailable" className="text-page font-bold">
         {t("feed.unavailable.title")}
       </h2>
-      <p className="text-body text-muted">{limited ?? t("feed.unavailable.lead")}</p>
+      <p className="text-body">{limited ?? t("feed.unavailable.lead")}</p>
       <a href={retry} className={buttonStyles({ variant: "secondary" })}>
+        <Icon name="rotateCw" className="size-5" />
         {t("feed.unavailable.retry")}
       </a>
     </section>
-  );
-}
-
-const MODES = [
-  { id: "events", to: "/feed", icon: "map" },
-  { id: "watch", to: "/feed?mode=peringatan", icon: "bell" },
-] as const;
-
-// The Alun-alun's title, Sigap, and its two views (upstream DP-11): what is happening, and what is
-// on watch.
-export function FeedHeader({ mode }: { readonly mode: "events" | "watch" }) {
-  const t = useText();
-  return (
-    <header className="flex flex-col gap-4">
-      <div className="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-page font-bold tracking-[-0.01em]">{t("feed.title")}</h1>
-          <p className="max-w-[65ch] text-body text-muted">{t(mode === "events" ? "feed.lead" : "watch.lead")}</p>
-        </div>
-        <SigapSays
-          key={mode}
-          scene={mode === "events" ? "info" : "warning"}
-          title={t(mode === "events" ? "sigap.feed.title" : "sigap.watch.title")}
-          text={t(mode === "events" ? "sigap.feed.text" : "sigap.watch.text")}
-        />
-      </div>
-      <nav aria-label={t("feed.mode.label")} className="flex gap-2">
-        {MODES.map(({ id, to, icon }) => (
-          <Link
-            key={id}
-            to={to}
-            aria-current={id === mode ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-target-min items-center gap-2 rounded-full border px-4 font-semibold no-underline",
-              id === mode
-                ? "border-primary bg-primary text-on-primary"
-                : "border-line bg-surface text-ink hover:border-primary",
-            )}
-          >
-            <Icon name={icon} className="size-4" />
-            {t(`feed.mode.${id}`)}
-          </Link>
-        ))}
-      </nav>
-    </header>
   );
 }
 
@@ -303,10 +228,12 @@ export function FeedScreen({
   load,
   hazard,
   period = "all",
+  savedAt,
 }: {
   readonly load: FeedLoad;
   readonly hazard: string | null;
   readonly period?: FeedPeriod;
+  readonly savedAt: Instant;
 }) {
   const t = useText();
   const all = load.kind === "feed" ? load.feed.entries : [];
@@ -319,7 +246,9 @@ export function FeedScreen({
   const follow = follows === null ? null : { follows, onToggle: setFollows };
   return (
     <div className="flex flex-col gap-6">
-      <FeedHeader mode="events" />
+      <SavedNotice savedAt={savedAt} />
+      <FeedPrivacy />
+      <FeedModes mode="events" />
       <Filters hazard={hazard} period={period} />
       {mine.length > 0 ? (
         <button
@@ -335,13 +264,13 @@ export function FeedScreen({
       {load.kind === "unavailable" ? (
         <Unavailable envelope={load.envelope} />
       ) : entries.length === 0 ? (
-        <Empty hazard={hazard} />
+        <Empty hazard={hazard} period={period} />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div
             className={cn(
               "relative h-72 overflow-hidden rounded-card border border-line md:h-96",
-              "lg:sticky lg:top-6 lg:order-2 lg:h-[calc(100dvh-8rem)]",
+              "lg:sticky lg:top-20 lg:order-2 lg:h-[calc(100dvh-8rem)]",
             )}
           >
             <FeedMap markers={feedMarkers(entries, t)} rings={ringsOf(entries)} />

@@ -1,3 +1,4 @@
+import { drawnNow } from "../components/molecules/SavedNotice";
 import { TrackingScreen } from "../components/organisms/TrackingScreen";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
@@ -16,12 +17,13 @@ export const meta = (args: Route.MetaArgs) =>
 
 export const loader = ({ request }: Route.LoaderArgs) => ({
   texts: pickTexts(PAGE_TEXTS.tracking, null, languageOf(request)),
+  savedAt: drawnNow(),
 });
 
 export default function TrackingRoute({ loaderData }: Route.ComponentProps) {
   return (
     <Page texts={loaderData.texts} wide>
-      <TrackingScreen />
+      <TrackingScreen savedAt={loaderData.savedAt} />
     </Page>
   );
 }

@@ -1,7 +1,8 @@
 import { cn } from "../../lib/cn";
 import { Icon } from "../atoms/Icon";
 
-// A number to call now: the number first, who answers, and the mark of a call.
+// A number to call now: the number first, who answers, and the mark of a call. It fills its cell, so
+// rows that share a line of a grid share its height however long their words.
 export function CallRow({
   number,
   label,
@@ -17,14 +18,15 @@ export function CallRow({
     <a
       href={`tel:${number.replace(/[^\d+]/g, "")}`}
       className={cn(
-        "flex min-h-target-main flex-wrap items-center gap-x-4 gap-y-1 rounded-control border px-4 py-2.5 no-underline",
+        "grid h-full min-h-target-main w-full items-center gap-x-4 rounded-control border px-4 py-2.5 no-underline",
+        short ? "grid-cols-[auto_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]",
         first
           ? "border-signal bg-signal text-on-signal hover:bg-signal-deep"
           : "border-line bg-surface text-ink hover:border-signal",
       )}
     >
-      {short ? <span className="text-ticket font-extrabold tabular-nums">{number}</span> : null}{" "}
-      <span className="flex min-w-24 flex-1 flex-col">
+      {short ? <span className="min-w-[3ch] text-ticket font-extrabold tabular-nums">{number}</span> : null}{" "}
+      <span className="flex min-w-0 flex-col">
         <span className="font-semibold">{label}</span> {short ? null : <span className="tabular-nums">{number}</span>}
       </span>
       <span

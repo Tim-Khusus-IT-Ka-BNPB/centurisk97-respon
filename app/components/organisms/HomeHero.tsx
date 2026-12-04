@@ -33,7 +33,7 @@ function Door({
       aria-labelledby={`door-${door}`}
       aria-describedby={`door-${door}-note`}
       className={cn(
-        "group flex min-h-20 items-center gap-4 rounded-[1.125rem] px-5 py-4 no-underline shadow-float transition duration-150 ease-out motion-reduce:transition-none",
+        "group flex min-h-20 items-center gap-4 rounded-card px-5 py-4 no-underline shadow-float transition duration-150 ease-out motion-reduce:transition-none",
         look,
       )}
     >
@@ -127,7 +127,7 @@ function Conversation({ example, shown }: { readonly example: (typeof EXAMPLES)[
           {noted.map((fact) => (
             <span
               key={fact}
-              className="inline-flex items-center gap-1 rounded-full bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
+              className="inline-flex items-center gap-1 rounded-chip bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
             >
               <Icon name="check" className="size-4" />
               {fact}
@@ -171,7 +171,7 @@ function SigapDemo() {
       onMouseLeave={release}
       onFocus={hold}
       onBlur={release}
-      className="flex flex-col gap-3 rounded-[1.5rem] bg-surface p-4 text-ink shadow-float [--focus:var(--focus-page)] md:p-5"
+      className="flex flex-col gap-3 rounded-card bg-surface p-4 text-ink shadow-float [--focus:var(--focus-page)] md:p-5"
     >
       <figcaption className="flex items-center gap-3 border-b border-line pb-3">
         <SigapAvatar className="size-11" />
@@ -179,7 +179,7 @@ function SigapDemo() {
           <span className="font-bold">Sigap</span>
           <span className="text-meta text-muted">{t("home.demo.role")}</span>
         </span>
-        <span id="demo-label" className="rounded-full bg-sunken px-2.5 py-1 text-meta font-semibold text-muted">
+        <span id="demo-label" className="rounded-chip bg-sunken px-2.5 py-1 text-meta font-semibold text-muted">
           {t("home.demo.label")}
         </span>
       </figcaption>
@@ -213,7 +213,7 @@ function SigapDemo() {
               >
                 <span
                   className={cn(
-                    "h-2 rounded-full",
+                    "h-2 rounded-chip",
                     index === at ? "w-5 bg-primary" : "w-2 bg-muted group-hover:bg-ink",
                   )}
                 />
@@ -230,11 +230,12 @@ function SigapDemo() {
 // When a life is at risk a report waits too long: the two numbers, one press each.
 function CallNow() {
   const t = useText();
-  const call = "inline-flex min-h-target items-center gap-2 rounded-full px-4 font-extrabold tabular-nums no-underline";
+  const call =
+    "inline-flex min-h-target items-center gap-2 rounded-control px-4 font-extrabold tabular-nums no-underline";
   return (
     <section
       aria-labelledby="emergency-heading"
-      className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[1.125rem] border border-white/15 bg-white/5 px-4 py-3"
+      className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-card border border-on-hero-muted/40 px-4 py-3"
     >
       <p className="min-w-0 flex-1 basis-56">
         <span id="emergency-heading" className="font-bold">
@@ -254,7 +255,7 @@ function CallNow() {
         <a
           href={`tel:${t("about.emergency.117")}`}
           aria-label={`${t("about.emergency.117")} ${t("about.emergency.117Label")}`}
-          className={cn(call, "bg-white/12 text-on-hero hover:bg-white/20")}
+          className={cn(call, "border border-on-hero-muted/60 text-on-hero hover:bg-on-hero/8")}
         >
           <Icon name="phone" className="size-5" />
           {t("about.emergency.117")}
@@ -275,7 +276,7 @@ export function HomeHero({ sent }: { readonly sent: boolean }) {
   // a page asked of the server would not come.
   const offline = useOfflineEmergency();
   return (
-    <section aria-labelledby="home-heading" className="contours text-on-hero">
+    <section aria-labelledby="home-heading" className="contours border-b-2 border-band-edge text-on-hero">
       <div className="mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-10 px-4 py-10 md:px-6 md:py-14 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-center lg:gap-16 lg:py-20">
         <div className="flex flex-col gap-6">
           <h1 id="home-heading" className="max-w-[15ch] text-display font-extrabold tracking-[-0.025em] text-balance">

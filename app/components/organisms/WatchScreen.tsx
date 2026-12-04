@@ -1,13 +1,15 @@
 import { Link } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Watch } from "../../../src/contract/publicFeed";
+import type { Instant } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { isLimit } from "../../lib/envelope";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { Icon } from "../atoms/Icon";
 import { Notice } from "../molecules/Notice";
-import { FeedHeader } from "./FeedScreen";
+import { SavedNotice } from "../molecules/SavedNotice";
+import { FeedModes } from "./FeedFilters";
 import { LevelTag } from "./InfoScreen";
 
 export type WatchLoad =
@@ -138,11 +140,12 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
 
 // The Alun-alun's Peringatan view: the regencies the outlook puts on watch, and the volcanoes at
 // Siaga or Awas with how far to keep away.
-export function WatchScreen({ load }: { readonly load: WatchLoad }) {
+export function WatchScreen({ load, savedAt }: { readonly load: WatchLoad; readonly savedAt: Instant }) {
   const t = useText();
   return (
     <div className="flex flex-col gap-8">
-      <FeedHeader mode="watch" />
+      <SavedNotice savedAt={savedAt} />
+      <FeedModes mode="watch" />
       {load.kind === "unavailable" ? (
         <Notice kind={isLimit(load.envelope) ? "limit" : "error"}>
           <p>

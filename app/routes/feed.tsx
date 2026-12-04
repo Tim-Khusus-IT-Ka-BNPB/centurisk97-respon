@@ -2,7 +2,9 @@ import type { ErrorEnvelope } from "../../src/contract/errors";
 import type { Feed, Watch } from "../../src/contract/publicFeed";
 import { FEED_PERIODS } from "../../src/domain/feedPeriod";
 import { SELECTABLE_HAZARD_TYPES } from "../../src/domain/hazards";
-import { type FeedLoad, FeedScreen, feedQuery } from "../components/organisms/FeedScreen";
+import { drawnNow } from "../components/molecules/SavedNotice";
+import { feedQuery } from "../components/organisms/FeedFilters";
+import { type FeedLoad, FeedScreen } from "../components/organisms/FeedScreen";
 import { type WatchLoad, WatchScreen } from "../components/organisms/WatchScreen";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
@@ -24,7 +26,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const watch: WatchLoad = response.ok
       ? { kind: "watch", watch: (await response.json()) as Watch }
       : { kind: "unavailable", envelope: (await response.json().catch(() => null)) as ErrorEnvelope | null };
-    return { mode: "watch" as const, watch, texts };
+    return { mode: "watch" as const, watch, texts, savedAt: drawnNow() };
   }
   const asked = search.get("hazard");
   const hazard = SELECTABLE_HAZARD_TYPES.find((id) => id === asked) ?? null;
@@ -33,16 +35,31 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const load: FeedLoad = response.ok
     ? { kind: "feed", feed: (await response.json()) as Feed }
     : { kind: "unavailable", envelope: (await response.json().catch(() => null)) as ErrorEnvelope | null };
-  return { mode: "events" as const, load, hazard, period, texts };
+  return { mode: "events" as const, load, hazard, period, texts, savedAt: drawnNow() };
 }
 
+// The same title band as every public page; Sigap's word follows the view.
 export default function FeedRoute({ loaderData }: Route.ComponentProps) {
+  const watch = loaderData.mode === "watch";
   return (
-    <Page texts={loaderData.texts} wide>
+    <Page
+      texts={loaderData.texts}
+      wide
+      banner={{
+        title: "feed.title",
+        lead: watch ? "watch.lead" : "feed.lead",
+        sigap: watch ? { scene: "warning", copy: "sigap.watch" } : { scene: "info", copy: "sigap.feed" },
+      }}
+    >
       {loaderData.mode === "watch" ? (
-        <WatchScreen load={loaderData.watch} />
+        <WatchScreen load={loaderData.watch} savedAt={loaderData.savedAt} />
       ) : (
-        <FeedScreen load={loaderData.load} hazard={loaderData.hazard} period={loaderData.period} />
+        <FeedScreen
+          load={loaderData.load}
+          hazard={loaderData.hazard}
+          period={loaderData.period}
+          savedAt={loaderData.savedAt}
+        />
       )}
     </Page>
   );

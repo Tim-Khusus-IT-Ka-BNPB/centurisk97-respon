@@ -1,7 +1,6 @@
 import { Form, Link } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
-import { clockTime, type Instant, longDate } from "../../../src/copy/time";
-import { useOnline } from "../../lib/hooks";
+import type { Instant } from "../../../src/copy/time";
 import type { MissingMine } from "../../lib/missingTypes";
 import { ownEntries } from "../../lib/ownReports";
 import { useText } from "../../lib/text";
@@ -12,6 +11,7 @@ import { Field } from "../molecules/Field";
 import { ActionRow } from "../molecules/layout";
 import { Notice } from "../molecules/Notice";
 import { ReportRow } from "../molecules/ReportRow";
+import { SavedNotice } from "../molecules/SavedNotice";
 import { resumeLine } from "./StartScreen";
 
 type Profile = MeResponse["knownReporters"][number];
@@ -154,19 +154,12 @@ export function ReportsScreen({
   readonly pasted: string | null;
 }) {
   const t = useText();
-  const online = useOnline();
   const failed = me === null || missing === null;
   const entries = ownEntries(me?.reports ?? [], missing ?? []);
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_var(--container-tiles)] lg:gap-12">
       <div className="flex min-w-0 flex-col gap-6">
-        {online ? null : (
-          <Notice kind="limit">
-            <p className="tabular-nums">
-              {t("page.savedAt", { date: longDate(savedAt), time: clockTime(savedAt), zone: savedAt.zone })}
-            </p>
-          </Notice>
-        )}
+        <SavedNotice savedAt={savedAt} />
         {failed ? (
           <Notice kind="error">
             <p className="font-bold">{t("reports.error.title")}</p>

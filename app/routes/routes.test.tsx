@@ -88,7 +88,9 @@ describe("route modules", () => {
       route.meta({ data: loaded, matches: [] } as Args)[0];
     const noTopics = {
       request: visit(),
-      context: { api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503) }) },
+      context: {
+        api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
+      },
     } as Args;
     expect(meta(help, await help.loader(noTopics))).toEqual({ title: "Bantuan, Respon Bencana BNPB" });
     expect(meta(about, about.loader({ request: visit() } as Args))).toEqual({ title: "Tentang, Respon Bencana BNPB" });
@@ -253,7 +255,7 @@ describe("route modules", () => {
         { code: "11.06", name: "Aceh Utara", provinceName: "Aceh" },
       ],
     });
-    expect(await load("?q=aceh", json({}, 503))).toEqual({ kind: "unavailable", query: "aceh" });
+    expect(await load("?q=aceh", json({}, 503))).toEqual({ kind: "unreachable", query: "aceh" });
     expect(await load("?regency=11.08", json(OUTLOOK))).toEqual({ kind: "outlook", query: "", outlook: OUTLOOK });
     expect(await load("?regency=99.99", json({}, 404))).toEqual({ kind: "none", query: "" });
     expect(await load("?regency=11.08", json({}, 503))).toEqual({ kind: "unavailable", query: "" });
@@ -266,7 +268,11 @@ describe("route modules", () => {
     ]);
     renderPage(
       routeElement(InfoRoute, {
-        loaderData: { load: { kind: "start", query: "" }, texts: pickTexts(PAGE_TEXTS.info) },
+        loaderData: {
+          load: { kind: "start", query: "" },
+          texts: pickTexts(PAGE_TEXTS.info),
+          savedAt: { utc: new Date().toISOString(), zone: "WIB" },
+        },
       }),
       {
         path: "/info",
@@ -904,7 +910,7 @@ describe("route modules", () => {
     };
     const loaded = await help.loader({
       request: visit(),
-      context: { api: api({ "GET /education": json(topics) }) },
+      context: { api: api({ "GET /education": json(topics), "GET /warnings/key": json({ publicKey: "k" }) }) },
     } as Args);
     renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help" });
     expect(await screen.findByRole("heading", { level: 2, name: "Istilah" })).toBeTruthy();
@@ -915,7 +921,9 @@ describe("route modules", () => {
     cleanup();
     const without = await help.loader({
       request: visit(),
-      context: { api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503) }) },
+      context: {
+        api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
+      },
     } as Args);
     renderPage(routeElement(HelpRoute, { loaderData: without }), { path: "/help" });
     expect(await screen.findByText(/Topik edukasi siaga belum bisa dimuat/)).toBeTruthy();
@@ -1002,7 +1010,12 @@ describe("route modules", () => {
         },
       },
     } as Args);
-    expect([loaded.query, loaded.open, asked]).toEqual(["Budi 0812", "q-after-track", ["/education"]]);
+    expect([loaded.query, loaded.open, loaded.warnings, asked]).toEqual([
+      "Budi 0812",
+      "q-after-track",
+      false,
+      ["/education", "/warnings/key"],
+    ]);
     const robots = (data: unknown) =>
       help.meta({ data, matches: [] } as Args).find((tag) => "name" in tag && tag.name === "robots");
     expect(robots(loaded)).toEqual({ name: "robots", content: "noindex, nofollow" });
@@ -1014,7 +1027,9 @@ describe("route modules", () => {
   test("help opened from the copy kept for no signal at a search's address says search needs a signal", async () => {
     const loaded = await help.loader({
       request: visit("/help"),
-      context: { api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503) }) },
+      context: {
+        api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
+      },
     } as Args);
     window.history.replaceState(null, "", "/help?q=foto");
     renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help" });
@@ -1026,7 +1041,9 @@ describe("route modules", () => {
   test("help searched with no signal keeps the page and says search needs a signal", async () => {
     const loaded = await help.loader({
       request: visit("/help"),
-      context: { api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503) }) },
+      context: {
+        api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
+      },
     } as Args);
     renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help" });
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);

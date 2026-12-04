@@ -70,6 +70,13 @@ describe("the help centre", () => {
     expect(screen.getByText("Topik per 19 November 2026.")).toBeTruthy();
   });
 
+  test("where warnings cannot be sent, their question is gone and the count follows", async () => {
+    help({ warnings: false });
+    const info = (await screen.findAllByRole("link")).find((link) => link.getAttribute("href") === "#help-info");
+    expect(info?.textContent).toContain("2 pertanyaan");
+    expect(document.getElementById("q-info-warnings")).toBeNull();
+  });
+
   test("ends with a desk to call: 112, 117, BNPB's address, Lapor bencana and Nomor penting", async () => {
     help();
     const closing = await screen.findByRole("region", { name: "Masih butuh bantuan?" });

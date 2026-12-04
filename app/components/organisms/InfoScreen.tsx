@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Form, Link, useNavigation, useSubmit } from "react-router";
+import { Link, useNavigation, useSubmit } from "react-router";
 import type { OutlookView } from "../../../src/contract/outlook";
+import type { Instant } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { readPosition } from "../../lib/device";
 import { useHydrated } from "../../lib/hooks";
@@ -9,6 +10,8 @@ import { Button, buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
 import { CallRow } from "../molecules/CallRow";
 import { Notice } from "../molecules/Notice";
+import { SavedNotice } from "../molecules/SavedNotice";
+import { InfoSearch } from "./InfoSearch";
 import { WarningPanel } from "./WarningPanel";
 
 type Regency = { readonly code: string; readonly name: string; readonly provinceName: string };
@@ -16,7 +19,7 @@ type Day = OutlookView["days"][number];
 type Level = Day["threats"][number]["level"];
 
 export type InfoLoad =
-  | { readonly kind: "start" | "short" | "unavailable" | "none"; readonly query: string }
+  | { readonly kind: "start" | "short" | "unavailable" | "unreachable" | "none"; readonly query: string }
   | { readonly kind: "results"; readonly query: string; readonly regencies: readonly Regency[] }
   | { readonly kind: "outlook"; readonly query: string; readonly outlook: OutlookView };
 
@@ -276,28 +279,23 @@ function LocateRegency({ located }: { readonly located: Located | null }) {
   );
 }
 
-// A regency's three days, read on the server so it opens with no script (K87).
-export function InfoScreen({ load, located = null }: { readonly load: InfoLoad; readonly located?: Located | null }) {
+// A regency's three days, read on the server so it opens with no script (K87). Before a place is
+// chosen, the search comes first, under the band's line that says what choosing gives.
+export function InfoScreen({
+  load,
+  located = null,
+  savedAt,
+}: {
+  readonly load: InfoLoad;
+  readonly located?: Located | null;
+  readonly savedAt: Instant;
+}) {
   const t = useText();
   return (
     <>
+      <SavedNotice savedAt={savedAt} />
+      {load.kind === "outlook" ? null : <InfoSearch query={load.query} unreachable={load.kind === "unreachable"} />}
       {load.kind === "outlook" ? null : <LocateRegency located={located} />}
-      {load.kind === "outlook" ? null : (
-        <Form method="get" action="/info" className="flex max-w-xl flex-wrap items-end gap-3">
-          <label className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span className="font-semibold">{t("info.search.label")}</span>
-            <input
-              name="q"
-              type="search"
-              defaultValue={load.query}
-              minLength={3}
-              maxLength={60}
-              className="min-h-target rounded-control border border-control bg-surface px-3 text-ink"
-            />
-          </label>
-          <Button variant="primary">{t("info.search.submit")}</Button>
-        </Form>
-      )}
       {load.kind === "short" ? <Notice kind="info">{t("info.search.short")}</Notice> : null}
       {load.kind === "unavailable" ? <Notice kind="error">{t("info.unavailable")}</Notice> : null}
       {load.kind === "none" ? <Notice kind="info">{t("info.none")}</Notice> : null}

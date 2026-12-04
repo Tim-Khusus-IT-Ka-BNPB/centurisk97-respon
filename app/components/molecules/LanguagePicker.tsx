@@ -23,7 +23,7 @@ export function LanguageChooser({ back, onClose }: { readonly back: string; read
     ([, ids]) => ids.length > 0,
   );
   return (
-    <div className="flex max-h-full min-h-0 flex-col overflow-hidden rounded-[1.25rem] bg-surface">
+    <div className="flex max-h-full min-h-0 flex-col overflow-hidden rounded-card bg-surface">
       <div className="contours flex items-center justify-between gap-4 px-5 py-6 text-on-hero md:px-8 md:py-8">
         <h2 id="language-title" className="flex items-center gap-3 text-section font-extrabold tracking-[-0.015em]">
           <Icon name="globe" className="size-8 shrink-0" />
@@ -123,7 +123,7 @@ export function LanguagePicker({ className }: { readonly className?: string }) {
       <dialog
         ref={dialog}
         aria-labelledby="language-title"
-        className="m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100%-2rem))] overflow-hidden rounded-[1.25rem] bg-transparent p-0 shadow-2xl backdrop:bg-[color-mix(in_oklab,var(--ink),transparent_45%)] backdrop:backdrop-blur-sm open:flex open:flex-col"
+        className="m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100%-2rem))] overflow-hidden rounded-card bg-transparent p-0 shadow-2xl backdrop:bg-[color-mix(in_oklab,var(--ink),transparent_45%)] backdrop:backdrop-blur-sm open:flex open:flex-col"
       >
         <LanguageChooser
           back={back}

@@ -7,7 +7,8 @@ import { OUTLOOK } from "../../testing/outlook";
 import { never, renderPage, text } from "../../testing/render";
 import { analysisOf, type InfoLoad, InfoScreen } from "./InfoScreen";
 
-const draw = (load: InfoLoad) => renderPage(<InfoScreen load={load} />, { path: "/info" });
+const SAVED = { utc: new Date().toISOString(), zone: "WIB" as const };
+const draw = (load: InfoLoad) => renderPage(<InfoScreen load={load} savedAt={SAVED} />, { path: "/info" });
 const phones = () =>
   screen
     .getAllByRole("link")
@@ -97,6 +98,7 @@ describe("the regional outlook", () => {
     [{ kind: "short", query: "ab" }, "Ketik paling sedikit 3 huruf."],
     [{ kind: "unavailable", query: "" }, "Prakiraan belum bisa dibuka sekarang."],
     [{ kind: "none", query: "" }, "Belum ada prakiraan untuk kabupaten atau kota ini."],
+    [{ kind: "unreachable", query: "aceh" }, "Pencarian wilayah belum bisa dijangkau sekarang."],
   ] as const)("%o says so", async (load, words) => {
     draw(load as InfoLoad);
     expect(await screen.findByText(words, { exact: false })).toBeTruthy();
@@ -113,7 +115,7 @@ describe("the regional outlook", () => {
 // The server's render of the page: what a phone with no script receives.
 const Served = () => (
   <TextContext.Provider value={text}>
-    <InfoScreen load={{ kind: "start", query: "" }} />
+    <InfoScreen load={{ kind: "start", query: "" }} savedAt={SAVED} />
   </TextContext.Provider>
 );
 
@@ -137,7 +139,7 @@ describe("the phone's place opens its regency", () => {
   test("the reading goes in a post, never in the address, and the button says it is reading", async () => {
     geolocation({ lat: 5.14705 });
     const posts: Record<string, FormDataEntryValue>[] = [];
-    renderPage(<InfoScreen load={{ kind: "start", query: "" }} />, {
+    renderPage(<InfoScreen load={{ kind: "start", query: "" }} savedAt={SAVED} />, {
       path: "/info",
       action: async ({ request }: { request: Request }) => {
         posts.push(Object.fromEntries(await request.formData()));
@@ -151,15 +153,19 @@ describe("the phone's place opens its regency", () => {
 
   test("a refused reading says what to do; a place outside the data, or data unreadable, says so", async () => {
     geolocation({ code: 1 });
-    const view = renderPage(<InfoScreen load={{ kind: "start", query: "" }} />, { path: "/info" });
+    const view = renderPage(<InfoScreen load={{ kind: "start", query: "" }} savedAt={SAVED} />, { path: "/info" });
     fireEvent.click(await screen.findByRole("button", { name: "Pakai lokasi saat ini" }));
     expect(await screen.findByText(/Izin lokasi ditolak/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Coba lagi" })).toBeTruthy();
     view.unmount();
-    const none = renderPage(<InfoScreen load={{ kind: "start", query: "" }} located="none" />, { path: "/info" });
+    const none = renderPage(<InfoScreen load={{ kind: "start", query: "" }} located="none" savedAt={SAVED} />, {
+      path: "/info",
+    });
     expect(await screen.findByText(/belum cocok dengan desa mana pun/)).toBeTruthy();
     none.unmount();
-    renderPage(<InfoScreen load={{ kind: "start", query: "" }} located="unavailable" />, { path: "/info" });
+    renderPage(<InfoScreen load={{ kind: "start", query: "" }} located="unavailable" savedAt={SAVED} />, {
+      path: "/info",
+    });
     expect(await screen.findByRole("button", { name: "Pakai lokasi saat ini" })).toBeTruthy();
     expect(
       screen

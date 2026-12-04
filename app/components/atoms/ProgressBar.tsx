@@ -5,7 +5,7 @@ export function ProgressBar({ percent }: { readonly percent: number }) {
       aria-hidden="true"
       max={100}
       value={percent}
-      className="h-2 w-full appearance-none overflow-hidden rounded-full bg-sunken [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-sunken [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary"
+      className="h-2 w-full appearance-none overflow-hidden rounded-chip bg-sunken [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-sunken [&::-webkit-progress-value]:rounded-chip [&::-webkit-progress-value]:bg-primary"
     />
   );
 }

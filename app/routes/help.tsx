@@ -20,18 +20,21 @@ export const meta = (args: Route.MetaArgs) =>
 // stays in the address: it is searched here, in the page's own words, never sent on or written down.
 export async function loader({ request, context }: Route.LoaderArgs) {
   const url = new URL(request.url);
-  const response = await context.api("GET", "/education");
+  const [response, key] = await Promise.all([context.api("GET", "/education"), context.api("GET", "/warnings/key")]);
   const education = response.ok ? ((await response.json()) as Education) : null;
+  // Warnings to phones are offered only where this service can send them.
+  const warnings = key.ok && ((await key.json()) as { publicKey: string | null }).publicKey !== null;
   return {
     texts: pickTexts(PAGE_TEXTS.help, null, languageOf(request)),
     education,
     query: queryOf(url),
     open: openOf(url),
+    warnings,
   };
 }
 
 export default function HelpRoute({ loaderData }: Route.ComponentProps) {
-  const { texts, education, query, open } = loaderData;
+  const { texts, education, query, open, warnings } = loaderData;
   const [offline, setOffline] = useState(false);
   // The copy kept for no signal answers a search's address with the whole page: say so.
   useEffect(() => {
@@ -47,7 +50,7 @@ export default function HelpRoute({ loaderData }: Route.ComponentProps) {
         children: <HelpSearch query={query} onSignal={(reached) => setOffline(!reached)} />,
       }}
     >
-      <HelpScreen education={education} query={query} open={open} offline={offline} />
+      <HelpScreen education={education} query={query} open={open} offline={offline} warnings={warnings} />
     </Page>
   );
 }

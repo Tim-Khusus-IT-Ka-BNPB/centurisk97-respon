@@ -20,7 +20,8 @@ function answer(status: number, body: unknown = null) {
   );
 }
 
-const draw = () => renderPage(<TrackingScreen />, { path: "/track" });
+const SAVED = { utc: new Date().toISOString(), zone: "WIB" as const };
+const draw = () => renderPage(<TrackingScreen savedAt={SAVED} />, { path: "/track" });
 
 beforeEach(() => {
   calls.length = 0;
@@ -177,15 +178,25 @@ describe("tracking page", () => {
     expect(screen.queryByText("Waktu kejadian")).toBeNull();
   });
 
-  test("an unknown link says so; a page with no fragment asks with an empty token", async () => {
+  test("an unknown link says so and leads to Laporan saya and home; no link at all asks nothing", async () => {
     answer(404, { error: { code: "tracking.notFound" } });
+    const { unmount } = draw();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan dari alamat ini." }),
+    ).toBeTruthy();
+    expect(screen.getByText(/^Buka tautan lengkap yang Anda terima saat melapor/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Buka Laporan saya" }).getAttribute("href")).toBe("/reports");
+    expect(
+      screen.getAllByRole("link", { name: "Kembali ke halaman awal" }).map((link) => link.getAttribute("href")),
+    ).toEqual(["/"]);
+    unmount();
+    calls.length = 0;
     window.location.hash = "";
     draw();
     expect(
       await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan dari alamat ini." }),
     ).toBeTruthy();
-    expect(screen.getByText(/^Buka tautan lengkap yang Anda terima saat melapor/)).toBeTruthy();
-    expect(calls[0]?.init.body).toBe(JSON.stringify({ token: "" }));
+    expect(calls).toHaveLength(0);
   });
 
   test("a token no link could carry is not found, not a service down", async () => {
@@ -223,6 +234,12 @@ describe("tracking page", () => {
     );
     draw();
     expect(await screen.findByText(/layanan sedang terganggu/)).toBeTruthy();
+    // Never the words of a report not found, nor of a loading that is not happening; a retry asks again at once.
+    expect(screen.getByRole("heading", { level: 1, name: "Lacak laporan" })).toBeTruthy();
+    expect(screen.queryByText("Laporan tidak ditemukan dari alamat ini.")).toBeNull();
+    answer(200, tracking);
+    screen.getByRole("button", { name: "Coba lagi" }).click();
+    expect(await screen.findByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
   });
 
   test("a page closed before the answer arrives draws nothing more", async () => {

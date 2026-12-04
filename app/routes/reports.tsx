@@ -1,4 +1,5 @@
 import { data, redirect } from "react-router";
+import { drawnNow } from "../components/molecules/SavedNotice";
 import { ReportsScreen } from "../components/organisms/ReportsScreen";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
@@ -19,9 +20,7 @@ export const meta = (args: Route.MetaArgs) =>
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const own = await loadOwnReports(context.api);
-  // When this copy was drawn, which a copy kept for no signal tells.
-  const savedAt = { utc: new Date().toISOString(), zone: "WIB" as const };
-  return { ...own, savedAt, texts: pickTexts(PAGE_TEXTS.reports, null, languageOf(request)) };
+  return { ...own, savedAt: drawnNow(), texts: pickTexts(PAGE_TEXTS.reports, null, languageOf(request)) };
 }
 
 // A tracking link from another device opens its report; anything else is drawn again with the error.

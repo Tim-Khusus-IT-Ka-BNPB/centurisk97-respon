@@ -6,7 +6,10 @@ import { renderPage } from "../../testing/render";
 import { WatchScreen } from "./WatchScreen";
 
 const draw = (load: Parameters<typeof WatchScreen>[0]["load"]) =>
-  renderPage(<WatchScreen load={load} />, { path: "/feed", entry: "/feed?mode=peringatan" });
+  renderPage(<WatchScreen load={load} savedAt={{ utc: new Date().toISOString(), zone: "WIB" }} />, {
+    path: "/feed",
+    entry: "/feed?mode=peringatan",
+  });
 
 test("the regencies on watch with their level and threats, and volcanoes by level with how far to keep away", async () => {
   draw({ kind: "watch", watch: WATCH });

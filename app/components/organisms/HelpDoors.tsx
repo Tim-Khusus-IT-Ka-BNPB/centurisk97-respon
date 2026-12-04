@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { contactHref } from "../../lib/docs";
-import { type Education, HELP_TOPICS } from "../../lib/help";
+import type { Education, Topic } from "../../lib/help";
 import { useText } from "../../lib/text";
 import { buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
@@ -73,17 +73,19 @@ export function HelpDoors() {
 }
 
 // The count a topic shows: its questions, or the hazards the file gave; none when the file failed.
-export function topicCount(
-  t: ReturnType<typeof useText>,
-  topic: (typeof HELP_TOPICS)[number],
-  education: Education | null,
-) {
+export function topicCount(t: ReturnType<typeof useText>, topic: Topic, education: Education | null) {
   if (topic.id !== "education") return t("help.topic.count", { count: topic.questions.length });
   return education ? t("help.topic.countHazards", { count: education.topics.length }) : undefined;
 }
 
 // The map of help: every topic with its icon, purpose and size; a card moves to its topic.
-export function TopicDirectory({ education }: { readonly education: Education | null }) {
+export function TopicDirectory({
+  education,
+  topics,
+}: {
+  readonly education: Education | null;
+  readonly topics: readonly Topic[];
+}) {
   const t = useText();
   return (
     <section aria-labelledby="help-topics" className="flex flex-col gap-4">
@@ -91,7 +93,7 @@ export function TopicDirectory({ education }: { readonly education: Education | 
         {t("help.nav.label")}
       </h2>
       <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
-        {HELP_TOPICS.map((topic) => {
+        {topics.map((topic) => {
           const count = topicCount(t, topic, education);
           return (
             <li key={topic.id} className="flex">

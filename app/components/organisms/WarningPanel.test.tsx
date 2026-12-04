@@ -242,18 +242,6 @@ describe("warnings to this phone", () => {
       /^Peramban ini belum bisa/,
     ],
     [
-      "warnings shut, in a browser with no push",
-      fakePush({ supported: async () => false }),
-      { "GET /api/warnings/key": { status: 200, body: { publicKey: null } } },
-      /^Peringatan ke ponsel belum dibuka/,
-    ],
-    [
-      "warnings shut",
-      fakePush(),
-      { "GET /api/warnings/key": { status: 200, body: { publicKey: null } } },
-      /^Peringatan ke ponsel belum dibuka/,
-    ],
-    [
       "notifications refused before",
       fakePush({ denied: () => true }),
       { "GET /api/warnings/key": { status: 200, body: { publicKey: KEY } } },
@@ -264,6 +252,19 @@ describe("warnings to this phone", () => {
     draw(push);
     expect(await screen.findByText(words)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Nyalakan peringatan" })).toBeNull();
+  });
+
+  test.each([
+    ["shut", { status: 200, body: { publicKey: null } }],
+    ["not read", { status: 503, body: {} }],
+  ] as const)("warnings this service cannot send (%s) are not offered at all", async (_why, key) => {
+    const supported = vi.fn(async () => true);
+    answer({ "GET /api/warnings/key": key } as Routes);
+    const { container } = draw(fakePush({ supported }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(container.textContent).toBe("");
+    expect(supported).not.toHaveBeenCalled();
   });
 
   test("a search that finds nothing, or cannot be read, says none match", async () => {

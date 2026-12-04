@@ -36,7 +36,7 @@ function Noted({ facts }: { readonly facts: unknown }) {
         {parseFacts(facts).map((fact) => (
           <li
             key={fact.field}
-            className="inline-flex items-start gap-1 rounded-[0.875rem] bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
+            className="inline-flex items-start gap-1 rounded-chip bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
           >
             <Icon name="check" className="mt-0.5 size-4 shrink-0" />
             <span>{factText(t, fact)}</span>

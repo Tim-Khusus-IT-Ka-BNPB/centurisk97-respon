@@ -8,7 +8,7 @@ import { isLimit, problemOf } from "../../../lib/envelope";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
 import { Notice } from "../../molecules/Notice";
-import { chip } from "../FeedScreen";
+import { chip } from "../FeedFilters";
 import { CaseClosing } from "./CaseClosing";
 import { CaseFileFields } from "./CaseFileFields";
 import { CaseRecordCard } from "./CaseRecordCard";

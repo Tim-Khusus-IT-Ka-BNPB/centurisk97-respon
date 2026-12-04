@@ -37,7 +37,7 @@ export function ContactSection() {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-target-min items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-meta text-ink no-underline transition-colors duration-100 motion-reduce:transition-none hover:border-primary hover:text-primary pointer-fine:min-h-9"
+                className="inline-flex min-h-target-min items-center gap-1.5 rounded-control border border-line bg-surface px-3.5 text-meta text-ink no-underline transition-colors duration-100 motion-reduce:transition-none hover:border-primary hover:text-primary"
               >
                 {t(key)}
                 <Icon name="arrowUpRight" className="size-4 text-muted" />

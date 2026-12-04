@@ -19,7 +19,7 @@ const Home = () => (
 const List = () => <p>Daftar</p>;
 
 describe("the home", () => {
-  test("one way to report, the example, the other services on credited photos, and the contacts", async () => {
+  test("one way to report, the example, how it works, and the other services on credited photos", async () => {
     renderPage(
       <>
         <HomeHero sent={false} />
@@ -37,7 +37,15 @@ describe("the home", () => {
     const demo = within(screen.getByRole("figure", { name: "Contoh" }));
     expect(demo.getByText("Banyu wis tekan dengkul, 20 omah kebanjiran.").getAttribute("lang")).toBe("jv");
     expect(demo.getByText("Tinggi air: Selutut")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "021 2982 7793" }).getAttribute("href")).toBe("tel:02129827793");
+    // How it works, in the order the report asks: who reports first.
+    const steps = within(screen.getByRole("region", { name: "Cara kerjanya" }));
+    expect(steps.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "Kenalkan diri",
+      "Ceritakan kepada Sigap",
+      "BPBD menerima",
+    ]);
+    // BNPB's contacts live in the footer, not again at the end of home.
+    expect(screen.queryByRole("link", { name: "021 2982 7793" })).toBeNull();
     const more = within(screen.getByRole("navigation", { name: "Layanan lain" }));
     expect(more.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/info",

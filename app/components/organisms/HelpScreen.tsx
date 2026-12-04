@@ -3,12 +3,12 @@ import { localDateText } from "../../../src/copy/time";
 import {
   type Education,
   type EducationTopic,
-  HELP_TOPICS,
   type HelpHit,
   hazardId,
   questionId,
   RETIRED_SECTIONS,
   searchHelp,
+  topicsFor,
 } from "../../lib/help";
 import { useText } from "../../lib/text";
 import { buttonStyles } from "../atoms/Button";
@@ -191,16 +191,20 @@ export function HelpScreen({
   query,
   open,
   offline,
+  warnings = true,
 }: {
   readonly education: Education | null;
   readonly query: string | null;
   readonly open: string | null;
   // A search was asked with no signal: the whole page shows, with a note.
   readonly offline: boolean;
+  // Whether this service can send warnings to phones; when not, help never sends anyone to them.
+  readonly warnings?: boolean;
 }) {
   const t = useText();
-  const results = query !== null && !offline ? { query, hits: searchHelp(t, education, query) } : null;
-  const items = HELP_TOPICS.map((topic) => ({
+  const topics = topicsFor(warnings);
+  const results = query !== null && !offline ? { query, hits: searchHelp(t, education, query, topics) } : null;
+  const items = topics.map((topic) => ({
     id: `help-${topic.id}`,
     label: t(`help.group.${topic.id}`),
     icon: topic.icon,
@@ -213,9 +217,9 @@ export function HelpScreen({
         <SearchResults hits={results.hits} query={results.query} open={open} />
       ) : (
         <>
-          <TopicDirectory education={education} />
+          <TopicDirectory education={education} topics={topics} />
           <SectionNav label={t("help.nav.label")} hint={t("help.nav.more")} items={items}>
-            {HELP_TOPICS.map((topic) => (
+            {topics.map((topic) => (
               <DocSection
                 key={topic.id}
                 id={`help-${topic.id}`}

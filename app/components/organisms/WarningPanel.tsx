@@ -258,6 +258,8 @@ export function WarningPanel({ push = pushBrowser }: { readonly push?: PushBrows
     setPanel({ kind: "picking", before: null });
   };
 
+  // Warnings this service cannot send are not offered at all (externally blocked features are removed).
+  if (panel.kind === "checking" || panel.kind === "shut") return null;
   return (
     <section aria-labelledby="info-warn" aria-busy={busy} className="flex flex-col gap-4 card-surface p-4 md:p-6">
       <div className="flex flex-col gap-1">
@@ -266,9 +268,7 @@ export function WarningPanel({ push = pushBrowser }: { readonly push?: PushBrows
         </h2>
         <p className="max-w-[65ch] text-muted">{t("info.warn.lead")}</p>
       </div>
-      {panel.kind === "checking" ? <p className="text-meta text-muted">{t("info.warn.checking")}</p> : null}
       {panel.kind === "unsupported" ? <Notice kind="info">{t("info.warn.unsupported")}</Notice> : null}
-      {panel.kind === "shut" ? <Notice kind="info">{t("info.warn.shut")}</Notice> : null}
       {panel.kind === "denied" || said === "denied" ? <Notice kind="error">{t("info.warn.denied")}</Notice> : null}
       {said === "failed" ? <Notice kind="error">{t("info.warn.failed")}</Notice> : null}
       {said === "stopped" ? <Notice kind="info">{t("info.warn.stopped")}</Notice> : null}

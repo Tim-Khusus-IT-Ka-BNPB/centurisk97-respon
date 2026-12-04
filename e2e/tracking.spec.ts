@@ -103,6 +103,6 @@ test("a sent report thanks, asks a rating, shows its ticket, and its link opens 
   await tab.goto("/");
   await tab.goto(changed);
   expect((await answer).status()).toBe(404);
-  await expect(tab.getByRole("heading", { level: 1, name: "Laporan tidak ditemukan." })).toBeVisible();
+  await expect(tab.getByRole("heading", { level: 1, name: "Laporan tidak ditemukan dari alamat ini." })).toBeVisible();
   await fresh.close();
 });

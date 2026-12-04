@@ -40,9 +40,11 @@ export const PAGE_TEXTS = {
     "field.waterDepth.label",
     "option.waterDepth.knee.label",
     "field.shelters.label",
-    "field.trapped.label",
-    "option.trapped.",
     "card.sent.number",
+    // The first step's drawing: who reports.
+    "identity.name.",
+    "identity.number.",
+    "consent.agree",
   ],
   emergency: [
     ...SHELL,

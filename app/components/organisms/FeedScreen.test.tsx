@@ -3,7 +3,10 @@ import { describe, expect, test, vi } from "vitest";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { FEED_ALONE, FEED_ENTRY } from "../../testing/feed";
 import { renderPage } from "../../testing/render";
-import { FeedScreen, feedQuery, ringsOf } from "./FeedScreen";
+import { feedQuery } from "./FeedFilters";
+import { FeedScreen, ringsOf } from "./FeedScreen";
+
+const SAVED = { utc: new Date().toISOString(), zone: "WIB" as const };
 
 vi.mock("./FeedMap", () => ({ FeedMap: () => <div data-testid="map" /> }));
 // What this device follows, kept in memory for the test.
@@ -20,9 +23,12 @@ vi.mock("../../lib/follow", () => ({
 describe("following an event on this device", () => {
   test("a followed event whose status moved on is marked; follow, let go, and show only those followed", async () => {
     kept.follows = { [FEED_ENTRY.id]: "in_handling" };
-    renderPage(<FeedScreen load={{ kind: "feed", feed: { entries: [FEED_ENTRY, FEED_ALONE] } }} hazard={null} />, {
-      path: "/feed",
-    });
+    renderPage(
+      <FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [FEED_ENTRY, FEED_ALONE] } }} hazard={null} />,
+      {
+        path: "/feed",
+      },
+    );
     const cards = () => screen.getAllByRole("article");
     const first = within((await screen.findAllByRole("article"))[0] as HTMLElement);
     expect(await first.findByText("Status berubah")).toBeTruthy();
@@ -43,11 +49,14 @@ describe("following an event on this device", () => {
 
 describe("the public feed page", () => {
   test("each event a card: its place, status, figures, times, how many reported and the photos of the work", async () => {
-    renderPage(<FeedScreen load={{ kind: "feed", feed: { entries: [FEED_ENTRY, FEED_ALONE] } }} hazard={null} />, {
-      path: "/feed",
-    });
-    expect(await screen.findByRole("heading", { level: 1, name: "Alun-alun" })).toBeTruthy();
-    expect(screen.getByTestId("map")).toBeTruthy();
+    renderPage(
+      <FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [FEED_ENTRY, FEED_ALONE] } }} hazard={null} />,
+      {
+        path: "/feed",
+      },
+    );
+    expect(await screen.findByTestId("map")).toBeTruthy();
+    expect(screen.getByText(/Titik di peta adalah pusat desa/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "2 kejadian" })).toBeTruthy();
     const flood = screen.getByRole("article", { name: "Banjir, Banjir bandang" });
     expect(flood.id).toBe(`feed-${FEED_ENTRY.id}`);
@@ -69,16 +78,21 @@ describe("the public feed page", () => {
     expect(within(quake).queryByText(/warga melaporkan/)).toBeNull();
     expect(within(quake).queryByRole("img")).toBeNull();
     const filter = screen.getByRole("navigation", { name: "Jenis bencana" });
-    expect(within(filter).getByRole("link", { name: "Semua jenis" }).getAttribute("aria-current")).toBe("true");
+    expect(within(filter).getByRole("link", { name: "Semua jenis, dipilih" }).getAttribute("aria-current")).toBe(
+      "true",
+    );
     expect(within(filter).getByRole("link", { name: "Banjir" }).getAttribute("href")).toBe("/feed?hazard=flood");
   });
 
   test("the period and the hazard each keep the other in their links", async () => {
-    renderPage(<FeedScreen load={{ kind: "feed", feed: { entries: [] } }} hazard="flood" period="3" />, {
-      path: "/feed",
-    });
+    renderPage(
+      <FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [] } }} hazard="flood" period="3" />,
+      {
+        path: "/feed",
+      },
+    );
     const periods = await screen.findByRole("navigation", { name: "Saring menurut waktu" });
-    expect(within(periods).getByRole("link", { name: "3 hari" }).getAttribute("aria-current")).toBe("true");
+    expect(within(periods).getByRole("link", { name: "3 hari, dipilih" }).getAttribute("aria-current")).toBe("true");
     expect(within(periods).getByRole("link", { name: "Semua" }).getAttribute("href")).toBe("/feed?hazard=flood");
     expect(within(periods).getByRole("link", { name: "Hari terakhir" }).getAttribute("href")).toBe(
       "/feed?hazard=flood&period=latest",
@@ -89,25 +103,45 @@ describe("the public feed page", () => {
   });
 
   test("nothing handled yet: says why and leads to a report, or back to every hazard", async () => {
-    const view = renderPage(<FeedScreen load={{ kind: "feed", feed: { entries: [] } }} hazard={null} />, {
-      path: "/feed",
-    });
+    const view = renderPage(
+      <FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [] } }} hazard={null} />,
+      {
+        path: "/feed",
+      },
+    );
     expect(await screen.findByRole("heading", { name: "Belum ada laporan yang ditangani" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Lapor bencana" }).getAttribute("href")).toBe("/report");
     expect(screen.queryByRole("link", { name: "Lihat semua jenis" })).toBeNull();
     view.unmount();
-    renderPage(<FeedScreen load={{ kind: "feed", feed: { entries: [] } }} hazard="landslide" />, {
+    renderPage(<FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [] } }} hazard="landslide" />, {
       path: "/feed",
     });
     expect(await screen.findByRole("heading", { name: "Belum ada laporan Tanah longsor yang ditangani" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Lihat semua jenis" }).getAttribute("href")).toBe("/feed");
-    expect(screen.getByRole("link", { name: "Tanah longsor" }).getAttribute("aria-current")).toBe("true");
+    expect(screen.getByRole("link", { name: "Tanah longsor, dipilih" }).getAttribute("aria-current")).toBe("true");
+  });
+
+  test("a quiet time picked says so, apart from a failed feed, and leads to every time", async () => {
+    renderPage(
+      <FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [] } }} hazard="flood" period="3" />,
+      {
+        path: "/feed",
+      },
+    );
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Tidak ada kejadian pada rentang waktu yang dipilih" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Lihat semua waktu" }).getAttribute("href")).toBe("/feed?hazard=flood");
+    expect(screen.queryByText("Alun-alun belum bisa dimuat")).toBeNull();
   });
 
   test("a feed that cannot be read says so, with the limit's words when it is one", async () => {
-    const view = renderPage(<FeedScreen load={{ kind: "unavailable", envelope: null }} hazard={null} />, {
-      path: "/feed",
-    });
+    const view = renderPage(
+      <FeedScreen savedAt={SAVED} load={{ kind: "unavailable", envelope: null }} hazard={null} />,
+      {
+        path: "/feed",
+      },
+    );
     expect(await screen.findByRole("heading", { name: "Alun-alun belum bisa dimuat" })).toBeTruthy();
     expect(screen.getByText("Coba muat ulang halaman ini sebentar lagi.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Muat ulang" }).getAttribute("href")).toBe("/feed");
@@ -118,7 +152,9 @@ describe("the public feed page", () => {
       retryAt: { utc: new Date(Date.now() + 20 * 60_000).toISOString(), zone: "WIB" },
       draft: null,
     };
-    renderPage(<FeedScreen load={{ kind: "unavailable", envelope }} hazard={null} />, { path: "/feed" });
+    renderPage(<FeedScreen savedAt={SAVED} load={{ kind: "unavailable", envelope }} hazard={null} />, {
+      path: "/feed",
+    });
     expect(await screen.findByText(/^Alun-alun sudah dibuka 600 kali dalam satu jam/)).toBeTruthy();
   });
 });

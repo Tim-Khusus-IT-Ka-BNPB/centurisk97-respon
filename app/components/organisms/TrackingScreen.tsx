@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Tracked } from "../../../src/contract/tracking";
-import { clockTime, longDate } from "../../../src/copy/time";
+import { clockTime, type Instant, longDate } from "../../../src/copy/time";
 import { postForFile, postJson } from "../../lib/clientApi";
 import { useText } from "../../lib/text";
 import { buttonStyles } from "../atoms/Button";
+import { Icon } from "../atoms/Icon";
 import { CallRow } from "../molecules/CallRow";
 import { Notice } from "../molecules/Notice";
+import { SavedNotice } from "../molecules/SavedNotice";
 import { ContactBlock } from "./cards/TicketCards";
 import { ReportEvent, ReportStatus } from "./ReportProgress";
 
@@ -35,11 +37,18 @@ async function readTracking(token: string): Promise<TrackingState> {
   return { kind: "limit", limit: Number(error.params.limit), minutes: Math.max(1, Math.ceil(retryMs / 60_000)) };
 }
 
-// Reads the report on arrival and every 30 seconds while the tab is in view.
-function useTracking(): TrackingState {
+// Reads the report on arrival and every 30 seconds while the tab is in view; a retry reads it at once.
+// An address with no link in it names no report: nothing is asked.
+function useTracking(): { readonly state: TrackingState; readonly retry: () => void } {
   const [state, setState] = useState<TrackingState>({ kind: "loading" });
+  const [round, setRound] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a retry starts the reading again at once.
   useEffect(() => {
     const token = tokenOf(window.location.hash);
+    if (token === "") {
+      setState({ kind: "notFound" });
+      return;
+    }
     let live = true;
     const read = async () => {
       if (document.visibilityState === "hidden") return;
@@ -52,8 +61,8 @@ function useTracking(): TrackingState {
       live = false;
       clearInterval(timer);
     };
-  }, []);
-  return state;
+  }, [round]);
+  return { state, retry: () => setRound((count) => count + 1) };
 }
 
 // A photo of the work. The link's secret goes in the body, so the photo has no address to share.
@@ -130,46 +139,95 @@ function TrackingView({ tracking }: { readonly tracking: Tracked }) {
   );
 }
 
-// The tracking page (`/track`): anyone with the link, no sign-in. Never the reporter's
-// name or number, the coordinates, or RT and RW.
-export function TrackingScreen() {
+// No report at this address: no link, or one expired or mistyped. The way on is the full link, or
+// this phone's own list.
+function NotFound() {
   const t = useText();
-  const state = useTracking();
-  const title =
-    state.kind === "ok"
-      ? state.tracking.ticketNumber
-      : state.kind === "notFound"
-        ? t("tracking.notFound")
-        : t("tracking.loading");
+  return (
+    <section className="flex flex-col items-start gap-4 card-surface p-6 md:p-8">
+      <span className="grid size-12 place-items-center rounded-control bg-sunken text-ink">
+        <Icon name="link" />
+      </span>
+      <h1 className="text-page font-bold">{t("tracking.notFound")}</h1>
+      <p className="max-w-[60ch] text-muted">{t("tracking.notFoundHint")}</p>
+      <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row md:flex-wrap">
+        <Link to="/reports" className={buttonStyles({ variant: "primary", className: "w-full md:w-auto" })}>
+          <Icon name="inbox" />
+          {t("tracking.openReports")}
+        </Link>
+        <Link to="/" className={buttonStyles({ variant: "secondary", className: "w-full md:w-auto" })}>
+          {t("tracking.back")}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+// The tracking page (`/track`): anyone with the link, no sign-in. Never the reporter's name or
+// number, the coordinates, or RT and RW. A report that cannot be reached now is never said to be
+// not found.
+export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
+  const t = useText();
+  const { state, retry } = useTracking();
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <p className="text-muted">{t("tracking.eyebrow")}</p>
-        <h1 className="text-display font-bold tabular-nums break-words">{title}</h1>
-        {state.kind === "notFound" ? <p>{t("tracking.notFoundHint")}</p> : null}
-      </header>
+      <SavedNotice savedAt={savedAt} />
+      {state.kind === "notFound" ? (
+        <NotFound />
+      ) : (
+        <header className="flex flex-col gap-1">
+          {/* A read that failed or waits names the page, never a loading that is not happening. */}
+          {state.kind === "ok" || state.kind === "loading" ? (
+            <p className="text-muted">{t("tracking.eyebrow")}</p>
+          ) : null}
+          <h1 className="text-display font-bold tabular-nums break-words">
+            {state.kind === "ok"
+              ? state.tracking.ticketNumber
+              : state.kind === "loading"
+                ? t("tracking.loading")
+                : t("tracking.eyebrow")}
+          </h1>
+        </header>
+      )}
       <noscript>
-        <Notice kind="info">{t("tracking.noscript")}</Notice>
+        <Notice kind="info">
+          <p>{t("tracking.noscript")}</p>
+          <a href="/reports" className="self-start font-semibold underline">
+            {t("tracking.openReports")}
+          </a>
+        </Notice>
       </noscript>
       {state.kind === "limit" ? (
         <Notice kind="limit">{t("tracking.limit", { limit: state.limit, minutes: state.minutes })}</Notice>
       ) : null}
-      {state.kind === "unavailable" ? <Notice kind="error">{t("tracking.unavailable")}</Notice> : null}
+      {state.kind === "unavailable" ? (
+        <Notice kind="danger">
+          <p>{t("tracking.unavailable")}</p>
+          <button type="button" onClick={retry} className={buttonStyles({ className: "self-start" })}>
+            <Icon name="rotateCw" className="size-5" />
+            {t("tracking.retry")}
+          </button>
+        </Notice>
+      ) : null}
       {state.kind === "ok" ? <TrackingView tracking={state.tracking} /> : null}
       <section aria-labelledby="tracking-help" className="flex flex-col gap-3 card-surface p-4 md:p-5">
         <h2 id="tracking-help" className="text-card font-bold">
           {t("tracking.help")}
         </h2>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <CallRow number="112" label={t("tracking.call112")} first />
-          <CallRow number="117" label={t("tracking.call117")} />
-          <CallRow number="113" label={t("tracking.call113")} />
-        </div>
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {(["112", "117", "113"] as const).map((number) => (
+            <li key={number} className="flex min-w-0">
+              <CallRow number={number} label={t(`tracking.call${number}`)} first={number === "112"} />
+            </li>
+          ))}
+        </ul>
       </section>
       <p className="text-meta text-muted">{t("tracking.footer")}</p>
-      <Link to="/" className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}>
-        {t("tracking.back")}
-      </Link>
+      {state.kind === "notFound" ? null : (
+        <Link to="/" className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}>
+          {t("tracking.back")}
+        </Link>
+      )}
     </div>
   );
 }

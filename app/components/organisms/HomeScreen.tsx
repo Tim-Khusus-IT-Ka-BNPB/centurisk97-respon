@@ -8,7 +8,6 @@ import { buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
 import { Notice } from "../molecules/Notice";
 import { ReportRow } from "../molecules/ReportRow";
-import { ContactSection } from "./ContactSection";
 import { MoreDoors } from "./HomeDoors";
 import { HomeFlow } from "./HomeFlow";
 
@@ -54,8 +53,8 @@ function useOldListLink() {
   }, [hash, navigate]);
 }
 
-// Under the opening band: the newest report sent, how a report goes, the rest of the service, and
-// BNPB's contacts.
+// Under the opening band: the newest report sent, how a report goes, and the rest of the service.
+// BNPB's contacts live in the footer.
 export function HomeScreen({
   me,
   missing,
@@ -75,7 +74,6 @@ export function HomeScreen({
         </h2>
         <MoreDoors />
       </section>
-      <ContactSection />
     </div>
   );
 }

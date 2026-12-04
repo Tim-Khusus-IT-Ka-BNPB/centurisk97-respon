@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
 import { Icon } from "../atoms/Icon";
+import { StepNumber } from "../atoms/StepNumber";
 
 // What each step looks like on the report's own screens, drawn small; the words beside it say it.
 function Tell() {
@@ -13,31 +14,23 @@ function Tell() {
   );
 }
 
-function Complete() {
+// Who reports: the name and number fields, filled as the reporter would, and the privacy agreed to.
+function Who() {
   const t = useText();
-  const options = ["seen", "noneKnown", "unknown"] as const;
   return (
-    <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-3.5">
-      <p className="font-bold">{t("field.trapped.label")}</p>
-      <ul className="flex flex-col gap-1.5 text-meta">
-        {options.map((option, index) => (
-          <li
-            key={option}
-            className={cn(
-              "flex items-center gap-2 rounded-control border px-2.5 py-1.5",
-              index === 0 ? "border-primary bg-selected font-semibold text-primary" : "border-line",
-            )}
-          >
-            <span
-              className={cn(
-                "size-3.5 shrink-0 rounded-full border-2",
-                index === 0 ? "border-primary bg-primary shadow-[inset_0_0_0_2px_var(--surface)]" : "border-control",
-              )}
-            />
-            {t(`option.trapped.${option}.label`)}
-          </li>
-        ))}
-      </ul>
+    <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-3.5 text-meta">
+      {(["name", "number"] as const).map((field) => (
+        <p key={field} className="flex flex-col gap-1">
+          <span className="font-semibold">{t(`identity.${field}.label`)}</span>
+          <span className="rounded-control border border-control px-2.5 py-1.5 text-muted tabular-nums">
+            {t(`identity.${field}.placeholder`)}
+          </span>
+        </p>
+      ))}
+      <p className="flex items-center gap-2 font-semibold text-primary">
+        <Icon name="squareCheck" className="size-4" />
+        {t("consent.agree")}
+      </p>
     </div>
   );
 }
@@ -71,14 +64,15 @@ function Track() {
   );
 }
 
+// In the order the report asks: who reports, what happened, then the BPBD receives it.
 const STEPS: readonly { readonly key: string; readonly scene: () => ReactNode }[] = [
+  { key: "who", scene: Who },
   { key: "tell", scene: Tell },
-  { key: "complete", scene: Complete },
   { key: "track", scene: Track },
 ];
 
-// How a report goes: told in one's own words, completed with Sigap, received by the BPBD, each shown
-// as it looks on the report's own screens.
+// How a report goes: introduce yourself, tell Sigap, the BPBD receives it, each shown as it looks on
+// the report's own screens and numbered in that order.
 export function HomeFlow() {
   const t = useText();
   return (
@@ -88,14 +82,17 @@ export function HomeFlow() {
       </h2>
       {/* Side by side, the drawings share one row's height and the words start on one line. */}
       <ol className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-10 md:grid-cols-3 md:grid-rows-[auto_auto] md:gap-y-4">
-        {STEPS.map(({ key, scene: Scene }) => (
+        {STEPS.map(({ key, scene: Scene }, index) => (
           <li key={key} className="flex flex-col gap-4 md:row-span-2 md:grid md:grid-rows-subgrid">
-            <div aria-hidden="true" className="flex min-h-44 flex-col justify-center rounded-[1.25rem] bg-sunken p-4">
+            <div aria-hidden="true" className="flex min-h-44 flex-col justify-center rounded-card bg-sunken p-4">
               <Scene />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <h3 className="text-card font-bold">{t(`home.flow.${key}.title`)}</h3>
-              <p className="max-w-[40ch] text-muted">{t(`home.flow.${key}.body`)}</p>
+            <div className="flex gap-3">
+              <StepNumber value={index + 1} />
+              <div className="flex flex-col gap-1.5 pt-1">
+                <h3 className="text-card font-bold">{t(`home.flow.${key}.title`)}</h3>
+                <p className="max-w-[40ch] text-muted">{t(`home.flow.${key}.body`)}</p>
+              </div>
             </div>
           </li>
         ))}
