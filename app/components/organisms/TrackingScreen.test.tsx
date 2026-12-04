@@ -181,8 +181,10 @@ describe("tracking page", () => {
     answer(404, { error: { code: "tracking.notFound" } });
     window.location.hash = "";
     draw();
-    expect(await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan." })).toBeTruthy();
-    expect(screen.getByText("Periksa lagi tautan yang Anda terima.")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan dari alamat ini." }),
+    ).toBeTruthy();
+    expect(screen.getByText(/^Buka tautan lengkap yang Anda terima saat melapor/)).toBeTruthy();
     expect(calls[0]?.init.body).toBe(JSON.stringify({ token: "" }));
   });
 
@@ -190,7 +192,9 @@ describe("tracking page", () => {
     answer(400, { error: { code: "request.refused" } });
     window.location.hash = `#t=${"x".repeat(65)}`;
     draw();
-    expect(await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan." })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan dari alamat ini." }),
+    ).toBeTruthy();
   });
 
   test("past the hourly limit it says how many minutes until it opens again", async () => {

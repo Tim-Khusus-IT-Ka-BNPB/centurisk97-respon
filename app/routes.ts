@@ -12,6 +12,7 @@ export default [
   route("missing", "routes/missing.tsx"),
   route("numbers", "routes/numbers.tsx"),
   route("poster", "routes/poster.tsx"),
+  route("reports", "routes/reports.tsx"),
   route("reports/:ticketNumber", "routes/ownReport.tsx"),
   route("reports/:ticketNumber/:file", "routes/ownDocument.tsx"),
   route("theme", "routes/theme.tsx"),
@@ -33,5 +34,6 @@ export default [
   route("help", "routes/help.tsx"),
   route("about", "routes/about.tsx"),
   route("privacy", "routes/privacy.tsx"),
+  route("offline", "routes/offline.tsx"),
   route("*", "routes/notFound.tsx"),
 ] satisfies RouteConfig;

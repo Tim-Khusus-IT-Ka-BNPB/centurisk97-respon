@@ -7,17 +7,15 @@ test("the home offers one way to report and BNPB's contacts", async ({ page }) =
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ada bencana di sekitar Anda?");
-  await expect(page.getByRole("link", { name: "Lapor bencana" })).toHaveAttribute("href", "/report");
+  await expect(page.getByRole("link", { name: "Lapor bencana" }).first()).toHaveAttribute("href", "/report");
   await expect(page.getByRole("heading", { name: "Kontak BNPB" })).toBeVisible();
   await noSidewaysScroll(page);
 });
 
 test("help, about and privacy open from the home with their content", async ({ page }) => {
   await page.goto("/");
-  // Below 1024px the main places sit in the tab bar; on a wide screen in the side rail.
-  const bar = page.getByRole("navigation", { name: "Menu utama" });
-  const links = (await bar.isVisible()) ? bar : page.getByRole("navigation", { name: "Menu" });
-  await links.getByRole("link", { name: "Bantuan" }).click();
+  // Bantuan sits in the site map at every width.
+  await page.getByRole("navigation", { name: "Peta situs" }).getByRole("link", { name: "Bantuan" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bantuan");
   for (const group of ["Melapor", "Sesudah melapor", "Istilah", "Status", "Privasi"])
     await expect(page.getByRole("heading", { level: 2, name: group, exact: true })).toBeVisible();

@@ -39,10 +39,12 @@ import * as manifest from "./manifest";
 import MissingRoute, * as missing from "./missing";
 import NotFoundRoute, * as notFound from "./notFound";
 import NumbersRoute, * as numbers from "./numbers";
+import OfflineRoute, * as offline from "./offline";
 import * as ownDocument from "./ownDocument";
 import OwnReportRoute, * as ownReport from "./ownReport";
 import PosterRoute, * as poster from "./poster";
 import PrivacyRoute, * as privacy from "./privacy";
+import ReportsRoute, * as reports from "./reports";
 import StartRoute, * as start from "./start";
 import * as theme from "./theme";
 import TrackingRoute, * as tracking from "./tracking";
@@ -663,21 +665,81 @@ describe("route modules", () => {
       },
     } as Args);
     expect(down.me).toBeNull();
+    // A device that never said who reports has no missing persons; a service down is unread.
     expect(down.missing).toEqual([]);
+    const missingDown = await home.loader({
+      request: visit(),
+      context: { api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json(SAMPLE_FIELD_ERROR, 503) }) },
+    } as Args);
+    expect(missingDown.missing).toBeNull();
     renderPage(routeElement(HomeRoute, { loaderData: read }), { path: "/" });
-    expect(await screen.findByRole("link", { name: "Lapor bencana" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Lapor darurat" }).getAttribute("href")).toBe("/report?emergency=1");
+    expect((await screen.findAllByRole("link", { name: "Lapor bencana" })).length).toBeGreaterThan(0);
+    // The hero's door, beside the menus' own way to the emergency page.
+    expect(screen.getAllByRole("link", { name: "Lapor darurat" }).map((link) => link.getAttribute("href"))).toContain(
+      "/report?emergency=1",
+    );
     // One tap is no longer offered on the home page, even where a reporter is known.
     expect(screen.queryByRole("link", { name: "Darurat sekali ketuk" })).toBeNull();
     cleanup();
     renderPage(routeElement(HomeRoute, { loaderData: down }), { path: "/" });
-    expect(await screen.findByRole("link", { name: "Lapor darurat" })).toBeTruthy();
+    expect((await screen.findAllByRole("link", { name: "Lapor darurat" })).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "Darurat sekali ketuk" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Lihat cara kerjanya" }).getAttribute("href")).toBe("#steps");
+    expect(screen.getByRole("link", { name: "Lihat cara kerjanya" }).getAttribute("href")).toBe("/#steps");
     cleanup();
     // A missing person reported, and no report sent: the hero leads to where it is listed.
     renderPage(routeElement(HomeRoute, { loaderData: { ...read, me: { ...SAMPLE_ME, reports: [] } } }), { path: "/" });
-    expect((await screen.findByRole("link", { name: "Cek status laporan" })).getAttribute("href")).toBe("#my-reports");
+    expect((await screen.findByRole("link", { name: "Cek status laporan" })).getAttribute("href")).toBe("/reports");
+  });
+
+  test("Laporan saya is read on the server, private, and opens a tracking link from another device", async () => {
+    expect(reports.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
+    const read = await reports.loader({
+      request: visit("/reports"),
+      context: { api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json([]) }) },
+    } as Args);
+    expect(read.me).toEqual(SAMPLE_ME);
+    expect(read.missing).toEqual([]);
+    expect(read.savedAt.zone).toBe("WIB");
+    const head = reports.meta({ data: read, matches: [] } as Args);
+    expect(head).toContainEqual({ title: "Laporan saya, Respon Bencana BNPB" });
+    expect(head).toContainEqual({ name: "robots", content: "noindex, nofollow" });
+    const token = "0123456789abcdef0123456789abcdef";
+    const opened = (await reports.action({
+      request: post("http://x/reports", [["link", `https://lapor.example/track#t=${token}`]]),
+    } as Args)) as Response;
+    expect(opened.status).toBe(303);
+    expect(opened.headers.get("location")).toBe(`/track#t=${token}`);
+    // A ticket number alone, another page's link, or a token no link carries opens nothing.
+    for (const pasted of [
+      "LA-231126-01",
+      `https://lapor.example/reports#t=${token}`,
+      "/track#t=x",
+      "/track",
+      "http://[",
+      "",
+    ]) {
+      const refused = unwrap(await reports.action({ request: post("http://x/reports", [["link", pasted]]) } as Args));
+      expect([refused.data, refused.init?.status]).toEqual([{ pasted }, 400]);
+    }
+    const blank = unwrap(await reports.action({ request: post("http://x/reports", []) } as Args));
+    expect(blank.data).toEqual({ pasted: "" });
+    renderPage(routeElement(ReportsRoute, { loaderData: read, actionData: undefined }), { path: "/reports" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Laporan saya" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /LA-231126-01/ }).getAttribute("href")).toBe("/reports/LA-231126-01");
+  });
+
+  test("the no-signal page offers the call and the way home, runs no script, and is never listed", async () => {
+    expect(offline.handle).toEqual({ script: false });
+    expect(offline.headers()).toEqual({ "cache-control": "no-store", "x-robots-tag": "noindex" });
+    expect(offline.meta()).toEqual([{ name: "robots", content: "noindex, nofollow" }]);
+    const loaded = offline.loader({ request: visit("/offline") } as Args);
+    renderPage(routeElement(OfflineRoute, { loaderData: loaded }), { path: "/offline" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /112/ }).getAttribute("href")).toBe("tel:112");
+    expect(screen.getByRole("link", { name: "Ke halaman awal" }).getAttribute("href")).toBe("/");
+    // No switch that needs the service, and no menu whose pages may not be kept.
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   test("a report's own page is read on the server, private; a refused one answers with its status", async () => {
@@ -821,7 +883,9 @@ describe("route modules", () => {
       vi.fn(async () => Response.json(apiEnvelope("tracking.notFound"), { status: 404 })),
     );
     renderPage(routeElement(TrackingRoute, { loaderData: loaded }), { path: "/track" });
-    expect(await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan." })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan dari alamat ini." }),
+    ).toBeTruthy();
     vi.unstubAllGlobals();
   });
 

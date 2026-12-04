@@ -35,7 +35,7 @@ export const shouldRevalidate = ({ formData, defaultShouldRevalidate }: ShouldRe
 export default function OwnReportRoute({ loaderData, actionData }: Route.ComponentProps) {
   const root = useRouteLoaderData<{ origin: string }>("root");
   return (
-    <Page texts={loaderData.texts} publicPage={false} wide={loaderData.kind === "report"}>
+    <Page texts={loaderData.texts} wide={loaderData.kind === "report"}>
       {loaderData.kind === "report" ? (
         <OwnReportScreen report={loaderData.report} origin={root?.origin ?? ""} envelope={actionData?.envelope} />
       ) : (

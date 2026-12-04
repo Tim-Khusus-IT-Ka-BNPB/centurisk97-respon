@@ -1,0 +1,75 @@
+import { expect, test } from "@playwright/test";
+import { noSidewaysScroll } from "./support.ts";
+
+// One header row at every width; from 1024px a labelled row under it that stays on screen, below it a
+// bottom bar with the report in its middle and Lainnya for the rest.
+test("the menus: a labelled sticky row on a wide screen, the bottom bar and Lainnya below 1024px", async ({ page }) => {
+  await page.goto("/");
+  const width = page.viewportSize()?.width ?? 0;
+  expect((await page.locator("header").boundingBox())?.height).toBeLessThanOrEqual(80);
+  await expect(page.locator("header").getByRole("link", { name: "Nomor penting" })).toHaveAttribute("href", "/numbers");
+  await noSidewaysScroll(page);
+  const row = page.getByRole("navigation", { name: "Menu utama" });
+  const bar = page.getByRole("navigation", { name: "Menu bawah" });
+  if (width >= 1024) {
+    await expect(bar).toBeHidden();
+    await expect(row.getByRole("link", { name: "Lapor bencana" })).toHaveAttribute("href", "/report");
+    await row.getByRole("link", { name: "Bantuan" }).click();
+    await expect(page).toHaveURL(/\/help$/);
+    await expect(row.getByRole("link", { name: "Bantuan" })).toHaveAttribute("aria-current", "page");
+    // Scrolled to the end of a long page, the row and its report button are still in view.
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    await expect(row.getByRole("link", { name: "Lapor bencana" })).toBeInViewport();
+    return;
+  }
+  await expect(row).toBeHidden();
+  await expect(bar.getByRole("link", { name: "Beranda" })).toHaveAttribute("aria-current", "page");
+  for (const cell of await bar.locator("a, summary").all()) {
+    const box = await cell.boundingBox();
+    expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  }
+  await page.locator("footer").scrollIntoViewIfNeeded();
+  const footer = await page.locator("footer").boundingBox();
+  const top = (await bar.boundingBox())?.y ?? 0;
+  expect((footer?.y ?? 0) + (footer?.height ?? 0)).toBeLessThanOrEqual(top + 1);
+  // Lainnya opens a sheet of named groups, with the language and the theme.
+  await bar.locator("summary", { hasText: "Lainnya" }).click();
+  await expect(
+    page.getByRole("region", { name: "Pengaturan" }).getByRole("button", { name: "Pakai tema gelap" }),
+  ).toBeVisible();
+  await page.getByRole("region", { name: "Panduan" }).getByRole("link", { name: "Bantuan" }).click();
+  await expect(page).toHaveURL(/\/help$/);
+  await expect(bar.locator("details")).not.toHaveAttribute("open");
+});
+
+test("the bottom bar steps aside while a field is typed in, so the keyboard cannot lift it over the field", async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 1024, "the row holds the places on a wide screen");
+  await page.goto("/info");
+  const bar = page.getByRole("navigation", { name: "Menu bawah" });
+  await expect(bar).toBeVisible();
+  await page.getByRole("searchbox").first().focus();
+  await expect(bar).toBeHidden();
+  await page.getByRole("searchbox").first().blur();
+  await expect(bar).toBeVisible();
+});
+
+test("with no signal a menu page opens its kept copy or the page that says so, with 112", async ({
+  page,
+  context,
+}, info) => {
+  test.skip(info.project.name.includes("no-script"), "the service worker needs script");
+  await page.goto("/");
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  await page.goto("/reports");
+  await page.goto("/help");
+  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match("/reports")))).toBe(true);
+  await context.setOffline(true);
+  await page.goto("/reports");
+  await expect(page.getByText(/^Disimpan di perangkat ini pada/)).toBeVisible();
+  await page.goto("/info");
+  await expect(page.getByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeVisible();
+  await expect(page.locator('a[href="tel:112"]')).toBeVisible();
+  await context.setOffline(false);
+});

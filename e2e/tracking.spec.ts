@@ -70,10 +70,9 @@ test("a sent report thanks, asks a rating, shows its ticket, and its link opens 
   expect(link).toMatch(/^\/track#t=[0-9a-f]{32}$/);
   await expect(ticket.getByTestId("tracking-link")).toHaveText(`${new URL(page.url()).origin}${link}`);
 
-  // Laporan saya on the home lists it.
-  await page.goto("/");
-  const mine = page.getByRole("region", { name: "Laporan saya" });
-  await expect(mine.getByText(ticketNumber)).toBeVisible();
+  // Laporan saya lists it.
+  await page.goto("/reports");
+  await expect(page.locator("main").getByText(ticketNumber)).toBeVisible();
 
   // The link in a fresh browser: no cookie, no sign-in, no name or number, no token in any address.
   const fresh = await browser.newContext({ javaScriptEnabled: script, viewport: page.viewportSize() ?? undefined });

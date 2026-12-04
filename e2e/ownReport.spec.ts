@@ -83,7 +83,7 @@ test("a sent report is downloaded, added to, and answered by staff, each on its 
   const ticket = await sendEmergency(page, baseURL as string);
 
   // "Laporan saya" leads to the report.
-  await page.goto("/");
+  await page.goto("/reports");
   await page.getByRole("link", { name: new RegExp(ticket) }).click();
   await expect(page.getByRole("heading", { level: 1, name: ticket })).toBeVisible();
   await noSidewaysScroll(page);

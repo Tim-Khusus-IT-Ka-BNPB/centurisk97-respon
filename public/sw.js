@@ -1,15 +1,17 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
 // kept here. Pages: the network first, the kept copy when it fails. Built files, whose names carry
 // their content's hash: the kept copy first. The API is never kept. Raise VERSION when this file changes.
-const VERSION = "lapor-10";
+const VERSION = "lapor-11";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home and the emergency page, so a report can be made with no signal. The
 // emergency page is a known reporter's only: for anyone else it leads on to the report, and that is
-// never kept in its place.
-const FIRST = ["/", "/emergency"];
+// never kept in its place. The page that says there is no signal is kept with them, with its files.
 const EMERGENCY = "/emergency";
+const OFFLINE = "/offline";
+const FIRST = ["/", EMERGENCY, OFFLINE];
 // Only these pages are ever kept: never the desk, or a reporter's own report with its details.
-const KEEPABLE = new Set([...FIRST, "/help", "/about", "/privacy", "/feed", "/info", "/track"]);
+// Laporan saya is this device's list, kept on this device alone.
+const KEEPABLE = new Set([...FIRST, "/help", "/about", "/privacy", "/feed", "/info", "/track", "/reports"]);
 
 // Kept at install with them: the emblem and the KRIS mark every page draws, so a page with no signal is
 // drawn whole.
@@ -52,10 +54,9 @@ self.addEventListener("install", (event) => {
           if (response?.ok) await cache.put(path, response);
         }),
       );
-      // The home's own files are kept as it loads them; the one-tap page is never loaded first, so it
-      // brings its files here.
-      const keep = (path, response) =>
-        path === EMERGENCY ? keepPage(cache, path, response) : cache.put(path, response);
+      // The home's own files are kept as it loads them; the one-tap page and the no-signal page are
+      // never loaded first, so they bring their files here.
+      const keep = (path, response) => (path === "/" ? cache.put(path, response) : keepPage(cache, path, response));
       await Promise.all(
         FIRST.map(async (path) => {
           const response = await fetch(path, { credentials: "same-origin" }).catch(() => null);
@@ -93,11 +94,19 @@ async function keepEmergency() {
 
 const built = (path) => SHELL.includes(path) || path.startsWith("/assets/") || /\.(?:png|svg|woff2?|css)$/.test(path);
 
+// With no signal, a page never kept here is the page that says so, at the address asked for: never
+// another page's copy.
+const unreached = async () => (await caches.match(OFFLINE)) ?? Response.error();
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
-  if (request.mode === "navigate" && KEEPABLE.has(url.pathname)) {
+  if (request.mode === "navigate" && !KEEPABLE.has(url.pathname)) {
+    event.respondWith(fetch(request).catch(unreached));
+    return;
+  }
+  if (request.mode === "navigate") {
     event.respondWith(
       (async () => {
         try {
@@ -113,8 +122,7 @@ self.addEventListener("fetch", (event) => {
           if (response.status >= 500) return (await caches.match(url.pathname)) ?? response;
           return response;
         } catch {
-          const kept = (await caches.match(url.pathname)) ?? (await caches.match("/"));
-          return kept ?? Response.error();
+          return (await caches.match(url.pathname)) ?? unreached();
         }
       })(),
     );

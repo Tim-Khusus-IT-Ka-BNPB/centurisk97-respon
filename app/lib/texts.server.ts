@@ -15,7 +15,8 @@ const SHELL = [
   "common.",
   "help.title",
   "nav.",
-  "home.contact.organisation",
+  // The footer's BNPB block and official channels.
+  "home.contact.",
   "theme.",
   "sigap.",
 ];
@@ -24,10 +25,10 @@ export const PAGE_TEXTS = {
   home: [
     ...SHELL,
     "home.",
-    "missing.mine.item",
+    // Laporan saya's summary row.
+    "reports.kind.",
     "missing.anonymous",
     "missing.status.",
-    "resume.",
     "hazard.",
     "stage.",
     "about.emergency.",
@@ -42,11 +43,6 @@ export const PAGE_TEXTS = {
     "field.trapped.label",
     "option.trapped.",
     "card.sent.number",
-    // Laporan saya's cards.
-    "card.sent.stages",
-    "tracking.place",
-    "followUp.start",
-    "followUp.busy",
   ],
   emergency: [
     ...SHELL,
@@ -128,7 +124,7 @@ export const PAGE_TEXTS = {
     "card.placeSearch.unsupported",
   ],
   language: [...SHELL],
-  numbers: [...SHELL, "numbers.", "card.sent.numbers.", "home.contact."],
+  numbers: [...SHELL, "numbers.", "card.sent.numbers."],
   missing: [...SHELL, "missing.", "fieldError.missing.", "error.", "limit.", "card.sent.numbers."],
   feed: [
     ...SHELL,
@@ -194,6 +190,18 @@ export const PAGE_TEXTS = {
     "card.placeSearch.rowPlace",
     "card.placeConfirm.",
   ],
+  reports: [
+    ...SHELL,
+    "reports.",
+    "home.reports.",
+    "missing.status.",
+    "missing.anonymous",
+    "resume.",
+    "known.",
+    "hazard.",
+    "stage.",
+  ],
+  offline: [...SHELL, "offline."],
   about: [...SHELL, "about."],
   privacy: [...SHELL, "privacy."],
   notFound: [...SHELL, "notFound."],

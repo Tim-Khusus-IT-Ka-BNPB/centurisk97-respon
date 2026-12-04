@@ -18,7 +18,7 @@ const TOUR: readonly Step[] = [
   { key: "education", target: '[aria-labelledby="door-education"]', scene: "learn" },
   { key: "numbers", target: '[aria-labelledby="door-numbers"]', scene: "numbers" },
   { key: "language", target: 'header a[href^="/language"]', scene: "language" },
-  { key: "reports", target: "#my-reports", scene: "reports" },
+  { key: "reports", target: '[data-tour="reports"]', scene: "reports" },
 ];
 
 const shown = (selector: string) =>

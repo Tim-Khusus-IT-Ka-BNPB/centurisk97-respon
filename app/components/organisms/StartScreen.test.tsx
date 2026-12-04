@@ -1,11 +1,9 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
-import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../../src/testing/samples";
+import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../../src/testing/samples";
 import type { StartActionData, StartPageData } from "../../lib/startTypes";
 import { ALL_TEXTS, never, renderPage } from "../../testing/render";
-import { HomeHero } from "./HomeHero";
-import { HomeScreen } from "./HomeScreen";
 import { StartHeading, StartScreen } from "./StartScreen";
 
 const profile = SAMPLE_ME.knownReporters[0] as (typeof SAMPLE_ME.knownReporters)[number];
@@ -316,200 +314,22 @@ describe("the start's heading", () => {
     const view = renderPage(<StartHeading />, { path: "/report" });
     expect(await screen.findByRole("heading", { level: 1, name: "Lapor bencana" })).toBeTruthy();
     expect(screen.getByText("Langkah 1 dari 6: Kenalkan diri").closest("div")?.className).toContain("lg:hidden");
-    const bars = [...view.container.querySelectorAll("ol li")];
+    // On a phone the 112 line comes first, above the form.
+    expect(screen.getByRole("link", { name: "Telepon 112" }).getAttribute("href")).toBe("tel:112");
+    const bars = [...view.container.querySelectorAll("ol[aria-hidden] li")];
     expect(bars.map((bar) => bar.className.includes("bg-primary"))).toEqual([true, false, false, false, false, false]);
   });
 });
 
-describe("the home", () => {
-  test("one way to report, the resume offer per open draft, and the contacts as links", async () => {
-    renderPage(
-      <>
-        <HomeHero sent={false} />
-        <HomeScreen
-          me={{ ...SAMPLE_ME, knownReporters: [withDraft, { ...profile, profileId: "p-2", openDraft: null }] }}
-        />
-      </>,
-      {
-        path: "/",
-      },
-    );
-    expect(await screen.findByRole("heading", { level: 1, name: "Ada bencana di sekitar Anda?" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Lapor bencana" }).getAttribute("href")).toBe("/report");
-    expect(screen.getByRole("link", { name: "112 Darurat terpadu" }).getAttribute("href")).toBe("tel:112");
-    expect(screen.getByRole("link", { name: "Lapor darurat" }).getAttribute("href")).toBe("/report?emergency=1");
-    expect(screen.getByRole("link", { name: "Lapor orang hilang" }).getAttribute("href")).toBe("/missing");
-    expect(screen.getByRole("link", { name: "117 Call center BNPB" }).getAttribute("href")).toBe("tel:117");
-    expect(screen.getByRole("link", { name: "Lihat cara kerjanya" }).getAttribute("href")).toBe("#steps");
-    expect(screen.getByRole("heading", { level: 2, name: "Cara kerjanya" })).toBeTruthy();
-    // The example conversation is named as one, and shows what Sigap notes of words in Javanese.
-    const demo = within(screen.getByRole("figure", { name: "Contoh" }));
-    expect(demo.getByText("Banyu wis tekan dengkul, 20 omah kebanjiran.").getAttribute("lang")).toBe("jv");
-    expect(demo.getByText("20 rumah terendam")).toBeTruthy();
-    expect(demo.getByText("Tinggi air: Selutut")).toBeTruthy();
-    expect(screen.getAllByRole("heading", { name: "Ada laporan yang belum selesai" })).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Buat laporan baru" }).getAttribute("href")).toBe(
-      `/report?discard=${withDraft.profileId}`,
-    );
-    expect(screen.getByRole("link", { name: "021 2982 7793" }).getAttribute("href")).toBe("tel:02129827793");
-    expect(screen.getByRole("link", { name: /Graha BNPB/ }).getAttribute("href")).toContain("google.com/maps");
-    // The other services sit on credited photos, each a small file for a phone and a larger one wider.
-    const more = within(screen.getByRole("navigation", { name: "Layanan lain" }));
-    expect(
-      more
-        .getAllByRole("link")
-        .map((link) => [link.getAttribute("href"), link.querySelector("img")?.getAttribute("srcset")]),
-    ).toEqual([
-      ["/info", "/photos/cyclone-seroja-480.webp 480w, /photos/cyclone-seroja-960.webp 960w"],
-      ["/help#help-education", "/photos/flooded-houses-480.webp 480w, /photos/flooded-houses-960.webp 960w"],
-      ["/numbers", "/photos/peat-firefighter-480.webp 480w, /photos/peat-firefighter-960.webp 960w"],
-    ]);
-    expect(more.getByRole("link", { name: "Info daerah" }).querySelector("img")?.getAttribute("loading")).toBe("lazy");
-    expect(more.getByText("Foto: NASA, LANCE / MODIS on Aqua, domain publik")).toBeTruthy();
-    expect(more.getByText("Foto: DenY Krisbiyantoro, CC BY-SA 4.0")).toBeTruthy();
-  });
-
-  test("news not sent yet is offered as news, and a new report over it says only the news goes", async () => {
+describe("an open draft of news", () => {
+  test("a new report over it says only the news goes", async () => {
     const open = { ...(withDraft.openDraft as NonNullable<typeof withDraft.openDraft>), followUpOf: "LA-231126-01" };
     const me = { ...SAMPLE_ME, knownReporters: [{ ...withDraft, openDraft: open }] };
-    const view = renderPage(<HomeScreen me={me} />, { path: "/" });
-    expect(await screen.findByRole("heading", { name: "Kabar belum dikirim" })).toBeTruthy();
-    expect(screen.getByText(/^Kabar untuk LA-231126-01, terakhir diisi pukul/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Lanjutkan kabar" }).getAttribute("href")).toBe(`/report/${open.draftId}`);
-    view.unmount();
     draw(page({ me, view: "discardConfirm", profileId: withDraft.profileId }), null);
     expect(
       await screen.findByText(
         "Kabar untuk LA-231126-01 yang belum dikirim akan dihapus. Laporan itu sendiri tidak berubah.",
       ),
     ).toBeTruthy();
-  });
-
-  test("Laporan saya lists each sent report with its stage and tracking link; Cek status laporan leads there", async () => {
-    renderPage(
-      <>
-        <HomeHero sent />
-        <HomeScreen me={SAMPLE_ME} />
-      </>,
-      { path: "/" },
-    );
-    const list = await screen.findByRole("region", { name: "Laporan saya" });
-    expect(list.id).toBe("my-reports");
-    expect(screen.getByRole("link", { name: "Cek status laporan" }).getAttribute("href")).toBe("#my-reports");
-    // Each report a card, as upstream's list: what, its ticket and time, where, how far it has come.
-    const card = within(within(list).getByRole("article", { name: "Banjir" }));
-    expect(card.getByText("LA-231126-01")).toBeTruthy();
-    expect(card.getByText("23 November 2026, 09.00 WIB")).toBeTruthy();
-    expect(card.getByText("Desa/Kel. Cot Seumiyong, Kec. Seunuddon, Aceh Utara")).toBeTruthy();
-    expect(card.getByText("Laporan diterima")).toBeTruthy();
-    expect(card.getByText("2 kabar baru")).toBeTruthy();
-    expect(
-      card
-        .getAllByRole("listitem")
-        .slice(0, 2)
-        .map((item) => item.textContent),
-    ).toEqual(["Diterima", "Dilihat, Menunggu"]);
-    expect(card.getByRole("link", { name: "Buka laporan LA-231126-01" }).getAttribute("href")).toBe(
-      "/reports/LA-231126-01",
-    );
-    // News goes through the report page's own action.
-    const news = card.getByRole("button", { name: "Tambah kabar LA-231126-01" });
-    expect(news.closest("form")?.getAttribute("action")).toBe("/reports/LA-231126-01");
-    expect(news.getAttribute("value")).toBe("followUp");
-  });
-
-  test("Tambah kabar says it is on the way while the report page opens the news", async () => {
-    renderPage(<HomeScreen me={SAMPLE_ME} />, { path: "/reports/LA-231126-01", action: never });
-    const list = await screen.findByRole("region", { name: "Laporan saya" });
-    fireEvent.click(within(list).getByRole("button", { name: "Tambah kabar LA-231126-01" }));
-    expect(await within(list).findByText("Membuka...")).toBeTruthy();
-  });
-
-  test("a report set aside says so, with no stages to wait for", async () => {
-    const aside = SAMPLE_ME.reports.map((report) => ({ ...report, status: "invalid" as const, followUpOpen: false }));
-    renderPage(<HomeScreen me={{ ...SAMPLE_ME, reports: aside }} />, { path: "/" });
-    const list = await screen.findByRole("region", { name: "Laporan saya" });
-    expect(within(list).getByText("Tidak dapat ditindaklanjuti")).toBeTruthy();
-    expect(within(list).queryByRole("list", { name: "Tahap penanganan" })).toBeNull();
-  });
-
-  test("a report that waits for an officer says so beside its stage; any other does not", async () => {
-    const waiting = SAMPLE_ME.reports.map((report) => ({ ...report, waiting: true }));
-    const view = renderPage(<HomeScreen me={{ ...SAMPLE_ME, reports: waiting }} />, { path: "/" });
-    expect(await screen.findByText("Menunggu pemeriksaan")).toBeTruthy();
-    view.unmount();
-    renderPage(<HomeScreen me={SAMPLE_ME} />, { path: "/" });
-    expect(await screen.findByRole("region", { name: "Laporan saya" })).toBeTruthy();
-    expect(screen.queryByText("Menunggu pemeriksaan")).toBeNull();
-  });
-
-  test("a report with no unread news carries no mark", async () => {
-    const read = SAMPLE_ME.reports.map((report) => ({ ...report, unread: 0 }));
-    renderPage(<HomeScreen me={{ ...SAMPLE_ME, reports: read }} />, { path: "/" });
-    const list = await screen.findByRole("region", { name: "Laporan saya" });
-    expect(within(list).getByText("LA-231126-01")).toBeTruthy();
-    expect(within(list).queryByText(/kabar baru/)).toBeNull();
-  });
-
-  test("Laporan saya counts what was sent, in hand and finished, and lists missing persons reported", async () => {
-    const reports = [
-      ...SAMPLE_ME.reports,
-      {
-        ...(SAMPLE_ME.reports[0] as (typeof SAMPLE_ME.reports)[number]),
-        ticketNumber: "LA-231126-02",
-        status: "closed" as const,
-        followUpOpen: false,
-      },
-    ];
-    const missing = [
-      {
-        id: "m1",
-        name: "Uji Hilang",
-        status: "open" as const,
-        villageName: "Uji",
-        createdAt: "2026-11-26T03:00:00.000Z",
-      },
-      { id: "m2", name: null, status: "closed" as const, villageName: "Dua", createdAt: "2026-11-25T03:00:00.000Z" },
-    ];
-    renderPage(<HomeScreen me={{ ...SAMPLE_ME, reports }} missing={missing} />, { path: "/" });
-    const list = await screen.findByRole("region", { name: "Laporan saya" });
-    const tiles = [...list.querySelectorAll("dl > div")].map((tile) => tile.textContent);
-    expect(tiles).toEqual([`Terkirim${reports.length}`, `Diproses${reports.length - 1}`, "Selesai1"]);
-    // A finished report takes no more news, so it offers none.
-    expect(within(list).getAllByRole("button", { name: /^Tambah kabar/ })).toHaveLength(1);
-    const sought = within(screen.getByRole("region", { name: "Orang hilang yang Anda laporkan" }));
-    expect(sought.getByText("Uji Hilang, terakhir terlihat di Uji")).toBeTruthy();
-    expect(sought.getByText("Nama sudah dihapus, terakhir terlihat di Dua")).toBeTruthy();
-    expect(sought.getAllByRole("link")[0]?.getAttribute("href")).toBe("/missing");
-  });
-
-  test("a missing person reported is enough for Laporan saya, with no report tiles", async () => {
-    const missing = [
-      {
-        id: "m1",
-        name: "Uji Hilang",
-        status: "open" as const,
-        villageName: "Uji",
-        createdAt: "2026-11-26T03:00:00.000Z",
-      },
-    ];
-    renderPage(<HomeScreen me={{ ...SAMPLE_ME, reports: [] }} missing={missing} />, { path: "/" });
-    const list = await screen.findByRole("region", { name: "Laporan saya" });
-    expect(list.querySelector("dl")).toBeNull();
-    expect(within(list).getByText("Uji Hilang, terakhir terlihat di Uji")).toBeTruthy();
-  });
-
-  test("with nothing sent, there is no Laporan saya and no Cek status laporan", async () => {
-    renderPage(<HomeScreen me={{ ...SAMPLE_ME, reports: [] }} />, { path: "/" });
-    expect(await screen.findByRole("heading", { name: "Cara kerjanya" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Laporan saya" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Cek status laporan" })).toBeNull();
-  });
-
-  test("unreadable drafts are said, and reporting still works", async () => {
-    renderPage(<HomeScreen me={null} />, { path: "/" });
-    expect(await screen.findByText(/tidak bisa dimuat sekarang/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Muat ulang daftar" })).toBeTruthy();
-    expect(SAMPLE_DRAFTS.sent).toBeTruthy();
   });
 });

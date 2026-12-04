@@ -303,10 +303,10 @@ export function HomeHero({ sent }: { readonly sent: boolean }) {
               <Icon name="userSearch" className="size-5" />
               <span id="door-missing">{t("home.door.missing")}</span>
             </Link>
-            <a href={sent ? "#my-reports" : "#steps"} className={quietLink}>
+            <Link to={sent ? "/reports" : "#steps"} className={quietLink}>
               <Icon name="chevronRight" className="size-5" />
               {t(sent ? "home.reports.check" : "home.flow.link")}
-            </a>
+            </Link>
           </div>
         </div>
         <SigapDemo />

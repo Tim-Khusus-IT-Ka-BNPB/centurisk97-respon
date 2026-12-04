@@ -17,7 +17,7 @@ describe("the reporter's own report", () => {
     draw();
     expect(await screen.findByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
     expect(screen.getByText("Banjir di Desa/Kel. Sukamaju")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Laporan saya" }).getAttribute("href")).toBe("/#my-reports");
+    expect(screen.getByRole("link", { name: "Laporan saya" }).getAttribute("href")).toBe("/reports");
     const status = within(screen.getByRole("region", { name: "Status laporan" }));
     expect(status.getAllByRole("listitem")[0]?.textContent).toContain("Laporan diterima");
     expect(screen.getByRole("link", { name: "Buka halaman lacak" }).getAttribute("href")).toBe(

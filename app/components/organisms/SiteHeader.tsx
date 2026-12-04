@@ -1,52 +1,41 @@
-import { Link, useLocation } from "react-router";
+import { Link } from "react-router";
 import { cn } from "../../lib/cn";
+import { useOnline } from "../../lib/hooks";
 import { useText } from "../../lib/text";
 import { Icon } from "../atoms/Icon";
 import { BrandLockup } from "../molecules/BrandLockup";
-import { LanguageLink, LanguagePicker } from "../molecules/LanguagePicker";
+import { LanguagePicker } from "../molecules/LanguagePicker";
 import { ThemeSwitch } from "../molecules/ThemeSwitch";
 
-const navLink =
-  "inline-flex min-h-target-min items-center whitespace-nowrap rounded-control px-3 text-body font-medium text-ink hover:bg-sunken";
-
-const quickIcon =
-  "hidden size-target-min items-center justify-center rounded-control text-ink hover:bg-sunken sm:inline-flex";
-
-// Upstream's two marks beside the theme switch: the early warnings, and the numbers to call.
-function QuickIcons() {
-  const t = useText();
-  return (
-    <>
-      <Link to="/info#info-warn" aria-label={t("nav.warnings")} title={t("nav.warnings")} className={quickIcon}>
-        <Icon name="bell" />
-      </Link>
-      <Link to="/numbers" aria-label={t("nav.numbers")} title={t("nav.numbers")} className={quickIcon}>
-        <Icon name="phone" />
-      </Link>
-    </>
-  );
-}
-
-// The band on every page: the way home, the language and the theme. A wide screen has the public
-// links in the side rail; below 1024px the main ones sit in the tab bar and the rest in a menu that
-// opens with no script, and closes on each new page.
+// The band on every page: the skip to the page's own content, the way home, the language and the
+// theme. On a public page it also has the way to the numbers to call, at every width; below 1024px
+// the language and the theme sit in the bottom bar's Lainnya sheet, so the band stays one row.
 export function SiteHeader({
   nav,
   width,
   languages = true,
+  theme = true,
 }: {
   readonly nav: boolean;
   readonly width: string;
   // A page shown with no connection offers no language: picking one needs the service.
   readonly languages?: boolean;
+  // Nor, on the page that says there is no signal, a theme.
+  readonly theme?: boolean;
 }) {
   const t = useText();
-  const { pathname } = useLocation();
+  const online = useOnline();
   return (
-    <header className="relative border-b border-line bg-header">
+    <header className="border-b border-line bg-header">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-target focus:items-center focus:rounded-control focus:bg-primary focus:px-4 focus:font-semibold focus:text-on-primary focus:shadow-float"
+      >
+        {t("nav.skip")}
+      </a>
       <div
         className={cn(
-          "mx-auto flex min-h-16 items-center justify-between gap-3 px-4 py-2 sm:min-h-[4.5rem] sm:gap-6 md:px-6",
+          "mx-auto flex min-h-16 items-center justify-between gap-3 px-4 py-2 sm:gap-6 md:px-6 lg:min-h-[4.5rem]",
           width,
         )}
       >
@@ -55,28 +44,21 @@ export function SiteHeader({
             <BrandLockup />
           </Link>
         </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-          {/* On a phone a page with links keeps the switch in its menu, so the bar stays one row. */}
-          {/* A phone's menu holds the language too, so the bar stays one row at 320px. */}
-          {languages ? <LanguagePicker className={nav ? "hidden sm:inline-flex" : undefined} /> : null}
-          {nav ? <QuickIcons /> : null}
-          <ThemeSwitch className={nav ? "hidden lg:block" : undefined} />
+        <div className="flex shrink-0 items-center gap-2 lg:gap-4">
+          {languages ? <LanguagePicker className={nav ? "hidden lg:inline-flex" : undefined} /> : null}
+          {/* The numbers page, never a call: a tap in a pocket must not ring 112. */}
           {nav ? (
-            <details key={pathname} className="group lg:hidden">
-              <summary className="flex size-target-min cursor-pointer list-none items-center justify-center rounded-control text-ink hover:bg-sunken [&::-webkit-details-marker]:hidden">
-                <Icon name="menu" />
-                <span className="sr-only">{t("nav.menu")}</span>
-              </summary>
-              <div className="absolute inset-x-0 top-full z-40 flex flex-col gap-1 border-b border-line bg-header px-4 py-2">
-                <Link to="/about" className={navLink}>
-                  {t("nav.about")}
-                </Link>
-                {/* Only the page cut off from the service drops the language, and it has no menu. */}
-                <LanguageLink className={cn(navLink, "gap-2 sm:hidden")} />
-                <ThemeSwitch withLabel className="border-t border-line pt-1" />
-              </div>
-            </details>
+            <Link
+              to="/numbers"
+              reloadDocument={!online}
+              aria-label={t("nav.numbers")}
+              title={t("nav.numbers")}
+              className="inline-flex size-target-min items-center justify-center rounded-control text-ink hover:bg-sunken"
+            >
+              <Icon name="phone" />
+            </Link>
           ) : null}
+          {theme ? <ThemeSwitch className={nav ? "hidden lg:block" : undefined} /> : null}
         </div>
       </div>
     </header>

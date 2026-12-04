@@ -61,6 +61,22 @@ export const useHydrated = () =>
     () => false,
   );
 
+const onSignalChange = (changed: () => void) => {
+  addEventListener("online", changed);
+  addEventListener("offline", changed);
+  return () => {
+    removeEventListener("online", changed);
+    removeEventListener("offline", changed);
+  };
+};
+// Whether the phone has signal; the server render and a page with no script take it that it has.
+export const useOnline = () =>
+  useSyncExternalStore(
+    onSignalChange,
+    () => navigator.onLine,
+    () => true,
+  );
+
 // Whether this phone keeps the one-tap page that makes a report with no signal (LR-03).
 export const keepsEmergency = async (): Promise<boolean> =>
   "caches" in window && (await caches.match("/emergency").catch(() => undefined)) !== undefined;

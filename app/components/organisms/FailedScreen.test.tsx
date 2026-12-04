@@ -52,6 +52,7 @@ describe("a page that cannot be shown", () => {
     const { reload } = await failing([lost]);
     expect(screen.getByRole("alert").textContent).toMatch(/^Halaman belum bisa dibukaSambungan internet/);
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "#main",
       "/",
       "/reports/LA-231126-01?saved=sent",
       "/",

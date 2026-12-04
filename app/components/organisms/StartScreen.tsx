@@ -264,6 +264,8 @@ export function StartHeading() {
     <>
       <h1 className="sr-only">{t("home.report")}</h1>
       <div className="flex flex-col gap-2 lg:hidden">
+        {/* A phone has no room for the aside, so its 112 line comes first, before the form. */}
+        <LifeLine />
         <p className="text-meta font-semibold text-muted">
           {t("start.step", { n: 1, total: ABOUT_STEPS.length, title: "about.step1.title" })}
         </p>

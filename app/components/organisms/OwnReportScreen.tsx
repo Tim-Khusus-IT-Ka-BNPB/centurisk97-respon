@@ -182,10 +182,7 @@ export function OwnReportScreen({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <Link
-          to="/#my-reports"
-          className="inline-flex min-h-target-min w-fit items-center gap-2 rounded-control text-ink"
-        >
+        <Link to="/reports" className="inline-flex min-h-target-min w-fit items-center gap-2 rounded-control text-ink">
           <Icon name="arrowLeft" className="size-5" />
           {t("ownReport.back")}
         </Link>

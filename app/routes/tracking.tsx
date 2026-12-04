@@ -20,7 +20,7 @@ export const loader = ({ request }: Route.LoaderArgs) => ({
 
 export default function TrackingRoute({ loaderData }: Route.ComponentProps) {
   return (
-    <Page texts={loaderData.texts} publicPage={false} wide>
+    <Page texts={loaderData.texts} wide>
       <TrackingScreen />
     </Page>
   );

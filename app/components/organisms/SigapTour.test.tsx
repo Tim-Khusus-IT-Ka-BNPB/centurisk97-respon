@@ -35,7 +35,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const home = () =>
+const home = (menu = false) =>
   renderPage(
     <>
       <header>
@@ -43,8 +43,15 @@ const home = () =>
           Bahasa
         </a>
       </header>
+      {/* Laporan saya's place in the menu, which the last step lights. */}
+      <a href="/reports" data-tour="reports" hidden={!menu}>
+        Laporan saya
+      </a>
       <HomeHero sent={false} />
-      <HomeScreen me={{ knownReporters: [], reports: [], privacyVersion: PRIVACY.version, session: null }} />
+      <HomeScreen
+        me={{ knownReporters: [], reports: [], privacyVersion: PRIVACY.version, session: null }}
+        missing={[]}
+      />
     </>,
     { path: "/" },
   );
@@ -81,6 +88,14 @@ test("the home's tour lights each part it can show, back and on, and ends or is 
   fireEvent.click(screen.getByRole("button", { name: "Lihat tur singkat" }));
   fireEvent.click(tour().getByRole("button", { name: "Lewati tur" }));
   expect(document.querySelector("dialog")).toBeNull();
+});
+
+test("the last step lights Laporan saya's place in the menu", async () => {
+  home(true);
+  fireEvent.click(await screen.findByRole("button", { name: "Lihat tur singkat" }));
+  const tour = within(document.querySelector("dialog") as HTMLElement);
+  for (let n = 0; n < 7; n += 1) fireEvent.click(tour.getByRole("button", { name: "Lanjut" }));
+  expect(tour.getByRole("heading").textContent).toBe("Laporan saya");
 });
 
 const Served = () => (

@@ -8,6 +8,7 @@ import {
   type ShouldRevalidateFunctionArgs,
   useFetchers,
   useLocation,
+  useMatches,
   useRevalidator,
   useRouteLoaderData,
 } from "react-router";
@@ -58,11 +59,17 @@ function useTheme(): Theme {
   return (pending as Theme | undefined) ?? loaded?.theme ?? drawnTheme();
 }
 
+// A page that runs no script: the one the service worker shows at another page's address.
+const useScript = () =>
+  !useMatches().some((match) => (match.handle as { script?: boolean } | undefined)?.script === false);
+
 export function Layout({ children }: { children: ReactNode }) {
   const theme = useTheme();
+  const script = useScript();
   const language = useRouteLoaderData<typeof loader>("root")?.language ?? "id";
   return (
-    <html lang={language} data-theme={theme}>
+    // The sticky menu row of a wide screen never covers a heading a link scrolls to.
+    <html lang={language} data-theme={theme} className="lg:scroll-pt-18">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
@@ -77,8 +84,8 @@ export function Layout({ children }: { children: ReactNode }) {
       </head>
       <body className="font-sans text-body">
         {children}
-        <ScrollRestoration />
-        <Scripts />
+        {script ? <ScrollRestoration /> : null}
+        {script ? <Scripts /> : null}
       </body>
     </html>
   );
