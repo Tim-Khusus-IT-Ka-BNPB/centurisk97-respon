@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@centurisk97/platform':
+        specifier: npm:@tim-khusus-it-ka-bnpb/centurisk97-platform@1.0.0
+        version: '@tim-khusus-it-ka-bnpb/centurisk97-platform@1.0.0(react@19.3.1)(zod@4.6.7)'
       '@fontsource-variable/plus-jakarta-sans':
         specifier: 5.3.0
         version: 5.3.0
@@ -2059,6 +2062,13 @@ packages:
 
   '@textlint/regexp-string-matcher@2.0.4':
     resolution: {integrity: sha512-wK/RrUO/UsfxKa/Flhu2583n2Om38w4Ds5uh4nMedIX/+wL1uL9FH8vgK9YDlsO4jNkp5LbjTp5XDnQTd1VYPg==}
+
+  '@tim-khusus-it-ka-bnpb/centurisk97-platform@1.0.0':
+    resolution: {integrity: sha512-SYwFts+m9dhk31DHMpLDiI8n5Xi9LDwINq8kiFziWBrWwnSa86UBA3Km+ZKnplja5+ew5/1otIGdeK1C+ZUOXA==, tarball: https://npm.pkg.github.com/download/@tim-khusus-it-ka-bnpb/centurisk97-platform/1.0.0/58c4d71e03896a288b44188b1c21d77dad5ff7da}
+    engines: {node: '>=26.3.0 <27'}
+    peerDependencies:
+      react: ^19.3.0
+      zod: ^4.6.7
 
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
@@ -5152,6 +5162,11 @@ snapshots:
       '@types/react-dom': 19.3.0(@types/react@19.3.0)
 
   '@textlint/regexp-string-matcher@2.0.4': {}
+
+  '@tim-khusus-it-ka-bnpb/centurisk97-platform@1.0.0(react@19.3.1)(zod@4.6.7)':
+    dependencies:
+      react: 19.3.1
+      zod: 4.6.7
 
   '@tybys/wasm-util@0.10.5':
     dependencies:

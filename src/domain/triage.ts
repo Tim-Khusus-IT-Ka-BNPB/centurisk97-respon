@@ -1,3 +1,4 @@
+import { type Answer, MODEL_CONCERNS, type ModelConcern } from "@centurisk97/platform/report-check";
 import { BACKED, type BackingState } from "./backing";
 import { type ChronologyValue, countOf, type FieldStates, type PlaceValue } from "./fieldState";
 import type { FieldId } from "./fields/catalogue";
@@ -9,14 +10,10 @@ import type { FieldId } from "./fields/catalogue";
 export const TRIAGE_TIERS = ["darurat", "tinggi", "sedang", "rendah"] as const;
 export type TriageTier = (typeof TRIAGE_TIERS)[number];
 
-// What the model may say worries it about a report.
-export const MODEL_CONCERNS = ["test", "joke", "abuse", "notADisaster", "inconsistentHazard", "pastEvent"] as const;
-export type ModelConcern = (typeof MODEL_CONCERNS)[number];
-
-export type ModelJudgement = {
-  readonly plausible: "likely" | "unsure" | "unlikely";
-  readonly concerns: readonly ModelConcern[];
-};
+export type { ModelConcern };
+// What the model may say worries it about a report, and its judgement: the report-check format's.
+export { MODEL_CONCERNS };
+export type ModelJudgement = NonNullable<Answer["judgement"]>;
 
 export type TriageSignals = {
   // The reporter said a life is at risk now, or someone is trapped, missing or badly hurt.

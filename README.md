@@ -25,7 +25,7 @@ Status: moving onto centurisk97's own server (centurisk97-platform), beside auth
 
 Needs Node 26.3 (see `.nvmrc`) and pnpm 10.34.5 (the `packageManager` field; `npm install -g pnpm@10.34.5`). The database is PostgreSQL 18 through Drizzle ([0014 in centurisk97-platform](https://github.com/Tim-Khusus-IT-Ka-BNPB/centurisk97-platform/blob/main/docs/decisions/0014-postgres-with-drizzle.md)); locally any Postgres 18 on this machine, such as Homebrew's `postgresql@18`. Photos and videos go to S3: Garage on the server ([0015](https://github.com/Tim-Khusus-IT-Ka-BNPB/centurisk97-platform/blob/main/docs/decisions/0015-files-in-garage-on-the-server.md)); on one's own machine and in tests, to a bucket in memory unless `S3_ENDPOINT` is set.
 
-1. Install. This also wires the git hooks in `.githooks/`.
+1. Install. This also wires the git hooks in `.githooks/`. One package, the platform's (`@centurisk97/platform`), is private to the organisation, so an install needs a pass: the line `//npm.pkg.github.com/:_authToken=<token>` in your own `~/.npmrc`, with a classic GitHub token that can only `read:packages`. It never goes into this repo.
 
    ```bash
    pnpm install

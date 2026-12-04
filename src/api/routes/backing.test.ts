@@ -205,6 +205,10 @@ describe("the copy of outside data", () => {
 // Desa Cot Seumiyong, Aceh Utara.
 const VILLAGE = "11.08.03.2031";
 const DISTRICT = "11.08.03";
+// Districts no place has, in the form a real one has: where a test puts a report it is done with, and one
+// raised by one tap.
+const GONE = "00.00.00";
+const ONE_TAP = "00.00.01";
 const NOBODY = {
   "choice:trapped": () => ({ optionIds: ["noneKnown"] }),
   "choice:medicalHelp": () => ({ optionIds: ["handled"] }),
@@ -219,7 +223,7 @@ async function sent(hazardType: string, overrides: Parameters<typeof sendDraft>[
   });
   // Reports of other tests stand for none of this one's.
   await query`update report set district_code = ${DISTRICT} where ticket_number = ${ticket}`;
-  await query`update report set district_code = 'gone' where district_code = ${DISTRICT} and ticket_number <> ${ticket}`;
+  await query`update report set district_code = ${GONE} where district_code = ${DISTRICT} and ticket_number <> ${ticket}`;
   return ticket;
 }
 const read = async (ticket: string) =>
@@ -508,11 +512,11 @@ describe("a report being sent", () => {
     const tap = await phone.call("POST", "/emergencies", { lat: 5.14705, lon: 97.0482, accuracyM: 12 });
     expect(tap.status, JSON.stringify(tap.json)).toBe(201);
     const { ticketNumber } = tap.json as { ticketNumber: string };
-    await query`update report set district_code = 'one-tap' where ticket_number = ${ticketNumber}`;
+    await query`update report set district_code = ${ONE_TAP} where ticket_number = ${ticketNumber}`;
     data.says.away = false;
     data.questions.length = 0;
     await runBacking(bindings);
-    expect(data.questions.find((one) => one.district === "one-tap")?.words).toBeNull();
+    expect(data.questions.find((one) => one.district === ONE_TAP)?.words).toBeNull();
   });
 });
 

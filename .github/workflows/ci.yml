@@ -15,6 +15,9 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
     # The tests copy a migrated template database per file on this server.
     services:
       postgres:
@@ -46,8 +49,15 @@ jobs:
       # version package.json pins.
       - name: Install pnpm
         run: npm install -g "$(node -p 'require("./package.json").packageManager')"
+      # The platform package is private. This run's own token reads it, once the package's settings
+      # list this repo. The file holds only the token's name; pnpm reads the value from the environment.
       - name: Install
-        run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
+        run: |
+          echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          pnpm install --frozen-lockfile
       - name: Secret scan
         run: pnpm scan
       - name: Settings for the run
@@ -99,9 +109,13 @@ jobs:
           path: .auth
           token: ${{ secrets.AUTH_READ_TOKEN }}
           persist-credentials: false
+      # Auth installs the platform package too, with the same token and the file made above.
       - name: Build auth
         if: steps.auth.outputs.readable == 'true'
         working-directory: .auth
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
         run: pnpm install --frozen-lockfile && pnpm build
       - name: Both domains, end to end
         if: steps.auth.outputs.readable == 'true'
@@ -119,6 +133,9 @@ jobs:
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:
@@ -157,8 +174,15 @@ jobs:
           node-version-file: .nvmrc
       - name: Install pnpm
         run: npm install -g "$(node -p 'require("./package.json").packageManager')"
+      # The platform package is private. This run's own token reads it, once the package's settings
+      # list this repo. The file holds only the token's name; pnpm reads the value from the environment.
       - name: Install
-        run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
+        run: |
+          echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          pnpm install --frozen-lockfile
       - name: Settings for the run
         run: cp .env.example .env
       - name: Browser
@@ -198,16 +222,30 @@ jobs:
           persist-credentials: false
       - name: Lint the Dockerfile
         run: docker run --rm -i "$HADOLINT" < Dockerfile
+      # The line that lets pnpm read the platform package is handed to the build as a secret: it is
+      # there while packages install and in no layer.
       - name: Build
+        env:
+          NPMRC: //npm.pkg.github.com/:_authToken=${{ github.token }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           tag="sha-${GITHUB_SHA::12}"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
           echo "TAG=$tag" >> "$GITHUB_ENV"
           docker build \
+            --secret id=npmrc,env=NPMRC \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --tag "$image:$tag" .
+      - name: The token is not in the image
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          container="$(docker create "$IMAGE:$TAG")"
+          if docker export "$container" | grep -aFq "$NODE_AUTH_TOKEN"; then echo "The token is in the image's files."; exit 1; fi
+          docker rm "$container" > /dev/null
+          if docker history --no-trunc "$IMAGE:$TAG" | grep -Fq "$NODE_AUTH_TOKEN"; then echo "The token is in the image's history."; exit 1; fi
+          if docker inspect "$IMAGE:$TAG" | grep -Fq "$NODE_AUTH_TOKEN"; then echo "The token is in the image's settings."; exit 1; fi
       - name: Known vulnerabilities that have a fix
         run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$GRYPE" "$IMAGE:$TAG" --only-fixed --fail-on high
       # Test-only settings beside a throwaway Postgres: it migrates, answers a page and the API, and
@@ -245,6 +283,9 @@ jobs:
   mutation:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -254,7 +295,14 @@ jobs:
           node-version-file: .nvmrc
       - name: Install pnpm
         run: npm install -g "$(node -p 'require("./package.json").packageManager')"
+      # The platform package is private. This run's own token reads it, once the package's settings
+      # list this repo. The file holds only the token's name; pnpm reads the value from the environment.
       - name: Install
-        run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
+        run: |
+          echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          pnpm install --frozen-lockfile
       - name: Mutation tests on the domain
         run: pnpm test:mutation

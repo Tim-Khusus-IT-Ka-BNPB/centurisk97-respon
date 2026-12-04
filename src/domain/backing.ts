@@ -1,3 +1,11 @@
+import {
+  type Answer,
+  BACKING_STATES,
+  type BackingState,
+  type HazardGroup,
+  SIGNAL_KINDS,
+  type SignalKind,
+} from "@centurisk97/platform/report-check";
 import { eventInstantMs, zoneOffsetMs } from "./eventTime";
 import type { EventTimeValue, FieldStates } from "./fieldState";
 import { distanceKm, type Point } from "./geo";
@@ -7,18 +15,10 @@ import { DAY_MS, MINUTE_MS } from "./time";
 // What outside data says: each thing as data-processor tells it, and what it found behind a report. Which data
 // backs which report is decided there (data-processor, src/processors/reportCheck).
 
-export const SIGNAL_KINDS = [
-  "quake",
-  "warning",
-  "floodLevel",
-  "hotspot",
-  "volcano",
-  "eruption",
-  "record",
-  "riverLevel",
-  "rain",
-] as const;
-export type SignalKind = (typeof SIGNAL_KINDS)[number];
+// The kinds of data, the states, the groups and what stands behind a report are the report-check format's
+// (the platform package), which data-processor goes by too.
+export type { BackingState, HazardGroup, SignalKind };
+export { BACKING_STATES, SIGNAL_KINDS };
 
 // One thing a source of data-processor says.
 export type Signal = {
@@ -58,42 +58,11 @@ export function toldSpan(
   return { fromMs: Math.min(midnight, sentMs), toMs: Math.min(midnight + DAY_MS, sentMs) };
 }
 
-type BackingItem = {
-  readonly strength: "data" | "danger";
-  readonly source: string;
-  // Who made it, as it is to be named.
-  readonly credit: string;
-  readonly key: string;
-  readonly kind: SignalKind;
-  readonly startsAtMs: number;
-  readonly endsAtMs: number | null;
-  // How far from the report's place, where both have one.
-  readonly km: number | null;
-  // Others of its kind and strength, beside this one.
-  readonly more: number;
-  readonly value: Signal["value"];
-};
-
-// "data", "danger": something stands behind it. "none": every source that could was asked and is silent.
-// "unchecked": one that could is down, or was when it mattered. "unseeable": no data sees this kind.
-export const BACKING_STATES = ["data", "danger", "none", "unchecked", "unseeable"] as const;
-export type BackingState = (typeof BACKING_STATES)[number];
-
 // Something stands behind it.
 export const BACKED: readonly BackingState[] = ["data", "danger"];
 
-// Whether outside data could back a report of its kind: A, data sees the event; B, data sees the danger; C, data
-// cannot back it up, so a missing signal never counts against it.
-export const HAZARD_GROUPS = ["A", "B", "C"] as const;
-export type HazardGroup = (typeof HAZARD_GROUPS)[number];
-
-export type Backing = {
-  readonly state: BackingState;
-  readonly items: readonly BackingItem[];
-  // Who could say something about this kind, and whose of it cannot be read now.
-  readonly asked: readonly string[];
-  readonly silent: readonly string[];
-};
+// What data-processor found behind a report.
+export type Backing = Answer["backing"];
 
 // A quake felt this much (MMI) or more, as tested on real events (research_notes, tests t8 and t18).
 export const FELT_FROM = 1.5;

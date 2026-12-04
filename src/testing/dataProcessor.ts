@@ -1,8 +1,10 @@
+import { answer as answerFormat, question as questionFormat } from "@centurisk97/platform/report-check";
 import type { Backing, BackingState, HazardGroup } from "../domain/backing";
 import type { ModelConcern, ModelJudgement } from "../domain/triage";
 import type { ReportAnswer, ReportQuestion, SignalPort } from "../ports/signals";
 
-// A data-processor whose answers a test sets as it goes. Its points are the real one's.
+// A data-processor whose answers a test sets as it goes. Its points are the real one's, and so is the format:
+// a question the real one would refuse, or an answer it could not give, fails the test.
 const PLAUSIBLE: Readonly<Record<ModelJudgement["plausible"], number>> = { likely: 10, unsure: 0, unlikely: -30 };
 const CONCERN: Readonly<Record<ModelConcern, number>> = {
   test: -40,
@@ -35,6 +37,7 @@ export function fakeDataProcessor() {
   };
   const questions: ReportQuestion[] = [];
   const check = async (question: ReportQuestion): Promise<ReportAnswer | null> => {
+    questionFormat.parse(question);
     questions.push(question);
     if (says.away) return null;
     const group = GROUPS[`${question.hazard} ${question.subtype}`] ?? "C";
@@ -48,7 +51,7 @@ export function fakeDataProcessor() {
       ? judgement.concerns.reduce((sum, one) => sum + CONCERN[one], PLAUSIBLE[judgement.plausible])
       : 0;
     const base = question.base + points;
-    return {
+    return answerFormat.parse({
       rules: 2,
       group,
       backing: { state, items, asked, silent },
@@ -56,7 +59,7 @@ export function fakeDataProcessor() {
       model: judgement && "recorded",
       base,
       score: Math.max(0, Math.min(100, base + (DATA[state] ?? 0))),
-    };
+    });
   };
   return {
     says,

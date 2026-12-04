@@ -78,6 +78,14 @@ const province = () => signedIn(4);
 
 // Desa Cot Seumiyong, Aceh Utara. Each test's reports are of another kind or place than the last one's.
 const VILLAGE = "11.08.03.2031";
+// A district no place has, in the form a real one has, and another for each key. One test's reports stay
+// apart from the next one's, and data-processor would still take the question.
+const made = new Map<string, string>();
+function districtOf(key: string): string {
+  const pair = (n: number) => String(n).padStart(2, "0");
+  if (!made.has(key)) made.set(key, `00.${pair(Math.floor(made.size / 100))}.${pair(made.size % 100)}`);
+  return made.get(key) as string;
+}
 
 const NOBODY = {
   "choice:trapped": () => ({ optionIds: ["noneKnown"] }),
@@ -91,7 +99,7 @@ async function reportFrom(village = VILLAGE, bindings: ApiBindings = on) {
     tick,
     overrides: NOBODY,
   });
-  await query`update report set district_code = ${`t-${ticket}`} where ticket_number = ${ticket}`;
+  await query`update report set district_code = ${districtOf(ticket)} where ticket_number = ${ticket}`;
   return { phone, ticket };
 }
 
@@ -284,7 +292,7 @@ describe("a report the AI doubts", () => {
   test("stays in the list when another phone tells of the same there, and one in the folder backs nobody", async () => {
     const { ticket } = await reportFrom();
     const other = await reportFrom();
-    const district = `d-${ticket}`;
+    const district = districtOf(`pair ${ticket}`);
     await query`update report set district_code = ${district} where ticket_number in (${ticket}, ${other.ticket})`;
     await run();
     // Each stands for the other: neither is checked.
@@ -793,7 +801,7 @@ describe("what the folder counts in no list", () => {
     const { aggregateReports } = await import("../../adapters/postgres/aggregates");
     const db = testDatabase();
     const since = new Date(clock.now() - 2 * DAY_MS);
-    const district = `t-${ticket}`;
+    const district = districtOf(ticket);
     const sender = { subject: "device", key: "someone-else" } as const;
     expect(await otherReporters(db, { hazardType: report.hazardType, districtCode: district, sender, since })).toBe(0);
     expect(await districtReports(db, district, since)).toEqual([]);
@@ -1079,7 +1087,7 @@ describe("what Sigap turned down", () => {
     data.questions.length = 0;
     const ticket = await sendDraft(phone, draft, VILLAGE, { tick, overrides: NOBODY });
     expect(data.read()).toHaveLength(1);
-    await query`update report set district_code = ${`t-${ticket}`} where ticket_number = ${ticket}`;
+    await query`update report set district_code = ${districtOf(ticket)} where ticket_number = ${ticket}`;
     return { ticket, asked: JSON.stringify(data.read()[0]?.words) };
   };
   const words = async (ticket: string) => (await read(ticket)).reporterWords;

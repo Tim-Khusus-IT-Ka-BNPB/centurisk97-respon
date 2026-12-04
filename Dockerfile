@@ -10,7 +10,10 @@ COPY package.json pnpm-lock.yaml .npmrc ./
 RUN npm install -g "$(node -p 'require("./package.json").packageManager')" && npm cache clean --force
 
 FROM pnpm AS build
-RUN pnpm install --frozen-lockfile --ignore-scripts
+# The platform package is private. The line that lets pnpm read it is mounted as /root/.npmrc for
+# the length of each install only, and is never written to a layer.
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true \
+    pnpm install --frozen-lockfile --ignore-scripts
 COPY tsconfig.json tsconfig.app.json tsconfig.node.json react-router.config.ts vite.config.ts vite.server.config.ts ./
 COPY app ./app
 COPY src ./src
@@ -26,7 +29,8 @@ COPY scripts/geoip.ts ./
 RUN node geoip.ts /app/geoip
 
 FROM pnpm AS production-deps
-RUN pnpm install --frozen-lockfile --prod --ignore-scripts
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true \
+    pnpm install --frozen-lockfile --prod --ignore-scripts
 
 FROM base AS runtime
 # npm and the packages it bundles only serve the build; removing them keeps their CVEs out of the image.
