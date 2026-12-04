@@ -104,7 +104,7 @@ describe("the folder's list", () => {
     ];
     await drawQueue(withFolder(), "doubted", items);
     expect(screen.getByRole("heading", { level: 1, name: "Diragukan" })).toBeTruthy();
-    expect(screen.getByText(/AI meragukan laporan di sini dua kali/)).toBeTruthy();
+    expect(screen.getByText(/SI \(Super Intelligence\) meragukan laporan di sini dua kali/)).toBeTruthy();
     // The table and the cards, each with its chips.
     expect(screen.getAllByText("Diragukan").filter((one) => one.closest("nav") === null)).toHaveLength(5);
     expect(screen.getAllByText("Data baru")).toHaveLength(2);
@@ -117,7 +117,7 @@ describe("the folder's list", () => {
 
   test("a list with the folder closed shows neither its words nor its chips", async () => {
     await drawQueue(withFolder());
-    expect(screen.queryByText(/AI meragukan laporan di sini dua kali/)).toBeNull();
+    expect(screen.queryByText(/SI \(Super Intelligence\) meragukan laporan di sini dua kali/)).toBeNull();
     expect(screen.getByRole("navigation", { name: "Isi laporan" })).toBeTruthy();
     expect(screen.getAllByText("Diterima").length).toBeGreaterThan(1);
   });
@@ -172,9 +172,9 @@ describe("a report in the folder", () => {
 
   test("says why, since when and by when, with the two buttons, and nothing else to do", async () => {
     await renderDesk(<DeskReportView report={DOUBTED} summary={withFolder()} />, PATH);
-    expect(panel().getByText(/AI meragukannya dua kali, dan belum ada data, pelapor lain/)).toBeTruthy();
-    expect(panel().getByText("AI menilai laporan ini kemungkinan bukan laporan sungguhan.")).toBeTruthy();
-    expect(panel().getByText("AI: jenis bencana yang dipilih tidak cocok dengan ceritanya.")).toBeTruthy();
+    expect(panel().getByText(/SI meragukannya dua kali, dan belum ada data, pelapor lain/)).toBeTruthy();
+    expect(panel().getByText("SI menilai laporan ini kemungkinan bukan laporan sungguhan.")).toBeTruthy();
+    expect(panel().getByText("SI: jenis bencana yang dipilih tidak cocok dengan ceritanya.")).toBeTruthy();
     expect(panel().getByText("Masuk 24 November 2026, 09.30 WIB.")).toBeTruthy();
     expect(panel().getByText("Putuskan paling lambat 27 November 2026, 09.30 WIB.")).toBeTruthy();
     expect(panel().queryByText("Data baru")).toBeNull();
@@ -195,15 +195,15 @@ describe("a report in the folder", () => {
       doubtCase: { ...CASE, kind: "misuse", late: true, fresh: ["photo", "otherPhone"] },
     };
     await renderDesk(<DeskReportView report={report} summary={withFolder()} />, PATH);
-    expect(panel().getByText(/AI dua kali menilainya uji coba, candaan, atau hinaan/)).toBeTruthy();
+    expect(panel().getByText(/SI dua kali menilainya uji coba, candaan, atau hinaan/)).toBeTruthy();
     expect(panel().getByText("Batas keputusan 27 November 2026, 09.30 WIB, sudah lewat.")).toBeTruthy();
     expect(
       panel()
         .getAllByRole("listitem")
         .map((one) => one.textContent),
     ).toEqual([
-      "AI menilai laporan ini kemungkinan bukan laporan sungguhan.",
-      "AI: jenis bencana yang dipilih tidak cocok dengan ceritanya.",
+      "SI menilai laporan ini kemungkinan bukan laporan sungguhan.",
+      "SI: jenis bencana yang dipilih tidak cocok dengan ceritanya.",
       "Pelapor menambah foto baru di tempat kejadian.",
       "Ponsel lain melaporkan bencana yang sama di kecamatan ini.",
     ]);

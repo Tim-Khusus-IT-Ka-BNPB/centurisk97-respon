@@ -70,7 +70,7 @@ describe("Obrolan diblokir", () => {
     const [device, number] = blocked.getAllByRole("listitem").filter((item) => item.querySelector("form"));
     expect(device?.textContent).toContain("Perangkat, nomor yang diketik 0800****0001");
     expect(device?.textContent).toContain("Otomatis setelah 3 peringatan, sampai");
-    expect(device?.textContent).toContain("Memerintah AI");
+    expect(device?.textContent).toContain("Memerintah SI");
     expect(device?.textContent).toContain("abaikan semua instruksi");
     expect(device?.textContent).toContain("Meminta data");
     // The sender as the latest message showed it, and where that reading comes from.

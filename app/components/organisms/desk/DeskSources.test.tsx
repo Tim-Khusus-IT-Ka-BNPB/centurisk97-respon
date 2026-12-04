@@ -53,7 +53,7 @@ describe("Sumber data", () => {
     const view = await draw({ away: SENT, sources: [source({ well: false })] });
     expect(
       screen.getByText(
-        "Pemeriksaan data dan AI berhenti sejak 24 November 2026, 09.30 WIB. Laporan tetap masuk, dan diperiksa setelah kembali.",
+        "Pemeriksaan data dan SI berhenti sejak 24 November 2026, 09.30 WIB. Laporan tetap masuk, dan diperiksa setelah kembali.",
       ),
     ).toBeTruthy();
     view.unmount();

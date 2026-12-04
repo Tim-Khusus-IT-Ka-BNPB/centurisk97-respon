@@ -43,7 +43,7 @@ describe("which BPBD has a report, and how sure the desk can be of it", () => {
       "Lokasi dari GPS ponsel, di dalam desa yang dilaporkan.",
       "Lokasi dipilih pelapor dari pencarian nama desa.",
       "Perangkat atau akun pelapor ini pernah mengirim laporan yang dinyatakan tidak valid.",
-      "AI: kejadiannya sudah lama lewat, tidak sedang terjadi.",
+      "SI: kejadiannya sudah lama lewat, tidak sedang terjadi.",
     ]);
     // The header carries the tier too.
     expect(screen.getAllByText("Keyakinan tinggi")).toHaveLength(2);
@@ -156,6 +156,6 @@ describe("what an officer is told of a report the AI alone doubts", () => {
   });
   test("a danger the AI heard is a life's sign, by its colour and words", async () => {
     await renderDesk(<DeskReportView report={judged("flood", "unknown", ["lifeHeard"])} summary={SUMMARY} />, PATH);
-    expect(panel().getByText(/AI mendengar ada orang dalam bahaya/)).toBeTruthy();
+    expect(panel().getByText(/SI mendengar ada orang dalam bahaya/)).toBeTruthy();
   });
 });
