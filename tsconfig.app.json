@@ -15,11 +15,9 @@
     "tsBuildInfoFile": "./node_modules/.cache/tsbuildinfo/app.json",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "node"],
-    "target": "ES2024",
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
-    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "rootDirs": [".", "./.react-router/types"]
   }

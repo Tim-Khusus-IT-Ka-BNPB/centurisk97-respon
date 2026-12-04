@@ -42,10 +42,8 @@
     "tsBuildInfoFile": "./node_modules/.cache/tsbuildinfo/node.json",
     "lib": ["ES2024", "DOM"],
     "types": ["node"],
-    "target": "ES2024",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "erasableSyntaxOnly": true
   }
