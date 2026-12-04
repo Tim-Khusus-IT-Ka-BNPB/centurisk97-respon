@@ -1,6 +1,7 @@
-import { Form, Link } from "react-router";
+import { Form, Link, useActionData } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
 import type { Instant } from "../../../src/copy/time";
+import { useFocusOnChange } from "../../lib/hooks";
 import type { MissingMine } from "../../lib/missingTypes";
 import { ownEntries } from "../../lib/ownReports";
 import { useText } from "../../lib/text";
@@ -106,6 +107,8 @@ function Empty() {
 function LinkField({ pasted }: { readonly pasted: string | null }) {
   const t = useText();
   const problem = pasted === null ? null : { copyKey: "reports.link.error", params: {} };
+  // Each refused try, with script, brings the focus back to the field, as the page load does with none.
+  useFocusOnChange(problem === null ? null : "link", useActionData());
   return (
     <section aria-labelledby="reports-link" className="flex flex-col gap-3 card-surface p-5 lg:sticky lg:top-20">
       <h2 id="reports-link" className="text-card font-bold">

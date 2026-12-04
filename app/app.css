@@ -82,9 +82,17 @@
   --color-on-hero-muted: var(--on-hero-muted);
   --color-logo-plate: var(--logo-plate);
   --color-band-edge: var(--band-edge);
+  /* A filled primary control under the pointer. */
+  --color-primary-deep: color-mix(in oklab, var(--primary), var(--ink) 22%);
 }
 
 @theme {
+  /* The phone's bottom bar: its cells, and the room it takes with its edge and the phone's safe area,
+     which the page leaves free and the Lainnya sheet sits on. */
+  --spacing-bar: 4.5rem;
+  --spacing-dock: calc(var(--spacing-bar) + 1px + env(safe-area-inset-bottom));
+  /* The bar that marks the page open in a menu. */
+  --spacing-mark: 3px;
   /* Wide enough for an icon or a box beside its words; text at 200% stacks them. */
   --container-row: 13rem;
   --container-tiles: 22rem;

@@ -1,7 +1,7 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
 // kept here. Pages: the network first, the kept copy when it fails. Built files, whose names carry
 // their content's hash: the kept copy first. The API is never kept. Raise VERSION when this file changes.
-const VERSION = "lapor-12";
+const VERSION = "lapor-13";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home and the emergency page, so a report can be made with no signal. The
 // emergency page is a known reporter's only: for anyone else it leads on to the report, and that is
@@ -102,9 +102,18 @@ const unreached = async () => (await caches.match(OFFLINE)) ?? Response.error();
 // search asked with no signal is answered by every question.
 const keepable = (url) => url.pathname !== "/help" || url.search === "";
 
+// A reporter removed from this device leaves its kept Laporan saya at once, so the copy shown with no
+// signal never names them; the page is kept again on its next visit with signal.
+async function forgetRemoved(request) {
+  const form = await request.formData().catch(() => null);
+  if (form?.get("action") === "removeProfile") await (await caches.open(KEPT)).delete("/reports");
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
+  if (request.method === "POST" && (url.pathname === "/report" || url.pathname === "/report.data"))
+    event.waitUntil(forgetRemoved(request.clone()));
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate" && !KEEPABLE.has(url.pathname)) {
     event.respondWith(fetch(request).catch(unreached));

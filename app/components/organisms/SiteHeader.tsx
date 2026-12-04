@@ -1,6 +1,5 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { cn } from "../../lib/cn";
-import { useOnline } from "../../lib/hooks";
 import { useText } from "../../lib/text";
 import { Icon } from "../atoms/Icon";
 import { BrandLockup } from "../molecules/BrandLockup";
@@ -24,7 +23,7 @@ export function SiteHeader({
   readonly theme?: boolean;
 }) {
   const t = useText();
-  const online = useOnline();
+  const { pathname } = useLocation();
   return (
     <header className="border-b border-line bg-header">
       <a
@@ -40,7 +39,12 @@ export function SiteHeader({
         )}
       >
         <div className="@container min-w-0 flex-1">
-          <Link to="/" className="-mx-1 inline-flex min-h-target-min max-w-full items-center rounded-control px-1">
+          {/* The home has no item in the wide row: its link, the logo, carries the mark there. */}
+          <Link
+            to="/"
+            aria-current={pathname === "/" ? "page" : undefined}
+            className="-mx-1 inline-flex min-h-target-min max-w-full items-center rounded-control px-1"
+          >
             <BrandLockup />
           </Link>
         </div>
@@ -50,7 +54,6 @@ export function SiteHeader({
           {nav ? (
             <Link
               to="/numbers"
-              reloadDocument={!online}
               aria-label={t("nav.numbers")}
               title={t("nav.numbers")}
               className="inline-flex size-target-min items-center justify-center rounded-control text-ink hover:bg-sunken"

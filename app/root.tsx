@@ -20,6 +20,7 @@ import { NavProgress } from "./components/atoms/NavProgress";
 import { FailedScreen } from "./components/organisms/FailedScreen";
 import { FAILED_TEXTS } from "./lib/failedTexts";
 import { keptReports, postKept, postKeptPhoto, sendKept } from "./lib/offline";
+import { followLinksOffline } from "./lib/offlineLinks";
 import { drawnTheme, type Theme, themeFromCookie } from "./lib/theme";
 
 export const links: Route.LinksFunction = () => [
@@ -120,6 +121,7 @@ function useKeptReportsSent() {
 
 export default function App() {
   useOfflinePages();
+  useEffect(() => followLinksOffline(document), []);
   useKeptReportsSent();
   return (
     <>

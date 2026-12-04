@@ -1,11 +1,9 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
-import { useOnline } from "../../lib/hooks";
 import { isCurrent } from "../../lib/nav";
 
-// A menu's link to one of the site's places, marked when it is the page open. With no signal it is
-// a page load the service worker answers from its kept copy, as a link inside the app would die
-// asking the server which page it is.
+// A menu's link to one of the site's places, marked when it is the page open. With no signal the
+// site's one offline listener (lib/offlineLinks) makes it a page load the service worker answers.
 export function PlaceLink({
   to,
   className,
@@ -22,16 +20,9 @@ export function PlaceLink({
   readonly marked?: boolean;
 }) {
   const { pathname } = useLocation();
-  const online = useOnline();
   const current = marked && isCurrent(pathname, to);
   return (
-    <Link
-      to={to}
-      reloadDocument={!online}
-      aria-current={current ? "page" : undefined}
-      data-tour={tour}
-      className={className(current)}
-    >
+    <Link to={to} aria-current={current ? "page" : undefined} data-tour={tour} className={className(current)}>
       {children}
     </Link>
   );

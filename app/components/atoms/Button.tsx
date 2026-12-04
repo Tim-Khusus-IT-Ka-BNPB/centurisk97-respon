@@ -8,7 +8,7 @@ const styles = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary text-on-primary hover:bg-[color-mix(in_oklab,var(--primary),var(--ink)_22%)]",
+        primary: "bg-primary text-on-primary hover:bg-primary-deep",
         secondary: "border border-control bg-surface text-ink hover:bg-sunken",
         danger: "border-2 border-danger bg-surface text-danger hover:bg-sunken",
         quiet: "px-2 font-normal text-ink underline hover:bg-sunken",

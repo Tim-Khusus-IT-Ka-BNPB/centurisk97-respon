@@ -25,6 +25,7 @@ const EDUCATION: Education = {
   ],
 };
 const url = (search: string) => new URL(`http://x/help${search}`);
+const params = (search: string) => url(search).searchParams;
 
 describe("the help centre's topics", () => {
   test("hold every question once, at most eight a topic, in the journey's order", () => {
@@ -52,10 +53,10 @@ describe("the help centre's topics", () => {
 
 describe("the address", () => {
   test("gives the term trimmed and capped, or null", () => {
-    expect(queryOf(url("?q=%20foto%20"))).toBe("foto");
-    expect(queryOf(url("?q=%20%20"))).toBeNull();
-    expect(queryOf(url(""))).toBeNull();
-    expect(queryOf(url(`?q=${"a".repeat(100)}`))).toHaveLength(80);
+    expect(queryOf(params("?q=%20foto%20"))).toBe("foto");
+    expect(queryOf(params("?q=%20%20"))).toBeNull();
+    expect(queryOf(params(""))).toBeNull();
+    expect(queryOf(params(`?q=${"a".repeat(100)}`))).toHaveLength(80);
   });
 
   test("names a question to open only by a question's id", () => {
@@ -95,11 +96,11 @@ describe("searching", () => {
 
   test("marks each match in the text, case kept", () => {
     expect(splitMatches("Foto dan foto lagi", "foto")).toEqual([
-      { text: "Foto", match: true },
-      { text: " dan ", match: false },
-      { text: "foto", match: true },
-      { text: " lagi", match: false },
+      { text: "Foto", match: true, at: 0 },
+      { text: " dan ", match: false, at: 4 },
+      { text: "foto", match: true, at: 9 },
+      { text: " lagi", match: false, at: 13 },
     ]);
-    expect(splitMatches("Ada foto", null)).toEqual([{ text: "Ada foto", match: false }]);
+    expect(splitMatches("Ada foto", null)).toEqual([{ text: "Ada foto", match: false, at: 0 }]);
   });
 });

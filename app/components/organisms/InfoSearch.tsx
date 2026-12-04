@@ -54,11 +54,7 @@ export function InfoSearch({
       {unreachable || offline ? (
         <Notice kind="danger">
           <p>{t("info.search.unreachable")}</p>
-          <Link
-            to={`/info?q=${encodeURIComponent(query)}`}
-            reloadDocument
-            className={buttonStyles({ className: "self-start" })}
-          >
+          <Link to={`/info?q=${encodeURIComponent(query)}`} className={buttonStyles({ className: "self-start" })}>
             <Icon name="rotateCw" className="size-5" />
             {t("info.search.retry")}
           </Link>

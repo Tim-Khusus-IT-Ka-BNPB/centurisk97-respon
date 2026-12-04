@@ -1,0 +1,212 @@
+import { cleanup, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { createRoutesStub } from "react-router";
+import { describe, expect, test } from "vitest";
+import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
+import { TextContext } from "../lib/text";
+import { renderPage, text } from "../testing/render";
+import { type Args, api, json, routeElement, visit } from "../testing/routes";
+import AboutRoute, * as about from "./about";
+import HelpRoute, * as help from "./help";
+import * as home from "./home";
+import NumbersRoute, * as numbers from "./numbers";
+import PrivacyRoute, * as privacy from "./privacy";
+
+const homeLoaderIn = (cookie: string) =>
+  home.loader({
+    request: visit("/", cookie),
+    context: { api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json([]) }) },
+  } as Args);
+
+// Help as the server draws it, with the loader's answer the test sets.
+const served: { loaderData: unknown } = { loaderData: null };
+function ServedHelp() {
+  return (
+    <TextContext.Provider value={text}>
+      {routeElement(HelpRoute, { loaderData: served.loaderData })}
+    </TextContext.Provider>
+  );
+}
+
+describe("help, about, privacy and Nomor penting", () => {
+  test("the text pages render their content", async () => {
+    const topics = {
+      dataDate: "2026-11-19",
+      topics: [
+        {
+          id: "banjir",
+          title: "Banjir",
+          summary: "Air meluap.",
+          lists: [{ kind: "sebelum", items: ["Siapkan tas siaga"] }],
+          sources: [{ organisation: "BNPB", title: "Buku saku", url: "https://bnpb.go.id/" }],
+        },
+      ],
+    };
+    const loaded = await help.loader({
+      request: visit(),
+      context: { api: api({ "GET /education": json(topics), "GET /warnings/key": json({ publicKey: "k" }) }) },
+    } as Args);
+    renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help" });
+    expect(await screen.findByRole("heading", { level: 2, name: "Istilah" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Edukasi siaga" })).toBeTruthy();
+    expect(screen.getByText("Siapkan tas siaga")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "BNPB: Buku saku" }).getAttribute("href")).toBe("https://bnpb.go.id/");
+    expect(screen.getByText("Topik per 19 November 2026.")).toBeTruthy();
+    cleanup();
+    const without = await help.loader({
+      request: visit(),
+      context: {
+        api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
+      },
+    } as Args);
+    renderPage(routeElement(HelpRoute, { loaderData: without }), { path: "/help" });
+    expect(await screen.findByText(/Topik edukasi siaga belum bisa dimuat/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Baca kebijakan privasi lengkap" }).getAttribute("href")).toBe("/privacy");
+    cleanup();
+    renderPage(routeElement(AboutRoute, { loaderData: about.loader({ request: visit() } as Args) }), {
+      path: "/about",
+    });
+    // Trimmed: who, promise, what happens, trust, contact, then the photo credits.
+    expect(
+      (await within(await screen.findByRole("main")).findAllByRole("heading", { level: 2 })).map(
+        (heading) => heading.textContent,
+      ),
+    ).toEqual([
+      "Siapa yang menjalankan",
+      "Yang kami janjikan",
+      "Apa yang terjadi pada laporan Anda",
+      "Dasar kepercayaan",
+      "Hubungi BNPB",
+      "Kredit foto",
+    ]);
+    const aboutMain = within(screen.getByRole("main"));
+    expect(aboutMain.getByRole("link", { name: "Lapor bencana" }).getAttribute("href")).toBe("/report");
+    expect(aboutMain.getByRole("link", { name: "Telepon 112" }).getAttribute("href")).toBe("tel:112");
+    expect(aboutMain.getByRole("link", { name: "117" }).getAttribute("href")).toBe("tel:117");
+    expect(aboutMain.getByRole("link", { name: "Baca kebijakan privasi lengkap" }).getAttribute("href")).toBe(
+      "/privacy",
+    );
+    // Old section addresses still land: the first section took over "Apa itu", contact the emergency lines.
+    expect(document.getElementById("about-what")?.closest("section")?.id).toBe("about-who");
+    expect(document.getElementById("about-emergency")?.closest("section")?.id).toBe("about-contact");
+    // Each photo of the home is credited with its author, its licence's page and its source.
+    const credits = screen.getByRole("heading", { level: 2, name: "Kredit foto" }).closest("section") as HTMLElement;
+    expect(within(credits).getByText("Foto: DenY Krisbiyantoro")).toBeTruthy();
+    expect(within(credits).getByText("Domain publik")).toBeTruthy();
+    expect(
+      within(credits)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href"), link.getAttribute("rel")]),
+    ).toEqual([
+      [
+        "Sumber di Wikimedia Commons",
+        "https://commons.wikimedia.org/wiki/File:Seroja_2021-04-05_0545Z.jpg",
+        "noopener noreferrer",
+      ],
+      ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", "license noopener noreferrer"],
+      [
+        "Sumber di Wikimedia Commons",
+        "https://commons.wikimedia.org/wiki/File:Rumah-rumah_warga_masih_terendam_air_paska_banjir_bandang_Gorontalo_2024.jpg",
+        "noopener noreferrer",
+      ],
+      ["CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "license noopener noreferrer"],
+      [
+        "Sumber di Wikimedia Commons",
+        "https://commons.wikimedia.org/wiki/File:Marking_the_Fire.jpg",
+        "noopener noreferrer",
+      ],
+    ]);
+    renderPage(routeElement(PrivacyRoute, { loaderData: privacy.loader({ request: visit() } as Args) }), {
+      path: "/privacy",
+    });
+    expect(await screen.findByRole("heading", { level: 2, name: "11. Hak Anda" })).toBeTruthy();
+    expect(screen.getByText("5 Desember 2026")).toBeTruthy();
+    // The draft status sits at the top as a notice, with the version and its date.
+    expect(screen.getByText("Draf uji coba")).toBeTruthy();
+    expect(screen.getByText("Versi 5, berlaku 5 Desember 2026")).toBeTruthy();
+    expect(screen.getAllByText(/Ini draf uji coba\./)).toHaveLength(1);
+    // What the machine does of a doubted report, and how long one nobody decided is kept.
+    expect(screen.getByText(/Petugas yang memutuskan, bukan SI\./)).toBeTruthy();
+    expect(screen.getByText(/belum diputuskan petugas: 90 hari\./)).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Tentang" })[0]?.getAttribute("href")).toBe("/about");
+    expect(screen.getByRole("link", { name: "11. Hak Anda" }).getAttribute("href")).toBe("#privacy-rights-2");
+    expect(screen.queryByText(/Yang berlaku secara hukum/)).toBeNull();
+  });
+
+  test("help reads its search and the question to open from the address, and sends neither on", async () => {
+    const asked: string[] = [];
+    const loaded = await help.loader({
+      request: visit("/help?q=%20Budi%200812%20&open=q-after-track"),
+      context: {
+        api: async (_method: string, path: string) => {
+          asked.push(path);
+          return Response.json(SAMPLE_FIELD_ERROR, { status: 503 });
+        },
+      },
+    } as Args);
+    expect([loaded.query, loaded.open, loaded.warnings, asked]).toEqual([
+      "Budi 0812",
+      "q-after-track",
+      false,
+      ["/education", "/warnings/key"],
+    ]);
+    const robots = (data: unknown) =>
+      help.meta({ data, matches: [] } as Args).find((tag) => "name" in tag && tag.name === "robots");
+    expect(robots(loaded)).toEqual({ name: "robots", content: "noindex, nofollow" });
+    expect(robots({ ...loaded, query: null })).toEqual({ name: "robots", content: "index, follow" });
+    renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help", entry: "/help?q=Budi%200812" });
+    expect(await screen.findByRole("heading", { level: 2, name: 'Tidak ada hasil untuk "Budi 0812"' })).toBeTruthy();
+  });
+
+  test("help searched with script narrows in the browser and never asks the server again", async () => {
+    const loaded = await help.loader({
+      request: visit("/help"),
+      context: {
+        api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
+      },
+    } as Args);
+    // Opened at a search's address (a copy kept for no signal included), the page searches it itself.
+    renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help", entry: "/help?q=foto" });
+    expect(await screen.findByRole("heading", { level: 2, name: /hasil untuk "foto"/ })).toBeTruthy();
+    const at = (search: string) => new URL(`http://x/help${search}`);
+    const again = (current: string, next: string) =>
+      help.shouldRevalidate({ currentUrl: at(current), nextUrl: at(next), defaultShouldRevalidate: true } as Args);
+    expect(again("", "?q=foto")).toBe(false);
+    expect(again("?q=foto", "?q=tiket")).toBe(false);
+    expect(again("?q=foto", "?open=q-after-track")).toBe(true);
+    // Drawn on the server (as the copy kept for no signal was), the page holds the server's term, so
+    // the browser takes it over without a mismatch.
+    served.loaderData = loaded;
+    const Stub = createRoutesStub([{ path: "/help", Component: ServedHelp }]);
+    const html = renderToString(<Stub initialEntries={["/help?q=foto"]} />);
+    expect(html).not.toContain("hasil untuk");
+    expect(html).toContain("Topik bantuan");
+  });
+
+  test("Nomor penting lists the national numbers, leads to the BPBD's, and BNPB's own", async () => {
+    const loaded = numbers.loader({ request: visit() } as Args);
+    expect(numbers.meta({ data: loaded, matches: [] } as Args)[0]).toEqual({
+      title: "Nomor penting, Respon Bencana BNPB",
+    });
+    renderPage(routeElement(NumbersRoute, { loaderData: loaded }), { path: "/numbers" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Nomor penting" })).toBeTruthy();
+    const calls = screen
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"))
+      .filter((href) => href?.startsWith("tel:"));
+    expect(calls).toEqual(expect.arrayContaining(["tel:112", "tel:117", "tel:115", "tel:119", "tel:110", "tel:113"]));
+    expect(screen.getByRole("link", { name: "Cari di Info daerah" }).getAttribute("href")).toBe("/info");
+  });
+
+  test("a public page is in the visitor's language, and the privacy text says the Indonesian one binds", async () => {
+    const english = privacy.loader({ request: visit("/privacy", "bahasa=en") } as Args);
+    expect(english.texts["app.lang"]).toBe("en");
+    expect(english.texts["privacy.title"]).not.toBe(
+      privacy.loader({ request: visit() } as Args).texts["privacy.title"],
+    );
+    renderPage(routeElement(PrivacyRoute, { loaderData: english }), { path: "/privacy" });
+    expect(await screen.findByText(english.texts["privacy.translationNote"] as string)).toBeTruthy();
+    const home = await homeLoaderIn("bahasa=jv");
+    expect(home.data.texts["app.lang"]).toBe("jv");
+  });
+});

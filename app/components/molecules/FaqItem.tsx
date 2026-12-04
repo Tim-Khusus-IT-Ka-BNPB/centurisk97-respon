@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { questionHref, splitMatches } from "../../lib/help";
 import { useText } from "../../lib/text";
 import { buttonStyles } from "../atoms/Button";
@@ -8,14 +8,13 @@ import { Icon } from "../atoms/Icon";
 export function Marked({ text, query }: { readonly text: string; readonly query: string | null }) {
   return (
     <>
-      {splitMatches(text, query).map((part, index) =>
+      {splitMatches(text, query).map((part) =>
         part.match ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed text never move.
-          <mark key={index} className="rounded-chip bg-selected text-ink">
+          <mark key={part.at} className="rounded-chip bg-selected text-ink">
             {part.text}
           </mark>
         ) : (
-          part.text
+          <Fragment key={part.at}>{part.text}</Fragment>
         ),
       )}
     </>

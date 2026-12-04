@@ -1,4 +1,5 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { useActionData } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { SAMPLE_ME } from "../../../src/testing/samples";
 import { renderPage } from "../../testing/render";
@@ -19,6 +20,12 @@ const draw = (props: Partial<Props> = {}) =>
   });
 
 afterEach(() => vi.restoreAllMocks());
+
+// The page as its route draws it: the action's answer is the pasted text.
+function Wired() {
+  const answered = useActionData() as { pasted: string } | undefined;
+  return <ReportsScreen me={SAMPLE_ME} missing={[]} savedAt={SAVED} pasted={answered?.pasted ?? null} />;
+}
 
 describe("Laporan saya", () => {
   test("lists both kinds newest first: a disaster report opens its page, a missing person is no link", async () => {
@@ -115,6 +122,18 @@ describe("Laporan saya", () => {
     expect(document.activeElement).toBe(field);
     expect(field.getAttribute("aria-describedby")).toContain("link-error");
     expect(screen.getByText(/Nomor tiket saja tidak bisa membuka laporan/)).toBeTruthy();
+  });
+
+  test("with script, each refused try brings the focus back to the field", async () => {
+    renderPage(<Wired />, { path: "/reports", action: () => ({ pasted: "LA-231126-01" }) });
+    const button = await screen.findByRole("button", { name: "Buka laporan" });
+    button.focus();
+    fireEvent.click(button);
+    const field = await screen.findByRole("textbox", { name: "Tautan lacak laporan" });
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    button.focus();
+    fireEvent.click(button);
+    await waitFor(() => expect(document.activeElement).toBe(field));
   });
 
   test("a copy opened with no signal says when it was kept", async () => {

@@ -36,10 +36,10 @@ export function TabBar() {
           <PlaceLink
             to={NAV.report.to}
             className={() =>
-              "group/report flex h-18 flex-col items-center justify-start gap-0.5 px-1 pt-1.5 text-center text-[0.75rem] leading-tight font-bold text-ink no-underline"
+              "group/report flex h-bar flex-col items-center justify-start gap-0.5 px-1 pt-1.5 text-center text-[0.75rem] leading-tight font-bold text-ink no-underline"
             }
           >
-            <span className="flex size-target items-center justify-center rounded-control bg-primary text-on-primary shadow-card group-hover/report:bg-[color-mix(in_oklab,var(--primary),var(--ink)_22%)]">
+            <span className="flex size-target items-center justify-center rounded-control bg-primary text-on-primary shadow-card group-hover/report:bg-primary-deep">
               <Icon name={NAV.report.icon} className="size-6" />
             </span>
             {t("nav.bar.report")}

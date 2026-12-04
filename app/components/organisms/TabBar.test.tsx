@@ -40,14 +40,6 @@ describe("the bottom bar", () => {
     renderPage(<TabBar />, { path: "/" });
     expect(fireEvent.click(within(await bar()).getByRole("link", { name: "Laporan saya" }))).toBe(false);
   });
-
-  test("with no signal its links are page loads the service worker answers", async () => {
-    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    renderPage(<TabBar />, { path: "/" });
-    const link = within(await bar()).getByRole("link", { name: "Info daerah" });
-    // The router leaves the click to the browser: it is not held back.
-    expect(fireEvent.click(link)).toBe(true);
-  });
 });
 
 describe("the Lainnya sheet", () => {

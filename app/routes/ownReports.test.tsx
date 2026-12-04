@@ -1,0 +1,118 @@
+import { cleanup, screen } from "@testing-library/react";
+import { describe, expect, test } from "vitest";
+import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
+import { renderPage } from "../testing/render";
+import { type Args, api, json, post, routeElement, unwrap, visit } from "../testing/routes";
+import HomeRoute, * as home from "./home";
+import OfflineRoute, * as offline from "./offline";
+import ReportsRoute, * as reports from "./reports";
+
+describe("Laporan saya and the home", () => {
+  test("the home reads the open drafts on the server, and survives when it cannot", async () => {
+    const sought = [
+      { id: "m1", name: "Uji Hilang", status: "open", villageName: "Uji", createdAt: "2026-11-26T03:00:00.000Z" },
+    ];
+    const answered = await home.loader({
+      request: visit(),
+      context: { api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json(sought) }) },
+    } as Args);
+    const read = answered.data;
+    expect(answered.init?.status).toBe(200);
+    expect(read.me).toEqual(SAMPLE_ME);
+    expect(read.missing).toEqual(sought);
+    const failed = await home.loader({
+      request: visit(),
+      context: {
+        api: api({ "GET /me": json(SAMPLE_FIELD_ERROR, 503), "GET /missing/mine": json(SAMPLE_FIELD_ERROR, 429) }),
+      },
+    } as Args);
+    const down = failed.data;
+    expect(down.me).toBeNull();
+    // Any answer that is not a list is a read that failed, never "none"; the page answers 503 so the
+    // worker keeps its good copy.
+    expect(down.missing).toBeNull();
+    expect(failed.init?.status).toBe(503);
+    const stranger = await home.loader({
+      request: visit(),
+      context: { api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json(SAMPLE_FIELD_ERROR, 401) }) },
+    } as Args);
+    // A device that never said who reports has no missing persons.
+    expect([stranger.data.missing, stranger.init?.status]).toEqual([[], 200]);
+    const missingDown = await home.loader({
+      request: visit(),
+      context: { api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json(SAMPLE_FIELD_ERROR, 503) }) },
+    } as Args);
+    expect(missingDown.data.missing).toBeNull();
+    expect(missingDown.init?.status).toBe(503);
+    renderPage(routeElement(HomeRoute, { loaderData: read }), { path: "/" });
+    expect((await screen.findAllByRole("link", { name: "Lapor bencana" })).length).toBeGreaterThan(0);
+    // The hero's door, beside the menus' own way to the emergency page.
+    expect(screen.getAllByRole("link", { name: "Lapor darurat" }).map((link) => link.getAttribute("href"))).toContain(
+      "/report?emergency=1",
+    );
+    // One tap is no longer offered on the home page, even where a reporter is known.
+    expect(screen.queryByRole("link", { name: "Darurat sekali ketuk" })).toBeNull();
+    cleanup();
+    renderPage(routeElement(HomeRoute, { loaderData: down }), { path: "/" });
+    expect((await screen.findAllByRole("link", { name: "Lapor darurat" })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Darurat sekali ketuk" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Lihat cara kerjanya" }).getAttribute("href")).toBe("/#steps");
+    cleanup();
+    // A missing person reported, and no report sent: the hero leads to where it is listed.
+    renderPage(routeElement(HomeRoute, { loaderData: { ...read, me: { ...SAMPLE_ME, reports: [] } } }), { path: "/" });
+    expect((await screen.findByRole("link", { name: "Cek status laporan" })).getAttribute("href")).toBe("/reports");
+  });
+
+  test("Laporan saya is read on the server, private, and opens a tracking link from another device", async () => {
+    expect(reports.headers()).toEqual({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
+    const read = (
+      await reports.loader({
+        request: visit("/reports"),
+        context: { api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json([]) }) },
+      } as Args)
+    ).data;
+    expect(read.me).toEqual(SAMPLE_ME);
+    expect(read.missing).toEqual([]);
+    expect(read.savedAt.zone).toBe("WIB");
+    const head = reports.meta({ data: read, matches: [] } as Args);
+    expect(head).toContainEqual({ title: "Laporan saya, Respon Bencana BNPB" });
+    expect(head).toContainEqual({ name: "robots", content: "noindex, nofollow" });
+    const token = "0123456789abcdef0123456789abcdef";
+    const opened = (await reports.action({
+      request: post("http://x/reports", [["link", `https://lapor.example/track#t=${token}`]]),
+    } as Args)) as Response;
+    expect(opened.status).toBe(303);
+    expect(opened.headers.get("location")).toBe(`/track#t=${token}`);
+    // A ticket number alone, another page's link, or a token no link carries opens nothing.
+    for (const pasted of [
+      "LA-231126-01",
+      `https://lapor.example/reports#t=${token}`,
+      "/track#t=x",
+      "/track",
+      "http://[",
+      "",
+    ]) {
+      const refused = unwrap(await reports.action({ request: post("http://x/reports", [["link", pasted]]) } as Args));
+      expect([refused.data, refused.init?.status]).toEqual([{ pasted }, 400]);
+    }
+    const blank = unwrap(await reports.action({ request: post("http://x/reports", []) } as Args));
+    expect(blank.data).toEqual({ pasted: "" });
+    renderPage(routeElement(ReportsRoute, { loaderData: read, actionData: undefined }), { path: "/reports" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Laporan saya" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /LA-231126-01/ }).getAttribute("href")).toBe("/reports/LA-231126-01");
+  });
+
+  test("the no-signal page offers the call and the way home, runs no script, and is never listed", async () => {
+    expect(offline.handle).toEqual({ script: false });
+    expect(offline.headers()).toEqual({ "cache-control": "no-store", "x-robots-tag": "noindex" });
+    expect(offline.meta()).toEqual([{ name: "robots", content: "noindex, nofollow" }]);
+    const loaded = offline.loader({ request: visit("/offline") } as Args);
+    renderPage(routeElement(OfflineRoute, { loaderData: loaded }), { path: "/offline" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /112/ }).getAttribute("href")).toBe("tel:112");
+    expect(screen.getByRole("link", { name: "Ke halaman awal" }).getAttribute("href")).toBe("/");
+    // No switch that needs the service, and no menu whose pages may not be kept.
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});

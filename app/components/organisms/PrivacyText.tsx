@@ -42,7 +42,11 @@ export function PrivacyText({ headingLevel }: { readonly headingLevel: 2 | 3 }) 
                   : "scroll-mt-4 text-body font-bold"
               }
             >
-              {page ? <span className="me-2 text-muted tabular-nums">{index + 1}.</span> : null}{" "}
+              {page ? (
+                <>
+                  <span className="me-2 text-muted tabular-nums">{index + 1}.</span>{" "}
+                </>
+              ) : null}
               {t(`privacy.${section}.title`)}
             </Heading>
             {parts

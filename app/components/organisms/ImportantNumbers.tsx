@@ -120,10 +120,7 @@ function KindColumn({ kind, places }: { readonly kind: Kind; readonly places: Ne
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t("card.sent.nearest.route", { name: one.name })}
-                  className={cn(
-                    round,
-                    "bg-primary text-on-primary hover:bg-[color-mix(in_oklab,var(--primary),var(--ink)_22%)]",
-                  )}
+                  className={cn(round, "bg-primary text-on-primary hover:bg-primary-deep")}
                 >
                   <Icon name="navigation" className="size-5" />
                 </a>

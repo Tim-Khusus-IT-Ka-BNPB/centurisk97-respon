@@ -1,8 +1,9 @@
+import { data } from "react-router";
 import { HomeHero } from "../components/organisms/HomeHero";
 import { HomeScreen } from "../components/organisms/HomeScreen";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
-import { loadOwnReports } from "../lib/ownReports.server";
+import { loadOwnReports, ownReportsStatus } from "../lib/ownReports.server";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/home";
 
@@ -14,7 +15,10 @@ export const meta = (args: Route.MetaArgs) =>
 // Laporan saya's summary is read on the server, from the same reads as its own page.
 export async function loader({ request, context }: Route.LoaderArgs) {
   const own = await loadOwnReports(context.api);
-  return { ...own, texts: pickTexts(PAGE_TEXTS.home, null, languageOf(request)) };
+  return data(
+    { ...own, texts: pickTexts(PAGE_TEXTS.home, null, languageOf(request)) },
+    { status: ownReportsStatus(own) },
+  );
 }
 
 export default function HomeRoute({ loaderData: { me, missing, texts } }: Route.ComponentProps) {

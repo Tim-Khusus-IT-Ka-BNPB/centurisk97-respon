@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useRef } from "react";
-import { Form, useNavigate } from "react-router";
+import { Form, useSearchParams } from "react-router";
 import { useText } from "../../lib/text";
 import { Button } from "../atoms/Button";
 import { Input, Label } from "../atoms/controls";
@@ -9,29 +9,17 @@ export const SEARCH_FIELD = "help-q";
 const DEBOUNCE_MS = 250;
 
 // The help centre's search, in its banner. With no script it is a plain GET form, so the address
-// can be shared; with script the list narrows as the visitor types. With no signal nothing is asked:
-// the page says search needs a signal.
-export function HelpSearch({
-  query,
-  onSignal,
-}: {
-  readonly query: string | null;
-  // Told whether the search could be asked: false with no signal.
-  readonly onSignal: (reached: boolean) => void;
-}) {
+// can be shared; with script the list narrows in the browser as the visitor types, the address keeps
+// the term (replaced, not stacked), and nothing is asked of the server, with or without signal.
+export function HelpSearch({ query }: { readonly query: string | null }) {
   const t = useText();
-  const navigate = useNavigate();
+  const [, setParams] = useSearchParams();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const search = (value: string) => {
     clearTimeout(timer.current);
-    onSignal(navigator.onLine);
-    if (!navigator.onLine) return;
     const term = value.trim();
-    navigate(term === "" ? "/help" : `/help?q=${encodeURIComponent(term)}`, {
-      replace: true,
-      preventScrollReset: true,
-    });
+    setParams(term === "" ? {} : { q: term }, { replace: true, preventScrollReset: true });
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,7 +53,7 @@ export function HelpSearch({
               clearTimeout(timer.current);
               timer.current = setTimeout(() => search(value), DEBOUNCE_MS);
             }}
-            className="min-h-target-main ps-12 focus:ps-[47px]"
+            className="min-h-target-main ps-12 focus:ps-[calc(--spacing(12)-1px)]"
           />
         </div>
         <Button variant="secondary" size="main">

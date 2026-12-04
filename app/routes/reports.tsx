@@ -3,7 +3,7 @@ import { drawnNow } from "../components/molecules/SavedNotice";
 import { ReportsScreen } from "../components/organisms/ReportsScreen";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
-import { loadOwnReports, trackingToken } from "../lib/ownReports.server";
+import { loadOwnReports, ownReportsStatus, trackingToken } from "../lib/ownReports.server";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/reports";
 
@@ -20,7 +20,10 @@ export const meta = (args: Route.MetaArgs) =>
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const own = await loadOwnReports(context.api);
-  return { ...own, savedAt: drawnNow(), texts: pickTexts(PAGE_TEXTS.reports, null, languageOf(request)) };
+  return data(
+    { ...own, savedAt: drawnNow(), texts: pickTexts(PAGE_TEXTS.reports, null, languageOf(request)) },
+    { status: ownReportsStatus(own) },
+  );
 }
 
 // A tracking link from another device opens its report; anything else is drawn again with the error.

@@ -89,7 +89,10 @@ export function LanguageLink({ className }: { readonly className: string }) {
   return (
     <a href={href} aria-label={t("app.language.open", { name: current })} className={className}>
       <Icon name="globe" className="size-5" />
-      {current}
+      <span className="flex min-w-0 flex-col">
+        <span>{t("app.language.label")}</span>
+        <span className="text-meta font-normal text-muted">{current}</span>
+      </span>
     </a>
   );
 }

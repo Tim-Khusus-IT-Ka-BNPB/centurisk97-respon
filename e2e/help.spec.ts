@@ -22,10 +22,14 @@ test("help searches with no script as a shareable address, and opens one questio
   await context.close();
 });
 
-test("help narrows as the visitor types and marks the topic in view", async ({ page }) => {
+test("help narrows as the visitor types, never sending the term, and marks the topic in view", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(request.url()));
   await page.goto("/help", { waitUntil: "networkidle" });
   await page.getByRole("searchbox", { name: "Cari pertanyaan" }).pressSequentially("tiket");
   await expect(page).toHaveURL(/\/help\?q=tiket$/);
+  // Searched in the browser: the term reaches no server, not even this site's.
+  expect(asked.filter((url) => url.includes("tiket"))).toEqual([]);
   await expect(page.getByRole("heading", { level: 2, name: /hasil untuk "tiket"/ })).toBeVisible();
   await page.getByRole("link", { name: "Tampilkan semua pertanyaan" }).click();
   await page.locator('a[href="#help-terms"]').first().click();

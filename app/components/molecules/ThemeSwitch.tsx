@@ -38,7 +38,13 @@ export function ThemeSwitch({
         )}
       >
         <Icon name={ICON[next]} />
-        {withLabel ? name : null}
+        {/* In the Lainnya sheet the row is named Tema, with what a tap does under it. */}
+        {withLabel ? (
+          <span className="flex min-w-0 flex-col items-start text-start">
+            <span>{t("nav.theme")}</span>
+            <span className="text-meta font-normal text-muted">{name}</span>
+          </span>
+        ) : null}
       </button>
     </fetcher.Form>
   );

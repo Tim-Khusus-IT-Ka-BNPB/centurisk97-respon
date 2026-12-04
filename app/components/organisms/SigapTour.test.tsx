@@ -111,3 +111,18 @@ test("with no script Sigap's example shows, and no tour is offered", () => {
   expect(page.textContent).toContain("Asisten laporan BNPB");
   expect(page.textContent).not.toContain("Lihat tur singkat");
 });
+
+test("a part lit low on the screen, as the phone's bar, gets the card at the top, never over it", async () => {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+    top: innerHeight - 60,
+    left: 20,
+    width: 80,
+    height: 56,
+  } as DOMRect);
+  home();
+  fireEvent.click(await screen.findByRole("button", { name: "Lihat tur singkat" }));
+  const card = () => (document.querySelector("dialog section") as HTMLElement).parentElement as HTMLElement;
+  expect(card().className).toContain("bottom-4");
+  fireEvent.click(within(document.querySelector("dialog") as HTMLElement).getByRole("button", { name: "Lanjut" }));
+  expect(card().className).toContain("top-4");
+});

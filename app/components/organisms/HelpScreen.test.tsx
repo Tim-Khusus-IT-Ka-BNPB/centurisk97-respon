@@ -19,7 +19,7 @@ const EDUCATION: Education = {
   ],
 };
 const help = (props: Partial<Parameters<typeof HelpScreen>[0]> = {}) =>
-  renderPage(<HelpScreen education={EDUCATION} query={null} open={null} offline={false} {...props} />, {
+  renderPage(<HelpScreen education={EDUCATION} query={null} open={null} {...props} />, {
     path: "/help",
   });
 
@@ -108,7 +108,7 @@ describe("the help centre", () => {
     renderPage(
       <>
         <input id="help-q" defaultValue="foto" aria-label="Cari pertanyaan" />
-        <HelpScreen education={null} query="foto" open={null} offline={false} />
+        <HelpScreen education={null} query="foto" open={null} />
       </>,
       { path: "/help" },
     );
@@ -129,11 +129,17 @@ describe("the help centre", () => {
     fireEvent.click(within(none).getByRole("link", { name: "Tampilkan semua pertanyaan" }));
   });
 
-  test("with no signal a search shows the whole centre with a note and no count", async () => {
-    help({ query: "foto", offline: true });
-    expect(await screen.findByText("Pencarian perlu sinyal. Semua pertanyaan tampil di bawah.")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: /hasil untuk/ })).toBeNull();
-    expect(screen.getByRole("region", { name: "Topik bantuan" })).toBeTruthy();
+  test("the numbers to call lead to Nomor penting", async () => {
+    help({ open: "q-info-numbers" });
+    const numbers = (await screen.findAllByRole("link", { name: "Lihat Nomor penting" })).find((link) =>
+      link.closest("#q-info-numbers"),
+    );
+    expect(numbers?.getAttribute("href")).toBe("/numbers");
+  });
+
+  test("a term that holds replacement marks is shown as typed", async () => {
+    help({ query: "$&" });
+    expect(await screen.findByRole("heading", { level: 2, name: 'Tidak ada hasil untuk "$&"' })).toBeTruthy();
   });
 });
 
@@ -144,10 +150,10 @@ function Where() {
 describe("the search field", () => {
   const field = () => screen.getByRole("searchbox", { name: "Cari pertanyaan" });
   const where = () => screen.getByRole("status", { name: "alamat" }).textContent;
-  const search = (onSignal = vi.fn()) =>
+  const search = () =>
     renderPage(
       <>
-        <HelpSearch query="foto" onSignal={onSignal} />
+        <HelpSearch query="foto" />
         <Where />
       </>,
       { path: "/help", entry: "/help?q=foto" },
@@ -174,19 +180,16 @@ describe("the search field", () => {
     expect(where()).toBe("");
   });
 
-  test("searches at once on submit; with no signal asks nothing and says so", async () => {
-    const onSignal = vi.fn();
-    const { unmount } = search(onSignal);
+  test("searches at once on submit, in the browser, with or without signal", async () => {
+    const { unmount } = search();
     await screen.findByRole("search");
     fireEvent.change(field(), { target: { value: "batas" } });
     fireEvent.submit(screen.getByRole("search"));
     expect(await screen.findByText("?q=batas")).toBeTruthy();
-    expect(onSignal).toHaveBeenLastCalledWith(true);
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     fireEvent.change(field(), { target: { value: "nomor" } });
     fireEvent.submit(screen.getByRole("search"));
-    expect(onSignal).toHaveBeenLastCalledWith(false);
-    expect(where()).toBe("?q=batas");
+    expect(await screen.findByText("?q=nomor")).toBeTruthy();
     online.mockRestore();
     fireEvent.change(field(), { target: { value: "nanti" } });
     unmount();

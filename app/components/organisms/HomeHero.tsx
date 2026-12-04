@@ -17,19 +17,16 @@ function Door({
   door,
   icon,
   look,
-  reloadDocument = false,
 }: {
   readonly to: string;
   readonly door: "report" | "emergency";
   readonly icon: IconName;
   readonly look: string;
-  readonly reloadDocument?: boolean;
 }) {
   const t = useText();
   return (
     <Link
       to={to}
-      reloadDocument={reloadDocument}
       aria-labelledby={`door-${door}`}
       aria-describedby={`door-${door}-note`}
       className={cn(
@@ -292,7 +289,6 @@ export function HomeHero({ sent }: { readonly sent: boolean }) {
             />
             <Door
               to={offline ? "/emergency" : "/report?emergency=1"}
-              reloadDocument={offline}
               door="emergency"
               icon="triangleAlert"
               look="bg-signal text-on-signal hover:bg-signal-deep"

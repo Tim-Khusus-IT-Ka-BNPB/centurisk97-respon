@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { type ShouldRevalidateFunctionArgs, useSearchParams } from "react-router";
 import { HelpSearch } from "../components/molecules/HelpSearch";
 import { HelpScreen } from "../components/organisms/HelpScreen";
 import { Page } from "../components/templates/Page";
 import { type Education, openOf, queryOf } from "../lib/help";
+import { useHydrated } from "../lib/hooks";
 import { pageMeta } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/help";
@@ -16,8 +17,8 @@ export const meta = (args: Route.MetaArgs) =>
     index: !args.data?.query,
   });
 
-// The topics come from the imported file; help still opens when they cannot be read. The search term
-// stays in the address: it is searched here, in the page's own words, never sent on or written down.
+// The topics come from the imported file; help still opens when they cannot be read. A search with no
+// script arrives here as a GET: the term is searched in the page's own words, never sent on or written down.
 export async function loader({ request, context }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const [response, key] = await Promise.all([context.api("GET", "/education"), context.api("GET", "/warnings/key")]);
@@ -27,30 +28,36 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return {
     texts: pickTexts(PAGE_TEXTS.help, null, languageOf(request)),
     education,
-    query: queryOf(url),
+    query: queryOf(url.searchParams),
     open: openOf(url),
     warnings,
   };
 }
 
+// A search with script is done in the browser on the page's own words: only the term changing in the
+// address asks nothing of the server, so the term never leaves this phone.
+export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  const rest = (url: URL) => {
+    const params = new URLSearchParams(url.search);
+    params.delete("q");
+    return `${url.pathname}?${params}`;
+  };
+  return rest(currentUrl) === rest(nextUrl) ? false : defaultShouldRevalidate;
+}
+
 export default function HelpRoute({ loaderData }: Route.ComponentProps) {
-  const { texts, education, query, open, warnings } = loaderData;
-  const [offline, setOffline] = useState(false);
-  // The copy kept for no signal answers a search's address with the whole page: say so.
-  useEffect(() => {
-    if (query === null && new URL(location.href).searchParams.get("q")?.trim()) setOffline(true);
-  }, [query]);
+  const { texts, education, open, warnings } = loaderData;
+  const [params] = useSearchParams();
+  // The server's term until the page runs; then the address's, which a search with script updates.
+  // A copy kept for no signal is searched the same way, in the browser.
+  const query = useHydrated() ? queryOf(params) : loaderData.query;
   return (
     <Page
       texts={texts}
       wide
-      banner={{
-        title: "help.title",
-        lead: "help.lead",
-        children: <HelpSearch query={query} onSignal={(reached) => setOffline(!reached)} />,
-      }}
+      banner={{ title: "help.title", lead: "help.lead", children: <HelpSearch query={query} /> }}
     >
-      <HelpScreen education={education} query={query} open={open} offline={offline} warnings={warnings} />
+      <HelpScreen education={education} query={query} open={open} warnings={warnings} />
     </Page>
   );
 }

@@ -74,10 +74,11 @@ describe("the language picker", () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
-  test("in a phone's menu it names the language and opens the chooser as its page", async () => {
+  test("in a phone's menu it is the Bahasa row with the language in use, opening the chooser as its page", async () => {
     renderPage(<LanguageLink className="menu" />, { path: "/feed" });
     const open = await screen.findByRole("link", { name: "Bahasa: Bahasa Indonesia. Ganti bahasa" });
-    expect([open.getAttribute("href"), open.textContent]).toEqual(["/language?back=%2Ffeed", "Bahasa Indonesia"]);
+    // Named Bahasa, with the language in use under it.
+    expect([open.getAttribute("href"), open.textContent]).toEqual(["/language?back=%2Ffeed", "BahasaBahasa Indonesia"]);
   });
 
   test("with only Indonesian there is nothing to pick", async () => {

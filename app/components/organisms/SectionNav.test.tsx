@@ -92,16 +92,56 @@ test("lists its sections as links, numbered where asked, and marks the one in vi
   // With script the observer's mark rules; with none, CSS marks the section the address points at.
   expect(nav.hasAttribute("data-live")).toBe(true);
   expect(nav.querySelector("style")?.textContent).toContain(
-    "body:has(#doc-one:target) [data-section-nav]:not([data-live]) [data-section-link=doc-one]",
+    "body:has(#doc-one:target,#doc-one :target) [data-section-nav]:not([data-live]) [data-section-link=doc-one]",
   );
 });
 
-test("a section shows its icon and count and keeps its old address; with no observer nothing is marked", () => {
+test("a section shows its icon and count and keeps its old address; with no observer CSS keeps the mark", () => {
   page();
   expect(screen.getByRole("heading", { level: 2, name: "Satu" }).id).toBe("doc-one-title");
   expect(screen.getByText("3 pertanyaan")).toBeTruthy();
   expect(document.getElementById("doc-old")?.closest("section")?.id).toBe("doc-one");
   expect(document.querySelector("[aria-current]")).toBeNull();
+  // An old browser keeps the :target mark: the nav is never set live without the observer.
+  expect(screen.getByRole("navigation", { name: "Di halaman ini" }).hasAttribute("data-live")).toBe(false);
+});
+
+test("the section chosen by an address wins over the band, and the end of the page marks the last", () => {
+  vi.stubGlobal("IntersectionObserver", FakeObserver);
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  window.location.hash = "#doc-old";
+  page();
+  const nav = screen.getByRole("navigation", { name: "Di halaman ini" });
+  const marked = () => nav.querySelector('[aria-current="true"]')?.textContent;
+  // An old address inside a section marks that section at once.
+  expect(marked()).toBe("Satu");
+  const [, two] = watchers[0]?.watched ?? [];
+  seen(two as Element);
+  expect(marked()).toBe("Satu");
+  // Once it has scrolled into place, the band takes over again.
+  vi.spyOn(Date, "now").mockReturnValue(Date.now() + 2000);
+  seen(two as Element);
+  expect(marked()).toBe("2. Dua");
+  // Scrolled to the end, a short last section is marked.
+  act(() => watchers[1]?.callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+  expect(marked()).toBe("Lepas");
+  act(() =>
+    watchers[1]?.callback([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver),
+  );
+  expect(marked()).toBe("Lepas");
+  // A new address chooses again; one naming nothing here changes nothing.
+  act(() => {
+    window.location.hash = "#doc-two";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(marked()).toBe("2. Dua");
+  act(() => {
+    window.location.hash = "#elsewhere";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(marked()).toBe("2. Dua");
+  window.location.hash = "";
+  vi.restoreAllMocks();
 });
 
 test("a row that fits is never scrolled, and a nav with no hint names none", () => {
@@ -129,6 +169,6 @@ test("drawn on the server, it leaves the mark to CSS until script runs", () => {
   expect(html).not.toContain("data-live=");
   // The marks are written as CSS, never escaped as text.
   expect(html).toContain(
-    "body:has(#doc-four:target) [data-section-nav]:not([data-live]) [data-section-link=doc-four]{",
+    "body:has(#doc-four:target,#doc-four :target) [data-section-nav]:not([data-live]) [data-section-link=doc-four]{",
   );
 });

@@ -95,6 +95,11 @@ export const RETIRED_SECTIONS: Partial<Record<TopicId, readonly string[]>> = {
   after: ["help-status"],
 };
 
+// An answer that names a page of the site leads there, as the privacy topic leads to the policy.
+export const ANSWER_LINKS: Readonly<Record<string, { readonly to: string; readonly label: string }>> = {
+  "info.numbers": { to: "/numbers", label: "help.more.numbers" },
+};
+
 export const questionId = (stem: string) => `q-${stem.replace(".", "-")}`;
 export const hazardId = (topic: EducationTopic) => `q-education-${topic.id}`;
 // The address of one question: the server opens it from the query, the browser scrolls to it by the hash.
@@ -102,9 +107,9 @@ export const questionHref = (id: string) => `/help?open=${id}#${id}`;
 
 const QUERY_MAX = 80;
 
-// The search term of an address, as typed, or null when there is none.
-export function queryOf(url: URL): string | null {
-  const query = (url.searchParams.get("q") ?? "").trim().slice(0, QUERY_MAX);
+// The search term of an address's query, as typed, or null when there is none.
+export function queryOf(params: URLSearchParams): string | null {
+  const query = (params.get("q") ?? "").trim().slice(0, QUERY_MAX);
   return query === "" ? null : query;
 }
 
@@ -116,17 +121,20 @@ export function openOf(url: URL): string | null {
 
 const pattern = (query: string, flags: string) => new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), flags);
 
-// The text cut around each match of the term, case ignored, for marking the matches.
-export function splitMatches(text: string, query: string | null): readonly { text: string; match: boolean }[] {
-  if (query === null) return [{ text, match: false }];
-  const parts: { text: string; match: boolean }[] = [];
+export type TextPart = { readonly text: string; readonly match: boolean; readonly at: number };
+
+// The text cut around each match of the term, case ignored, for marking the matches; each part keeps
+// where it starts, which names it among its siblings.
+export function splitMatches(text: string, query: string | null): readonly TextPart[] {
+  if (query === null) return [{ text, match: false, at: 0 }];
+  const parts: TextPart[] = [];
   let last = 0;
   for (const found of text.matchAll(pattern(query, "giu"))) {
-    if (found.index > last) parts.push({ text: text.slice(last, found.index), match: false });
-    parts.push({ text: found[0], match: true });
+    if (found.index > last) parts.push({ text: text.slice(last, found.index), match: false, at: last });
+    parts.push({ text: found[0], match: true, at: found.index });
     last = found.index + found[0].length;
   }
-  if (last < text.length) parts.push({ text: text.slice(last), match: false });
+  if (last < text.length) parts.push({ text: text.slice(last), match: false, at: last });
   return parts;
 }
 

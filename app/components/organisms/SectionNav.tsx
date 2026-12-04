@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useHydrated } from "../../lib/hooks";
 import { Icon } from "../atoms/Icon";
 import type { IconName } from "../atoms/icons";
@@ -10,34 +10,64 @@ export type SectionItem = {
   readonly number?: number;
 };
 
-// The current mark with no script: the section the address points at, read by CSS from :target.
-// With script the observer's mark takes over, so the two never disagree.
+// The current mark with no script: the section the address points at, or holds the point of (an old
+// section address, a question), read by CSS from :target. Where the observer runs its mark takes over,
+// so the two never disagree.
 const targetMarks = (items: readonly SectionItem[]) =>
   `${items
-    .map((item) => `body:has(#${item.id}:target) [data-section-nav]:not([data-live]) [data-section-link=${item.id}]`)
+    .map(
+      (item) =>
+        `body:has(#${item.id}:target,#${item.id} :target) [data-section-nav]:not([data-live]) [data-section-link=${item.id}]`,
+    )
     .join(",")}{background-color:var(--selected);font-weight:700;box-shadow:inset 0 0 0 2px var(--primary)}`;
 
-// The section in view: the last one to cross a band a quarter down the screen.
-function useCurrentSection(ids: readonly string[]): string | null {
+// While a chosen section scrolls into place, the band's passing sections do not take the mark.
+const CHOSEN_MS = 1000;
+
+// The section in view: the last one to cross a band a quarter down the screen, the last one once the
+// page is scrolled to its end, and the one chosen by a link or an address at once.
+function useCurrentSection(ids: readonly string[], end: RefObject<HTMLElement | null>, live: boolean) {
   const [current, setCurrent] = useState<string | null>(null);
   const key = ids.join(" ");
   useEffect(() => {
-    // An old browser without the observer keeps the mark of the section last chosen.
-    if (typeof IntersectionObserver === "undefined") return;
+    if (!live) return;
+    const all = key.split(" ");
+    const sectionOf = (element: Element) => element.closest("section") ?? element;
     const watched = new Map<Element, string>();
-    for (const id of key.split(" ")) {
+    for (const id of all) {
       const element = document.getElementById(id);
-      if (element) watched.set(element.closest("section") ?? element, id);
+      if (element) watched.set(sectionOf(element), id);
     }
-    const observer = new IntersectionObserver(
+    let chosenUntil = 0;
+    const seen = (id: string) => Date.now() > chosenUntil && setCurrent(id);
+    // An address naming a section, or anything inside one, marks that section.
+    const choose = () => {
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const id = target === null ? undefined : watched.get(sectionOf(target));
+      if (id === undefined) return;
+      chosenUntil = Date.now() + CHOSEN_MS;
+      setCurrent(id);
+    };
+    choose();
+    addEventListener("hashchange", choose);
+    const band = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) if (entry.isIntersecting) setCurrent(watched.get(entry.target) as string);
+        for (const entry of entries) if (entry.isIntersecting) seen(watched.get(entry.target) as string);
       },
       { rootMargin: "-25% 0px -65% 0px" },
     );
-    for (const element of watched.keys()) observer.observe(element);
-    return () => observer.disconnect();
-  }, [key]);
+    for (const element of watched.keys()) band.observe(element);
+    // A short last section never reaches the band: the end of the content marks it.
+    const bottom = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) seen(all[all.length - 1] as string);
+    });
+    bottom.observe(end.current as HTMLElement);
+    return () => {
+      removeEventListener("hashchange", choose);
+      band.disconnect();
+      bottom.disconnect();
+    };
+  }, [key, end, live]);
   return current;
 }
 
@@ -55,8 +85,14 @@ export function SectionNav({
   readonly items: readonly SectionItem[];
   readonly children: ReactNode;
 }) {
-  const live = useHydrated();
-  const current = useCurrentSection(items.map((item) => item.id));
+  // The observer's mark replaces the :target one only where the browser has the observer.
+  const live = useHydrated() && typeof IntersectionObserver !== "undefined";
+  const end = useRef<HTMLSpanElement>(null);
+  const current = useCurrentSection(
+    items.map((item) => item.id),
+    end,
+    live,
+  );
   const list = useRef<HTMLUListElement>(null);
   // On a phone, the chip of the section in view is brought into the row's view.
   useEffect(() => {
@@ -108,7 +144,10 @@ export function SectionNav({
           ))}
         </ul>
       </nav>
-      <div className="flex min-w-0 max-w-[68ch] flex-col gap-12 lg:gap-16">{children}</div>
+      <div className="flex min-w-0 max-w-[68ch] flex-col gap-12 lg:gap-16">
+        {children}
+        <span ref={end} aria-hidden="true" className="-mt-12 block h-px lg:-mt-16" />
+      </div>
     </div>
   );
 }

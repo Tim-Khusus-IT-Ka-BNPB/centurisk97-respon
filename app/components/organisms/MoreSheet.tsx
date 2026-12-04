@@ -75,14 +75,14 @@ export function MoreSheet() {
       <summary
         className={cn(
           barCell(false),
-          "cursor-pointer list-none group-open:font-bold group-open:text-primary group-open:before:absolute group-open:before:inset-x-4 group-open:before:top-0 group-open:before:h-[3px] group-open:before:bg-primary [&::-webkit-details-marker]:hidden",
+          "cursor-pointer list-none group-open:font-bold group-open:text-primary group-open:before:absolute group-open:before:inset-x-4 group-open:before:top-0 group-open:before:h-mark group-open:before:bg-primary [&::-webkit-details-marker]:hidden",
         )}
       >
         <Icon name="menu" className="size-6 shrink-0" />
         <CellLabel>{t("nav.more")}</CellLabel>
       </summary>
       <span aria-hidden="true" onClick={close} className="fixed inset-0 -z-10 hidden bg-ink/40 group-open:block" />
-      <div className="fixed inset-x-0 bottom-[calc(4.5rem+1px+env(safe-area-inset-bottom))] z-10 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-t-card border-t border-line bg-header shadow-float">
+      <div className="fixed inset-x-0 bottom-dock z-10 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-t-card border-t border-line bg-header shadow-float">
         <div className="mx-auto flex max-w-[40rem] flex-col gap-5 px-4 pt-3 pb-4">
           <div className="flex items-center justify-between gap-3">
             <h2 ref={title} tabIndex={-1} className="text-card font-bold">

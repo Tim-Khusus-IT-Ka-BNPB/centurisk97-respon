@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { cn } from "../../lib/cn";
 import type { SigapScene } from "../../lib/sigap";
 import { useText } from "../../lib/text";
 import { Button } from "../atoms/Button";
@@ -33,6 +34,9 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
   const [at, setAt] = useState(0);
   const light = useRef<HTMLDivElement>(null);
   const [lit, setLit] = useState(false);
+  // A part lit in the lower half of the screen (the phone's bar) gets the card at the top, so the card
+  // never covers what it points at.
+  const [above, setAbove] = useState(false);
   const step = steps[at] as Step;
   useEffect(() => {
     dialog.current?.showModal();
@@ -41,6 +45,7 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
     const target = step.target === null ? null : shown(step.target);
     target?.scrollIntoView({ block: "center" });
     setLit(target !== null);
+    if (target === null) setAbove(false);
   }, [step]);
   // The light follows its part as the page scrolls or turns, without a render each time.
   useEffect(() => {
@@ -53,6 +58,7 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
       style.left = `${rect.left - PAD}px`;
       style.width = `${rect.width + 2 * PAD}px`;
       style.height = `${rect.height + 2 * PAD}px`;
+      setAbove(rect.top > innerHeight / 2);
     };
     measure();
     addEventListener("resize", measure);
@@ -74,12 +80,12 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
         <div
           ref={light}
           aria-hidden="true"
-          className="pointer-events-none fixed rounded-[1.25rem] shadow-[0_0_0_100vmax_rgb(0_0_0/0.55)] ring-4 ring-accent"
+          className="pointer-events-none fixed rounded-card shadow-[0_0_0_100vmax_rgb(0_0_0/0.55)] ring-4 ring-accent"
         />
       ) : (
         <div aria-hidden="true" className="fixed inset-0 bg-[rgb(0_0_0/0.55)]" />
       )}
-      <div className="fixed inset-x-4 bottom-4 mx-auto flex max-w-md items-end gap-2">
+      <div className={cn("fixed inset-x-4 mx-auto flex max-w-md items-end gap-2", above ? "top-4" : "bottom-4")}>
         <Sigap key={step.key} scene={step.scene} className="size-24 sm:size-28" />
         <section className="mb-2 flex min-w-0 flex-1 flex-col gap-2 rounded-2xl rounded-bl-sm bg-surface p-4 text-ink shadow-xl">
           <p className="text-meta text-muted tabular-nums">{t("sigap.tour.of", { n: at + 1, total: steps.length })}</p>

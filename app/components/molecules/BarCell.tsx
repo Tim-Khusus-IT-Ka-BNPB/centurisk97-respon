@@ -3,9 +3,9 @@ import { cn } from "../../lib/cn";
 // A bottom bar cell's look: the page open in the primary colour, bold, with a bar on top of the cell.
 export const barCell = (current: boolean) =>
   cn(
-    "relative flex h-18 flex-col items-center justify-start gap-0.5 px-1 pt-2.5 text-center text-[0.75rem] leading-tight no-underline",
+    "relative flex h-bar flex-col items-center justify-start gap-0.5 px-1 pt-2.5 text-center text-[0.75rem] leading-tight no-underline",
     current
-      ? "font-bold text-primary before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:bg-primary"
+      ? "font-bold text-primary before:absolute before:inset-x-4 before:top-0 before:h-mark before:bg-primary"
       : "font-medium text-muted hover:text-ink",
   );
 

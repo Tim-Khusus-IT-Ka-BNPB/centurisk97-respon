@@ -73,3 +73,28 @@ test("with no signal a menu page opens its kept copy or the page that says so, w
   await expect(page.locator('a[href="tel:112"]')).toBeVisible();
   await context.setOffline(false);
 });
+
+test("with no signal a tap on any link of a kept page opens a page, never a dead tap", async ({
+  page,
+  context,
+}, info) => {
+  test.skip(info.project.name.includes("no-script"), "the service worker needs script");
+  await page.goto("/");
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  await page.goto("/help");
+  await page.goto("/reports");
+  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match("/help")))).toBe(true);
+  await page.goto("/help");
+  await context.setOffline(true);
+  // A link inside the page (not a menu): the help centre's door to Laporan saya, kept before.
+  await page
+    .getByRole("region", { name: "Yang bisa Anda lakukan sekarang" })
+    .getByRole("link", { name: "Cek laporan saya" })
+    .click();
+  await expect(page).toHaveURL(/\/reports$/);
+  await expect(page.getByText(/^Disimpan di perangkat ini pada/)).toBeVisible();
+  // A page never kept answers with the page that says there is no signal, at the address tapped.
+  await page.getByRole("link", { name: "Lapor bencana" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeVisible();
+  await context.setOffline(false);
+});

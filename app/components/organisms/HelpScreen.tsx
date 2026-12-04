@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { localDateText } from "../../../src/copy/time";
 import {
+  ANSWER_LINKS,
   type Education,
   type EducationTopic,
   type HelpHit,
@@ -23,7 +24,7 @@ import { DocSection, SectionNav } from "./SectionNav";
 // A sentence holding the visitor's term as typed: the term is put in after the catalogue fills the
 // rest, so a term that happens to be a catalogue key is never read as one.
 const withTerm = (t: ReturnType<typeof useText>, key: string, query: string, count = 0) =>
-  t(key, { count, query: "{query}" }).replace("{query}", query);
+  t(key, { count, query: "{query}" }).replace("{query}", () => query);
 
 // A hazard's guidance: what it is, its lists (sign, before, during, after), and where it comes from.
 function HazardAnswer({ hazard, query }: { readonly hazard: EducationTopic; readonly query: string | null }) {
@@ -74,11 +75,18 @@ function Question({
 }) {
   const t = useText();
   const id = questionId(stem);
+  const next = ANSWER_LINKS[stem];
   return (
     <FaqItem id={id} open={open === id} topic={topic} question={<Marked text={t(`help.${stem}.q`)} query={query} />}>
       <p className="max-w-[65ch]">
         <Marked text={t(`help.${stem}.a`)} query={query} />
       </p>
+      {next ? (
+        <Link to={next.to} className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}>
+          {t(next.label)}
+          <Icon name="chevronRight" className="size-5" />
+        </Link>
+      ) : null}
     </FaqItem>
   );
 }
@@ -190,20 +198,17 @@ export function HelpScreen({
   education,
   query,
   open,
-  offline,
   warnings = true,
 }: {
   readonly education: Education | null;
   readonly query: string | null;
   readonly open: string | null;
-  // A search was asked with no signal: the whole page shows, with a note.
-  readonly offline: boolean;
   // Whether this service can send warnings to phones; when not, help never sends anyone to them.
   readonly warnings?: boolean;
 }) {
   const t = useText();
   const topics = topicsFor(warnings);
-  const results = query !== null && !offline ? { query, hits: searchHelp(t, education, query, topics) } : null;
+  const results = query !== null ? { query, hits: searchHelp(t, education, query, topics) } : null;
   const items = topics.map((topic) => ({
     id: `help-${topic.id}`,
     label: t(`help.group.${topic.id}`),
@@ -211,7 +216,6 @@ export function HelpScreen({
   }));
   return (
     <div className="flex flex-col gap-10 md:gap-14">
-      {offline ? <Notice kind="limit">{t("help.search.offline")}</Notice> : null}
       <HelpDoors />
       {results ? (
         <SearchResults hits={results.hits} query={results.query} open={open} />

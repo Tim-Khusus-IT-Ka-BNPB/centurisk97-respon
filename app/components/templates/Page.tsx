@@ -60,7 +60,7 @@ export function Page({
         className={cn(
           "flex min-h-dvh flex-col",
           // Room under the footer for the bottom bar on a narrow screen.
-          publicPage && "pb-[calc(4.5rem+1px+env(safe-area-inset-bottom))] lg:pb-0",
+          publicPage && "pb-dock lg:pb-0",
         )}
         lang={text("app.lang")}
       >
