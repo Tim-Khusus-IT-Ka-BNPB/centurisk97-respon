@@ -2,6 +2,7 @@ import { type MouseEvent, type ReactNode, useRef } from "react";
 import { Form, useLocation } from "react-router";
 import { LANGUAGE_GROUPS, OFFERED } from "../../../src/copy/languages";
 import { cn } from "../../lib/cn";
+import { backHere } from "../../lib/help";
 import { useText } from "../../lib/text";
 import { Icon } from "../atoms/Icon";
 
@@ -72,8 +73,7 @@ export function LanguageChooser({ back, onClose }: { readonly back: string; read
 // The page the chooser opens as, coming back here after.
 function useChooser() {
   const t = useText();
-  const { pathname, search } = useLocation();
-  const back = `${pathname}${search}`;
+  const back = backHere(useLocation());
   return {
     back,
     href: `/language?back=${encodeURIComponent(back)}`,

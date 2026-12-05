@@ -73,6 +73,36 @@ test("a theme switched mid-search sends the term to no server", async ({ page },
   await expect(page).toHaveURL(/\/help$/);
 });
 
+test("a language picked mid-search sends the term to no server, and the page comes in it", async ({ page }, info) => {
+  test.skip(info.project.name.includes("no-script"), "the search is typed into with script");
+  await page.goto("/help", { waitUntil: "networkidle" });
+  const search = page.getByRole("searchbox", { name: "Cari pertanyaan" });
+  await search.pressSequentially("kerbaulima");
+  await expect(page).toHaveURL(/\/help\?q=kerbaulima$/);
+  await search.blur();
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(`${request.method()} ${request.url()} ${request.postData() ?? ""}`));
+  // From the header the chooser is a dialog over the page; from Lainnya on a phone, a page of its own.
+  const header = page.getByRole("banner").getByRole("link", { name: "Bahasa: Bahasa Indonesia. Ganti bahasa" });
+  if (await header.isVisible()) await header.click();
+  else {
+    const bar = page.getByRole("navigation", { name: "Menu bawah" });
+    await expect(bar).toBeVisible();
+    await bar.locator("summary").click();
+    await bar.getByRole("link", { name: "Bahasa: Bahasa Indonesia. Ganti bahasa" }).click();
+  }
+  const refreshed = page.waitForResponse(
+    (answer) => /\.data/.test(answer.url()) && answer.request().method() === "GET",
+  );
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  await refreshed;
+  expect(asked.some((line) => line.includes("/language"))).toBe(true);
+  expect(asked.filter((line) => line.includes("kerbaulima"))).toEqual([]);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("searchbox", { name: "Search questions" })).toBeVisible();
+  await expect(page).toHaveURL(/\/help$/);
+});
+
 test("old help and about addresses land on the sections that took them over", async ({ page }) => {
   // Edukasi siaga's old section address lands on its card, which leads to its own page.
   await page.goto("/help#help-education");

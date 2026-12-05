@@ -199,8 +199,13 @@ describe("help, about, privacy and Nomor penting", () => {
     renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help", entry: "/help?q=foto" });
     expect(await screen.findByRole("heading", { level: 2, name: /hasil untuk "foto"/ })).toBeTruthy();
     const at = (search: string) => new URL(`http://x/help${search}`);
-    const again = (current: string, next: string) =>
-      help.shouldRevalidate({ currentUrl: at(current), nextUrl: at(next), defaultShouldRevalidate: true } as Args);
+    const again = (current: string, next: string, formAction?: string) =>
+      help.shouldRevalidate({
+        currentUrl: at(current),
+        nextUrl: at(next),
+        formAction,
+        defaultShouldRevalidate: true,
+      } as Args);
     expect(again("", "?q=foto")).toBe(false);
     expect(again("?q=foto", "?q=tiket")).toBe(false);
     expect(again("?q=foto", "?open=q-after-track")).toBe(true);
@@ -210,6 +215,8 @@ describe("help, about, privacy and Nomor penting", () => {
     expect(again("?q=foto", "?q=foto")).toBe(false);
     expect(again("?open=q-after-track", "?open=q-after-track&q=foto")).toBe(false);
     expect(again("?q=foto", "")).toBe(false);
+    // A language picked mid-search comes back without the term and asks for the page in that language.
+    expect(again("?q=foto", "", "/language")).toBe(true);
     // Drawn on the server (as the copy kept for no signal was), the page holds the server's term, so
     // the browser takes it over without a mismatch.
     served.loaderData = loaded;

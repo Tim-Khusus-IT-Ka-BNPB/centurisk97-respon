@@ -127,6 +127,16 @@ export function openOf(url: URL): string | null {
   return /^q-[\w-]{1,60}$/.test(open) ? open : null;
 }
 
+// The address a theme or language picked comes back to. A help search runs in the browser, so its term is
+// left out and never reaches the server; any other page comes back as it was, its own search with it.
+export function backHere({ pathname, search }: { readonly pathname: string; readonly search: string }): string {
+  if (!/^\/help\/?$/i.test(pathname)) return `${pathname}${search}`;
+  const params = new URLSearchParams(search);
+  params.delete("q");
+  const kept = params.toString();
+  return kept === "" ? pathname : `${pathname}?${kept}`;
+}
+
 const pattern = (query: string, flags: string) => new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), flags);
 
 export type TextPart = { readonly text: string; readonly match: boolean; readonly at: number };

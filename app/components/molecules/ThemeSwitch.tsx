@@ -1,5 +1,6 @@
 import { useFetcher, useLocation, useRouteLoaderData } from "react-router";
 import { cn } from "../../lib/cn";
+import { backHere } from "../../lib/help";
 import { useText } from "../../lib/text";
 import { drawnTheme, nextTheme, type Theme } from "../../lib/theme";
 import { Icon } from "../atoms/Icon";
@@ -18,12 +19,7 @@ export function ThemeSwitch({
 }) {
   const t = useText();
   const fetcher = useFetcher();
-  const { pathname, search } = useLocation();
-  // Back to this page with no typed search term (help, Info daerah): the term never goes to the server.
-  const params = new URLSearchParams(search);
-  params.delete("q");
-  const kept = params.toString();
-  const back = kept === "" ? pathname : `${pathname}?${kept}`;
+  const back = backHere(useLocation());
   const loaded = useRouteLoaderData("root") as { readonly theme?: Theme } | undefined;
   const current = (fetcher.formData?.get("theme") as Theme | undefined) ?? loaded?.theme ?? drawnTheme();
   const next = nextTheme(current);

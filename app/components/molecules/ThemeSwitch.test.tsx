@@ -25,6 +25,12 @@ describe("theme switch", () => {
     expect(document.body.innerHTML).not.toContain("kerbaulima");
   });
 
+  test("any other page comes back with its own search, which its server ran", async () => {
+    renderPage(<ThemeSwitch />, { path: "/info", entry: "/info?q=Bandung" });
+    await screen.findByRole("button", { name: "Pakai tema gelap" });
+    expect((document.querySelector('input[name="back"]') as HTMLInputElement).value).toBe("/info?q=Bandung");
+  });
+
   test("without a label it is an icon named in words", async () => {
     renderPage(<ThemeSwitch />, { path: "/" });
     const button = await screen.findByRole("button", { name: "Pakai tema gelap" });

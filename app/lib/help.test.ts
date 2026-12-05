@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { text } from "../testing/render";
 import {
+  backHere,
   HELP_TOPICS,
   helpEducation,
   openOf,
@@ -72,6 +73,14 @@ describe("the address", () => {
     expect(openOf(url("?open=q-after-track"))).toBe("q-after-track");
     expect(openOf(url("?open=<script>"))).toBeNull();
     expect(openOf(url(""))).toBeNull();
+  });
+
+  test("to come back to leaves a help search's term out, and keeps any other page's search", () => {
+    expect(backHere(url("?q=kerbau&open=q-after-track"))).toBe("/help?open=q-after-track");
+    expect(backHere(url("?q=kerbau"))).toBe("/help");
+    // The router finds help by any case and with a closing slash.
+    expect(backHere(new URL("http://x/Help/?q=kerbau"))).toBe("/Help/");
+    expect(backHere(new URL("http://x/info?q=Bandung"))).toBe("/info?q=Bandung");
   });
 });
 

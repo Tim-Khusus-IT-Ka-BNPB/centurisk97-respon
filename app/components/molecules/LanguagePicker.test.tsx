@@ -81,6 +81,20 @@ describe("the language picker", () => {
     expect([open.getAttribute("href"), open.textContent]).toEqual(["/language?back=%2Ffeed", "BahasaBahasa Indonesia"]);
   });
 
+  test("a help search's term goes neither in the link nor in the form, so it never reaches the server", async () => {
+    const entry = "/help?q=kerbaulima&open=q-after-track";
+    const view = renderPage(<LanguagePicker />, { path: "/help", entry });
+    const open = await screen.findByRole("link", { name: /Bahasa Indonesia/ });
+    expect(open.getAttribute("href")).toBe("/language?back=%2Fhelp%3Fopen%3Dq-after-track");
+    const back = (document.querySelector("dialog") as HTMLDialogElement).querySelector('input[name="back"]');
+    expect((back as HTMLInputElement).value).toBe("/help?open=q-after-track");
+    view.unmount();
+    renderPage(<LanguageLink className="menu" />, { path: "/help", entry });
+    const row = await screen.findByRole("link", { name: "Bahasa: Bahasa Indonesia. Ganti bahasa" });
+    expect(row.getAttribute("href")).toBe("/language?back=%2Fhelp%3Fopen%3Dq-after-track");
+    expect(document.body.innerHTML).not.toContain("kerbaulima");
+  });
+
   test("with only Indonesian there is nothing to pick", async () => {
     offered.list = [["id", "Bahasa Indonesia"]];
     for (const picker of [<LanguagePicker key="bar" />, <LanguageLink key="menu" className="menu" />]) {

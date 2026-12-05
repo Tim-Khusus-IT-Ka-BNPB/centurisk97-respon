@@ -3,7 +3,7 @@ import type { Education } from "../../src/contract/education";
 import { HelpSearch } from "../components/molecules/HelpSearch";
 import { HelpScreen } from "../components/organisms/HelpScreen";
 import { Page } from "../components/templates/Page";
-import { helpEducation, openOf, queryOf } from "../lib/help";
+import { backHere, helpEducation, openOf, queryOf } from "../lib/help";
 import { useHydrated } from "../lib/hooks";
 import { pageMeta, typedSearchHeaders } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
@@ -49,16 +49,18 @@ export const headers = ({ loaderHeaders }: Route.HeadersArgs) => loaderHeaders;
 
 // A search with script is done in the browser on the page's own words, so the term never leaves this
 // phone: while one is in the address no refresh asks the server (one the visitor did not ask for, such as
-// a kept report's, included), and the term changing or going asks nothing either. With none, the same
-// address (the failed page's reload) asks as any page does.
-export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+// a kept report's, included), and the term changing or going by itself asks nothing either. A theme or
+// language picked comes back without it and asks as any page does, so the words come in that language;
+// so does the same address with none (the failed page's reload).
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formAction,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
   if (nextUrl.searchParams.has("q")) return false;
-  const rest = (url: URL) => {
-    const params = new URLSearchParams(url.search);
-    params.delete("q");
-    return `${url.pathname}?${params}`;
-  };
-  const termOnly = currentUrl.href !== nextUrl.href && rest(currentUrl) === rest(nextUrl);
+  const termOnly =
+    formAction === undefined && currentUrl.href !== nextUrl.href && backHere(currentUrl) === backHere(nextUrl);
   return termOnly ? false : defaultShouldRevalidate;
 }
 
