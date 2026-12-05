@@ -39,3 +39,11 @@ test("the footer is a site map in three named columns with the BNPB block, and n
   expect(map.querySelector("[aria-current]")).toBeNull();
   expect(map.querySelector('a[href="tel:112"]')).toBeNull();
 });
+
+test("the KRIS mark loads with the page, and a handle or an address breaks rather than widen it", async () => {
+  renderPage(<SiteFooter width="max-w-[72rem]" />, { path: "/" });
+  const map = await screen.findByRole("navigation", { name: "Peta situs" });
+  // Kept at install, it is drawn from the phone at once: a lazy one waits for a scroll that may never come.
+  expect(within(map).getByRole("img", { name: /KRIS/ }).getAttribute("loading")).toBeNull();
+  expect(within(map).getByRole("link", { name: /InfoBencanaBNPB/ }).className).toContain("wrap-anywhere");
+});

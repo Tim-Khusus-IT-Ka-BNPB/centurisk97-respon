@@ -88,9 +88,14 @@
 }
 
 @theme {
-  /* The phone's bottom bar: its cells, and the room it takes with its edge and the phone's safe area,
-     which the page leaves free and the Lainnya sheet sits on. */
-  --spacing-bar: 4.5rem;
+  /* The phone's bottom bar labels: 0.75rem, grown with the reader's text only while the longest word
+     (about 4.3 of its own width) still fits its cell, a fifth of the bar (40rem at most) less its sides,
+     as a phone's own tab bar keeps its labels. A longer word breaks inside its cell. */
+  --text-tab: min(0.75rem, calc((min(100vw, 40rem) / 5 - 8px) / 4.3));
+  --text-tab--line-height: 1.25;
+  /* The phone's bottom bar: its cells (icon over two label lines), and the room it takes with its edge
+     and the phone's safe area, which the page leaves free and the Lainnya sheet sits on. */
+  --spacing-bar: calc(42px + 2.5 * var(--text-tab));
   --spacing-dock: calc(var(--spacing-bar) + 1px + env(safe-area-inset-bottom));
   /* The bar that marks the page open in a menu. */
   --spacing-mark: 3px;

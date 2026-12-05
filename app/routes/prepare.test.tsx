@@ -164,6 +164,34 @@ describe("the page", () => {
     expect(within(flood).getByText(/terjemahannya belum siap/)).toBeTruthy();
   });
 
+  test("the topic list is built from what the page draws: its order, and no jump to a topic not drawn", async () => {
+    // A getting-ready topic first in the source, and one of a kind this page does not know (a newer API).
+    const unknown = { ...topic("baru"), kind: "lain" } as unknown as Topic;
+    draw({ ...EDUCATION, topics: [READY, topic("gempa"), unknown, topic("banjir")] });
+    const main = await screen.findByRole("main");
+    const nav = within(main).getByRole("navigation", { name: "Topik Edukasi siaga" });
+    const jumps = within(nav)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    const drawn = [...main.querySelectorAll('section[id^="prepare-"]')].map((part) => `#${part.id}`);
+    expect(jumps).toEqual(["#prepare-gempa", "#prepare-banjir", "#prepare-tas-siaga"]);
+    expect(drawn).toEqual(jumps);
+    expect(main.querySelector("#prepare-baru")).toBeNull();
+    // Each group's name starts at its first drawn topic.
+    expect(
+      within(nav)
+        .getByRole("link", { name: /Judul gempa/ })
+        .getAttribute("aria-describedby"),
+    ).toBe("prepare-gempa-group");
+    // Not one topic the page can draw: the page says the topics cannot be shown, as for a failed source.
+    cleanup();
+    draw({ ...EDUCATION, topics: [unknown] });
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Topik belum bisa ditampilkan sekarang" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Topik per 19 November 2026.")).toBeNull();
+  });
+
   test("one topic needs no list; a source that failed keeps the life line and offers a way on", async () => {
     draw({ ...EDUCATION, awaitingReview: false, topics: [READY] });
     expect(await screen.findByRole("region", { name: "Judul tas-siaga" })).toBeTruthy();

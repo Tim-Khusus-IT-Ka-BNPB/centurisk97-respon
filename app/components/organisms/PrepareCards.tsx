@@ -161,7 +161,12 @@ export function TopicCard({
           <span className="grid size-10 shrink-0 place-items-center rounded-control bg-selected text-primary">
             <Icon name={topicIcon(topic)} className="size-5" />
           </span>
-          <h3 id={`${anchor}-title`} lang={indonesian(stale)} className="text-section font-extrabold text-balance">
+          {/* A word wider than the room beside the mark (large text, a small phone) breaks at the edge. */}
+          <h3
+            id={`${anchor}-title`}
+            lang={indonesian(stale)}
+            className="text-section font-extrabold text-balance wrap-anywhere"
+          >
             {topic.title}
           </h3>
         </div>

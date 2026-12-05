@@ -97,11 +97,12 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 // The service worker that opens pages seen before with no signal (LR-03); built pages only, as the dev
-// server's modules change on every save.
+// server's modules change on every save. Checked past the HTTP cache, so a change to any of its parts
+// (public/sw/) updates it.
 function useOfflinePages() {
   useEffect(() => {
     if (import.meta.env.PROD && "serviceWorker" in navigator)
-      void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
+      void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
   }, []);
 }
 

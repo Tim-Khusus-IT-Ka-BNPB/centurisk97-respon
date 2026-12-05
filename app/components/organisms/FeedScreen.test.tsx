@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { FEED_ALONE, FEED_ENTRY } from "../../testing/feed";
@@ -9,6 +9,9 @@ import { FeedScreen, ringsOf } from "./FeedScreen";
 const SAVED = { utc: new Date().toISOString(), zone: "WIB" as const };
 
 vi.mock("./FeedMap", () => ({ FeedMap: () => <div data-testid="map" /> }));
+// Whether the page in view is the worker's kept copy.
+const copy = vi.hoisted(() => ({ kept: false }));
+vi.mock("../../lib/kept", () => ({ useKept: () => copy.kept }));
 // What this device follows, kept in memory for the test.
 const kept = vi.hoisted(() => ({ follows: {} as Record<string, string> }));
 vi.mock("../../lib/follow", () => ({
@@ -157,6 +160,35 @@ describe("the public feed page", () => {
     });
     expect(await screen.findByText(/^Situasi terkini sudah dibuka 600 kali dalam satu jam/)).toBeTruthy();
   });
+});
+
+test("on a kept copy or with no signal, the photos of the work and the map give way to a line; every entry stays", async () => {
+  const online = Object.getOwnPropertyDescriptor(Navigator.prototype, "onLine");
+  const offline = async () => {
+    renderPage(
+      <FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [FEED_ENTRY, FEED_ALONE] } }} hazard={null} />,
+      { path: "/feed" },
+    );
+    expect(
+      await screen.findByText("Foto penanganan dan peta perlu sinyal. Daftar kejadian di bawah tetap bisa dibaca."),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("map")).toBeNull();
+    expect(screen.queryAllByRole("img", { name: /^Foto penanganan/ })).toEqual([]);
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    cleanup();
+  };
+  copy.kept = true;
+  try {
+    await offline();
+  } finally {
+    copy.kept = false;
+  }
+  Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get: () => false });
+  try {
+    await offline();
+  } finally {
+    Object.defineProperty(Navigator.prototype, "onLine", online as PropertyDescriptor);
+  }
 });
 
 test("the map's rings hold the reports shown", () => {

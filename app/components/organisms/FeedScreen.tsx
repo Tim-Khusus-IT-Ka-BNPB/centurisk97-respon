@@ -11,10 +11,13 @@ import { feedMarkers } from "../../lib/deskMap";
 import { isLimit } from "../../lib/envelope";
 import { type Followed, followed, toggleFollow } from "../../lib/follow";
 import { hazardIcon } from "../../lib/hazardIcons";
+import { useOnline } from "../../lib/hooks";
+import { useKept } from "../../lib/kept";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
+import { Notice } from "../molecules/Notice";
 import { SavedNotice } from "../molecules/SavedNotice";
 import { eventShort, Impact, StatusDot, whenShort } from "./desk/parts";
 import { FeedModes, FeedPrivacy, Filters, feedQuery } from "./FeedFilters";
@@ -47,6 +50,14 @@ function FollowButton({
 }
 
 // One event's card; on the list it leads to its own page with the residents' news (row 30).
+// The photos of the work come from the service and the map's tiles from another site: neither is kept on
+// the phone. On a kept copy, or with no signal, they give way to a line saying so, and the list keeps every
+// entry (IM5, IM6).
+const useMedia = () => {
+  const kept = useKept();
+  return useOnline() && !kept;
+};
+
 export function FeedCard({
   entry,
   follow,
@@ -61,6 +72,7 @@ export function FeedCard({
     follow !== null && follow.follows[entry.id] !== undefined && follow.follows[entry.id] !== entry.status;
   const hazard = t(hazardKey(entry.hazardType));
   const subtype = entry.hazardSubtype ? t(`hazardSubtype.${entry.hazardType}.${entry.hazardSubtype}.label`) : null;
+  const media = useMedia();
   return (
     <li>
       <article
@@ -111,7 +123,7 @@ export function FeedCard({
             {t("feed.reporters", { count: entry.reporters })}
           </p>
         ) : null}
-        {entry.proofs.length > 0 ? (
+        {media && entry.proofs.length > 0 ? (
           <figure className="flex flex-col gap-2">
             <figcaption className="text-meta text-muted">{t("feed.proofs.title")}</figcaption>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -244,6 +256,7 @@ export function FeedScreen({
   const mine = follows === null ? [] : all.filter((entry) => follows[entry.id] !== undefined);
   const entries = onlyFollowed && mine.length > 0 ? mine : all;
   const follow = follows === null ? null : { follows, onToggle: setFollows };
+  const media = useMedia();
   return (
     <div className="flex flex-col gap-6">
       <SavedNotice savedAt={savedAt} />
@@ -266,15 +279,21 @@ export function FeedScreen({
       ) : entries.length === 0 ? (
         <Empty hazard={hazard} period={period} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div
-            className={cn(
-              "relative h-72 overflow-hidden rounded-card border border-line md:h-96",
-              "lg:sticky lg:top-20 lg:order-2 lg:h-[calc(100dvh-8rem)]",
-            )}
-          >
-            <FeedMap markers={feedMarkers(entries, t)} rings={ringsOf(entries)} />
-          </div>
+        <div className={cn("grid gap-6", media && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
+          {media ? (
+            <div
+              className={cn(
+                "relative h-72 overflow-hidden rounded-card border border-line md:h-96",
+                "lg:sticky lg:top-20 lg:order-2 lg:h-[calc(100dvh-8rem)]",
+              )}
+            >
+              <FeedMap markers={feedMarkers(entries, t)} rings={ringsOf(entries)} />
+            </div>
+          ) : (
+            <Notice kind="info">
+              <p>{t("feed.offline.media")}</p>
+            </Notice>
+          )}
           <section aria-labelledby="feed-count" className="flex min-w-0 flex-col gap-3 lg:order-1">
             <h2 id="feed-count" className="text-meta font-semibold text-muted">
               {t("feed.count", { count: entries.length })}

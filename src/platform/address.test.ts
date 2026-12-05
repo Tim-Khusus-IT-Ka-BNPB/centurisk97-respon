@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { addressBucket, clientAddress } from "./address";
+import { addressBucket, clientAddress, ownMachineAddress } from "./address";
 
 const headers = (entries: Record<string, string>) => new Headers(entries);
 
@@ -40,4 +40,15 @@ describe("client address", () => {
     expect(clientAddress(headers({}), "loopback")).toBe("loopback");
     expect(clientAddress(headers({ "x-client-address": "bad" }), "loopback")).toBeNull();
   });
+});
+
+test("on one's own machine a request counts as its socket's; in the browser tests, as the address the test names", () => {
+  expect(ownMachineAddress("local", "10.1.2.3", "::ffff:127.0.0.1")).toBe("127.0.0.1");
+  expect(ownMachineAddress("test", null, "::1")).toBe("::1");
+  expect(ownMachineAddress("test", "10.1.2.3", "::ffff:127.0.0.1")).toBe("10.1.2.3");
+  expect(ownMachineAddress("test", "10.1.2.3", "::1")).toBe("10.1.2.3");
+  // Only from this machine, and only a real address.
+  expect(ownMachineAddress("test", "10.1.2.3", "192.0.2.9")).toBe("192.0.2.9");
+  expect(ownMachineAddress("test", "nowhere", "127.0.0.1")).toBe("127.0.0.1");
+  expect(ownMachineAddress("test", "10.1.2.3", undefined)).toBe("");
 });

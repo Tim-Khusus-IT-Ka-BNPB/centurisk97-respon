@@ -190,3 +190,59 @@ test("with no signal a tap on any link of a kept page opens a page, never a dead
   await expect(page.getByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeVisible();
   await context.setOffline(false);
 });
+
+// At 200% text on a small phone (Chromium's text size, as a reader sets it), the header's name wraps beside
+// its buttons, never under them, each bottom bar label stays whole in its own cell, and the bar takes at most
+// a third of the screen.
+test("at 200% text on a 320 by 568 phone the header and the bottom bar keep every label whole", async ({
+  page,
+  context,
+}, info) => {
+  test.skip(!info.project.name.startsWith("chromium"), "Chromium sets the reader's text size");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await (await context.newCDPSession(page)).send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+  for (const path of ["/", "/prepare"]) {
+    await page.goto(path);
+    const problems = await page.evaluate(() => {
+      const found: string[] = [];
+      const lines = (element: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return [...range.getClientRects()].filter((line) => line.width > 0);
+      };
+      const header = document.querySelector("header") as HTMLElement;
+      const home = header.querySelector('a[href="/"]') as HTMLElement;
+      const buttons = [...header.querySelectorAll("a, button")].filter(
+        (one) => one !== home && one.getBoundingClientRect().width > 0 && !one.classList.contains("sr-only"),
+      );
+      const first = Math.min(...buttons.map((one) => one.getBoundingClientRect().left));
+      for (const line of lines(home))
+        if (line.right > first) found.push(`name runs to ${line.right}, a button at ${first}`);
+      const bar = document.querySelector('nav[aria-label="Menu bawah"]') as HTMLElement;
+      const cells = [...bar.querySelectorAll(":scope > ul > li")];
+      const labels = cells.flatMap((cell, index) => {
+        const box = cell.getBoundingClientRect();
+        const text = cell.querySelector(":scope > a, :scope > details > summary") as HTMLElement;
+        return lines(text).map((line) => {
+          if (line.left < box.left - 0.5 || line.right > box.right + 0.5 || line.bottom > box.bottom + 0.5)
+            found.push(`"${text.textContent}" leaves its cell`);
+          return { index, line };
+        });
+      });
+      for (const a of labels)
+        for (const b of labels)
+          if (
+            a.index < b.index &&
+            a.line.right > b.line.left &&
+            b.line.right > a.line.left &&
+            a.line.bottom > b.line.top
+          )
+            if (b.line.bottom > a.line.top) found.push(`cells ${a.index} and ${b.index} overlap`);
+      const height = bar.getBoundingClientRect().height;
+      if (height > innerHeight / 3) found.push(`the bar takes ${height} of ${innerHeight}`);
+      return found;
+    });
+    expect(problems, path).toEqual([]);
+    await noSidewaysScroll(page);
+  }
+});

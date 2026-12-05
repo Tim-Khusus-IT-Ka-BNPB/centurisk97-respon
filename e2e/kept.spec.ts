@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { ownAddress } from "./support.ts";
+import { missingFiles, ownAddress, startReport, syntheticNumber } from "./support.ts";
 
 test.beforeEach(async ({ context }, info) => {
   test.skip(info.project.name.includes("no-script"), "the service worker needs script");
@@ -26,6 +26,7 @@ async function tapThrough(page: Page): Promise<void> {
 
 test("pages reached only by taps open their own kept copy with no signal", async ({ page, context }) => {
   await tapThrough(page);
+  const missing = missingFiles(page);
   await context.setOffline(true);
   // Loaded whole, each answers its own copy, never the page that says there is no signal.
   for (const [path, name] of [
@@ -45,6 +46,8 @@ test("pages reached only by taps open their own kept copy with no signal", async
   await tap(page, "/about#about-photos");
   await expect(page.locator("#about-photos")).toBeInViewport();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tentang Respon Bencana BNPB");
+  // Each kept page brought every file it asks for: built files, figures, photos and marks.
+  expect(missing).toEqual([]);
   await context.setOffline(false);
 });
 
@@ -103,5 +106,27 @@ test("the advice and the numbers open with no signal after one home visit, never
   await expect(page.locator('main a[href="tel:112"]').first()).toBeVisible();
   // It holds no data, so it says nothing of being saved.
   await expect(page.getByText(/^Disimpan di perangkat ini pada/)).toHaveCount(0);
+  await context.setOffline(false);
+});
+
+// "Hapus dari perangkat ini" leaves nothing on the phone that names the reporter: the kept Laporan saya, the
+// one-tap page and the home go at the removal, so with no signal each opens the page that says so.
+test("a reporter removed from the phone leaves no kept page that names them", async ({ page, context }) => {
+  await startReport(page, "Uji Lupa", syntheticNumber());
+  await page.goto("/");
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  // In the worker's charge, the home keeps itself and this known reporter's one-tap page.
+  await page.reload();
+  await page.goto("/reports");
+  for (const path of ["/", "/emergency", "/reports"]) await expect.poll(() => kept(page, path), path).toBe(true);
+  await page.getByRole("button", { name: "Hapus dari perangkat ini" }).click();
+  await page.getByRole("button", { name: "Hapus nomor ini" }).click();
+  for (const path of ["/", "/emergency", "/reports"]) await expect.poll(() => kept(page, path), path).toBe(false);
+  await context.setOffline(true);
+  for (const path of ["/reports", "/emergency", "/"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeVisible();
+    await expect(page.getByText("Uji Lupa")).toHaveCount(0);
+  }
   await context.setOffline(false);
 });

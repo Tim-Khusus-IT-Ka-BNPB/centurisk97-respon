@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { getRequestListener, type HttpBindings } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
+import { ownMachineAddress } from "../address";
 import { createApp, type PageHandler, readSettings } from "../app";
 import { deskHub } from "../deskHub";
 import { connect, listen } from "../postgres";
@@ -52,12 +53,17 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
   const whereabouts = await openWhereabouts(process.env.GEOIP_DIR, log);
 
   // Each request as the site's own address names it, behind Caddy's TLS. The client's address is
-  // the header Caddy sets on the server; on one's own machine and in the browser tests, the socket's.
+  // the header Caddy sets on the server; on one's own machine the socket's, or in the browser tests the
+  // one each test names.
   const fromSocket = settings.appEnv === "local" || settings.appEnv === "test";
   const addressed = (request: Request, socketAddress: string | undefined, origin: string): Request => {
     const url = new URL(request.url);
     const headers = new Headers(request.headers);
-    if (fromSocket) headers.set("x-client-address", (socketAddress ?? "").replace(/^::ffff:/, ""));
+    if (fromSocket)
+      headers.set(
+        "x-client-address",
+        ownMachineAddress(settings.appEnv, request.headers.get("x-client-address"), socketAddress),
+      );
     withWhereabouts(headers, whereabouts);
     const init: RequestInit & { duplex?: "half" } = { method: request.method, headers, signal: request.signal };
     if (request.method !== "GET" && request.method !== "HEAD") {

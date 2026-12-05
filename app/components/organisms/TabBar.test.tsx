@@ -31,6 +31,17 @@ describe("the bottom bar", () => {
     expect(nav.querySelector('a[href^="tel:"]')).toBeNull();
   });
 
+  test("every cell's label takes the bar's own size, which large text grows only as far as its cell holds", async () => {
+    renderPage(<TabBar />, { path: "/info" });
+    const nav = await bar();
+    const cells = [...nav.querySelectorAll(":scope > ul > li > a, :scope > ul > li > details > summary")];
+    expect(cells).toHaveLength(5);
+    // The open page's cell and the others alike: a colour class never takes the size's place.
+    for (const cell of cells) expect(cell.className.split(" "), cell.textContent ?? "").toContain("text-tab");
+    // A word longer than its cell breaks inside it, never over the next cell.
+    expect(within(nav).getByText("Info daerah").className).toContain("wrap-anywhere");
+  });
+
   test("Laporan saya is marked on its page and on a report's own page, and nothing else is", async () => {
     renderPage(<TabBar />, { path: "/reports/:ticketNumber", entry: "/reports/LA-231126-01" });
     expect(here(await bar())).toEqual(["/reports"]);

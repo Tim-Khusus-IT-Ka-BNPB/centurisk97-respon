@@ -16,6 +16,7 @@ import { buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
 import { FaqItem, Marked } from "../molecules/FaqItem";
 import { SEARCH_FIELD } from "../molecules/HelpSearch";
+import { Notice } from "../molecules/Notice";
 import { StatusRegion } from "../molecules/StatusRegion";
 import { HelpClosing, HelpDoors, TopicDirectory, topicCount } from "./HelpDoors";
 import { DocSection, SectionNav } from "./SectionNav";
@@ -190,6 +191,11 @@ export function HelpScreen({
   return (
     <div className="flex flex-col gap-10 md:gap-14">
       <HelpDoors />
+      {education === null ? (
+        <Notice kind="info">
+          <p>{t("help.education.unavailable")}</p>
+        </Notice>
+      ) : null}
       {results ? (
         <SearchResults hits={results.hits} query={results.query} open={open} />
       ) : (

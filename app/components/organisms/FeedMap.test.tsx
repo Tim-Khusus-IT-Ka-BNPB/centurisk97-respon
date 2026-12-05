@@ -7,7 +7,7 @@ import { FEED_ALONE, FEED_ENTRY } from "../../testing/feed";
 import { ALL_TEXTS } from "../../testing/render";
 import { FeedMap } from "./FeedMap";
 
-const made = vi.hoisted(() => ({ maps: [] as FakeMap[], markers: [] as FakeMarker[], noWebGl: false }));
+const made = vi.hoisted(() => ({ maps: [] as FakeMap[], markers: [] as FakeMarker[], noWebGl: false, noCode: false }));
 
 class FakeMap {
   zoom = 4;
@@ -61,7 +61,10 @@ vi.mock("maplibre-gl", () => ({
   Map: FakeMap,
   Marker: FakeMarker,
   NavigationControl: class {},
-  setWorkerUrl: () => {},
+  setWorkerUrl: () => {
+    // The map's own code never arrived: offline, its chunk is not on the phone.
+    if (made.noCode) throw new TypeError("Failed to fetch dynamically imported module");
+  },
 }));
 vi.mock("maplibre-gl/dist/maplibre-gl-worker.mjs?url", () => ({ default: "/assets/worker.mjs" }));
 
@@ -170,6 +173,21 @@ describe("the feed map", () => {
       view.unmount();
     } finally {
       made.noWebGl = false;
+    }
+  });
+
+  test("a map whose code cannot be fetched says so, and nothing is thrown at the page", async () => {
+    made.maps.length = 0;
+    made.noCode = true;
+    try {
+      const view = draw();
+      expect(
+        await view.findByText("Peta tidak bisa ditampilkan di peramban ini. Daftar kejadian tetap lengkap."),
+      ).toBeTruthy();
+      expect(made.maps).toEqual([]);
+      view.unmount();
+    } finally {
+      made.noCode = false;
     }
   });
 

@@ -79,18 +79,21 @@ describe("help, about, privacy and Nomor penting", () => {
     // The advice itself is on /prepare: help keeps its card, never its text.
     expect(screen.queryByText("Siapkan tas siaga")).toBeNull();
     expect(document.getElementById("help-education")?.getAttribute("href")).toBe("/prepare");
+    expect(screen.queryByText(/Topik edukasi siaga belum bisa dimuat/)).toBeNull();
     cleanup();
-    const without = (
-      await help.loader({
-        request: visit(),
-        context: {
-          api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
-        },
-      } as Args)
-    ).data;
+    // Topics that cannot be read: 503, so the phone keeps its good copy, and the page says so.
+    const failed = await help.loader({
+      request: visit(),
+      context: {
+        api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
+      },
+    } as Args);
+    const without = failed.data;
+    expect(failed.init?.status).toBe(503);
     renderPage(routeElement(HelpRoute, { loaderData: without }), { path: "/help" });
     expect(await screen.findByRole("link", { name: "Baca kebijakan privasi lengkap" })).toBeTruthy();
     expect(without.education).toBeNull();
+    expect(screen.getByText(/Topik edukasi siaga belum bisa dimuat/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Baca kebijakan privasi lengkap" }).getAttribute("href")).toBe("/privacy");
     cleanup();
     renderPage(routeElement(AboutRoute, { loaderData: about.loader({ request: visit() } as Args) }), {

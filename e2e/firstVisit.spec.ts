@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { ownAddress } from "./support.ts";
+import { drawnFromPhone, missingFiles, ownAddress } from "./support.ts";
 
 test.beforeEach(async ({ context }, info) => {
   test.skip(info.project.name.includes("no-script"), "the service worker needs script");
@@ -20,16 +20,6 @@ async function homeOnly(page: Page): Promise<void> {
     )
     .toBe(true);
 }
-
-// What a page loaded with no signal could not fetch of its own files: nothing, when it was kept whole.
-const missingFiles = (page: Page) => {
-  const missing: string[] = [];
-  page.on("requestfailed", (request) => {
-    const path = new URL(request.url()).pathname;
-    if (path.startsWith("/assets/") || path.startsWith("/sigap/")) missing.push(path);
-  });
-  return missing;
-};
 
 // Each menu tap opens a kept page or the page that says there is no signal, with 112: never a reload of
 // the home, never a dead tap.
@@ -77,6 +67,26 @@ test("after a home-only first visit, with a signal mark but the service unreacha
   await context.setOffline(true);
   await deadLine(context, page);
   await tapAround(page);
+  expect(missing).toEqual([]);
+  await context.setOffline(false);
+});
+
+// Everything the kept pages draw comes from the phone, the home's photos and the footer's KRIS mark included,
+// with the browser's own cache emptied where a test can do it, and every picture checked in the worker's cache.
+test("after a home-only first visit, every picture the kept pages draw comes from the phone", async ({
+  page,
+  context,
+}, info) => {
+  await homeOnly(page);
+  if (info.project.name.startsWith("chromium"))
+    await (await context.newCDPSession(page)).send("Network.clearBrowserCache");
+  const missing = missingFiles(page);
+  await context.setOffline(true);
+  // The kept home, the advice and the numbers kept at install, and a page never reached (the offline page).
+  for (const path of ["/", "/prepare", "/numbers", "/missing"]) {
+    await page.goto(path);
+    expect(await drawnFromPhone(page), path).toEqual([]);
+  }
   expect(missing).toEqual([]);
   await context.setOffline(false);
 });

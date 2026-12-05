@@ -28,12 +28,13 @@ export function FeedMap({
   const container = useRef<HTMLElement>(null);
   const latest = useRef({ markers, rings, t });
   latest.current = { markers, rings, t };
-  // A browser with no WebGL2 cannot draw it: the list beside it still holds every entry.
+  // A browser with no WebGL2 cannot draw it, nor one that cannot fetch its code: the list beside it still
+  // holds every entry.
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let closed = false;
     let remove = () => {};
-    import("maplibre-gl").then((maplibre) => {
+    const drawn = import("maplibre-gl").then((maplibre) => {
       if (closed) return;
       maplibre.setWorkerUrl(workerUrl);
       const element = container.current as HTMLElement;
@@ -110,6 +111,7 @@ export function FeedMap({
         map.remove();
       };
     });
+    drawn.catch(() => setFailed(true));
     return () => {
       closed = true;
       remove();

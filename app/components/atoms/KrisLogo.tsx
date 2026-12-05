@@ -5,17 +5,20 @@ import { useText } from "../../lib/text";
 // repaint the plate with its own background, so it opts out.
 const plate = "inline-flex shrink-0 rounded-chip bg-logo-plate forced-color-adjust-none";
 
-const WHOLE = { src: "/kris-logo.webp", width: 400, height: 93, decoding: "async" } as const;
+// The whole mark's size, so its box is held before it draws.
+const WHOLE = { width: 400, height: 93, decoding: "async" } as const;
 
 // BNPB's KRIS mark (Kolaborasi, Responsif, Integratif, Sinkronisasi). In the header it follows the room
 // its container has: the swirl alone in little room, the whole mark once the names fit beside it. The
 // names beside it speak for it there; the footer's says what it is.
 export function KrisLogo({ place }: { readonly place: "header" | "footer" }) {
   const t = useText();
+  // The footer's loads with the page: kept at install, it draws from the phone at once, where a lazy one
+  // would wait for a scroll to ask for it (IM4).
   if (place === "footer")
     return (
       <span className={cn(plate, "self-start p-1.5")}>
-        <img {...WHOLE} alt={t("app.krisLogo")} loading="lazy" className="h-auto w-40 max-w-none sm:w-48" />
+        <img src="/kris-logo.webp" {...WHOLE} alt={t("app.krisLogo")} className="h-auto w-40 max-w-none sm:w-48" />
       </span>
     );
   return (
@@ -28,7 +31,12 @@ export function KrisLogo({ place }: { readonly place: "header" | "footer" }) {
         decoding="async"
         className="size-7 max-w-none @[22rem]:size-9 @[31rem]:hidden"
       />
-      <img {...WHOLE} alt="" className="hidden h-8 w-auto max-w-none @[31rem]:block @[34rem]:h-10" />
+      <img
+        src="/kris-logo.webp"
+        {...WHOLE}
+        alt=""
+        className="hidden h-8 w-auto max-w-none @[31rem]:block @[34rem]:h-10"
+      />
     </span>
   );
 }

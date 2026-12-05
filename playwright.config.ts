@@ -1,9 +1,25 @@
+import { execFileSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
 
-// Another checkout on the same machine may hold the default port.
-const appPort = Number(process.env.E2E_PORT ?? "8787");
-const stubPort = Number(process.env.MODEL_STUB_PORT ?? "8790");
-const e2eDatabase = process.env.E2E_DATABASE_URL ?? "postgres://localhost:5432/respon_e2e";
+// Each run has its own port, model stub and database unless they are given, so two runs on one machine
+// (another checkout, a second developer) never share a port or drop each other's database mid-run. Asked
+// of the system once, by the runner; the workers it starts read them from its environment.
+const freePort = () =>
+  execFileSync(
+    process.execPath,
+    [
+      "-e",
+      "const s=require('node:net').createServer().listen(0,()=>{process.stdout.write(String(s.address().port));s.close()})",
+    ],
+    { encoding: "utf8" },
+  );
+if (process.env.E2E_DATABASE_URL === undefined) process.env.E2E_OWN_DATABASE = "1";
+process.env.E2E_PORT ??= freePort();
+process.env.MODEL_STUB_PORT ??= freePort();
+process.env.E2E_DATABASE_URL ??= `postgres://localhost:5432/respon_e2e_${process.env.E2E_PORT}`;
+const appPort = Number(process.env.E2E_PORT);
+const stubPort = Number(process.env.MODEL_STUB_PORT);
+const e2eDatabase = process.env.E2E_DATABASE_URL;
 const ci = Boolean(process.env.CI);
 const phone = { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } };
 
@@ -13,6 +29,8 @@ export default defineConfig({
   workers: 1,
   forbidOnly: ci,
   retries: 0,
+  // The run's own database goes when it ends.
+  globalTeardown: "./e2e/teardown.ts",
   // CI prints each failure as it happens, so a run cut off by its time limit still shows why.
   reporter: ci ? [["line"]] : [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {

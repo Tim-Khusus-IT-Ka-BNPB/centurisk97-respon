@@ -10,12 +10,16 @@ import { SectionNav } from "./SectionNav";
 
 const GROUP_NAME = { hazard: "prepare.group.hazards", ready: "prepare.group.ready" } as const;
 
-// The topics in their two groups, hazards first, under a jump list that marks the one in view. One
-// topic needs no list and no way back to it.
+// The topics in their two groups, hazards first, under a jump list that marks the one in view. The list
+// is made from the topics drawn, in their order, so a topic the page does not draw (an answer newer than
+// the page) has no jump that lands nowhere. One topic needs no list and no way back to it.
 function Topics({ education }: { readonly education: Education }) {
   const t = useText();
   const groups = topicGroups(education.topics);
-  const many = education.topics.length > 1;
+  const drawn = groups.flatMap((group) => group.topics);
+  // Not one topic this page can draw: the same as a source that cannot be read.
+  if (drawn.length === 0) return <PrepareFailed />;
+  const many = drawn.length > 1;
   const content = (
     <>
       {groups.map(({ kind, topics }) => (
@@ -45,7 +49,7 @@ function Topics({ education }: { readonly education: Education }) {
       <SectionNav
         label={t("prepare.nav.label")}
         hint={t("prepare.nav.more")}
-        items={education.topics.map((topic) => ({
+        items={drawn.map((topic) => ({
           id: topicAnchor(topic.id),
           label: topic.title,
           icon: topicIcon(topic),

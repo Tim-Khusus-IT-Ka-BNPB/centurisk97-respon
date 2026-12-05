@@ -18,8 +18,10 @@ export const meta = (args: Route.MetaArgs) =>
     index: !args.data?.query,
   });
 
-// The topics come from the imported file; help still opens when they cannot be read. A search with no
-// script arrives here as a GET: the term is searched in the page's own words, never sent on or written down.
+// The topics come from the imported file; help still opens when they cannot be read, answering 503 then,
+// on the page and its data alike, so the phone's kept copy with its topics stays and is shown instead. A
+// search with no script arrives here as a GET: the term is searched in the page's own words, never sent on
+// or written down.
 export async function loader({ request, context }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const language = languageOf(request);
@@ -39,7 +41,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       open: openOf(url),
       warnings,
     },
-    { headers: typedSearchHeaders(url.searchParams) },
+    { status: education === null ? 503 : 200, headers: typedSearchHeaders(url.searchParams) },
   );
 }
 

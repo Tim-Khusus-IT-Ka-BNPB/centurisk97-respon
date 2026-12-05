@@ -8,8 +8,9 @@ import { KrisLogo } from "../atoms/KrisLogo";
 import { BrandLockup } from "../molecules/BrandLockup";
 import { PlaceLink } from "../molecules/PlaceLink";
 
+// A handle or an address has no space to wrap at: at large text it breaks anywhere, never widening the page.
 const link =
-  "inline-flex min-h-target-min items-center gap-2 text-body text-on-hero-muted no-underline underline-offset-4 hover:text-on-hero hover:underline";
+  "inline-flex min-h-target-min items-center gap-2 text-body text-on-hero-muted no-underline underline-offset-4 wrap-anywhere hover:text-on-hero hover:underline";
 
 function Column({
   id,

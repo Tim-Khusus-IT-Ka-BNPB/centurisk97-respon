@@ -47,3 +47,12 @@ export function clientAddress(headers: Headers, fallback: "loopback" | null): st
   if (value === "") return fallback === null ? null : LOOPBACK_BUCKET;
   return addressBucket(value);
 }
+
+// The address a request is counted under on one's own machine (local and test): its socket's. In the
+// browser tests each test names its own (e2e/support.ts), so one run's per-address limits never meet
+// another test's; a name is kept only in test, and only from this machine.
+export function ownMachineAddress(appEnv: string, named: string | null, socket: string | undefined): string {
+  const own = (socket ?? "").replace(/^::ffff:/, "");
+  const loopback = own === "127.0.0.1" || own === "::1";
+  return appEnv === "test" && loopback && named !== null && addressBucket(named) !== null ? named : own;
+}

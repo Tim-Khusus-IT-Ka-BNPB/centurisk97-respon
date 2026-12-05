@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { type Browser, type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 
-// Every test reports from its own address, so the per-address limits of one run never meet
-// another's. Locally the dev server passes the header through unchanged. Only our own host gets
-// it: on a request to another host (the map tiles) it would force a preflight that host refuses.
+// Every test reports from its own address, so the per-address limits of one run (three one-tap
+// points an hour) never meet another test's, in either browser. The server keeps it under APP_ENV
+// test, from this machine only. Only our own host gets it: on a request to another host (the map
+// tiles) it would force a preflight that host refuses.
 export async function ownAddress(context: BrowserContext): Promise<void> {
   const part = () => Math.floor(Math.random() * 250) + 1;
   const address = `10.${part()}.${part()}.${part()}`;
@@ -166,4 +167,45 @@ export async function tapLands(link: Locator): Promise<void> {
   expect(
     await link.evaluate((own, [atX, atY]) => own.contains(document.elementFromPoint(atX, atY)), [x, y] as const),
   ).toBe(true);
+}
+
+// The phone's own files a page asked for and could not get: built files, Sigap's figures, the home's photos
+// and the marks every page draws. A page kept whole asks for none it cannot get.
+const OWN_FILES = /^\/(?:assets|sigap|photos)\/|^\/(?:bnpb-emblem\.png|kris-swirl\.webp|kris-logo\.webp)$/;
+export function missingFiles(page: Page): string[] {
+  const missing: string[] = [];
+  page.on("requestfailed", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (OWN_FILES.test(path)) missing.push(path);
+  });
+  return missing;
+}
+
+// Every picture the page draws comes from the phone: each one scrolled into view, loaded and decoded within
+// five seconds, and found in the worker's cache, so the browser's own cache cannot hide one that is missing.
+// A lazy picture far down is asked for once it is in view, never counted broken before.
+export async function drawnFromPhone(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const problems: string[] = [];
+    for (const image of [...document.images].filter((one) => one.checkVisibility())) {
+      image.scrollIntoView({ block: "center" });
+      const loaded = await new Promise<boolean>((settle) => {
+        if (image.complete) return settle(image.naturalWidth > 0);
+        image.addEventListener("load", () => settle(true), { once: true });
+        image.addEventListener("error", () => settle(false), { once: true });
+        setTimeout(() => settle(image.complete && image.naturalWidth > 0), 5000);
+      });
+      const drawn =
+        loaded &&
+        (await image.decode().then(
+          () => true,
+          () => false,
+        ));
+      const source = image.currentSrc || image.src;
+      const path = new URL(source).pathname;
+      if (!drawn) problems.push(`${path} not drawn`);
+      if ((await caches.match(source)) === undefined) problems.push(`${path} not on the phone`);
+    }
+    return problems;
+  });
 }
