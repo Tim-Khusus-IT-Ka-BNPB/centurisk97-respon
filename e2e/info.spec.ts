@@ -57,3 +57,24 @@ test("with no signal a kept regency opens its own copy and another regency never
   }
   await context.setOffline(false);
 });
+
+// What a person typed is never kept, and views kept per address stay few: the oldest goes first.
+test("a typed search is never kept and at most five views of a page are", async ({ page }, info) => {
+  test.skip(info.project.name.includes("no-script"), "the service worker needs script");
+  await page.goto("/");
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  const views = ["a", "b", "c", "d", "e", "f"].map((hazard) => `/feed?hazard=${hazard}`);
+  for (const view of ["/info?q=aceh", ...views]) await page.goto(view);
+  await page.goto("/about");
+  const kept = () =>
+    page.evaluate(async () => {
+      const keys = await Promise.all((await caches.keys()).map(async (name) => (await caches.open(name)).keys()));
+      return keys
+        .flat()
+        .map((request) => new URL(request.url))
+        .filter((url) => url.search !== "")
+        .map((url) => `${url.pathname}${url.search}`)
+        .sort();
+    });
+  await expect.poll(kept).toEqual(views.slice(1));
+});

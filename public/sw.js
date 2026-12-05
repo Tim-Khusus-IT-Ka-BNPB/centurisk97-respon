@@ -1,7 +1,7 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
 // kept here. Pages: the network first, the kept copy when it fails. Built files, whose names carry
 // their content's hash: the kept copy first. The API is never kept. Raise VERSION when this file changes.
-const VERSION = "lapor-15";
+const VERSION = "lapor-16";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home and the emergency page, so a report can be made with no signal. The
 // emergency page is a known reporter's only: for anyone else it leads on to the report, and that is
@@ -99,14 +99,28 @@ const built = (path) => SHELL.includes(path) || path.startsWith("/assets/") || /
 const unreached = async () => (await caches.match(OFFLINE)) ?? Response.error();
 
 // Help is kept whole: a search or one opened question never takes the place of the full page, so a
-// search asked with no signal is answered by every question.
-const keepable = (url) => url.pathname !== "/help" || url.search === "";
+// search asked with no signal is answered by every question. A page of a typed search (?q=) is never
+// kept, so what a person typed does not stay on the phone.
+const keepable = (url) => (url.pathname !== "/help" || url.search === "") && !url.searchParams.has("q");
 
 // Info daerah and the feed show what their address asks for (a place's three days, a feed's filter), so
 // each is kept per full address and a copy is only ever answered for the same address: never another
 // place's forecast. Every other page is kept by its path alone.
 const BY_ADDRESS = new Set(["/info", "/feed"]);
 const keptKey = (url) => (BY_ADDRESS.has(url.pathname) ? `${url.pathname}${url.search}` : url.pathname);
+// At most this many addresses with a query are kept per page; a new one drops the oldest.
+const VIEWS_KEPT = 5;
+async function keepCopy(url, response) {
+  const cache = await caches.open(KEPT);
+  await cache.put(keptKey(url), response);
+  if (!BY_ADDRESS.has(url.pathname) || url.search === "") return;
+  // The cache lists its copies oldest first: one kept again moves to the end.
+  const views = (await cache.keys()).filter((request) => {
+    const kept = new URL(request.url);
+    return kept.pathname === url.pathname && kept.search !== "";
+  });
+  await Promise.all(views.slice(0, -VIEWS_KEPT).map((request) => cache.delete(request)));
+}
 
 // A page answered from the copy kept here says so to itself: a mark in its head, which the page reads
 // to show when it was saved. The page never guesses that from the phone's clock.
@@ -146,7 +160,7 @@ self.addEventListener("fetch", (event) => {
           const response = await fetch(request);
           if (response.ok && !response.redirected && keepable(url)) {
             const copy = response.clone();
-            event.waitUntil(caches.open(KEPT).then((cache) => cache.put(keptKey(url), copy)));
+            event.waitUntil(keepCopy(url, copy));
           }
           // Each home opened with signal keeps the emergency page as this phone now sees it: once its
           // reporter is known it is the one-tap page, and a page led on elsewhere is dropped.
