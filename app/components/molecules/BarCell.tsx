@@ -10,11 +10,11 @@ export const barCell = (current: boolean) =>
   );
 
 // Two lines of room at the label's own size, the label centred in it, so a one-line label sits level
-// with the middle of a wrapped one.
+// with the middle of a wrapped one. It breaks at a space or its own hyphen, never inside a word.
 export function CellLabel({ children }: { readonly children: string }) {
   return (
     <span className="flex h-[2.5em] max-w-full items-center">
-      <span className="text-balance wrap-anywhere">{children}</span>
+      <span className="text-balance">{children}</span>
     </span>
   );
 }

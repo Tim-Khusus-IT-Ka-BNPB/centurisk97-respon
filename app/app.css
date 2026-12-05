@@ -88,10 +88,11 @@
 }
 
 @theme {
-  /* The phone's bottom bar labels: 0.75rem, grown with the reader's text only while the longest word
-     (about 4.3 of its own width) still fits its cell, a fifth of the bar (40rem at most) less its sides,
-     as a phone's own tab bar keeps its labels. A longer word breaks inside its cell. */
-  --text-tab: min(0.75rem, calc((min(100vw, 40rem) / 5 - 8px) / 4.3));
+  /* The phone's bottom bar labels: 0.75rem, grown with the reader's text only while the widest word
+     (4.7 of its own width in bold: Buginese and Makassarese "Laporang") still fits its cell, a fifth of
+     the bar (40rem at most) less its sides, as a phone's own tab bar keeps its labels, and never under
+     11px. A word never breaks inside: one that cannot fit is shortened in its language instead. */
+  --text-tab: clamp(11px, calc((min(100vw, 40rem) / 5 - 8px) / 4.7), 0.75rem);
   --text-tab--line-height: 1.25;
   /* The phone's bottom bar: its cells (icon over two label lines), and the room it takes with its edge
      and the phone's safe area, which the page leaves free and the Lainnya sheet sits on. */

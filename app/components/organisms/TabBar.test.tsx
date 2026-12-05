@@ -38,8 +38,8 @@ describe("the bottom bar", () => {
     expect(cells).toHaveLength(5);
     // The open page's cell and the others alike: a colour class never takes the size's place.
     for (const cell of cells) expect(cell.className.split(" "), cell.textContent ?? "").toContain("text-tab");
-    // A word longer than its cell breaks inside it, never over the next cell.
-    expect(within(nav).getByText("Info daerah").className).toContain("wrap-anywhere");
+    // A label breaks at a space, never inside a word: a word that cannot fit is shortened in its language.
+    for (const cell of cells) expect(cell.outerHTML, cell.textContent ?? "").not.toContain("wrap-anywhere");
   });
 
   test("Laporan saya is marked on its page and on a report's own page, and nothing else is", async () => {

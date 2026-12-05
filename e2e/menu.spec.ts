@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
-import { noSidewaysScroll } from "./support.ts";
+import { readdirSync, readFileSync } from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
+import { noSidewaysScroll, speak, wordsOf } from "./support.ts";
 
 // One header row at every width; from 1024px a labelled row under it that stays on screen, below it a
 // bottom bar with the report in its middle and Lainnya for the rest.
@@ -106,6 +106,74 @@ test("the row keeps every name whole and apart in the longest languages", async 
       expect(new Set(links.map((one) => Math.round(one.top))).size, `${language} ${width} one line`).toBe(1);
     }
   }
+});
+
+// What the bottom bar does wrong with its words, each measured as drawn: a word broken over two lines (a
+// label may break at a space or after its own hyphen only), a word out of its cell, a label over two
+// lines, or one under 11px.
+const barProblems = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    const bar = [...document.querySelectorAll("nav")].find((one) => getComputedStyle(one).position === "fixed");
+    for (const cell of bar?.querySelectorAll(":scope > ul > li > a, :scope > ul > li > details > summary") ?? []) {
+      const box = cell.getBoundingClientRect();
+      const label = (cell.textContent ?? "").trim();
+      const size = Number.parseFloat(getComputedStyle(cell).fontSize);
+      if (size < 11) found.push(`"${label}" at ${size}px`);
+      const lines = new Set<number>();
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (const word of (node.textContent ?? "").matchAll(/[^\s-]+-?/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          const drawn = [...range.getClientRects()].filter((rect) => rect.width > 0);
+          if (new Set(drawn.map((rect) => Math.round(rect.top))).size > 1) found.push(`"${word[0]}" breaks inside`);
+          for (const rect of drawn) {
+            lines.add(Math.round(rect.top));
+            if (rect.left < box.left - 0.5 || rect.right > box.right + 0.5) found.push(`"${word[0]}" leaves its cell`);
+          }
+        }
+      }
+      if (lines.size > 2) found.push(`"${label}" takes ${lines.size} lines`);
+    }
+    return found;
+  });
+
+// The bottom bar's words whole in every language at the three phone sizes and in both themes, each cell
+// also as the page open, in its bold look (Lainnya bold while open): a word that cannot fit its cell at
+// 11px is shortened in its language, never split or shrunk further.
+test("the bottom bar keeps every word whole in every language at 320, 360 and 390", async ({ page, context }, info) => {
+  test.skip(!["chromium", "webkit"].includes(info.project.name), "one phone in each engine measures the bar");
+  test.setTimeout(900_000);
+  const languages = [
+    "id",
+    ...readdirSync(new URL("../src/copy/tr/", import.meta.url)).map((file) => file.replace(/\.json$/, "")),
+  ];
+  const found: string[] = [];
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const language of languages) {
+      await speak(context, language);
+      for (const path of ["/", "/info", "/reports"]) {
+        await page.goto(path);
+        if (path === "/reports")
+          await page
+            .getByRole("navigation", { name: wordsOf(language)["nav.bar.label"] })
+            .locator("summary")
+            .click();
+        for (const theme of ["light", "dark"]) {
+          await page.evaluate((one) => document.documentElement.setAttribute("data-theme", one), theme);
+          for (const one of await barProblems(page)) found.push(`${width} ${language} ${path} ${theme}: ${one}`);
+        }
+      }
+    }
+  }
+  expect(found).toEqual([]);
 });
 
 test("the bottom bar steps aside while a field is typed in, so the keyboard cannot lift it over the field", async ({
