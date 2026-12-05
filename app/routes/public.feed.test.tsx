@@ -1,0 +1,179 @@
+import { screen } from "@testing-library/react";
+import { describe, expect, test } from "vitest";
+import type { ApiCall } from "../../src/api/bridge";
+import { envelope as apiEnvelope } from "../../src/api/envelope";
+import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
+import { FEED_ENTRY, WATCH } from "../testing/feed";
+import { renderPage } from "../testing/render";
+import { type Args, api, json, post, routeElement } from "../testing/routes";
+import FeedRoute, * as feed from "./feed";
+import FeedCardRoute, * as feedCard from "./feedCard";
+
+describe("public pages read on the server", () => {
+  test("the public feed is read on the server with only a known hazard, and says when it cannot be", async () => {
+    expect(feed.headers()).toEqual({ "cache-control": "private, no-store" });
+    const asked: string[] = [];
+    const answering =
+      (response: () => Response): ApiCall =>
+      async (_method, path) => {
+        asked.push(path);
+        return response();
+      };
+    const answered = await feed.loader({
+      request: new Request("http://localhost/feed?hazard=flood"),
+      context: { api: answering(json({ entries: [FEED_ENTRY] })) },
+    } as Args);
+    const read = answered.data;
+    expect(answered.init?.status).toBe(200);
+    expect(read).toMatchObject({ load: { kind: "feed", feed: { entries: [FEED_ENTRY] } }, hazard: "flood" });
+    await feed.loader({
+      request: new Request("http://localhost/feed?hazard=other"),
+      context: { api: answering(json({ entries: [] })) },
+    } as Args);
+    expect(asked).toEqual(["/feed?hazard=flood", "/feed"]);
+    const limited = apiEnvelope("limit.address.feed", { params: { limit: 600 } });
+    const refused = await feed.loader({
+      request: new Request("http://localhost/feed"),
+      context: { api: answering(json(limited, 429)) },
+    } as Args);
+    // A read that failed answers 503, so the worker keeps its good copy.
+    expect([refused.data, refused.init?.status]).toMatchObject([
+      { load: { kind: "unavailable", envelope: limited } },
+      503,
+    ]);
+    const broken = await feed.loader({
+      request: new Request("http://localhost/feed"),
+      context: { api: answering(() => new Response("down", { status: 503 })) },
+    } as Args);
+    expect(broken.data).toMatchObject({ load: { kind: "unavailable", envelope: null } });
+    // The Peringatan view reads what is on watch instead.
+    const watch = (
+      await feed.loader({
+        request: new Request("http://localhost/feed?mode=peringatan"),
+        context: { api: answering(json(WATCH)) },
+      } as Args)
+    ).data;
+    expect(watch).toMatchObject({ mode: "watch", watch: { kind: "watch", watch: WATCH } });
+    const watchDown = await feed.loader({
+      request: new Request("http://localhost/feed?mode=peringatan"),
+      context: { api: answering(() => new Response("down", { status: 503 })) },
+    } as Args);
+    expect([watchDown.data, watchDown.init?.status]).toMatchObject([
+      { watch: { kind: "unavailable", envelope: null } },
+      503,
+    ]);
+    const watchView = renderPage(routeElement(FeedRoute, { loaderData: watch }), { path: "/feed" });
+    expect(await screen.findByRole("heading", { name: "Status gunung api" })).toBeTruthy();
+    watchView.unmount();
+    expect(feed.meta({ data: read, matches: [] } as Args)).toContainEqual({ title: "Alun-alun, Respon Bencana BNPB" });
+    renderPage(routeElement(FeedRoute, { loaderData: read }), { path: "/feed" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Alun-alun" })).toBeTruthy();
+  });
+
+  test("a card's page reads the card, its news and whether this phone may write; posts are answered on it", async () => {
+    expect(feedCard.headers()).toEqual({ "cache-control": "private, no-store" });
+    const card = FEED_ENTRY.id;
+    const comments = { comments: [{ id: "0123456789abcdef", text: "Air surut", at: FEED_ENTRY.sentAt }] };
+    const reading = (me: () => Response, list = json(comments)) =>
+      api({ [`GET /feed/cards/${card}`]: json(FEED_ENTRY), [`GET /feed/cards/${card}/comments`]: list, "GET /me": me });
+    const args = (url: string, answers: ApiCall) =>
+      ({ request: new Request(url), params: { cardId: card }, context: { api: answers } }) as Args;
+    const read = await feedCard.loader(args(`http://localhost/feed/${card}?sent=1`, reading(json(SAMPLE_ME))));
+    expect(read).toMatchObject({
+      kind: "card",
+      entry: FEED_ENTRY,
+      comments: comments.comments,
+      known: true,
+      done: "sent",
+    });
+    expect(
+      await feedCard.loader(args(`http://localhost/feed/${card}?reported=1`, reading(json(SAMPLE_FIELD_ERROR, 401)))),
+    ).toMatchObject({ known: false, done: "reported" });
+    expect(await feedCard.loader(args(`http://localhost/feed/${card}`, reading(json(SAMPLE_ME))))).toMatchObject({
+      done: null,
+    });
+    type Loaded = { data: { kind: string; envelope?: unknown }; init: ResponseInit };
+    const cardAnswer = (answer: () => Response) =>
+      feedCard.loader(
+        args(
+          `http://localhost/feed/${card}`,
+          api({
+            [`GET /feed/cards/${card}`]: answer,
+            [`GET /feed/cards/${card}/comments`]: json(comments),
+            "GET /me": json(SAMPLE_ME),
+          }),
+        ),
+      ) as unknown as Promise<Loaded>;
+    // Only a card the feed no longer shows is gone; a refused or failed read is said as such.
+    const gone = await cardAnswer(json(apiEnvelope("comments.notShown"), 404));
+    expect([gone.data.kind, gone.init.status]).toEqual(["gone", 404]);
+    expect((await cardAnswer(json(SAMPLE_FIELD_ERROR, 400))).data.kind).toBe("gone");
+    const limited = apiEnvelope("limit.address.feed", { params: { limit: 600 } });
+    const busy = (await feedCard.loader(
+      args(`http://localhost/feed/${card}`, reading(json(SAMPLE_ME), json(limited, 429))),
+    )) as unknown as Loaded;
+    expect([busy.data.kind, busy.data.envelope, busy.init.status]).toEqual(["unavailable", limited, 429]);
+    const down = await cardAnswer(() => new Response("down", { status: 503 }));
+    expect([down.data.kind, down.data.envelope, down.init.status]).toEqual(["unavailable", null, 503]);
+    expect(feedCard.meta({ data: read, matches: [], params: { cardId: card } } as Args)).toContainEqual({
+      title: "Kabar warga, Respon Bencana BNPB",
+    });
+
+    const acting = (answers: Record<string, () => Response>, entries: [string, string][]) =>
+      feedCard.action({
+        request: post(`http://localhost/feed/${card}`, entries),
+        params: { cardId: card },
+        context: { api: api(answers) },
+      } as Args);
+    const sent = (await acting({ [`POST /feed/cards/${card}/comments`]: json({}, 201) }, [
+      ["intent", "comment"],
+      ["text", "Air surut"],
+    ])) as Response;
+    expect(sent.headers.get("location")).toBe(`/feed/${card}?sent=1#news`);
+    const reported = (await acting({ "POST /feed/comments/0123456789abcdef/report": json({ counted: true }) }, [
+      ["intent", "report"],
+      ["commentId", "0123456789abcdef"],
+    ])) as Response;
+    expect(reported.headers.get("location")).toBe(`/feed/${card}?reported=1#news`);
+    const refused = (await acting({ [`POST /feed/cards/${card}/comments`]: json(SAMPLE_FIELD_ERROR, 422) }, [
+      ["intent", "comment"],
+      ["text", "x"],
+    ])) as unknown as { data: { typed: string }; init: ResponseInit };
+    expect([refused.data.typed, refused.init.status]).toEqual(["x", 422]);
+    const own = (await acting({ "POST /feed/comments/0123456789abcdef/report": json(SAMPLE_FIELD_ERROR, 400) }, [
+      ["intent", "report"],
+      ["commentId", "0123456789abcdef"],
+    ])) as unknown as { data: { typed: string } };
+    expect(own.data.typed).toBe("");
+    const noId = (await acting({ "POST /feed/comments//report": json(SAMPLE_FIELD_ERROR, 404) }, [
+      ["intent", "report"],
+    ])) as unknown as { init: ResponseInit };
+    expect(noId.init.status).toBe(404);
+
+    const view = renderPage(routeElement(FeedCardRoute, { loaderData: read }), { path: `/feed/${card}` });
+    expect(await screen.findByRole("heading", { level: 2, name: "Kabar warga" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Kabar Anda sudah tampil di bawah.");
+    view.unmount();
+    const answered = renderPage(routeElement(FeedCardRoute, { loaderData: read, actionData: refused.data }), {
+      path: `/feed/${card}`,
+    });
+    expect(((await screen.findByRole("textbox")) as HTMLTextAreaElement).value).toBe("x");
+    expect(screen.queryByRole("status")).toBeNull();
+    answered.unmount();
+    const fresh = renderPage(routeElement(FeedCardRoute, { loaderData: read }), { path: `/feed/${card}` });
+    expect(await screen.findByRole("heading", { level: 2, name: "Kabar warga" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Kabar warga" })).toBeNull();
+    fresh.unmount();
+    const goneView = renderPage(routeElement(FeedCardRoute, { loaderData: gone.data, params: { cardId: card } }), {
+      path: `/feed/${card}`,
+    });
+    expect(await screen.findByRole("heading", { name: "Kejadian ini sudah tidak tampil di Alun-alun" })).toBeTruthy();
+    goneView.unmount();
+    renderPage(routeElement(FeedCardRoute, { loaderData: busy.data, params: { cardId: card } }), {
+      path: `/feed/${card}`,
+    });
+    expect(await screen.findByRole("heading", { name: "Alun-alun belum bisa dimuat" })).toBeTruthy();
+    expect(screen.getByText(/600/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Muat ulang" }).getAttribute("href")).toBe(`/feed/${card}`);
+  });
+});
