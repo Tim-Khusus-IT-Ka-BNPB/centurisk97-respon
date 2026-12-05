@@ -1,6 +1,7 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
-// kept here. Pages: the network first, the kept copy when it fails. Built files, whose names carry
-// their content's hash: the kept copy first. The API is never kept. Raise VERSION when this file changes.
+// kept here. Pages, loaded whole or reached by a tap: the network first, the kept copy when it fails.
+// Built files, whose names carry their content's hash: the kept copy first. The API is never kept.
+// Raise VERSION when this file changes.
 const VERSION = "lapor-16";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home and the emergency page, so a report can be made with no signal. The
@@ -21,7 +22,7 @@ const SHELL = ["/bnpb-emblem.png", "/kris-swirl.webp", "/kris-logo.webp", "/icon
 
 // A page kept to open with no signal brings every built file it loads, or it opens and cannot run:
 // it replaces the copy kept before only once all of them are kept, from any copy or from the server.
-async function keepPage(cache, path, response) {
+async function keepAssets(cache, response) {
   const html = await response.clone().text();
   const assets = [...new Set(html.match(/\/assets\/[^"'\s)]+/g) ?? [])];
   const files = await Promise.all(
@@ -32,9 +33,12 @@ async function keepPage(cache, path, response) {
       return file?.ok ? [asset, file] : null;
     }),
   );
-  if (files.includes(null)) return;
+  if (files.includes(null)) return false;
   await Promise.all(files.map(([asset, file]) => cache.put(asset, file)));
-  await cache.put(path, response);
+  return true;
+}
+async function keepPage(cache, path, response) {
+  if (await keepAssets(cache, response)) await cache.put(path, response);
 }
 
 // The copy an earlier version kept of this page, when it is the page itself and not one led on to.
@@ -100,7 +104,7 @@ const unreached = async () => (await caches.match(OFFLINE)) ?? Response.error();
 
 // Help is kept whole: a search or one opened question never takes the place of the full page, so a
 // search asked with no signal is answered by every question. A page of a typed search (?q=) is never
-// kept, so what a person typed does not stay on the phone.
+// kept here, and the server sends it with no-store, so the browser keeps no copy of it either.
 const keepable = (url) => (url.pathname !== "/help" || url.search === "") && !url.searchParams.has("q");
 
 // Info daerah and the feed show what their address asks for (a place's three days, a feed's filter), so
@@ -112,14 +116,55 @@ const keptKey = (url) => (BY_ADDRESS.has(url.pathname) ? `${url.pathname}${url.s
 const VIEWS_KEPT = 5;
 async function keepCopy(url, response) {
   const cache = await caches.open(KEPT);
+  // The cache lists its copies in the order they were first put: a copy kept again keeps its place in
+  // WebKit, so it is dropped first and put anew, at the end, as the newest.
+  await cache.delete(keptKey(url));
   await cache.put(keptKey(url), response);
   if (!BY_ADDRESS.has(url.pathname) || url.search === "") return;
-  // The cache lists its copies oldest first: one kept again moves to the end.
   const views = (await cache.keys()).filter((request) => {
     const kept = new URL(request.url);
     return kept.pathname === url.pathname && kept.search !== "";
   });
   await Promise.all(views.slice(0, -VIEWS_KEPT).map((request) => cache.delete(request)));
+}
+
+// A page reached by a tap inside the app is read through its data (/info.data?regency=11.08, the home
+// as /_root.data), never as a page. Its page is the address the data is for.
+function pageOf(url) {
+  if (!url.pathname.endsWith(".data")) return null;
+  const page = new URL(url);
+  page.pathname = url.pathname === "/_root.data" ? "/" : url.pathname.slice(0, -".data".length);
+  page.searchParams.delete("_routes");
+  return KEEPABLE.has(page.pathname) ? page : null;
+}
+
+// Reached by a tap, the page is fetched whole beside its data and kept as a page loaded whole is, with
+// every built file it loads: the same rules, the same copy.
+async function keepWhole(page) {
+  const response = await fetch(page.href, { credentials: "same-origin" }).catch(() => null);
+  if (!response?.ok || response.redirected) return;
+  if (await keepAssets(await caches.open(KEPT), response)) await keepCopy(page, response);
+}
+
+// With no signal, or the service failing, the data of a page kept here is a way to that page loaded
+// whole, which the kept copy answers: the tap opens the page as a full load would. A page never kept
+// is left to fail as before.
+async function dataOrKept(event, page, request) {
+  const toKept = async () =>
+    (await caches.match(keptKey(page)))
+      ? new Response(null, {
+          status: 204,
+          headers: { "X-Remix-Redirect": `${page.pathname}${page.search}`, "X-Remix-Reload-Document": "true" },
+        })
+      : null;
+  try {
+    const response = await fetch(request);
+    if (response.status >= 500) return (await toKept()) ?? response;
+    if (response.ok && keepable(page)) event.waitUntil(keepWhole(page));
+    return response;
+  } catch {
+    return (await toKept()) ?? Response.error();
+  }
 }
 
 // A page answered from the copy kept here says so to itself: a mark in its head, which the page reads
@@ -173,6 +218,11 @@ self.addEventListener("fetch", (event) => {
         }
       })(),
     );
+    return;
+  }
+  const page = pageOf(url);
+  if (page !== null) {
+    event.respondWith(dataOrKept(event, page, request));
     return;
   }
   if (!built(url.pathname)) return;

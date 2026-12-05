@@ -42,10 +42,12 @@ describe("help, about, privacy and Nomor penting", () => {
         },
       ],
     };
-    const loaded = await help.loader({
-      request: visit(),
-      context: { api: api({ "GET /education": json(topics), "GET /warnings/key": json({ publicKey: "k" }) }) },
-    } as Args);
+    const loaded = (
+      await help.loader({
+        request: visit(),
+        context: { api: api({ "GET /education": json(topics), "GET /warnings/key": json({ publicKey: "k" }) }) },
+      } as Args)
+    ).data;
     renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help" });
     expect(await screen.findByRole("heading", { level: 2, name: "Istilah" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Edukasi siaga" })).toBeTruthy();
@@ -53,12 +55,14 @@ describe("help, about, privacy and Nomor penting", () => {
     expect(screen.getByRole("link", { name: "BNPB: Buku saku" }).getAttribute("href")).toBe("https://bnpb.go.id/");
     expect(screen.getByText("Topik per 19 November 2026.")).toBeTruthy();
     cleanup();
-    const without = await help.loader({
-      request: visit(),
-      context: {
-        api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
-      },
-    } as Args);
+    const without = (
+      await help.loader({
+        request: visit(),
+        context: {
+          api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
+        },
+      } as Args)
+    ).data;
     renderPage(routeElement(HelpRoute, { loaderData: without }), { path: "/help" });
     expect(await screen.findByText(/Topik edukasi siaga belum bisa dimuat/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Baca kebijakan privasi lengkap" }).getAttribute("href")).toBe("/privacy");
@@ -135,7 +139,7 @@ describe("help, about, privacy and Nomor penting", () => {
 
   test("help reads its search and the question to open from the address, and sends neither on", async () => {
     const asked: string[] = [];
-    const loaded = await help.loader({
+    const answer = await help.loader({
       request: visit("/help?q=%20Budi%200812%20&open=q-after-track"),
       context: {
         api: async (_method: string, path: string) => {
@@ -144,6 +148,13 @@ describe("help, about, privacy and Nomor penting", () => {
         },
       },
     } as Args);
+    const loaded = answer.data;
+    // The page of a typed search is stored by no browser; the bare page may be.
+    expect(help.headers({ loaderHeaders: new Headers(answer.init?.headers) } as Args).get("cache-control")).toBe(
+      "private, no-store",
+    );
+    const bare = await help.loader({ request: visit("/help"), context: { api: async () => Response.error() } } as Args);
+    expect(help.headers({ loaderHeaders: new Headers(bare.init?.headers) } as Args).has("cache-control")).toBe(false);
     expect([loaded.query, loaded.open, loaded.warnings, asked]).toEqual([
       "Budi 0812",
       "q-after-track",
@@ -159,12 +170,14 @@ describe("help, about, privacy and Nomor penting", () => {
   });
 
   test("help searched with script narrows in the browser and never asks the server again", async () => {
-    const loaded = await help.loader({
-      request: visit("/help"),
-      context: {
-        api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
-      },
-    } as Args);
+    const loaded = (
+      await help.loader({
+        request: visit("/help"),
+        context: {
+          api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
+        },
+      } as Args)
+    ).data;
     // Opened at a search's address (a copy kept for no signal included), the page searches it itself.
     renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help", entry: "/help?q=foto" });
     expect(await screen.findByRole("heading", { level: 2, name: /hasil untuk "foto"/ })).toBeTruthy();
@@ -196,6 +209,8 @@ describe("help, about, privacy and Nomor penting", () => {
       .filter((href) => href?.startsWith("tel:"));
     expect(calls).toEqual(expect.arrayContaining(["tel:112", "tel:117", "tel:115", "tel:119", "tel:110", "tel:113"]));
     expect(screen.getByRole("link", { name: "Cari di Info daerah" }).getAttribute("href")).toBe("/info");
+    // On a phone Sigap stays out of the band, so 112 is on the first screen above the bottom bar.
+    expect(screen.getByRole("button", { name: "Sapa Sigap" }).closest(".hidden")?.className).toContain("md:block");
   });
 
   test("a public page is in the visitor's language, and the privacy text says the Indonesian one binds", async () => {

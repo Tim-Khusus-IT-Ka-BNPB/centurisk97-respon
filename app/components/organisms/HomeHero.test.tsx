@@ -91,6 +91,12 @@ describe("the example conversation on the home", () => {
     expect(shown().lang).toBe("min");
     expect(dot("Bahasa Minang").getAttribute("aria-pressed")).toBe("true");
     expect(dot("Bahasa Jawa").getAttribute("aria-pressed")).toBe("false");
+    // The current mark is the same dot as the rest, ringed: never a pill, which has no square size.
+    const mark = (name: string) => dot(name).firstElementChild?.className.split(" ") ?? [];
+    for (const name of ["Bahasa Minang", "Bahasa Jawa"])
+      expect(mark(name)).toEqual(expect.arrayContaining(["size-2", "rounded-full"]));
+    expect(mark("Bahasa Minang")).toContain("ring-2");
+    expect(mark("Bahasa Jawa")).not.toContain("ring-2");
     await wait(21_000);
     expect(shown().lang).toBe("min");
   });

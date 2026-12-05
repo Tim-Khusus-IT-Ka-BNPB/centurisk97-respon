@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { noSidewaysScroll } from "./support.ts";
+import { aboveBottomBar, noSidewaysScroll, speak, tapLands, wordsOf } from "./support.ts";
 
 test("Nomor penting opens from the home's door and the header, each number a call", async ({ page }) => {
   await page.goto("/");
@@ -10,11 +10,32 @@ test("Nomor penting opens from the home's door and the header, each number a cal
   for (const number of ["112", "115", "119"])
     await expect(page.locator(`a[href="tel:${number}"]`).first()).toBeVisible();
   await noSidewaysScroll(page);
-  // Beside the theme switch from 640px, in the tab bar below it.
+  // The header's call icon, at every width.
   await page.goto("/help");
-  const phone = (page.viewportSize()?.width ?? 0) < 640;
-  await (phone ? page.getByRole("navigation", { name: "Menu utama" }) : page.locator("header"))
-    .getByRole("link", { name: "Nomor penting" })
-    .click();
+  await page.locator("header").getByRole("link", { name: "Nomor penting" }).first().click();
   await expect(page).toHaveURL(/\/numbers$/);
 });
+
+// From the header's call icon, the 112 row is whole above the bottom bar on the first screen, and a tap
+// on it calls: in Indonesian and in the language whose band runs longest.
+for (const [width, height] of [
+  [320, 568],
+  [360, 640],
+  [390, 844],
+] as const) {
+  for (const language of ["id", "mak"]) {
+    test(`at ${width} by ${height} in ${language} 112 sits above the bottom bar`, async ({ page, context }) => {
+      await speak(context, language);
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await page
+        .locator("header")
+        .getByRole("link", { name: wordsOf(language)["nav.numbers"], exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/numbers$/);
+      const call = page.locator('main a[href="tel:112"]').first();
+      await aboveBottomBar(page, language, [call]);
+      await tapLands(call);
+    });
+  }
+}

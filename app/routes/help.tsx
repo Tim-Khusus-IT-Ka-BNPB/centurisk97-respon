@@ -1,10 +1,10 @@
-import { type ShouldRevalidateFunctionArgs, useSearchParams } from "react-router";
+import { data, type ShouldRevalidateFunctionArgs, useSearchParams } from "react-router";
 import { HelpSearch } from "../components/molecules/HelpSearch";
 import { HelpScreen } from "../components/organisms/HelpScreen";
 import { Page } from "../components/templates/Page";
 import { type Education, openOf, queryOf } from "../lib/help";
 import { useHydrated } from "../lib/hooks";
-import { pageMeta } from "../lib/meta";
+import { pageMeta, typedSearchHeaders } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/help";
 
@@ -25,14 +25,19 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const education = response.ok ? ((await response.json()) as Education) : null;
   // Warnings to phones are offered only where this service can send them.
   const warnings = key.ok && ((await key.json()) as { publicKey: string | null }).publicKey !== null;
-  return {
-    texts: pickTexts(PAGE_TEXTS.help, null, languageOf(request)),
-    education,
-    query: queryOf(url.searchParams),
-    open: openOf(url),
-    warnings,
-  };
+  return data(
+    {
+      texts: pickTexts(PAGE_TEXTS.help, null, languageOf(request)),
+      education,
+      query: queryOf(url.searchParams),
+      open: openOf(url),
+      warnings,
+    },
+    { headers: typedSearchHeaders(url.searchParams) },
+  );
 }
+
+export const headers = ({ loaderHeaders }: Route.HeadersArgs) => loaderHeaders;
 
 // A search with script is done in the browser on the page's own words: only the term changing in the
 // address asks nothing of the server, so the term never leaves this phone.

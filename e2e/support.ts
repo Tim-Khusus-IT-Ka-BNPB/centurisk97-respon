@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { type Browser, type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 
 // Every test reports from its own address, so the per-address limits of one run never meet
@@ -125,4 +126,43 @@ export async function rateThenTicket(page: Page, rating = 4): Promise<void> {
   await thanks.getByRole("button", { name: `Nilai ${rating} dari 5` }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Terima kasih, laporan Anda sudah kami terima" })).toBeVisible();
+}
+
+// A language's words as the pages show them: its own line, or the Indonesian one it has not translated.
+const read = (path: string) =>
+  JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as Record<string, string>;
+export function wordsOf(language: string): Readonly<Record<string, string>> {
+  const indonesian = Object.assign(
+    {},
+    ...readdirSync(new URL("../src/copy/id/", import.meta.url)).map((file) => read(`../src/copy/id/${file}`)),
+  );
+  return language === "id" ? indonesian : { ...indonesian, ...read(`../src/copy/tr/${language}.json`) };
+}
+
+// The visitor's language, as picked from the header.
+export const speak = (context: BrowserContext, language: string) =>
+  context.addCookies([{ name: "bahasa", value: language, domain: "localhost", path: "/" }]);
+
+// Each part is drawn and whole above the bottom bar, on the first screen: a part not drawn has no box
+// and fails, never passes as sitting at the top.
+export async function aboveBottomBar(page: Page, language: string, parts: readonly Locator[]): Promise<void> {
+  const bar = await page.getByRole("navigation", { name: wordsOf(language)["nav.bar.label"] }).boundingBox();
+  expect(bar).not.toBeNull();
+  for (const part of parts) {
+    const box = await part.boundingBox();
+    expect(box, `${part} is drawn`).not.toBeNull();
+    expect((box?.y ?? 0) + (box?.height ?? 0), `${part} ends above the bar`).toBeLessThanOrEqual(bar?.y ?? 0);
+    expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
+  }
+}
+
+// A tap at the centre of a link lands on that link, not on something drawn over it.
+export async function tapLands(link: Locator): Promise<void> {
+  const box = await link.boundingBox();
+  expect(box).not.toBeNull();
+  const x = (box?.x ?? -1) + (box?.width ?? 0) / 2;
+  const y = (box?.y ?? -1) + (box?.height ?? 0) / 2;
+  expect(
+    await link.evaluate((own, [atX, atY]) => own.contains(document.elementFromPoint(atX, atY)), [x, y] as const),
+  ).toBe(true);
 }

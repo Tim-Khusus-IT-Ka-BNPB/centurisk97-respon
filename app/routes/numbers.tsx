@@ -73,7 +73,13 @@ export default function NumbersRoute({ loaderData }: Route.ComponentProps) {
     <Page
       texts={loaderData.texts}
       wide
-      banner={{ title: "numbers.title", lead: "numbers.lead", sigap: { scene: "numbers", copy: "sigap.numbers" } }}
+      banner={{
+        title: "numbers.title",
+        lead: "numbers.lead",
+        sigap: { scene: "numbers", copy: "sigap.numbers" },
+        // On a phone Sigap would push 112 under the bottom bar: the lead leads straight to the numbers.
+        sigapOnPhone: false,
+      }}
     >
       <Numbers />
     </Page>

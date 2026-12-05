@@ -31,7 +31,7 @@ describe("route modules", () => {
         api: api({ "GET /education": json(SAMPLE_FIELD_ERROR, 503), "GET /warnings/key": json({ publicKey: null }) }),
       },
     } as Args;
-    expect(meta(help, await help.loader(noTopics))).toEqual({ title: "Bantuan, Respon Bencana BNPB" });
+    expect(meta(help, (await help.loader(noTopics)).data)).toEqual({ title: "Bantuan, Respon Bencana BNPB" });
     expect(meta(about, about.loader({ request: visit() } as Args))).toEqual({ title: "Tentang, Respon Bencana BNPB" });
     expect(meta(privacy, privacy.loader({ request: visit() } as Args))).toEqual({
       title: "Kebijakan privasi, Respon Bencana BNPB",

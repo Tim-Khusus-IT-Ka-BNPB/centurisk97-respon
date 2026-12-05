@@ -45,6 +45,8 @@ export const PAGE_TEXTS = {
     "identity.name.",
     "identity.number.",
     "consent.agree",
+    // How it works: the report's own six step names, each under the home step that covers it.
+    ...[1, 2, 3, 4, 5, 6].map((step) => `about.step${step}.title`),
   ],
   emergency: [
     ...SHELL,

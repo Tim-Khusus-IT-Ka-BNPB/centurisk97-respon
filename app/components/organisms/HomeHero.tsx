@@ -208,10 +208,13 @@ function SigapDemo() {
                 }}
                 className="group flex size-target-min items-center justify-center rounded-full"
               >
+                {/* A dot either way: the current one is ringed, never stretched into a pill. */}
                 <span
                   className={cn(
-                    "h-2 rounded-chip",
-                    index === at ? "w-5 bg-primary" : "w-2 bg-muted group-hover:bg-ink",
+                    "size-2 rounded-full",
+                    index === at
+                      ? "bg-primary ring-2 ring-primary ring-offset-2 ring-offset-surface"
+                      : "bg-muted group-hover:bg-ink",
                   )}
                 />
               </button>

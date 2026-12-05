@@ -31,6 +31,9 @@ beforeEach(() => {
     <a href="/language?back=%2Fhelp" id="language">Bahasa</a>
     <a href="/about" data-offline-skip>Tentang</a>
     <a href="/help">Bantuan</a>
+    <a href="/about#about-photos">Foto</a>
+    <a href="/help#help-before">Sebelum bencana</a>
+    <a href="/help?from=menu#help-before">Bagian ini</a>
     <p>Teks biasa</p>`;
   document.getElementById("close")?.addEventListener("click", own);
   document.getElementById("language")?.addEventListener("click", own);
@@ -89,6 +92,19 @@ test("offline, a link to the page open is loaded whole, like the logo on the hom
   click("Tutup");
   expect(clicks).toEqual([]);
   expect(loads).toEqual(["/help"]);
+});
+
+test("offline, a section of another page, or of this page at another address, is loaded whole", () => {
+  offline();
+  // Only the path and the query make a jump within the page: a hash alone never does.
+  click("Foto");
+  click("Sebelum bencana");
+  expect(clicks).toEqual([]);
+  expect(loads).toEqual(["/about", "/help"]);
+  // The same address with a section is a jump the router makes.
+  click("Bagian ini");
+  expect(clicks).toEqual(["/help?from=menu#help-before"]);
+  expect(loads).toEqual(["/about", "/help"]);
 });
 
 test("offline, a link marked to skip is left alone", () => {

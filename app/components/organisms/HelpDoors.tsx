@@ -25,8 +25,9 @@ export function HelpDoors() {
         {t("help.doors.label")}
       </h2>
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
-        {/* On a phone the call comes before its note, so it is on the first screen above the bar. */}
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-card border border-signal bg-signal-tint p-4 md:col-span-2 md:items-start md:gap-y-1 md:p-5 lg:col-span-1">
+        {/* On a phone the call comes before its note, so it is on the first screen above the bar; below
+            360px the door is tighter, so the call stays there in the longest languages too. */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-card border border-signal bg-signal-tint p-4 max-[359px]:gap-y-2 max-[359px]:p-3 md:col-span-2 md:items-start md:gap-y-1 md:p-5 lg:col-span-1">
           <span className={`${ICON_BOX} bg-signal text-on-signal md:row-span-2`}>
             <Icon name="siren" className="size-5" />
           </span>

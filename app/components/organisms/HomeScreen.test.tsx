@@ -1,9 +1,12 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { describe, expect, test } from "vitest";
+import { makeText } from "../../../src/copy/text";
 import { SAMPLE_ME } from "../../../src/testing/samples";
 import { TextContext } from "../../lib/text";
+import { PAGE_TEXTS, pickTexts } from "../../lib/texts.server";
 import { renderPage, text } from "../../testing/render";
+import { HomeFlow } from "./HomeFlow";
 import { HomeHero } from "./HomeHero";
 import { HomeScreen } from "./HomeScreen";
 
@@ -43,6 +46,16 @@ describe("the home", () => {
       "Kenalkan diri",
       "Ceritakan kepada Sigap",
       "BPBD menerima",
+    ]);
+    // Each names the report's own steps it covers: the six of /report, in its order, the same count as Help.
+    const covered = steps.getAllByRole("listitem").filter((item) => item.querySelector("h3") === null);
+    expect(covered.map((item) => item.textContent)).toEqual([
+      "1Kenalkan diri",
+      "2Cari lokasi",
+      "3Pilih jenis bencana",
+      "4Ceritakan kejadiannya",
+      "5Korban dan kebutuhan",
+      "6Kirim laporan",
     ]);
     // BNPB's contacts live in the footer, not again at the end of home.
     expect(screen.queryByRole("link", { name: "021 2982 7793" })).toBeNull();
@@ -107,5 +120,14 @@ describe("the home", () => {
     ]);
     render(<Stub initialEntries={["/#my-reports"]} />);
     await waitFor(() => expect(screen.getByText("Daftar")).toBeTruthy());
+  });
+
+  test("how it works draws with only the words the home page is given", () => {
+    render(
+      <TextContext.Provider value={makeText(pickTexts(PAGE_TEXTS.home))}>
+        <HomeFlow />
+      </TextContext.Provider>,
+    );
+    expect(screen.getByText("Kirim laporan")).toBeTruthy();
   });
 });

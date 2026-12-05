@@ -57,3 +57,7 @@ export function pageMeta({ data, matches }: MetaArgs, keys: PageMetaKeys) {
     { name: "twitter:image:alt", content: imageAlt },
   ];
 }
+
+// A page of a typed search is stored by no browser or cache on the way: the term is the visitor's own.
+export const typedSearchHeaders = (search: URLSearchParams) =>
+  search.has("q") ? { "cache-control": "private, no-store" } : undefined;

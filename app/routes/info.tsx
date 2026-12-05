@@ -5,7 +5,7 @@ import type { OutlookView } from "../../src/contract/outlook";
 import { drawnNow } from "../components/molecules/SavedNotice";
 import { type InfoLoad, InfoScreen, type Located } from "../components/organisms/InfoScreen";
 import { Page } from "../components/templates/Page";
-import { pageMeta } from "../lib/meta";
+import { pageMeta, typedSearchHeaders } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/info";
 
@@ -13,6 +13,8 @@ export const meta = (args: Route.MetaArgs) =>
   pageMeta(args, { title: "page.info.title", description: "meta.info.description", path: "/info" });
 
 const REGENCY = /^\d{2}\.\d{2}$/;
+
+export const headers = ({ loaderHeaders }: Route.HeadersArgs) => loaderHeaders;
 
 // Each place found stands for its regency, once.
 const regenciesOf = (items: PlaceResults["items"]) => [
@@ -49,7 +51,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   } else if (query.length > 0) load = { kind: "short", query };
   // A read that failed answers 503, so the service worker keeps its good copy and shows that instead.
   const failed = load.kind === "unavailable" || load.kind === "unreachable" || load.kind === "limit";
-  return data({ load, texts, savedAt: drawnNow() }, { status: failed ? 503 : 200 });
+  return data(
+    { load, texts, savedAt: drawnNow() },
+    { status: failed ? 503 : 200, headers: typedSearchHeaders(search) },
+  );
 }
 
 // POST /info: the phone's reading, as its regency's three days. The reading is read and dropped.
