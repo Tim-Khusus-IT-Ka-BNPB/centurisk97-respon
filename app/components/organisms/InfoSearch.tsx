@@ -33,7 +33,8 @@ export function InfoSearch({
         <label htmlFor="info-q" className="font-semibold">
           {t("info.search.label")}
         </label>
-        <div className="flex flex-col gap-2 md:flex-row">
+        {/* The button beside the field at every width, so on a short phone both sit above the bar. */}
+        <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Icon name="search" className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted" />
             <input
@@ -46,7 +47,7 @@ export function InfoSearch({
               className="min-h-target-main w-full rounded-control border border-control bg-surface ps-12 pe-3 text-ink"
             />
           </div>
-          <Button variant="primary" size="main">
+          <Button variant="primary" size="main" className="shrink-0">
             {t("info.search.submit")}
           </Button>
         </div>

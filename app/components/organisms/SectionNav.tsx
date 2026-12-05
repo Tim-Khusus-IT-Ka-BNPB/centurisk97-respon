@@ -24,8 +24,18 @@ const targetMarks = (items: readonly SectionItem[]) =>
 // While a chosen section scrolls into place, the band's passing sections do not take the mark.
 const CHOSEN_MS = 1000;
 
+// The address's element id; a broken escape (/help#%E0) is read as written, never thrown.
+const hashId = (hash: string) => {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return hash.slice(1);
+  }
+};
+
 // The section in view: the last one to cross a band a quarter down the screen, the last one once the
-// page is scrolled to its end, and the one chosen by a link or an address at once.
+// visitor has scrolled the page to its end (a page shorter than the screen marks nothing by its end),
+// and the one chosen by a link or an address at once.
 function useCurrentSection(ids: readonly string[], end: RefObject<HTMLElement | null>, live: boolean) {
   const [current, setCurrent] = useState<string | null>(null);
   const key = ids.join(" ");
@@ -42,7 +52,7 @@ function useCurrentSection(ids: readonly string[], end: RefObject<HTMLElement | 
     const seen = (id: string) => Date.now() > chosenUntil && setCurrent(id);
     // An address naming a section, or anything inside one, marks that section.
     const choose = () => {
-      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const target = document.getElementById(hashId(location.hash));
       const id = target === null ? undefined : watched.get(sectionOf(target));
       if (id === undefined) return;
       chosenUntil = Date.now() + CHOSEN_MS;
@@ -57,12 +67,22 @@ function useCurrentSection(ids: readonly string[], end: RefObject<HTMLElement | 
       { rootMargin: "-25% 0px -65% 0px" },
     );
     for (const element of watched.keys()) band.observe(element);
-    // A short last section never reaches the band: the end of the content marks it.
+    // A short last section never reaches the band: the end of the content marks it, once scrolled to.
+    let atEnd = false;
+    let scrolled = false;
+    const last = () => atEnd && scrolled && seen(all[all.length - 1] as string);
     const bottom = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) seen(all[all.length - 1] as string);
+      atEnd = entries.some((entry) => entry.isIntersecting);
+      last();
     });
     bottom.observe(end.current as HTMLElement);
+    const scroll = () => {
+      scrolled = true;
+      last();
+    };
+    addEventListener("scroll", scroll, { passive: true, once: true });
     return () => {
+      removeEventListener("scroll", scroll);
       removeEventListener("hashchange", choose);
       band.disconnect();
       bottom.disconnect();

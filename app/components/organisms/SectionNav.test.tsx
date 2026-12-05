@@ -26,6 +26,10 @@ const seen = (element: Element, isIntersecting = true) =>
     ),
   );
 
+// The end of the content coming into view, or leaving it.
+const end = (isIntersecting: boolean) =>
+  act(() => watchers[1]?.callback([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -123,11 +127,10 @@ test("the section chosen by an address wins over the band, and the end of the pa
   seen(two as Element);
   expect(marked()).toBe("2. Dua");
   // Scrolled to the end, a short last section is marked.
-  act(() => watchers[1]?.callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+  act(() => window.dispatchEvent(new Event("scroll")));
+  end(true);
   expect(marked()).toBe("Lepas");
-  act(() =>
-    watchers[1]?.callback([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver),
-  );
+  end(false);
   expect(marked()).toBe("Lepas");
   // A new address chooses again; one naming nothing here changes nothing.
   act(() => {
@@ -142,6 +145,38 @@ test("the section chosen by an address wins over the band, and the end of the pa
   expect(marked()).toBe("2. Dua");
   window.location.hash = "";
   vi.restoreAllMocks();
+});
+
+test("a page shorter than the screen marks nothing by its end until the visitor scrolls", () => {
+  vi.stubGlobal("IntersectionObserver", FakeObserver);
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  page();
+  const nav = screen.getByRole("navigation", { name: "Di halaman ini" });
+  const marked = () => nav.querySelector('[aria-current="true"]')?.textContent;
+  // The end is in view at load: no section is marked for it.
+  end(true);
+  expect(marked()).toBeUndefined();
+  // The first scroll with the end still in view marks the last section.
+  act(() => window.dispatchEvent(new Event("scroll")));
+  expect(marked()).toBe("Lepas");
+});
+
+test("a broken escape in the address is read as written, not thrown", () => {
+  vi.stubGlobal("IntersectionObserver", FakeObserver);
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  window.location.hash = "#%E0";
+  page();
+  const nav = screen.getByRole("navigation", { name: "Di halaman ini" });
+  expect(nav.querySelector('[aria-current="true"]')).toBeNull();
+  // An id holding the broken escape itself is still found.
+  cleanup();
+  render(
+    <SectionNav label="Di halaman ini" items={[{ id: "%E0", label: "Aneh" }]}>
+      <section id="%E0" />
+    </SectionNav>,
+  );
+  expect(screen.getByRole("link", { name: "Aneh" }).getAttribute("aria-current")).toBe("true");
+  window.location.hash = "";
 });
 
 test("a row that fits is never scrolled, and a nav with no hint names none", () => {

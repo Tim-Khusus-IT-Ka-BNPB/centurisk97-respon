@@ -21,3 +21,17 @@ test("a resident finds their regency and reads its three days and the numbers to
   await page.getByRole("link", { name: "Ganti wilayah" }).click();
   await expect(page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" })).toBeVisible();
 });
+
+// On a short phone the search field and its button are both on the first screen, above the bottom bar.
+test("at 320 by 568 the search and its button sit above the bottom bar", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/info");
+  const top = (await page.getByRole("navigation", { name: "Menu bawah" }).boundingBox())?.y ?? 0;
+  for (const part of [
+    page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" }),
+    page.getByRole("button", { name: "Cari", exact: true }),
+  ]) {
+    const box = await part.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(top);
+  }
+});
