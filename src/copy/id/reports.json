@@ -14,5 +14,8 @@
   "reports.link.label": "Tautan lacak laporan",
   "reports.link.hint": "Tautan lengkap yang Anda terima saat melapor, bukan nomor tiketnya.",
   "reports.link.submit": "Buka laporan",
-  "reports.link.error": "Tautan lacak laporan belum benar. Nomor tiket saja tidak bisa membuka laporan, demi privasi. Tempel tautan lengkap yang Anda terima saat melapor."
+  "reports.link.error": "Tautan lacak laporan belum benar. Nomor tiket saja tidak bisa membuka laporan, demi privasi. Tempel tautan lengkap yang Anda terima saat melapor.",
+  "reports.resume.needSignal": "Perlu sinyal untuk melanjutkan",
+  "reports.kind.emergency": "Darurat",
+  "reports.emergency.label": "Laporan darurat"
 }

@@ -9,7 +9,7 @@
   "error.draft.expired": "Laporan ini sudah kedaluwarsa dan isinya dihapus. Buat laporan baru bila kejadian masih perlu dilaporkan.",
   "error.draft.nothingToUndo": "Belum ada jawaban yang bisa dibatalkan.",
   "error.draft.backLimit": "Sudah 12 langkah dibatalkan, batas paling banyak. Jawaban yang lebih lama bisa diubah lewat Ubah di ringkasan.",
-  "error.turn.keyReused": "Jawaban ini berbeda dari kiriman sebelumnya dengan tombol yang sama. Muat ulang halaman, lalu jawab pertanyaan terbaru.",
+  "error.turn.keyReused": "Jawaban Anda yang pertama sudah masuk, dan jawaban itu yang dipakai. Pertanyaan terbaru ada di bawah. Bila perlu mengoreksi, tulis koreksinya sebagai pesan berikutnya.",
   "error.request.refused": "Halaman ini tidak bisa mengirim jawaban Anda. Muat ulang halaman, lalu jawab lagi. Jawaban yang sudah tersimpan tidak hilang.",
   "error.request.tooLarge": "Isian terlalu panjang untuk dikirim sekaligus. Pendekkan teks yang panjang, lalu kirim lagi.",
   "error.request.unavailable": "Layanan sedang terganggu, jadi jawaban Anda belum tersimpan. Isian Anda masih ada. Kirim lagi dalam beberapa menit.",
@@ -47,5 +47,7 @@
   "error.cases.notFound": "Berkas data lanjutan ini tidak ada untuk akun Anda.",
   "error.cases.closed": "Berkas ini sudah ditutup. Minta BNPB membukanya lagi bila ada yang perlu diubah.",
   "error.cases.changed": "Data ini baru saja diubah orang lain. Muat ulang, lalu periksa sebelum menyimpan lagi.",
-  "error.cases.linkUsed": "Tautan ini sudah dipakai atau sudah berakhir. Minta tautan baru ke petugas BPBD yang menambahkan Anda."
+  "error.cases.linkUsed": "Tautan ini sudah dipakai atau sudah berakhir. Minta tautan baru ke petugas BPBD yang menambahkan Anda.",
+  "error.network.slow": "Jawaban ini belum terkirim karena sambungan terlalu lambat. Jawaban sebelumnya tetap tersimpan dan isian Anda masih ada. Ketuk kirim lagi; jawaban tidak tercatat dua kali.",
+  "error.place.offline": "Pencarian tempat belum terkirim karena sambungan terputus atau lambat. Kata yang Anda ketik masih ada, dan laporan Anda tetap tersimpan. Ketuk Cari lagi saat sinyal kembali."
 }

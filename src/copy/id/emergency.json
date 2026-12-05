@@ -34,5 +34,9 @@
   "emergency.offline.photoOld": "Foto ini bukan rekaman baru. Ambil foto langsung dengan kamera.",
   "emergency.offline.photoBroken": "Foto tidak terbaca. Ambil ulang dengan kamera.",
   "emergency.offline.photoFull": "Penyimpanan ponsel penuh, jadi foto ini tidak disimpan. Laporan tetap tersimpan.",
-  "emergency.offline.photosRefused": "{count} foto tidak diterima karena diambil lebih dari 5 menit sebelum laporan disimpan, atau rusak."
+  "emergency.offline.photosRefused": "{count} foto tidak diterima karena diambil lebih dari 5 menit sebelum laporan disimpan, atau rusak.",
+  "emergency.step.1": "Lokasi",
+  "emergency.step.2": "Kejadian",
+  "emergency.step.3": "Korban",
+  "emergency.step.4": "Kirim laporan"
 }

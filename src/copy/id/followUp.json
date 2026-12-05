@@ -16,5 +16,9 @@
   "followUp.resumed": "Kabar dilanjutkan dari jawaban terakhir Anda.",
   "followUp.aside": "Kabar untuk {ticketNumber}",
   "followUp.asideLead": "Lokasi dan waktu kejadian tidak berubah.",
-  "followUp.words.cancel": "batal: membatalkan kabar yang belum dikirim, sesudah Anda memastikannya. Laporan Anda tetap."
+  "followUp.words.cancel": "batal: membatalkan kabar yang belum dikirim, sesudah Anda memastikannya. Laporan Anda tetap.",
+  "followUp.blocked.by": "Yang belum selesai: {kind} dari nomor {maskedNumber}, terakhir diubah pukul {time} {zone}.",
+  "followUp.blocked.kind.report": "laporan bencana",
+  "followUp.blocked.kind.news": "kabar untuk {ticketNumber}",
+  "followUp.blocked.kind.emergency": "laporan darurat"
 }

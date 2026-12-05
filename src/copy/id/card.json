@@ -55,7 +55,7 @@
   "card.choice.hazardSubtype.title": "Karakteristik",
   "card.choice.hazardSubtype.prompt": "{hazardType} yang seperti apa? Kalau belum yakin, pilih Tidak tahu.",
   "card.multiChoice.hint": "Boleh pilih lebih dari satu.",
-  "card.chronologyStep.progress": "Cerita kejadian, langkah {step} dari {total}.",
+  "card.chronologyStep.progress": "Cerita kejadian, pertanyaan {step} dari {total}.",
   "card.chronologyCheck.title": "Dari cerita Anda",
   "card.chronologyCheck.prompt": "Ini yang saya tangkap dari cerita Anda. Sudah benar?",
   "card.chronologyCheck.story": "Cerita Anda",
