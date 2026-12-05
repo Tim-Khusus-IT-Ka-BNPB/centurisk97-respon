@@ -38,8 +38,18 @@ async function keepAssets(cache, response, signal) {
   await Promise.all(files.map(([asset, file]) => cache.put(asset, file)));
   return true;
 }
-async function keepPage(cache, path, response, signal) {
-  if (await keepAssets(cache, response, signal)) await cache.put(path, response);
+// A removal marks every version's cache with when it was seen, then drops the PERSONAL pages (answer.js). A
+// PERSONAL copy fetched before that moment (since) is put, then taken back: put then check, against mark then
+// drop, leaves no order in which it outlives the removal (R7).
+const REMOVED = "/__removed";
+async function keepAt(cache, key, response, since) {
+  await cache.put(key, response);
+  if (!PERSONAL.includes(key)) return;
+  const mark = await cache.match(REMOVED);
+  if (mark && Number(await mark.text()) >= since) await cache.delete(key);
+}
+async function keepPage(cache, path, response, signal, since) {
+  if (await keepAssets(cache, response, signal)) await keepAt(cache, path, response, since);
 }
 
 // An advice page and its files, in the caller's time: true once kept.
@@ -79,10 +89,11 @@ async function keepMissing() {
 async function keepEmergency() {
   const cache = await caches.open(KEPT);
   await inTime(async (signal) => {
+    const since = Date.now();
     const response = await fetch(EMERGENCY, { credentials: "same-origin", signal }).catch(() => null);
     if (response === null) return;
     if (response.redirected) await cache.delete(EMERGENCY);
-    else if (response.ok) await keepPage(cache, EMERGENCY, response, signal);
+    else if (response.ok) await keepPage(cache, EMERGENCY, response, signal, since);
   }).catch(() => undefined);
 }
 
@@ -96,7 +107,7 @@ const BY_ADDRESS = new Set(["/info", "/feed"]);
 const keptKey = (url) => (BY_ADDRESS.has(url.pathname) ? `${url.pathname}${url.search}` : url.pathname);
 // At most this many addresses with a query are kept per page; a new one drops the oldest.
 const VIEWS_KEPT = 5;
-async function keepCopy(url, response) {
+async function keepCopy(url, response, since) {
   // The whole page first: a line dropped mid-page leaves the copy kept before in place.
   const body = await response
     .clone()
@@ -106,7 +117,7 @@ async function keepCopy(url, response) {
   const cache = await caches.open(KEPT);
   // WebKit lists a copy kept again in its first place: dropped and put anew, it is the newest.
   await cache.delete(keptKey(url));
-  await cache.put(keptKey(url), response);
+  await keepAt(cache, keptKey(url), response, since);
   if (BY_ADDRESS.has(url.pathname) && url.search !== "") {
     const views = (await cache.keys()).filter((request) => {
       const kept = new URL(request.url);
@@ -123,12 +134,13 @@ async function keepCopy(url, response) {
 // every built file it loads: the same rules, the same copy, in its own time (R9).
 async function keepWhole(page) {
   await inTime(async (signal) => {
+    const since = Date.now();
     const response = await fetch(page.href, { credentials: "same-origin", signal }).catch(() => null);
     if (!response?.ok || response.redirected) return;
-    if (await keepAssets(await caches.open(KEPT), response, signal)) await keepCopy(page, response);
+    if (await keepAssets(await caches.open(KEPT), response, signal)) await keepCopy(page, response, since);
   }).catch(() => undefined);
 }
 
 // The worker's parts share its one scope: what this part offers the others.
-Object.assign(self, { inTime, fetchWhole, keepAssets, keepPage, keepAdvice, keptBefore, keepMissing });
+Object.assign(self, { inTime, fetchWhole, keepAssets, REMOVED, keepAt, keepPage, keepAdvice, keptBefore, keepMissing });
 Object.assign(self, { keepEmergency, keepable, keptKey, keepCopy, keepWhole });

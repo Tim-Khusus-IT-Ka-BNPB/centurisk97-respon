@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ask, cacheNames, caches, ends, hang, kept, PAGES, page, post, sw } from "../testing/serviceWorker";
+import { ask, cacheNames, caches, ends, hang, install, kept, PAGES, page, post, sw } from "../testing/serviceWorker";
 
 // The service worker answering pages, taps, the router's map and forms, run in its sandbox.
 test("a page whose line drops mid-download leaves the copy kept before in place", async () => {
@@ -152,4 +152,62 @@ test("a reporter removed while a new worker installs leaves no copy in any versi
   // A cache that is not this worker's is left as it is.
   expect(await (await (await caches.open(other)).match("/reports"))?.text()).toBe(`<p>${other}/reports</p>`);
   expect(cacheNames()).toEqual([PAGES, installing, other]);
+});
+
+// A reporter removed while a page that names them is on its way: the removal is answered by the worker in
+// charge, and the page arrives after it. `held` says when its line may finish.
+function removalRace() {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((done) => {
+    release = done;
+  });
+  const asked = new Set<string>();
+  const remove = async (until: number) => {
+    while (asked.size < until) await new Promise((next) => setTimeout(next, 1));
+    await post("/report", { action: "removeProfile" });
+    release();
+  };
+  return { held, asked, remove };
+}
+const named = (path: string) =>
+  page(`<script src="/assets${path === "/" ? "/home" : path}.js"></script><p>Uji Satu</p>`);
+
+test("a page an install fetched before a removal is not kept after it (R7, Kia D7)", async () => {
+  // The new worker fetches the home and the one-tap page while the reporter is still known; their files come late.
+  const race = removalRace();
+  sw.network = async (url) => {
+    const path = new URL(url).pathname;
+    if (path.startsWith("/assets/")) return race.held.then(() => new Response("export {}"));
+    if (path === "/offline") return page("<p>no signal</p>");
+    if (path !== "/" && path !== "/emergency") throw new TypeError("Failed to fetch");
+    race.asked.add(path);
+    return named(path);
+  };
+  await Promise.all([install(), race.remove(2)]);
+  for (const path of ["/emergency", "/"]) expect(await kept(path), path).toBeUndefined();
+  expect(await kept("/offline")).toBe("<p>no signal</p>");
+});
+
+test("a home whose copy arrives after a removal is not kept, nor the one-tap page it fetched (R7)", async () => {
+  const cache = await caches.open(PAGES);
+  for (const path of ["/reports", "/emergency", "/"]) await cache.put(path, page(`<p>old ${path}</p>`));
+  const race = removalRace();
+  sw.network = async (url) => {
+    const path = new URL(url).pathname;
+    if (path.startsWith("/assets/")) return race.held.then(() => new Response("export {}"));
+    if (path !== "/" && path !== "/emergency") throw new TypeError("Failed to fetch");
+    race.asked.add(path);
+    if (path === "/emergency") return named(path);
+    // The home's headers come at once; its body only after the removal.
+    const body = new ReadableStream({
+      start: async (controller) => {
+        await race.held;
+        controller.enqueue(new TextEncoder().encode("<p>home of Uji Satu</p>"));
+        controller.close();
+      },
+    });
+    return new Response(body, { headers: { "content-type": "text/html" } });
+  };
+  await Promise.all([ask("/", "navigate"), race.remove(2)]);
+  for (const path of ["/reports", "/emergency", "/"]) expect(await kept(path), path).toBeUndefined();
 });

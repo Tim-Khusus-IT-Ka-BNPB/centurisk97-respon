@@ -20,6 +20,8 @@ const AT_INSTALL = ADVICE;
 // Only these are ever kept: never the desk or a report's details; Laporan saya is this device's own list.
 const VISITED = ["/help", "/about", "/privacy", "/feed", "/info", "/track", "/reports"];
 const KEEPABLE = new Set([...FIRST, ...ADVICE, ...VISITED]);
+// The kept pages that name this phone's reporters: Laporan saya, the one-tap page, and the home's summary (R7).
+const PERSONAL = ["/reports", EMERGENCY, "/"];
 // The public pages a tap may lead to, kept or answered with the offline page; never the report's own.
 const PUBLIC = new Set([...KEEPABLE, "/numbers", "/missing", "/prepare"]);
 
@@ -38,7 +40,7 @@ const PHOTOS = "cyclone-seroja flooded-houses peat-firefighter"
   .flatMap((name) => [`/photos/${name}-480.webp`, `/photos/${name}-960.webp`]);
 
 // The parts share this one scope: what they read from here.
-Object.assign(self, { KEPT, SLOW_MS, AT_INSTALL, PUBLIC, SHELL, FIGURES, PHOTOS });
+Object.assign(self, { KEPT, SLOW_MS, AT_INSTALL, PUBLIC, PERSONAL, SHELL, FIGURES, PHOTOS });
 importScripts("/sw/keep.js", "/sw/map.js", "/sw/install.js", "/sw/answer.js");
 
 self.addEventListener("install", (event) => event.waitUntil(install()));

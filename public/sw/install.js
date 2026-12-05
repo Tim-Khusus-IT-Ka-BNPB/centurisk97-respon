@@ -33,11 +33,13 @@ async function install() {
 // unanswered or short of a file, carries over the copy kept before (I4); one led on elsewhere never does.
 const PLAIN = new Set(["/", OFFLINE]);
 async function keepFirst(cache, path, signal) {
+  // A removal from here on takes back the home or the one-tap page this job fetches or carries over (R7).
+  const since = Date.now();
   const keep = async (response) => {
-    if (!PLAIN.has(path)) return keepPage(cache, path, response, signal);
+    if (!PLAIN.has(path)) return keepPage(cache, path, response, signal, since);
     const html = await response.clone().text();
     await Promise.allSettled([keepAssets(cache, response, signal), path === "/" ? keepMap(html, signal) : null]);
-    await cache.put(path, response);
+    await keepAt(cache, path, response, since);
   };
   const response = await fetch(path, { credentials: "same-origin", signal }).catch(() => null);
   if (response?.redirected) return;

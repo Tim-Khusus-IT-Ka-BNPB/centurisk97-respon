@@ -57,14 +57,18 @@ async function fromKept(key) {
 // A reporter removed from this device leaves no kept page that names them: Laporan saya, the one-tap page
 // and the home (its Laporan saya summary) go at once, and the next home load with signal keeps a new one (R7).
 // From every version's cache: a new worker installing meanwhile may have kept or carried them into its own.
+// Each is marked first with when the removal was seen, so a copy fetched before it and put after is taken
+// back by keepAt.
 async function forgetRemoved(request) {
   const form = await request.formData().catch(() => null);
   if (form?.get("action") !== "removeProfile") return;
+  const seen = String(Date.now());
   const versions = (await caches.keys()).filter((name) => name.startsWith("lapor-"));
   await Promise.all(
     versions.map(async (name) => {
       const cache = await caches.open(name);
-      await Promise.all(["/reports", EMERGENCY, "/"].map((path) => cache.delete(path)));
+      await cache.put(REMOVED, new Response(seen));
+      await Promise.all(PERSONAL.map((path) => cache.delete(path)));
     }),
   );
 }
@@ -74,10 +78,11 @@ function answerPage(event, request, url) {
   event.respondWith(
     (async () => {
       try {
+        const since = Date.now();
         const response = await fetch(request);
         if (response.ok && !response.redirected && keepable(url)) {
           const copy = response.clone();
-          event.waitUntil(keepCopy(url, copy));
+          event.waitUntil(keepCopy(url, copy, since));
         }
         // Each home opened with signal keeps the emergency page as this phone now sees it: once its
         // reporter is known it is the one-tap page, and a page led on elsewhere is dropped.
