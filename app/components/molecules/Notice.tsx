@@ -29,13 +29,14 @@ export function Notice({ kind, children }: { readonly kind: NoticeKind; readonly
   );
 }
 
-// The 112 line: call now when a life is at risk. Only the newest one is drawn as this panel.
-export function LifeLine() {
+// The 112 line: call now when a life is at risk. Only the newest one is drawn as this panel. A draft's
+// side panel says the report is kept there too.
+export function LifeLine({ textKey = "notice.lifeLine" }: { readonly textKey?: string }) {
   const t = useText();
   return (
     <div className="@container rounded-control bg-signal-tint p-2.5 md:p-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 text-meta md:text-body">{t("notice.lifeLine")}</p>
+        <p className="min-w-0 text-meta md:text-body">{t(textKey)}</p>
         {/* In little room the button is its number alone; its name stays whole. */}
         <a
           href="tel:112"

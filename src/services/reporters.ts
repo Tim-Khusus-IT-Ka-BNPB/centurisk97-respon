@@ -26,6 +26,7 @@ import { maskNumber } from "../domain/phoneNumber";
 import { PRIVACY } from "../domain/privacy";
 import { type DraftContent, EMERGENCY_CONTENT, EMPTY_CONTENT } from "../domain/turn/content";
 import { nextQuestion, stateFor } from "../domain/turn/next";
+import { draftKind } from "../domain/turn/steps";
 import { atomically, changedOne, decide, holds, type Query, row, sql } from "../platform/database";
 import { hmacKey, sha256Hex } from "../platform/keys";
 import type { Principal } from "../ports/identity";
@@ -301,6 +302,7 @@ export async function knownReporters(bindings: ServiceBindings, principal: Princ
               draftId: row.draft_id,
               hazardType: row.draft_hazard_type,
               followUpOf: row.draft_follow_up_of,
+              kind: draftKind(row.draft_follow_up_of, row.draft_emergency),
               lastActedAt: shownAt(row.draft_last_acted_at as Date, draftZone(row.draft_village_code)),
             },
     })),

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { Card } from "../../../../src/contract/card";
 import type { DraftBody } from "../../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
@@ -251,9 +251,27 @@ describe("summary and the end of a draft", () => {
     draw({ ...SAMPLE_DRAFTS.cancelled, card: { ...SAMPLE_DRAFTS.cancelled.card, promptKey: null } as Card });
   });
 
-  test("a lost connection says so and keeps the card", async () => {
+  test("an answer that did not go says why and sends the same answer again; the card stays", async () => {
+    const posted = { action: ["turn"], turnKey: ["k-1"], optionIds: ["allNone"] };
+    draw(SAMPLE_DRAFTS.numberForm, { networkLost: true, posted });
+    // With signal it ran out of time; the same answer goes again under the same turn key.
+    expect(await screen.findByText(/belum terkirim karena sambungan terlalu lambat/)).toBeTruthy();
+    const again = screen.getByRole("button", { name: "Kirim lagi" }).closest("form") as HTMLFormElement;
+    expect([...new FormData(again).entries()]).toEqual([
+      ["action", "turn"],
+      ["turnKey", "k-1"],
+      ["optionIds", "allNone"],
+    ]);
+    expect(document.querySelector('[data-card-kind="numberForm"]')).not.toBeNull();
+  });
+
+  test("with no signal the answer that did not go names the signal", async () => {
+    const offline = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     draw(SAMPLE_DRAFTS.numberForm, { networkLost: true });
-    expect((await screen.findByRole("alert")).textContent).toContain("Sambungan terputus");
+    expect(await screen.findByText(/Sambungan terputus/)).toBeTruthy();
+    // Nothing was posted from this card, so there is nothing to send again.
+    expect(screen.queryByRole("button", { name: "Kirim lagi" })).toBeNull();
+    offline.mockRestore();
   });
 
   test("a card drawn outside its draft page is a programming mistake", () => {

@@ -99,6 +99,8 @@ export async function ownReports(
     // The place as the newest version holds it, and how many versions there are.
     place: { villageName: string; districtName: string; regencyName: string };
     versions: number;
+    // How it was sent as an emergency, if it was.
+    emergency: "chat" | "oneTap" | null;
   }[]
 > {
   const slot = owner.ownerSlot === undefined ? empty : sql` and r.owner_slot = ${owner.ownerSlot}`;
@@ -114,9 +116,10 @@ export async function ownReports(
     unread: number;
     place: { villageName: string; districtName: string; regencyName: string };
     versions: number;
+    emergency: "chat" | "oneTap" | null;
   }>(
     db,
-    sql`select r.id, r.ticket_number, r.hazard_type, r.village_code, r.sent_at, t.status, t.doubted, ${UNREAD} as unread,
+    sql`select r.id, r.ticket_number, r.hazard_type, r.village_code, r.sent_at, t.status, t.doubted, ${UNREAD} as unread, r.emergency,
         (select v.fields->'place'->'value' from report_version v where v.report_id = r.id
           order by v.version desc limit 1) as place,
         (select count(*)::int from report_version v where v.report_id = r.id) as versions
@@ -133,6 +136,7 @@ export async function ownReports(
     unread: report.unread,
     place: report.place,
     versions: report.versions,
+    emergency: report.emergency,
   }));
 }
 

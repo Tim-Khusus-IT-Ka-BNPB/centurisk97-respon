@@ -29,8 +29,8 @@ import type { Principal, StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { changeTicket, type DeskChange, ENDED } from "./desk";
 import { at } from "./draftView";
-import { MODEL_DEADLINE_MS, withinDeadline } from "./extract";
 import { checkLimits, type LimitRefusal } from "./limits";
+import { MODEL_DEADLINE_MS, withinDeadline } from "./modelCall";
 import { cardById, cardOfReport } from "./publicFeed";
 
 type Reporter = Extract<Principal, { kind: "device" | "session" }>;

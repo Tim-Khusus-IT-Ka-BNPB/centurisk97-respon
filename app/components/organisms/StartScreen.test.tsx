@@ -334,7 +334,7 @@ describe("the start's heading", () => {
   test("names the page for a screen reader and, on a phone, shows the first of six steps", async () => {
     const view = renderPage(<StartHeading />, { path: "/report" });
     expect(await screen.findByRole("heading", { level: 1, name: "Lapor bencana" })).toBeTruthy();
-    expect(screen.getByText("Langkah 1 dari 6: Kenalkan diri").closest("div")?.className).toContain("lg:hidden");
+    expect(screen.getByText("Langkah 1 dari 6: Kenalkan diri").closest(".lg\\:hidden")).not.toBeNull();
     // On a phone the 112 line comes first, above the form.
     expect(screen.getByRole("link", { name: "Telepon 112" }).getAttribute("href")).toBe("tel:112");
     const bars = [...view.container.querySelectorAll("ol[aria-hidden] li")];

@@ -6,7 +6,6 @@ import type { DraftActionData, DraftPageData } from "../../lib/draftTypes";
 import { isLimit } from "../../lib/envelope";
 import { limitText, statusText } from "../../lib/status";
 import { useText } from "../../lib/text";
-import { ProgressBar } from "../atoms/ProgressBar";
 import { LifeLine, Notice } from "../molecules/Notice";
 import { StatusRegion } from "../molecules/StatusRegion";
 import { Page } from "../templates/Page";
@@ -16,6 +15,7 @@ import { DraftContext, type DraftView } from "./cards/CardShell";
 import { EndCard } from "./cards/SummaryCards";
 import { DraftAside } from "./DraftAside";
 import { MessageBox } from "./MessageBox";
+import { StepBar } from "./ReportSteps";
 
 type Loaded = Extract<DraftPageData, { kind: "draft" }>;
 
@@ -31,14 +31,16 @@ function DraftBodyView({ view, quiet }: { readonly view: DraftView; readonly qui
       <h1 className="sr-only lg:not-sr-only lg:text-section lg:font-bold lg:tracking-[-0.015em]">
         {t(draft.followUpOf === null ? "home.report" : "followUp.title")}
       </h1>
-      {isFinalCard(card) || draft.followUpOf !== null ? null : (
-        <div className="flex items-center gap-3 lg:hidden">
-          <ProgressBar percent={draft.completePercent} />
-          <p className="shrink-0 text-meta font-semibold text-muted tabular-nums">
-            {t("chat.aside.percent", { percent: draft.completePercent })}
-          </p>
-        </div>
+      {/* One progress language: the step of the flow's steps, as the start step counts them. News has
+          none: it names the report it adds to. */}
+      {draft.step === null || draft.flow === "news" ? null : (
+        <StepBar flow={draft.flow} n={draft.step.n} className="lg:hidden" />
       )}
+      {draft.flow === "news" && !isFinalCard(card) ? (
+        <p className="text-meta font-semibold text-muted tabular-nums lg:hidden">
+          {t("followUp.aside", { ticketNumber: draft.followUpOf as string })}
+        </p>
+      ) : null}
       <ChatLog transcript={draft.transcript} />
       {resumed ? (
         <Notice kind="info">
@@ -77,6 +79,7 @@ export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly a
       envelope,
       posted: acted?.posted ?? null,
       networkLost: acted?.networkLost ?? false,
+      searchLost: acted === null && page.searchLost === true,
       lifeLine: pageNotices(draft.notices, draft.card, quiet).lifeLine,
       origin: page.origin,
     };
@@ -87,6 +90,7 @@ export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly a
       <Page
         texts={page.texts}
         publicPage={false}
+        callSheet
         // A sent report keeps the wide frame it was written in, for its two-column ticket.
         wide={view.draft.card.kind === "sent"}
         aside={open ? <DraftAside draft={view.draft} /> : null}

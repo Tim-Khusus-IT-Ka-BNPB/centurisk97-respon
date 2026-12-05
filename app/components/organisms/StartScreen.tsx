@@ -4,7 +4,6 @@ import type { MeResponse } from "../../../src/contract/draft";
 import type { Text } from "../../../src/copy/text";
 import { clockTime } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
-import { ABOUT_STEPS } from "../../lib/docs";
 import { useBusy } from "../../lib/hooks";
 import { REPORT_BACK } from "../../lib/reportBack";
 import type { IdentityValues, StartActionData, StartPageData } from "../../lib/startTypes";
@@ -15,6 +14,7 @@ import { ActionRow } from "../molecules/layout";
 import { LifeLine, Notice } from "../molecules/Notice";
 import { Panel } from "../molecules/Panel";
 import { HiddenValues, IdentityForm } from "./IdentityForm";
+import { StepBar, StepList } from "./ReportSteps";
 
 type Profile = MeResponse["knownReporters"][number];
 // Most who report are residents, so a new reporter starts as one; an officer changes it.
@@ -220,37 +220,9 @@ function StaffSession() {
 
 // Beside the start on a wide screen: the steps of a report with this one marked, and the life line.
 export function StartAside() {
-  const t = useText();
   return (
     <div className="flex flex-col gap-4">
-      <section aria-labelledby="aside-steps" className="card-surface flex flex-col gap-3 p-5">
-        <h2 id="aside-steps" className="text-meta font-semibold text-muted">
-          {t("about.steps.title")}
-        </h2>
-        <ol className="flex flex-col gap-1">
-          {ABOUT_STEPS.map((step) => (
-            <li
-              key={step}
-              aria-current={step === 1 ? "step" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-control px-2 py-1.5",
-                step === 1 ? "bg-selected font-semibold text-ink" : "text-muted",
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "flex size-7 shrink-0 items-center justify-center rounded-full text-meta font-bold tabular-nums",
-                  step === 1 ? "bg-primary text-on-primary" : "border border-line",
-                )}
-              >
-                {step}
-              </span>
-              {t(`about.step${step}.title`)}
-            </li>
-          ))}
-        </ol>
-      </section>
+      <StepList flow="report" n={1} heading="about.steps.title" />
       <LifeLine />
     </div>
   );
@@ -266,14 +238,7 @@ export function StartHeading() {
       <div className="flex flex-col gap-2 lg:hidden">
         {/* A phone has no room for the aside, so its 112 line comes first, before the form. */}
         <LifeLine />
-        <p className="text-meta font-semibold text-muted">
-          {t("start.step", { n: 1, total: ABOUT_STEPS.length, title: "about.step1.title" })}
-        </p>
-        <ol aria-hidden="true" className="grid grid-flow-col gap-1">
-          {ABOUT_STEPS.map((step) => (
-            <li key={step} className={cn("h-1.5 rounded-chip", step === 1 ? "bg-primary" : "bg-sunken")} />
-          ))}
-        </ol>
+        <StepBar flow="report" n={1} />
       </div>
     </>
   );

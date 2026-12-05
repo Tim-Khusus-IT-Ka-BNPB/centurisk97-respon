@@ -107,7 +107,7 @@ describe("photos", () => {
     expect(gone.draft.card).toMatchObject({ params: { count: 1, max: 10 } });
     // A retry replays; the key for another photo is refused.
     expect((await takeBack(phone, kept, wrong, key)).json).toEqual(gone.json);
-    expect((await takeBack(phone, kept, right, key)).status).toBe(422);
+    expect((await takeBack(phone, kept, right, key)).status).toBe(409);
     expect((await phone.file(`/drafts/${draft.draftId}/photos/${wrong}`)).status).toBe(404);
     await runSweep(bindings.db, bindings.photos, clock, bindings.log);
     expect(await testBucket().get(`photos/${draft.draftId}/${wrong}.jpg`)).toBeNull();

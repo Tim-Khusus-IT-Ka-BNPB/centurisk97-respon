@@ -98,49 +98,43 @@ const EXAMPLE_MS = 7000;
 const NAMES = Object.fromEntries(LANGUAGES) as Record<LanguageId, string>;
 const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// One example's three lines. Every example is drawn in the same place, so the card keeps the height
-// of the longest as they turn and nothing below it moves; only the one shown is seen, read and animated.
-function Conversation({ example, shown }: { readonly example: (typeof EXAMPLES)[number]; readonly shown: boolean }) {
+// The time between one line of an example and the next as they rise.
+const LINE_MS = 700;
+
+// One example's lines, only those risen so far: the card holds no empty band waiting for the rest, and
+// grows as they rise. Only the example shown is drawn.
+function Conversation({ example, risen }: { readonly example: (typeof EXAMPLES)[number]; readonly risen: number }) {
   const t = useText();
   const noted = [t(`hazard.${example.hazard}.label`), ...example.facts.map((fact) => factText(t, fact))];
   return (
-    <ol
-      aria-hidden={shown ? undefined : true}
-      className={cn("col-start-1 row-start-1 flex flex-col gap-2.5 text-body", !shown && "invisible")}
-    >
-      <li className={cn("flex max-w-[88%] flex-col items-end gap-1 self-end", shown && "motion-safe:animate-rise")}>
+    <ol className="flex flex-col gap-2.5 text-body">
+      <li className="flex max-w-[88%] flex-col items-end gap-1 self-end motion-safe:animate-rise">
         <span className="text-meta text-muted">{NAMES[example.lang]}</span>
         <span lang={example.lang} className="rounded-[1.125rem] rounded-ee-chip bg-primary px-4 py-2.5 text-on-primary">
           {t(`home.demo.said.${example.lang}`)}
         </span>
       </li>
-      <li
-        className={cn(
-          "flex max-w-[92%] flex-col gap-2 self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-3",
-          shown && "motion-safe:animate-rise motion-safe:[animation-delay:700ms]",
-        )}
-      >
-        <span>{t("reply.noted")}</span>
-        <span className="flex flex-wrap gap-1.5">
-          {noted.map((fact) => (
-            <span
-              key={fact}
-              className="inline-flex items-center gap-1 rounded-chip bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
-            >
-              <Icon name="check" className="size-4" />
-              {fact}
-            </span>
-          ))}
-        </span>
-      </li>
-      <li
-        className={cn(
-          "max-w-[92%] self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-2.5",
-          shown && "motion-safe:animate-rise motion-safe:[animation-delay:1400ms]",
-        )}
-      >
-        {t("home.demo.next")}
-      </li>
+      {risen < 2 ? null : (
+        <li className="flex max-w-[92%] flex-col gap-2 self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-3 motion-safe:animate-rise">
+          <span>{t("reply.noted")}</span>
+          <span className="flex flex-wrap gap-1.5">
+            {noted.map((fact) => (
+              <span
+                key={fact}
+                className="inline-flex items-center gap-1 rounded-chip bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
+              >
+                <Icon name="check" className="size-4" />
+                {fact}
+              </span>
+            ))}
+          </span>
+        </li>
+      )}
+      {risen < 3 ? null : (
+        <li className="max-w-[92%] self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-2.5 motion-safe:animate-rise">
+          {t("home.demo.next")}
+        </li>
+      )}
     </ol>
   );
 }
@@ -160,6 +154,19 @@ function SigapDemo() {
     const timer = setInterval(() => setAt((current) => (current + 1) % EXAMPLES.length), EXAMPLE_MS);
     return () => clearInterval(timer);
   }, [turning, held]);
+  // A new example rises line by line; with less motion, or before the page runs, it shows whole.
+  const [risen, setRisen] = useState(3);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each new example rises again from its first line.
+  useEffect(() => {
+    if (!hydrated || still()) return;
+    setRisen(1);
+    const second = setTimeout(() => setRisen(2), LINE_MS);
+    const third = setTimeout(() => setRisen(3), 2 * LINE_MS);
+    return () => {
+      clearTimeout(second);
+      clearTimeout(third);
+    };
+  }, [at, hydrated]);
   const hold = () => setHeld(true);
   const release = () => setHeld(false);
   return (
@@ -181,11 +188,7 @@ function SigapDemo() {
           {t("home.demo.label")}
         </span>
       </figcaption>
-      <div className="grid">
-        {EXAMPLES.map((one, index) => (
-          <Conversation key={one.lang} example={one} shown={index === at} />
-        ))}
-      </div>
+      <Conversation key={EXAMPLES[at]?.lang} example={EXAMPLES[at] as (typeof EXAMPLES)[number]} risen={risen} />
       {hydrated ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
@@ -278,13 +281,13 @@ export function HomeHero({ sent }: { readonly sent: boolean }) {
   const offline = useOfflineEmergency();
   return (
     <section aria-labelledby="home-heading" className="contours border-b-2 border-band-edge text-on-hero">
-      <div className="mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-10 px-4 py-10 md:px-6 md:py-14 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-center lg:gap-16 lg:py-20">
+      <div className="mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-10 px-4 py-10 md:px-6 md:py-14 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-16 lg:py-20">
         <div className="flex flex-col gap-6">
           <h1 id="home-heading" className="max-w-[15ch] text-display font-extrabold tracking-[-0.025em] text-balance">
             {t("home.hero.ask")}
           </h1>
           <p className="max-w-[48ch] text-card text-on-hero-muted text-pretty">{t("home.hero.tell")}</p>
-          <div className="@container grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+          <div className="@container grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <Door
               to="/report"
               door="report"

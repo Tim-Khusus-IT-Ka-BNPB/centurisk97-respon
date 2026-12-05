@@ -111,7 +111,11 @@ describe("send", () => {
       revision: draft.revision + 5,
       turnKey: key,
     });
-    expect(other.error.error.code).toBe("turn.keyReused");
+    expect([other.status, other.error.error.code, other.error.draft?.draftId]).toEqual([
+      409,
+      "turn.keyReused",
+      draft.draftId,
+    ]);
   });
 
   test("with the fault switch on, nothing is written, it says so, and the draft stays at the summary", async () => {

@@ -43,10 +43,16 @@ function Track() {
   ] as const;
   return (
     <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-3.5 wrap-anywhere">
-      <p className="flex flex-col">
-        <span className="text-meta text-muted">{t("card.sent.number")}</span>
-        <span className="text-card font-bold tabular-nums">LA-291126-07</span>
-      </p>
+      {/* A drawing, never a real report: it carries the demo card's "Contoh" too. */}
+      <div className="flex items-start justify-between gap-2">
+        <p className="flex flex-col">
+          <span className="text-meta text-muted">{t("card.sent.number")}</span>
+          <span className="text-card font-bold tabular-nums">LA-291126-07</span>
+        </p>
+        <span className="rounded-chip bg-sunken px-2 py-0.5 text-meta font-semibold text-muted">
+          {t("home.demo.label")}
+        </span>
+      </div>
       <ol className="flex flex-col gap-1.5 text-meta">
         {stages.map(([stage, reached]) => (
           <li key={stage} className={cn("flex items-center gap-2", reached ? "" : "font-semibold text-primary")}>

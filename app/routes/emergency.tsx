@@ -31,7 +31,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export default function EmergencyRoute({ loaderData }: Route.ComponentProps) {
   return (
-    <Page texts={loaderData.texts} publicPage={false}>
+    <Page texts={loaderData.texts} publicPage={false} callSheet>
       <OneTapScreen start={loaderData.start} />
     </Page>
   );

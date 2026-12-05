@@ -1,6 +1,7 @@
 import { useText } from "../../lib/text";
 import { Icon } from "../atoms/Icon";
 import { CallRow } from "../molecules/CallRow";
+import { StepBar } from "./ReportSteps";
 
 // Above the start page of an emergency: that the way is short, and the number that is shorter.
 export function EmergencyStart() {
@@ -15,6 +16,8 @@ export function EmergencyStart() {
         <p>{t("emergency.startLead")}</p>
       </div>
       <CallRow number="112" label={t("notice.lifeLine.call")} first />
+      {/* Its own five steps, identity first, as its draft counts them. */}
+      <StepBar flow="emergency" n={1} />
     </section>
   );
 }

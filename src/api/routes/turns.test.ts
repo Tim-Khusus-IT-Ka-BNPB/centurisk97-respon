@@ -70,6 +70,24 @@ describe("revision and turn key", () => {
     expect(stored?.revision).toBe(draft.revision + 1);
   });
 
+  test("two sends of one key at once are one turn: the limits count it once and both get its answer", async () => {
+    const { phone, draft } = await start();
+    const counted = async () => {
+      const [sum] = await query<{ n: number }>`
+        select coalesce(sum(count), 0)::int as n from rate_counter where limit_id = 'message.minute'`;
+      return sum?.n ?? 0;
+    };
+    const before = await counted();
+    const body = turn(draft, { villageCode: village });
+    const [one, two] = await Promise.all([
+      phone.call("POST", `/drafts/${draft.draftId}/turns`, body),
+      phone.call("POST", `/drafts/${draft.draftId}/turns`, body),
+    ]);
+    expect([one.status, two.status]).toEqual([200, 200]);
+    expect(two.json).toEqual(one.json);
+    expect((await counted()) - before).toBe(1);
+  });
+
   test("the same key and body replays the stored reply; the same key with another body is refused", async () => {
     const { phone, draft } = await start();
     const body = turn(draft, { villageCode: village });
@@ -78,8 +96,10 @@ describe("revision and turn key", () => {
     expect(again.status).toBe(200);
     expect(again.json).toEqual(first.json);
     const other = await phone.call("POST", `/drafts/${draft.draftId}/turns`, { ...body, villageCode: "11.08.01.2099" });
-    expect(other.status).toBe(422);
+    // The first answer stands, and the page is moved on to the newest question with the draft as it is.
+    expect(other.status).toBe(409);
     expect(other.error.error.code).toBe("turn.keyReused");
+    expect(other.error.draft?.revision).toBe(first.draft.revision);
   });
 
   test("an option the card does not hold, or an answer to an old card id, is told the draft changed", async () => {

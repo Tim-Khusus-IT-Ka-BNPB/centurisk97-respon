@@ -51,6 +51,7 @@ import { cardFor } from "./cards";
 import { draftView, draftZone, LIFE_LINE, type Notice, noticesOnRead, type SentTicket } from "./draftView";
 import { answerLine, extractFrom } from "./extract";
 import { checkLimits, type LimitRefusal } from "./limits";
+import { type ModelBudget, turnBudget } from "./modelCall";
 import { locatePlace, searchPlaces } from "./places";
 import { withQuakes } from "./quakes";
 import { withSameEvent } from "./sameEvent";
@@ -75,7 +76,7 @@ export type Answer =
   | { readonly kind: "ok"; readonly status: number; readonly body: unknown }
   | { readonly kind: "notFound" }
   | { readonly kind: "expired" }
-  | { readonly kind: "keyReused" }
+  | { readonly kind: "keyReused"; readonly draft: DraftBody }
   | { readonly kind: "changed"; readonly draft: DraftBody }
   | {
       readonly kind: "invalid";
@@ -182,11 +183,16 @@ export function checkMessageLimits(
   ]);
 }
 
-// A turn key seen before: the stored reply for the same request, a refusal for another.
-export function replayOf(stored: StoredReply, requestHash: string): Answer {
+// A turn key seen before: the stored reply for the same request. Another request under it is told the
+// first one stands, with the draft as it is now, so the page moves on to the newest question.
+export async function replayOf(
+  stored: StoredReply,
+  requestHash: string,
+  view: () => Promise<DraftBody>,
+): Promise<Answer> {
   return stored.requestHash === requestHash
     ? { kind: "ok", status: stored.status, body: stored.body }
-    : { kind: "keyReused" };
+    : { kind: "keyReused", draft: await view() };
 }
 
 function turnDraft(draft: DraftRecord): TurnDraft {
@@ -246,12 +252,13 @@ async function typedTranslation(
   draft: DraftRecord,
   question: Question,
   values: Readonly<Record<string, string>>,
+  budget: ModelBudget,
 ): Promise<{ readonly language: string; readonly indonesian: string } | null> {
   const typed = typedWords(question, values);
   if (typed === null || topicGate(typed) !== null || (await chatBlockedUntil(bindings, draft)) !== null) return null;
   const reporter = { name: draft.name, number: draft.number };
   const message = maskText(typed, reporter);
-  const read = await extractFrom(bindings, draft, draft.content as DraftContent, message, draft.templatesOnly);
+  const read = await extractFrom(bindings, draft, draft.content as DraftContent, message, draft.templatesOnly, budget);
   return read.indonesian === null ? null : { language: read.language as string, indonesian: read.indonesian };
 }
 
@@ -262,6 +269,7 @@ async function prepare(
   request: TurnRequest,
   question: Question,
   photos: readonly PhotoRecord[],
+  budget: ModelBudget,
 ): Promise<Prepared> {
   const reporter = { name: draft.name, number: draft.number };
   const content = draft.content as DraftContent;
@@ -284,7 +292,7 @@ async function prepare(
       };
     }
     const message = maskText(visible(request.text), reporter);
-    const extraction = await extractFrom(bindings, draft, content, message, draft.templatesOnly);
+    const extraction = await extractFrom(bindings, draft, content, message, draft.templatesOnly, budget);
     const messages: NewMessage[] = [
       { speaker: "reporter", textMasked: message, language: extraction.language, indonesian: extraction.indonesian },
     ];
@@ -318,7 +326,7 @@ async function prepare(
         : null;
     const named = village ?? confirmed;
     const line = named ? named.villageName : answerLine(card, request.optionIds, request.values, reporter);
-    const translated = await typedTranslation(bindings, draft, question, request.values);
+    const translated = await typedTranslation(bindings, draft, question, request.values, budget);
     return {
       input: { kind: "answer", answer: { optionIds: request.optionIds, values: request.values }, village },
       messages: line === "" ? [] : [{ speaker: "reporter", textMasked: line, ...translated }],
@@ -333,9 +341,33 @@ async function prepare(
   return { input: { kind: request.kind }, messages: [] };
 }
 
+// The turns this process is taking, by draft and turn key. A second send of one key (a double tap, a
+// retry while the first still runs) waits for the first, then replays its answer or is told the first
+// one stands: the limits and the model are passed once. With more than one process it is today's race,
+// still recorded once.
+const inFlight = new Map<string, Promise<unknown>>();
+
+export async function takeTurn(...args: Parameters<typeof takeOneTurn>): Promise<Answer> {
+  const [, , , , draftId, typed] = args;
+  const key = `${draftId} ${typed.turnKey}`;
+  const running = inFlight.get(key);
+  if (running) {
+    // However the first one ends, the second then runs and finds its answer stored, or not.
+    await Promise.allSettled([running]);
+    return takeOneTurn(...args);
+  }
+  const turn = takeOneTurn(...args);
+  inFlight.set(key, turn);
+  try {
+    return await turn;
+  } finally {
+    inFlight.delete(key);
+  }
+}
+
 // One turn: replay by turn key, the message limits, the stale check, then code decides the next
 // card. The model runs before anything is written; the write holds only at the revision it was decided on.
-export async function takeTurn(
+async function takeOneTurn(
   bindings: ServiceBindings,
   principal: Principal,
   address: string,
@@ -351,7 +383,7 @@ export async function takeTurn(
   if (owned.kind !== "owned") return owned;
   const { draft } = owned;
   const stored = await storedReply(bindings.db, draft.id, request.turnKey);
-  if (stored) return replayOf(stored, requestHash);
+  if (stored) return replayOf(stored, requestHash, () => viewOf(bindings, draft, [], request.turnKey));
   if (isFinal(draft.state))
     return { kind: "ok", status: 200, body: await viewOf(bindings, draft, [], request.turnKey) };
   const refusal =
@@ -363,7 +395,9 @@ export async function takeTurn(
   const before = turnDraft(draft);
   const question = currentQuestion(before);
   const photos = await draftPhotos(bindings.db, draft.id);
-  const prepared = await prepare(bindings, principal, draft, request, question, photos);
+  // The model's time for this turn, shared by every call it makes.
+  const budget = turnBudget(bindings.clock.now());
+  const prepared = await prepare(bindings, principal, draft, request, question, photos, budget);
   if ("errors" in prepared)
     return {
       kind: "invalid",
@@ -409,6 +443,7 @@ export async function takeTurn(
               bindings,
               await withSameEvent(bindings, before, translatedDraft(outcome.draft, prepared.typed)),
             ),
+            budget,
           ),
         }
       : outcome;
@@ -592,9 +627,10 @@ async function lostRace(
   requestHash: string,
 ): Promise<Answer> {
   const again = await storedReply(bindings.db, draftId, request.turnKey);
-  if (again) return replayOf(again, requestHash);
   const fresh = (await loadDraft(bindings.db, draftId)) as DraftRecord;
-  return { kind: "changed", draft: await viewOf(bindings, fresh, [], request.turnKey) };
+  const view = () => viewOf(bindings, fresh, [], request.turnKey);
+  if (again) return replayOf(again, requestHash, view);
+  return { kind: "changed", draft: await view() };
 }
 
 // A step that can be undone remembers where the history stood before it; undoing it ("kembali")

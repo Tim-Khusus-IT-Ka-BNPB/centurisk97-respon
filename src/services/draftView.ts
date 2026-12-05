@@ -10,6 +10,7 @@ import type { ReporterRole } from "../domain/identityForm";
 import type { NearFacility } from "../domain/nearFacilities";
 import { EMPTY_CONTENT } from "../domain/turn/content";
 import { currentQuestion } from "../domain/turn/engine";
+import { flowOf, stepOf } from "../domain/turn/steps";
 import { cardFor } from "./cards";
 
 export type Notice = DraftBody["notices"][number];
@@ -89,18 +90,23 @@ export function draftView(input: ViewInput): DraftBody {
   const final = isFinal(draft.state);
   const cardId = `c-${draft.revision}`;
   const percent = completePercent(content.states);
-  const card = final
-    ? endedCard(draft, input.ticket, cardId)
-    : cardFor(currentQuestion({ state: draft.state, content, asked: draft.asked }), content, {
-        cardId,
-        nowMs: input.nowMs,
-        zone,
-        // An open draft always has its profile: removing a profile ends its draft.
-        reporter: { name: draft.name as string, role: draft.role as ReporterRole },
-        completePercent: percent,
-        asked: draft.asked,
-        photos: input.photos,
-      });
+  const question = final ? null : currentQuestion({ state: draft.state, content, asked: draft.asked });
+  const flow = draft.followUpOf !== null ? "news" : flowOf(content);
+  const beneath = () =>
+    currentQuestion({ state: draft.state, content: { ...content, overlay: null }, asked: draft.asked });
+  const card =
+    question === null
+      ? endedCard(draft, input.ticket, cardId)
+      : cardFor(question, content, {
+          cardId,
+          nowMs: input.nowMs,
+          zone,
+          // An open draft always has its profile: removing a profile ends its draft.
+          reporter: { name: draft.name as string, role: draft.role as ReporterRole },
+          completePercent: percent,
+          asked: draft.asked,
+          photos: input.photos,
+        });
   return {
     draftId: draft.id,
     revision: draft.revision,
@@ -125,6 +131,8 @@ export function draftView(input: ViewInput): DraftBody {
     freeTextAllowed: !final,
     chatClosedUntil: input.chatClosedUntilMs === null ? null : at(input.chatClosedUntilMs, zone),
     followUpOf: draft.followUpOf,
+    flow,
+    step: question === null ? null : stepOf(flow, question, question.kind === "cancelConfirm" ? beneath() : question),
     turnKey: input.turnKey,
   };
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FLOWS } from "../domain/turn/steps";
 import { valueChangeSchema } from "./card";
 import { timeSchema } from "./common";
 import { ticketStatusSchema, trackingSchema } from "./tracking";
@@ -53,9 +54,18 @@ export const ownReportDetailSchema = z.object({
   versions: z.array(reportVersionSchema),
   // The newest first. Stopped, nothing is marked new; what was written stays readable.
   news: z.object({ stopped: z.boolean(), items: z.array(newsItemSchema) }),
-  // Whether news is still taken, until when, or why not.
+  // The report's own number, masked as on Laporan saya; null once that number left the device.
+  maskedNumber: z.string().nullable(),
+  // Whether news is still taken, until when, or why not. While open: the live open draft of the report's
+  // own number, the only one that can block news, or null.
   followUp: z.discriminatedUnion("state", [
-    z.object({ state: z.literal("open"), until: timeSchema }),
+    z.object({
+      state: z.literal("open"),
+      until: timeSchema,
+      openDraft: z
+        .object({ draftId: z.uuid(), kind: z.enum(FLOWS), followUpOf: z.string().nullable(), lastActedAt: timeSchema })
+        .nullable(),
+    }),
     z.object({ state: z.literal("closed"), reason: z.enum(["tooLate", "ended", "tooMany"]) }),
   ]),
 });

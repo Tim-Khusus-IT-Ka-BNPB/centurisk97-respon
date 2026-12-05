@@ -1,6 +1,7 @@
 import { Form } from "react-router";
 import type { DraftBody } from "../../../src/contract/draft";
 import { retryText } from "../../../src/copy/time";
+import { hasFinePointer, sendsOnEnter } from "../../lib/enterSends";
 import { isLimit, problemOf } from "../../lib/envelope";
 import { useBusy, useWaitingUntil } from "../../lib/hooks";
 import { useText } from "../../lib/text";
@@ -117,6 +118,13 @@ function OpenBox() {
                 rows={1}
                 defaultValue={text}
                 onInput={count.onInput}
+                onKeyDown={(event) => {
+                  if (!sendsOnEnter(event.nativeEvent, hasFinePointer())) return;
+                  event.preventDefault();
+                  if (busy || waiting) return;
+                  const form = event.currentTarget.form;
+                  form?.requestSubmit(form.querySelector<HTMLButtonElement>('button[name="intent"]'));
+                }}
                 // Before the reporter has said anything, the box asks for the story itself.
                 placeholder={t(
                   draft.transcript.some((line) => line.speaker === "reporter")

@@ -19,6 +19,9 @@ const SHELL = [
   "home.contact.",
   "theme.",
   "sigap.",
+  // The numbers sheet over a report, and Nomor penting's rows and cautions.
+  "card.sent.numbers.",
+  "numbers.caution.",
 ];
 
 export const PAGE_TEXTS = {
@@ -27,6 +30,7 @@ export const PAGE_TEXTS = {
     "home.",
     // Laporan saya's summary row.
     "reports.kind.",
+    "reports.emergency.label",
     "missing.anonymous",
     "missing.status.",
     "hazard.",
@@ -48,6 +52,7 @@ export const PAGE_TEXTS = {
   ],
   emergency: [
     ...SHELL,
+    "draft.",
     "emergency.",
     "limit.",
     "fieldError.emergency.",
@@ -61,6 +66,7 @@ export const PAGE_TEXTS = {
     ...[1, 2, 3, 4, 5, 6].map((n) => `about.step${n}.title`),
     "emergency.start",
     "emergency.startLead",
+    "emergency.step.",
     "home.report",
     "identity.",
     "consent.",
@@ -104,6 +110,11 @@ export const PAGE_TEXTS = {
     "hazardSubtype.",
     "chronology.otherHint",
     "about.words.",
+    "draft.",
+    // The steps of a report and of an emergency, as their start step names them.
+    "start.step",
+    ...[1, 2, 3, 4, 5, 6].map((n) => `about.step${n}.title`),
+    "emergency.step.",
   ],
   // A draft that cannot be opened needs only its card's words.
   refused: [...SHELL, "card.expired.new", "common.retryTime."],
@@ -173,6 +184,7 @@ export const PAGE_TEXTS = {
     ...SHELL,
     "ownReport.",
     "followUp.",
+    "resume.followUp.continue",
     "news.",
     "common.retryTime.",
     "error.",

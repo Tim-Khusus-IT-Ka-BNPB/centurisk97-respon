@@ -15,8 +15,17 @@ export type DraftPageData =
       // The site's own address, for the tracking link in the QR code.
       readonly origin: string;
       readonly texts: Texts;
+      // A search or area pick that did not come back in time, or met a passing refusal: the page keeps
+      // the conversation it had and says so in the card.
+      readonly searchLost?: boolean;
     }
-  | { readonly kind: "refused"; readonly envelope: ErrorEnvelope; readonly texts: Texts };
+  | {
+      readonly kind: "refused";
+      readonly envelope: ErrorEnvelope;
+      readonly texts: Texts;
+      // A passing refusal (the service failing, too many reads): the conversation on screen may stay.
+      readonly transient: boolean;
+    };
 
 export type DraftActionData = {
   readonly envelope: ErrorEnvelope | null;

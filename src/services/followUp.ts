@@ -106,10 +106,11 @@ export async function sendFollowUp(
   const { db } = bindings;
   return decide(async (): Promise<FollowUpSent | null> => {
     const stored = await storedReply(db, draft.id, turnKey);
-    if (stored)
-      return stored.requestHash === requestHash
-        ? { kind: "ok", status: 200, body: stored.body }
-        : { kind: "keyReused" };
+    if (stored) {
+      if (stored.requestHash === requestHash) return { kind: "ok", status: 200, body: stored.body };
+      const current = (await loadDraft(db, draft.id)) as DraftRecord;
+      return { kind: "keyReused", draft: await viewOf(bindings, current, [], turnKey) };
+    }
     // The report before the draft: a send landing between the two reads then shows as sent, never
     // as a draft with nothing new on a report that already holds it.
     const ticketNumber = draft.followUpOf as string;

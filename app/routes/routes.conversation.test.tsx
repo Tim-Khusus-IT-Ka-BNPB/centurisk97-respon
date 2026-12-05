@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { envelope as apiEnvelope } from "../../src/api/envelope";
 import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
@@ -150,7 +150,7 @@ describe("route modules", () => {
       entry: "/report?emergency=1",
     });
     expect(await screen.findByRole("heading", { level: 1, name: "Lapor darurat" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /112/ }).getAttribute("href")).toBe("tel:112");
+    expect(within(screen.getByRole("main")).getByRole("link", { name: /112/ }).getAttribute("href")).toBe("tel:112");
   });
 
   test("the draft page loads with its status, and a turn redirects or comes back refused", async () => {

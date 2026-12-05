@@ -116,7 +116,7 @@ export function LanguagePicker({ className }: { readonly className?: string }) {
         onClick={open}
         aria-label={t("app.language.open", { name: current })}
         className={cn(
-          "inline-flex min-h-target-min items-center gap-1.5 rounded-control px-2 font-semibold text-ink no-underline hover:bg-sunken",
+          "inline-flex min-h-target-min min-w-target-min items-center justify-center gap-1.5 rounded-control px-2 font-semibold text-ink no-underline hover:bg-sunken",
           className,
         )}
       >

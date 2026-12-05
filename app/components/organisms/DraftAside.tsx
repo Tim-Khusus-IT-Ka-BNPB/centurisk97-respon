@@ -3,7 +3,9 @@ import type { DraftBody } from "../../../src/contract/draft";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { useText } from "../../lib/text";
 import { ProgressBar } from "../atoms/ProgressBar";
+import { LifeLine } from "../molecules/Notice";
 import { SigapSays } from "../molecules/Sigap";
+import { StepList } from "./ReportSteps";
 
 const heading = "text-meta font-semibold text-muted";
 
@@ -26,7 +28,12 @@ export function DraftAside({ draft }: { readonly draft: DraftBody }) {
   const kept = draft.keptUntil;
   return (
     <div className="flex flex-col gap-4">
+      {/* 112 first, one tap beside the conversation on every step, as on step one. */}
+      <LifeLine textKey="draft.life.note" />
       <DraftSigap draft={draft} />
+      {draft.step === null || draft.flow === "news" ? null : (
+        <StepList flow={draft.flow} n={draft.step.n} heading="chat.aside.steps" />
+      )}
       <section aria-labelledby="aside-progress" className="card-surface flex flex-col gap-3 p-5">
         {draft.followUpOf === null ? (
           <>

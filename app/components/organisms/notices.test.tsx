@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type { Card } from "../../../src/contract/card";
 import type { DraftBody } from "../../../src/contract/draft";
@@ -10,6 +10,9 @@ import { ALL_TEXTS, never, renderDraft, renderPage } from "../../testing/render"
 import { CardView } from "./CardView";
 import { DraftScreen } from "./DraftScreen";
 import { StartScreen } from "./StartScreen";
+
+// The conversation's own column: the side panel's and the numbers sheet's 112 are not the card's.
+const column = () => within(document.querySelector("main > div") as HTMLElement);
 
 type Notice = DraftBody["notices"][number];
 const notice = (kind: Notice["kind"], copyKey: string): Notice => ({ kind, copyKey, params: {}, retryAt: null });
@@ -40,19 +43,20 @@ describe("notices the page read carries", () => {
     expect(await screen.findByText("Laporan dilanjutkan dari jawaban terakhir Anda.")).toBeTruthy();
     // Once in the resumed notice, once in the wide-screen progress panel.
     expect(screen.getAllByText(/disimpan sampai/)).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Telepon 112" })).toBeTruthy();
+    expect(column().getByRole("link", { name: "Telepon 112" })).toBeTruthy();
   });
 
   test("a 112 line raised by the last turn shows as the panel under the new question", async () => {
     renderPage(<DraftScreen page={page({ ...SAMPLE_DRAFTS.numberForm, notices: [LIFE] })} acted={null} />);
-    expect(await screen.findByRole("link", { name: "Telepon 112" })).toBeTruthy();
+    await screen.findByRole("main");
+    expect(column().getByRole("link", { name: "Telepon 112" })).toBeTruthy();
     expect(screen.queryByText("Laporan dilanjutkan dari jawaban terakhir Anda.")).toBeNull();
   });
 
   test("with no notice nothing is added, and a refused post never shows the read's resume notices", async () => {
     renderPage(<DraftScreen page={page({ ...SAMPLE_DRAFTS.numberForm, notices: [] })} acted={null} />);
     await screen.findByRole("heading", { name: "Korban" });
-    expect(screen.queryByRole("link", { name: "Telepon 112" })).toBeNull();
+    expect(column().queryByRole("link", { name: "Telepon 112" })).toBeNull();
     renderPage(
       <DraftScreen
         page={page({ ...SAMPLE_DRAFTS.numberForm, notices: [LIFE, RESUMED] })}
@@ -65,7 +69,8 @@ describe("notices the page read carries", () => {
 
   test("a 112 line from the read sits inside the live card, between its heading and its prompt", async () => {
     renderPage(<DraftScreen page={page({ ...SAMPLE_DRAFTS.choice, notices: [LIFE] })} acted={null} />);
-    const call = await screen.findByRole("link", { name: "Telepon 112" });
+    await screen.findByRole("main");
+    const call = column().getByRole("link", { name: "Telepon 112" });
     const card = call.closest("[data-card-kind]") as HTMLElement;
     expect(card.getAttribute("data-card-kind")).toBe("choice");
     const heading = screen.getByRole("heading", { name: "Jenis bencana" });
@@ -77,7 +82,7 @@ describe("notices the page read carries", () => {
   test("the summary carries its own 112 panel, never two", async () => {
     renderPage(<DraftScreen page={page({ ...SAMPLE_DRAFTS.summary, notices: [LIFE] })} acted={null} />);
     await screen.findByRole("heading", { name: "Ringkasan laporan" });
-    expect(screen.getAllByRole("link", { name: "Telepon 112" })).toHaveLength(1);
+    expect(column().getAllByRole("link", { name: "Telepon 112" })).toHaveLength(1);
   });
 
   test("the danger warning sits inside the next card, under its question", async () => {

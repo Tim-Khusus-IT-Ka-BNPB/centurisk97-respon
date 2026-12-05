@@ -152,7 +152,11 @@ describe("turn edges", () => {
         phone.call("POST", `/drafts/${draft.draftId}/turns`, sent),
       ),
     );
-    expect(answers.map((answer) => answer.status).sort()).toEqual([200, 422]);
+    // One runs at a time: after the stored one, the other is told it stands (409); the unknown village
+    // run first is refused for its field (422) and stores nothing, so the good one is stored after it.
+    const [good, other] = answers.map((answer) => answer.status).sort();
+    expect(good).toBe(200);
+    expect([409, 422]).toContain(other);
   });
 
   test("a model that fails at once leaves the template reading", async () => {

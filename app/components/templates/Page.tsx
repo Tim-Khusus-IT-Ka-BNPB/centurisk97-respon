@@ -22,6 +22,7 @@ export function Page({
   wide = false,
   publicPage = true,
   connected = true,
+  callSheet = false,
   hero,
   banner,
   aside,
@@ -34,6 +35,8 @@ export function Page({
   readonly publicPage?: boolean;
   // False on the page that says there is no signal: no switch there could reach the service.
   readonly connected?: boolean;
+  // A report's pages: the header's call icon opens the numbers over the page.
+  readonly callSheet?: boolean;
   // A full-width opening band above the column, for the home.
   readonly hero?: ReactNode;
   // A text page's title band: its catalogue keys.
@@ -65,7 +68,7 @@ export function Page({
         )}
         lang={text("app.lang")}
       >
-        <SiteHeader nav={publicPage} width={SITE} languages={connected} theme={connected} />
+        <SiteHeader nav={publicPage} width={SITE} languages={connected} theme={connected} sheet={callSheet} />
         {publicPage ? <NavRow width={SITE} /> : null}
         {/* The skip link's mark: the page's own opening band and content, after the menus. */}
         <div id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">

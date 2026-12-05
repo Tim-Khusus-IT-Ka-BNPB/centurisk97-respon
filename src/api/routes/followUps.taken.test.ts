@@ -84,6 +84,7 @@ describe("when news is taken", () => {
     expect((await own(phone, ticket)).followUp).toEqual({
       state: "open",
       until: { utc: new Date(sentAt + 72 * HOUR).toISOString(), zone: "WIB" },
+      openDraft: null,
     });
     const now = clock.now();
     clock.set(sentAt + 72 * HOUR - 30_000);
@@ -233,7 +234,12 @@ describe("two at once", () => {
       revision: draft.revision + 1,
       turnKey: key,
     });
-    expect([other.status, other.error.error.code]).toEqual([422, "turn.keyReused"]);
+    // The first answer stands; the page is handed the draft as it is now.
+    expect([other.status, other.error.error.code, other.error.draft?.draftId]).toEqual([
+      409,
+      "turn.keyReused",
+      draft.draftId,
+    ]);
   });
 
   test("a send on an older revision is told the draft changed", async () => {

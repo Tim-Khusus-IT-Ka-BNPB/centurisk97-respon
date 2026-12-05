@@ -148,7 +148,9 @@ test("one tap shows who to call before the phone is read, and is for a reporter 
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Darurat sekali ketuk" })).toHaveCount(0);
   await page.goto("/emergency?ketuk=1");
-  for (const phone of ["112", "117"]) await expect(page.locator(`a[href="tel:${phone}"]`).first()).toBeVisible();
+  // The page's own numbers; the header's sheet holds them too, closed.
+  for (const phone of ["112", "117"])
+    await expect(page.getByRole("main").locator(`a[href="tel:${phone}"]`).first()).toBeVisible();
   await expect(page.getByText(/Terkirim ke meja BNPB dengan nomor LA-/)).toBeVisible({ timeout: 40_000 });
   await expect(page.getByRole("link", { name: /^BPBD Aceh Utara/ })).toBeVisible();
   await noSidewaysScroll(page);
@@ -240,6 +242,9 @@ test("with no signal the emergency door opens the kept one-tap page, and a kept 
   await page.screenshot({ path: info.outputPath("kept-from-failed.png"), fullPage: true });
   // Signal back, on the home: the kept report goes, and Laporan saya lists it.
   await context.setOffline(false);
+  // The kept page may send it itself as the signal comes back: that send ends before the home is
+  // opened, so the two never cross on the way to the desk.
+  await page.waitForLoadState("networkidle");
   await page.goto("/");
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("respon-offline-reports")), { timeout: 40_000 })

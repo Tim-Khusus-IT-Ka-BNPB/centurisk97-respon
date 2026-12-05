@@ -66,6 +66,74 @@ function Documents({ report }: { readonly report: OwnReportDetail }) {
   );
 }
 
+// Tambah kabar, by the number's open draft: none, so news starts; this report's own news, so it goes on;
+// or another draft, which must be sent or cancelled first. Then the button says why and leads there,
+// and a tap never silently does nothing.
+type OpenDraft = Extract<OwnReportDetail["followUp"], { state: "open" }>["openDraft"];
+
+function AddNews({
+  report,
+  open,
+  busy,
+}: {
+  readonly report: OwnReportDetail;
+  readonly open: OpenDraft;
+  readonly busy: boolean;
+}) {
+  const t = useText();
+  const ticket = report.tracking.ticketNumber;
+  if (open?.followUpOf === ticket)
+    return (
+      <Link to={`/report/${open.draftId}`} className={buttonStyles({ variant: "primary", size: "main" })}>
+        {t("resume.followUp.continue")}
+      </Link>
+    );
+  if (open !== null) {
+    const kind = t(`followUp.blocked.kind.${open.kind}`, { ticketNumber: open.followUpOf ?? "" });
+    const named = t("followUp.blocked.by", {
+      kind,
+      maskedNumber: report.maskedNumber ?? "",
+      time: clockTime(open.lastActedAt),
+      zone: open.lastActedAt.zone,
+    });
+    return (
+      <div className="flex w-full flex-col items-start gap-3">
+        <Button
+          type="button"
+          variant="secondary"
+          size="main"
+          aria-disabled
+          aria-describedby="own-follow-up-blocked"
+          onClick={() => document.getElementById("own-follow-up-blocked")?.focus()}
+          className="cursor-not-allowed opacity-60"
+        >
+          <Icon name="plus" className="size-5" />
+          {t("followUp.start")}
+        </Button>
+        <Notice kind="limit">
+          <p id="own-follow-up-blocked" tabIndex={-1} className="outline-none">
+            {t("error.followUp.finishFirst")} <span className="tabular-nums">{named}</span>
+          </p>
+          <Link
+            to={`/report/${open.draftId}`}
+            className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}
+          >
+            {t("followUp.finish")}
+          </Link>
+        </Notice>
+      </div>
+    );
+  }
+  return (
+    <Form method="post" className="flex w-full flex-col sm:w-auto">
+      <Button name="action" value="followUp" variant="primary" size="main" busyLabel={busy ? t("followUp.busy") : null}>
+        <Icon name="plus" className="size-5" />
+        {t("followUp.start")}
+      </Button>
+    </Form>
+  );
+}
+
 // News for the report while it is taken, and why not once it is not.
 function FollowUp({ report, envelope }: { readonly report: OwnReportDetail; readonly envelope: ErrorEnvelope | null }) {
   const t = useText();
@@ -106,19 +174,8 @@ function FollowUp({ report, envelope }: { readonly report: OwnReportDetail; read
           ) : null}
         </Notice>
       )}
-      {open ? (
-        <Form method="post" className="flex w-full flex-col sm:w-auto">
-          <Button
-            name="action"
-            value="followUp"
-            variant="primary"
-            size="main"
-            busyLabel={busy ? t("followUp.busy") : null}
-          >
-            <Icon name="plus" className="size-5" />
-            {t("followUp.start")}
-          </Button>
-        </Form>
+      {followUp.state === "open" ? (
+        <AddNews report={report} open={followUp.openDraft} busy={busy} />
       ) : (
         <Link to="/report" className={buttonStyles({ variant: "secondary" })}>
           {t("followUp.newReport")}

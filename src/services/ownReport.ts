@@ -1,7 +1,11 @@
+import { isLive, namedOpenDraft } from "../adapters/postgres/drafts";
 import { markNewsRead, newsSources, newsState, setNewsStopped } from "../adapters/postgres/news";
+import { profileBySlot } from "../adapters/postgres/reporters";
 import type { NewsItem, OwnReportDetail, ReportVersion } from "../contract/ownReport";
 import { followUpClosesAt, followUpRefusal } from "../domain/followUp";
+import { maskNumber } from "../domain/phoneNumber";
 import { isUnread, reporterNews } from "../domain/reporterNews";
+import { draftKind } from "../domain/turn/steps";
 import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { at, draftZone } from "./draftView";
@@ -26,13 +30,27 @@ export async function readOwnReport(
   const report = await ownedReport(bindings, principal, ticketNumber);
   if (report === null) return { kind: "notFound" };
   const zone = draftZone(report.villageCode);
-  const [tracking, token, versions, state, sources] = await Promise.all([
+  const reporterId = report.reporterId as string;
+  const [tracking, token, versions, state, sources, open, profile] = await Promise.all([
     trackingOf(bindings, report),
     trackingToken(bindings.settings.keyHmacSecret, report.id),
     versionsOf(bindings, ticketNumber, report.villageCode),
     newsState(bindings.db, ticketNumber),
     newsSources(bindings.db, ticketNumber),
+    namedOpenDraft(bindings.db, reporterId, report.ownerSlot),
+    profileBySlot(bindings.db, reporterId, report.ownerSlot),
   ]);
+  const nowMs = bindings.clock.now();
+  // Only a live draft of this report's own number can stand in the way of its news.
+  const openDraft =
+    open === null || !isLive(open, new Date(nowMs))
+      ? null
+      : {
+          draftId: open.id,
+          kind: draftKind(open.followUpOf, open.emergency),
+          followUpOf: open.followUpOf,
+          lastActedAt: at(open.lastActedAt.getTime(), draftZone(open.villageCode)),
+        };
   const corrections = versions
     .filter((one) => one.madeBy === "officer")
     .map((one) => ({ version: one.version, atMs: Date.parse(one.at.utc) }));
@@ -52,7 +70,7 @@ export async function readOwnReport(
     }
   });
   const sentAtMs = report.sentAt.getTime();
-  const reason = followUpRefusal({ sentAtMs, status: report.status, versions: versions.length }, bindings.clock.now());
+  const reason = followUpRefusal({ sentAtMs, status: report.status, versions: versions.length }, nowMs);
   return {
     kind: "ok",
     body: {
@@ -60,8 +78,11 @@ export async function readOwnReport(
       trackingToken: token,
       versions,
       news: { stopped: state.stopped, items },
+      maskedNumber: profile === null ? null : maskNumber(profile.number),
       followUp:
-        reason === null ? { state: "open", until: at(followUpClosesAt(sentAtMs), zone) } : { state: "closed", reason },
+        reason === null
+          ? { state: "open", until: at(followUpClosesAt(sentAtMs), zone), openDraft }
+          : { state: "closed", reason },
     },
   };
 }

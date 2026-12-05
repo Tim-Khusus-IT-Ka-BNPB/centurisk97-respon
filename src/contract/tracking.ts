@@ -73,4 +73,6 @@ export const ownReportSchema = z.object({
   place: z.object({ villageName: z.string(), districtName: z.string(), regencyName: z.string() }),
   // Whether news may still be added to it.
   followUpOpen: z.boolean(),
+  // How it was sent as an emergency (the short conversation or one tap), or null for a report.
+  emergency: z.enum(["chat", "oneTap"]).nullable(),
 });

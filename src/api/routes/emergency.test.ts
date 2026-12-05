@@ -73,12 +73,15 @@ describe("an emergency told in the short conversation", () => {
       titleKey: "card.emergency.type.title",
       fieldId: "hazardType",
     });
+    // Its own five steps, identity first, as its start step counts them.
+    expect([draft().flow, draft().step]).toEqual(["emergency", { key: "hazard", n: 3, total: 5 }]);
     await send({ optionIds: ["flood"] });
     expect(draft().card).toMatchObject({
       kind: "choice",
       titleKey: "card.emergency.victims.title",
       fieldId: "emergencyVictims",
     });
+    expect(draft().step).toEqual({ key: "victims", n: 4, total: 5 });
     await send({ optionIds: ["yes"] });
     // Someone hurt: who is still trapped, and who needs medical help (K98).
     expect(draft().card).toMatchObject({
@@ -89,12 +92,14 @@ describe("an emergency told in the short conversation", () => {
     await send({ optionIds: ["seen"] });
     expect(draft().card).toMatchObject({ kind: "choice", fieldId: "medicalHelp" });
     await send({ optionIds: ["seriousInjuries"] });
-    expect(draft().card.kind).toBe("photos");
+    expect([draft().card.kind, draft().step?.n]).toEqual(["photos", 5]);
     await send({ optionIds: ["cannotSend"] });
     expect(draft().card).toMatchObject({ kind: "summary", emergency: { victims: "yes" } });
     const sent = await phone.call("POST", `/drafts/${draft().draftId}/send`, sendBody(draft()));
     expect(sent.status, JSON.stringify(sent.json)).toBe(201);
     const { ticketNumber } = sent.json as { ticketNumber: string };
+    const mine = (await phone.call("GET", "/me")).json as { reports: { ticketNumber: string; emergency: unknown }[] };
+    expect(mine.reports.find((one) => one.ticketNumber === ticketNumber)?.emergency).toBe("chat");
     expect((await emergencies())[0]).toMatchObject({
       ticketNumber,
       kind: "chat",
@@ -144,6 +149,8 @@ describe("an emergency told in the short conversation", () => {
     expect(placed.draft.card.kind).toBe("neighbourhood");
     const again = await phone.call("POST", "/consent", { ...consentBody(number), emergency: true });
     expect(again.draft.draftId).toBe(first.draftId);
+    // Read on every answer: the report draft runs the emergency's steps now.
+    expect([placed.draft.flow, again.draft.flow, again.draft.step?.total]).toEqual(["report", "emergency", 5]);
     expect(again.draft.card).toMatchObject({ titleKey: "card.emergency.type.title" });
     const me = (await phone.call("GET", "/me")).json as { knownReporters: { profileId: string }[] };
     const started = await phone.call("POST", "/drafts", {

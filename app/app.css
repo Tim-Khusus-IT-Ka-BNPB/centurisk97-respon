@@ -5,6 +5,10 @@
 @import "@centurisk97/platform/theme.css";
 @import "./map.css";
 
+/* A page the service worker answered from its kept copy, before the page runs: the worker marks it in the
+   head (public/sw.js), and the mark goes once the page reads it (app/lib/kept.ts). */
+@custom-variant kept (html:has(meta[name="respon-kept"]) &);
+
 /* Evacuation route signage: one navy ink on a near-white ground, one signal colour for 112. */
 /* Respon's own colours. The shared ones are above. */
 :root {

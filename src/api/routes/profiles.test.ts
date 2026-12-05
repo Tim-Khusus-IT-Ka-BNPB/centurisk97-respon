@@ -36,6 +36,7 @@ describe("numbers known on this device", () => {
       draftId: drafts[2]?.draftId,
       followUpOf: null,
       hazardType: null,
+      kind: "report",
       lastActedAt: { utc: new Date(clock.now()).toISOString(), zone: "WIB" },
     });
     expect(known.session).toBeNull();

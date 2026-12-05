@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { Form, Link, useActionData } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
 import type { Instant } from "../../../src/copy/time";
-import { useFocusOnChange } from "../../lib/hooks";
+import { useFocusOnChange, useOnline } from "../../lib/hooks";
+import { useKept } from "../../lib/kept";
 import type { MissingMine } from "../../lib/missingTypes";
 import { ownEntries } from "../../lib/ownReports";
 import { useText } from "../../lib/text";
@@ -20,9 +22,20 @@ type Profile = MeResponse["knownReporters"][number];
 // The offer to go on with a report this device left unsent.
 function Resume({ profile }: { readonly profile: Profile }) {
   const t = useText();
+  const online = useOnline();
+  const kept = useKept();
+  // A kept copy (no signal, or the service failing) waits for the signal to come back.
+  const [back, setBack] = useState(false);
+  useEffect(() => {
+    const signal = () => setBack(true);
+    addEventListener("online", signal);
+    return () => removeEventListener("online", signal);
+  }, []);
+  const needSignal = !online || (kept && !back);
   const draft = profile.openDraft;
   if (draft === null) return null;
   const words = draft.followUpOf === null ? "resume" : "resume.followUp";
+  const hint = `resume-${draft.draftId}-signal`;
   return (
     <section
       aria-labelledby={`resume-${draft.draftId}`}
@@ -32,14 +45,46 @@ function Resume({ profile }: { readonly profile: Profile }) {
         {t(`${words}.title`)}
       </h2>
       <p className="tabular-nums">{resumeLine(t, draft)}</p>
-      <ActionRow>
-        <Link to={`/report?discard=${profile.profileId}`} className={buttonStyles({})}>
-          {t("resume.new")}
-        </Link>
-        <Link to={`/report/${draft.draftId}`} className={buttonStyles({ variant: "primary" })}>
-          {t(`${words}.continue`)}
-        </Link>
-      </ActionRow>
+      {needSignal ? (
+        <>
+          {/* A kept copy with no signal: both ways need the service, so they say so instead of leading to
+              the offline page. They come back with the signal. */}
+          <ActionRow>
+            <Button type="button" aria-disabled aria-describedby={hint} className="cursor-not-allowed opacity-60">
+              {t("resume.new")}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              aria-disabled
+              aria-describedby={hint}
+              className="cursor-not-allowed opacity-60"
+            >
+              {t(`${words}.continue`)}
+            </Button>
+          </ActionRow>
+          <p id={hint} className="flex items-center gap-2 text-meta text-muted">
+            <Icon name="clock" className="size-4 shrink-0" />
+            {t("reports.resume.needSignal")}
+          </p>
+        </>
+      ) : (
+        <>
+          {/* Until the page runs, a kept copy says the same from the worker's mark alone. */}
+          <ActionRow className="kept:pointer-events-none kept:opacity-60">
+            <Link to={`/report?discard=${profile.profileId}`} className={buttonStyles({})}>
+              {t("resume.new")}
+            </Link>
+            <Link to={`/report/${draft.draftId}`} className={buttonStyles({ variant: "primary" })}>
+              {t(`${words}.continue`)}
+            </Link>
+          </ActionRow>
+          <p className="hidden items-center gap-2 text-meta text-muted kept:flex">
+            <Icon name="clock" className="size-4 shrink-0" />
+            {t("reports.resume.needSignal")}
+          </p>
+        </>
+      )}
     </section>
   );
 }

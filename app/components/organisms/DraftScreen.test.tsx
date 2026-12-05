@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { DraftBody } from "../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
@@ -8,6 +8,9 @@ import { ALL_TEXTS, never, renderPage } from "../../testing/render";
 import { Page } from "../templates/Page";
 import { lineKeys } from "./ChatLog";
 import { DraftScreen, RefusedScreen } from "./DraftScreen";
+
+// The conversation's own column: the side panel's and the numbers sheet's 112 are not the card's.
+const column = () => within(document.querySelector("main > div") as HTMLElement);
 
 afterEach(() => vi.useRealTimers());
 
@@ -34,7 +37,7 @@ describe("the draft page", () => {
     renderPage(<DraftScreen page={page(fresh)} acted={null} />);
     const log = await screen.findByRole("log");
     expect(log.getAttribute("aria-live")).toBe("off");
-    expect(screen.getByRole("link", { name: "Telepon 112" }).getAttribute("href")).toBe("tel:112");
+    expect(column().getByRole("link", { name: "Telepon 112" }).getAttribute("href")).toBe("tel:112");
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Lapor bencana");
     expect(screen.getByRole("textbox", { name: "Pesan" }).getAttribute("name")).toBe("text");
@@ -67,7 +70,7 @@ describe("the draft page", () => {
     expect(await screen.findByText("Laporan dilanjutkan dari jawaban terakhir Anda.")).toBeTruthy();
     // Once in the resumed notice, once in the wide-screen progress panel.
     expect(screen.getAllByText(/disimpan sampai/)).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Telepon 112" })).toBeTruthy();
+    expect(column().getByRole("link", { name: "Telepon 112" })).toBeTruthy();
     expect(screen.getByText("air masuk rumah [nama pelapor]")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("");
   });
@@ -84,7 +87,7 @@ describe("the draft page", () => {
       />,
     );
     await screen.findByRole("log");
-    expect(screen.queryByRole("link", { name: "Telepon 112" })).toBeNull();
+    expect(column().queryByRole("link", { name: "Telepon 112" })).toBeNull();
   });
 
   test("a stale tab is redrawn from the current draft in the refusal, with the notice", async () => {
@@ -102,7 +105,7 @@ describe("the draft page", () => {
     const send = await screen.findByRole("button", { name: "Kirim pesan" });
     expect(send.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getAllByText(/20 pesan per menit/).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: "Telepon 112" }).length).toBeGreaterThan(0);
+    expect(column().getAllByRole("link", { name: "Telepon 112" }).length).toBeGreaterThan(0);
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("20 pesan per menit"));
     fireEvent.click(send);
     expect(send.getAttribute("aria-label")).toBe("Kirim pesan");

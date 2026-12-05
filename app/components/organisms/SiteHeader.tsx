@@ -6,6 +6,7 @@ import { Icon } from "../atoms/Icon";
 import { BrandLockup } from "../molecules/BrandLockup";
 import { LanguagePicker } from "../molecules/LanguagePicker";
 import { ThemeSwitch } from "../molecules/ThemeSwitch";
+import { NumbersSheet } from "./NumbersSheet";
 
 // The band on every page: the skip to the page's own content, the way home, the language and the
 // theme. On a public page it also has the way to the numbers to call, at every width; below 1024px
@@ -15,9 +16,12 @@ export function SiteHeader({
   width,
   languages = true,
   theme = true,
+  sheet = false,
 }: {
   readonly nav: boolean;
   readonly width: string;
+  // On a report's pages the call icon opens the numbers over the draft, so nothing is left or fetched.
+  readonly sheet?: boolean;
   // A page shown with no connection offers no language: picking one needs the service.
   readonly languages?: boolean;
   // Nor, on the page that says there is no signal, a theme.
@@ -26,7 +30,7 @@ export function SiteHeader({
   const t = useText();
   const { pathname } = useLocation();
   return (
-    <header className="border-b border-line bg-header">
+    <header className="relative border-b border-line bg-header">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-target focus:items-center focus:rounded-control focus:bg-primary focus:px-4 focus:font-semibold focus:text-on-primary focus:shadow-float"
@@ -63,7 +67,9 @@ export function SiteHeader({
               <Icon name="phone" />
             </Link>
           ) : null}
-          {theme ? <ThemeSwitch className={nav ? "hidden lg:block" : undefined} /> : null}
+          {sheet ? <NumbersSheet /> : null}
+          {/* A report's header keeps the language and the call at 320: the theme waits for more room. */}
+          {theme ? <ThemeSwitch className={nav ? "hidden lg:block" : sheet ? "hidden sm:block" : undefined} /> : null}
         </div>
       </div>
     </header>

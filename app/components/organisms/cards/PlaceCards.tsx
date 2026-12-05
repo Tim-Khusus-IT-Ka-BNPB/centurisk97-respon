@@ -17,7 +17,7 @@ import { LifeLine, Notice } from "../../molecules/Notice";
 import { CardShell, TurnForm, useDraftView } from "./CardShell";
 
 const row =
-  "flex min-h-target-main w-full min-w-0 items-center gap-3 rounded-control border border-control bg-surface px-4 py-2 text-start text-ink hover:border-primary hover:bg-[color-mix(in_oklab,var(--surface),var(--selected)_55%)]";
+  "flex min-h-target-main w-full min-w-0 items-center gap-3 rounded-control border border-control bg-surface px-4 py-2 text-start text-ink hover:border-ink hover:bg-sunken";
 
 type SearchCard = Extract<Card, { kind: "placeSearch" | "regencyVillages" }>;
 type ConfirmCard = Extract<Card, { kind: "placeConfirm" }>;
@@ -208,7 +208,12 @@ function RowWords({ item }: { readonly item: PlaceItem }) {
   );
 }
 
-function VillageRow({ item }: { readonly item: PlaceItem }) {
+// In one district's list a village is named once, as a tile: its district, regency and province are
+// the heading's. A search that mixes places keeps the line that tells same-name villages apart.
+const tile =
+  "flex min-h-target w-full min-w-0 items-center rounded-control border border-control bg-surface px-3 py-2 text-start text-body font-semibold text-pretty text-ink break-words hover:border-ink hover:bg-sunken";
+
+function VillageRow({ item, named }: { readonly item: PlaceItem; readonly named: boolean }) {
   const t = useText();
   const busy = useBusy(item.code, "villageCode");
   return (
@@ -218,10 +223,16 @@ function VillageRow({ item }: { readonly item: PlaceItem }) {
       value={item.code}
       aria-disabled={busy ? true : undefined}
       onClick={(event) => busy && event.preventDefault()}
-      className={row}
+      className={named ? tile : row}
     >
-      {busy ? <span className="flex-1">{t("common.saving")}</span> : <RowWords item={item} />}
-      <Icon name="chevronRight" className="text-muted" />
+      {busy ? (
+        <span className="flex-1">{t("common.saving")}</span>
+      ) : named ? (
+        breakAfterSlash(rowText(item, t).lead as string)
+      ) : (
+        <RowWords item={item} />
+      )}
+      {named ? null : <Icon name="chevronRight" className="text-muted" />}
     </button>
   );
 }
@@ -254,6 +265,8 @@ function Results({ card }: { readonly card: SearchCard }) {
     );
   if (card.places === null) return null;
   const villages = card.places.items.filter((item) => item.level === "village");
+  // One district's villages, under a heading that names the district, regency and province.
+  const district = card.kind === "regencyVillages" && card.areaLevel === "district";
   // A regency's districts, then the regencies and districts a search found.
   const areas = [...(card.places.districts ?? []), ...card.places.items.filter((item) => item.level !== "village")];
   return (
@@ -278,10 +291,18 @@ function Results({ card }: { readonly card: SearchCard }) {
       ) : null}
       {villages.length > 0 ? (
         <TurnForm>
-          <ul className={card.kind === "regencyVillages" ? "grid gap-2 @tiles:grid-cols-2" : "flex flex-col gap-2"}>
+          <ul
+            className={
+              district
+                ? "grid grid-cols-2 gap-2 lg:grid-cols-3"
+                : card.kind === "regencyVillages"
+                  ? "grid gap-2 @tiles:grid-cols-2"
+                  : "flex flex-col gap-2"
+            }
+          >
             {villages.map((item) => (
-              <li key={item.code} className="min-w-0">
-                <VillageRow item={item} />
+              <li key={item.code} className="flex min-w-0">
+                <VillageRow item={item} named={district} />
               </li>
             ))}
           </ul>

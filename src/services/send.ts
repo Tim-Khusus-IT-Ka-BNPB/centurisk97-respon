@@ -1,5 +1,5 @@
 import { pickedTie } from "../adapters/postgres/backing";
-import { DRAFT_LIFE_MS, endDraft, loadDraft, storedReply } from "../adapters/postgres/drafts";
+import { DRAFT_LIFE_MS, type DraftRecord, endDraft, loadDraft, storedReply } from "../adapters/postgres/drafts";
 import { draftPhotos } from "../adapters/postgres/photos";
 import { latestConsent, profileById } from "../adapters/postgres/reporters";
 import {
@@ -182,9 +182,11 @@ export async function sendDraft(
   }
   if (sent.kind === "sent") return { kind: "ok", status: 201, body: sent.body };
   if (sent.kind === "already") return { kind: "ok", status: 200, body: sent.body };
-  if (sent.kind === "replay")
-    return sent.hash === requestHash ? { kind: "ok", status: 200, body: sent.body } : { kind: "keyReused" };
   const fresh = sent.kind === "gone" ? null : await loadDraft(bindings.db, draftId);
+  if (sent.kind === "replay")
+    return sent.hash === requestHash
+      ? { kind: "ok", status: 200, body: sent.body }
+      : { kind: "keyReused", draft: await viewOf(bindings, fresh as DraftRecord, [], turnKey) };
   // Removed with its number while this send was decided: the draft is no longer there.
   if (fresh === null) return { kind: "notFound" };
   if (sent.kind === "limit")

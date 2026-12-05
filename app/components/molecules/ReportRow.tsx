@@ -30,6 +30,7 @@ function Status({ icon, children }: { readonly icon: IconName; readonly children
 
 function Shell({
   icon,
+  urgent = false,
   kind,
   title,
   meta,
@@ -37,6 +38,8 @@ function Shell({
   link,
 }: {
   readonly icon: IconName;
+  // An emergency's mark is red, as the page's 112 line.
+  readonly urgent?: boolean;
   readonly kind: string;
   readonly title: string;
   readonly meta: ReactNode;
@@ -48,7 +51,10 @@ function Shell({
     <>
       <span
         aria-hidden="true"
-        className="flex size-10 shrink-0 items-center justify-center rounded-control bg-sunken text-primary"
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center rounded-control",
+          urgent ? "bg-signal-tint text-signal" : "bg-sunken text-primary",
+        )}
       >
         <Icon name={icon} />
       </span>
@@ -107,14 +113,24 @@ export function ReportRow({ entry }: { readonly entry: OwnEntry }) {
     );
   }
   const { report } = entry;
+  // An emergency (one tap or the short conversation) says so, and its hazard once it is known: never only
+  // "Jenis belum diketahui".
+  const urgent = report.emergency !== null;
+  const hazard =
+    urgent && report.hazardType === "other" ? t("reports.emergency.label") : t(hazardKey(report.hazardType));
   return (
     <Shell
-      icon="send"
-      kind={t("reports.kind.disaster")}
+      icon={urgent ? "siren" : "send"}
+      urgent={urgent}
+      kind={t(urgent ? "reports.kind.emergency" : "reports.kind.disaster")}
       title={report.ticketNumber}
       meta={
         <>
-          <span>{t(hazardKey(report.hazardType))}</span>
+          <span>{hazard}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Icon name="mapPin" className="size-4" />
+            {report.place.villageName}
+          </span>
           <span className="tabular-nums">{sent}</span>
           {report.unread === 0 ? null : (
             <span className="inline-flex items-center gap-1 font-semibold text-primary">

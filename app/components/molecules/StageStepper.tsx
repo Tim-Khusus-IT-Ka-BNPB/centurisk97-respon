@@ -16,19 +16,20 @@ const STAGE_ICON: Readonly<Record<TicketStatus, IconName>> = {
 
 export type StepperStage = { readonly status: TicketStatus; readonly reached: boolean };
 
-// The handling stages in a row, as upstream's report list draws them: a reached one filled and
-// ticked, the one coming next ringed, the rest waiting. Too narrow for "Ditindaklanjuti" whole,
-// the row becomes a list.
+// The handling stages in a row, as the report's tracking page tells them: the last stage reached is the
+// current one, ringed and bold; those before it filled and ticked; the rest empty and waiting, so no
+// stage looks reached before it is. Too narrow for "Ditindaklanjuti" whole, the row becomes a list.
 export function StageStepper({ stages, label }: { readonly stages: readonly StepperStage[]; readonly label: string }) {
   const t = useText();
-  const next = stages.findIndex((stage) => !stage.reached);
+  const current = stages.findLastIndex((stage) => stage.reached);
   return (
     <ol
       aria-label={label}
       className="grid grid-cols-1 gap-2 text-meta @steps:grid-flow-col @steps:auto-cols-fr @steps:gap-0"
     >
       {stages.map((stage, index) => {
-        const coming = index === next;
+        const now = index === current;
+        const done = stage.reached && !now;
         return (
           <li
             key={stage.status}
@@ -43,16 +44,14 @@ export function StageStepper({ stages, label }: { readonly stages: readonly Step
               aria-hidden="true"
               className={cn(
                 "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full",
-                stage.reached && "bg-primary text-on-primary",
-                coming && "border-2 border-primary bg-surface text-primary",
-                !stage.reached && !coming && "border border-line bg-sunken text-muted",
+                done && "bg-primary text-on-primary",
+                now && "border-2 border-primary bg-selected text-primary",
+                !stage.reached && "border border-line bg-surface text-muted",
               )}
             >
-              <Icon name={stage.reached ? "check" : STAGE_ICON[stage.status]} className="size-4" />
+              <Icon name={done ? "check" : STAGE_ICON[stage.status]} className="size-4" />
             </span>
-            <span
-              className={cn(stage.reached ? "font-semibold" : coming ? "font-semibold text-primary" : "text-muted")}
-            >
+            <span className={cn(now ? "font-bold text-primary" : done ? "font-semibold" : "text-muted")}>
               {t(`stage.short.${stage.status}`)}
               <span className="sr-only">{stage.reached ? "" : `, ${t("stage.waiting")}`}</span>
             </span>

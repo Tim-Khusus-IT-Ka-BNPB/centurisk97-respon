@@ -69,6 +69,8 @@ function draft(state: DraftBody["state"], card: Card, extra: Partial<DraftBody> 
     freeTextAllowed: false,
     chatClosedUntil: null,
     followUpOf: null,
+    flow: "report",
+    step: { key: "place", n: 2, total: 6 },
     turnKey: null,
     ...extra,
   };
@@ -437,6 +439,7 @@ export const SAMPLE_ME: MeResponse = {
       unread: 2,
       place: { villageName: "Cot Seumiyong", districtName: "Seunuddon", regencyName: "Aceh Utara" },
       followUpOpen: true,
+      emergency: null,
     },
   ],
   knownReporters: [
@@ -446,7 +449,13 @@ export const SAMPLE_ME: MeResponse = {
       maskedNumber: "0800****0001",
       role: "citizen",
       lastUsedAt: at("2026-11-23T01:00:00.000Z"),
-      openDraft: { draftId: DRAFT_ID, hazardType: null, lastActedAt: at("2026-11-23T01:01:00.000Z"), followUpOf: null },
+      openDraft: {
+        draftId: DRAFT_ID,
+        hazardType: null,
+        lastActedAt: at("2026-11-23T01:01:00.000Z"),
+        followUpOf: null,
+        kind: "report",
+      },
     },
   ],
   privacyVersion: PRIVACY.version,

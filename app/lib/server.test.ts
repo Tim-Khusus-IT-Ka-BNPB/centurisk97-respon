@@ -127,8 +127,20 @@ describe("the draft page", () => {
     const { api } = fakeApi({ [`GET /drafts/${DRAFT}`]: json(refusal, 410) });
     const page = await loadDraftPage(DRAFT, new URL("http://x/"), api, () => "k");
     expect(page.status).toBe(410);
-    expect(page.data).toMatchObject({ kind: "refused", envelope: { error: { code: "draft.expired" } } });
+    // A gone draft is no passing refusal: the page is replaced.
+    expect(page.data).toMatchObject({
+      kind: "refused",
+      envelope: { error: { code: "draft.expired" } },
+      transient: false,
+    });
     expect(page.data.texts["field.dead.label"]).toBeUndefined();
+    // The service failing or too many reads is: the conversation on screen may stay.
+    for (const status of [503, 429]) {
+      const failing = fakeApi({ [`GET /drafts/${DRAFT}`]: json(refusal, status) });
+      expect((await loadDraftPage(DRAFT, new URL("http://x/"), failing.api, () => "k")).data).toMatchObject({
+        transient: true,
+      });
+    }
   });
 
   test("a stored turn redirects with the cookie and replaces the history entry", async () => {

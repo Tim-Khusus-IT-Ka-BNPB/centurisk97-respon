@@ -3,19 +3,11 @@ import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
 import { Icon } from "../atoms/Icon";
 import type { IconName } from "../atoms/icons";
+import { CallRow } from "../molecules/CallRow";
 
 // The national numbers, after any report is sent (upstream, 26 Nov): who to call while the desk reads
 // it. Shown at once, with no data to load.
 const NUMBERS = ["112", "117", "115", "119", "110", "113"] as const;
-
-const NUMBER_ICON: Readonly<Record<(typeof NUMBERS)[number], IconName>> = {
-  "112": "siren",
-  "117": "headset",
-  "115": "lifeBuoy",
-  "119": "ambulance",
-  "110": "shield",
-  "113": "flame",
-};
 
 type Nearest = Extract<Card, { kind: "sent" }>["nearest"];
 type Kind = Nearest[number]["kind"];
@@ -30,45 +22,21 @@ const KIND: Readonly<Record<Kind, { readonly icon: IconName; readonly band: stri
 
 const round = "flex size-11 shrink-0 items-center justify-center rounded-full";
 
-// Six numbers as tiles under a red band, 112 filled as the one to call first.
+// The six national numbers as the call rows of Nomor penting: one design for numbers on every page,
+// 112 first and filled, the rows of one line of the grid as tall as each other.
 function NationalNumbers() {
   const t = useText();
   return (
-    <section aria-labelledby="national-numbers" className="overflow-hidden rounded-card border border-line">
-      <h3 id="national-numbers" className="flex items-center gap-3 bg-signal px-4 py-3 font-bold text-on-signal">
-        <Icon name="phone" className="size-5" />
+    <section aria-labelledby="national-numbers" className="flex flex-col gap-3">
+      <h3 id="national-numbers" className="text-card font-bold">
         {t("card.sent.numbers.national")}
       </h3>
-      <ul className="grid grid-cols-1 gap-2 bg-signal-tint p-3 @tiles:grid-cols-2 @split:grid-cols-3">
-        {NUMBERS.map((number) => {
-          const first = number === "112";
-          return (
-            <li key={number} className="min-w-0">
-              <a
-                href={`tel:${number}`}
-                className={cn(
-                  "flex h-full min-h-target-main flex-col items-start gap-2 rounded-control border p-3 no-underline @split:flex-row @split:items-center @split:gap-3",
-                  first
-                    ? "border-signal bg-signal text-on-signal hover:bg-signal-deep"
-                    : "border-line bg-surface text-ink hover:border-signal",
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(round, first ? "bg-on-signal text-signal" : "bg-signal text-on-signal")}
-                >
-                  <Icon name={NUMBER_ICON[number]} className="size-5" />
-                </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className={cn("text-ticket font-extrabold tabular-nums", first ? "" : "text-signal")}>
-                    {number}
-                  </span>
-                  <span className="text-meta leading-tight">{t(`card.sent.numbers.${number}`)}</span>
-                </span>
-              </a>
-            </li>
-          );
-        })}
+      <ul className="grid gap-3 md:grid-cols-2">
+        {NUMBERS.map((number) => (
+          <li key={number} className="flex min-w-0">
+            <CallRow number={number} label={t(`card.sent.numbers.${number}`)} first={number === "112"} />
+          </li>
+        ))}
       </ul>
     </section>
   );

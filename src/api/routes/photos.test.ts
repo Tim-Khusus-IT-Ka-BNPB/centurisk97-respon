@@ -249,7 +249,8 @@ describe("photos", () => {
       `/drafts/${draft.draftId}/photos`,
       photoForm(draft, cameraJpeg({ make: "Lain" }), null, key),
     );
-    expect(other.status).toBe(422);
+    // The first photo stands; the page is handed the draft as it is now.
+    expect([other.status, other.error.error.code]).toEqual([409, "turn.keyReused"]);
     const stale = await phone.upload(`/drafts/${draft.draftId}/photos`, photoForm(draft, bytes));
     expect(stale.status).toBe(409);
     expect(await query`select 1 from draft_photo where draft_id = ${draft.draftId}`).toHaveLength(1);

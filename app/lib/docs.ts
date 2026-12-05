@@ -39,8 +39,6 @@ export const PRIVACY_SUMMARY = [
 
 export const PRIVACY_META = ["effective", "kind", "audience", "language"] as const;
 
-export const ABOUT_STEPS = [1, 2, 3, 4, 5, 6] as const;
-
 export const CONTACT_ROWS = [
   { label: "home.contact.callCenterLabel", value: "home.contact.callCenter", link: "tel", icon: "headset" },
   { label: "home.contact.phoneLabel", value: "home.contact.phone", link: "tel", icon: "phone" },

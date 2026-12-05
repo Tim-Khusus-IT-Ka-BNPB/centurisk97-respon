@@ -10,7 +10,7 @@ type Door = { readonly to: string; readonly key: string; readonly icon: IconName
 // The rest of what the service offers, under the band, each on a photo of what it is about.
 const MORE: readonly (Door & { readonly photo: Photo["id"] })[] = [
   { to: "/info", key: "info", icon: "map", photo: "cyclone" },
-  { to: "/prepare", key: "education", icon: "clipboardCheck", photo: "flood" },
+  { to: "/prepare", key: "education", icon: "lifeBuoy", photo: "flood" },
   { to: "/numbers", key: "numbers", icon: "phone", photo: "firefighter" },
 ];
 

@@ -49,7 +49,7 @@ export function answered(c: ApiContext, answer: Answer): Response {
     case "expired":
       return refuse(c, 410, "draft.expired");
     case "keyReused":
-      return refuse(c, 422, "turn.keyReused");
+      return refuse(c, 409, "turn.keyReused", { draft: answer.draft });
     case "changed":
       return refuse(c, 409, "draft.changed", { draft: answer.draft });
     case "invalid":

@@ -61,7 +61,7 @@ export async function addPhoto(
   if (owned.kind !== "owned") return owned;
   const { draft } = owned;
   const stored = await storedReply(bindings.db, draft.id, upload.turnKey);
-  if (stored) return replayOf(stored, requestHash);
+  if (stored) return replayOf(stored, requestHash, () => viewOf(bindings, draft, [], upload.turnKey));
   const refusal = await checkMessageLimits(bindings, principal, address, draft);
   if (refusal) return { kind: "limit", refusal, draft: await viewOf(bindings, draft, [], upload.turnKey) };
   if (draft.state !== "photos") return refused(bindings, draft, "notNow", upload.turnKey);
@@ -125,9 +125,10 @@ async function overtaken(
   requestHash: string,
 ): Promise<Answer> {
   const again = await storedReply(bindings.db, draft.id, turnKey);
-  if (again) return replayOf(again, requestHash);
   const fresh = (await loadDraft(bindings.db, draft.id)) as DraftRecord;
-  return { kind: "changed", draft: await viewOf(bindings, fresh, [], turnKey) };
+  const view = () => viewOf(bindings, fresh, [], turnKey);
+  if (again) return replayOf(again, requestHash, view);
+  return { kind: "changed", draft: await view() };
 }
 
 // A photo taken back in the photo step, before the report is sent.
@@ -144,7 +145,7 @@ export async function removePhoto(
   if (owned.kind !== "owned") return owned;
   const { draft } = owned;
   const stored = await storedReply(bindings.db, draft.id, turnKey);
-  if (stored) return replayOf(stored, requestHash);
+  if (stored) return replayOf(stored, requestHash, () => viewOf(bindings, draft, [], turnKey));
   const refusal = await checkMessageLimits(bindings, principal, address, draft);
   if (refusal) return { kind: "limit", refusal, draft: await viewOf(bindings, draft, [], turnKey) };
   if (draft.state !== "photos") return refused(bindings, draft, "notNow", turnKey);

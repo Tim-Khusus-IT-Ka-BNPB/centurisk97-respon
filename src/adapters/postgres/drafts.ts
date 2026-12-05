@@ -125,6 +125,33 @@ export async function openDraftOf(db: Database, reporterId: string, ownerSlot: s
     : null;
 }
 
+// The open draft of a number in a slot as a report's page names it: the report it adds news to, if any,
+// and whether it holds an emergency.
+export async function namedOpenDraft(db: Database, reporterId: string, ownerSlot: string) {
+  const found = await row<{
+    id: string;
+    last_acted_at: string;
+    village_code: string | null;
+    follow_up_of: string | null;
+    emergency: boolean;
+  }>(
+    db,
+    sql`select id, last_acted_at, village_code,
+        (select f.ticket_number from report f where f.id = follow_up_of) as follow_up_of,
+        coalesce((fields #>> '{emergency}') is not null, false) as emergency
+      from report_draft where reporter_id = ${reporterId} and owner_slot = ${ownerSlot} and ${OPEN}`,
+  );
+  return found === null
+    ? null
+    : {
+        id: found.id,
+        lastActedAt: new Date(found.last_acted_at),
+        villageCode: found.village_code,
+        followUpOf: found.follow_up_of,
+        emergency: found.emergency === true,
+      };
+}
+
 export const isLive = (draft: Pick<OpenDraft, "lastActedAt">, at: Date) =>
   at.getTime() <= draft.lastActedAt.getTime() + DRAFT_LIFE_MS;
 

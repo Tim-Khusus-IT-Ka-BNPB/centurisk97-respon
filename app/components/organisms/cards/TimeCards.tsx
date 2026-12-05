@@ -44,7 +44,7 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
       <TurnForm>
         <fieldset className="flex min-w-0 flex-col gap-3">
           <legend className="sr-only">{t("card.timeCard.date")}</legend>
-          <div className="grid grid-cols-1 gap-1.5 md:gap-2 @tiles:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 md:gap-3 @tiles:grid-cols-2">
             {days.map(({ id, labelKey }) => (
               <TileCheck
                 key={id}

@@ -72,12 +72,67 @@ const versions = (ticket: string) =>
     select v.version, v.fields from report_version v join report r on r.id = v.report_id
     where r.ticket_number = ${ticket} order by v.version`;
 
+describe("the steps a draft tells", () => {
+  test("a report counts its six steps from the place on, never going back while it moves forward", async () => {
+    db = testDatabase();
+    const phone = browser(fetchApi);
+    const started = await startDraft(phone, freshNumber().typed);
+    const seen: (DraftBody["step"] & object)["n"][] = [];
+    const { draft } = await walkTo(phone, started, VILLAGE, {
+      tick,
+      stopAt: (one) => {
+        expect([one.flow, one.step?.total]).toEqual(["report", 6]);
+        seen.push(one.step?.n ?? 0);
+        return one.card.kind === "summary";
+      },
+    });
+    expect(seen[0]).toBe(2);
+    expect(seen.at(-1)).toBe(6);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    expect(new Set(seen)).toEqual(new Set([2, 3, 4, 5, 6]));
+    expect(draft.step).toEqual({ key: "send", n: 6, total: 6 });
+  });
+});
+
+describe("what stands in the way of news", () => {
+  test("a report's page names its number's open draft: none, its own news, or another draft", async () => {
+    const { phone, ticket } = await sentReport();
+    const open = async () => {
+      const detail = await own(phone, ticket);
+      return detail.followUp.state === "open" ? detail.followUp.openDraft : "closed";
+    };
+    const first = await own(phone, ticket);
+    expect(first.maskedNumber).toMatch(/^0\d{3}\*{4}\d{4}$/);
+    expect(await open()).toBeNull();
+    const news = await opened(phone, ticket);
+    expect(await open()).toMatchObject({ draftId: news.draftId, kind: "news", followUpOf: ticket });
+    // The same number's report draft, and its kind on the device's list too.
+    tick();
+    const me = (await phone.call("GET", "/me")).json as { knownReporters: { profileId: string }[] };
+    const other = await phone.call("POST", "/drafts", {
+      profileId: me.knownReporters[0]?.profileId,
+      replaceOpenDraft: true,
+    });
+    expect(await open()).toMatchObject({ draftId: other.draft.draftId, kind: "report", followUpOf: null });
+    const listed = (await phone.call("GET", "/me")).json as { knownReporters: { openDraft: { kind: string } }[] };
+    expect(listed.knownReporters[0]?.openDraft.kind).toBe("report");
+    // Past its 24 hours it stands in nobody's way.
+    clock.advance(25 * 3_600_000);
+    expect(await open()).toBeNull();
+    // Its number taken off the device, the report's page names no number.
+    const removed = await phone.call("DELETE", `/me/profiles/${me.knownReporters[0]?.profileId}`, { confirm: true });
+    expect(removed.status).toBe(204);
+    expect((await own(phone, ticket)).maskedNumber).toBeNull();
+  });
+});
+
 describe("news for a sent report", () => {
   test("told in words it becomes version 2 with its quote, its change listed and the first version unchanged", async () => {
     const { phone, ticket } = await sentReport();
     const before = await versions(ticket);
     const draft = await opened(phone, ticket);
-    expect(draft).toMatchObject({ state: "summary", followUpOf: ticket, canGoBack: false });
+    // News opens on its review and comes back to it: no step count.
+    expect(draft).toMatchObject({ state: "summary", followUpOf: ticket, canGoBack: false, flow: "news", step: null });
     expect(draft.card).toMatchObject({
       titleKey: "card.followUp.title",
       params: { ticketNumber: ticket },

@@ -6,7 +6,7 @@ import type { IconName } from "../atoms/icons";
 
 // A phone's tile is as tall as a thumb needs and no more; a wider screen has room to spare.
 const tile =
-  "flex min-h-target-min w-full min-w-0 flex-col items-start gap-2 rounded-control border border-control bg-surface px-3 py-2 text-start md:min-h-target-main md:p-3 text-ink transition-colors duration-100 motion-reduce:transition-none hover:border-primary hover:bg-[color-mix(in_oklab,var(--surface),var(--selected)_55%)] @row:flex-row @row:items-center @row:gap-2.5 md:@row:gap-3";
+  "flex min-h-target-min w-full min-w-0 flex-col items-start gap-2 rounded-control border border-control bg-surface px-3 py-2 text-start md:min-h-target-main md:p-3 text-ink transition-colors duration-100 motion-reduce:transition-none hover:border-ink hover:bg-sunken @row:flex-row @row:items-center @row:gap-2.5 md:@row:gap-3";
 
 type TileText = {
   readonly label: string;
@@ -46,7 +46,7 @@ function TileBody({ label, note, extra, icon }: TileText) {
 // Tiles fill one column in a narrow card and two in a wide one, rows of equal height.
 export function TileGrid({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
   return (
-    <div className={cn("grid grid-cols-1 gap-1.5 md:gap-2 @tiles:auto-rows-fr @tiles:grid-cols-2", className)}>
+    <div className={cn("grid grid-cols-1 gap-2 md:gap-3 @tiles:auto-rows-fr @tiles:grid-cols-2", className)}>
       {children}
     </div>
   );
@@ -106,7 +106,10 @@ export function TileCheck({
 }) {
   return (
     <label
-      className={cn(tile, "cursor-pointer has-checked:border-2 has-checked:border-primary has-checked:bg-selected")}
+      className={cn(
+        tile,
+        "cursor-pointer has-checked:border-2 has-checked:border-primary has-checked:bg-selected has-checked:hover:border-primary has-checked:hover:bg-selected",
+      )}
     >
       <input
         id={id}

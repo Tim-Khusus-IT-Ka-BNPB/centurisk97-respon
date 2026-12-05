@@ -5,6 +5,7 @@ import { Notice } from "../components/molecules/Notice";
 import { ContactSection } from "../components/organisms/ContactSection";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
+import { callNowRows, INFORMATION } from "../lib/numbers";
 import { useText } from "../lib/text";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/numbers";
@@ -20,15 +21,7 @@ export const loader = ({ request }: Route.LoaderArgs) => ({
   texts: pickTexts(PAGE_TEXTS.numbers, null, languageOf(request)),
 });
 
-// The emergency numbers, 112 first and no heading above them, so the first call stays first; then the
-// information lines. Its own lists: the sent report's card keeps its six.
-const EMERGENCY = ["112", "110", "113", "115", "119"] as const;
-const INFORMATION = [
-  { number: "117", label: "card.sent.numbers.117" },
-  { number: "196", label: "numbers.row.196" },
-  { number: "1500-567", label: "numbers.row.1500567" },
-] as const;
-
+// Emergency numbers have no heading above them, so the first call stays first.
 function Calls({ rows }: { readonly rows: readonly { readonly number: string; readonly label: string }[] }) {
   const t = useText();
   return (
@@ -53,7 +46,7 @@ function Numbers() {
         <h2 id="numbers-call" className="text-section font-bold">
           {t("numbers.call")}
         </h2>
-        <Calls rows={EMERGENCY.map((number) => ({ number, label: `card.sent.numbers.${number}` }))} />
+        <Calls rows={callNowRows()} />
         <Notice kind="danger">
           <ul className="flex list-disc flex-col gap-1 ps-5">
             <li>{t("numbers.caution.112")}</li>

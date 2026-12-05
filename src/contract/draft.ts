@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FLOW_STEPS, FLOWS } from "../domain/turn/steps";
 import { cardSchema } from "./card";
 import {
   copyKeySchema,
@@ -47,6 +48,12 @@ export const draftBodySchema = z.object({
   chatClosedUntil: timeSchema.nullable(),
   // The sent report this draft adds news to; null for a report of its own.
   followUpOf: z.string().nullable(),
+  // Which flow the draft runs, read on every answer: an open draft can become an emergency.
+  flow: z.enum(FLOWS),
+  // The step the reporter is on, of their flow's steps; null for news and for an ended draft.
+  step: z
+    .object({ key: z.enum(FLOW_STEPS.report), n: z.number().int().positive(), total: z.number().int().positive() })
+    .nullable(),
   // Echo of the request's turn key.
   turnKey: z.uuid().nullable(),
 });
@@ -68,6 +75,8 @@ export const meResponseSchema = z.object({
           lastActedAt: timeSchema,
           // The sent report it adds news to; null for a report of its own.
           followUpOf: z.string().nullable(),
+          // Which flow it runs: a report, an emergency, or news for a sent report.
+          kind: z.enum(FLOWS),
         })
         .nullable(),
     }),

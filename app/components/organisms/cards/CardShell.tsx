@@ -1,13 +1,15 @@
 import { createContext, type ReactNode, useContext } from "react";
-import { Form } from "react-router";
+import { Form, Link, useLocation, useNavigation } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { DraftBody } from "../../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { cardProblem, firstInvalid } from "../../../lib/envelope";
-import { useFocusOnChange, useMountFocus } from "../../../lib/hooks";
+import { useFocusOnChange, useMountFocus, useOnline } from "../../../lib/hooks";
 import { breakAfterSlash } from "../../../lib/slash";
 import { useText } from "../../../lib/text";
 import { type Posted, postedValue } from "../../../lib/turnForm";
+import { buttonStyles } from "../../atoms/Button";
+import { Icon } from "../../atoms/Icon";
 import { LifeLine, Notice } from "../../molecules/Notice";
 import { SigapAvatar } from "../../molecules/SigapAvatar";
 
@@ -19,6 +21,8 @@ export type DraftView = {
   // The values of a refused post, drawn again so nothing typed is lost.
   readonly posted: Posted | null;
   readonly networkLost: boolean;
+  // A place search whose page did not come in time, or met a passing refusal: the conversation is kept.
+  readonly searchLost?: boolean;
   // The 112 line the read carries, drawn inside the live card under its heading so it is in view.
   readonly lifeLine: boolean;
   // The site's own address, for absolute links such as the tracking link's QR code.
@@ -88,10 +92,59 @@ type ShellProps = {
 
 const REFUSALS = new Set(["draft.nothingToUndo", "draft.backLimit"]);
 
+// An answer that did not go: sent again as it was, under the same turn key, so it is recorded once.
+function SendAgain({ posted }: { readonly posted: Posted }) {
+  const t = useText();
+  return (
+    <Form method="post" replace preventScrollReset>
+      {Object.entries(posted).flatMap(([name, values]) =>
+        values.map((value) => <input key={`${name}-${value}`} type="hidden" name={name} value={value} />),
+      )}
+      <button type="submit" className={buttonStyles({ variant: "secondary", className: "self-start" })}>
+        <Icon name="rotateCw" />
+        {t("draft.retry")}
+      </button>
+    </Form>
+  );
+}
+
+// A place search that did not come back: the words typed stay in the field, and "Cari lagi" asks again.
+function SearchAgain() {
+  const t = useText();
+  const { search } = useLocation();
+  return (
+    <Link
+      to={search === "" ? "?" : search}
+      replace
+      className={buttonStyles({ variant: "secondary", className: "self-start" })}
+    >
+      <Icon name="rotateCw" />
+      {t("draft.retrySearch")}
+    </Link>
+  );
+}
+
+// What a failed send tells: the signal is gone, or the answer did not come in time; either way the
+// answers so far are kept and the page stays.
+function NotSent({ posted, search }: { readonly posted: Posted | null; readonly search: boolean }) {
+  const t = useText();
+  const online = useOnline();
+  const words = search ? "error.place.offline" : online ? "error.network.slow" : "error.network.lost";
+  return (
+    <Notice kind="danger">
+      <p>{t(words)}</p>
+      {search ? <SearchAgain /> : posted && Object.keys(posted).length > 0 ? <SendAgain posted={posted} /> : null}
+    </Notice>
+  );
+}
+
 // One live card: a section named by its heading, which takes focus when the card arrives.
 export function CardShell({ card, title, prompt, progress, focusId, ownProblem = false, children }: ShellProps) {
   const t = useText();
-  const { draft, envelope, networkLost, lifeLine } = useDraftView();
+  const { draft, envelope, networkLost, searchLost = false, lifeLine, posted } = useDraftView();
+  // While an answer is on its way the card says so, and a second tap sends nothing.
+  const navigation = useNavigation();
+  const sending = navigation.state === "submitting" && navigation.formMethod === "POST";
   const problem = ownProblem ? null : cardProblem(envelope);
   // Nothing failed when there is nothing to undo: it is told as a refusal, not an error.
   const refusal = envelope !== null && REFUSALS.has(envelope.error.code);
@@ -106,10 +159,11 @@ export function CardShell({ card, title, prompt, progress, focusId, ownProblem =
       aria-labelledby={headingIdOf(card)}
       data-card-kind={card.kind}
       data-card-id={card.cardId}
+      aria-busy={sending ? true : undefined}
       className="@container flex min-w-0 animate-settle flex-col gap-3 card-surface p-3.5 md:gap-4 md:p-6"
     >
       {problem ? <Notice kind={refusal ? "refusal" : "error"}>{t(problem.copyKey, problem.params)}</Notice> : null}
-      {networkLost ? <Notice kind="error">{t("error.network.lost")}</Notice> : null}
+      {networkLost || searchLost ? <NotSent posted={posted} search={searchLost} /> : null}
       <div className="flex flex-col gap-1.5 md:gap-2">
         {/* On a phone Sigap's face stands beside the heading, which has the row to itself on a wider screen. */}
         <p aria-hidden="true" className="flex items-center gap-2 text-meta font-semibold text-muted max-md:hidden">
@@ -137,7 +191,13 @@ export function CardShell({ card, title, prompt, progress, focusId, ownProblem =
           {t(notice.copyKey, notice.params)}
         </Notice>
       ))}
-      {children}
+      {sending ? (
+        <p role="status" className="flex items-center gap-2 text-meta text-muted">
+          <Icon name="loader" className="size-4 animate-spin motion-reduce:animate-none" />
+          {t("draft.sending")}
+        </p>
+      ) : null}
+      <div className={sending ? "contents pointer-events-none" : "contents"}>{children}</div>
     </section>
   );
 }

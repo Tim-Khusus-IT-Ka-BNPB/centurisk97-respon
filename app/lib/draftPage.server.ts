@@ -21,6 +21,7 @@ export async function loadDraftPage(
       data: {
         kind: "refused",
         envelope: load.envelope,
+        transient: load.status >= 500 || load.status === 429,
         texts: pickTexts(
           PAGE_TEXTS.refused,
           [load.envelope.error.copyKey, refusedWords(load.envelope.error.code)],

@@ -78,6 +78,9 @@ describe("one tap", () => {
     expect(sent.status, JSON.stringify(sent.json)).toBe(201);
     const body = sent.json as { ticketNumber: string; trackingToken: string; contact: { level: string } };
     expect(body.contact.level).not.toBe("national");
+    // Laporan saya says it was a one tap emergency.
+    const mine = (await phone.call("GET", "/me")).json as { reports: { ticketNumber: string; emergency: unknown }[] };
+    expect(mine.reports.find((one) => one.ticketNumber === body.ticketNumber)?.emergency).toBe("oneTap");
     expect((await emergencies())[0]).toMatchObject({
       ticketNumber: body.ticketNumber,
       kind: "oneTap",

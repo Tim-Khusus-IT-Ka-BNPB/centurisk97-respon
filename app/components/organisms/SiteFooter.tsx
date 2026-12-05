@@ -88,12 +88,13 @@ export function SiteFooter({ width }: { readonly width: string }) {
           after={
             <>
               <h3 className="pt-3 text-meta font-semibold text-on-hero">{t("home.contact.channels")}</h3>
-              <ul className="flex flex-col">
+              {/* Each channel keeps its own row, its arrow right after its name, however the names wrap. */}
+              <ul className="flex flex-col gap-1">
                 {CONTACT_SOCIAL.map(({ key, href }) => (
                   <li key={key}>
-                    <a href={href} target="_blank" rel="noopener noreferrer" className={link}>
+                    <a href={href} target="_blank" rel="noopener noreferrer" className={cn(link, "items-start py-2.5")}>
                       {t(key)}
-                      <Icon name="arrowUpRight" className="size-4 shrink-0" />
+                      <Icon name="arrowUpRight" className="mt-1 size-4 shrink-0" />
                     </a>
                   </li>
                 ))}

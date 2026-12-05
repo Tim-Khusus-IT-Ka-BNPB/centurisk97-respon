@@ -26,7 +26,7 @@ const wait = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
 const demo = () => screen.getByRole("figure", { name: "Contoh" });
 // The example's words, the language they are marked in, and what Sigap noted of them.
 const shown = () => {
-  const lines = demo().querySelector("ol:not([aria-hidden])") as HTMLElement;
+  const lines = demo().querySelector("ol") as HTMLElement;
   const said = lines.querySelector("[lang]") as HTMLElement;
   const noted = within(lines).getByText("Terima kasih. Ini yang saya tangkap dari pesan Anda:").nextElementSibling;
   return { lang: said.getAttribute("lang"), said: said.textContent, noted: noted?.textContent };
@@ -44,6 +44,11 @@ describe("the example conversation on the home", () => {
   test("turns to the next language every few seconds, through all four and back", async () => {
     motion(false);
     draw();
+    // Its lines rise one by one: no empty band waits for the rest.
+    expect(demo().querySelectorAll("ol > li")).toHaveLength(1);
+    await wait(700);
+    expect(demo().querySelectorAll("ol > li")).toHaveLength(2);
+    await wait(700);
     expect(shown()).toEqual({
       lang: "jv",
       said: "Banyu wis tekan dengkul, 20 omah kebanjiran.",
@@ -51,25 +56,30 @@ describe("the example conversation on the home", () => {
     });
     expect(dot("Bahasa Jawa").getAttribute("aria-pressed")).toBe("true");
     await wait(7000);
+    await wait(1400);
     expect(shown()).toEqual({
       lang: "su",
       said: "Aya urug di tukangeun lembur, 3 imah katimbun, 2 urang tatu.",
       noted: "Tanah longsor3 rumah rusak berat2 orang luka",
     });
-    expect(demo().querySelectorAll("ol[aria-hidden]")).toHaveLength(3);
+    // Only the example shown is drawn.
+    expect(demo().querySelectorAll("ol")).toHaveLength(1);
     await wait(7000);
+    await wait(1400);
     expect(shown()).toEqual({
       lang: "en",
       said: "A fire burned down 6 houses near the market, 2 people are missing.",
       noted: "Kebakaran gedung dan permukiman6 rumah rusak berat2 orang hilang",
     });
     await wait(7000);
+    await wait(1400);
     expect(shown()).toEqual({
       lang: "min",
       said: "Aia gadang masuak rumah, 40 urang alah mangungsi ka musajik.",
       noted: "Banjir40 warga mengungsiTitik pengungsian: musajik",
     });
-    await wait(7000);
+    await wait(6000);
+    await wait(1400);
     expect(shown().lang).toBe("jv");
   });
 
@@ -81,6 +91,7 @@ describe("the example conversation on the home", () => {
     expect(shown().lang).toBe("jv");
     fireEvent.mouseLeave(demo());
     await wait(7000);
+    await wait(1400);
     expect(shown().lang).toBe("su");
   });
 
@@ -88,6 +99,7 @@ describe("the example conversation on the home", () => {
     motion(false);
     draw();
     fireEvent.click(dot("Bahasa Minang"));
+    await wait(1400);
     expect(shown().lang).toBe("min");
     expect(dot("Bahasa Minang").getAttribute("aria-pressed")).toBe("true");
     expect(dot("Bahasa Jawa").getAttribute("aria-pressed")).toBe("false");

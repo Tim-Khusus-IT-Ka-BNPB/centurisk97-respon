@@ -207,6 +207,7 @@ export async function myReports(bindings: ServiceBindings, principal: Principal)
           bindings.clock.now(),
         ) === null,
       trackingToken: await trackingToken(bindings.settings.keyHmacSecret, report.id),
+      emergency: report.emergency,
     })),
   );
 }
