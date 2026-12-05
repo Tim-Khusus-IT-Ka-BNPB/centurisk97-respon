@@ -2788,5 +2788,8 @@
   "watch.volcano.report": "Laporan MAGMA",
   "watch.volcano.none": "Tak ènga gunung api se statusna Siaga otabâ Awas.",
   "watch.volcano.unavailable": "Status gunung api balun bisa èbaca.",
-  "privacy.summary.p2": "Laporan se ghi' èurus otabâ la èurus ètampilaghi è Kaadaan paleng anyar ghun bi' nama dhisa, jhenis kajadian, bân angka dampakna, tanpa nama, nomer, foto, otabâ titik lokasi Sampéyan."
+  "privacy.summary.p2": "Laporan se ghi' èurus otabâ la èurus ètampilaghi è Kaadaan paleng anyar ghun bi' nama dhisa, jhenis kajadian, bân angka dampakna, tanpa nama, nomer, foto, otabâ titik lokasi Sampéyan.",
+  "home.flow.who.steps": "Langkah 1",
+  "home.flow.tell.steps": "Langkah 2 sampè' 5",
+  "home.flow.track.steps": "Langkah 6"
 }

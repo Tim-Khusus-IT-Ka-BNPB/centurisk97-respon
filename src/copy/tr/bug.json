@@ -2788,5 +2788,8 @@
   "watch.volcano.report": "Laporan MAGMA",
   "watch.volcano.none": "Dè' engka bulu api iya statusna Siaga iyarega Awas.",
   "watch.volcano.unavailable": "Status bulu api dèppa nawedding riwaca.",
-  "privacy.summary.p2": "Laporang iya engka ripogaué iyarega pura ripogau, riyita ri Kaadaan wettu iyaé naekia asenna kampong, sengereng kajajiyang, sibawa bilangan akibaʼna, tenniya asengmu, nomorémmu, fotomu, iyarega onrong kuwaémmu."
+  "privacy.summary.p2": "Laporang iya engka ripogaué iyarega pura ripogau, riyita ri Kaadaan wettu iyaé naekia asenna kampong, sengereng kajajiyang, sibawa bilangan akibaʼna, tenniya asengmu, nomorémmu, fotomu, iyarega onrong kuwaémmu.",
+  "home.flow.who.steps": "Langkah 1",
+  "home.flow.tell.steps": "Langkah 2 lettu 5",
+  "home.flow.track.steps": "Langkah 6"
 }

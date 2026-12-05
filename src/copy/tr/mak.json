@@ -2788,5 +2788,8 @@
   "watch.volcano.report": "Laporan MAGMA",
   "watch.volcano.none": "Tenaya gunung api status Siaga ataua Awas.",
   "watch.volcano.unavailable": "Status gunung api tenapa nakulleang nibaca.",
-  "privacy.summary.p2": "Laporang a'lampa nitangani ataua le'ba' nitangani nitampilkang ri Kaadaang Wattunna Anne, areng desa, rupa kajariang, siagang bilangan dampakna ji, tena areng, nomoro, foto, ataua titik lokasi ta."
+  "privacy.summary.p2": "Laporang a'lampa nitangani ataua le'ba' nitangani nitampilkang ri Kaadaang Wattunna Anne, areng desa, rupa kajariang, siagang bilangan dampakna ji, tena areng, nomoro, foto, ataua titik lokasi ta.",
+  "home.flow.who.steps": "Langkah 1",
+  "home.flow.tell.steps": "Langkah 2 sa'genna 5",
+  "home.flow.track.steps": "Langkah 6"
 }

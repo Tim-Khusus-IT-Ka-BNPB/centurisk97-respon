@@ -2788,5 +2788,8 @@
   "watch.volcano.report": "Laporan MAGMA",
   "watch.volcano.none": "Hana gunong api nyang statusjih Siaga atawa Awas.",
   "watch.volcano.unavailable": "Status gunong api hana jeuet geubaca.",
-  "privacy.summary.p2": "Laporan nyang teungöh geu-urus atawa ka geu-urus tampil di Situasi paléng barô cuma ngön nan gampong, jeunèh kejadian, ngön angka dampaknya, hana nan, nomor, foto droneuh, atawa titik lokasi droneuh."
+  "privacy.summary.p2": "Laporan nyang teungöh geu-urus atawa ka geu-urus tampil di Situasi paléng barô cuma ngön nan gampong, jeunèh kejadian, ngön angka dampaknya, hana nan, nomor, foto droneuh, atawa titik lokasi droneuh.",
+  "home.flow.who.steps": "Langkah 1",
+  "home.flow.tell.steps": "Langkah 2 sampoe 5",
+  "home.flow.track.steps": "Langkah 6"
 }

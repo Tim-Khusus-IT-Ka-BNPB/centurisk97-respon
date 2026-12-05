@@ -2788,5 +2788,8 @@
   "watch.volcano.report": "Laporan MAGMA",
   "watch.volcano.none": "Dang adong dolok marapi na marstatus Siaga manang Awas.",
   "watch.volcano.unavailable": "Status ni dolok marapi dang tarbaca dope.",
-  "privacy.summary.p2": "Laporan na sai diurus manang na dung diurus dipatuduhon di Situasi terkini holan dohot goar ni huta, jenis ni kejadian, dohot angka dampakna, dang dohot goar, nomor, poto manang titik lokasi ni hamu."
+  "privacy.summary.p2": "Laporan na sai diurus manang na dung diurus dipatuduhon di Situasi terkini holan dohot goar ni huta, jenis ni kejadian, dohot angka dampakna, dang dohot goar, nomor, poto manang titik lokasi ni hamu.",
+  "home.flow.who.steps": "Langkah 1",
+  "home.flow.tell.steps": "Langkah 2 sahat tu 5",
+  "home.flow.track.steps": "Langkah 6"
 }

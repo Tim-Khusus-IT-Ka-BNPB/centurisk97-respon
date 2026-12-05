@@ -2788,5 +2788,8 @@
   "watch.volcano.report": "Laporen MAGMA",
   "watch.volcano.none": "Lit deleng api si statusna Siaga atawa Awas.",
   "watch.volcano.unavailable": "Status deleng api enggo lit ke ibaca.",
-  "privacy.summary.p2": "Laporan si lagi iurusi nari si udah iurusi iidah i Situasi si baru cuma ras gelar kuta, jenis kejadin, ras angka akibatna, la ras gelar, nomor, foto kam, nari titik lokasi kam."
+  "privacy.summary.p2": "Laporan si lagi iurusi nari si udah iurusi iidah i Situasi si baru cuma ras gelar kuta, jenis kejadin, ras angka akibatna, la ras gelar, nomor, foto kam, nari titik lokasi kam.",
+  "home.flow.who.steps": "Langkah 1",
+  "home.flow.tell.steps": "Langkah 2 seh 5",
+  "home.flow.track.steps": "Langkah 6"
 }

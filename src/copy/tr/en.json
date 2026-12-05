@@ -2788,5 +2788,8 @@
   "watch.volcano.report": "MAGMA report",
   "watch.volcano.none": "No volcanoes are at Siaga or Awas status.",
   "watch.volcano.unavailable": "Volcano status could not be read.",
-  "privacy.summary.p2": "Reports that are being handled or have already been handled appear in Current situation with only the village name, type of incident, and impact figures, without your name, phone number, photos, or location point."
+  "privacy.summary.p2": "Reports that are being handled or have already been handled appear in Current situation with only the village name, type of incident, and impact figures, without your name, phone number, photos, or location point.",
+  "home.flow.who.steps": "Step 1",
+  "home.flow.tell.steps": "Steps 2 to 5",
+  "home.flow.track.steps": "Step 6"
 }

@@ -2788,5 +2788,8 @@
   "watch.volcano.report": "Laporan MAGMA",
   "watch.volcano.none": "Boten wonten gunung geni ingkang statusipun Siaga utawi Awas.",
   "watch.volcano.unavailable": "Status gunung geni dereng saged diwaca.",
-  "privacy.summary.p2": "Laporan ingkang taksih dipun tangani utawi sampun dipun tangani dipuntampilaken ing Kahanan pungkasan namung kanthi jeneng désa, jinis kedadosan, lan angka dampakipun, tanpa jeneng, nomer, foto, utawi titik lokasi panjenengan."
+  "privacy.summary.p2": "Laporan ingkang taksih dipun tangani utawi sampun dipun tangani dipuntampilaken ing Kahanan pungkasan namung kanthi jeneng désa, jinis kedadosan, lan angka dampakipun, tanpa jeneng, nomer, foto, utawi titik lokasi panjenengan.",
+  "home.flow.who.steps": "Langkah 1",
+  "home.flow.tell.steps": "Langkah 2 ngantos 5",
+  "home.flow.track.steps": "Langkah 6"
 }

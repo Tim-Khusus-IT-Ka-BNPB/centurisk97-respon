@@ -2788,5 +2788,8 @@
   "watch.volcano.report": "Laporan MAGMA",
   "watch.volcano.none": "Dia tege gunung api je statuse Siaga atawa Awas.",
   "watch.volcano.unavailable": "Status gunung api hindai tahiu dibaca.",
-  "privacy.summary.p2": "Laporan je tuh inanangan atawa suah inanangan tampil intu Kahanan jetoh haja dengan aran lewu, bagare kejadian, tuntang angka dampakte, dia dengan aran, nomor, foto, atawa titik lokasi Pean."
+  "privacy.summary.p2": "Laporan je tuh inanangan atawa suah inanangan tampil intu Kahanan jetoh haja dengan aran lewu, bagare kejadian, tuntang angka dampakte, dia dengan aran, nomor, foto, atawa titik lokasi Pean.",
+  "home.flow.who.steps": "Langkah 1",
+  "home.flow.tell.steps": "Langkah 2 sampai 5",
+  "home.flow.track.steps": "Langkah 6"
 }

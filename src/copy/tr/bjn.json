@@ -2788,5 +2788,8 @@
   "watch.volcano.report": "Laporan MAGMA",
   "watch.volcano.none": "Kada ada gunung api nang statusnya Siaga atawa Awas.",
   "watch.volcano.unavailable": "Status gunung api balum dapat dibaca.",
-  "privacy.summary.p2": "Laporan nang lagi atawa sudah ditangani tampil di Kaadaan wayah ini hanyar lawan ngaran kampung, jenis kajadian, wan angka dampaknya, tanpa ngaran, nomor, foto pian, atawa titik lokasi pian."
+  "privacy.summary.p2": "Laporan nang lagi atawa sudah ditangani tampil di Kaadaan wayah ini hanyar lawan ngaran kampung, jenis kajadian, wan angka dampaknya, tanpa ngaran, nomor, foto pian, atawa titik lokasi pian.",
+  "home.flow.who.steps": "Langkah 1",
+  "home.flow.tell.steps": "Langkah 2 sampai 5",
+  "home.flow.track.steps": "Langkah 6"
 }
