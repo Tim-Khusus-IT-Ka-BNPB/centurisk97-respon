@@ -35,15 +35,17 @@ describe("reports kept on the phone", () => {
   });
 
   test("sent oldest first: sent and refused go, the network's failure and too soon stay", async () => {
-    for (const id of ["a", "b", "c", "d"]) keepReport(report(id));
+    for (const id of ["a", "b", "taken", "c", "d"]) keepReport(report(id));
     const answers = {
       a: { kind: "ok", body: SENT },
       b: { kind: "refused", status: 422, envelope: {} },
+      // Its id is another reporter's report: refused for good, it never holds up the ones behind it.
+      taken: { kind: "refused", status: 409, envelope: {} },
       c: { kind: "refused", status: 429, envelope: {} },
     } as const;
     const post = vi.fn(async (one: OfflineReport) => answers[one.clientId as "a"] ?? { kind: "unreachable" as const });
     const none = vi.fn();
-    expect(await sendKept(post as never, none)).toEqual({ sent: [SENT], refused: 1, photosRefused: 0, left: 2 });
+    expect(await sendKept(post as never, none)).toEqual({ sent: [SENT], refused: 2, photosRefused: 0, left: 2 });
     expect(keptReports().map((one) => one.clientId)).toEqual(["c", "d"]);
     dropReport("c");
     expect(await sendKept(post as never, none)).toEqual({ sent: [], refused: 0, photosRefused: 0, left: 1 });

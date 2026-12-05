@@ -52,7 +52,9 @@ export type OneTapAnswer =
   | ({ readonly kind: "sent" } & OneTapSent)
   | { readonly kind: "unknownReporter" }
   | { readonly kind: "place"; readonly rule: "outside" | "notFound" | "unavailable" }
-  | { readonly kind: "limit"; readonly refusal: LimitRefusal };
+  | { readonly kind: "limit"; readonly refusal: LimitRefusal }
+  // Its id from the phone is another reporter's report: refused for good, so the phone's queue drops it.
+  | { readonly kind: "taken" };
 
 // "Darurat sekali ketuk" (K90, D123, D124): the phone's point goes to the desk as an emergency.
 // What a report made with no signal adds to the point: its kind, whether anyone is hurt, when it was
@@ -67,16 +69,16 @@ export type OfflineDetails = {
   readonly clientId?: string;
 };
 
-// The report sent before under this id, answered again only to its own number on its own phone: its
-// ticket and tracking token are never told to another reporter, who is refused like any repeat.
+// The report sent before under this id, answered again only to its own number on its own phone. To any
+// other reporter the id is taken: a final refusal that tells nothing of that report, its ticket or token.
 async function sentBefore(
   bindings: ServiceBindings,
   profile: ProfileRow,
   clientId: string,
 ): Promise<OneTapAnswer | null> {
   const before = await offlineTicket(bindings.db, clientId);
-  if (before === null || before.numberKey !== profile.number_key || before.ownerSlot !== profile.owner_slot)
-    return null;
+  if (before === null) return null;
+  if (before.numberKey !== profile.number_key || before.ownerSlot !== profile.owner_slot) return { kind: "taken" };
   const report = (await reportByTicket(bindings.db, before.ticketNumber)) as NonNullable<
     Awaited<ReturnType<typeof reportByTicket>>
   >;
@@ -99,6 +101,7 @@ export async function oneTapEmergency(
   const profile = await reporterOf(bindings, principal);
   const consent = profile === null ? null : await latestConsent(db, profile.id);
   if (profile === null || consent === null) return { kind: "unknownReporter" };
+  // Before anything is counted: a repeat is answered with its ticket, another reporter's id refused.
   if (reading.clientId) {
     const replayed = await sentBefore(bindings, profile, reading.clientId);
     if (replayed) return replayed;
@@ -106,8 +109,8 @@ export async function oneTapEmergency(
   const nowMs = bindings.clock.now();
   const counted = ["address.oneTap", { kind: "address", bucket: address }] as const;
   // A report kept on the phone can go twice at once (the one-tap page and the home both send it): the
-  // copy that lands first is the report. The other, refused for landing second, is answered with the
-  // first one's ticket, and its count is given back so the report counts once.
+  // copy that lands first is the report. The other, refused for landing second, is answered as above,
+  // and its count is given back so the report counts once.
   const twin = async (wasCounted: boolean): Promise<OneTapAnswer | null> => {
     const first = reading.clientId ? await sentBefore(bindings, profile, reading.clientId) : null;
     if (first !== null && wasCounted) await giveBack(bindings, counted, nowMs);

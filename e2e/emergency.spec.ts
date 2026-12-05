@@ -245,3 +245,47 @@ test("with no signal the emergency door opens the kept one-tap page, and a kept 
     .poll(() => page.evaluate(() => localStorage.getItem("respon-offline-reports")), { timeout: 40_000 })
     .toBeNull();
 });
+
+test("a kept report whose id another reporter's report holds is dropped for good, and the next kept report goes", async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  test.setTimeout(120_000);
+  test.skip(info.project.name.includes("no-script"), "the kept queue needs script");
+  // Another reporter's one tap, under an id this phone also keeps.
+  const clientId = crypto.randomUUID();
+  const theirs = await browser.newContext({ baseURL });
+  await ownAddress(theirs);
+  const their = await theirs.newPage();
+  await startEmergency(their);
+  const sent = await their.evaluate(
+    async ({ id, at }) =>
+      (
+        await fetch("/api/emergencies", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-respon-client": "1" },
+          body: JSON.stringify({ clientId: id, lat: at.latitude, lon: at.longitude, accuracyM: at.accuracy }),
+        })
+      ).status,
+    { id: clientId, at: HERE },
+  );
+  expect(sent).toBe(201);
+  await startEmergency(page);
+  const kept = (id: string) => ({
+    clientId: id,
+    lat: HERE.latitude,
+    lon: HERE.longitude,
+    accuracyM: HERE.accuracy,
+    takenAtMs: Date.now(),
+  });
+  await page.evaluate(
+    (reports) => localStorage.setItem("respon-offline-reports", JSON.stringify(reports)),
+    [kept(clientId), kept(crypto.randomUUID())],
+  );
+  // On the home with signal: that one is refused for good and dropped, and this phone's own goes after it.
+  await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("respon-offline-reports")), { timeout: 40_000 })
+    .toBeNull();
+});

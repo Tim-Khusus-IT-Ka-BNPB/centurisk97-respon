@@ -157,7 +157,7 @@ describe("one tap", () => {
     expect(another.error.error.code).toBe("limit.oneTap.device");
   });
 
-  test("a kept report's id sent by another reporter is refused like any repeat, and its ticket stays its own", async () => {
+  test("a kept report's id that another reporter's report holds is refused for good before any count, telling nothing of it", async () => {
     const typed = freshNumber().typed;
     const phone = browser(fetchApi);
     await startDraft(phone, typed);
@@ -170,9 +170,13 @@ describe("one tap", () => {
     await startDraft(elsewhere, typed);
     for (const other of [await boundPhone(), elsewhere]) {
       const answer = await tap(other, kept);
-      expect([answer.status, answer.error.error?.code]).toEqual([429, "limit.oneTap.device"]);
+      // A final refusal, which the phone's queue drops instead of sending it again.
+      expect([answer.status, answer.error.error?.code]).toEqual([409, "report.notFound"]);
       expect(JSON.stringify(answer.json)).not.toContain(trackingToken);
       expect(JSON.stringify(answer.json)).not.toContain(ticketNumber);
+      // Nothing was counted: the address keeps its one taps, and the phone's own tap goes.
+      expect(await oneTapCount(other)).toEqual([]);
+      expect((await tap(other)).status).toBe(201);
     }
     expect(await query`select count(*) as n from offline_send where client_id = ${kept.clientId}`).toEqual([{ n: 1 }]);
   });

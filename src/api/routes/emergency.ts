@@ -54,6 +54,7 @@ export function addEmergencyRoutes(api: Api): void {
       responses: {
         201: jsonResponse("The point is with the desk", oneTapSentSchema),
         404: refusal("Nobody has reported from here yet"),
+        409: refusal("Its id from the phone is another reporter's report: refused for good, nothing told of it"),
         422: refusal("The point is not in a village of Indonesia, on field place"),
         429: refusal("A tap too soon, with when the next may come"),
       },
@@ -61,6 +62,7 @@ export function addEmergencyRoutes(api: Api): void {
     async (c) => {
       const answer = await oneTapEmergency(c.env, reporterOf(c), c.var.address, c.req.valid("json"));
       if (answer.kind === "unknownReporter") return refuse(c, 404, "draft.notFound");
+      if (answer.kind === "taken") return refuse(c, 409, "report.notFound");
       if (answer.kind === "limit") return limitRefused(c, answer.refusal, null);
       if (answer.kind === "place")
         return refuse(c, 422, "request.invalidFields", {
