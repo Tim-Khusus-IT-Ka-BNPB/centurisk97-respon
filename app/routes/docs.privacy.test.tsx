@@ -23,7 +23,7 @@ describe("the privacy page", () => {
   test("version 6 with what changed, the summary first, then the text and its index", async () => {
     const { loaderData, nav, summary } = await drawPrivacy();
     expect(screen.getByRole("heading", { level: 2, name: "11. Hak Anda" })).toBeTruthy();
-    expect(screen.getByText("5 Desember 2026")).toBeTruthy();
+    expect(screen.getByText("6 Desember 2026")).toBeTruthy();
     // The notice reads the constant's number and date: the catalogue or the constant bumped alone fails.
     const notice = screen.getByText("Draf uji coba").parentElement as HTMLElement;
     expect([...notice.children].map((line) => line.textContent)).toEqual([
