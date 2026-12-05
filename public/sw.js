@@ -1,7 +1,7 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
 // kept here. Pages: the network first, the kept copy when it fails. Built files, whose names carry
 // their content's hash: the kept copy first. The API is never kept. Raise VERSION when this file changes.
-const VERSION = "lapor-14";
+const VERSION = "lapor-15";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home and the emergency page, so a report can be made with no signal. The
 // emergency page is a known reporter's only: for anyone else it leads on to the report, and that is
@@ -102,15 +102,23 @@ const unreached = async () => (await caches.match(OFFLINE)) ?? Response.error();
 // search asked with no signal is answered by every question.
 const keepable = (url) => url.pathname !== "/help" || url.search === "";
 
+// Info daerah and the feed show what their address asks for (a place's three days, a feed's filter), so
+// each is kept per full address and a copy is only ever answered for the same address: never another
+// place's forecast. Every other page is kept by its path alone.
+const BY_ADDRESS = new Set(["/info", "/feed"]);
+const keptKey = (url) => (BY_ADDRESS.has(url.pathname) ? `${url.pathname}${url.search}` : url.pathname);
+
 // A page answered from the copy kept here says so to itself: a mark in its head, which the page reads
 // to show when it was saved. The page never guesses that from the phone's clock.
 const KEPT_MARK = '<meta name="respon-kept" content="1">';
-async function fromKept(path) {
-  const kept = await caches.match(path);
+async function fromKept(key) {
+  const kept = await caches.match(key);
   if (!kept) return null;
+  // Read as text, the copy is no longer compressed: its length and encoding go with it.
   const html = await kept.text();
   const headers = new Headers(kept.headers);
   headers.delete("content-length");
+  headers.delete("content-encoding");
   return new Response(html.replace("</head>", `${KEPT_MARK}</head>`), { status: 200, headers });
 }
 
@@ -138,16 +146,16 @@ self.addEventListener("fetch", (event) => {
           const response = await fetch(request);
           if (response.ok && !response.redirected && keepable(url)) {
             const copy = response.clone();
-            event.waitUntil(caches.open(KEPT).then((cache) => cache.put(url.pathname, copy)));
+            event.waitUntil(caches.open(KEPT).then((cache) => cache.put(keptKey(url), copy)));
           }
           // Each home opened with signal keeps the emergency page as this phone now sees it: once its
           // reporter is known it is the one-tap page, and a page led on elsewhere is dropped.
           if (url.pathname === "/" && response.ok) event.waitUntil(keepEmergency());
           // The service failing: the copy kept here, where there is one, as with no signal.
-          if (response.status >= 500) return (await fromKept(url.pathname)) ?? response;
+          if (response.status >= 500) return (await fromKept(keptKey(url))) ?? response;
           return response;
         } catch {
-          return (await fromKept(url.pathname)) ?? unreached();
+          return (await fromKept(keptKey(url))) ?? unreached();
         }
       })(),
     );

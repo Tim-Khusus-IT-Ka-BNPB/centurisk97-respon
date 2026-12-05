@@ -5,6 +5,10 @@ import { SAMPLE_ME } from "../../../src/testing/samples";
 import { renderPage } from "../../testing/render";
 import { ReportsScreen } from "./ReportsScreen";
 
+// Whether the page is the worker's kept copy is app/lib/kept.ts's to say (tested there).
+let kept = false;
+vi.mock("../../lib/kept", () => ({ useKept: () => kept }));
+
 const profile = SAMPLE_ME.knownReporters[0] as (typeof SAMPLE_ME.knownReporters)[number];
 const draft = { ...(profile.openDraft as NonNullable<typeof profile.openDraft>), hazardType: "flood" as const };
 const SAVED = { utc: "2026-12-05T03:00:00.000Z", zone: "WIB" as const };
@@ -137,14 +141,13 @@ describe("Laporan saya", () => {
   });
 
   test("a copy the service worker answered from its kept copy says when it was kept", async () => {
-    const mark = Object.assign(document.createElement("meta"), { name: "respon-kept", content: "1" });
-    document.head.append(mark);
+    kept = true;
     draw();
     expect(
       await screen.findByText(
         "Disimpan di perangkat ini pada 5 Desember 2026, 10.00 WIB. Isinya mungkin sudah berubah.",
       ),
     ).toBeTruthy();
-    mark.remove();
+    kept = false;
   });
 });

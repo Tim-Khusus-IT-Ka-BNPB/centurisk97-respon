@@ -74,6 +74,32 @@ test("with no signal a menu page opens its kept copy or the page that says so, w
   await context.setOffline(false);
 });
 
+// The kept copy's mark is the first page's alone: back on signal, the next page reached is fresh.
+test("a page reached from a kept copy once the signal is back says nothing of being saved", async ({
+  page,
+  context,
+}, info) => {
+  test.skip(info.project.name.includes("no-script"), "the service worker needs script");
+  await page.goto("/");
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  await page.goto("/reports");
+  await page.goto("/help");
+  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match("/reports")))).toBe(true);
+  await context.setOffline(true);
+  await page.goto("/reports");
+  await expect(page.getByText(/^Disimpan di perangkat ini pada/)).toBeVisible();
+  await context.setOffline(false);
+  await page
+    .getByRole("navigation", { name: /Menu (bawah|utama)/ })
+    .filter({ visible: true })
+    .getByRole("link", { name: /Info daerah/ })
+    .click();
+  await expect(page).toHaveURL(/\/info$/);
+  await expect(page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" })).toBeVisible();
+  await expect(page.getByText(/^Disimpan di perangkat ini pada/)).toHaveCount(0);
+  expect(await page.locator('meta[name="respon-kept"]').count()).toBe(0);
+});
+
 test("with no signal a tap on any link of a kept page opens a page, never a dead tap", async ({
   page,
   context,

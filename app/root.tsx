@@ -19,6 +19,7 @@ import styles from "./app.css?url";
 import { NavProgress } from "./components/atoms/NavProgress";
 import { FailedScreen } from "./components/organisms/FailedScreen";
 import { FAILED_TEXTS } from "./lib/failedTexts";
+import { useKept } from "./lib/kept";
 import { keptReports, postKept, postKeptPhoto, sendKept } from "./lib/offline";
 import { followLinksOffline } from "./lib/offlineLinks";
 import { drawnTheme, type Theme, themeFromCookie } from "./lib/theme";
@@ -123,6 +124,7 @@ export default function App() {
   useOfflinePages();
   useEffect(() => followLinksOffline(document), []);
   useKeptReportsSent();
+  useKept();
   return (
     <>
       <NavProgress />

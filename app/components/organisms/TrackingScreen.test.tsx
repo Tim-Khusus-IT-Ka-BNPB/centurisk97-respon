@@ -9,6 +9,10 @@ import { TextContext } from "../../lib/text";
 import { renderPage, text } from "../../testing/render";
 import { TrackingScreen } from "./TrackingScreen";
 
+// Whether the page is the worker's kept copy is app/lib/kept.ts's to say (tested there).
+let kept = false;
+vi.mock("../../lib/kept", () => ({ useKept: () => kept }));
+
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const tracking: Tracked = { ...(SAMPLE_DRAFTS.sent.card as Extract<Card, { kind: "sent" }>).tracking, replies: [] };
 const calls: { url: string; init: RequestInit }[] = [];
@@ -247,8 +251,7 @@ describe("tracking page", () => {
 
   test("a failed re-read keeps the report on screen with the note and the saved time of a kept page", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const mark = Object.assign(document.createElement("meta"), { name: "respon-kept", content: "1" });
-    document.head.append(mark);
+    kept = true;
     answer(200, tracking);
     draw();
     expect(await screen.findByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
@@ -263,7 +266,7 @@ describe("tracking page", () => {
     screen.getByRole("button", { name: "Coba lagi" }).click();
     expect(screen.getByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/layanan sedang terganggu/)).toBeNull());
-    mark.remove();
+    kept = false;
   });
 
   test("with no script the page names itself, never a loading that will not come", () => {

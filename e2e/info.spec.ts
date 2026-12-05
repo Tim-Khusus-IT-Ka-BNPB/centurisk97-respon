@@ -35,3 +35,25 @@ test("at 320 by 568 the search and its button sit above the bottom bar", async (
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(top);
   }
 });
+
+// A place's three days are kept per address: with no signal another place never opens this one's copy.
+test("with no signal a kept regency opens its own copy and another regency never takes it", async ({
+  page,
+  context,
+}, info) => {
+  test.skip(info.project.name.includes("no-script"), "the service worker needs script");
+  await page.goto("/");
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  await page.goto("/info?regency=11.08");
+  await expect.poll(() => page.evaluate(async () => Boolean(await caches.match("/info?regency=11.08")))).toBe(true);
+  expect(await page.evaluate(async () => Boolean(await caches.match("/info")))).toBe(false);
+  await context.setOffline(true);
+  await page.goto("/info?regency=11.08");
+  await expect(page.getByRole("heading", { name: "Tiga hari ke depan di Kab. Aceh Utara" })).toBeVisible();
+  await expect(page.getByText(/^Disimpan di perangkat ini pada/)).toBeVisible();
+  for (const other of ["/info?regency=11.01", "/info?q=aceh", "/info"]) {
+    await page.goto(other);
+    await expect(page.getByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeVisible();
+  }
+  await context.setOffline(false);
+});

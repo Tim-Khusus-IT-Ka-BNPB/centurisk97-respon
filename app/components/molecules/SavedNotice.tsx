@@ -1,17 +1,7 @@
-import { useSyncExternalStore } from "react";
 import { clockTime, type Instant, longDate } from "../../../src/copy/time";
+import { useKept } from "../../lib/kept";
 import { useText } from "../../lib/text";
 import { Notice } from "./Notice";
-
-const noSubscribe = () => () => {};
-// Whether the service worker answered this page from the copy it keeps: it marks such a page in its
-// head (public/sw.js). The server's render and a page it served fresh have no mark.
-const useKept = () =>
-  useSyncExternalStore(
-    noSubscribe,
-    () => document.querySelector('meta[name="respon-kept"]') !== null,
-    () => false,
-  );
 
 // A copy kept on this device, opened with no signal or while the service fails, says when it was
 // saved (the time its server drew it), so nothing on it reads as today's. A fresh page says nothing.
