@@ -12,6 +12,24 @@ import { PlaceLink } from "../molecules/PlaceLink";
 const link =
   "inline-flex min-h-target-min items-center gap-2 text-body text-on-hero-muted no-underline underline-offset-4 wrap-anywhere hover:text-on-hero hover:underline";
 
+const channel =
+  "block min-h-target-min py-2.5 text-body text-on-hero-muted no-underline underline-offset-4 wrap-anywhere hover:text-on-hero hover:underline";
+
+// A channel's name with its arrow held to its last letter: the arrow ends the name wherever it wraps, and a
+// handle too long for the line (large text, a narrow phone) still breaks rather than widen the page.
+function ChannelName({ name }: { readonly name: string }) {
+  const letters = Array.from(name);
+  return (
+    <>
+      {letters.slice(0, -1).join("")}
+      <span className="whitespace-nowrap">
+        {letters.at(-1)}
+        <Icon name="arrowUpRight" className="ms-1 inline size-4 align-[-0.125em]" />
+      </span>
+    </>
+  );
+}
+
 function Column({
   id,
   title,
@@ -88,13 +106,13 @@ export function SiteFooter({ width }: { readonly width: string }) {
           after={
             <>
               <h3 className="pt-3 text-meta font-semibold text-on-hero">{t("home.contact.channels")}</h3>
-              {/* Each channel keeps its own row, its arrow right after its name, however the names wrap. */}
+              {/* Each channel keeps its own row. Its arrow rides on the name's last word, so a wrapped name
+                  ends with it, never at the column's far edge. */}
               <ul className="flex flex-col gap-1">
                 {CONTACT_SOCIAL.map(({ key, href }) => (
                   <li key={key}>
-                    <a href={href} target="_blank" rel="noopener noreferrer" className={cn(link, "items-start py-2.5")}>
-                      {t(key)}
-                      <Icon name="arrowUpRight" className="mt-1 size-4 shrink-0" />
+                    <a href={href} target="_blank" rel="noopener noreferrer" className={channel}>
+                      <ChannelName name={t(key)} />
                     </a>
                   </li>
                 ))}

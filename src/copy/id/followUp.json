@@ -20,5 +20,6 @@
   "followUp.blocked.by": "Yang belum selesai: {kind} dari nomor {maskedNumber}, terakhir diubah pukul {time} {zone}.",
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar untuk {ticketNumber}",
-  "followUp.blocked.kind.emergency": "laporan darurat"
+  "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar tidak terkirim karena waktunya habis. Laporan ini tidak berubah. Anda bisa menulis kabar baru selama batas 72 jam sejak laporan terkirim belum lewat."
 }

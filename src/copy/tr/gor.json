@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar untuk {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar dila tilo kirim sababu waktunya habis. Laporan botiye dila uba. Ito mowali motulis kabar baru bolo batas 72 jam talu laporan tilo kirim dila lewat.",
   "group.event.label": "Kejadian",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Wolo korban jiwa, hilang, atau luka? Sebutkan jumlahnya.",

@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar keu {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar hana teukirém sabab watèe jih ka habéh. Laporan nyoe hana meu-ubah. Droneuh jeuet tuléh kabar barô selama batas 72 jam dari watèe laporan teukirém goh leupah.",
   "group.event.label": "Kejadian",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Na koban jiwa, ilang, atawa luka? Peugah jumeulahnyan.",

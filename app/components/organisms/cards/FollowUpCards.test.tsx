@@ -135,6 +135,16 @@ describe("news for a sent report", () => {
     expect(await screen.findByText("Laporan LA-231126-01 tidak berubah.")).toBeTruthy();
   });
 
+  test("news whose time ran out says it expired, never that it was cancelled", async () => {
+    const ended = SAMPLE_DRAFTS.followUpEnded.card as Extract<Card, { kind: "followUpEnded" }>;
+    draw({
+      ...SAMPLE_DRAFTS.followUpEnded,
+      card: { ...ended, outcome: "expired", titleKey: "followUp.saved.expired", promptKey: null },
+    });
+    expect((await screen.findByRole("heading", { level: 2 })).textContent).toMatch(/waktunya habis/);
+    expect(screen.queryByText(/dibatalkan/)).toBeNull();
+  });
+
   test("its drop is confirmed in its own words, and the page beside it names the report", async () => {
     draw({
       ...news(),

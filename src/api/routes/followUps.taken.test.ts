@@ -153,7 +153,14 @@ describe("when news is taken", () => {
     const draft = await say(phone, await opened(phone, ticket), "dua orang meninggal");
     clock.advance(25 * HOUR);
     const after = await phone.call("GET", `/drafts/${draft.draftId}`);
-    expect(after.draft.card).toMatchObject({ kind: "followUpEnded", outcome: "cancelled", ticketNumber: ticket });
+    // Its time ran out: told as expired, never as cancelled.
+    expect(after.draft.card).toMatchObject({
+      kind: "followUpEnded",
+      outcome: "expired",
+      titleKey: "followUp.saved.expired",
+      promptKey: null,
+      ticketNumber: ticket,
+    });
     expect((await send(phone, draft)).status).toBe(409);
     expect(await versions(ticket)).toHaveLength(1);
   });
@@ -171,6 +178,7 @@ describe("when news is taken", () => {
     });
     expect(answer.status).toBe(201);
     expect(answer.draft).toMatchObject({ state: "place", followUpOf: null });
+    // Dropped for the emergency, not run out of time: it is not told as expired.
     expect((await phone.call("GET", `/drafts/${news.draftId}`)).draft.card).toMatchObject({ outcome: "cancelled" });
     expect(await versions(ticket)).toHaveLength(1);
   });

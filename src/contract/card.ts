@@ -336,7 +336,7 @@ export const cardSchema = z.discriminatedUnion("kind", [
     ...base,
     kind: z.literal("followUpEnded"),
     ticketNumber: z.string(),
-    outcome: z.enum(["sent", "cancelled"]),
+    outcome: z.enum(["sent", "cancelled", "expired"]),
   }),
 ]);
 

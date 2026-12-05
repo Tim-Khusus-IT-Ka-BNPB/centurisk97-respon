@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporang bencana",
   "followUp.blocked.kind.news": "kabara untuk {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporang darurat",
+  "followUp.saved.expired": "Kabara' anjo tena nikirimi nasaba' wattunna le'ba'ma. Laporang anne tena napinra. Bisaki' assurak kabara' baru anggenna tenapa le'ba' batasa' 72 jang battu ri wattunna nikirimi laporanga.",
   "group.event.label": "Kajariang",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Nia' korban jiwa, ilang, yareka luka? Sebutkangi jumlahna.",

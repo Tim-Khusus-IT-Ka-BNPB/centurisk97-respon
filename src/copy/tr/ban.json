@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "orti anggén {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar punika nenten kakirim santukan wekdalnyane sampun telas. Laporan puniki nenten magentos. Ragane prasida nyurat kabar anyar salami wates 72 jam saking laporan kakirim dereng lintas.",
   "group.event.label": "Kejadian",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Napi wénten korban jiwa, ical, utawi tatu? Sebutang jumlahipun.",

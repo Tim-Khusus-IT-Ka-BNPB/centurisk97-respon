@@ -138,6 +138,11 @@ describe("the reporter's own report", () => {
     expect((await screen.findByRole("status")).textContent).toBe("Kabar dibatalkan. Laporan ini tidak berubah.");
   });
 
+  test("news whose time ran out is told as expired on its report", async () => {
+    draw(OWN_REPORT, `${PATH}?saved=expired`);
+    expect((await screen.findByRole("status")).textContent).toMatch(/^Kabar tidak terkirim karena waktunya habis/);
+  });
+
   test("the news stopped or started is told; a limit on it is told with its time", async () => {
     const view = draw(OWN_REPORT, `${PATH}?saved=newsStop`);
     expect((await screen.findByRole("status")).textContent).toBe("Kabar untuk laporan ini dihentikan.");

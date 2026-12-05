@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar khö {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar lö tefaduhu me no sura wakutu. Laporan da'ö lö aefa. Ya'ugö tola ötulisi kabar yaŵa ba batas 72 jam, he lö no tefanö wa tefaduhu laporan da'ö.",
   "group.event.label": "Fobanuasa",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Hadia korban jiwa, hilang, ena'ö luka? Tulisa'ö jumlahnia.",

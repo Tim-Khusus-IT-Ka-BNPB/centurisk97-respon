@@ -22,6 +22,7 @@ import { WaitingNotice } from "./WaitingNotice";
 const SAVED = {
   sent: "followUp.saved.sent",
   cancelled: "followUp.saved.cancelled",
+  expired: "followUp.saved.expired",
   newsStop: "news.saved.stop",
   newsStart: "news.saved.start",
 } as const;

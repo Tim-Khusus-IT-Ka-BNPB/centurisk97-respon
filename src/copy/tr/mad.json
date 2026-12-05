@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar kaangguy {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar ta' ekèrem polana bâktona la abis. Laporan reya ta' barubâh. Sampeyan bisa nolès kabar anyar salama bâtes 72 jam dâri laporan ekèrem ghi' ta' lèwat.",
   "group.event.label": "Kajadian",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Badâ korban jiwâ, elang, otabâ lokka? Ceta'agi jumlahna.",

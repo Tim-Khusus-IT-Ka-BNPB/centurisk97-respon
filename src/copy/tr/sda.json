@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kareba lako {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar tae' nikirim belanna wattunna mangka. Laporan iate tae' ma'bali. Kita' dadi ma'sura' kabar baru sola batas 72 jam mulai laporan nikirim tae' mangka lampa.",
   "group.event.label": "Kamaya'",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Den tau mate, tae' dipa'issanni, ba'tu mara'ka? Sambong sirondonna.",

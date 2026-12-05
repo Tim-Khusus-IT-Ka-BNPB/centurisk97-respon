@@ -148,7 +148,8 @@ export function CardShell({ card, title, prompt, progress, focusId, ownProblem =
   const { draft, envelope, networkLost, searchLost = false, lifeLine, posted } = useDraftView();
   // While an answer is on its way the card says so, and a second tap sends nothing.
   const navigation = useNavigation();
-  const sending = navigation.state === "submitting" && navigation.formMethod === "POST";
+  // From the tap until the page read after the answer lands, as the send button's own spinner.
+  const sending = navigation.state !== "idle" && navigation.formMethod === "POST";
   const problem = ownProblem ? null : cardProblem(envelope);
   // Nothing failed when there is nothing to undo: it is told as a refusal, not an error.
   const refusal = envelope !== null && REFUSALS.has(envelope.error.code);

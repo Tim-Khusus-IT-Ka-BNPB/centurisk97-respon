@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar gasan {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar kada tarkirim karena wayahnya sudah habis. Laporan ini kada barubah. Pian bisa manulis kabar anyar salagi batas 72 jam sejak laporan tarkirim balum talawat.",
   "group.event.label": "Kajadian",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Ada korban jiwa, hilang, atau luka? Sambat jumlahnya.",

@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "disaster report",
   "followUp.blocked.kind.news": "update for {ticketNumber}",
   "followUp.blocked.kind.emergency": "emergency report",
+  "followUp.saved.expired": "The update was not sent because the time ran out. This report has not changed. You can write a new update as long as the 72-hour limit since the report was sent has not passed.",
   "group.event.label": "Incident",
   "group.victims.label": "Victims",
   "group.victims.prompt": "Are there people who died, are missing, or are injured? Please give the numbers.",

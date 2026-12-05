@@ -53,12 +53,13 @@ type ViewInput = {
 
 function endedCard(draft: DraftRecord, ticket: SentTicket | null, cardId: string): Card {
   if (draft.followUpOf !== null) {
-    const outcome = draft.state === "sent" ? "sent" : "cancelled";
+    // Its time ran out: told so, never as cancelled. Dropped for a newer draft, it was given up.
+    const outcome = draft.state === "sent" ? "sent" : draft.timedOut ? "expired" : "cancelled";
     return {
       cardId,
       kind: "followUpEnded",
-      titleKey: `card.followUp.${outcome}.title`,
-      promptKey: `card.followUp.${outcome}.body`,
+      titleKey: outcome === "expired" ? "followUp.saved.expired" : `card.followUp.${outcome}.title`,
+      promptKey: outcome === "expired" ? null : `card.followUp.${outcome}.body`,
       params: { ticketNumber: draft.followUpOf },
       ticketNumber: draft.followUpOf,
       outcome,

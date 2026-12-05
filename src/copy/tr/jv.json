@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar kangge {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar boten kakirim amargi wekdalipun telas. Laporan menika boten owah. Panjenengan saged nyerat kabar enggal salami wates 72 jam wiwit laporan kakirim dereng kaliwat.",
   "group.event.label": "Kedadeyan",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Wonten korban jiwa, ical, utawi tatu? Mugi dipunsebutaken cacahipun.",

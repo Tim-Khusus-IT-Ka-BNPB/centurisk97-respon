@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Form, Link, useActionData } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
 import type { Instant } from "../../../src/copy/time";
-import { useFocusOnChange, useOnline } from "../../lib/hooks";
+import { useFocusOnChange, useHydrated, useOnline } from "../../lib/hooks";
 import { useKept } from "../../lib/kept";
 import type { MissingMine } from "../../lib/missingTypes";
 import { wholeLoadProps } from "../../lib/nav";
@@ -25,6 +25,7 @@ function Resume({ profile }: { readonly profile: Profile }) {
   const t = useText();
   const online = useOnline();
   const kept = useKept();
+  const hydrated = useHydrated();
   // A kept copy (no signal, or the service failing) waits for the signal to come back.
   const [back, setBack] = useState(false);
   useEffect(() => {
@@ -71,8 +72,9 @@ function Resume({ profile }: { readonly profile: Profile }) {
         </>
       ) : (
         <>
-          {/* Until the page runs, a kept copy says the same from the worker's mark alone. */}
-          <ActionRow className="kept:pointer-events-none kept:opacity-60">
+          {/* Until the page runs, a kept copy says the same from the worker's mark alone; once it runs, the
+              signal decides, and nothing of that line stays behind when it is back. */}
+          <ActionRow className={hydrated ? undefined : "kept:pointer-events-none kept:opacity-60"}>
             <Link to={`/report?discard=${profile.profileId}`} className={buttonStyles({})}>
               {t("resume.new")}
             </Link>
@@ -84,10 +86,12 @@ function Resume({ profile }: { readonly profile: Profile }) {
               {t(`${words}.continue`)}
             </Link>
           </ActionRow>
-          <p className="hidden items-center gap-2 text-meta text-muted kept:flex">
-            <Icon name="clock" className="size-4 shrink-0" />
-            {t("reports.resume.needSignal")}
-          </p>
+          {hydrated ? null : (
+            <p className="hidden items-center gap-2 text-meta text-muted kept:flex">
+              <Icon name="clock" className="size-4 shrink-0" />
+              {t("reports.resume.needSignal")}
+            </p>
+          )}
         </>
       )}
     </section>

@@ -146,12 +146,15 @@ export function FollowUpEndedCard({ card }: { readonly card: Extract<Card, { kin
       className="flex animate-settle flex-col gap-4 card-surface p-4 md:p-5"
     >
       <span className="flex size-14 items-center justify-center rounded-full bg-selected text-primary">
-        <Icon name={card.outcome === "sent" ? "check" : "circleX"} className="size-7" />
+        <Icon
+          name={card.outcome === "sent" ? "check" : card.outcome === "expired" ? "clock" : "circleX"}
+          className="size-7"
+        />
       </span>
       <h2 id={headingIdOf(card)} ref={heading} tabIndex={-1} autoFocus className="text-card font-bold text-balance">
         {t(card.titleKey, card.params)}
       </h2>
-      <p>{t(card.promptKey as string, card.params)}</p>
+      {card.promptKey === null ? null : <p>{t(card.promptKey, card.params)}</p>}
       <Link to={`/reports/${card.ticketNumber}`} className={buttonStyles({ variant: "primary", size: "main" })}>
         {t("card.followUp.open")}
       </Link>

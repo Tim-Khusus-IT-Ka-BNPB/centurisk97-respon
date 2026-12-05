@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "béwara kanggo {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar henteu kakintun margi waktosna parantos béak. Laporan ieu henteu robih. Anjeun tiasa nyerat kabar énggal salami wates 72 jam ti saprak laporan kakintun can kaliwat.",
   "group.event.label": "Kajadian",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Aya korban jiwa, leungit, atanapi tatu? Mugi sebatkeun jumlahna.",

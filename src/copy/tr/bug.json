@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabbara untuk {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabara iyaé dé' naullé nakirim nasaba wettunna pura. Laporanna iyaé dé' mallaing. Idi' mulléi massure' kabara baru rékko batas 72 jam wettu nakirimna laporanna dé' pa pura.",
   "group.event.label": "Kajajiyang",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Engka korban jiwa, ilang, iyaré luka? Sebbui jumlahna.",

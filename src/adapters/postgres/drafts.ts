@@ -33,6 +33,8 @@ export type DraftRecord = {
   readonly pendingNotices: PendingNotices | null;
   // The ticket of the sent report this draft adds news to; null for a report of its own.
   readonly followUpOf: string | null;
+  // It ended because its time ran out, not because a newer draft took its place.
+  readonly timedOut: boolean;
 };
 
 type PendingNotices = DraftBody["notices"];
@@ -59,6 +61,7 @@ type Row = {
   role: ReporterRole | null;
   pending_notices: unknown;
   follow_up_of: string | null;
+  timed_out: boolean;
 };
 
 const record = (found: Row): DraftRecord => ({
@@ -83,6 +86,7 @@ const record = (found: Row): DraftRecord => ({
   role: found.role,
   pendingNotices: found.pending_notices as PendingNotices | null,
   followUpOf: found.follow_up_of,
+  timedOut: found.timed_out === true,
 });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -97,7 +101,8 @@ export async function loadDraft(db: Database, draftId: string): Promise<DraftRec
     select d.id, d.reporter_id, d.profile_id, d.owner_slot, d.state, d.revision, d.fields, d.back_stack, d.asked,
       d.off_topic_count, d.model_calls, d.templates_only, d.village_code, d.hazard_type, d.last_acted_at,
       d.pending_notices, r.number_key, r.number, p.name, p.role,
-      (select f.ticket_number from report f where f.id = d.follow_up_of) as follow_up_of
+      (select f.ticket_number from report f where f.id = d.follow_up_of) as follow_up_of,
+      d.state = 'expired' and d.ended_at >= d.last_acted_at + ${DRAFT_LIFE_MS} * interval '1 millisecond' as timed_out
     from report_draft d
     join reporter r on r.id = d.reporter_id
     left join reporter_profile p on p.id = d.profile_id

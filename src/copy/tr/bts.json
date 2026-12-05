@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar bani {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Barita seng tarusihon halani wattuni salpu. Laporan on seng marubah. Ham boi manurat barita na baru bani sanggah batas 72 jam hun laporan tarusihon seng dob salpu.",
   "group.event.label": "Hajadian",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Domma do korban na mate, na hilang, atap na marluka? Sebuthon bilangan ni.",

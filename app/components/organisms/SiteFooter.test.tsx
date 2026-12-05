@@ -47,3 +47,17 @@ test("the KRIS mark loads with the page, and a handle or an address breaks rathe
   expect(within(map).getByRole("img", { name: /KRIS/ }).getAttribute("loading")).toBeNull();
   expect(within(map).getByRole("link", { name: /InfoBencanaBNPB/ }).className).toContain("wrap-anywhere");
 });
+
+test("a channel's arrow is held to its name's last letter, so a wrapped name ends with its arrow", async () => {
+  renderPage(<SiteFooter width="max-w-[72rem]" />, { path: "/" });
+  const links = await screen.findAllByRole("link", { name: /Instagram|Facebook|YouTube|TikTok|Portal/ });
+  for (const link of links) {
+    const arrow = link.querySelector("svg") as SVGElement;
+    const tail = arrow.parentElement as HTMLElement;
+    expect(tail.tagName, link.textContent ?? "").toBe("SPAN");
+    expect(tail.className).toContain("whitespace-nowrap");
+    expect(tail.textContent).toBe((link.textContent ?? "").trim().at(-1));
+    expect(tail.nextSibling).toBeNull();
+    expect(link.className).not.toContain("flex");
+  }
+});

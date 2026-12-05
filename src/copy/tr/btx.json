@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporen bencana",
   "followUp.blocked.kind.news": "kabar guna {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporen darurat",
+  "followUp.saved.expired": "Kabar la ikirim sabap wakturna enggo ngasup. Laporan on la berubah. Kam banci nulisken kabar si baru adi batas 72 jam i bas laporan ikirim la lewat.",
   "group.event.label": "Kejadin",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Lit korban jiwa, ilang, atawa luka? Sebutken jumlahna.",

@@ -1,9 +1,12 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Card } from "../../../src/contract/card";
 import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../../src/testing/samples";
 import type { DraftPageData } from "../../lib/draftTypes";
-import { ALL_TEXTS, never, renderDraft, renderPage } from "../../testing/render";
+import { TextContext } from "../../lib/text";
+import { ALL_TEXTS, never, renderDraft, renderPage, text } from "../../testing/render";
 import { CardView } from "./CardView";
 import { DraftScreen, RefusedScreen } from "./DraftScreen";
 import { HomeFlow } from "./HomeFlow";
@@ -20,6 +23,12 @@ afterEach(() => {
 
 const SAVED = { utc: "2026-12-05T03:00:00.000Z", zone: "WIB" as const };
 const report = SAMPLE_ME.reports[0] as (typeof SAMPLE_ME.reports)[number];
+// Laporan saya as the server draws it, before any script runs.
+const Drawn = () => (
+  <TextContext.Provider value={text}>
+    <ReportsScreen me={SAMPLE_ME} missing={[]} savedAt={SAVED} pasted={null} />
+  </TextContext.Provider>
+);
 const drawReports = (me = SAMPLE_ME) =>
   renderPage(<ReportsScreen me={me} missing={[]} savedAt={SAVED} pasted={null} />, { path: "/reports" });
 
@@ -45,9 +54,21 @@ describe("the resume offer with no signal", () => {
     drawReports();
     expect(await screen.findByText("Perlu sinyal untuk melanjutkan")).toBeTruthy();
     await act(async () => void dispatchEvent(new Event("online")));
-    // Back with signal the ways are links again; the line stays only for a kept copy before the page runs.
-    expect(screen.getAllByRole("link").some((link) => link.getAttribute("href")?.startsWith("/report/"))).toBe(true);
-    expect(screen.getByText("Perlu sinyal untuk melanjutkan").className).toMatch(/(^| )hidden .*kept:flex/);
+    // Back with signal, without a reload: the ways are links again, looking as usual, and the line is gone.
+    const resume = screen.getByRole("link", { name: "Lanjutkan laporan" });
+    expect(resume.closest("div")?.className).not.toMatch(/kept:/);
+    expect(screen.queryByText("Perlu sinyal untuk melanjutkan")).toBeNull();
+  });
+
+  test("before the page runs, a kept copy says it from the worker's mark alone", async () => {
+    const { query, dataRoutes } = createStaticHandler([{ path: "/reports", Component: Drawn, loader: () => null }]);
+    const context = await query(new Request("http://x/reports"));
+    if (context instanceof Response) throw context;
+    const html = renderToString(
+      <StaticRouterProvider router={createStaticRouter(dataRoutes, context)} context={context} />,
+    );
+    expect(html).toMatch(/class="hidden [^"]*kept:flex[^"]*"/);
+    expect(html).toContain("kept:pointer-events-none");
   });
 });
 
@@ -87,6 +108,19 @@ describe("an answer on its way and one that did not go", () => {
     expect(await screen.findByText("Mengirim jawaban Anda...")).toBeTruthy();
     expect(document.querySelector("[data-card-kind]")?.getAttribute("aria-busy")).toBe("true");
     expect(option.closest(".pointer-events-none")).not.toBeNull();
+  });
+
+  test("on a slow line the card keeps saying so after the answer lands, while the page is read again", async () => {
+    // The answer is taken at once; the page read after it never comes back, as on a 2G line.
+    let reads = 0;
+    const loader = () => (reads++ === 0 ? null : never());
+    renderDraft(<CardView card={SAMPLE_DRAFTS.choice.card} />, SAMPLE_DRAFTS.choice, {
+      action: async () => null,
+      loader,
+    });
+    fireEvent.click((await screen.findAllByRole("button"))[0] as HTMLElement);
+    await waitFor(() => expect(reads).toBe(2));
+    expect(screen.getByText("Mengirim jawaban Anda...")).toBeTruthy();
   });
 
   test("a place search that did not come back keeps the conversation and offers Cari lagi", async () => {
@@ -132,7 +166,8 @@ describe("home and footer", () => {
     renderPage(<SiteFooter width="max-w-[72rem]" />);
     const links = (await screen.findAllByRole("link")).filter((link) => link.getAttribute("target") === "_blank");
     expect(links.length).toBeGreaterThan(1);
-    for (const link of links) expect(link.className).toContain("items-start");
+    // Each its own block row, at least a target tall.
+    for (const link of links) expect(link.className).toMatch(/^block min-h-target-min /);
     expect(links[0]?.closest("ul")?.className).toContain("gap-1");
   });
 });

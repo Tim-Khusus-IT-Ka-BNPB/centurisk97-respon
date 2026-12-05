@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar untuk {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar tidak terhantar sebab masanya sudah habis. Laporan ini tidak berubah. Anda boleh menulis kabar baru selagi batas 72 jam sejak laporan terhantar belum lepas.",
   "group.event.label": "Kejadian",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Ada korban jiwa, hilang, atau luka? Sebutkan jumlahnya.",

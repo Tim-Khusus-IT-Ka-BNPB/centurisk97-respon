@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar laho {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Barita ndang tarkirim ala dung habis waktuna. Laporan on ndang marubah. Boi do hamu manurat barita na imbaru salpu dope so lewat batas 72 jam sian na tarkirim laporan i.",
   "group.event.label": "Na masa",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Adong do korban na mate, na mago, manang na marluka? Paboa jumlahna.",

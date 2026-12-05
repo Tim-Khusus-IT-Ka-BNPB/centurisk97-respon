@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar untuak {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar indak takirim karano wakatunyo lah habih. Laporan ko indak barubah. Anda bisa manulis kabar baru salamo batas 72 jam sajak laporan takirim alun lewat.",
   "group.event.label": "Kajadian",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Ado korban jiwa, hilang, atau luko? Sabuikan jumlahnyo.",

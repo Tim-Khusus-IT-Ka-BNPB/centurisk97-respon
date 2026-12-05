@@ -158,7 +158,10 @@ test("after a spell offline on the kept Laporan saya, Lanjutkan opens the draft 
   await expect(page.getByRole("button", { name: "Lanjutkan laporan" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await context.setOffline(false);
+  // With no reload, the line goes and the actions look as usual.
+  await expect(page.getByText("Perlu sinyal untuk melanjutkan")).toHaveCount(0);
   const resume = page.getByRole("link", { name: "Lanjutkan laporan", exact: true });
+  await expect(resume).toHaveCSS("opacity", "1");
   await expect(resume).toBeVisible();
   await resume.click();
   await expect(page).toHaveURL(new RegExp(`${draftPath}$`));

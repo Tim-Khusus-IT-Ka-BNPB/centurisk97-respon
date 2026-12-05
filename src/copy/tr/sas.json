@@ -1618,6 +1618,7 @@
   "followUp.blocked.kind.report": "laporan bencana",
   "followUp.blocked.kind.news": "kabar untuk {ticketNumber}",
   "followUp.blocked.kind.emergency": "laporan darurat",
+  "followUp.saved.expired": "Kabar ndeq terkirim sengaq wektu ne wah telas. Laporan niki ndeq robah. Side bau nulis kabar baru selame batas 72 jam mulai laporan terkirim ndeqna lewat.",
   "group.event.label": "Kejadian",
   "group.victims.label": "Korban",
   "group.victims.prompt": "Araq korban jiwa, ilang, atawa luka? Sebutang jumlahne.",
