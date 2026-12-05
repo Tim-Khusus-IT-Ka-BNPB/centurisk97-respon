@@ -46,6 +46,8 @@ const responseHeaders = createMiddleware<ApiEnv>(async (c, next) => {
   const stream = c.res.headers.get("content-type")?.startsWith("text/event-stream") === true;
   c.header("cache-control", stream ? "private, no-store, no-transform" : "private, no-store");
   c.header("referrer-policy", "no-referrer");
+  // No answer of the API is a page for a search engine to list.
+  c.header("x-robots-tag", "noindex");
   c.env.log.info({
     event: "request",
     routeId: `${c.req.method} ${routePath(c, -1)}`,

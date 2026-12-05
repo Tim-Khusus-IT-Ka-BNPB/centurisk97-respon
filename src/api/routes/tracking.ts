@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { referenceFile } from "../../adapters/postgres/reports";
+import { educationQuerySchema, educationSchema } from "../../contract/education";
 import { trackedSchema } from "../../contract/tracking";
-import { checkEducationFile, TOPIC_LISTS } from "../../domain/education";
+import { educationIn } from "../../services/education";
 import { rateOwnReport, trackedProof, trackReport } from "../../services/tracking";
 import { refuse } from "../envelope";
 import { type Api, addRoute, jsonBody, jsonResponse, refusal } from "../route";
@@ -15,56 +15,24 @@ const rateParams = z.object({ ticketNumber: z.string().max(20) });
 // Any number, so a refused value is answered with the allowed range, not as a malformed body.
 const rateBody = z.object({ rating: z.number() });
 
-const educationSchema = z.object({
-  dataDate: z.string(),
-  topics: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string(),
-      summary: z.string(),
-      lists: z.array(z.object({ kind: z.enum(TOPIC_LISTS), items: z.array(z.string()) })),
-      sources: z.array(z.object({ organisation: z.string(), title: z.string(), url: z.url() })),
-    }),
-  ),
-});
-
 export function addTrackingRoutes(api: Api): void {
-  // The preparedness topics for help (K28), with their sources. Content, not copy: it comes from
-  // the imported file and may change with it.
+  // The preparedness topics (K28) for the page of their own and for help's search, in the language
+  // asked for where a translation of the text in use exists.
   addRoute(
     api,
     "public",
     createRoute({
       method: "get",
       path: "/education",
+      request: { query: educationQuerySchema },
       responses: {
-        200: jsonResponse("The preparedness topics and their data date", educationSchema),
-        503: refusal("No topics are loaded"),
+        200: jsonResponse("The preparedness topics, their versions and whether they await review", educationSchema),
+        503: refusal("No topic can be shown"),
       },
     }),
     async (c) => {
-      const file = checkEducationFile(await referenceFile(c.env.db, "education"));
-      if (file === null) return refuse(c, 503, "request.unavailable");
-      return c.json(
-        {
-          dataDate: file.dibuat,
-          topics: file.topik.map((topic) => ({
-            id: topic.id,
-            title: topic.judul,
-            summary: topic.ringkas,
-            lists: TOPIC_LISTS.flatMap((kind) => {
-              const items = topic[kind];
-              return items ? [{ kind, items: [...items] }] : [];
-            }),
-            sources: topic.sumber.map((source) => ({
-              organisation: source.lembaga,
-              title: source.judul,
-              url: source.url,
-            })),
-          })),
-        },
-        200,
-      );
+      const education = await educationIn(c.env.db, c.req.valid("query").language);
+      return education === null ? refuse(c, 503, "request.unavailable") : c.json(education, 200);
     },
   );
 

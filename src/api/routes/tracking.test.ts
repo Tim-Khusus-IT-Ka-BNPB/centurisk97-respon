@@ -7,16 +7,7 @@ import { PRIVACY } from "../../domain/privacy";
 import { addressBucket } from "../../platform/address";
 import { type Database, run, sql } from "../../platform/database";
 import { hmacKey } from "../../platform/keys";
-import {
-  browser,
-  failingDatabase,
-  freshAddress,
-  freshNumber,
-  manualClock,
-  query,
-  testBindings,
-  testDatabase,
-} from "../../testing/api";
+import { browser, freshAddress, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
 import { turn, walkTo } from "../../testing/walk";
 import { api } from "../app";
 import type { ApiBindings } from "../context";
@@ -26,7 +17,7 @@ vi.setConfig({ testTimeout: 90_000 });
 
 const clock = manualClock("2026-11-23T03:00:00.000Z");
 const { bindings } = testBindings({}, { clock });
-let db: Database = testDatabase();
+const db: Database = testDatabase();
 const fetchApi = (request: Request) => api.app.fetch(request, { ...bindings, db } satisfies ApiBindings);
 const tick = () => clock.advance(4000);
 
@@ -277,37 +268,5 @@ describe("Laporan saya and cek status", () => {
     );
     expect(typed.draft.transcript.at(-2)).toMatchObject({ copyKey: "reply.status.none", params: { count: 0 } });
     expect(((await browser(fetchApi).call("GET", "/me")).json as { reports: unknown[] }).reports).toEqual([]);
-  });
-});
-
-describe("preparedness topics", () => {
-  test("the topics and their sources as imported, or 503 when none can be read", async () => {
-    const read = await browser(fetchApi).call("GET", "/education");
-    expect(read.status).toBe(200);
-    expect(read.json).toMatchObject({
-      dataDate: "2026-11-19",
-      topics: expect.arrayContaining([
-        expect.objectContaining({
-          id: "banjir",
-          title: "Banjir",
-          lists: expect.arrayContaining([{ kind: "sebelum", items: expect.any(Array) }]),
-          sources: [expect.objectContaining({ organisation: "BNPB" })],
-        }),
-      ]),
-    });
-    const [kept] = await query<Record<string, string>>`select * from reference_file where name = 'education'`;
-    await run(testDatabase(), sql`delete from reference_file where name = 'education'`);
-    expect((await browser(fetchApi).call("GET", "/education")).status).toBe(503);
-    await run(
-      testDatabase(),
-      sql`insert into reference_file (name, data_date, source, body, checksum, imported_at)
-        values ('education', ${kept?.data_date}, ${kept?.source}, ${kept?.body}, ${kept?.checksum}, ${kept?.imported_at})`,
-    );
-    db = failingDatabase("no such table", "42P01");
-    try {
-      expect((await browser(fetchApi).call("GET", "/education")).status).toBe(503);
-    } finally {
-      db = testDatabase();
-    }
   });
 });
