@@ -20,6 +20,7 @@ const PLACES: Readonly<Record<string, string>> = {
   "help.title": "Bantuan",
   "nav.photos": "Kredit foto",
   "nav.theme": "Tema",
+  "known.remove": "Hapus dari perangkat ini",
 };
 // Words that are lists of other things ("Lainnya" as an option) or staff's own screens.
 const NOT_PLACES = [

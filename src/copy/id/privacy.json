@@ -82,7 +82,6 @@
   "privacy.status.version": "Versi {version}, berlaku {effectiveDate}",
   "privacy.summary.title": "Ringkasnya",
   "privacy.summary.lead": "Ini ringkasan saja. Yang berlaku adalah teks lengkap di bawahnya.",
-  "privacy.summary.more": "Baca bagiannya",
   "privacy.summary.p1": "Hanya petugas BNPB dan BPBD yang menangani kejadian di wilayah itu yang bisa membaca laporan dan identitas Anda.",
   "privacy.summary.p2": "Laporan yang sedang atau sudah ditangani tampil di Situasi terkini hanya dengan nama desa, jenis kejadian, dan angka dampaknya, tanpa nama, nomor, foto, atau titik lokasi Anda.",
   "privacy.summary.p3": "Data tidak dijual dan tidak dipakai untuk iklan.",
@@ -92,5 +91,5 @@
   "privacy.summary.a1": "Hubungi BNPB lewat call center 117 atau persuratan@bnpb.go.id untuk memakai hak Anda, termasuk meminta salinan data dan penghapusan identitas.",
   "privacy.summary.a2": "Hapus nomor Anda dari perangkat ini lewat Hapus dari perangkat ini di Laporan saya.",
   "privacy.changed.title": "Yang berubah",
-  "privacy.changed.body": "Versi 6 menambah ringkasan di atas dan memakai nama Situasi terkini untuk halaman yang di versi 5 bernama Alun-alun. Tidak ada ketentuan yang berubah, jadi persetujuan Anda pada versi 5 tetap berlaku."
+  "privacy.changed.body": "Versi 6 menambah ringkasan dan nama Situasi terkini, dulu Alun-alun. Ketentuan tidak berubah dari versi 5, jadi persetujuan Anda tetap berlaku."
 }
