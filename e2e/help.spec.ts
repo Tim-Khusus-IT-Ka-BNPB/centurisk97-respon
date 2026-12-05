@@ -22,7 +22,11 @@ test("help searches with no script as a shareable address, and opens one questio
   await context.close();
 });
 
-test("help narrows as the visitor types, never sending the term, and marks the topic in view", async ({ page }) => {
+test("help narrows as the visitor types, never sending the term, and marks the topic in view", async ({
+  page,
+}, info) => {
+  // Narrowing as one types is the script's; with no script the search is the form's (the first test).
+  test.skip(info.project.name.includes("no-script"), "narrowing as one types needs script");
   const asked: string[] = [];
   page.on("request", (request) => asked.push(request.url()));
   await page.goto("/help", { waitUntil: "networkidle" });

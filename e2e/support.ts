@@ -52,7 +52,8 @@ export async function noSidewaysScroll(page: Page): Promise<void> {
 // Fills the identity and consent form and stores it through the read-back.
 export async function startReport(page: Page, name: string, number: string): Promise<void> {
   await page.goto("/");
-  await page.getByRole("link", { name: "Lapor bencana" }).click();
+  // The home hero's door, by its own title: the footer's site map has a link of the same name.
+  await page.getByRole("link", { name: "Lapor bencana" }).and(page.locator('[aria-labelledby="door-report"]')).click();
   await expect(page.getByRole("heading", { name: "Data pelapor" })).toBeVisible();
   await page.getByLabel("Warga").check();
   await page.getByLabel("Nama").fill(name);

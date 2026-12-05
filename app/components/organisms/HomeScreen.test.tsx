@@ -47,16 +47,10 @@ describe("the home", () => {
       "Ceritakan kepada Sigap",
       "BPBD menerima",
     ]);
-    // Each names the report's own steps it covers: the six of /report, in its order, the same count as Help.
-    const covered = steps.getAllByRole("listitem").filter((item) => item.querySelector("h3") === null);
-    expect(covered.map((item) => item.textContent)).toEqual([
-      "1Kenalkan diri",
-      "2Cari lokasi",
-      "3Pilih jenis bencana",
-      "4Ceritakan kejadiannya",
-      "5Korban dan kebutuhan",
-      "6Kirim laporan",
-    ]);
+    // Each says which of the report's six steps it covers, one line above its name.
+    expect(
+      steps.getAllByRole("heading", { level: 3 }).map((heading) => heading.previousElementSibling?.textContent),
+    ).toEqual(["Langkah 1", "Langkah 2 sampai 5", "Langkah 6"]);
     // BNPB's contacts live in the footer, not again at the end of home.
     expect(screen.queryByRole("link", { name: "021 2982 7793" })).toBeNull();
     const more = within(screen.getByRole("navigation", { name: "Layanan lain" }));
@@ -128,6 +122,6 @@ describe("the home", () => {
         <HomeFlow />
       </TextContext.Provider>,
     );
-    expect(screen.getByText("Kirim laporan")).toBeTruthy();
+    expect(screen.getByText("Langkah 2 sampai 5")).toBeTruthy();
   });
 });

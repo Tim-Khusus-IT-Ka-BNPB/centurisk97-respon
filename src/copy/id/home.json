@@ -57,5 +57,8 @@
   "home.summary.all": "Lihat semua laporan",
   "home.summary.error": "Laporan Anda belum bisa dimuat sekarang. Coba lagi dari Laporan saya.",
   "home.flow.who.title": "Kenalkan diri",
-  "home.flow.who.body": "Tulis nama dan nomor HP Anda, lalu setujui kebijakan privasi. Di perangkat yang sama, nomor Anda dikenali."
+  "home.flow.who.body": "Tulis nama dan nomor HP Anda, lalu setujui kebijakan privasi. Di perangkat yang sama, nomor Anda dikenali.",
+  "home.flow.who.steps": "Langkah 1",
+  "home.flow.tell.steps": "Langkah 2 sampai 5",
+  "home.flow.track.steps": "Langkah 6"
 }

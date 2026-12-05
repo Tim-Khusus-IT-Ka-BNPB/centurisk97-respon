@@ -24,7 +24,9 @@ const SHELL = ["/bnpb-emblem.png", "/kris-swirl.webp", "/kris-logo.webp", "/icon
 // it replaces the copy kept before only once all of them are kept, from any copy or from the server.
 async function keepAssets(cache, response) {
   const html = await response.clone().text();
-  const assets = [...new Set(html.match(/\/assets\/[^"'\s)]+/g) ?? [])];
+  // Built files sit flat in /assets/; a path under it in the page's words (an upstream topic's media) is
+  // not one of them and never holds the page back.
+  const assets = [...new Set(html.match(/\/assets\/[^"'\s)/]+(?=["'\s)])/g) ?? [])];
   const files = await Promise.all(
     assets.map(async (asset) => {
       const kept = await caches.match(asset);
@@ -115,6 +117,13 @@ const keptKey = (url) => (BY_ADDRESS.has(url.pathname) ? `${url.pathname}${url.s
 // At most this many addresses with a query are kept per page; a new one drops the oldest.
 const VIEWS_KEPT = 5;
 async function keepCopy(url, response) {
+  // The whole page first: a line dropped mid-page leaves the copy kept before in place.
+  const body = await response
+    .clone()
+    .arrayBuffer()
+    .catch(() => null);
+  if (body === null) return;
+  await keepMap(new TextDecoder().decode(body));
   const cache = await caches.open(KEPT);
   // The cache lists its copies in the order they were first put: a copy kept again keeps its place in
   // WebKit, so it is dropped first and put anew, at the end, as the newest.
@@ -128,6 +137,10 @@ async function keepCopy(url, response) {
   await Promise.all(views.slice(0, -VIEWS_KEPT).map((request) => cache.delete(request)));
 }
 
+// The public pages a tap may lead to: those kept here, and those answered with the page that says there
+// is no signal. The report's own pages are not among them: a failed read there stays on the page.
+const PUBLIC = new Set([...KEEPABLE, "/numbers", "/missing", "/prepare"]);
+
 // A page reached by a tap inside the app is read through its data (/info.data?regency=11.08, the home
 // as /_root.data), never as a page. Its page is the address the data is for.
 function pageOf(url) {
@@ -135,7 +148,7 @@ function pageOf(url) {
   const page = new URL(url);
   page.pathname = url.pathname === "/_root.data" ? "/" : url.pathname.slice(0, -".data".length);
   page.searchParams.delete("_routes");
-  return KEEPABLE.has(page.pathname) ? page : null;
+  return PUBLIC.has(page.pathname) ? page : null;
 }
 
 // Reached by a tap, the page is fetched whole beside its data and kept as a page loaded whole is, with
@@ -146,25 +159,84 @@ async function keepWhole(page) {
   if (await keepAssets(await caches.open(KEPT), response)) await keepCopy(page, response);
 }
 
-// With no signal, or the service failing, the data of a page kept here is a way to that page loaded
-// whole, which the kept copy answers: the tap opens the page as a full load would. A page never kept
-// is left to fail as before.
-async function dataOrKept(event, page, request) {
-  const toKept = async () =>
-    (await caches.match(keptKey(page)))
-      ? new Response(null, {
-          status: 204,
-          headers: { "X-Remix-Redirect": `${page.pathname}${page.search}`, "X-Remix-Reload-Document": "true" },
-        })
-      : null;
+// The router reads this answer, to a page's data or to its map of pages, as "load the page whole": the
+// page this worker then answers with its kept copy, or with the page that says there is no signal.
+const loadWhole = (to) =>
+  new Response(null, {
+    status: 204,
+    headers: { "X-Remix-Reload-Document": "true", ...(to === null ? {} : { "X-Remix-Redirect": to }) },
+  });
+
+// With no signal, or the service failing, a tap to a public page loads it whole, as a full load would.
+async function dataOrWhole(event, page, request) {
   try {
     const response = await fetch(request);
-    if (response.status >= 500) return (await toKept()) ?? response;
-    if (response.ok && keepable(page)) event.waitUntil(keepWhole(page));
+    if (response.status >= 500) return loadWhole(`${page.pathname}${page.search}`);
+    // The one-tap page is kept from the home (keepEmergency): each open of it counts against its limit.
+    if (response.ok && KEEPABLE.has(page.pathname) && page.pathname !== EMERGENCY && keepable(page))
+      event.waitUntil(keepWhole(page));
     return response;
   } catch {
-    return (await toKept()) ?? Response.error();
+    return loadWhole(`${page.pathname}${page.search}`);
   }
+}
+
+// Before a tap to a page it has not met, the router asks for its map of pages (/__manifest?paths=…&
+// version=…). Each part it is given with signal is joined into one map per build, kept here, so with the
+// service unreachable the tap still finds its page, and its data then loads it whole (dataOrWhole). With no
+// map kept, the tap loads its page whole at once: the router does that for this answer.
+const mapKey = (url) => `/__manifest?version=${encodeURIComponent(url.searchParams.get("version") ?? "")}`;
+async function joinMap(key, response) {
+  const part = await response.json().catch(() => null);
+  if (part === null || typeof part !== "object") return;
+  const cache = await caches.open(KEPT);
+  const known = (await (await cache.match(key))?.json().catch(() => null)) ?? {};
+  await cache.put(
+    key,
+    new Response(JSON.stringify({ ...known, ...part }), { headers: { "content-type": "application/json" } }),
+  );
+}
+// A kept page's build gets the router's map of every public page once, while there is signal: the page
+// may have learned its own map before this worker was in charge of it, so no part of it passed here.
+async function keepMap(html) {
+  const version = /\/assets\/manifest-([0-9a-f]+)\.js/.exec(html)?.[1];
+  if (version === undefined) return;
+  const key = `/__manifest?version=${version}`;
+  if (await caches.match(key)) return;
+  const paths = [...PUBLIC].sort().join(",");
+  const response = await fetch(`/__manifest?paths=${encodeURIComponent(paths)}&version=${version}`).catch(() => null);
+  if (response?.status !== 200) return;
+  // With the files of every public page, a tap with no data still runs and so loads its page whole.
+  const map = await response
+    .clone()
+    .json()
+    .catch(() => ({}));
+  const files = Object.values(map).flatMap((route) => [
+    route?.module,
+    ...(route?.imports ?? []),
+    ...(route?.css ?? []),
+  ]);
+  const cache = await caches.open(KEPT);
+  await Promise.all(
+    [...new Set(files)]
+      .filter((file) => typeof file === "string" && file.startsWith("/assets/"))
+      .map(async (file) => {
+        if (await caches.match(file)) return;
+        const kept = await fetch(file).catch(() => null);
+        if (kept?.ok) await cache.put(file, kept);
+      }),
+  );
+  await joinMap(key, response);
+}
+async function mapOrWhole(event, request, url) {
+  try {
+    const response = await fetch(request);
+    if (response.status === 200) event.waitUntil(joinMap(mapKey(url), response.clone()));
+    if (response.status < 500) return response;
+  } catch {
+    // Unreached: the map kept here, or the page loaded whole.
+  }
+  return (await caches.match(mapKey(url))) ?? loadWhole(null);
 }
 
 // A page answered from the copy kept here says so to itself: a mark in its head, which the page reads
@@ -220,9 +292,13 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
+  if (url.pathname === "/__manifest") {
+    event.respondWith(mapOrWhole(event, request, url));
+    return;
+  }
   const page = pageOf(url);
   if (page !== null) {
-    event.respondWith(dataOrKept(event, page, request));
+    event.respondWith(dataOrWhole(event, page, request));
     return;
   }
   if (!built(url.pathname)) return;

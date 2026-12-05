@@ -39,7 +39,8 @@ test("the number is read back as stored, and Ganti returns to the form with ever
 
 test("a new reporter starts as Warga, opens at the top, and types the number after the +62 shown", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Lapor bencana" }).click();
+  // The home hero's door, by its own title: the footer's site map has a link of the same name.
+  await page.getByRole("link", { name: "Lapor bencana" }).and(page.locator('[aria-labelledby="door-report"]')).click();
   await expect(page.getByRole("heading", { name: "Data pelapor" })).toBeVisible();
   // The page opens at its top with its heading focused; a phone that scrolled the home to reach the
   // button is taken back up (smoothly, so it is waited for).

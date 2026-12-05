@@ -49,7 +49,8 @@ for (const [width, height] of [
 test("the page of a typed place search is stored by no browser", async ({ page }) => {
   const answer = await page.goto("/info?q=aceh");
   expect(answer?.headers()["cache-control"]).toBe("private, no-store");
-  expect((await page.goto("/info?regency=11.08"))?.headers()["cache-control"]).toBeUndefined();
+  // A regency's page may be kept by this browser: no rule of no-store on it.
+  expect((await page.goto("/info?regency=11.08"))?.headers()["cache-control"] ?? "").not.toContain("no-store");
 });
 
 // A place's three days are kept per address: with no signal another place never opens this one's copy.
@@ -87,7 +88,7 @@ test("a typed search is never kept and at most five views of a page are, the new
       return keys
         .flat()
         .map((request) => new URL(request.url))
-        .filter((url) => url.search !== "")
+        .filter((url) => url.search !== "" && url.pathname !== "/__manifest")
         .map((url) => `${url.pathname}${url.search}`);
     });
   const [a, b, c, d, e, f] = (["a", "b", "c", "d", "e", "f"] as const).map((hazard) => `/feed?hazard=${hazard}`) as [

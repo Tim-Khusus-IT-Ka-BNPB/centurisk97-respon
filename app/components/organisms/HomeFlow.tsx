@@ -63,17 +63,16 @@ function Track() {
   );
 }
 
-// In the order the report asks: who reports, what happened, then the BPBD receives it. Each names the
-// report's own steps it covers, so home tells the same six steps as the report and Help.
-const STEPS: readonly { readonly key: string; readonly covers: readonly number[]; readonly scene: () => ReactNode }[] =
-  [
-    { key: "who", covers: [1], scene: Who },
-    { key: "tell", covers: [2, 3, 4, 5], scene: Tell },
-    { key: "track", covers: [6], scene: Track },
-  ];
+// In the order the report asks: who reports, what happened, then the BPBD receives it. Each says which
+// of the report's six steps it covers, so home tells the same steps as the report and Help.
+const STEPS: readonly { readonly key: string; readonly scene: () => ReactNode }[] = [
+  { key: "who", scene: Who },
+  { key: "tell", scene: Tell },
+  { key: "track", scene: Track },
+];
 
 // How a report goes: introduce yourself, tell Sigap, the BPBD receives it, each shown as it looks on
-// the report's own screens, with the report's numbered steps it covers above its name.
+// the report's own screens, with the report's steps it covers above its name.
 export function HomeFlow() {
   const t = useText();
   return (
@@ -81,27 +80,15 @@ export function HomeFlow() {
       <h2 id="steps" className="scroll-mt-6 text-section font-bold tracking-[-0.015em]">
         {t("home.flow.title")}
       </h2>
-      {/* Side by side, the drawings, the report steps and the words each share one row. */}
-      <ol className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-10 md:grid-cols-3 md:grid-rows-[auto_auto_auto] md:gap-y-4">
-        {STEPS.map(({ key, covers, scene: Scene }) => (
-          <li key={key} className="flex flex-col gap-4 md:row-span-3 md:grid md:grid-rows-subgrid">
+      {/* Side by side, the drawings share one row's height and the words start on one line. */}
+      <ol className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-10 md:grid-cols-3 md:grid-rows-[auto_auto] md:gap-y-4">
+        {STEPS.map(({ key, scene: Scene }) => (
+          <li key={key} className="flex flex-col gap-4 md:row-span-2 md:grid md:grid-rows-subgrid">
             <div aria-hidden="true" className="flex min-h-44 flex-col justify-center rounded-card bg-sunken p-4">
               <Scene />
             </div>
-            <ol
-              start={covers[0]}
-              className="flex flex-wrap content-start gap-x-4 gap-y-1.5 text-meta text-muted max-md:-mb-2.5"
-            >
-              {covers.map((step) => (
-                <li key={step} className="flex items-center gap-2">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-selected font-bold text-primary tabular-nums">
-                    {step}
-                  </span>
-                  {t(`about.step${step}.title`)}
-                </li>
-              ))}
-            </ol>
             <div className="flex flex-col gap-1.5">
+              <p className="text-meta text-muted">{t(`home.flow.${key}.steps`)}</p>
               <h3 className="text-card font-bold">{t(`home.flow.${key}.title`)}</h3>
               <p className="max-w-[40ch] text-muted">{t(`home.flow.${key}.body`)}</p>
             </div>

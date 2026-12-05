@@ -25,19 +25,35 @@ test("the menus: a labelled sticky row on a wide screen, the bottom bar and Lain
   }
   await expect(row).toBeHidden();
   await expect(bar.getByRole("link", { name: "Beranda" })).toHaveAttribute("aria-current", "page");
-  for (const cell of await bar.locator("a, summary").all()) {
-    const box = await cell.boundingBox();
-    expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
-  }
-  await page.locator("footer").scrollIntoViewIfNeeded();
-  const footer = await page.locator("footer").boundingBox();
+  // Every control the bar shows is a full target; the closed sheet's links are not shown and not measured.
+  const targets = async (count?: number) => {
+    const shown = await bar.locator("a, summary, button").filter({ visible: true }).all();
+    if (count !== undefined) expect(shown).toHaveLength(count);
+    for (const cell of shown) {
+      const box = await cell.boundingBox();
+      expect(box, `${cell} is drawn`).not.toBeNull();
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0), `${cell}`).toBeGreaterThanOrEqual(44);
+    }
+  };
+  await targets(5);
+  // At the page's end, the footer (taller than a phone's screen since it holds the site map) ends above the bar.
+  // Scrolled by the End key, the browser's own, so it works with no script and on a phone too.
+  await page.locator("body").press("End");
   const top = (await bar.boundingBox())?.y ?? 0;
-  expect((footer?.y ?? 0) + (footer?.height ?? 0)).toBeLessThanOrEqual(top + 1);
+  await expect
+    .poll(async () => {
+      const footer = await page.locator("footer").boundingBox();
+      return (footer?.y ?? Number.POSITIVE_INFINITY) + (footer?.height ?? 0);
+    })
+    .toBeLessThanOrEqual(top + 1);
   // Lainnya opens a sheet of named groups, with the language and the theme.
   await bar.locator("summary", { hasText: "Lainnya" }).click();
   await expect(
     page.getByRole("region", { name: "Pengaturan" }).getByRole("button", { name: "Pakai tema gelap" }),
   ).toBeVisible();
+  // Open, the sheet's close mark, rows, language, theme and privacy link are full targets too.
+  await expect(bar.getByRole("link", { name: "Tutup menu" })).toBeVisible();
+  await targets();
   await page.getByRole("region", { name: "Panduan" }).getByRole("link", { name: "Bantuan" }).click();
   await expect(page).toHaveURL(/\/help$/);
   await expect(bar.locator("details")).not.toHaveAttribute("open");

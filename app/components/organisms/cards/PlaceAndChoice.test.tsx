@@ -322,7 +322,7 @@ describe("choice cards", () => {
       notices: [{ kind: "danger" as const, copyKey: "chronology.flood.step2.warning", params: {}, retryAt: null }],
     };
     renderDraft(<CardView card={card} />, draft, { envelope: refused, posted: { optionIds: ["other"], other: ["x"] } });
-    expect(await screen.findByText("Cerita kejadian, langkah 2 dari 8.")).toBeTruthy();
+    expect(await screen.findByText("Cerita kejadian, pertanyaan 2 dari 8.")).toBeTruthy();
     expect(screen.getAllByRole("radio")).toHaveLength(5);
     const other = screen.getByRole("textbox");
     expect((other as HTMLInputElement).value).toBe("x");
@@ -389,7 +389,7 @@ describe("choice cards at the edges", () => {
   test("a guided step with no question key falls back to its title; a legacy hazard has no icon", async () => {
     const step = SAMPLE_DRAFTS.chronologyStep.card as Extract<Card, { kind: "chronologyStep" }>;
     renderDraft(<CardView card={{ ...step, promptKey: null }} />, SAMPLE_DRAFTS.chronologyStep);
-    expect(await screen.findAllByText("Cerita kejadian, langkah 2 dari 8.")).toHaveLength(2);
+    expect(await screen.findAllByText("Cerita kejadian, pertanyaan 2 dari 8.")).toHaveLength(2);
     const hazard = SAMPLE_DRAFTS.choice.card as Extract<Card, { kind: "choice" }>;
     const legacy = { ...hazard, options: [{ ...(hazard.options[0] as (typeof hazard.options)[number]), id: "other" }] };
     renderDraft(<CardView card={legacy} />, SAMPLE_DRAFTS.choice);

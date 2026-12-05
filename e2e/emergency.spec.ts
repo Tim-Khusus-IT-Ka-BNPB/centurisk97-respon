@@ -34,10 +34,15 @@ async function deskPage(browser: Browser, code: string, baseURL: string): Promis
   return desk;
 }
 
+// The home hero's "Lapor darurat" door, named by its own title, apart from the site map's link.
+const homeDoor = (page: Page) =>
+  page.getByRole("link", { name: "Lapor darurat" }).and(page.locator('[aria-labelledby="door-emergency"]'));
+
 // "Lapor darurat" from the home: identity and consent as usual.
 async function startEmergency(page: Page): Promise<void> {
   await page.goto("/");
-  await page.getByRole("link", { name: "Lapor darurat" }).click();
+  // The home's own door; the footer's site map has a link of the same name.
+  await homeDoor(page).click();
   await expect(page.getByRole("heading", { level: 1, name: "Lapor darurat" })).toBeVisible();
   await page.getByLabel("Warga").check();
   await page.getByLabel("Nama").fill("Uji Satu");
@@ -213,7 +218,7 @@ test("with no signal the emergency door opens the kept one-tap page, and a kept 
   await expect.poll(async () => (await absent()).missing, { timeout: 20_000 }).toEqual([]);
   expect((await absent()).assets).toBeGreaterThan(2);
   await context.setOffline(true);
-  const door = page.getByRole("link", { name: "Lapor darurat" }).first();
+  const door = homeDoor(page);
   await expect(door).toHaveAttribute("href", "/emergency");
   await door.click();
   await expect(page).toHaveURL(/\/emergency$/);

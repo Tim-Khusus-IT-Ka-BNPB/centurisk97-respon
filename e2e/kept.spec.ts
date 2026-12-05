@@ -49,18 +49,32 @@ test("pages reached only by taps open their own kept copy with no signal", async
   await context.setOffline(false);
 });
 
-// The phone believes it has signal but nothing answers (a dead line, the service failing): a tap asks
-// for the page's data, and the worker turns it into the page loaded whole, from its kept copy.
-test("with the line dead behind a signal mark, a tap opens the kept copy as a full load would", async ({
+// The phone believes it has signal but nothing answers (a dead line, the service unreachable): each tap
+// asks the router's map and the page's data, and the worker turns that into the page loaded whole, from
+// its kept copy or the page that says there is no signal. Tap after tap, never a dead tap or "not found".
+test("with the line dead behind a signal mark, tap after tap opens kept pages and honest ones", async ({
   page,
   context,
 }) => {
   await tapThrough(page);
+  await context.addInitScript(() => Object.defineProperty(navigator, "onLine", { get: () => true }));
   await context.setOffline(true);
   await page.evaluate(() => Object.defineProperty(navigator, "onLine", { get: () => true }));
   await tap(page, "/info");
   await expect(page.getByText(/^Disimpan di perangkat ini pada/)).toBeVisible();
   // Loaded whole: the mark set on the home went with the old document.
   expect(await page.evaluate(() => "tappedOnly" in window)).toBe(false);
+  // The second tap from a kept page, and the third.
+  await tap(page, "/help");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bantuan");
+  await tap(page, "/about");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tentang Respon Bencana BNPB");
+  // A page never kept: the header's call icon, and Orang hilang from the site map.
+  await page.locator("header").locator('a[href="/numbers"]').click();
+  await expect(page).toHaveURL(/\/numbers$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeVisible();
+  await page.goto("/about");
+  await tap(page, "/missing");
+  await expect(page.getByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeVisible();
   await context.setOffline(false);
 });
