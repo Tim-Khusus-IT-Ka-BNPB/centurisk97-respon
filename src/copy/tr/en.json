@@ -2560,7 +2560,7 @@
   "privacy.summary.title": "In short",
   "privacy.summary.lead": "This is only a summary. What applies is the full text below it.",
   "privacy.summary.p1": "Only BNPB and BPBD officers who handle incidents in that area can read your report and your identity.",
-  "privacy.summary.p2": "Reports that are being handled or have been handled appear in Current situation with only the village name, the type of incident, and its impact figures, without your name, number, photos, or location point.",
+  "privacy.summary.p2": "Reports that are being handled or have already been handled appear in Current situation with only the village name, type of incident, and impact figures, without your name, phone number, photos, or location point.",
   "privacy.summary.p3": "Data is not sold and is not used for advertising.",
   "privacy.summary.p4": "Your name and number, as well as any phone number, NIK, and email address written in a message, are masked before being processed by the SI assistant.",
   "privacy.summary.p5": "If your personal data is leaked or fails to be protected, BNPB will notify you no later than 3 x 24 hours after learning of it.",
