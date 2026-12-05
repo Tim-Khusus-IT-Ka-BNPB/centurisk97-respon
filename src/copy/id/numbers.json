@@ -4,5 +4,11 @@
   "numbers.call": "Telepon sekarang",
   "numbers.bpbd.title": "Nomor BPBD daerah Anda",
   "numbers.bpbd.body": "Cari kabupaten atau kota Anda di Info daerah. Nomor BPBD setempat tampil bersama prakiraan cuacanya.",
-  "numbers.bpbd.go": "Cari di Info daerah"
+  "numbers.bpbd.go": "Cari di Info daerah",
+  "numbers.row.196": "Contact center BMKG",
+  "numbers.row.1500567": "Halo Kemenkes",
+  "numbers.caution.title": "Perlu diketahui",
+  "numbers.caution.112": "Layanan 112 belum tersedia di semua kabupaten dan kota. Bila 112 tidak tersambung, telepon BPBD setempat dan pemadam kebakaran daerah Anda.",
+  "numbers.caution.119": "Di daerah yang belum punya PSC (Public Safety Center), 119 diteruskan ke rumah sakit terdekat.",
+  "numbers.group.info": "Layanan informasi"
 }

@@ -7,5 +7,18 @@
   "common.none": "Tidak ada",
   "common.charCount": "{length} dari {max} huruf",
   "common.retryTime.today": "pukul {time} {zone}",
-  "common.retryTime.otherDay": "pukul {time} {zone}, {date}"
+  "common.retryTime.otherDay": "pukul {time} {zone}, {date}",
+  "common.month.1": "Januari",
+  "common.month.2": "Februari",
+  "common.month.3": "Maret",
+  "common.month.4": "April",
+  "common.month.5": "Mei",
+  "common.month.6": "Juni",
+  "common.month.7": "Juli",
+  "common.month.8": "Agustus",
+  "common.month.9": "September",
+  "common.month.10": "Oktober",
+  "common.month.11": "November",
+  "common.month.12": "Desember",
+  "common.date": "{day} {month} {year}"
 }
