@@ -48,14 +48,16 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export const headers = ({ loaderHeaders }: Route.HeadersArgs) => loaderHeaders;
 
 // A search with script is done in the browser on the page's own words: only the term changing in the
-// address asks nothing of the server, so the term never leaves this phone.
+// address asks nothing of the server, so the term never leaves this phone. The same address (the failed
+// page's reload, a refresh after the theme or the language) asks as any page does.
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
   const rest = (url: URL) => {
     const params = new URLSearchParams(url.search);
     params.delete("q");
     return `${url.pathname}?${params}`;
   };
-  return rest(currentUrl) === rest(nextUrl) ? false : defaultShouldRevalidate;
+  const termOnly = currentUrl.href !== nextUrl.href && rest(currentUrl) === rest(nextUrl);
+  return termOnly ? false : defaultShouldRevalidate;
 }
 
 export default function HelpRoute({ loaderData }: Route.ComponentProps) {

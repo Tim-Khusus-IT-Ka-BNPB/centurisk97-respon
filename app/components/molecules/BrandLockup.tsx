@@ -19,12 +19,7 @@ export function BrandLockup({ tone = "page" }: { readonly tone?: "page" | "hero"
       {/* In the header the name takes a second line rather than run under the buttons (a narrow phone,
           large text). Where the text is so large that its longest word (about 4.4 of its own width) has
           no room beside the marks (76px), the brand is its marks and the name is read out only. */}
-      <span
-        className={cn(
-          "flex flex-col leading-tight",
-          hero ? "" : "min-w-0 text-balance @max-[calc(76px+4.4rem)]:sr-only",
-        )}
-      >
+      <span className={cn("flex flex-col leading-tight", hero ? "" : "min-w-0 @max-[calc(76px+4.4rem)]:sr-only")}>
         <span
           className={cn(
             "font-bold tracking-[-0.01em]",

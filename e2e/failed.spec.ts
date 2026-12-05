@@ -6,11 +6,13 @@ test.beforeEach(async ({ context }, info) => {
   await ownAddress(context);
 });
 
-// On a phone the switch sits in the menu.
+// From 1024px the switch is in the header; on a phone it is in the bottom bar's Lainnya sheet.
 async function pressTheme(page: Page, name: string) {
-  const menu = page.getByRole("banner").locator("details");
-  if ((await menu.isVisible()) && (await menu.getAttribute("open")) === null) await menu.locator("summary").click();
-  await page.getByRole("button", { name }).filter({ visible: true }).click();
+  const header = page.getByRole("banner").getByRole("button", { name });
+  if (await header.isVisible()) return header.click();
+  const bar = page.getByRole("navigation", { name: "Menu bawah" });
+  if ((await bar.locator("details").getAttribute("open")) === null) await bar.locator("summary").click();
+  await bar.getByRole("button", { name }).click();
 }
 
 const drawn = (page: Page, theme: "light" | "dark") =>
@@ -24,6 +26,8 @@ test("a page cut off from the service says so, keeps the numbers to call and its
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/help", { waitUntil: "networkidle" });
+  // In the worker's charge, so what the page asks for next passes through it.
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   // Once with a signal: what a switch needs is fetched then, and the page is refreshed after it.
   const refreshed = page.waitForResponse(
     (answer) => /\.data/.test(answer.url()) && answer.request().method() === "GET",
@@ -31,6 +35,10 @@ test("a page cut off from the service says so, keeps the numbers to call and its
   await pressTheme(page, "Pakai tema gelap");
   await (await refreshed).finished();
   await drawn(page, "dark");
+  // Reached with signal, the page is kept by the worker.
+  await expect
+    .poll(() => page.evaluate(async () => Boolean(await caches.match("/help"))), { timeout: 20_000 })
+    .toBe(true);
 
   await context.setOffline(true);
   await pressTheme(page, "Pakai tema terang");
@@ -48,12 +56,13 @@ test("a page cut off from the service says so, keeps the numbers to call and its
   await noSidewaysScroll(page);
   await page.screenshot({ path: info.outputPath("failed.png"), fullPage: true });
 
-  // Still no signal: it stays, and says so.
+  // Still no signal: the reload asks for the page again, and the worker opens the copy it keeps of it.
   await page.getByRole("link", { name: "Muat ulang" }).click();
-  await expect(page.getByText(/^Masih belum bisa dibuka/)).toBeVisible();
+  await expect(heading(page)).toHaveText("Bantuan");
+  await drawn(page, "dark");
 
   await context.setOffline(false);
-  await page.getByRole("link", { name: "Muat ulang" }).click();
+  await page.reload();
   await expect(heading(page)).toHaveText("Bantuan");
   await drawn(page, "dark");
   expect(errors).toEqual([]);
