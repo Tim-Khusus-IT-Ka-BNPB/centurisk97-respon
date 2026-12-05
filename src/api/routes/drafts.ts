@@ -57,9 +57,11 @@ export function addDraftRoutes(api: Api): void {
       request: { params: draftParams, body: jsonBody(turnBody) },
       responses: {
         200: draft("The next card"),
-        409: refusal("The draft changed; the envelope holds the current draft"),
+        409: refusal(
+          "The draft changed, or the turn key was used for another answer; the envelope holds the current draft",
+        ),
         410: refusal("Expired, to its owner"),
-        422: refusal("A field is refused, or the turn key was used for another answer"),
+        422: refusal("A field is refused"),
         429: refusal("A limit is reached"),
       },
     }),
@@ -89,9 +91,11 @@ export function addDraftRoutes(api: Api): void {
       responses: {
         201: jsonResponse("Sent", sentResponseSchema),
         200: jsonResponse("Already sent, the same ticket", sentResponseSchema),
-        409: refusal("The draft changed, or news for this report is no longer taken"),
+        409: refusal(
+          "The draft changed, the turn key was used for another answer, or news for this report is no longer taken",
+        ),
         410: refusal("Expired, to its owner"),
-        422: refusal("The turn key was used for another answer, or a follow-up holds nothing new"),
+        422: refusal("A follow-up holds nothing new"),
         429: refusal("Send limit"),
         503: refusal("Not sent; nothing was stored"),
       },

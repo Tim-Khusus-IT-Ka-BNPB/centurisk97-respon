@@ -4,6 +4,7 @@ import { messageOf } from "../domain/modelMessage";
 import type { ModelRequest } from "../domain/modelRequest";
 import { PRIVACY } from "../domain/privacy";
 import type { ModelPort } from "../ports/model";
+import { resetBreaker } from "../services/modelCall";
 import { browser, freshNumber, manualClock, query, testBindings } from "./api";
 import { turn } from "./walk";
 
@@ -36,6 +37,8 @@ export function world(
 ) {
   // A minute no other run has used, so the per-number counters start empty.
   const clock = manualClock(Date.UTC(2070, 0, 1) + Math.floor(Math.random() * 1e11));
+  // The model breaker is kept in the process: each world starts with it closed, whatever came before.
+  resetBreaker();
   const { bindings } = testBindings(settings, { clock, model });
   return { clock, fetchApi: (request: Request) => api.app.fetch(request, bindings) };
 }

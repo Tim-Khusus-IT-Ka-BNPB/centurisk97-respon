@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { languageFrom } from "../../src/copy/languages";
 import { DraftScreen, RefusedScreen } from "../components/organisms/DraftScreen";
@@ -46,8 +47,13 @@ export async function clientAction({ request, serverAction }: Route.ClientAction
   return isLost(answer) ? { envelope: null, posted, ...LOST } : answer;
 }
 
-// The last draft each page drew, so a search that does not come back keeps the conversation on screen.
+// The last draft this tab drew, so a search that does not come back keeps the conversation on screen.
+// Browser only, and only the draft in view: the server keeps nothing between requests.
 const lastGood = new Map<string, Extract<DraftPageData, { kind: "draft" }>>();
+function keep(page: Extract<DraftPageData, { kind: "draft" }>) {
+  lastGood.clear();
+  lastGood.set(page.draft.draftId, page);
+}
 
 // With script a search or an area pick races the page's 15 s wait. Lost, or met with a passing refusal
 // (the service failing, too many reads), the conversation on screen stays with its line in the card and
@@ -57,13 +63,15 @@ export async function clientLoader({ params, request, serverLoader }: Route.Clie
   const kept = lastGood.get(params.draftId);
   const passing = isLost(answer) || (answer.kind === "refused" && answer.transient);
   if (passing && kept !== undefined) {
-    const query = new URL(request.url).searchParams.get("q");
     const card = kept.draft.card;
-    const typed = card.kind === "placeSearch" || card.kind === "regencyVillages" ? { ...card, query } : card;
+    // An area pick carries no words: the box keeps the ones it had.
+    const query = new URL(request.url).searchParams.get("q");
+    const typed =
+      card.kind === "placeSearch" || card.kind === "regencyVillages" ? { ...card, query: query ?? card.query } : card;
     return { ...kept, draft: { ...kept.draft, card: typed }, envelope: null, searching: true, searchLost: true };
   }
   if (isLost(answer)) throw new Response(null, { status: 503 });
-  if (answer.kind === "draft") lastGood.set(params.draftId, answer);
+  if (answer.kind === "draft") keep(answer);
   return answer;
 }
 
@@ -73,13 +81,16 @@ export function shouldRevalidate({ actionResult, defaultShouldRevalidate }: Shou
 }
 
 export default function DraftRoute({ loaderData, actionData }: Route.ComponentProps) {
-  // The page drawn from the server is the first good one a later search may fall back to.
-  if (loaderData.kind === "draft" && !loaderData.searchLost && !lastGood.has(loaderData.draft.draftId))
-    lastGood.set(loaderData.draft.draftId, loaderData);
+  // The page drawn from the server is the first good one a later search may fall back to; an effect,
+  // so it is kept in the browser only.
+  useEffect(() => {
+    if (loaderData.kind === "draft" && !loaderData.searchLost && !lastGood.has(loaderData.draft.draftId))
+      keep(loaderData);
+  }, [loaderData]);
   if (loaderData.kind === "refused")
     return (
       <Page texts={loaderData.texts} publicPage={false} callSheet>
-        <RefusedScreen envelope={loaderData.envelope} />
+        <RefusedScreen envelope={loaderData.envelope} transient={loaderData.transient} />
       </Page>
     );
   return <DraftScreen page={loaderData} acted={actionData ?? null} />;

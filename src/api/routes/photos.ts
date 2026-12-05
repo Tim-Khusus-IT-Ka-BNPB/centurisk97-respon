@@ -32,9 +32,11 @@ export function addPhotoRoutes(api: Api): void {
       },
       responses: {
         200: jsonResponse("The photo is kept; the draft with it", draftBodySchema),
-        409: refusal("The draft changed; the envelope holds the current draft"),
+        409: refusal(
+          "The draft changed, or the turn key was used for another photo; the envelope holds the current draft",
+        ),
         410: refusal("Expired, to its owner"),
-        422: refusal("The photo is refused, on field photo, or the turn key was used for another photo"),
+        422: refusal("The photo is refused, on field photo"),
         429: refusal("A limit is reached"),
       },
     }),
@@ -75,9 +77,11 @@ export function addPhotoRoutes(api: Api): void {
       responses: {
         200: jsonResponse("The photo is gone; the draft without it", draftBodySchema),
         404: refusal("No such photo for this reporter"),
-        409: refusal("The draft changed; the envelope holds the current draft"),
+        409: refusal(
+          "The draft changed, or the turn key was used for something else; the envelope holds the current draft",
+        ),
         410: refusal("Expired, to its owner"),
-        422: refusal("Not in the photo step, or the turn key was used for something else"),
+        422: refusal("Not in the photo step"),
         429: refusal("A limit is reached"),
       },
     }),

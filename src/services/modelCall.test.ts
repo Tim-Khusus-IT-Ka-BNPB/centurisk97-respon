@@ -25,9 +25,8 @@ async function draftOf() {
   };
   return { draft: { id: row?.id as string, numberKey: row?.number_key as string }, claimed };
 }
-const model = (answer: () => Promise<unknown>) => ({ ...bindings, model: { extract: vi.fn(answer) } });
-
 beforeEach(resetBreaker);
+const model = (answer: () => Promise<unknown>) => ({ ...bindings, model: { extract: vi.fn(answer) } });
 
 describe("the model's time in a turn", () => {
   test("a call gets what is left of the turn's 10 s, and none is made or claimed with under 2 s left", async () => {
@@ -69,5 +68,15 @@ describe("the model's time in a turn", () => {
     const started = Date.now();
     expect(await askModel(hanging, draft, REQUEST, turnBudget(clock.now()))).toBeNull();
     expect(Date.now() - started).toBeGreaterThanOrEqual(6400);
+  });
+
+  test("with 3 s of the turn left, a hanging call is given up at 3 s, not at its own 6.5 s", async () => {
+    const { draft } = await draftOf();
+    const hanging = model(() => new Promise(() => undefined));
+    const started = Date.now();
+    expect(await askModel(hanging, draft, REQUEST, turnBudget(clock.now() - 7000))).toBeNull();
+    const waited = Date.now() - started;
+    expect(waited).toBeGreaterThanOrEqual(2900);
+    expect(waited).toBeLessThan(5000);
   });
 });

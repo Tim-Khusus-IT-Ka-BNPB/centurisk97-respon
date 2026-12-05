@@ -39,6 +39,16 @@ describe("the step of a draft", () => {
     expect(stepOf("emergency", { kind: "eventTime" }, PLACE)).toEqual({ key: "victims", n: 4, total: 5 });
     expect(stepOf("emergency", { kind: "emergencyVictims" }, PLACE)).toEqual({ key: "victims", n: 4, total: 5 });
     expect(stepOf("emergency", { kind: "summary" }, PLACE)).toEqual({ key: "send", n: 5, total: 5 });
+    // Every question that is not a report's story keeps its own step in an emergency too.
+    for (const [question, key] of ROWS) {
+      const steps: readonly string[] = FLOW_STEPS.emergency;
+      const shown = key === "story" ? "victims" : key;
+      expect(stepOf("emergency", question, PLACE), question.kind).toEqual({
+        key: shown,
+        n: steps.indexOf(shown) + 1,
+        total: 5,
+      });
+    }
   });
 
   test("a cancel question keeps the step under it, and news has none", () => {

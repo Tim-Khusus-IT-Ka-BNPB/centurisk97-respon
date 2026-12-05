@@ -255,7 +255,10 @@ describe("summary and the end of a draft", () => {
     const posted = { action: ["turn"], turnKey: ["k-1"], optionIds: ["allNone"] };
     draw(SAMPLE_DRAFTS.numberForm, { networkLost: true, posted });
     // With signal it ran out of time; the same answer goes again under the same turn key.
-    expect(await screen.findByText(/belum terkirim karena sambungan terlalu lambat/)).toBeTruthy();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/belum terkirim karena sambungan terlalu lambat/);
+    // Focus moves to the notice's line, so the retry is the next Tab stop.
+    expect(document.activeElement?.textContent).toMatch(/belum terkirim karena sambungan terlalu lambat/);
     const again = screen.getByRole("button", { name: "Kirim lagi" }).closest("form") as HTMLFormElement;
     expect([...new FormData(again).entries()]).toEqual([
       ["action", "turn"],
@@ -268,7 +271,7 @@ describe("summary and the end of a draft", () => {
   test("with no signal the answer that did not go names the signal", async () => {
     const offline = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     draw(SAMPLE_DRAFTS.numberForm, { networkLost: true });
-    expect(await screen.findByText(/Sambungan terputus/)).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("Sambungan terputus");
     // Nothing was posted from this card, so there is nothing to send again.
     expect(screen.queryByRole("button", { name: "Kirim lagi" })).toBeNull();
     offline.mockRestore();

@@ -53,6 +53,6 @@ export function stepOf(flow: Flow, question: Question, beneath: Question): Step 
   const steps: readonly StepKey[] = FLOW_STEPS[flow];
   const key = stepKey(question.kind === "cancelConfirm" ? beneath : question);
   // An emergency has no story step: what it asks of the event counts with its victims.
-  const shown = steps.includes(key) ? key : "victims";
+  const shown = flow === "emergency" && key === "story" ? "victims" : key;
   return { key: shown, n: steps.indexOf(shown) + 1, total: steps.length };
 }

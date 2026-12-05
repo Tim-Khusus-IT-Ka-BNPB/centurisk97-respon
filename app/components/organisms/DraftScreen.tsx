@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useLocation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { isFinalCard, pageNotices, refusedWords } from "../../lib/cards";
@@ -6,6 +7,8 @@ import type { DraftActionData, DraftPageData } from "../../lib/draftTypes";
 import { isLimit } from "../../lib/envelope";
 import { limitText, statusText } from "../../lib/status";
 import { useText } from "../../lib/text";
+import { buttonStyles } from "../atoms/Button";
+import { Icon } from "../atoms/Icon";
 import { LifeLine, Notice } from "../molecules/Notice";
 import { StatusRegion } from "../molecules/StatusRegion";
 import { Page } from "../templates/Page";
@@ -103,8 +106,16 @@ export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly a
 }
 
 // A draft that cannot be opened: expired for its owner, not found, or no reporter yet.
-export function RefusedScreen({ envelope }: { readonly envelope: ErrorEnvelope }) {
+export function RefusedScreen({
+  envelope,
+  transient = false,
+}: {
+  readonly envelope: ErrorEnvelope;
+  // A passing refusal (the service failing, too many reads): the same address may answer in a moment.
+  readonly transient?: boolean;
+}) {
   const t = useText();
+  const { pathname, search } = useLocation();
   const known = refusedWords(envelope.error.code);
   const title = known.title
     ? t(known.title)
@@ -114,6 +125,13 @@ export function RefusedScreen({ envelope }: { readonly envelope: ErrorEnvelope }
   return (
     <EndCard icon="circleAlert" headingId="refused-heading" level={1} title={title} action={known.action}>
       {known.body ? <p>{t(known.body)}</p> : null}
+      {/* A whole load of the same address, with or without script. */}
+      {transient ? (
+        <a href={`${pathname}${search}`} className={buttonStyles({ size: "main" })}>
+          <Icon name="rotateCw" className="size-5" />
+          {t("failed.reload")}
+        </a>
+      ) : null}
     </EndCard>
   );
 }

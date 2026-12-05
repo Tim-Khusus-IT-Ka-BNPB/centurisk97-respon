@@ -130,9 +130,13 @@ function NotSent({ posted, search }: { readonly posted: Posted | null; readonly 
   const t = useText();
   const online = useOnline();
   const words = search ? "error.place.offline" : online ? "error.network.slow" : "error.network.lost";
+  // Told at once (an alert), and focus moves to its line so the retry is the next Tab stop.
+  const line = useMountFocus<HTMLParagraphElement>(true);
   return (
-    <Notice kind="danger">
-      <p>{t(words)}</p>
+    <Notice kind="error">
+      <p ref={line} tabIndex={-1}>
+        {t(words)}
+      </p>
       {search ? <SearchAgain /> : posted && Object.keys(posted).length > 0 ? <SendAgain posted={posted} /> : null}
     </Notice>
   );

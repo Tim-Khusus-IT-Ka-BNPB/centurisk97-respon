@@ -82,6 +82,8 @@ export const PAGE_TEXTS = {
   ],
   draft: [
     ...SHELL,
+    // A passing refusal offers a reload of the same address.
+    "failed.reload",
     "home.report",
     // The victims card points to the missing person form.
     "home.door.missing",

@@ -1,11 +1,11 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Card } from "../../../src/contract/card";
-import { SAMPLE_DRAFTS, SAMPLE_ME } from "../../../src/testing/samples";
+import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../../src/testing/samples";
 import type { DraftPageData } from "../../lib/draftTypes";
 import { ALL_TEXTS, never, renderDraft, renderPage } from "../../testing/render";
 import { CardView } from "./CardView";
-import { DraftScreen } from "./DraftScreen";
+import { DraftScreen, RefusedScreen } from "./DraftScreen";
 import { HomeFlow } from "./HomeFlow";
 import { ReportsScreen } from "./ReportsScreen";
 import { SiteFooter } from "./SiteFooter";
@@ -134,5 +134,22 @@ describe("home and footer", () => {
     expect(links.length).toBeGreaterThan(1);
     for (const link of links) expect(link.className).toContain("items-start");
     expect(links[0]?.closest("ul")?.className).toContain("gap-1");
+  });
+});
+
+describe("a draft page the service did not answer", () => {
+  test("a passing refusal offers to load the same address again, with or without script", async () => {
+    renderPage(<RefusedScreen envelope={SAMPLE_FIELD_ERROR} transient />, {
+      path: "/report/:id",
+      entry: "/report/d-1?q=suka",
+    });
+    const reload = await screen.findByRole("link", { name: "Muat ulang" });
+    expect(reload.getAttribute("href")).toBe("/report/d-1?q=suka");
+  });
+
+  test("a refusal that stays offers no reload", async () => {
+    renderPage(<RefusedScreen envelope={SAMPLE_FIELD_ERROR} />, { path: "/report/:id", entry: "/report/d-1" });
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("link", { name: "Muat ulang" })).toBeNull();
   });
 });
