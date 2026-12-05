@@ -1,4 +1,6 @@
 {
   "theme.light": "Pakai tema terang",
-  "theme.dark": "Pakai tema gelap"
+  "theme.dark": "Pakai tema gelap",
+  "theme.current.light": "Terang",
+  "theme.current.dark": "Gelap"
 }

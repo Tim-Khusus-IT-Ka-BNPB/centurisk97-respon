@@ -38,11 +38,11 @@ export function ThemeSwitch({
         )}
       >
         <Icon name={ICON[next]} />
-        {/* In the Lainnya sheet the row is named Tema, with what a tap does under it. */}
+        {/* In the Lainnya sheet the row is named Tema, with the theme in use under it; a press brings the other. */}
         {withLabel ? (
           <span className="flex min-w-0 flex-col items-start text-start">
             <span>{t("nav.theme")}</span>
-            <span className="text-meta font-normal text-muted">{name}</span>
+            <span className="text-meta font-normal text-muted">{t(`theme.current.${current}`)}</span>
           </span>
         ) : null}
       </button>

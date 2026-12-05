@@ -99,6 +99,19 @@ describe("the regional outlook", () => {
     [{ kind: "unavailable", query: "" }, "Prakiraan belum bisa dibuka sekarang."],
     [{ kind: "none", query: "" }, "Belum ada prakiraan untuk kabupaten atau kota ini."],
     [{ kind: "unreachable", query: "aceh" }, "Pencarian wilayah belum bisa dijangkau sekarang."],
+    [
+      {
+        kind: "limit",
+        query: "aceh",
+        envelope: {
+          error: { code: "limit.address.searches", copyKey: "limit.address.searches", params: { limit: 60 } },
+          fields: [],
+          retryAt: null,
+          draft: null,
+        },
+      },
+      "pencarian tempat dari jaringan ini dibatasi 60 per jam",
+    ],
   ] as const)("%o says so", async (load, words) => {
     draw(load as InfoLoad);
     expect(await screen.findByText(words, { exact: false })).toBeTruthy();

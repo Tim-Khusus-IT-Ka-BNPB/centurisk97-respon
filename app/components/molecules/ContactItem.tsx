@@ -37,7 +37,7 @@ export function ContactItem({
           <a
             href={href}
             {...(href.startsWith("https:") && { target: "_blank", rel: "noopener noreferrer" })}
-            className="text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none"
+            className="inline-flex min-h-target-min items-center text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none"
           >
             {value}
           </a>

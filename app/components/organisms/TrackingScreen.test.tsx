@@ -1,9 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Card } from "../../../src/contract/card";
 import type { Tracked } from "../../../src/contract/tracking";
 import { SAMPLE_DRAFTS } from "../../../src/testing/samples";
-import { renderPage } from "../../testing/render";
+import { TextContext } from "../../lib/text";
+import { renderPage, text } from "../../testing/render";
 import { TrackingScreen } from "./TrackingScreen";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
@@ -240,6 +243,39 @@ describe("tracking page", () => {
     answer(200, tracking);
     screen.getByRole("button", { name: "Coba lagi" }).click();
     expect(await screen.findByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
+  });
+
+  test("a failed re-read keeps the report on screen with the note and the saved time of a kept page", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const mark = Object.assign(document.createElement("meta"), { name: "respon-kept", content: "1" });
+    document.head.append(mark);
+    answer(200, tracking);
+    draw();
+    expect(await screen.findByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
+    expect(screen.queryByText(/^Disimpan di perangkat ini/)).toBeNull();
+    answer(503, {});
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(await screen.findByText(/layanan sedang terganggu/)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
+    expect(screen.getByText(/^Disimpan di perangkat ini/)).toBeTruthy();
+    // A retry keeps the report while it reads, and the note goes once it is read.
+    answer(200, tracking);
+    screen.getByRole("button", { name: "Coba lagi" }).click();
+    expect(screen.getByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/layanan sedang terganggu/)).toBeNull());
+    mark.remove();
+  });
+
+  test("with no script the page names itself, never a loading that will not come", () => {
+    const html = renderToString(
+      <TextContext.Provider value={text}>
+        <MemoryRouter>
+          <TrackingScreen savedAt={SAVED} />
+        </MemoryRouter>
+      </TextContext.Provider>,
+    );
+    expect(html).toContain("Lacak laporan");
+    expect(html).not.toContain("Memuat laporan");
   });
 
   test("a page closed before the answer arrives draws nothing more", async () => {

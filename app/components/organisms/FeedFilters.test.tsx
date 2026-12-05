@@ -14,7 +14,7 @@ test("the two views are one switch: the picked half is the page, with a check", 
       .map((link) => [link.textContent, link.getAttribute("aria-current")]),
   ).toEqual([
     ["Kejadian", null],
-    ["Peringatan", "page"],
+    ["Peringatan", "true"],
   ]);
   expect(modes.className).toContain("rounded-control");
   expect(modes.className).not.toContain("rounded-full");

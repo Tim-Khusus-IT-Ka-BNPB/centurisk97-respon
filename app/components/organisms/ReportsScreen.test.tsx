@@ -136,13 +136,15 @@ describe("Laporan saya", () => {
     await waitFor(() => expect(document.activeElement).toBe(field));
   });
 
-  test("a copy opened with no signal says when it was kept", async () => {
-    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  test("a copy the service worker answered from its kept copy says when it was kept", async () => {
+    const mark = Object.assign(document.createElement("meta"), { name: "respon-kept", content: "1" });
+    document.head.append(mark);
     draw();
     expect(
       await screen.findByText(
         "Disimpan di perangkat ini pada 5 Desember 2026, 10.00 WIB. Isinya mungkin sudah berubah.",
       ),
     ).toBeTruthy();
+    mark.remove();
   });
 });

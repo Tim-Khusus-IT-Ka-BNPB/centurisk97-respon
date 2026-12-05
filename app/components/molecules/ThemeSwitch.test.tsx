@@ -9,8 +9,8 @@ describe("theme switch", () => {
     renderPage(<ThemeSwitch withLabel />, { path: "/theme", entry: "/theme?view=map", action: posted });
     const button = await screen.findByRole("button", { name: "Pakai tema gelap" });
     expect(button.getAttribute("value")).toBe("dark");
-    // In the Lainnya sheet the row is named Tema, with what a press does under it.
-    expect(button.textContent).toBe("TemaPakai tema gelap");
+    // In the Lainnya sheet the row is named Tema, with the theme in use under it.
+    expect(button.textContent).toBe("TemaTerang");
     expect((document.querySelector('input[name="back"]') as HTMLInputElement).value).toBe("/theme?view=map");
     button.click();
     // While the choice is on its way the switch already shows it.

@@ -41,6 +41,7 @@ export function Page({
     readonly title: string;
     readonly lead?: string;
     readonly sigap?: BannerSigap;
+    readonly sigapOnPhone?: boolean;
     // What the band holds under its words, as help's search.
     readonly children?: ReactNode;
   };
@@ -70,7 +71,12 @@ export function Page({
         <div id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           {hero}
           {banner ? (
-            <PageBanner titleKey={banner.title} leadKey={banner.lead} sigap={banner.sigap}>
+            <PageBanner
+              titleKey={banner.title}
+              leadKey={banner.lead}
+              sigap={banner.sigap}
+              sigapOnPhone={banner.sigapOnPhone}
+            >
               {banner.children}
             </PageBanner>
           ) : null}

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Tracked } from "../../../src/contract/tracking";
 import { clockTime, type Instant, longDate } from "../../../src/copy/time";
 import { postForFile, postJson } from "../../lib/clientApi";
+import { useHydrated } from "../../lib/hooks";
 import { useText } from "../../lib/text";
 import { buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
@@ -14,7 +15,8 @@ import { ReportEvent, ReportStatus } from "./ReportProgress";
 
 type TrackingState =
   | { readonly kind: "loading" }
-  | { readonly kind: "ok"; readonly tracking: Tracked }
+  // Stale: the last read failed; the report shown is the one read before, with the unreachable note.
+  | { readonly kind: "ok"; readonly tracking: Tracked; readonly stale?: boolean }
   | { readonly kind: "notFound" }
   | { readonly kind: "limit"; readonly limit: number; readonly minutes: number }
   | { readonly kind: "unavailable" };
@@ -42,18 +44,21 @@ async function readTracking(token: string): Promise<TrackingState> {
 function useTracking(): { readonly state: TrackingState; readonly retry: () => void } {
   const [state, setState] = useState<TrackingState>({ kind: "loading" });
   const [round, setRound] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a retry starts the reading again at once.
   useEffect(() => {
     const token = tokenOf(window.location.hash);
     if (token === "") {
       setState({ kind: "notFound" });
       return;
     }
+    // A retry says it is reading again, unless a report is on screen: that stays while it is read.
+    if (round > 0) setState((shown) => (shown.kind === "ok" ? shown : { kind: "loading" }));
     let live = true;
     const read = async () => {
       if (document.visibilityState === "hidden") return;
       const next = await readTracking(token);
-      if (live) setState(next);
+      // One failed read never takes a report off the screen.
+      if (live)
+        setState((shown) => (next.kind === "unavailable" && shown.kind === "ok" ? { ...shown, stale: true } : next));
     };
     void read();
     const timer = setInterval(read, REFRESH_MS);
@@ -169,21 +174,24 @@ function NotFound() {
 export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
   const t = useText();
   const { state, retry } = useTracking();
+  const unreachable = state.kind === "unavailable" || (state.kind === "ok" && state.stale === true);
+  // With no script nothing will load: the page names itself, and the noscript line says why.
+  const reading = useHydrated() && state.kind === "loading";
   return (
     <div className="flex flex-col gap-6">
-      <SavedNotice savedAt={savedAt} />
+      {/* The page kept for no signal holds no report: its saved time matters only beside the note
+          that the report cannot be reached. */}
+      <SavedNotice savedAt={savedAt} when={unreachable} />
       {state.kind === "notFound" ? (
         <NotFound />
       ) : (
         <header className="flex flex-col gap-1">
           {/* A read that failed or waits names the page, never a loading that is not happening. */}
-          {state.kind === "ok" || state.kind === "loading" ? (
-            <p className="text-muted">{t("tracking.eyebrow")}</p>
-          ) : null}
+          {state.kind === "ok" || reading ? <p className="text-muted">{t("tracking.eyebrow")}</p> : null}
           <h1 className="text-display font-bold tabular-nums break-words">
             {state.kind === "ok"
               ? state.tracking.ticketNumber
-              : state.kind === "loading"
+              : reading
                 ? t("tracking.loading")
                 : t("tracking.eyebrow")}
           </h1>
@@ -200,7 +208,7 @@ export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
       {state.kind === "limit" ? (
         <Notice kind="limit">{t("tracking.limit", { limit: state.limit, minutes: state.minutes })}</Notice>
       ) : null}
-      {state.kind === "unavailable" ? (
+      {unreachable ? (
         <Notice kind="danger">
           <p>{t("tracking.unavailable")}</p>
           <button type="button" onClick={retry} className={buttonStyles({ className: "self-start" })}>

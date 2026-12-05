@@ -113,6 +113,8 @@ export const PAGE_TEXTS = {
   info: [
     ...SHELL,
     "info.",
+    // Too many place searches from one network says when to search again.
+    "limit.",
     "emergency.call112",
     "emergency.call117",
     "emergency.callBpbd",

@@ -74,6 +74,8 @@ describe("the help centre", () => {
     help({ warnings: false });
     const info = (await screen.findAllByRole("link")).find((link) => link.getAttribute("href") === "#help-info");
     expect(info?.textContent).toContain("2 pertanyaan");
+    // Its purpose line no longer promises warnings to the phone.
+    expect(info?.textContent).toContain("Prakiraan tiga hari dan nomor yang bisa ditelepon.");
     expect(document.getElementById("q-info-warnings")).toBeNull();
   });
 

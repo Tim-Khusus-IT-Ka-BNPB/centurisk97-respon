@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { Link, useNavigation, useSubmit } from "react-router";
+import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { OutlookView } from "../../../src/contract/outlook";
 import type { Instant } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { readPosition } from "../../lib/device";
 import { useHydrated } from "../../lib/hooks";
+import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { Button, buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
 import { CallRow } from "../molecules/CallRow";
 import { Notice } from "../molecules/Notice";
 import { SavedNotice } from "../molecules/SavedNotice";
+import { SigapSays } from "../molecules/Sigap";
 import { InfoSearch } from "./InfoSearch";
 import { WarningPanel } from "./WarningPanel";
 
@@ -21,6 +24,7 @@ type Level = Day["threats"][number]["level"];
 export type InfoLoad =
   | { readonly kind: "start" | "short" | "unavailable" | "unreachable" | "none"; readonly query: string }
   | { readonly kind: "results"; readonly query: string; readonly regencies: readonly Regency[] }
+  | { readonly kind: "limit"; readonly query: string; readonly envelope: ErrorEnvelope }
   | { readonly kind: "outlook"; readonly query: string; readonly outlook: OutlookView };
 
 // The word always shows; the colour only repeats it.
@@ -296,6 +300,11 @@ export function InfoScreen({
       <SavedNotice savedAt={savedAt} />
       {load.kind === "outlook" ? null : <InfoSearch query={load.query} unreachable={load.kind === "unreachable"} />}
       {load.kind === "outlook" ? null : <LocateRegency located={located} />}
+      {/* On a phone Sigap's word comes after the search, which the band's line leads straight into. */}
+      <div className="md:hidden">
+        <SigapSays scene="info" title={t("sigap.info.title")} text={t("sigap.info.text")} />
+      </div>
+      {load.kind === "limit" ? <Notice kind="limit">{limitText(t, load.envelope, Date.now())}</Notice> : null}
       {load.kind === "short" ? <Notice kind="info">{t("info.search.short")}</Notice> : null}
       {load.kind === "unavailable" ? <Notice kind="error">{t("info.unavailable")}</Notice> : null}
       {load.kind === "none" ? <Notice kind="info">{t("info.none")}</Notice> : null}

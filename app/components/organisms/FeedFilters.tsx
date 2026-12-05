@@ -37,9 +37,9 @@ function FilterLink({
       to={to}
       aria-current={picked ? "true" : undefined}
       data-picked={picked ? "" : undefined}
-      className={cn(chip, "snap-start whitespace-nowrap")}
+      className={cn(chip, "max-w-[calc(100vw-2rem)] snap-start py-1.5 text-pretty")}
     >
-      {shown ? <Icon name={shown} className="size-4" /> : null}
+      {shown ? <Icon name={shown} className="size-4 shrink-0" /> : null}
       {label}
       {picked ? <span className="sr-only">, {t("feed.filter.selected")}</span> : null}
     </Link>
@@ -136,8 +136,8 @@ export function FeedModes({ mode }: { readonly mode: "events" | "watch" }) {
         <Link
           key={id}
           to={to}
-          aria-current={id === mode ? "page" : undefined}
-          className="inline-flex min-h-target-min items-center justify-center gap-2 rounded-chip px-4 font-medium text-muted no-underline transition-colors duration-100 hover:text-ink motion-reduce:transition-none aria-[current=page]:bg-thumb aria-[current=page]:font-bold aria-[current=page]:text-ink aria-[current=page]:shadow-card"
+          aria-current={id === mode ? "true" : undefined}
+          className="inline-flex min-h-target-min items-center justify-center gap-2 rounded-chip px-4 font-medium text-muted no-underline transition-colors duration-100 hover:text-ink motion-reduce:transition-none aria-[current=true]:bg-thumb aria-[current=true]:font-bold aria-[current=true]:text-ink aria-[current=true]:shadow-card"
         >
           <Icon name={id === mode ? "check" : icon} className="size-4" />
           {t(`feed.mode.${id}`)}

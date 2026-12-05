@@ -78,6 +78,12 @@ export function topicCount(t: ReturnType<typeof useText>, topic: Topic, educatio
   return education ? t("help.topic.countHazards", { count: education.topics.length }) : undefined;
 }
 
+// A topic's purpose line; where warnings cannot be sent, Info daerah's never promises them.
+const purposeKey = (topic: Topic) =>
+  topic.id === "info" && !topic.questions.includes("info.warnings")
+    ? "help.purpose.infoNoWarnings"
+    : `help.purpose.${topic.id}`;
+
 // The map of help: every topic with its icon, purpose and size; a card moves to its topic.
 export function TopicDirectory({
   education,
@@ -112,7 +118,7 @@ export function TopicDirectory({
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="text-body font-bold md:text-card">{t(`help.group.${topic.id}`)}</span>
                   {count ? <span className="text-meta text-muted tabular-nums md:hidden">{count}</span> : null}
-                  <span className="hidden text-meta text-muted md:block">{t(`help.purpose.${topic.id}`)}</span>
+                  <span className="hidden text-meta text-muted md:block">{t(purposeKey(topic))}</span>
                 </span>
                 <Icon name="chevronRight" className="shrink-0 text-muted md:hidden" />
               </a>

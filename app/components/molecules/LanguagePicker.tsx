@@ -54,7 +54,7 @@ export function LanguageChooser({ back, onClose }: { readonly back: string; read
                     value={id}
                     lang={id}
                     aria-current={id === current ? "true" : undefined}
-                    className="group/tile flex min-h-12 items-center gap-2 rounded-xl border-2 border-transparent bg-sunken px-3 text-start font-bold text-ink transition-colors duration-100 hover:border-line aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary motion-reduce:transition-none sm:min-h-14 sm:px-4 sm:text-card"
+                    className="group/tile flex min-h-12 items-center gap-2 rounded-card border-2 border-transparent bg-sunken px-3 text-start font-bold text-ink transition-colors duration-100 hover:border-line aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary motion-reduce:transition-none sm:min-h-14 sm:px-4 sm:text-card"
                   >
                     <span className="min-w-0 flex-1">{shortName(named.get(id) as string)}</span>
                     <Icon name="check" className="hidden size-5 shrink-0 group-aria-[current=true]/tile:block" />

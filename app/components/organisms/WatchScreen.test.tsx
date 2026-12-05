@@ -32,7 +32,7 @@ test("the regencies on watch with their level and threats, and volcanoes by leve
     "https://magma.esdm.go.id/v1/x",
   ]);
   // The view's own link is marked as the one open.
-  expect(screen.getByRole("link", { name: "Peringatan" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "Peringatan" }).getAttribute("aria-current")).toBe("true");
   expect(screen.getByRole("link", { name: "Kejadian" }).getAttribute("href")).toBe("/feed");
 });
 

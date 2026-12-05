@@ -1,5 +1,6 @@
-import { redirect } from "react-router";
+import { data, redirect } from "react-router";
 import type { PlaceResults } from "../../src/contract/card";
+import type { ErrorEnvelope } from "../../src/contract/errors";
 import type { OutlookView } from "../../src/contract/outlook";
 import { drawnNow } from "../components/molecules/SavedNotice";
 import { type InfoLoad, InfoScreen, type Located } from "../components/organisms/InfoScreen";
@@ -38,11 +39,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       : { kind: response.status === 404 ? "none" : "unavailable", query };
   } else if (query.length >= 3) {
     const response = await context.api("GET", `/places/search?q=${encodeURIComponent(query)}`);
+    // Too many searches from this network says when to try again; any other failure, that the search
+    // cannot be reached now.
     load = response.ok
       ? { kind: "results", query, regencies: regenciesOf(((await response.json()) as PlaceResults).items) }
-      : { kind: "unreachable", query };
+      : response.status === 429
+        ? { kind: "limit", query, envelope: (await response.json()) as ErrorEnvelope }
+        : { kind: "unreachable", query };
   } else if (query.length > 0) load = { kind: "short", query };
-  return { load, texts, savedAt: drawnNow() };
+  // A read that failed answers 503, so the service worker keeps its good copy and shows that instead.
+  const failed = load.kind === "unavailable" || load.kind === "unreachable" || load.kind === "limit";
+  return data({ load, texts, savedAt: drawnNow() }, { status: failed ? 503 : 200 });
 }
 
 // POST /info: the phone's reading, as its regency's three days. The reading is read and dropped.
@@ -66,7 +73,12 @@ export default function InfoRoute({ loaderData: { load, texts, savedAt }, action
     <Page
       texts={texts}
       wide
-      banner={{ title: "info.title", lead: "info.lead", sigap: { scene: "info", copy: "sigap.info" } }}
+      banner={{
+        title: "info.title",
+        lead: "info.lead",
+        sigap: { scene: "info", copy: "sigap.info" },
+        sigapOnPhone: false,
+      }}
     >
       <InfoScreen load={load} located={actionData?.located ?? null} savedAt={savedAt} />
     </Page>

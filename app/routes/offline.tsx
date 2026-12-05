@@ -23,7 +23,10 @@ function OfflineScreen() {
   const t = useText();
   return (
     <section aria-labelledby="offline-title" className="flex flex-col gap-6 pt-2">
-      <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-control bg-sunken text-ink">
+      <span
+        aria-hidden="true"
+        className="flex size-12 shrink-0 items-center justify-center self-start rounded-control bg-sunken text-ink"
+      >
         <Icon name="circleAlert" className="size-6" />
       </span>
       <h1 id="offline-title" className="text-section font-extrabold">

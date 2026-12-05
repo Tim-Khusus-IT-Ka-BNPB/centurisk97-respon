@@ -1,7 +1,7 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
 // kept here. Pages: the network first, the kept copy when it fails. Built files, whose names carry
 // their content's hash: the kept copy first. The API is never kept. Raise VERSION when this file changes.
-const VERSION = "lapor-13";
+const VERSION = "lapor-14";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home and the emergency page, so a report can be made with no signal. The
 // emergency page is a known reporter's only: for anyone else it leads on to the report, and that is
@@ -102,6 +102,18 @@ const unreached = async () => (await caches.match(OFFLINE)) ?? Response.error();
 // search asked with no signal is answered by every question.
 const keepable = (url) => url.pathname !== "/help" || url.search === "";
 
+// A page answered from the copy kept here says so to itself: a mark in its head, which the page reads
+// to show when it was saved. The page never guesses that from the phone's clock.
+const KEPT_MARK = '<meta name="respon-kept" content="1">';
+async function fromKept(path) {
+  const kept = await caches.match(path);
+  if (!kept) return null;
+  const html = await kept.text();
+  const headers = new Headers(kept.headers);
+  headers.delete("content-length");
+  return new Response(html.replace("</head>", `${KEPT_MARK}</head>`), { status: 200, headers });
+}
+
 // A reporter removed from this device leaves its kept Laporan saya at once, so the copy shown with no
 // signal never names them; the page is kept again on its next visit with signal.
 async function forgetRemoved(request) {
@@ -132,10 +144,10 @@ self.addEventListener("fetch", (event) => {
           // reporter is known it is the one-tap page, and a page led on elsewhere is dropped.
           if (url.pathname === "/" && response.ok) event.waitUntil(keepEmergency());
           // The service failing: the copy kept here, where there is one, as with no signal.
-          if (response.status >= 500) return (await caches.match(url.pathname)) ?? response;
+          if (response.status >= 500) return (await fromKept(url.pathname)) ?? response;
           return response;
         } catch {
-          return (await caches.match(url.pathname)) ?? unreached();
+          return (await fromKept(url.pathname)) ?? unreached();
         }
       })(),
     );

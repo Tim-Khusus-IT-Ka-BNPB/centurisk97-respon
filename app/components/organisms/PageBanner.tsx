@@ -13,11 +13,14 @@ export function PageBanner({
   titleKey,
   leadKey,
   sigap,
+  sigapOnPhone = true,
   children,
 }: {
   readonly titleKey: string;
   readonly leadKey?: string;
   readonly sigap?: BannerSigap;
+  // False where a phone needs the page's first control on its first screen: the page shows Sigap later.
+  readonly sigapOnPhone?: boolean;
   readonly children?: ReactNode;
 }) {
   const t = useText();
@@ -32,7 +35,9 @@ export function PageBanner({
           {children}
         </div>
         {sigap ? (
-          <SigapSays scene={sigap.scene} title={t(`${sigap.copy}.title`)} text={t(`${sigap.copy}.text`)} />
+          <div className={sigapOnPhone ? undefined : "hidden md:block"}>
+            <SigapSays scene={sigap.scene} title={t(`${sigap.copy}.title`)} text={t(`${sigap.copy}.text`)} />
+          </div>
         ) : null}
       </div>
     </section>

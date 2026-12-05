@@ -1,3 +1,4 @@
+import { data } from "react-router";
 import type { ErrorEnvelope } from "../../src/contract/errors";
 import type { Feed, Watch } from "../../src/contract/publicFeed";
 import { FEED_PERIODS } from "../../src/domain/feedPeriod";
@@ -16,6 +17,9 @@ export const headers = () => ({ "cache-control": "private, no-store" });
 export const meta = (args: Route.MetaArgs) =>
   pageMeta(args, { title: "page.feed.title", description: "meta.feed.description", path: "/feed" });
 
+// A read that failed answers 503, so the service worker keeps its good copy and shows that instead.
+const statusOf = (kind: string) => (kind === "unavailable" ? 503 : 200);
+
 // Read on the server, so the list shows with no script; an unknown filter shows every hazard.
 export async function loader({ request, context }: Route.LoaderArgs) {
   const search = new URL(request.url).searchParams;
@@ -26,7 +30,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const watch: WatchLoad = response.ok
       ? { kind: "watch", watch: (await response.json()) as Watch }
       : { kind: "unavailable", envelope: (await response.json().catch(() => null)) as ErrorEnvelope | null };
-    return { mode: "watch" as const, watch, texts, savedAt: drawnNow() };
+    return data({ mode: "watch" as const, watch, texts, savedAt: drawnNow() }, { status: statusOf(watch.kind) });
   }
   const asked = search.get("hazard");
   const hazard = SELECTABLE_HAZARD_TYPES.find((id) => id === asked) ?? null;
@@ -35,7 +39,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const load: FeedLoad = response.ok
     ? { kind: "feed", feed: (await response.json()) as Feed }
     : { kind: "unavailable", envelope: (await response.json().catch(() => null)) as ErrorEnvelope | null };
-  return { mode: "events" as const, load, hazard, period, texts, savedAt: drawnNow() };
+  return data(
+    { mode: "events" as const, load, hazard, period, texts, savedAt: drawnNow() },
+    { status: statusOf(load.kind) },
+  );
 }
 
 // The same title band as every public page; Sigap's word follows the view.
