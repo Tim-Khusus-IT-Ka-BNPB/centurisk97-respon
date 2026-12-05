@@ -18,6 +18,13 @@ describe("theme switch", () => {
     expect(posted).toHaveBeenCalledTimes(1);
   });
 
+  test("the page to return to never carries a typed search term", async () => {
+    renderPage(<ThemeSwitch />, { path: "/help", entry: "/help?q=kerbaulima&open=q-after-track" });
+    await screen.findByRole("button", { name: "Pakai tema gelap" });
+    expect((document.querySelector('input[name="back"]') as HTMLInputElement).value).toBe("/help?open=q-after-track");
+    expect(document.body.innerHTML).not.toContain("kerbaulima");
+  });
+
   test("without a label it is an icon named in words", async () => {
     renderPage(<ThemeSwitch />, { path: "/" });
     const button = await screen.findByRole("button", { name: "Pakai tema gelap" });

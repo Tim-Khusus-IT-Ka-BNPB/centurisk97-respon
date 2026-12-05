@@ -204,9 +204,12 @@ describe("help, about, privacy and Nomor penting", () => {
     expect(again("", "?q=foto")).toBe(false);
     expect(again("?q=foto", "?q=tiket")).toBe(false);
     expect(again("?q=foto", "?open=q-after-track")).toBe(true);
-    // The same address (the failed page's reload, a refresh after the theme or the language) asks again.
+    // With no term, the same address (the failed page's reload) asks again; with one, nothing ever does, so
+    // a refresh the visitor did not ask for (the theme's, a kept report's) never sends the term.
     expect(again("", "")).toBe(true);
-    expect(again("?q=foto", "?q=foto")).toBe(true);
+    expect(again("?q=foto", "?q=foto")).toBe(false);
+    expect(again("?open=q-after-track", "?open=q-after-track&q=foto")).toBe(false);
+    expect(again("?q=foto", "")).toBe(false);
     // Drawn on the server (as the copy kept for no signal was), the page holds the server's term, so
     // the browser takes it over without a mismatch.
     served.loaderData = loaded;

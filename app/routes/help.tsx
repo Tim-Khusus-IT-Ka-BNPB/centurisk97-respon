@@ -47,10 +47,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export const headers = ({ loaderHeaders }: Route.HeadersArgs) => loaderHeaders;
 
-// A search with script is done in the browser on the page's own words: only the term changing in the
-// address asks nothing of the server, so the term never leaves this phone. The same address (the failed
-// page's reload, a refresh after the theme or the language) asks as any page does.
+// A search with script is done in the browser on the page's own words, so the term never leaves this
+// phone: while one is in the address no refresh asks the server (one the visitor did not ask for, such as
+// a kept report's, included), and the term changing or going asks nothing either. With none, the same
+// address (the failed page's reload) asks as any page does.
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  if (nextUrl.searchParams.has("q")) return false;
   const rest = (url: URL) => {
     const params = new URLSearchParams(url.search);
     params.delete("q");

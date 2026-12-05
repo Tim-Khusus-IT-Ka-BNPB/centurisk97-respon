@@ -19,13 +19,18 @@ export function ThemeSwitch({
   const t = useText();
   const fetcher = useFetcher();
   const { pathname, search } = useLocation();
+  // Back to this page with no typed search term (help, Info daerah): the term never goes to the server.
+  const params = new URLSearchParams(search);
+  params.delete("q");
+  const kept = params.toString();
+  const back = kept === "" ? pathname : `${pathname}?${kept}`;
   const loaded = useRouteLoaderData("root") as { readonly theme?: Theme } | undefined;
   const current = (fetcher.formData?.get("theme") as Theme | undefined) ?? loaded?.theme ?? drawnTheme();
   const next = nextTheme(current);
   const name = t(`theme.${next}`);
   return (
     <fetcher.Form method="post" action="/theme" className={className}>
-      <input type="hidden" name="back" value={`${pathname}${search}`} />
+      <input type="hidden" name="back" value={back} />
       <button
         type="submit"
         name="theme"
