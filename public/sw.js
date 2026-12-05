@@ -186,7 +186,7 @@ async function dataOrWhole(event, page, request) {
 // service unreachable the tap still finds its page, and its data then loads it whole (dataOrWhole). With no
 // map kept, the tap loads its page whole at once: the router does that for this answer.
 const mapKey = (url) => `/__manifest?version=${encodeURIComponent(url.searchParams.get("version") ?? "")}`;
-async function joinMap(key, response) {
+async function joinPart(key, response) {
   const part = await response.json().catch(() => null);
   if (part === null || typeof part !== "object") return;
   const cache = await caches.open(KEPT);
@@ -196,13 +196,21 @@ async function joinMap(key, response) {
     new Response(JSON.stringify({ ...known, ...part }), { headers: { "content-type": "application/json" } }),
   );
 }
+// One part joined at a time: two read at once would each write the map without the other's part.
+let joining = Promise.resolve();
+const joinMap = (key, response) => {
+  joining = joining.then(() => joinPart(key, response)).catch(() => undefined);
+  return joining;
+};
 // A kept page's build gets the router's map of every public page once, while there is signal: the page
 // may have learned its own map before this worker was in charge of it, so no part of it passed here.
+// Its own mark says it was done: a part the router asked for may already have started the map.
 async function keepMap(html) {
   const version = /\/assets\/manifest-([0-9a-f]+)\.js/.exec(html)?.[1];
   if (version === undefined) return;
   const key = `/__manifest?version=${version}`;
-  if (await caches.match(key)) return;
+  const done = `${key}&whole=1`;
+  if (await caches.match(done)) return;
   const paths = [...PUBLIC].sort().join(",");
   const response = await fetch(`/__manifest?paths=${encodeURIComponent(paths)}&version=${version}`).catch(() => null);
   if (response?.status !== 200) return;
@@ -227,6 +235,7 @@ async function keepMap(html) {
       }),
   );
   await joinMap(key, response);
+  await cache.put(done, new Response("1"));
 }
 async function mapOrWhole(event, request, url) {
   try {

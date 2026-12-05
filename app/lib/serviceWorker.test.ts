@@ -146,3 +146,29 @@ test("a tap to a page with signal keeps that page whole, with the map of every p
   expect(await kept("/assets/help.js")).toBe("export {}");
   expect(await kept("/__manifest?version=abc123")).toContain("routes/help");
 });
+
+test("a part of the map the router asked for first never stops the whole map and its files", async () => {
+  const part = { "routes/info": { module: "/assets/info.js" } };
+  const whole = { ...part, "routes/numbers": { module: "/assets/numbers.js" } };
+  network = async (url) => {
+    if (url.includes("/__manifest")) return Response.json(url.includes("%2Fnumbers") ? whole : part);
+    if (url.endsWith(".data")) return new Response("data");
+    if (url.endsWith(".js")) return new Response("export {}");
+    return page('<script src="/assets/manifest-abc123.js"></script><p>help</p>');
+  };
+  await ask("/__manifest?paths=%2Finfo&version=abc123");
+  await ask("/help.data");
+  expect(await kept("/assets/numbers.js")).toBe("export {}");
+  expect(await kept("/__manifest?version=abc123")).toContain("routes/numbers");
+});
+
+test("parts of the map that arrive together are all kept", async () => {
+  network = async (url) => Response.json({ [`routes/${new URL(url).searchParams.get("paths")?.slice(1)}`]: {} });
+  await Promise.all(["about", "help", "info", "feed"].map((path) => ask(`/__manifest?paths=%2F${path}&version=v1`)));
+  expect(Object.keys(JSON.parse((await kept("/__manifest?version=v1")) ?? "{}")).sort()).toEqual([
+    "routes/about",
+    "routes/feed",
+    "routes/help",
+    "routes/info",
+  ]);
+});
