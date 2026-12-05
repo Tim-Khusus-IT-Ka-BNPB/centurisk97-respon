@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import pg from "pg";
 import { exifDateTime, withExif } from "../src/testing/jpegs.ts";
 import {
   answerCard,
@@ -19,11 +20,23 @@ const PROVINCE_CODE = "seeded-session-bpbd-province-local-only";
 // Inside the seed outline of Desa Cot Seumiyong, Aceh Utara.
 const HERE = { latitude: 5.14705, longitude: 97.0482, accuracy: 15 };
 
-test.beforeEach(async ({ context }) => ownAddress(context));
+// A request the service worker sends carries no test address, so every such one tap counts against the
+// machine's own address: its hourly limit of 3 is cleared for each test, as a fresh hour would.
+test.beforeEach(async ({ context }) => {
+  await ownAddress(context);
+  const client = new pg.Client({
+    connectionString: process.env.E2E_DATABASE_URL ?? "postgres://localhost:5432/respon_e2e",
+  });
+  await client.connect();
+  await client.query("delete from rate_counter where limit_id = 'address.oneTap'");
+  await client.end();
+});
 test.afterEach(async ({ browser, context }) => closeOthers(browser, context));
 
 async function deskPage(browser: Browser, code: string, baseURL: string): Promise<Page> {
-  const context = await browser.newContext({ baseURL });
+  // The desk needs no worker, and with none WebKit's sign-in carries the test address: under one it would
+  // count against the machine's own, 30 an hour for the whole run.
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block" });
   await ownAddress(context);
   const desk = await context.newPage();
   await desk.goto("/desk", { waitUntil: "networkidle" });

@@ -18,12 +18,12 @@ import { formatTicketNumber, ticketDay } from "../domain/ticketNumber";
 import { MINUTE_MS } from "../domain/time";
 import { triage } from "../domain/triage";
 import { EMPTY_CONTENT } from "../domain/turn/content";
-import { run } from "../platform/database";
+import { run, sql } from "../platform/database";
 import { sha256Hex } from "../platform/keys";
 import type { Principal, StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { at, draftZone } from "./draftView";
-import { checkLimits, type LimitRefusal } from "./limits";
+import { checkLimits, giveBack, type LimitRefusal } from "./limits";
 import { locatePlace } from "./places";
 import { contactOf, trackingOf, trackingToken } from "./tracking";
 
@@ -97,17 +97,28 @@ export async function oneTapEmergency(
     if (replayed) return replayed;
   }
   const nowMs = bindings.clock.now();
+  const counted = ["address.oneTap", { kind: "address", bucket: address }] as const;
+  // A report kept on the phone can go twice at once (the one-tap page and the home both send it): the
+  // copy that lands first is the report. The other, refused for landing second, is answered with the
+  // first one's ticket, and its count is given back so the report counts once.
+  const twin = async (wasCounted: boolean): Promise<OneTapAnswer | null> => {
+    const first = reading.clientId ? await sentBefore(bindings, reading.clientId) : null;
+    if (first !== null && wasCounted) await giveBack(bindings, counted, nowMs);
+    return first;
+  };
   // The phone's clock is a note only: the event is placed at the time it reached the desk (LR-09).
   const mark = reading.takenAtMs === undefined ? null : offlineMark(reading.takenAtMs, reading.sentAtMs, nowMs);
   const deviceOpens = async () => oneTapOpensAt(await lastOneTap(db, profile.number_key, profile.owner_slot), nowMs);
   const tooSoon = await deviceOpens();
-  if (tooSoon !== null) return { kind: "limit", refusal: { limitId: "oneTap.device", retryAtMs: tooSoon } };
+  if (tooSoon !== null)
+    return (await twin(false)) ?? { kind: "limit", refusal: { limitId: "oneTap.device", retryAtMs: tooSoon } };
   const tooMany = oneTapDayOpensAt(await oneTapsOfDay(db, profile.number_key, nowMs), nowMs);
-  if (tooMany !== null) return { kind: "limit", refusal: { limitId: "oneTap.number", retryAtMs: tooMany } };
-  const refusal = await checkLimits(bindings, [["address.oneTap", { kind: "address", bucket: address }]]);
-  if (refusal) return { kind: "limit", refusal };
+  if (tooMany !== null)
+    return (await twin(false)) ?? { kind: "limit", refusal: { limitId: "oneTap.number", retryAtMs: tooMany } };
+  const refusal = await checkLimits(bindings, [counted], nowMs);
+  if (refusal) return (await twin(true)) ?? { kind: "limit", refusal };
   const located = await locatePlace(bindings, reading);
-  if (located.kind !== "found") return { kind: "place", rule: located.kind };
+  if (located.kind !== "found") return (await twin(true)) ?? { kind: "place", rule: located.kind };
   const place = located.reading.village;
   const states: FieldStates = emergencyStates(
     {
@@ -168,7 +179,9 @@ export async function oneTapEmergency(
     reading.clientId ? { clientId: reading.clientId, mark } : null,
   );
   if (ticketNumber === null)
-    return { kind: "limit", refusal: { limitId: "oneTap.device", retryAtMs: await deviceOpens() } };
+    return (
+      (await twin(true)) ?? { kind: "limit", refusal: { limitId: "oneTap.device", retryAtMs: await deviceOpens() } }
+    );
   return { kind: "sent", ticketNumber, trackingToken: token, contact: await contactOf(bindings, place) };
 }
 
@@ -231,10 +244,10 @@ export async function addOfflinePhoto(
   if (clean === null) return { kind: "refused", rule: "broken" };
   const storeKey = `photos/${ticket.draftId}/${id}.jpg`;
   await bindings.photos.put(storeKey, clean);
-  await run(
-    bindings.db,
-    insertPhoto(ticket.draftId, { ...checked, id, storeKey, bytes: clean.length, doubts: [] }, new Date(nowMs)),
-  );
+  // The same photo sent twice at once lands once: its id and file are the same, so the copy that comes
+  // second finds the row in place and is answered as kept.
+  const keptRow = { ...checked, id, storeKey, bytes: clean.length, doubts: [] };
+  await run(bindings.db, sql`${insertPhoto(ticket.draftId, keptRow, new Date(nowMs))} on conflict do nothing`);
   return { kind: "kept", photos: kept.length + 1 };
 }
 

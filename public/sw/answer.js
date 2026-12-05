@@ -56,11 +56,17 @@ async function fromKept(key) {
 
 // A reporter removed from this device leaves no kept page that names them: Laporan saya, the one-tap page
 // and the home (its Laporan saya summary) go at once, and the next home load with signal keeps a new one (R7).
+// From every version's cache: a new worker installing meanwhile may have kept or carried them into its own.
 async function forgetRemoved(request) {
   const form = await request.formData().catch(() => null);
   if (form?.get("action") !== "removeProfile") return;
-  const cache = await caches.open(KEPT);
-  await Promise.all(["/reports", EMERGENCY, "/"].map((path) => cache.delete(path)));
+  const versions = (await caches.keys()).filter((name) => name.startsWith("lapor-"));
+  await Promise.all(
+    versions.map(async (name) => {
+      const cache = await caches.open(name);
+      await Promise.all(["/reports", EMERGENCY, "/"].map((path) => cache.delete(path)));
+    }),
+  );
 }
 
 // A page loaded whole: the network first, kept when whole; the kept copy when it fails.

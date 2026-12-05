@@ -133,3 +133,23 @@ test("a reporter removed from the phone takes the kept Laporan saya, one-tap pag
   expect(await kept("/about")).toBe("<p>/about</p>");
   expect(cacheNames()).toEqual([PAGES]);
 });
+
+test("a reporter removed while a new worker installs leaves no copy in any version's cache (R7)", async () => {
+  // The new worker's install has kept the pages, or carried them over, into its own cache already.
+  const installing = "lapor-999-pages";
+  const other = "other-site-pages";
+  for (const name of [PAGES, installing, other]) {
+    const cache = await caches.open(name);
+    for (const path of ["/reports", "/emergency", "/", "/about"]) await cache.put(path, page(`<p>${name}${path}</p>`));
+  }
+  await post("/report", { action: "removeProfile" });
+  for (const name of [PAGES, installing]) {
+    const cache = await caches.open(name);
+    for (const path of ["/reports", "/emergency", "/"])
+      expect(await cache.match(path), `${name}${path}`).toBeUndefined();
+    expect(await (await cache.match("/about"))?.text()).toBe(`<p>${name}/about</p>`);
+  }
+  // A cache that is not this worker's is left as it is.
+  expect(await (await (await caches.open(other)).match("/reports"))?.text()).toBe(`<p>${other}/reports</p>`);
+  expect(cacheNames()).toEqual([PAGES, installing, other]);
+});

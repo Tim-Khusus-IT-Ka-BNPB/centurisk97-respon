@@ -7,7 +7,7 @@ import { windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
 import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
-import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
+import { browser, freshNumber, manualClock, query, racing, testBindings, testDatabase } from "../../testing/api";
 import { exifDateTime } from "../../testing/jpegs";
 import { cameraJpeg } from "../../testing/photoBase";
 import { startDraft } from "../../testing/walk";
@@ -51,6 +51,23 @@ const boundPhone = async () => {
   return phone;
 };
 const tap = (phone: Phone, point: object = HERE) => phone.call("POST", "/emergencies", point);
+// The same phone, its requests going to this database: what another request does between its reads and
+// writes is the test's.
+const sameOn = (phone: Phone, db: ApiBindings["db"]): Phone => {
+  const twin = browser((request) => api.app.fetch(request, { ...bindings, db } satisfies ApiBindings), phone.address);
+  for (const [name, value] of phone.cookies) twin.cookies.set(name, value);
+  return twin;
+};
+const oneTapCount = async (phone: Phone) => {
+  const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(phone.address) as string);
+  return query`select count from rate_counter where limit_id = 'address.oneTap' and subject_key = ${key}`;
+};
+const keptPhoto = (index: number, bytes: Uint8Array) => {
+  const form = new FormData();
+  form.set("photo", new File([new Uint8Array(bytes)], "foto.jpg", { type: "image/jpeg" }));
+  form.set("index", String(index));
+  return form;
+};
 
 describe("one tap", () => {
   test("sends the phone's point under the reporter known there, with nothing else told", async () => {
@@ -112,6 +129,70 @@ describe("one tap", () => {
     expect([again.status, (again.json as { ticketNumber: string }).ticketNumber]).toEqual([201, body.ticketNumber]);
     expect((again.json as { trackingToken: string }).trackingToken).toBe(body.trackingToken);
     expect(await query`select count(*) as n from offline_send where client_id = ${clientId}`).toEqual([{ n: 1 }]);
+  });
+
+  test("a kept report sent twice at once is one report, one alarm and one count, and both copies get its ticket", async () => {
+    const phone = await boundPhone();
+    const takenAtMs = clock.now() - 60_000;
+    const kept = { ...HERE, victims: "yes", takenAtMs, sentAtMs: clock.now(), clientId: crypto.randomUUID() };
+    // The other copy (the home sending it while the one-tap page does) lands just before this one writes.
+    let other: Awaited<ReturnType<typeof tap>> | undefined;
+    const raced = racing(async (texts) => {
+      if (other === undefined && texts.some((text) => text.includes("insert into offline_send")))
+        other = await tap(phone, kept);
+      return "pass";
+    });
+    const sent = await tap(sameOn(phone, raced), kept);
+    expect([sent.status, other?.status], JSON.stringify(sent.json)).toEqual([201, 201]);
+    expect(sent.json).toEqual(other?.json);
+    const { ticketNumber } = sent.json as { ticketNumber: string };
+    expect(
+      await query`select count(*) as n from report
+        where number_key = (select number_key from report where ticket_number = ${ticketNumber})`,
+    ).toEqual([{ n: 1 }]);
+    expect((await emergencies()).filter((one) => one.ticketNumber === ticketNumber)).toHaveLength(1);
+    expect(await oneTapCount(phone)).toEqual([{ count: 1 }]);
+    // Another report kept on this phone is a tap of its own, refused within the 30 minutes.
+    const another = await tap(phone, { ...kept, clientId: crypto.randomUUID() });
+    expect(another.error.error.code).toBe("limit.oneTap.device");
+  });
+
+  test("a copy that lands while the other reads the limits gets its ticket, and the report counts once", async () => {
+    const phone = await boundPhone();
+    const kept = { ...HERE, takenAtMs: clock.now() - 60_000, sentAtMs: clock.now(), clientId: crypto.randomUUID() };
+    let other: Awaited<ReturnType<typeof tap>> | undefined;
+    const raced = racing(
+      async () => "pass",
+      async (text) => {
+        if (other === undefined && text.includes("select max(sent_at)")) other = await tap(phone, kept);
+      },
+    );
+    const sent = await tap(sameOn(phone, raced), kept);
+    expect([sent.status, sent.json]).toEqual([201, other?.json]);
+    expect(await oneTapCount(phone)).toEqual([{ count: 1 }]);
+  });
+
+  test("a kept photo sent twice at once is kept once, and both copies are told so", async () => {
+    const phone = await boundPhone();
+    const clientId = crypto.randomUUID();
+    const savedAt = clock.now() - 5 * 60_000;
+    expect((await tap(phone, { ...HERE, takenAtMs: savedAt, sentAtMs: clock.now(), clientId })).status).toBe(201);
+    const jpeg = cameraJpeg({ make: "Uji", model: "Kamera", dateTime: exifDateTime(savedAt - 60_000, 420) });
+    const path = `/emergencies/${clientId}/photos`;
+    let other: Awaited<ReturnType<Phone["upload"]>> | undefined;
+    const raced = racing(
+      async () => "pass",
+      async (text) => {
+        if (other === undefined && text.includes("insert into draft_photo"))
+          other = await phone.upload(path, keptPhoto(0, jpeg));
+      },
+    );
+    const sent = await sameOn(phone, raced).upload(path, keptPhoto(0, jpeg));
+    expect([sent.status, sent.json, other?.status, other?.json]).toEqual([201, { photos: 1 }, 201, { photos: 1 }]);
+    expect(
+      await query`select count(*) as n from draft_photo d join report r on r.draft_id = d.draft_id
+        join offline_send o on o.ticket_number = r.ticket_number where o.client_id = ${clientId}`,
+    ).toEqual([{ n: 1 }]);
   });
 
   test("its camera photos follow it, checked against when the phone saved it, at most 3, each kept once", async () => {

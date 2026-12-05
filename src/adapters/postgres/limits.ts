@@ -1,4 +1,4 @@
-import { atomically, changedOne, type Database, holds, row, sql } from "../../platform/database";
+import { atomically, changedOne, type Database, holds, row, run, sql } from "../../platform/database";
 
 // Reads and raises one counter in one statement; the count returned includes this request.
 export async function hitCounter(
@@ -15,6 +15,15 @@ export async function hitCounter(
       returning count`,
   );
   return (found as { count: number }).count;
+}
+
+// Takes one off a counter of that window, never below nothing.
+export async function lowerCounter(db: Database, limitId: string, subjectKey: string, windowStart: Date) {
+  await run(
+    db,
+    sql`update rate_counter set count = count - 1
+      where limit_id = ${limitId} and subject_key = ${subjectKey} and window_start = ${windowStart} and count > 0`,
+  );
 }
 
 // Counts one model call for the draft and for the number's WIB day, only while both are under
