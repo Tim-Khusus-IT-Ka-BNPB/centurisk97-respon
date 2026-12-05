@@ -25,13 +25,16 @@ export function PageBanner({
 }) {
   const t = useText();
   return (
+    // On the narrowest phones the band is tighter, so what a page leads with fits above the bottom bar.
     <section className="contours border-b-2 border-band-edge text-on-hero">
-      <div className="relative mx-auto grid max-w-[72rem] items-end gap-6 px-4 py-8 md:grid-cols-[minmax(0,1fr)_22rem] md:px-6 md:py-14">
+      <div className="relative mx-auto grid max-w-[72rem] items-end gap-6 px-4 py-8 max-[359px]:py-6 md:grid-cols-[minmax(0,1fr)_22rem] md:px-6 md:py-14">
         <div className="flex flex-col gap-3">
           <h1 className="max-w-[24ch] text-section font-extrabold tracking-[-0.01em] text-balance md:text-[2.5rem] md:tracking-[-0.02em] md:leading-[1.1]">
             {t(titleKey, APP)}
           </h1>
-          {leadKey ? <p className="max-w-[60ch] text-card text-on-hero-muted">{t(leadKey, APP)}</p> : null}
+          {leadKey ? (
+            <p className="max-w-[60ch] text-card text-on-hero-muted max-[359px]:text-body">{t(leadKey, APP)}</p>
+          ) : null}
           {children}
         </div>
         {sigap ? (

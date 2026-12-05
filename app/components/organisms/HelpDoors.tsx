@@ -25,17 +25,16 @@ export function HelpDoors() {
         {t("help.doors.label")}
       </h2>
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
-        <div className="flex flex-col gap-3 rounded-card border border-signal bg-signal-tint p-4 md:col-span-2 md:p-5 lg:col-span-1">
-          <div className="flex items-start gap-3">
-            <span className={`${ICON_BOX} bg-signal text-on-signal`}>
-              <Icon name="siren" className="size-5" />
-            </span>
-            <div className="flex min-w-0 flex-col gap-1">
-              <h3 className="text-card font-extrabold">{t("help.door.danger.title")}</h3>
-              <p className="text-body text-ink">{t("help.door.danger.note")}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        {/* On a phone the call comes before its note, so it is on the first screen above the bar. */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-card border border-signal bg-signal-tint p-4 md:col-span-2 md:items-start md:gap-y-1 md:p-5 lg:col-span-1">
+          <span className={`${ICON_BOX} bg-signal text-on-signal md:row-span-2`}>
+            <Icon name="siren" className="size-5" />
+          </span>
+          <h3 className="text-card font-extrabold">{t("help.door.danger.title")}</h3>
+          <p className="order-last col-span-2 text-body text-ink md:order-none md:col-span-1 md:col-start-2">
+            {t("help.door.danger.note")}
+          </p>
+          <div className="col-span-2 flex flex-wrap gap-2 md:mt-2">
             <a href="tel:112" className={buttonStyles({ variant: "signal", size: "main" })}>
               <Icon name="phone" />
               {t("notice.lifeLine.call")}

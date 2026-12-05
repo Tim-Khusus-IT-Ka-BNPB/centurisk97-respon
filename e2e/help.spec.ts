@@ -45,3 +45,20 @@ test("old help and about addresses land on the sections that took them over", as
   await page.goto("/about#about-emergency");
   await expect(page.getByRole("heading", { level: 2, name: "Hubungi BNPB" })).toBeInViewport();
 });
+
+// On a small phone the life-in-danger door's call to 112 is on the first screen, above
+// the bottom bar, with the search above it.
+for (const [width, height] of [
+  [320, 568],
+  [360, 640],
+] as const) {
+  test(`at ${width} by ${height} the call to 112 and the search sit above the bottom bar`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/help");
+    const top = (await page.getByRole("navigation", { name: "Menu bawah" }).boundingBox())?.y ?? 0;
+    for (const part of [page.getByRole("searchbox"), page.locator('main a[href="tel:112"]')]) {
+      const box = await part.first().boundingBox();
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(top);
+    }
+  });
+}
