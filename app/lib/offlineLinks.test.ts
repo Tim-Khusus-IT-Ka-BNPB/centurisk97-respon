@@ -82,13 +82,20 @@ test("offline, a click the page's own handler takes stays with the page", () => 
   expect(clicks).toEqual([]);
 });
 
-test("offline, a link to the page open and a link marked to skip are left alone", () => {
+test("offline, a link to the page open is loaded whole, like the logo on the home page", () => {
   offline();
+  // With no handler of its own, the router would ask the server for the open page again and die there.
   document.getElementById("close")?.removeEventListener("click", own);
   click("Tutup");
+  expect(clicks).toEqual([]);
+  expect(loads).toEqual(["/help"]);
+});
+
+test("offline, a link marked to skip is left alone", () => {
+  offline();
   click("Tentang");
   expect(loads).toEqual([]);
-  expect(clicks).toEqual(["/help?from=menu", "/about"]);
+  expect(clicks).toEqual(["/about"]);
 });
 
 test("offline, a jump within the page, another site, a new tab, a download or a modified click stay as they are", () => {

@@ -1,9 +1,8 @@
 // With no signal a link inside the app would ask the server which page it leads to and die there, so
 // the tap does nothing. While the browser is offline, every plain click on a link to another page of
 // this site becomes a full page load, which the service worker answers from its kept copy or with the
-// page that says there is no signal. A link to the page already open, a link marked
-// data-offline-skip, and a click the page's own handler took (a close mark, a chooser opened in a
-// dialog) are left to the page.
+// page that says there is no signal. A jump within the page, a link marked data-offline-skip, and a
+// click the page's own handler took (a close mark, a chooser opened in a dialog) are left to the page.
 export function followLinksOffline(
   target: Document,
   go: (href: string) => void = (href) => target.location.assign(href),
@@ -20,8 +19,9 @@ export function followLinksOffline(
     const url = new URL(link.href);
     const here = new URL(target.location.href);
     if (url.origin !== here.origin) return;
-    // The page already open, or a jump within it, needs nothing from the server.
-    if (url.pathname === here.pathname && url.search === here.search) return;
+    // A jump within the page needs nothing from the server. A link to the page already open is loaded
+    // like any other: the router would ask the server for it again and die there.
+    if (url.pathname === here.pathname && url.search === here.search && url.hash !== "") return;
     event.preventDefault();
     let handled = false;
     event.preventDefault = () => {
