@@ -1,0 +1,441 @@
+{
+  "f987f4e1f9bc471c": {
+    "title": "Earthquake",
+    "summary": "Earthquakes come without warning signs and cannot be predicted, so what you can prepare is a plan and practice.",
+    "lists": {
+      "tanda": [
+        "Earthquakes cannot be predicted. No expert or institution can yet say for certain when an earthquake will happen.",
+        "Official information on strength, epicenter, depth, and tsunami potential comes only from BMKG.",
+        "A big earthquake can be followed by aftershocks.",
+        "On the coast, strong shaking, or weak shaking that lasts a long time, is a sign to be alert for a tsunami."
+      ],
+      "sebelum": [
+        "Know the earthquake risks where you live and know what to do.",
+        "Prepare an escape plan. Practice dropping down, protecting your head, and holding on under a table.",
+        "Tie down or secure hanging objects that can fall easily.",
+        "Prepare fire extinguishers, standard safety equipment, and medicines.",
+        "Build or repair your house so it can withstand shaking, with a strong foundation.",
+        "Prepare a disaster preparedness bag."
+      ],
+      "saat": [
+        "Inside a building, take shelter under a sturdy table. Protect your head with a pillow or a helmet.",
+        "Turn off the stove, and unplug and switch off electrical appliances so they do not start a fire.",
+        "Do not use the lift. Use the emergency stairs to go out.",
+        "After the shaking stops, go out to an open area. Stay away from poles, trees, glass, and buildings that may collapse.",
+        "In a car, stay away from intersections, pull over to the left on the road shoulder, then stop.",
+        "On the coast, go to high ground immediately without waiting for a warning."
+      ],
+      "sesudah": [
+        "Stay alert for aftershocks.",
+        "Check on your family and give first aid if anyone is injured.",
+        "Check for fire and for the potential for fire.",
+        "Stay away from buildings that are cracked or have damaged structures.",
+        "Listen to information from the authorities. Do not act on news that is not clear.",
+        "Pay attention to trauma, especially in children, women, and the elderly."
+      ]
+    }
+  },
+  "4309dbc863307294": {
+    "title": "Tsunami",
+    "summary": "After a strong earthquake at the coast, do not wait for a siren. Go to high ground immediately.",
+    "lists": {
+      "tanda": [
+        "A strong earthquake, or weak shaking that lasts a long time, especially when you are at the coast.",
+        "The sea water suddenly pulls back, a rumbling sound comes from the middle of the sea, and fish flop about on the beach where the water has pulled back.",
+        "A tsunami is not always preceded by a strong earthquake. An underwater landslide or a volcanic eruption can also trigger it.",
+        "Waves can come several times, and the next waves can be higher.",
+        "The BMKG early warning has 3 levels: Waspada (expected height less than 0,5 m), Siaga (0,5 to 3 m), and Awas (more than 3 m)."
+      ],
+      "sebelum": [
+        "Find out the hazard level of the place where you live and the fastest route to high ground.",
+        "Learn the tsunami hazard signs and the temporary evacuation sites around you.",
+        "Join evacuation drills with the community.",
+        "Remember that the arrival time can be very short. BMKG says less than 5 minutes, and in some areas less than 2 minutes.",
+        "Prepare an emergency bag and decide on a family meeting point."
+      ],
+      "saat": [
+        "If strong or long shaking is felt at the coast, evacuate on your own immediately, without waiting for a siren or an order.",
+        "Go to hills or a tall, sturdy building.",
+        "Do not wait until you see the tsunami coming, and do not catch fish on the beach where the water has pulled back.",
+        "If traffic is jammed, lock and leave your vehicle, then continue on foot. Avoid bridges.",
+        "Stay on high ground. The second and third waves are usually bigger than the first.",
+        "If you are on a ship in the middle of the sea, do not move closer to the coast or the port."
+      ],
+      "sesudah": [
+        "Stay at the evacuation site until the authorities declare that the threat is over.",
+        "A warning that has ended does not mean that aftershocks have stopped.",
+        "Stay away from standing water because it can be contaminated and there is a risk of electric shock.",
+        "Be careful of electrical installations and gas pipes. Do not enter buildings that are still surrounded by standing water.",
+        "Wash your hands with soap and clean water if you have touched standing water. Throw away food that has been touched by water.",
+        "If you are injured, have yourself checked at the nearest health post."
+      ]
+    }
+  },
+  "169ea0151a339b07": {
+    "title": "Floods and flash floods",
+    "summary": "Move to higher ground as early as possible. Do not walk or drive in flood currents.",
+    "lists": {
+      "tanda": [
+        "Heavy rain falls continuously and river discharge rises.",
+        "Standing water starts to rise. Residents near rivers are asked to monitor the rise in water discharge.",
+        "Flash floods can come with or without warning, in ordinary rain or heavy rain, through waterways and rivers.",
+        "Tidal floods (banjir rob) happen because the sea level rises and because of high tide.",
+        "Learn the flood warning terms such as Siaga I to Siaga IV issued by your area."
+      ],
+      "sebelum": [
+        "Find out whether your house is in a flood-prone zone, and which paths the water often takes.",
+        "Clean the waterways and do not throw rubbish into the river.",
+        "Prepare an evacuation route and a gathering place for the family in case you are separated.",
+        "Prepare an emergency bag, food, and drinking water for at least 3 days.",
+        "Know how to turn off the water, electricity, and gas.",
+        "Keep important documents in a protected place."
+      ],
+      "saat": [
+        "Move to higher ground immediately. Evacuate as early as possible while the standing water can still be crossed.",
+        "Turn off the electricity if officers instruct you to. Do not touch electrical appliances while standing in water.",
+        "Do not walk in flowing water. Just a few steps can make you fall. If you have no choice, step on ground that does not move and check with a stick.",
+        "Do not drive in flooded areas. If the water rises, leave the car and move to high ground.",
+        "Be alert to waterways and places where fast water passes. Do not do activities near rivers during heavy rain."
+      ],
+      "sesudah": [
+        "Avoid flood water because it can be contaminated and can cause electric shock. Be alert to electrical installations.",
+        "Avoid areas where the water has just receded because roads can be weakened and collapse.",
+        "Return home as ordered by the authorities. Be careful when entering buildings because foundations can be damaged without it being visible.",
+        "Wash your hands with soap and clean water. Throw away food that has been touched by flood water.",
+        "Clean the house and mosquito breeding places. Prepare clean water to prevent diarrhea.",
+        "If you are sick or injured, go to the nearest health facility."
+      ]
+    }
+  },
+  "86ef72e05f4dcb83": {
+    "title": "Landslides",
+    "summary": "Landslides often happen quickly after heavy rain. Learn the signs on slopes and move away early.",
+    "lists": {
+      "tanda": [
+        "Cracks appear on a slope or cliff.",
+        "Trees or electricity poles begin to tilt.",
+        "Water seeps out, or a new spring suddenly appears. Well water near a cliff becomes cloudy.",
+        "Small stones begin to fall and the surface of the slope looks bulging.",
+        "It usually happens after heavy rain, and the start of the rainy season is a vulnerable time."
+      ],
+      "sebelum": [
+        "Find out whether your house is on a slope, below a cliff, or near a river with sloping banks.",
+        "Keep water channels from becoming blocked and from letting water seep into the slope.",
+        "Seal the cracks above the slope so that water does not soak in quickly.",
+        "Do not cut into the foot of a slope carelessly and do not fell trees carelessly.",
+        "Plant trees with strong, deep roots on barren slopes.",
+        "Be alert during heavy rain. Know the landslide early warning siren and the evacuation zone, if there are any."
+      ],
+      "saat": [
+        "If you notice the signs, keep away from the slope and evacuate first.",
+        "Landslides happen quickly and the time to evacuate on your own is limited, so do not wait.",
+        "Move away at once from the direction of the rumbling sound and the direction the landslide is coming from.",
+        "If the landslide warning siren sounds, go to the designated evacuation zone.",
+        "Report the signs you notice to the local authorities."
+      ],
+      "sesudah": [
+        "Avoid the landslide area because the ground is still unstable.",
+        "Be alert for further landslides if it rains again.",
+        "Follow the instructions of BPBD and the local authorities before returning home.",
+        "Report damage and victims to the local authorities."
+      ]
+    }
+  },
+  "df6c6722584bd94b": {
+    "title": "Extreme weather and puting beliung (whirlwinds)",
+    "summary": "A puting beliung (whirlwind) comes briefly and locally. Go into a sturdy building and stay away from trees and billboards.",
+    "lists": {
+      "tanda": [
+        "Tall dark clouds rising like a cauliflower (Cumulonimbus clouds), sometimes with an anvil shape at the top.",
+        "The air feels hot, then dark clouds appear until the afternoon. Lightning, thunder, or a rumble is heard from far away.",
+        "It happens more often during the transitional season (pancaroba), when the seasons change.",
+        "A puting beliung usually lasts less than 10 minutes.",
+        "BMKG extreme weather early warning: green means there is no warning, yellow means Waspada, orange means Siaga, red means Awas."
+      ],
+      "sebelum": [
+        "Check the trees around the house and trim any that are too leafy or fragile.",
+        "Check the roof, especially if it is made of lightweight material.",
+        "Follow BMKG early warnings through the InfoBMKG app.",
+        "Prepare an umbrella, hat, or raincoat and adjust your outdoor activities.",
+        "Look after your health because hot weather and rain can change quickly."
+      ],
+      "saat": [
+        "Indoors, close the doors and windows tightly, turn off the electricity, and move away from doors and windows.",
+        "Bring inside the house anything that can be carried away by the wind.",
+        "Outside, stay away from electric poles, billboards, tall buildings, bridges, and tall trees.",
+        "Do not take shelter under a large tree or a billboard. During lightning, avoid open fields.",
+        "If you feel lightning is about to strike, crouch down, sit, and hug your knees. Do not lie flat on the ground.",
+        "If you are in a vehicle, get out and take shelter in a sturdy building."
+      ],
+      "sesudah": [
+        "Make sure that no family member is injured, and give emergency help.",
+        "Report damage to electricity, gas, or anything else to the authorities.",
+        "If you are on a journey, continue carefully.",
+        "Be alert for landslides on slopes if heavy rain accompanies it."
+      ]
+    }
+  },
+  "d4ebe700007cfd2e": {
+    "title": "Forest and land fires (smoke)",
+    "summary": "Do not burn land. When the smoke is thick, go outside less and protect your breathing.",
+    "lists": {
+      "tanda": [
+        "The dry season with little rain makes land easy to burn.",
+        "Plumes of smoke or hotspots can be seen in the surrounding forest and land.",
+        "The air is smoky and air quality gets worse.",
+        "Smoke can cause eye irritation, an itchy throat, and shortness of breath."
+      ],
+      "sebelum": [
+        "Do not clear or prepare land by burning.",
+        "Do not throw cigarette butts away carelessly.",
+        "Put out fires until they are completely extinguished after camping or burning.",
+        "Prepare masks at home.",
+        "Find out where the clean-air shelters are in your area, for example the oxygen houses (rumah oksigen) prepared by Kemenkes in affected areas."
+      ],
+      "saat": [
+        "If you see fire or smoke, report it immediately to the RT head, a community leader, a fire post, or officers.",
+        "If you do not need to go out, stay at home. Close the gaps where smoky air can get in and keep the air inside the room clean.",
+        "If you must go out, wear a mask. An N95 mask that fits tightly with no gaps gives better protection.",
+        "Check the air quality index through an official app before doing activities outside.",
+        "Go to the puskesmas immediately if you have shortness of breath, a cough that does not go away, chest pain, or severe eye irritation.",
+        "Drink enough plain water."
+      ],
+      "sesudah": [
+        "Wash your hands and face after doing activities outside the house.",
+        "Keep checking the air quality before going outside.",
+        "Do not ignore mild breathing symptoms. Get checked before they get worse.",
+        "Make sure the fire at the burning site or campsite is out."
+      ]
+    }
+  },
+  "365d36b0d59c06ac": {
+    "title": "Volcanic eruption",
+    "summary": "Follow the status and the restricted radius set by PVMBG. Protect yourself from ash and stay away from rivers that start at the summit.",
+    "lists": {
+      "tanda": [
+        "The official status of a volcano is issued by PVMBG in 4 levels. Level I Normal: no abnormality.",
+        "Level II Waspada: there is an abnormality that can be seen visually or in the seismic activity.",
+        "Level III Siaga: the increase is becoming clearer, and the change in activity tends to be followed by an eruption.",
+        "Level IV Awas: a major eruption is about to happen, and the first eruption of ash or smoke has already begun.",
+        "The radius where activities are forbidden differs for each volcano and can change. Examples: Semeru Level IV (November 2025) 8 km from the summit, Lewotobi Laki-laki Level III (May 2026) 5 km from the center of the eruption.",
+        "Heavy rain can bring lahar floods in rivers that start at the summit."
+      ],
+      "sebelum": [
+        "Install the MAGMA Indonesia app and follow PVMBG's directions.",
+        "Learn the disaster-prone areas, the evacuation routes, and the evacuation shelters.",
+        "Prepare masks and protective glasses for ash.",
+        "Prepare a flashlight, spare batteries, cash, special medicines, and ready-to-eat food.",
+        "Prepare a backup evacuation plan in case the impact spreads."
+      ],
+      "saat": [
+        "Do not stay in locations that are recommended to be emptied. Stay away from valleys and rivers.",
+        "Do not do activities within the restricted radius set by PVMBG.",
+        "During ashfall, wear a mask or a wet cloth and protective glasses. Do not wear contact lenses.",
+        "Wear a long-sleeved shirt, long trousers, and a hat.",
+        "Follow the directions of the local government. Do not believe news from unclear sources."
+      ],
+      "sesudah": [
+        "Reduce exposure to volcanic ash.",
+        "Avoid driving in areas of ashfall because ash can damage vehicle engines.",
+        "Clear the ash buildup from roofs because its weight can collapse the roof.",
+        "Be alert for lahar floods in rivers, especially when it rains.",
+        "Monitor MAGMA Indonesia for the latest status and recommendations."
+      ]
+    }
+  },
+  "5e5fcf57683cabac": {
+    "title": "Drought",
+    "summary": "Drought comes slowly. Save water from the start and prepare a reserve.",
+    "lists": {
+      "tanda": [
+        "Rainfall far below normal during 1 season is the earliest sign.",
+        "The water levels of rivers, reservoirs, lakes, and groundwater go down.",
+        "Farmland lacks water content.",
+        "BMKG counts days without rain, meaning days with less than 1 mm of rain. One of the conditions for a warning: Waspada at least 21 consecutive days, Siaga 31 consecutive days, Awas 61 consecutive days."
+      ],
+      "sebelum": [
+        "Protect springs and use water wisely.",
+        "Build a water tank in your yard to collect rainwater.",
+        "Together with the community, build an embung or small reservoir to collect rain.",
+        "Do not damage forests or nature reserve areas.",
+        "Farmers can use mulch to keep the soil moist."
+      ],
+      "saat": [
+        "Reduce water use and turn off the tap when not in use.",
+        "Set a schedule with the community for using the water that is still available.",
+        "Report and ask the authorities for help with clean water.",
+        "Follow the latest information from radio, television, and official government sources."
+      ],
+      "sesudah": [
+        "Make infiltration wells or biopori.",
+        "Collect rainwater in reservoirs or embung.",
+        "Remember that land left bare by drought is easily eroded and can trigger floods in the rainy season."
+      ]
+    }
+  },
+  "069bb21cd726da65": {
+    "title": "Tidal surge waves, rob, and abrasion",
+    "summary": "When waves are high or the tide is at its maximum, stay away from the beach and postpone going to sea.",
+    "lists": {
+      "tanda": [
+        "Strong wind, a storm in the middle of the sea, or weather that suddenly turns dark.",
+        "BMKG classifies waves, for example 1,25 to 2,5 m and 2,5 to 4 m.",
+        "BMKG's rob warning is compiled from sea level data and tide predictions, and warns of maximum sea tides.",
+        "Rob flooding is caused by rising sea level. Strong tidal surge waves can sweep away the shoreline (abrasion)."
+      ],
+      "sebelum": [
+        "Check BMKG maritime weather information before going to sea.",
+        "Fishermen and small boats: postpone your voyage if you have to pass through waters with high waves.",
+        "Plan your evacuation and learn the route to high ground.",
+        "Equip yourself with communication devices.",
+        "Support the planting of mangroves and coastal plants to dampen waves."
+      ],
+      "saat": [
+        "Stay away from the beach and move to higher ground.",
+        "If you are at sea, avoid waters that are hit by bad weather.",
+        "Be alert to the impact of the maximum tide on ports, coastal settlements, and fish ponds.",
+        "Report the signs to the village head or the authorities."
+      ],
+      "sesudah": [
+        "Avoid standing water because it can be contaminated and can give electric shocks.",
+        "Check the validity period of the warning with BMKG before resuming activities.",
+        "Report damage to houses, boats, or roads to the local officials."
+      ]
+    }
+  },
+  "1e21da13a3167e96": {
+    "title": "Residential fires and LPG gas",
+    "summary": "Most can be prevented. Check the electricity and gas, and know the fire department's number.",
+    "lists": {
+      "tanda": [
+        "A strong gas smell in the kitchen. LPG gas has no smell; the smell comes from a substance that is added on purpose.",
+        "LPG gas is heavier than air and settles on the floor and in the corners of the kitchen.",
+        "A cracked hose or regulator, or a loose clamp.",
+        "Stripped cables, stacked power sockets, or devices that feel too hot."
+      ],
+      "sebelum": [
+        "Use cables with SNI. Check cables and power sockets regularly.",
+        "Unplug devices that are not in use.",
+        "Do not leave the kitchen while cooking.",
+        "Check the hose connections with soapy water. Bubbles mean there is a leak.",
+        "Install a portable fire extinguisher, make sure the whole family can use it, and check its pressure every 6 months.",
+        "Teach the family the exit routes, and do not let children play with matches or candles."
+      ],
+      "saat": [
+        "Call the fire department at 113 or the emergency number 112.",
+        "Smell of gas: do not light the stove, and do not use electric switches, plugs, fans or lighters, or smoke, near it.",
+        "Turn off the stove, close or remove the regulator, open the doors and windows wide, then take the cylinder to an open area.",
+        "A small fire in the area of the cylinder can be covered with a wet cloth before the cylinder is taken outside."
+      ],
+      "sesudah": [
+        "Check the hose, regulator, and clamp. Replace any that are cracked or loose.",
+        "Use gas equipment that meets SNI standards.",
+        "Ask a licensed electrician to check the installation if any cables are damaged."
+      ]
+    }
+  },
+  "a2339fc647bf721e": {
+    "title": "Disaster preparedness bag",
+    "summary": "A waterproof bag holding basic needs for about 3 days, so that you can get by until help arrives and can easily carry it when evacuating.",
+    "lists": {
+      "butir": [
+        "A waterproof bag, prepared by each family to get by for about 3 days.",
+        "Important documents: land certificate, vehicle documents, diploma, birth certificate.",
+        "Clothes for 3 days: underwear, long trousers, jacket, blanket, towel, raincoat.",
+        "Drinking water and long-lasting snacks for about 3 days, for example instant noodles, biscuits, shredded meat floss (abon), chocolate.",
+        "A flashlight or headlamp, matches, and candles.",
+        "A radio or mobile phone along with batteries, a charger, or a power bank.",
+        "A P3K kit and personal medicines.",
+        "Masks, a whistle to call for help, enough cash, and toiletries."
+      ]
+    }
+  },
+  "34a8bd27d61d5885": {
+    "title": "Family plan",
+    "summary": "Talk about and practice a plan with your family before a disaster happens.",
+    "lists": {
+      "butir": [
+        "Know the threats around your home and workplace.",
+        "Decide on a meeting point in case your family gets separated.",
+        "Write down important contact numbers, including the BPBD of your regency or city.",
+        "Know the evacuation routes from your home and from outside your home.",
+        "Know where to turn off the water, gas, and electricity.",
+        "Decide on a place to take shelter inside your home.",
+        "Make a note of family members who are vulnerable: children, the elderly, pregnant women, and people with disabilities.",
+        "Practice this plan regularly. BNPB has set 26 April as Disaster Preparedness Day.",
+        "During a disaster, decide quickly whether to stay or to move. If you are not in danger, stay where you are and look for the latest information. If you must move, follow the instructions of the local government.",
+        "Prepare your pets too: an identity collar, a photo, and an emergency bag."
+      ]
+    }
+  },
+  "aa2048f10e7d741f": {
+    "title": "How to receive official warnings",
+    "summary": "Use official channels. Apps and accounts of unclear origin can mislead.",
+    "lists": {
+      "butir": [
+        "InfoBMKG (app, bmkg.go.id, @infoBMKG account): earthquakes, tsunami early warnings, extreme weather, waves, coastal tidal flooding (rob). Tsunami warnings are also on inatews.bmkg.go.id and the WRS-BMKG app.",
+        "MAGMA Indonesia (PVMBG): volcano status, exclusion radius, earthquake information, and ground movement or landslides.",
+        "InaRISK (BNPB): check the level of disaster threat at your location, and the InaRISK Personal app for recommendations before, during, and after a disaster.",
+        "BPBD and local governments: flood information and evacuation instructions in your area. BNPB: bnpb.go.id.",
+        "Emergency early warnings can also be sent by SMS blast to mobile phones in the affected area.",
+        "Meaning of the BMKG weather warning colors: green means no warning, yellow means Waspada, orange means Siaga, red means Awas."
+      ]
+    }
+  },
+  "817efda004069c36": {
+    "title": "Vulnerable groups",
+    "summary": "Babies, children, pregnant women, the elderly, and people with disabilities need special preparation and attention.",
+    "lists": {
+      "butir": [
+        "Note the vulnerable members of your family in your family plan: children, the elderly, pregnant women, and people with disabilities.",
+        "People with disabilities: give early warnings in a way that suits the type of disability, practice together with close relatives, and map their needs during and after a disaster.",
+        "Babies: try to keep giving breast milk (ASI) in the evacuation shelter. Be cautious about donated formula milk because clean water is limited and the environment is dirty, and ask for support from a breastfeeding counselor.",
+        "Pregnant women: need nutritional support, supplementary food, and iron tablets (tablet tambah darah). Have yourself checked by a health worker at the evacuation shelter.",
+        "The elderly and people with chronic illnesses: bring regular medication in the emergency bag.",
+        "During smoke from forest and land fires (karhutla), children, pregnant women, the elderly, and people with asthma or lung disease are at the highest risk. Give them priority to take shelter in a room with clean air."
+      ]
+    }
+  },
+  "4a612d8f8cb8849b": {
+    "title": "Health in evacuation shelters and clean water",
+    "summary": "Clean water and handwashing prevent diseases that often appear after disasters.",
+    "lists": {
+      "butir": [
+        "Wash your hands with soap and clean water, especially after contact with floodwater or standing water.",
+        "Make sure the water you drink is fit to drink. Boil it until it reaches a rolling boil if you have fuel. After disasters, WHO has recorded that many families do not have the equipment or fuel to boil water.",
+        "Throw away food that has come into contact with floodwater or standing water.",
+        "Protect water sources from contaminants. Keep water sources at least 10 meters away from latrines and rubbish bins. Cover water containers and use a dipper with a handle.",
+        "Help clean up mosquito breeding places, chlorinate wells (kaporitisasi), and repair latrines and drainage channels.",
+        "Diarrhea: drink more fluids, use oralit or a solution of 2 teaspoons of sugar and 1/2 teaspoon of salt in 1 glass of boiled water. Go to a health worker immediately if the person is dizzy, weak, or urinating little, or if the person is a baby or small child.",
+        "If you are injured or sick, go to the nearest health post."
+      ]
+    }
+  },
+  "ffa5df87e8a2e577": {
+    "title": "Beware of disaster hoaxes",
+    "summary": "False disaster news causes panic and hinders help.",
+    "lists": {
+      "butir": [
+        "Earthquakes cannot be predicted. Be suspicious of any news that states when an earthquake will happen.",
+        "Check official channels: the @infoBMKG account, bmkg.go.id, the InfoBMKG app or WRS-BMKG for earthquakes and tsunamis; MAGMA Indonesia for volcanoes; BNPB, BPBD, and the local government for events in your area.",
+        "Do not be provoked by rumors from irresponsible parties. Do not believe information from unclear sources.",
+        "Do not spread news that has not been verified. Check first before sharing.",
+        "Do not take action based on unclear information. Follow the instructions of officers."
+      ]
+    }
+  },
+  "f0f771fe6855303b": {
+    "title": "How to report well",
+    "summary": "A clear report helps officers move quickly to the right place.",
+    "lists": {
+      "butir": [
+        "Make sure the incident has really happened. Do not make false reports.",
+        "Give your clear identity and a number where you can be reached.",
+        "Describe the incident clearly: the type of incident, the location in as much detail as possible (village, street, landmark), the time, and the current condition (whether there are victims or not, damage, further threats).",
+        "In an emergency, call 112, or 115 (Basarnas), 117 (BNPB), 119 (medical), 113 (fire department), 110 (police).",
+        "Report early danger signs such as cracks on a slope, fire smoke, or tsunami signs immediately to the village head, RT, police, or BPBD.",
+        "Stay reachable after you report, because officers record the report, verify it, and then move to the location."
+      ]
+    }
+  }
+}
