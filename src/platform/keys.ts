@@ -28,3 +28,6 @@ export const hmacKey = (secret: string, kind: KeyKind, value: string): Promise<s
 export async function sha256Hex(value: string | Uint8Array<ArrayBuffer>): Promise<string> {
   return hex(await crypto.subtle.digest("SHA-256", typeof value === "string" ? encoder.encode(value) : value));
 }
+
+// A short mark of a text's content: the version a translation of it is tied to.
+export const textVersion = async (text: string): Promise<string> => (await sha256Hex(text)).slice(0, 16);

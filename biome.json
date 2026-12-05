@@ -3,7 +3,7 @@
   "extends": ["@centurisk97/platform/biome.json"],
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!**/*.md", "!db/reference/village-shapes-more.json"]
+    "includes": ["**", "!**/*.md", "!db/reference/village-shapes-more.json", "!db/reference/education.json"]
   },
   "linter": {
     "rules": {
