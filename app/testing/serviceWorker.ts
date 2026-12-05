@@ -18,8 +18,9 @@ let stores = new Map<string, Map<string, Response>>();
 const nothing: Network = async () => {
   throw new TypeError("Failed to fetch");
 };
-// What the network answers: a test sets it; by default nothing answers.
-export const sw: { network: Network } = { network: nothing };
+// What the network answers: a test sets it; by default nothing answers. `scope` is the worker's own, where a
+// test can reach a helper the events do not show.
+export const sw: { network: Network; scope: Record<string, unknown> } = { network: nothing, scope: {} };
 
 // A fetched answer names the address it came from, and the cache keeps that name.
 export const withUrl = (response: Response, url: string) => Object.defineProperty(response, "url", { value: url });
@@ -91,6 +92,7 @@ beforeEach(() => {
     for (const path of paths) runInContext(read(path), worker);
   };
   runInContext(source, worker);
+  sw.scope = worker;
 });
 
 // A request through the worker: its answer, once everything it waits on has settled.

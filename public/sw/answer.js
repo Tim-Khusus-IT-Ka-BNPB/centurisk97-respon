@@ -58,7 +58,7 @@ async function fromKept(key) {
 // and the home (its Laporan saya summary) go at once, and the next home load with signal keeps a new one (R7).
 // From every version's cache: a new worker installing meanwhile may have kept or carried them into its own.
 // Each is marked first with when the removal was seen, so a copy fetched before it and put after is taken
-// back by keepAt.
+// back by keepAt. The pages go whatever happens to the mark: a full phone refuses its put, never the drop.
 async function forgetRemoved(request) {
   const form = await request.formData().catch(() => null);
   if (form?.get("action") !== "removeProfile") return;
@@ -67,7 +67,7 @@ async function forgetRemoved(request) {
   await Promise.all(
     versions.map(async (name) => {
       const cache = await caches.open(name);
-      await cache.put(REMOVED, new Response(seen));
+      await cache.put(REMOVED, new Response(seen)).catch(() => undefined);
       await Promise.all(PERSONAL.map((path) => cache.delete(path)));
     }),
   );

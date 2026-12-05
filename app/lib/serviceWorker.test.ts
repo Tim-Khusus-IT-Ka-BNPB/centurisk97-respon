@@ -1,5 +1,18 @@
-import { expect, test } from "vitest";
-import { ask, cacheNames, caches, ends, hang, install, kept, PAGES, page, post, sw } from "../testing/serviceWorker";
+import { expect, test, vi } from "vitest";
+import {
+  ask,
+  at,
+  cacheNames,
+  caches,
+  ends,
+  hang,
+  install,
+  kept,
+  PAGES,
+  page,
+  post,
+  sw,
+} from "../testing/serviceWorker";
 
 // The service worker answering pages, taps, the router's map and forms, run in its sandbox.
 test("a page whose line drops mid-download leaves the copy kept before in place", async () => {
@@ -210,4 +223,47 @@ test("a home whose copy arrives after a removal is not kept, nor the one-tap pag
   };
   await Promise.all([ask("/", "navigate"), race.remove(2)]);
   for (const path of ["/reports", "/emergency", "/"]) expect(await kept(path), path).toBeUndefined();
+});
+
+test("a removal on a full phone drops the pages all the same, its mark refused (R7)", async () => {
+  const cache = await caches.open(PAGES);
+  for (const path of ["/reports", "/emergency", "/", "/about"]) await cache.put(path, page(`<p>${path}</p>`));
+  // The phone's storage is full: the mark's put is refused, as the Cache API refuses a put over quota.
+  const open = caches.open;
+  const full = vi.spyOn(caches, "open").mockImplementation(async (name) => {
+    const store = await open(name);
+    const put: typeof store.put = async (key, response) => {
+      if (at(key).endsWith("/__removed")) throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      return store.put(key, response);
+    };
+    return { ...store, put };
+  });
+  try {
+    await post("/report", { action: "removeProfile" });
+  } finally {
+    full.mockRestore();
+  }
+  for (const path of ["/reports", "/emergency", "/"]) expect(await kept(path), path).toBeUndefined();
+  expect(await kept("/about")).toBe("<p>/about</p>");
+});
+
+test("a mark ahead of the clock, the clock set back since, does not stop the pages being kept (R7)", async () => {
+  await (await caches.open(PAGES)).put("/__removed", new Response(String(Date.now() + 3_600_000)));
+  sw.network = async (url) => {
+    if (new URL(url).pathname !== "/") throw new TypeError("Failed to fetch");
+    return page("<p>home</p>");
+  };
+  await ask("/", "navigate");
+  expect(await kept("/")).toBe("<p>home</p>");
+});
+
+test("a copy of a page that names a reporter, kept with no fetch time, goes while a removal mark stands (R7)", async () => {
+  const cache = await caches.open(PAGES);
+  await cache.put("/__removed", new Response(String(Date.now() - 60_000)));
+  const keepAt = sw.scope.keepAt as (into: typeof cache, key: string, response: Response) => Promise<void>;
+  await keepAt(cache, "/reports", page("<p>Laporan saya of Uji Satu</p>"));
+  expect(await kept("/reports")).toBeUndefined();
+  // A page that names no one is kept whatever the mark says.
+  await keepAt(cache, "/about", page("<p>about</p>"));
+  expect(await kept("/about")).toBe("<p>about</p>");
 });

@@ -40,13 +40,15 @@ async function keepAssets(cache, response, signal) {
 }
 // A removal marks every version's cache with when it was seen, then drops the PERSONAL pages (answer.js). A
 // PERSONAL copy fetched before that moment (since) is put, then taken back: put then check, against mark then
-// drop, leaves no order in which it outlives the removal (R7).
+// drop, leaves no order in which it outlives the removal (R7). With no since it fails safe: any mark takes it
+// back. A mark ahead of the clock was set before the clock went back and says nothing of this copy.
 const REMOVED = "/__removed";
-async function keepAt(cache, key, response, since) {
+async function keepAt(cache, key, response, since = Number.NEGATIVE_INFINITY) {
   await cache.put(key, response);
   if (!PERSONAL.includes(key)) return;
   const mark = await cache.match(REMOVED);
-  if (mark && Number(await mark.text()) >= since) await cache.delete(key);
+  const seen = mark ? Number(await mark.text()) : Number.NaN;
+  if (seen >= since && seen <= Date.now()) await cache.delete(key);
 }
 async function keepPage(cache, path, response, signal, since) {
   if (await keepAssets(cache, response, signal)) await keepAt(cache, path, response, since);
