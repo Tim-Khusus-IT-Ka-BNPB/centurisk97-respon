@@ -36,7 +36,10 @@ function app(source: Record<string, string> = SETTINGS, db: Database = testDatab
     pages: async (pageRequest, context) => {
       const { pathname } = new URL(pageRequest.url);
       if (pathname === "/read") return context.api("GET", "/health");
-      if (pathname === "/own") return new Response("own", { headers: { "cache-control": "private, no-store" } });
+      if (pathname === "/own")
+        return new Response("own", {
+          headers: { "cache-control": "private, no-store", "referrer-policy": "strict-origin" },
+        });
       if (pathname === "/context")
         return Response.json({ origin: context.origin, mainOrigin: context.mainOrigin, indexable: context.indexable });
       return new Response(`page ${context.runtime}`, { headers: { "x-page": "1" } });
@@ -107,6 +110,11 @@ describe("what a search engine and a shared cache may do with a page", () => {
 
   test("a page that set a stricter cache rule of its own keeps it", async () => {
     expect((await seen({ appEnv: "production" }, "/own")).cache).toBe("private, no-store");
+  });
+
+  test("a page that set a stricter referrer rule of its own keeps it", async () => {
+    const response = await app().running.fetch(new Request("http://localhost/own"));
+    expect(response.headers.get("referrer-policy")).toBe("strict-origin");
   });
 });
 

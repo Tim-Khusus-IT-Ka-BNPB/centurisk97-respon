@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { useLocation } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { HELP_TOPICS, type HelpEducation } from "../../lib/help";
@@ -20,9 +21,10 @@ const EDUCATION: HelpEducation = {
   ],
 };
 const help = (props: Partial<Parameters<typeof HelpScreen>[0]> = {}) =>
-  renderPage(<HelpScreen education={EDUCATION} query={null} open={null} {...props} />, {
-    path: "/help",
-  });
+  renderPage(
+    <HelpScreen education={EDUCATION} query={null} open={null} {...props} onClear={props.onClear ?? vi.fn()} />,
+    { path: "/help" },
+  );
 
 afterEach(() => vi.useRealTimers());
 
@@ -117,17 +119,13 @@ describe("the help centre", () => {
     expect(screen.getByRole("status").textContent).toBe('1 hasil untuk "tas siaga"');
   });
 
-  test("a question found keeps its topic, and the way back empties the field", async () => {
-    renderPage(
-      <>
-        <input id="help-q" defaultValue="foto" aria-label="Cari pertanyaan" />
-        <HelpScreen education={null} query="foto" open={null} />
-      </>,
-      { path: "/help" },
-    );
+  test("a question found keeps its topic, and the way back drops the term in place, asking nothing", async () => {
+    const cleared = vi.fn();
+    help({ education: null, query: "foto", onClear: cleared });
     expect(await screen.findByText("Topik: Saat melapor")).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "Tampilkan semua pertanyaan" }));
-    expect((screen.getByLabelText("Cari pertanyaan") as HTMLInputElement).value).toBe("");
+    // With script the link is not followed: no page is asked for, the page shows every question again.
+    expect(fireEvent.click(screen.getByRole("link", { name: "Tampilkan semua pertanyaan" }))).toBe(false);
+    expect(cleared).toHaveBeenCalledOnce();
   });
 
   test("no match is no dead end: 112, 117, the report and the way back", async () => {
@@ -160,51 +158,79 @@ function Where() {
   return <output aria-label="alamat">{useLocation().search}</output>;
 }
 
-describe("the search field", () => {
-  const field = () => screen.getByRole("searchbox", { name: "Cari pertanyaan" });
-  const where = () => screen.getByRole("status", { name: "alamat" }).textContent;
-  const search = () =>
-    renderPage(
-      <>
-        <HelpSearch query="foto" />
-        <Where />
-      </>,
-      { path: "/help", entry: "/help?q=foto" },
-    );
+// The field with the term the page holds, which history may bring back or the page may drop.
+function Searched({ searched }: { readonly searched: (typed: string) => void }) {
+  const [query, setQuery] = useState<string | null>("foto");
+  return (
+    <>
+      <HelpSearch query={query} onSearch={searched} />
+      <button type="button" onClick={() => setQuery("banjir")}>
+        kembali
+      </button>
+      <button type="button" onClick={() => setQuery(null)}>
+        hapus
+      </button>
+      <Where />
+    </>
+  );
+}
 
-  test("is a GET form in its banner, holding the term of the address", async () => {
+describe("the search field", () => {
+  const field = () => screen.getByRole("searchbox", { name: "Cari pertanyaan" }) as HTMLInputElement;
+  const where = () => screen.getByRole("status", { name: "alamat" }).textContent;
+  const search = () => {
+    const searched = vi.fn();
+    return { searched, ...renderPage(<Searched searched={searched} />, { path: "/help" }) };
+  };
+
+  test("is a GET form in its banner, holding the term the page holds", async () => {
     search();
     const form = await screen.findByRole("search");
     expect([form.getAttribute("method"), form.getAttribute("action")]).toEqual(["get", "/help"]);
-    expect((field() as HTMLInputElement).value).toBe("foto");
+    expect(field().value).toBe("foto");
   });
 
-  test("narrows as the visitor types, once they pause, and an emptied field shows everything", async () => {
-    search();
+  test("hands the page what is typed once the visitor pauses, never putting it in the address", async () => {
+    const { searched } = search();
     await screen.findByRole("search");
     vi.useFakeTimers();
     fireEvent.change(field(), { target: { value: "tik" } });
     fireEvent.change(field(), { target: { value: "tiket" } });
-    expect(where()).toBe("?q=foto");
+    expect(searched).not.toHaveBeenCalled();
     await act(async () => vi.advanceTimersByTime(250));
-    expect(where()).toBe("?q=tiket");
+    expect(searched.mock.calls).toEqual([["tiket"]]);
     fireEvent.change(field(), { target: { value: "  " } });
     await act(async () => vi.advanceTimersByTime(250));
+    expect(searched).toHaveBeenLastCalledWith("  ");
     expect(where()).toBe("");
   });
 
   test("searches at once on submit, in the browser, with or without signal", async () => {
-    const { unmount } = search();
+    const { searched, unmount } = search();
     await screen.findByRole("search");
     fireEvent.change(field(), { target: { value: "batas" } });
-    fireEvent.submit(screen.getByRole("search"));
-    expect(await screen.findByText("?q=batas")).toBeTruthy();
+    expect(fireEvent.submit(screen.getByRole("search"))).toBe(false);
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     fireEvent.change(field(), { target: { value: "nomor" } });
     fireEvent.submit(screen.getByRole("search"));
-    expect(await screen.findByText("?q=nomor")).toBeTruthy();
     online.mockRestore();
+    expect(searched.mock.calls).toEqual([["batas"], ["nomor"]]);
+    expect(where()).toBe("");
     fireEvent.change(field(), { target: { value: "nanti" } });
     unmount();
+  });
+
+  test("shows a term brought back from history or dropped, unless the visitor is typing there", async () => {
+    search();
+    await screen.findByRole("search");
+    fireEvent.click(screen.getByRole("button", { name: "kembali" }));
+    expect(field().value).toBe("banjir");
+    field().focus();
+    fireEvent.change(field(), { target: { value: "banj" } });
+    fireEvent.click(screen.getByRole("button", { name: "hapus" }));
+    expect(field().value).toBe("banj");
+    field().blur();
+    fireEvent.click(screen.getByRole("button", { name: "kembali" }));
+    expect(field().value).toBe("banjir");
   });
 });

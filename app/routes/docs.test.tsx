@@ -1,6 +1,6 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { createRoutesStub } from "react-router";
+import { createRoutesStub, useLocation } from "react-router";
 import { describe, expect, test } from "vitest";
 import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
 import { TextContext } from "../lib/text";
@@ -19,6 +19,12 @@ const homeLoaderIn = (cookie: string) =>
   } as Args);
 
 // Help as the server draws it, with the loader's answer the test sets.
+// Where the page is, and what its history entry holds.
+function Where() {
+  const { search, state } = useLocation();
+  return <output>{`${search} ${JSON.stringify(state)}`}</output>;
+}
+
 const served: { loaderData: unknown } = { loaderData: null };
 function ServedHelp() {
   return (
@@ -164,12 +170,13 @@ describe("help, about, privacy and Nomor penting", () => {
       },
     } as Args);
     const loaded = answer.data;
-    // The page of a typed search is stored by no browser; the bare page may be.
-    expect(help.headers({ loaderHeaders: new Headers(answer.init?.headers) } as Args).get("cache-control")).toBe(
-      "private, no-store",
-    );
+    // The page of a typed search is stored by no browser, and what it asks for after it names only the
+    // site in its referrer; the bare page may be stored.
+    const sent = help.headers({ loaderHeaders: new Headers(answer.init?.headers) } as Args);
+    expect([sent.get("cache-control"), sent.get("referrer-policy")]).toEqual(["private, no-store", "strict-origin"]);
     const bare = await help.loader({ request: visit("/help"), context: { api: async () => Response.error() } } as Args);
-    expect(help.headers({ loaderHeaders: new Headers(bare.init?.headers) } as Args).has("cache-control")).toBe(false);
+    const plain = help.headers({ loaderHeaders: new Headers(bare.init?.headers) } as Args);
+    expect([plain.has("cache-control"), plain.has("referrer-policy")]).toEqual([false, false]);
     expect([loaded.query, loaded.open, loaded.warnings, asked]).toEqual([
       "Budi 0812",
       "q-after-track",
@@ -195,9 +202,22 @@ describe("help, about, privacy and Nomor penting", () => {
         },
       } as Args)
     ).data;
-    // Opened at a search's address (a copy kept for no signal included), the page searches it itself.
-    renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help", entry: "/help?q=foto" });
+    // Opened at a search's address (a copy kept for no signal included), the page searches it itself,
+    // and the term leaves the address at once, for the history entry's state.
+    renderPage(
+      <>
+        {routeElement(HelpRoute, { loaderData: loaded })}
+        <Where />
+      </>,
+      { path: "/help", entry: "/help?q=foto&open=q-after-track" },
+    );
     expect(await screen.findByRole("heading", { level: 2, name: /hasil untuk "foto"/ })).toBeTruthy();
+    expect(await screen.findByText('?open=q-after-track {"q":"foto"}')).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: /hasil untuk "foto"/ })).toBeTruthy();
+    // The way back to every question drops the term where it stands, the address untouched.
+    fireEvent.click(screen.getByRole("link", { name: "Tampilkan semua pertanyaan" }));
+    expect(await screen.findByRole("region", { name: "Topik bantuan" })).toBeTruthy();
+    expect(screen.getByText(/^\?open=q-after-track /)).toBeTruthy();
     const at = (search: string) => new URL(`http://x/help${search}`);
     const again = (current: string, next: string, formAction?: string) =>
       help.shouldRevalidate({

@@ -1,10 +1,10 @@
-import { data, type ShouldRevalidateFunctionArgs, useSearchParams } from "react-router";
+import { data, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Education } from "../../src/contract/education";
 import { HelpSearch } from "../components/molecules/HelpSearch";
 import { HelpScreen } from "../components/organisms/HelpScreen";
 import { Page } from "../components/templates/Page";
 import { backHere, helpEducation, openOf, queryOf } from "../lib/help";
-import { useHydrated } from "../lib/hooks";
+import { useHelpTerm } from "../lib/helpTerm";
 import { pageMeta, typedSearchHeaders } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/help";
@@ -47,11 +47,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export const headers = ({ loaderHeaders }: Route.HeadersArgs) => loaderHeaders;
 
-// A search with script is done in the browser on the page's own words, so the term never leaves this
-// phone: while one is in the address no refresh asks the server (one the visitor did not ask for, such as
-// a kept report's, included), and the term changing or going by itself asks nothing either. A theme or
-// language picked comes back without it and asks as any page does, so the words come in that language;
-// so does the same address with none (the failed page's reload).
+// A search with script is done in the browser on the page's own words and kept out of the address
+// (lib/helpTerm), so no refresh carries it. While an address still holds one (a shared search arriving)
+// nothing asks the server, and its leaving the address asks nothing either. A theme or language picked
+// asks as any page does, so the words come in that language; so does the failed page's reload.
 export function shouldRevalidate({
   currentUrl,
   nextUrl,
@@ -66,17 +65,15 @@ export function shouldRevalidate({
 
 export default function HelpRoute({ loaderData }: Route.ComponentProps) {
   const { texts, education, open, warnings } = loaderData;
-  const [params] = useSearchParams();
-  // The server's term until the page runs; then the address's, which a search with script updates.
   // A copy kept for no signal is searched the same way, in the browser.
-  const query = useHydrated() ? queryOf(params) : loaderData.query;
+  const [query, search] = useHelpTerm(loaderData.query);
   return (
     <Page
       texts={texts}
       wide
-      banner={{ title: "help.title", lead: "help.lead", children: <HelpSearch query={query} /> }}
+      banner={{ title: "help.title", lead: "help.lead", children: <HelpSearch query={query} onSearch={search} /> }}
     >
-      <HelpScreen education={education} query={query} open={open} warnings={warnings} />
+      <HelpScreen education={education} query={query} open={open} warnings={warnings} onClear={() => search("")} />
     </Page>
   );
 }

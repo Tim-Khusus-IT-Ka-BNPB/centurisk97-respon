@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { Link } from "react-router";
 import {
   ANSWER_LINKS,
@@ -15,7 +16,6 @@ import { useText } from "../../lib/text";
 import { buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
 import { FaqItem, Marked } from "../molecules/FaqItem";
-import { SEARCH_FIELD } from "../molecules/HelpSearch";
 import { Notice } from "../molecules/Notice";
 import { StatusRegion } from "../molecules/StatusRegion";
 import { HelpClosing, HelpDoors, TopicDirectory, topicCount } from "./HelpDoors";
@@ -99,12 +99,12 @@ function AdviceHit({
   );
 }
 
-// The way back to every question; with script the field empties too.
-function ClearSearch() {
+// The way back to every question: with script the page drops its term in place, asking nothing.
+function ClearSearch({ onClear }: { readonly onClear: () => void }) {
   const t = useText();
-  const clear = () => {
-    const field = document.getElementById(SEARCH_FIELD) as HTMLInputElement | null;
-    if (field) field.value = "";
+  const clear = (event: MouseEvent) => {
+    event.preventDefault();
+    onClear();
   };
   return (
     <Link to="/help" onClick={clear} className={buttonStyles({ variant: "link", className: "-ms-2" })}>
@@ -114,7 +114,17 @@ function ClearSearch() {
   );
 }
 
-function SearchResults({ hits, query, open }: { hits: readonly HelpHit[]; query: string; open: string | null }) {
+function SearchResults({
+  hits,
+  query,
+  open,
+  onClear,
+}: {
+  hits: readonly HelpHit[];
+  query: string;
+  open: string | null;
+  onClear: () => void;
+}) {
   const t = useText();
   if (hits.length === 0)
     return (
@@ -138,7 +148,7 @@ function SearchResults({ hits, query, open }: { hits: readonly HelpHit[]; query:
           <Link to="/report" className={buttonStyles({ variant: "primary", size: "main" })}>
             {t("help.search.report")}
           </Link>
-          <ClearSearch />
+          <ClearSearch onClear={onClear} />
         </div>
       </section>
     );
@@ -148,7 +158,7 @@ function SearchResults({ hits, query, open }: { hits: readonly HelpHit[]; query:
         <h2 id="help-results" className="text-page font-bold tabular-nums [overflow-wrap:anywhere]">
           {withTerm(t, "help.search.count", query, hits.length)}
         </h2>
-        <ClearSearch />
+        <ClearSearch onClear={onClear} />
       </div>
       <div className="flex flex-col gap-2">
         {hits.map((hit) => {
@@ -171,12 +181,15 @@ export function HelpScreen({
   query,
   open,
   warnings = true,
+  onClear,
 }: {
   readonly education: HelpEducation | null;
   readonly query: string | null;
   readonly open: string | null;
   // Whether this service can send warnings to phones; when not, help never sends anyone to them.
   readonly warnings?: boolean;
+  // Drops the search's term, back to every question.
+  readonly onClear: () => void;
 }) {
   const t = useText();
   const topics = topicsFor(warnings);
@@ -197,7 +210,7 @@ export function HelpScreen({
         </Notice>
       ) : null}
       {results ? (
-        <SearchResults hits={results.hits} query={results.query} open={open} />
+        <SearchResults hits={results.hits} query={results.query} open={open} onClear={onClear} />
       ) : (
         <>
           <TopicDirectory education={education} topics={topics} />

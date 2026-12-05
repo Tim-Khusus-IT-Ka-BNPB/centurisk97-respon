@@ -1,25 +1,35 @@
 import { type FormEvent, useEffect, useRef } from "react";
-import { Form, useSearchParams } from "react-router";
+import { Form } from "react-router";
 import { useText } from "../../lib/text";
 import { Button } from "../atoms/Button";
 import { Input, Label } from "../atoms/controls";
 import { Icon } from "../atoms/Icon";
 
-export const SEARCH_FIELD = "help-q";
+const SEARCH_FIELD = "help-q";
 const DEBOUNCE_MS = 250;
 
 // The help centre's search, in its banner. With no script it is a plain GET form, so the address
-// can be shared; with script the list narrows in the browser as the visitor types, the address keeps
-// the term (replaced, not stacked), and nothing is asked of the server, with or without signal.
-export function HelpSearch({ query }: { readonly query: string | null }) {
+// can be shared; with script the list narrows in the browser as the visitor types, the term is handed
+// to the page (which keeps it out of the address), and nothing is asked of the server, with or without
+// signal.
+export function HelpSearch({
+  query,
+  onSearch,
+}: {
+  readonly query: string | null;
+  readonly onSearch: (typed: string) => void;
+}) {
   const t = useText();
-  const [, setParams] = useSearchParams();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // A term brought back from history, or one gone, shows in the field, unless the visitor is typing there.
+  useEffect(() => {
+    const field = document.getElementById(SEARCH_FIELD) as HTMLInputElement;
+    if (document.activeElement !== field) field.value = query ?? "";
+  }, [query]);
   const search = (value: string) => {
     clearTimeout(timer.current);
-    const term = value.trim();
-    setParams(term === "" ? {} : { q: term }, { replace: true, preventScrollReset: true });
+    onSearch(value);
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

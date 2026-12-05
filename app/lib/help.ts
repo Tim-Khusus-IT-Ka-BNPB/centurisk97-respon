@@ -115,11 +115,14 @@ export const questionHref = (id: string) => `/help?open=${id}#${id}`;
 
 const QUERY_MAX = 80;
 
-// The search term of an address's query, as typed, or null when there is none.
-export function queryOf(params: URLSearchParams): string | null {
-  const query = (params.get("q") ?? "").trim().slice(0, QUERY_MAX);
-  return query === "" ? null : query;
+// A search term as typed, trimmed and capped, or null when there is none.
+export function termOf(typed: string): string | null {
+  const term = typed.trim().slice(0, QUERY_MAX);
+  return term === "" ? null : term;
 }
+
+// The search term of an address's query.
+export const queryOf = (params: URLSearchParams): string | null => termOf(params.get("q") ?? "");
 
 // The question an address asks to open; anything that is not a question's id is ignored.
 export function openOf(url: URL): string | null {

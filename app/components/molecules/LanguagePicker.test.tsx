@@ -98,8 +98,15 @@ describe("the language picker", () => {
   test("with only Indonesian there is nothing to pick", async () => {
     offered.list = [["id", "Bahasa Indonesia"]];
     for (const picker of [<LanguagePicker key="bar" />, <LanguageLink key="menu" className="menu" />]) {
-      const view = renderPage(picker, { path: "/report" });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      // Drawn beside a mark, so the page is known to be drawn before nothing is found in it.
+      const view = renderPage(
+        <>
+          {picker}
+          <p>digambar</p>
+        </>,
+        { path: "/report" },
+      );
+      await screen.findByText("digambar");
       expect(view.container.querySelector("a")).toBeNull();
       view.unmount();
     }

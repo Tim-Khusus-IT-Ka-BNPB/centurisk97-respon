@@ -61,6 +61,7 @@ export function pageMeta({ data, matches }: MetaArgs, keys: PageMetaKeys) {
   ];
 }
 
-// A page of a typed search is stored by no browser or cache on the way: the term is the visitor's own.
+// A page of a typed search is stored by no browser or cache on the way, and what it asks for after it
+// names only the site in its referrer: the term is the visitor's own, asked for once.
 export const typedSearchHeaders = (search: URLSearchParams) =>
-  search.has("q") ? { "cache-control": "private, no-store" } : undefined;
+  search.has("q") ? { "cache-control": "private, no-store", "referrer-policy": "strict-origin" } : undefined;
