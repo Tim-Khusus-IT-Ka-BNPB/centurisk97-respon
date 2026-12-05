@@ -1381,6 +1381,7 @@
   "feed.empty.period": "Boten wonten kedadosan ing rentang wekdal ingkang dipunpilih",
   "feed.empty.periodLead": "Cobi rentang ingkang langkung dawa.",
   "feed.empty.periodAll": "Deleng sedaya wekdal",
+  "feed.offline.media": "Foto penanganan lan peta mbutuhake sinyal. Daftar kejadian ing ngisor taksih saget dibaca.",
   "field.place.label": "Lokasi",
   "field.place.question": "Golèkana jeneng desa utawi kelurahan, kecamatan, utawi kabupatèn/kitha papan kedadosan.",
   "field.neighbourhood.label": "RT lan RW",

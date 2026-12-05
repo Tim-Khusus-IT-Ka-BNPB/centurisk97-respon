@@ -1381,6 +1381,7 @@
   "feed.empty.period": "Tra ada kejadian di rentang waktu yang dipilih",
   "feed.empty.periodLead": "Coba rentang yang lebih panjang.",
   "feed.empty.periodAll": "Lihat semua waktu",
+  "feed.offline.media": "Foto penanganan dan peta butuh sinyal. Daftar kejadian di bawah ini masih bisa dibaca.",
   "field.place.label": "Lokasi",
   "field.place.question": "Cari nama desa atau kelurahan, kecamatan, atau kabupaten/kota tempat kejadian.",
   "field.neighbourhood.label": "RT dan RW",

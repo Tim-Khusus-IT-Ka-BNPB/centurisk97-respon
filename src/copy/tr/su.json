@@ -1381,6 +1381,7 @@
   "feed.empty.period": "Teu aya kajadian dina rentang waktos anu dipilih",
   "feed.empty.periodLead": "Cobi rentang anu langkung panjang.",
   "feed.empty.periodAll": "Tingali sadaya waktos",
+  "feed.offline.media": "Foto penanganan sareng peta peryogi sinyal. Daptar kajadian di handap tiasa tetep dibaca.",
   "field.place.label": "Lokasi",
   "field.place.question": "Teangan nami désa atanapi kelurahan, kacamatan, atanapi kabupatén/kota tempat kajadian.",
   "field.neighbourhood.label": "RT sareng RW",

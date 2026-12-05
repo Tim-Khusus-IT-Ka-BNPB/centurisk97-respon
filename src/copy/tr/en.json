@@ -1381,6 +1381,7 @@
   "feed.empty.period": "No incidents in the selected time range",
   "feed.empty.periodLead": "Try a longer range.",
   "feed.empty.periodAll": "See all time",
+  "feed.offline.media": "Response photos and maps need a signal. The list of incidents below can still be read.",
   "field.place.label": "Location",
   "field.place.question": "Search for the name of the village or kelurahan, the kecamatan, or the regency/city where it happened.",
   "field.neighbourhood.label": "RT and RW",

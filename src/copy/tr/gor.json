@@ -1381,6 +1381,7 @@
   "feed.empty.period": "Dila wolo kejadian to rentang waktu ta ilopilih",
   "feed.empty.periodLead": "Coba rentang ta lebih panjang.",
   "feed.empty.periodAll": "Lihat semua waktu",
+  "feed.offline.media": "Foto penanganan wawu peta perlu sinyal. Daftar kejadian di bawah tetap bolo dibaca.",
   "field.place.label": "Lokasi",
   "field.place.question": "Cari nama desa bolo kelurahan, kecamatan, bolo kabupaten/kota tempat kejadian.",
   "field.neighbourhood.label": "RT wawu RW",

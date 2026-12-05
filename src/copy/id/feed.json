@@ -61,5 +61,6 @@
   "feed.hazard.more": "Geser ke samping untuk jenis lain",
   "feed.empty.period": "Tidak ada kejadian pada rentang waktu yang dipilih",
   "feed.empty.periodLead": "Coba rentang yang lebih panjang.",
-  "feed.empty.periodAll": "Lihat semua waktu"
+  "feed.empty.periodAll": "Lihat semua waktu",
+  "feed.offline.media": "Foto penanganan dan peta perlu sinyal. Daftar kejadian di bawah tetap bisa dibaca."
 }

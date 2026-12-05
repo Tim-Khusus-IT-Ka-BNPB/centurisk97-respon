@@ -1381,6 +1381,7 @@
   "feed.empty.period": "Mak wat kejadian di rentang waktu sai dipilih",
   "feed.empty.periodLead": "Cuba rentang sai lebih panjang.",
   "feed.empty.periodAll": "Ngeliak kesikhan waktu",
+  "feed.offline.media": "Foto penanganan jama peta perlu sinyal. Daftar kejadian di bah tetap dapok dibaca.",
   "field.place.label": "Lokasi",
   "field.place.question": "Cari nama desa atau kelurahan, kecamatan, atau kabupaten/kota tempat kejadian.",
   "field.neighbourhood.label": "RT jama RW",

@@ -1381,6 +1381,7 @@
   "feed.empty.period": "Kada ada kajadian pada rentang waktu nang dipilih",
   "feed.empty.periodLead": "Coba rentang nang labih panjang.",
   "feed.empty.periodAll": "Lihat sabarataan waktu",
+  "feed.offline.media": "Foto penanganan wan peta perlu sinyal. Daftar kejadian di bawah tetap pang bisa dibaca.",
   "field.place.label": "Lokasi",
   "field.place.question": "Cari ngaran desa atawa kelurahan, kecamatan, atawa kabupaten/kota tampat kajadian.",
   "field.neighbourhood.label": "RT wan RW",

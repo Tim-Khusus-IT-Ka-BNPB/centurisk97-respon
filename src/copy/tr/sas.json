@@ -1381,6 +1381,7 @@
   "feed.empty.period": "Ndek araq kejadian leq rentang waktu sak dipilih",
   "feed.empty.periodLead": "Cobak rentang sak lebih panjang.",
   "feed.empty.periodAll": "Tingaq semua waktu",
+  "feed.offline.media": "Foto penanganan dait peta perlu sinyal. Daftar kejadian ning baruh tetep bau tebace.",
   "field.place.label": "Lokasi",
   "field.place.question": "Cari aran desa atau kelurahan, kecamatan, atau kabupaten/kota tempat kejadian.",
   "field.neighbourhood.label": "RT dait RW",
