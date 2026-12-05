@@ -2788,7 +2788,7 @@
   "watch.volcano.report": "Laporan MAGMA",
   "watch.volcano.none": "Dila ada gunung api status Siaga bolo Awas.",
   "watch.volcano.unavailable": "Status gunung api dila bisa dibaca.",
-  "privacy.summary.p2": "Laporan eta wolo ditangani eta ma'o ditangani, tampil to Situasi terkini hanya wolo nama desa, jenis kejadian, wawu angka dampaknya, tanpa nama, nomor, foto lo ito, eta titik lokasi lo ito.",
+  "privacy.summary.p2": "Laporan eta wolo ditangani eta ma'o ditangani, tampil to Situasi terkini hanya wolo nama desa, jenis kejadian, wawu angka dampaknya, tanpa nama, nomor, foto lo ito, atau titik lokasi lo ito.",
   "home.flow.who.steps": "Langkah 1",
   "home.flow.tell.steps": "Langkah 2 sambe 5",
   "home.flow.track.steps": "Langkah 6"
