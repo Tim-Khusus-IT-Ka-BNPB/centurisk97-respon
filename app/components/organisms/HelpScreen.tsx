@@ -1,22 +1,21 @@
 import { Link } from "react-router";
-import { localDateText } from "../../../src/copy/time";
 import {
   ANSWER_LINKS,
-  type Education,
-  type EducationTopic,
+  type HelpEducation,
   type HelpHit,
-  hazardId,
+  type HelpTopicText,
   questionId,
   RETIRED_SECTIONS,
   searchHelp,
   topicsFor,
 } from "../../lib/help";
+import { wholeLoadProps } from "../../lib/nav";
+import { topicAnchor, topicIcon } from "../../lib/prepare";
 import { useText } from "../../lib/text";
 import { buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
 import { FaqItem, Marked } from "../molecules/FaqItem";
 import { SEARCH_FIELD } from "../molecules/HelpSearch";
-import { Notice } from "../molecules/Notice";
 import { StatusRegion } from "../molecules/StatusRegion";
 import { HelpClosing, HelpDoors, TopicDirectory, topicCount } from "./HelpDoors";
 import { DocSection, SectionNav } from "./SectionNav";
@@ -25,42 +24,6 @@ import { DocSection, SectionNav } from "./SectionNav";
 // rest, so a term that happens to be a catalogue key is never read as one.
 const withTerm = (t: ReturnType<typeof useText>, key: string, query: string, count = 0) =>
   t(key, { count, query: "{query}" }).replace("{query}", () => query);
-
-// A hazard's guidance: what it is, its lists (sign, before, during, after), and where it comes from.
-function HazardAnswer({ hazard, query }: { readonly hazard: EducationTopic; readonly query: string | null }) {
-  const t = useText();
-  return (
-    <>
-      <p className="max-w-[65ch]">
-        <Marked text={hazard.summary} query={query} />
-      </p>
-      {hazard.lists.map((list) => (
-        <div key={list.kind} className="flex flex-col gap-1">
-          <h3 className="font-bold">{t(`help.education.${list.kind}`)}</h3>
-          <ul className="flex list-disc flex-col gap-1 ps-5">
-            {list.items.map((item) => (
-              <li key={item}>
-                <Marked text={item} query={query} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      <div className="flex flex-col gap-1 text-meta">
-        <h3 className="font-bold">{t("help.education.sources")}</h3>
-        <ul className="flex flex-col gap-1">
-          {hazard.sources.map((source) => (
-            <li key={source.url + source.title}>
-              <a href={source.url} rel="noreferrer" className="underline underline-offset-4 [overflow-wrap:anywhere]">
-                {source.organisation}: {source.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </>
-  );
-}
 
 function Question({
   stem,
@@ -82,7 +45,11 @@ function Question({
         <Marked text={t(`help.${stem}.a`)} query={query} />
       </p>
       {next ? (
-        <Link to={next.to} className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}>
+        <Link
+          to={next.to}
+          {...wholeLoadProps(next.to)}
+          className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}
+        >
           {t(next.label)}
           <Icon name="chevronRight" className="size-5" />
         </Link>
@@ -91,22 +58,43 @@ function Question({
   );
 }
 
-function Hazard({
-  hazard,
-  open,
+// An Edukasi siaga topic found: one row that leaves for the topic on /prepare, showing the line that
+// holds the term. A whole page load, so it opens the kept page with no signal too.
+function AdviceHit({
+  advice,
+  line,
   query,
   topic,
 }: {
-  hazard: EducationTopic;
-  open: string | null;
-  query: string | null;
-  topic?: string;
+  advice: HelpTopicText;
+  line: string;
+  query: string;
+  topic: string;
 }) {
-  const id = hazardId(hazard);
+  const t = useText();
   return (
-    <FaqItem id={id} open={open === id} topic={topic} question={<Marked text={hazard.title} query={query} />}>
-      <HazardAnswer hazard={hazard} query={query} />
-    </FaqItem>
+    <Link
+      to={`/prepare#${topicAnchor(advice.id)}`}
+      {...wholeLoadProps("/prepare")}
+      className="flex min-h-target-main items-start gap-4 card-surface p-4 text-ink no-underline transition-colors duration-100 hover:border-control motion-reduce:transition-none"
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-control bg-selected text-primary">
+        <Icon name={topicIcon(advice)} className="size-5" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-meta text-muted">{topic}</span>
+        <span className="text-body font-bold">
+          <Marked text={advice.title} query={query} />
+        </span>
+        <span className="line-clamp-3 text-meta text-ink">
+          <Marked text={line} query={query} />
+        </span>
+        <span className="inline-flex items-center gap-1 text-meta font-semibold text-primary">
+          {t("help.education.hit")}
+          <Icon name="chevronRight" className="size-4" />
+        </span>
+      </span>
+    </Link>
   );
 }
 
@@ -167,28 +155,11 @@ function SearchResults({ hits, query, open }: { hits: readonly HelpHit[]; query:
           return hit.kind === "question" ? (
             <Question key={hit.stem} stem={hit.stem} open={open} query={query} topic={topic} />
           ) : (
-            <Hazard key={hit.hazard.id} hazard={hit.hazard} open={open} query={query} topic={topic} />
+            <AdviceHit key={hit.advice.id} advice={hit.advice} line={hit.line} query={query} topic={topic} />
           );
         })}
       </div>
     </section>
-  );
-}
-
-function EducationItems({ education, open }: { education: Education | null; open: string | null }) {
-  const t = useText();
-  if (education === null) return <Notice kind="limit">{t("help.education.unavailable")}</Notice>;
-  return (
-    <>
-      <div className="flex flex-col gap-2">
-        {education.topics.map((hazard) => (
-          <Hazard key={hazard.id} hazard={hazard} open={open} query={null} />
-        ))}
-      </div>
-      <p className="text-meta text-muted">
-        {t("help.education.dataDate", { dataDate: localDateText(education.dataDate) })}
-      </p>
-    </>
   );
 }
 
@@ -200,7 +171,7 @@ export function HelpScreen({
   open,
   warnings = true,
 }: {
-  readonly education: Education | null;
+  readonly education: HelpEducation | null;
   readonly query: string | null;
   readonly open: string | null;
   // Whether this service can send warnings to phones; when not, help never sends anyone to them.
@@ -209,7 +180,9 @@ export function HelpScreen({
   const t = useText();
   const topics = topicsFor(warnings);
   const results = query !== null ? { query, hits: searchHelp(t, education, query, topics) } : null;
-  const items = topics.map((topic) => ({
+  // Edukasi siaga is a page of its own: a card in the map, never a section here.
+  const sections = topics.filter((topic) => topic.id !== "education");
+  const items = sections.map((topic) => ({
     id: `help-${topic.id}`,
     label: t(`help.group.${topic.id}`),
     icon: topic.icon,
@@ -223,7 +196,7 @@ export function HelpScreen({
         <>
           <TopicDirectory education={education} topics={topics} />
           <SectionNav label={t("help.nav.label")} hint={t("help.nav.more")} items={items}>
-            {topics.map((topic) => (
+            {sections.map((topic) => (
               <DocSection
                 key={topic.id}
                 id={`help-${topic.id}`}
@@ -232,18 +205,11 @@ export function HelpScreen({
                 count={topicCount(t, topic, education)}
                 retired={RETIRED_SECTIONS[topic.id]}
               >
-                {topic.id === "education" ? (
-                  <>
-                    <p className="text-muted">{t("help.education.lead")}</p>
-                    <EducationItems education={education} open={open} />
-                  </>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {topic.questions.map((stem) => (
-                      <Question key={stem} stem={stem} open={open} query={null} />
-                    ))}
-                  </div>
-                )}
+                <div className="flex flex-col gap-2">
+                  {topic.questions.map((stem) => (
+                    <Question key={stem} stem={stem} open={open} query={null} />
+                  ))}
+                </div>
                 {topic.id === "privacy" ? (
                   <Link to="/privacy" className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}>
                     <Icon name="shield" />

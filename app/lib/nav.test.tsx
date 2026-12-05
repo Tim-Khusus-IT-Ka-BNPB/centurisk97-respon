@@ -2,7 +2,7 @@ import { act, render } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { useOnline } from "./hooks";
-import { isCurrent } from "./nav";
+import { isCurrent, NAV, wholeLoad } from "./nav";
 
 const Signal = () => <p>{useOnline() ? "on" : "off"}</p>;
 
@@ -17,7 +17,16 @@ describe("the menus' current place", () => {
     expect(isCurrent("/reports/LA-1", "/reports")).toBe(true);
     // The report is not Laporan saya.
     expect(isCurrent("/reports", "/report")).toBe(false);
-    expect(isCurrent("/help", "/help#help-education")).toBe(false);
+    // Edukasi siaga is its own page now: its row marks it, never Bantuan.
+    expect(isCurrent("/prepare", NAV.education.to)).toBe(true);
+    expect(isCurrent("/help", NAV.education.to)).toBe(false);
+  });
+
+  test("the pages kept at install are reached by a whole page load, a section of them too", () => {
+    for (const to of ["/prepare", "/prepare#prepare-gempa", "/numbers", "/numbers?x=1"])
+      expect(wholeLoad(to), to).toBe(true);
+    for (const to of ["/help", "/prepared", "/numbersx", "/", "/help#help-education"])
+      expect(wholeLoad(to), to).toBe(false);
   });
 });
 

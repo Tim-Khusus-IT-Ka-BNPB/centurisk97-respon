@@ -38,11 +38,10 @@ test("pages reached only by taps open their own kept copy with no signal", async
   }
   await page.goto("/info");
   await expect(page.getByText(/^Disimpan di perangkat ini pada/)).toBeVisible();
+  // An old address of a section lands on what took it over: help's Edukasi siaga card.
+  await page.goto("/help#help-education");
+  await expect(page.locator("#help-education")).toBeInViewport();
   // A link to a section of another page opens that page's kept copy at the section.
-  await page.goto("/");
-  await page.getByRole("navigation", { name: "Layanan lain" }).locator('a[href="/help#help-education"]').click();
-  await expect(page).toHaveURL(/\/help#help-education$/);
-  await expect(page.getByRole("heading", { level: 2, name: "Edukasi siaga" })).toBeInViewport();
   await tap(page, "/about#about-photos");
   await expect(page.locator("#about-photos")).toBeInViewport();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tentang Respon Bencana BNPB");
@@ -69,12 +68,40 @@ test("with the line dead behind a signal mark, tap after tap opens kept pages an
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bantuan");
   await tap(page, "/about");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tentang Respon Bencana BNPB");
-  // A page never kept: the header's call icon, and Orang hilang from the site map.
+  // Nomor penting is kept at install: the header's call icon opens it. Orang hilang was never kept.
   await page.locator("header").locator('a[href="/numbers"]').click();
   await expect(page).toHaveURL(/\/numbers$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Nomor penting" })).toBeVisible();
   await page.goto("/about");
   await tap(page, "/missing");
   await expect(page.getByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeVisible();
+  await context.setOffline(false);
+});
+
+// Edukasi siaga and Nomor penting are kept at install: with no signal they open from the first visit,
+// though never opened before, by the home's door and the page's own link.
+test("the advice and the numbers open with no signal after one home visit, never opened before", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  for (const path of ["/prepare", "/numbers"]) await expect.poll(() => kept(page, path)).toBe(true);
+  await context.setOffline(true);
+  await page.getByRole("navigation", { name: "Layanan lain" }).locator('a[href="/prepare"]').click();
+  await expect(page).toHaveURL(/\/prepare$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Edukasi siaga" })).toBeVisible();
+  await expect(page.getByText(/^Disimpan di perangkat ini pada/)).toBeVisible();
+  // A jump to a topic works on the kept copy.
+  await page
+    .getByRole("navigation", { name: "Topik Edukasi siaga" })
+    .getByRole("link", { name: /Banjir/ })
+    .click();
+  await expect(page.locator("#prepare-banjir")).toBeInViewport();
+  await page.getByRole("link", { name: /Lihat Nomor penting/ }).click();
+  await expect(page).toHaveURL(/\/numbers$/);
+  await expect(page.locator('main a[href="tel:112"]').first()).toBeVisible();
+  // It holds no data, so it says nothing of being saved.
+  await expect(page.getByText(/^Disimpan di perangkat ini pada/)).toHaveCount(0);
   await context.setOffline(false);
 });

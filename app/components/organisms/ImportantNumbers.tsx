@@ -6,7 +6,7 @@ import type { IconName } from "../atoms/icons";
 
 // The national numbers, after any report is sent (upstream, 26 Nov): who to call while the desk reads
 // it. Shown at once, with no data to load.
-export const NUMBERS = ["112", "117", "115", "119", "110", "113"] as const;
+const NUMBERS = ["112", "117", "115", "119", "110", "113"] as const;
 
 const NUMBER_ICON: Readonly<Record<(typeof NUMBERS)[number], IconName>> = {
   "112": "siren",

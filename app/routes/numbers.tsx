@@ -1,8 +1,8 @@
 import { Link } from "react-router";
 import { Icon } from "../components/atoms/Icon";
 import { CallRow } from "../components/molecules/CallRow";
+import { Notice } from "../components/molecules/Notice";
 import { ContactSection } from "../components/organisms/ContactSection";
-import { NUMBERS } from "../components/organisms/ImportantNumbers";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
 import { useText } from "../lib/text";
@@ -20,8 +20,31 @@ export const loader = ({ request }: Route.LoaderArgs) => ({
   texts: pickTexts(PAGE_TEXTS.numbers, null, languageOf(request)),
 });
 
-// Nomor penting (upstream's home door): the national numbers to call now, the local BPBD's through
-// Info daerah, and BNPB's own contacts. Read with no data, so it opens with no signal once seen.
+// The emergency numbers, 112 first and no heading above them, so the first call stays first; then the
+// information lines. Its own lists: the sent report's card keeps its six.
+const EMERGENCY = ["112", "110", "113", "115", "119"] as const;
+const INFORMATION = [
+  { number: "117", label: "card.sent.numbers.117" },
+  { number: "196", label: "numbers.row.196" },
+  { number: "1500-567", label: "numbers.row.1500567" },
+] as const;
+
+function Calls({ rows }: { readonly rows: readonly { readonly number: string; readonly label: string }[] }) {
+  const t = useText();
+  return (
+    <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      {rows.map(({ number, label }) => (
+        <li key={number} className="flex min-w-0">
+          <CallRow number={number} label={t(label)} first={number === "112"} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Nomor penting (upstream's home door): the numbers to call now with what to know of them, the
+// information lines, the local BPBD's through Info daerah, and BNPB's own contacts. Read with no data,
+// so it opens with no signal once kept.
 function Numbers() {
   const t = useText();
   return (
@@ -30,13 +53,15 @@ function Numbers() {
         <h2 id="numbers-call" className="text-section font-bold">
           {t("numbers.call")}
         </h2>
-        <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {NUMBERS.map((number) => (
-            <li key={number} className="flex min-w-0">
-              <CallRow number={number} label={t(`card.sent.numbers.${number}`)} first={number === "112"} />
-            </li>
-          ))}
-        </ul>
+        <Calls rows={EMERGENCY.map((number) => ({ number, label: `card.sent.numbers.${number}` }))} />
+        <Notice kind="danger">
+          <ul className="flex list-disc flex-col gap-1 ps-5">
+            <li>{t("numbers.caution.112")}</li>
+            <li>{t("numbers.caution.119")}</li>
+          </ul>
+        </Notice>
+        <h3 className="pt-3 text-card font-bold">{t("numbers.group.info")}</h3>
+        <Calls rows={INFORMATION} />
       </section>
       <section aria-labelledby="numbers-bpbd" className="flex flex-col gap-3">
         <h2 id="numbers-bpbd" className="text-card font-bold">

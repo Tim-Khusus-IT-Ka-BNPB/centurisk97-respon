@@ -32,28 +32,53 @@ describe("help, about, privacy and Nomor penting", () => {
   test("the text pages render their content", async () => {
     const topics = {
       dataDate: "2026-11-19",
+      version: "v",
+      awaitingReview: true,
+      language: "id",
       topics: [
         {
           id: "banjir",
+          hash: "h",
+          kind: "hazard",
+          hazardType: "flood",
+          language: "id",
           title: "Banjir",
           summary: "Air meluap.",
-          lists: [{ kind: "sebelum", items: ["Siapkan tas siaga"] }],
-          sources: [{ organisation: "BNPB", title: "Buku saku", url: "https://bnpb.go.id/" }],
+          lists: [{ kind: "sebelum", items: ["Siapkan tas siaga"], untranslated: [] }],
+          sources: [{ organisation: "BNPB", title: "Buku saku", url: "https://bnpb.go.id/", pdf: false }],
+          original: null,
         },
       ],
     };
+    const asked: string[] = [];
+    const answers = api({ "GET /education": json(topics), "GET /warnings/key": json({ publicKey: "k" }) });
     const loaded = (
       await help.loader({
-        request: visit(),
-        context: { api: api({ "GET /education": json(topics), "GET /warnings/key": json({ publicKey: "k" }) }) },
+        request: visit("/help", "bahasa=jv"),
+        context: {
+          api: async (...call: Parameters<typeof answers>) => {
+            asked.push(call[1]);
+            return answers(...call);
+          },
+        },
       } as Args)
     ).data;
+    // Asked in the visitor's language, and only what the search needs is kept.
+    expect(asked).toContain("/education?language=jv");
+    expect(loaded.education?.topics[0]).toEqual({
+      id: "banjir",
+      kind: "hazard",
+      hazardType: "flood",
+      title: "Banjir",
+      summary: "Air meluap.",
+      lines: ["Siapkan tas siaga"],
+      sources: ["BNPB: Buku saku"],
+    });
     renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help" });
-    expect(await screen.findByRole("heading", { level: 2, name: "Istilah" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Edukasi siaga" })).toBeTruthy();
-    expect(screen.getByText("Siapkan tas siaga")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "BNPB: Buku saku" }).getAttribute("href")).toBe("https://bnpb.go.id/");
-    expect(screen.getByText("Topik per 19 November 2026.")).toBeTruthy();
+    expect((await screen.findAllByRole("heading", { level: 2 })).length).toBeGreaterThan(1);
+    // The advice itself is on /prepare: help keeps its card, never its text.
+    expect(screen.queryByText("Siapkan tas siaga")).toBeNull();
+    expect(document.getElementById("help-education")?.getAttribute("href")).toBe("/prepare");
     cleanup();
     const without = (
       await help.loader({
@@ -64,7 +89,8 @@ describe("help, about, privacy and Nomor penting", () => {
       } as Args)
     ).data;
     renderPage(routeElement(HelpRoute, { loaderData: without }), { path: "/help" });
-    expect(await screen.findByText(/Topik edukasi siaga belum bisa dimuat/)).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Baca kebijakan privasi lengkap" })).toBeTruthy();
+    expect(without.education).toBeNull();
     expect(screen.getByRole("link", { name: "Baca kebijakan privasi lengkap" }).getAttribute("href")).toBe("/privacy");
     cleanup();
     renderPage(routeElement(AboutRoute, { loaderData: about.loader({ request: visit() } as Args) }), {
@@ -145,10 +171,12 @@ describe("help, about, privacy and Nomor penting", () => {
       "Budi 0812",
       "q-after-track",
       false,
-      ["/education", "/warnings/key"],
+      ["/education?language=id", "/warnings/key"],
     ]);
     const robots = (data: unknown) =>
-      help.meta({ data, matches: [] } as Args).find((tag) => "name" in tag && tag.name === "robots");
+      help
+        .meta({ data, matches: [{ id: "root", data: { indexable: true } }] } as Args)
+        .find((tag) => "name" in tag && tag.name === "robots");
     expect(robots(loaded)).toEqual({ name: "robots", content: "noindex, nofollow" });
     expect(robots({ ...loaded, query: null })).toEqual({ name: "robots", content: "index, follow" });
     renderPage(routeElement(HelpRoute, { loaderData: loaded }), { path: "/help", entry: "/help?q=Budi%200812" });
@@ -189,11 +217,21 @@ describe("help, about, privacy and Nomor penting", () => {
     });
     renderPage(routeElement(NumbersRoute, { loaderData: loaded }), { path: "/numbers" });
     expect(await screen.findByRole("heading", { level: 1, name: "Nomor penting" })).toBeTruthy();
-    const calls = screen
-      .getAllByRole("link")
-      .map((link) => link.getAttribute("href"))
-      .filter((href) => href?.startsWith("tel:"));
-    expect(calls).toEqual(expect.arrayContaining(["tel:112", "tel:117", "tel:115", "tel:119", "tel:110", "tel:113"]));
+    // The emergency numbers, 112 first, then what to know of them, then the information lines.
+    const call = screen.getByRole("region", { name: "Telepon sekarang" });
+    expect(
+      within(call)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["tel:112", "tel:110", "tel:113", "tel:115", "tel:119", "tel:117", "tel:196", "tel:1500567"]);
+    expect(within(call).getByText(/Layanan 112 belum tersedia di semua kabupaten/)).toBeTruthy();
+    expect(within(call).getByText(/119 diteruskan ke rumah sakit terdekat/)).toBeTruthy();
+    expect(
+      within(call)
+        .getAllByRole("heading")
+        .map((heading) => heading.textContent),
+    ).toEqual(["Telepon sekarang", "Layanan informasi"]);
+    expect(within(call).getByRole("link", { name: /Halo Kemenkes/ }).textContent).toContain("1500-567");
     expect(screen.getByRole("link", { name: "Cari di Info daerah" }).getAttribute("href")).toBe("/info");
     // On a phone Sigap stays out of the band, so 112 is on the first screen above the bottom bar.
     expect(screen.getByRole("button", { name: "Sapa Sigap" }).closest(".hidden")?.className).toContain("md:block");

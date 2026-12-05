@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { contactHref } from "../../lib/docs";
-import type { Education, Topic } from "../../lib/help";
+import type { HelpEducation, Topic } from "../../lib/help";
+import { wholeLoadProps } from "../../lib/nav";
 import { useText } from "../../lib/text";
 import { buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
@@ -72,10 +74,11 @@ export function HelpDoors() {
   );
 }
 
-// The count a topic shows: its questions, or the hazards the file gave; none when the file failed.
-export function topicCount(t: ReturnType<typeof useText>, topic: Topic, education: Education | null) {
+// The count a topic shows: its questions, or the Edukasi siaga topics /prepare shows; none when the
+// source failed, so the card claims no topic that is not there.
+export function topicCount(t: ReturnType<typeof useText>, topic: Topic, education: HelpEducation | null) {
   if (topic.id !== "education") return t("help.topic.count", { count: topic.questions.length });
-  return education ? t("help.topic.countHazards", { count: education.topics.length }) : undefined;
+  return education ? t("help.topic.countTopics", { count: education.topics.length }) : undefined;
 }
 
 // A topic's purpose line; where warnings cannot be sent, Info daerah's never promises them.
@@ -84,12 +87,36 @@ const purposeKey = (topic: Topic) =>
     ? "help.purpose.infoNoWarnings"
     : `help.purpose.${topic.id}`;
 
+const CARD =
+  "flex min-h-target-main w-full scroll-mt-24 items-center gap-3 card-surface p-4 text-ink no-underline transition-colors duration-100 hover:border-control motion-reduce:transition-none md:flex-col md:items-stretch md:gap-2 md:p-5";
+
+// A topic card moves within help; Edukasi siaga's leaves for its page, as a whole page load.
+function CardLink({
+  away,
+  id,
+  children,
+}: {
+  readonly away: boolean;
+  readonly id: string;
+  readonly children: ReactNode;
+}) {
+  return away ? (
+    <Link to="/prepare" {...wholeLoadProps("/prepare")} id="help-education" className={CARD}>
+      {children}
+    </Link>
+  ) : (
+    <a href={`#help-${id}`} className={CARD}>
+      {children}
+    </a>
+  );
+}
+
 // The map of help: every topic with its icon, purpose and size; a card moves to its topic.
 export function TopicDirectory({
   education,
   topics,
 }: {
-  readonly education: Education | null;
+  readonly education: HelpEducation | null;
   readonly topics: readonly Topic[];
 }) {
   const t = useText();
@@ -101,12 +128,12 @@ export function TopicDirectory({
       <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
         {topics.map((topic) => {
           const count = topicCount(t, topic, education);
+          // Edukasi siaga is a page of its own: its card leaves help, says so, and keeps the section's
+          // old address, so an old link lands on it.
+          const away = topic.id === "education";
           return (
             <li key={topic.id} className="flex">
-              <a
-                href={`#help-${topic.id}`}
-                className="flex min-h-target-main w-full items-center gap-3 card-surface p-4 text-ink no-underline transition-colors duration-100 hover:border-control motion-reduce:transition-none md:flex-col md:items-stretch md:gap-2 md:p-5"
-              >
+              <CardLink away={away} id={topic.id}>
                 <span className="flex items-center justify-between gap-3">
                   <span className={`${ICON_BOX} bg-selected text-primary`}>
                     <Icon name={topic.icon} className="size-5" />
@@ -119,9 +146,15 @@ export function TopicDirectory({
                   <span className="text-body font-bold md:text-card">{t(`help.group.${topic.id}`)}</span>
                   {count ? <span className="text-meta text-muted tabular-nums md:hidden">{count}</span> : null}
                   <span className="hidden text-meta text-muted md:block">{t(purposeKey(topic))}</span>
+                  {away ? (
+                    <span className="text-meta font-semibold text-primary">{t("help.education.open")}</span>
+                  ) : null}
                 </span>
-                <Icon name="chevronRight" className="shrink-0 text-muted md:hidden" />
-              </a>
+                <Icon
+                  name="chevronRight"
+                  className={away ? "shrink-0 text-primary md:self-end" : "shrink-0 text-muted md:hidden"}
+                />
+              </CardLink>
             </li>
           );
         })}
@@ -156,7 +189,11 @@ export function HelpClosing() {
             <Icon name="send" />
             {t("help.more.report")}
           </Link>
-          <Link to="/numbers" className={buttonStyles({ variant: "link", size: "main" })}>
+          <Link
+            to="/numbers"
+            {...wholeLoadProps("/numbers")}
+            className={buttonStyles({ variant: "link", size: "main" })}
+          >
             {t("help.more.numbers")}
           </Link>
         </div>

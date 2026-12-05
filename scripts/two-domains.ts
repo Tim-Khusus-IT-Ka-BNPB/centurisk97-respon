@@ -44,7 +44,14 @@ function check(name: string, ok: boolean, seen: unknown): void {
 }
 
 type Cookie = { name: string; value: string; host: string; path: string; domain: string | undefined };
-type Answer = { status: number; text: string; cookies: string[]; location: string | null; url: string };
+type Answer = {
+  status: number;
+  text: string;
+  cookies: string[];
+  location: string | null;
+  url: string;
+  robots: string | undefined;
+};
 type Ask = { method?: string; headers?: Record<string, string>; body?: string | Buffer };
 
 const work = mkdtempSync(join(tmpdir(), "two-domains-"));
@@ -88,7 +95,8 @@ class Browser {
             for (const line of cookies) this.#keep(line, hostname);
             const to = response.headers.location;
             const location = to === undefined ? null : new URL(to, url).href;
-            done({ status: response.statusCode ?? 0, text, cookies, location, url });
+            const robots = response.headers["x-robots-tag"];
+            done({ status: response.statusCode ?? 0, text, cookies, location, url, robots: robots?.toString() });
           });
         },
       );
@@ -142,6 +150,16 @@ async function walk(one: typeof OWN, other: typeof OWN, password: string, files:
   const { site, auth } = one;
   const shared = one === SHARED;
   const told = (name: string, ok: boolean, seen: unknown) => check(`${new URL(site).hostname} ${name}`, ok, seen);
+
+  // Not production: no address is for a search engine to list, and both name the first as the page's own.
+  const help = await new Browser().ask(`${site}/help`);
+  told("says noindex in the header", help.robots === "noindex", help.robots);
+  told("says noindex in the page", help.text.includes('<meta name="robots" content="noindex, nofollow"'), help.status);
+  told(
+    "names the first address as canonical",
+    help.text.includes(`rel="canonical" href="${OWN.site}/help"`),
+    help.status,
+  );
 
   const named = JSON.parse((await new Browser().ask(`${auth}/.well-known/openid-configuration`)).text);
   told("auth names itself", named.issuer === auth && named.token_endpoint.startsWith(auth), named.issuer);

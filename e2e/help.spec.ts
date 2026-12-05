@@ -44,8 +44,10 @@ test("help narrows as the visitor types, never sending the term, and marks the t
 });
 
 test("old help and about addresses land on the sections that took them over", async ({ page }) => {
+  // Edukasi siaga's old section address lands on its card, which leads to its own page.
   await page.goto("/help#help-education");
-  await expect(page.getByRole("heading", { level: 2, name: "Edukasi siaga" })).toBeInViewport();
+  await expect(page.locator("#help-education")).toBeInViewport();
+  await expect(page.locator("#help-education")).toHaveAttribute("href", "/prepare");
   await page.goto("/about#about-emergency");
   await expect(page.getByRole("heading", { level: 2, name: "Hubungi BNPB" })).toBeInViewport();
 });

@@ -1,10 +1,11 @@
-import { clockTime, type Instant, longDate } from "../../../src/copy/time";
+import { clockTime, dateText, type Instant, localDateOf } from "../../../src/copy/time";
 import { useKept } from "../../lib/kept";
 import { useText } from "../../lib/text";
 import { Notice } from "./Notice";
 
 // A copy kept on this device, opened with no signal or while the service fails, says when it was
 // saved (the time its server drew it), so nothing on it reads as today's. A fresh page says nothing.
+// The month is in the page's language.
 export function SavedNotice({ savedAt, when = true }: { readonly savedAt: Instant; readonly when?: boolean }) {
   const t = useText();
   const kept = useKept();
@@ -12,7 +13,7 @@ export function SavedNotice({ savedAt, when = true }: { readonly savedAt: Instan
   return (
     <Notice kind="limit">
       <p className="tabular-nums">
-        {t("page.savedAt", { date: longDate(savedAt), time: clockTime(savedAt), zone: savedAt.zone })}
+        {t("page.savedAt", { date: dateText(t, localDateOf(savedAt)), time: clockTime(savedAt), zone: savedAt.zone })}
       </p>
     </Notice>
   );

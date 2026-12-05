@@ -1,3 +1,5 @@
+import type { Text } from "./text";
+
 // Times travel as a UTC instant plus the zone of the place; each zone has a fixed offset, so
 // the page shows the same clock time on any phone, whatever zone the phone is set to.
 type Zone = "WIB" | "WITA" | "WIT";
@@ -32,6 +34,16 @@ export function clockTime(instant: Instant): string {
 
 // "23 November 2026" in the instant's zone.
 export const longDate = (instant: Instant) => dayMonthYear.format(shifted(instant));
+
+// "2026-11-23", the instant's local date in its zone.
+export const localDateOf = (instant: Instant) => shifted(instant).toISOString().slice(0, 10);
+
+// "19 November 2026" for a local date such as "2026-11-19", in the page's language: the month is the
+// catalogue's. Day and year go as text, so no number format groups the year's digits.
+export function dateText(t: Text, localDate: string): string {
+  const [year, month, day] = localDate.split("-");
+  return t("common.date", { day: String(Number(day)), month: `common.month.${Number(month)}`, year: year as string });
+}
 
 // "23 Nov 2026" in the instant's zone, for dense lists.
 export const shortDate = (instant: Instant) => shortDayMonthYear.format(shifted(instant));

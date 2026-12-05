@@ -4,6 +4,15 @@ import type { IconName } from "../components/atoms/icons";
 export const isCurrent = (pathname: string, to: string): boolean =>
   to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
 
+// The pages the service worker keeps at install. Every way to them is a whole page load, so a tap
+// opens them as a reload does, from the kept copy too, and never asks the server's route map first.
+const WHOLE = ["/prepare", "/numbers"] as const;
+export const wholeLoad = (to: string): boolean =>
+  WHOLE.some((path) => to === path || to.startsWith(`${path}#`) || to.startsWith(`${path}?`));
+// A link's props by that rule: a whole page load, whose route the router never needs to look up.
+export const wholeLoadProps = (to: string) =>
+  wholeLoad(to) ? ({ reloadDocument: true, discover: "none" } as const) : {};
+
 export type NavItem = { readonly to: string; readonly icon: IconName; readonly label: string };
 
 // One list of places, in one order, for the row, the bar, the sheet and the footer, so they never drift.
@@ -17,7 +26,7 @@ export const NAV = {
   reports: { to: "/reports", icon: "inbox", label: "nav.reports" },
   report: { to: "/report", icon: "send", label: "nav.report" },
   emergency: { to: "/emergency", icon: "siren", label: "nav.emergency" },
-  education: { to: "/help#help-education", icon: "lifeBuoy", label: "nav.education" },
+  education: { to: "/prepare", icon: "lifeBuoy", label: "nav.education" },
   about: { to: "/about", icon: "info", label: "nav.about" },
   privacy: { to: "/privacy", icon: "shield", label: "nav.privacy" },
   photos: { to: "/about#about-photos", icon: "images", label: "nav.photos" },

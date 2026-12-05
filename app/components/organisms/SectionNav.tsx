@@ -91,20 +91,42 @@ function useCurrentSection(ids: readonly string[], end: RefObject<HTMLElement | 
   return current;
 }
 
+// A named run of items, from the item whose id is `first` to the next group.
+export type SectionGroup = { readonly first: string; readonly label: string };
+
+const CHIP =
+  "flex min-h-target-min w-full items-center gap-2 rounded-chip border border-control bg-surface px-3 text-meta font-semibold text-ink no-underline transition-colors duration-100 hover:bg-sunken motion-reduce:transition-none aria-[current=true]:bg-selected aria-[current=true]:font-bold aria-[current=true]:shadow-[inset_0_0_0_2px_var(--primary)] lg:gap-3 lg:whitespace-normal lg:rounded-control lg:border-transparent lg:text-body lg:font-normal";
+// One line each, or wrapping inside the screen so a long name is whole.
+const ONE_LINE = "whitespace-nowrap";
+const WRAPPED = "max-w-[calc(100vw-2rem)] whitespace-normal py-1.5 text-pretty";
+const NAV =
+  "top-0 z-20 -mx-4 min-w-0 border-b border-line bg-bg md:-mx-6 lg:top-20 lg:mx-0 lg:self-start lg:border-0 lg:bg-transparent";
+// Sticky always, or on a phone only where the screen is tall enough for it at the reader's text size.
+const STICKY = { always: "sticky", "30em": "[@media(min-height:30em)]:sticky lg:sticky" } as const;
+
 // A document page's index beside its sections: a sticky list on a wide screen, a sticky row of chips
-// that scrolls sideways on a phone. Shared by help, about and privacy.
+// that scrolls sideways on a phone. Shared by help, about, privacy and prepare. Prepare alone names
+// groups, wraps long names and holds the row only on a tall screen; with none of those given, the
+// markup is the others' as it was.
 export function SectionNav({
   label,
   hint,
   items,
+  groups = [],
+  wrap = false,
+  stickyFrom = "always",
   children,
 }: {
   readonly label: string;
   // Said to a screen reader: the row scrolls sideways for more.
   readonly hint?: string;
   readonly items: readonly SectionItem[];
+  readonly groups?: readonly SectionGroup[];
+  readonly wrap?: boolean;
+  readonly stickyFrom?: keyof typeof STICKY;
   readonly children: ReactNode;
 }) {
+  const groupOf = new Map(groups.map((group) => [group.first, group.label]));
   // The observer's mark replaces the :target one only where the browser has the observer.
   const live = useHydrated() && typeof IntersectionObserver !== "undefined";
   const end = useRef<HTMLSpanElement>(null);
@@ -129,7 +151,7 @@ export function SectionNav({
         aria-describedby={hint ? "section-nav-hint" : undefined}
         data-section-nav=""
         data-live={live ? "" : undefined}
-        className="sticky top-0 z-20 -mx-4 min-w-0 border-b border-line bg-bg md:-mx-6 lg:top-20 lg:mx-0 lg:self-start lg:border-0 lg:bg-transparent"
+        className={`${STICKY[stickyFrom]} ${NAV}`}
       >
         <style>{targetMarks(items)}</style>
         {hint ? (
@@ -144,13 +166,22 @@ export function SectionNav({
           <li aria-hidden="true" className="hidden px-3 pt-2 pb-1 text-meta font-semibold text-muted lg:block">
             {label}
           </li>
-          {items.map((item) => (
+          {items.map((item, index) => [
+            groupOf.has(item.id) ? (
+              <GroupStart
+                key={`${item.id}-group`}
+                item={item}
+                label={groupOf.get(item.id) as string}
+                divider={index > 0}
+              />
+            ) : null,
             <li key={item.id} className="flex shrink-0 snap-start">
               <a
                 href={`#${item.id}`}
                 data-section-link={item.id}
                 aria-current={current === item.id ? "true" : undefined}
-                className="flex min-h-target-min w-full items-center gap-2 whitespace-nowrap rounded-chip border border-control bg-surface px-3 text-meta font-semibold text-ink no-underline transition-colors duration-100 hover:bg-sunken motion-reduce:transition-none aria-[current=true]:bg-selected aria-[current=true]:font-bold aria-[current=true]:shadow-[inset_0_0_0_2px_var(--primary)] lg:gap-3 lg:whitespace-normal lg:rounded-control lg:border-transparent lg:text-body lg:font-normal"
+                aria-describedby={groupOf.has(item.id) ? `${item.id}-group` : undefined}
+                className={`${CHIP} ${wrap ? WRAPPED : ONE_LINE}`}
               >
                 {item.number === undefined ? null : (
                   <>
@@ -160,8 +191,8 @@ export function SectionNav({
                 {item.icon ? <Icon name={item.icon} className="size-4 shrink-0 text-muted lg:size-5" /> : null}
                 <span className="min-w-0 flex-1">{item.label}</span>
               </a>
-            </li>
-          ))}
+            </li>,
+          ])}
         </ul>
       </nav>
       <div className="flex min-w-0 max-w-[68ch] flex-col gap-12 lg:gap-16">
@@ -169,6 +200,31 @@ export function SectionNav({
         <span ref={end} aria-hidden="true" className="-mt-12 block h-px lg:-mt-16" />
       </div>
     </div>
+  );
+}
+
+// Where a group starts: its name above its rows on a wide screen; on the phone's row a thin divider,
+// and the name said to a screen reader with the group's first chip. The row item holds that hidden
+// name in place, so it never sits past the scrolled row and widens the page.
+function GroupStart({
+  item,
+  label,
+  divider,
+}: {
+  readonly item: SectionItem;
+  readonly label: string;
+  readonly divider: boolean;
+}) {
+  return (
+    <li aria-hidden="true" className="relative flex shrink-0 lg:block">
+      {divider ? <span className="my-1 w-px self-stretch bg-line lg:hidden" /> : null}
+      <span
+        id={`${item.id}-group`}
+        className="sr-only lg:not-sr-only lg:block lg:px-3 lg:pt-3 lg:pb-1 lg:text-meta lg:font-semibold lg:text-muted"
+      >
+        {label}
+      </span>
+    </li>
   );
 }
 

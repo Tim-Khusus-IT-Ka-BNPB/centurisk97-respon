@@ -18,7 +18,7 @@ async function tagsOf(html: string) {
   };
 }
 
-const PUBLIC = ["/", "/report", "/help", "/about", "/privacy", "/info"];
+const PUBLIC = ["/", "/report", "/help", "/about", "/privacy", "/info", "/prepare"];
 
 test("every public page has its own title, description, canonical address and share card", async ({ request }) => {
   const titles = new Set<string>();
@@ -30,7 +30,10 @@ test("every public page has its own title, description, canonical address and sh
     titles.add(tags.title as string);
     expect(tags.description?.length ?? 0, path).toBeGreaterThanOrEqual(110);
     expect(tags.description?.length ?? 0, path).toBeLessThanOrEqual(160);
-    expect(tags.robots).toBe("index, follow");
+    // The suite runs as test: no page is for a search engine, in the page and in its header.
+    expect(tags.robots).toBe("noindex, nofollow");
+    expect(response.headers()["x-robots-tag"]).toBe("noindex");
+    // Here the main address is the only one, so the canonical link is the address opened.
     expect(tags.canonical).toBe(new URL(path, response.url()).href);
     expect(tags.og("url")).toBe(tags.canonical);
     expect(tags.og("title")).toBe(tags.title);

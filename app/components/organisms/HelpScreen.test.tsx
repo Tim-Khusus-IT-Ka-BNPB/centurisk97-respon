@@ -1,20 +1,21 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { useLocation } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { type Education, HELP_TOPICS } from "../../lib/help";
+import { HELP_TOPICS, type HelpEducation } from "../../lib/help";
 import { renderPage } from "../../testing/render";
 import { HelpSearch } from "../molecules/HelpSearch";
 import { HelpScreen } from "./HelpScreen";
 
-const EDUCATION: Education = {
-  dataDate: "2026-11-19",
+const EDUCATION: HelpEducation = {
   topics: [
     {
       id: "banjir",
+      kind: "hazard",
+      hazardType: "flood",
       title: "Banjir",
       summary: "Air meluap ke rumah.",
-      lists: [{ kind: "sebelum", items: ["Siapkan tas siaga"] }],
-      sources: [{ organisation: "BNPB", title: "Buku saku", url: "https://bnpb.go.id/" }],
+      lines: ["Siapkan tas siaga"],
+      sources: ["BNPB: Buku saku"],
     },
   ],
 };
@@ -47,16 +48,24 @@ describe("the help centre", () => {
   test("shows each topic as a card whose count is the questions under it, and a section nav", async () => {
     help({ open: "q-after-track" });
     const cards = within(await screen.findByRole("region", { name: "Topik bantuan" })).getAllByRole("link");
-    expect(cards.map((card) => card.getAttribute("href"))).toEqual(HELP_TOPICS.map((topic) => `#help-${topic.id}`));
-    for (const topic of HELP_TOPICS) {
+    // Edukasi siaga's card leaves for its own page, keeps the section's old address, and says so.
+    expect(cards.map((card) => card.getAttribute("href"))).toEqual(
+      HELP_TOPICS.map((topic) => (topic.id === "education" ? "/prepare" : `#help-${topic.id}`)),
+    );
+    const education = cards.at(-1) as HTMLElement;
+    expect(education.id).toBe("help-education");
+    expect(education.textContent).toContain("1 topik");
+    expect(education.textContent).toContain("Buka halaman Edukasi siaga");
+    for (const topic of HELP_TOPICS.filter((one) => one.id !== "education")) {
       const section = document.getElementById(`help-${topic.id}`) as HTMLElement;
       const shown = section.querySelectorAll("details").length;
       const card = cards.find((link) => link.getAttribute("href") === `#help-${topic.id}`) as HTMLElement;
-      expect(card.textContent, topic.id).toContain(
-        topic.id === "education" ? `${shown} jenis bencana` : `${shown} pertanyaan`,
-      );
+      expect(card.textContent, topic.id).toContain(`${shown} pertanyaan`);
     }
-    expect(screen.getByRole("navigation", { name: "Topik bantuan" })).toBeTruthy();
+    // The topic text no longer repeats on help, and its section left the index.
+    const index = screen.getByRole("navigation", { name: "Topik bantuan" });
+    expect(within(index).queryByRole("link", { name: /Edukasi siaga/ })).toBeNull();
+    expect(screen.queryByText("Siapkan tas siaga")).toBeNull();
     // The question the address named is open; its own link opens it again.
     const track = document.getElementById("q-after-track") as HTMLDetailsElement;
     expect(track.open).toBe(true);
@@ -66,8 +75,6 @@ describe("the help centre", () => {
     // Old addresses of retired topics land on the topics that took them over.
     expect(document.getElementById("help-status")?.closest("section")?.id).toBe("help-after");
     expect(screen.getByRole("link", { name: "Baca kebijakan privasi lengkap" }).getAttribute("href")).toBe("/privacy");
-    expect(screen.getByText("Siapkan tas siaga")).toBeTruthy();
-    expect(screen.getByText("Topik per 19 November 2026.")).toBeTruthy();
   });
 
   test("where warnings cannot be sent, their question is gone and the count follows", async () => {
@@ -89,18 +96,22 @@ describe("the help centre", () => {
     ).toEqual(["tel:112", "tel:117", "mailto:persuratan@bnpb.go.id", "/report", "/numbers"]);
   });
 
-  test("with the education file unreadable says so, and no count claims a hazard", async () => {
+  test("with the education file unreadable its card claims no topic", async () => {
     help({ education: null });
-    expect(await screen.findByText(/Topik edukasi siaga belum bisa dimuat/)).toBeTruthy();
-    expect(screen.queryByText(/^\d+ jenis bencana$/)).toBeNull();
+    const card = (await screen.findAllByRole("link")).find((link) => link.id === "help-education") as HTMLElement;
+    expect(card.textContent).not.toMatch(/\d+ topik/);
   });
 
   test("a search lists every match with its topic and the count, marks the term, and leads back", async () => {
-    help({ query: "tas siaga", open: "q-education-banjir" });
+    help({ query: "tas siaga" });
     expect(await screen.findByRole("heading", { level: 2, name: '1 hasil untuk "tas siaga"' })).toBeTruthy();
     expect(screen.getByText("Topik: Edukasi siaga")).toBeTruthy();
     expect(screen.getByText("tas siaga", { selector: "mark" })).toBeTruthy();
-    expect((document.getElementById("q-education-banjir") as HTMLDetailsElement).open).toBe(true);
+    // An advice topic found is one row to the topic on /prepare, showing the line that holds the term.
+    const hit = screen.getByRole("link", { name: /Banjir/ });
+    expect(hit.getAttribute("href")).toBe("/prepare#prepare-banjir");
+    expect(hit.textContent).toContain("Siapkan tas siaga");
+    expect(hit.textContent).toContain("Lihat di halaman Edukasi siaga");
     expect(screen.queryByRole("region", { name: "Topik bantuan" })).toBeNull();
     // The count is said once more to a screen reader as the list narrows.
     expect(screen.getByRole("status").textContent).toBe('1 hasil untuk "tas siaga"');

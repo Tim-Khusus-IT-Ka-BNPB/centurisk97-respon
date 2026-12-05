@@ -30,11 +30,14 @@ export const links: Route.LinksFunction = () => [
   { rel: "manifest", href: "/manifest.webmanifest" },
 ];
 
-// The site's address, so every page's canonical and share links are absolute, the theme this
-// browser picked, so the page is drawn in it from the first paint, and the language its public pages
-// are in (the desk is Indonesian).
+// The site's address, so every page's share links are absolute; the main address every canonical
+// link names, and whether a search engine may list pages here (production at the main address only);
+// the theme this browser picked, so the page is drawn in it from the first paint; and the language its
+// public pages are in (the desk is Indonesian).
 export const loader = ({ request, context }: Route.LoaderArgs) => ({
   origin: context.origin,
+  mainOrigin: context.mainOrigin,
+  indexable: context.indexable,
   theme: themeFromCookie(request.headers.get("cookie")),
   language: new URL(request.url).pathname.startsWith("/desk") ? "id" : languageFrom(request.headers.get("cookie")),
 });

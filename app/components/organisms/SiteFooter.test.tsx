@@ -21,7 +21,7 @@ test("the footer is a site map in three named columns with the BNPB block, and n
   expect(column("Bantuan")).toEqual([
     ["Nomor penting", "/numbers"],
     ["Bantuan", "/help"],
-    ["Edukasi siaga", "/help#help-education"],
+    ["Edukasi siaga", "/prepare"],
     ["Call center BNPB 117", "tel:117"],
   ]);
   const about = column("Tentang");

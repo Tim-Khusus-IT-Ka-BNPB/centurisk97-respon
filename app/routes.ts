@@ -11,6 +11,7 @@ export default [
   route("info", "routes/info.tsx"),
   route("missing", "routes/missing.tsx"),
   route("numbers", "routes/numbers.tsx"),
+  route("prepare", "routes/prepare.tsx"),
   route("poster", "routes/poster.tsx"),
   route("reports", "routes/reports.tsx"),
   route("reports/:ticketNumber", "routes/ownReport.tsx"),

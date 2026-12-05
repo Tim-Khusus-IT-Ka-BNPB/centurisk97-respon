@@ -1,47 +1,75 @@
 // The service worker of / (LR-03): a page seen before opens again with no signal, from the copy
 // kept here. Pages, loaded whole or reached by a tap: the network first, the kept copy when it fails.
-// Built files, whose names carry their content's hash: the kept copy first. The API is never kept.
-// Raise VERSION when this file changes.
-const VERSION = "lapor-16";
+// Built files (hashed names): the kept copy first. The API is never kept. Raise VERSION on any change.
+const VERSION = "lapor-17";
 const KEPT = `${VERSION}-pages`;
-// Kept at install: the home and the emergency page, so a report can be made with no signal. The
-// emergency page is a known reporter's only: for anyone else it leads on to the report, and that is
-// never kept in its place. The page that says there is no signal is kept with them, with its files.
+// Kept at install: the home, the emergency page (a known reporter's only; a page led on from it is never
+// kept in its place) and the page that says there is no signal, each with its files.
 const EMERGENCY = "/emergency";
 const OFFLINE = "/offline";
 const FIRST = ["/", EMERGENCY, OFFLINE];
-// Only these pages are ever kept: never the desk, or a reporter's own report with its details.
-// Laporan saya is this device's list, kept on this device alone.
-const KEEPABLE = new Set([...FIRST, "/help", "/about", "/privacy", "/feed", "/info", "/track", "/reports"]);
+// The advice for a first disaster and the numbers to call, kept at install too, so they open with no
+// signal before they were ever visited. Each may hold install for SLOW_MS at most, its files included.
+const ADVICE = ["/prepare", "/numbers"];
+const SLOW_MS = 10_000;
+// Kept at install, or, when that slows a first report too much (Hudio's 10 percent rule), at the first
+// home visit alone: then this line reads `const AT_INSTALL = [];`.
+const AT_INSTALL = ADVICE;
+// Only these are ever kept: never the desk or a report's details; Laporan saya is this device's own list.
+const VISITED = ["/help", "/about", "/privacy", "/feed", "/info", "/track", "/reports"];
+const KEEPABLE = new Set([...FIRST, ...ADVICE, ...VISITED]);
 
-// Kept at install with them: the emblem and the KRIS mark every page draws, so a page with no signal is
-// drawn whole.
-// Built files are kept as they are asked for, never all at install: fetching them all there held up
-// a phone's first map.
+// Work given SLOW_MS, by a controller and a timer: the signal's own timeout helper, missing in older
+// Safari and WebViews, would fail the whole install there.
+function inTime(work) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SLOW_MS);
+  return work(controller.signal).finally(() => clearTimeout(timer));
+}
+
+// Kept at install with them: the marks every page draws. Other built files are kept as asked for or with
+// the pages that load them: all of them at install held up a phone's first map.
 const SHELL = ["/bnpb-emblem.png", "/kris-swirl.webp", "/kris-logo.webp", "/icons/192.png"];
+// Sigap's figures, as in public/sigap (a test holds the two equal); the pages pick one by script.
+const FIGURES =
+  "cari hp ht ht2 ht3 ide jempol jempol2 lambai lambai2 pikir sapa sedih semangat senang status stop tablet tegas teropong tunjuk tunjukkiri"
+    .split(" ")
+    .map((name) => `/sigap/${name}.webp`);
 
-// A page kept to open with no signal brings every built file it loads, or it opens and cannot run:
-// it replaces the copy kept before only once all of them are kept, from any copy or from the server.
-async function keepAssets(cache, response) {
-  const html = await response.clone().text();
-  // Built files sit flat in /assets/; a path under it in the page's words (an upstream topic's media) is
-  // not one of them and never holds the page back.
-  const assets = [...new Set(html.match(/\/assets\/[^"'\s)/]+(?=["'\s)])/g) ?? [])];
-  const files = await Promise.all(
-    assets.map(async (asset) => {
-      const kept = await caches.match(asset);
-      if (kept) return [asset, kept];
-      const file = await fetch(asset).catch(() => null);
-      return file?.ok ? [asset, file] : null;
-    }),
-  );
+// A kept page brings every built file it loads, its stylesheets' fonts too, or it is not kept: it cannot
+// run. Built files sit flat in /assets/; a path under it in a page's words (a topic's media) is not one.
+const builtIn = (text) => text.match(/\/assets\/[^"'\s)/]+(?=["'\s)])/g) ?? [];
+async function keepAssets(cache, response, signal) {
+  const get = (assets) =>
+    Promise.all(
+      assets.map(async (asset) => {
+        const kept = await caches.match(asset);
+        if (kept) return [asset, kept];
+        const file = await fetch(asset, { signal }).catch(() => null);
+        return file?.ok ? [asset, file] : null;
+      }),
+    );
+  const files = await get([...new Set(builtIn(await response.clone().text()))]);
+  const sheets = files.filter((file) => file?.[0].endsWith(".css"));
+  const fonts = (await Promise.all(sheets.map(async ([, sheet]) => builtIn(await sheet.clone().text())))).flat();
+  files.push(...(await get([...new Set(fonts)].filter((font) => !files.some((file) => file?.[0] === font)))));
   if (files.includes(null)) return false;
   await Promise.all(files.map(([asset, file]) => cache.put(asset, file)));
   return true;
 }
-async function keepPage(cache, path, response) {
-  if (await keepAssets(cache, response)) await cache.put(path, response);
+async function keepPage(cache, path, response, signal) {
+  if (await keepAssets(cache, response, signal)) await cache.put(path, response);
 }
+
+// An advice page and its files, under one SLOW_MS signal: true once kept.
+const keepAdvice = (cache, path) =>
+  inTime(async (signal) => {
+    const response = await fetch(path, { credentials: "same-origin", signal }).catch(() => null);
+    if (!response?.ok || response.redirected) return false;
+    if (!(await keepAssets(cache, response, signal).catch(() => false))) return false;
+    await cache.put(path, response);
+    return true;
+  });
 
 // The copy an earlier version kept of this page, when it is the page itself and not one led on to.
 async function keptBefore(path) {
@@ -53,18 +81,22 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(KEPT);
-      // The emblem and the KRIS mark first: every page drawn with no signal needs them.
+      // The emblem, the KRIS mark and Sigap's figures first: pages drawn with no signal need them.
       await Promise.all(
-        SHELL.map(async (path) => {
+        [...SHELL, ...FIGURES].map(async (path) => {
           const response = await fetch(path).catch(() => null);
           if (response?.ok) await cache.put(path, response);
         }),
       );
-      // The home's own files are kept as it loads them; the one-tap page and the no-signal page are
-      // never loaded first, so they bring their files here.
-      const keep = (path, response) => (path === "/" ? cache.put(path, response) : keepPage(cache, path, response));
-      await Promise.all(
-        FIRST.map(async (path) => {
+      // Every page kept here brings its files: a first visit may have seen the home before this worker
+      // was in charge. The home is kept even should a file fail, and brings the map of every public page.
+      const keep = async (path, response) => {
+        if (path !== "/") return keepPage(cache, path, response);
+        await Promise.all([keepAssets(cache, response), keepMap(await response.clone().text())]);
+        await cache.put(path, response);
+      };
+      await Promise.all([
+        ...FIRST.map(async (path) => {
           const response = await fetch(path, { credentials: "same-origin" }).catch(() => null);
           if (response?.ok && !response.redirected) return keep(path, response);
           // Not answered now: what an earlier version kept is carried over, so an update made on a
@@ -73,7 +105,13 @@ self.addEventListener("install", (event) => {
           const before = await keptBefore(path);
           if (before) await keep(path, before);
         }),
-      );
+        // Beside them, never after: each in its own time, or the copy kept before is carried over.
+        ...AT_INSTALL.map(async (path) => {
+          if (await keepAdvice(cache, path)) return;
+          const before = await keptBefore(path);
+          if (before) await keepPage(cache, path, before);
+        }),
+      ]);
       await self.skipWaiting();
     })(),
   );
@@ -90,6 +128,12 @@ self.addEventListener("activate", (event) => {
 
 // Led on to the report, this phone's reporter is no longer known here and the kept page goes. A
 // failed answer (the service down, too many opens) keeps the page this phone already has.
+// A home visit with signal keeps the advice pages this version has not kept yet.
+async function keepMissing() {
+  const cache = await caches.open(KEPT);
+  await Promise.all(ADVICE.map(async (path) => (await cache.match(path)) ?? keepAdvice(cache, path)));
+}
+
 async function keepEmergency() {
   const cache = await caches.open(KEPT);
   const response = await fetch(EMERGENCY, { credentials: "same-origin" }).catch(() => null);
@@ -98,20 +142,18 @@ async function keepEmergency() {
   else if (response.ok) await keepPage(cache, EMERGENCY, response);
 }
 
-const built = (path) => SHELL.includes(path) || path.startsWith("/assets/") || /\.(?:png|svg|woff2?|css)$/.test(path);
+const built = (path) =>
+  SHELL.includes(path) || path.startsWith("/assets/") || /\.(?:png|svg|webp|woff2?|css)$/.test(path);
 
-// With no signal, a page never kept here is the page that says so, at the address asked for: never
-// another page's copy.
+// With no signal, a page never kept here is the page that says so, at its address: never another's copy.
 const unreached = async () => (await caches.match(OFFLINE)) ?? Response.error();
 
-// Help is kept whole: a search or one opened question never takes the place of the full page, so a
-// search asked with no signal is answered by every question. A page of a typed search (?q=) is never
-// kept here, and the server sends it with no-store, so the browser keeps no copy of it either.
+// Help is kept whole, so a search with no signal is answered by every question. A page of a typed search
+// (?q=) is never kept here, and the server sends it with no-store, so the browser keeps none either.
 const keepable = (url) => (url.pathname !== "/help" || url.search === "") && !url.searchParams.has("q");
 
-// Info daerah and the feed show what their address asks for (a place's three days, a feed's filter), so
-// each is kept per full address and a copy is only ever answered for the same address: never another
-// place's forecast. Every other page is kept by its path alone.
+// Info daerah and the feed are kept per full address (a place's three days, a filter) and answered only for
+// that address: never another place's forecast. Every other page is kept by its path alone.
 const BY_ADDRESS = new Set(["/info", "/feed"]);
 const keptKey = (url) => (BY_ADDRESS.has(url.pathname) ? `${url.pathname}${url.search}` : url.pathname);
 // At most this many addresses with a query are kept per page; a new one drops the oldest.
@@ -125,8 +167,7 @@ async function keepCopy(url, response) {
   if (body === null) return;
   await keepMap(new TextDecoder().decode(body));
   const cache = await caches.open(KEPT);
-  // The cache lists its copies in the order they were first put: a copy kept again keeps its place in
-  // WebKit, so it is dropped first and put anew, at the end, as the newest.
+  // WebKit lists a copy kept again in its first place: dropped and put anew, it is the newest.
   await cache.delete(keptKey(url));
   await cache.put(keptKey(url), response);
   if (!BY_ADDRESS.has(url.pathname) || url.search === "") return;
@@ -137,12 +178,10 @@ async function keepCopy(url, response) {
   await Promise.all(views.slice(0, -VIEWS_KEPT).map((request) => cache.delete(request)));
 }
 
-// The public pages a tap may lead to: those kept here, and those answered with the page that says there
-// is no signal. The report's own pages are not among them: a failed read there stays on the page.
+// The public pages a tap may lead to, kept or answered with the offline page; never the report's own.
 const PUBLIC = new Set([...KEEPABLE, "/numbers", "/missing", "/prepare"]);
 
-// A page reached by a tap inside the app is read through its data (/info.data?regency=11.08, the home
-// as /_root.data), never as a page. Its page is the address the data is for.
+// A tap reads a page through its data (/info.data?regency=11.08, the home as /_root.data), never as a page.
 function pageOf(url) {
   if (!url.pathname.endsWith(".data")) return null;
   const page = new URL(url);
@@ -202,9 +241,8 @@ const joinMap = (key, response) => {
   joining = joining.then(() => joinPart(key, response)).catch(() => undefined);
   return joining;
 };
-// A kept page's build gets the router's map of every public page once, while there is signal: the page
-// may have learned its own map before this worker was in charge of it, so no part of it passed here.
-// Its own mark says it was done: a part the router asked for may already have started the map.
+// A kept page's build gets the router's map of every public page once, with signal, marked done on its own:
+// the page may have learned its map before this worker was in charge, or a part may have started it.
 async function keepMap(html) {
   const version = /\/assets\/manifest-([0-9a-f]+)\.js/.exec(html)?.[1];
   if (version === undefined) return;
@@ -248,8 +286,7 @@ async function mapOrWhole(event, request, url) {
   return (await caches.match(mapKey(url))) ?? loadWhole(null);
 }
 
-// A page answered from the copy kept here says so to itself: a mark in its head, which the page reads
-// to show when it was saved. The page never guesses that from the phone's clock.
+// A kept copy answered says so in its head, and the page shows when it was saved (never the phone's clock).
 const KEPT_MARK = '<meta name="respon-kept" content="1">';
 async function fromKept(key) {
   const kept = await caches.match(key);
@@ -262,8 +299,7 @@ async function fromKept(key) {
   return new Response(html.replace("</head>", `${KEPT_MARK}</head>`), { status: 200, headers });
 }
 
-// A reporter removed from this device leaves its kept Laporan saya at once, so the copy shown with no
-// signal never names them; the page is kept again on its next visit with signal.
+// A reporter removed from this device leaves its kept Laporan saya at once: no copy names them after.
 async function forgetRemoved(request) {
   const form = await request.formData().catch(() => null);
   if (form?.get("action") === "removeProfile") await (await caches.open(KEPT)).delete("/reports");
@@ -290,7 +326,7 @@ self.addEventListener("fetch", (event) => {
           }
           // Each home opened with signal keeps the emergency page as this phone now sees it: once its
           // reporter is known it is the one-tap page, and a page led on elsewhere is dropped.
-          if (url.pathname === "/" && response.ok) event.waitUntil(keepEmergency());
+          if (url.pathname === "/" && response.ok) event.waitUntil(Promise.all([keepEmergency(), keepMissing()]));
           // The service failing: the copy kept here, where there is one, as with no signal.
           if (response.status >= 500) return (await fromKept(keptKey(url))) ?? response;
           return response;
@@ -325,8 +361,7 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// A warning of the outlook (M07): shown as sent, and a tap opens its Info daerah page. Only a page of
-// this site is ever opened.
+// A warning of the outlook (M07): shown as sent; a tap opens its Info daerah page, only ever this site's.
 self.addEventListener("push", (event) => {
   const message = (() => {
     try {

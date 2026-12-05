@@ -1,17 +1,26 @@
+import type { Education } from "../../src/contract/education";
 import type { IconName } from "../components/atoms/icons";
 
-export type Education = {
-  readonly dataDate: string;
-  readonly topics: readonly EducationTopic[];
+// What help keeps of each Edukasi siaga topic: enough to find it and name it, in the visitor's
+// language. The advice itself is on /prepare.
+export type HelpTopicText = Pick<Education["topics"][number], "id" | "kind" | "hazardType" | "title" | "summary"> & {
+  readonly lines: readonly string[];
+  readonly sources: readonly string[];
 };
+export type HelpEducation = { readonly topics: readonly HelpTopicText[] };
 
-export type EducationTopic = {
-  readonly id: string;
-  readonly title: string;
-  readonly summary: string;
-  readonly lists: readonly { readonly kind: string; readonly items: readonly string[] }[];
-  readonly sources: readonly { readonly organisation: string; readonly title: string; readonly url: string }[];
-};
+// The search's share of the answer, built in the loader, so the page carries no advice it does not show.
+export const helpEducation = (education: Education): HelpEducation => ({
+  topics: education.topics.map((topic) => ({
+    id: topic.id,
+    kind: topic.kind,
+    hazardType: topic.hazardType,
+    title: topic.title,
+    summary: topic.summary,
+    lines: topic.lists.flatMap((list) => list.items),
+    sources: topic.sources.map((source) => `${source.organisation}: ${source.title}`),
+  })),
+});
 
 // The help centre's topics in the order of a reporter's journey. Catalogue keys are flat; which
 // topic a question sits in lives here, as each question's stem under "help.".
@@ -101,7 +110,6 @@ export const ANSWER_LINKS: Readonly<Record<string, { readonly to: string; readon
 };
 
 export const questionId = (stem: string) => `q-${stem.replace(".", "-")}`;
-export const hazardId = (topic: EducationTopic) => `q-education-${topic.id}`;
 // The address of one question: the server opens it from the query, the browser scrolls to it by the hash.
 export const questionHref = (id: string) => `/help?open=${id}#${id}`;
 
@@ -140,22 +148,14 @@ export function splitMatches(text: string, query: string | null): readonly TextP
 
 export type HelpHit =
   | { readonly kind: "question"; readonly topic: TopicId; readonly stem: string }
-  | { readonly kind: "hazard"; readonly topic: "education"; readonly hazard: EducationTopic };
-
-// The words a hazard shows: its title, summary, lists and sources.
-const hazardText = (topic: EducationTopic) =>
-  [
-    topic.title,
-    topic.summary,
-    ...topic.lists.flatMap((list) => list.items),
-    ...topic.sources.map((source) => `${source.organisation}: ${source.title}`),
-  ].join("\n");
+  | { readonly kind: "advice"; readonly topic: "education"; readonly advice: HelpTopicText; readonly line: string };
 
 // Every question whose question or answer, in the language the page is read in, holds the term, and
-// every hazard shown whose words hold it. Nothing is sent anywhere: the page's own words are searched.
+// every Edukasi siaga topic whose words hold it, with the first of its lines that does (its summary
+// when only its name does). Nothing is sent anywhere: the page's own words are searched.
 export function searchHelp(
   text: (key: string) => string,
-  education: Education | null,
+  education: HelpEducation | null,
   query: string,
   topics: readonly Topic[] = HELP_TOPICS,
 ): readonly HelpHit[] {
@@ -165,7 +165,10 @@ export function searchHelp(
     for (const stem of topic.questions)
       if (matches(`${text(`help.${stem}.q`)}\n${text(`help.${stem}.a`)}`))
         hits.push({ kind: "question", topic: topic.id, stem });
-  for (const hazard of education?.topics ?? [])
-    if (matches(hazardText(hazard))) hits.push({ kind: "hazard", topic: "education", hazard });
+  for (const advice of education?.topics ?? []) {
+    const line = [advice.summary, ...advice.lines, ...advice.sources].find(matches);
+    if (line !== undefined || matches(advice.title))
+      hits.push({ kind: "advice", topic: "education", advice, line: line ?? advice.summary });
+  }
   return hits;
 }

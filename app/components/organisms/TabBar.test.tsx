@@ -67,9 +67,14 @@ describe("the Lainnya sheet", () => {
     ]);
     expect(hrefs(guide)).toEqual([
       ["Bantuan", "/help"],
-      ["Edukasi siaga", "/help#help-education"],
+      ["Edukasi siaga", "/prepare"],
       ["Tentang", "/about"],
     ]);
+    // The pages kept at install are whole page loads, so the router never asks for their routes first.
+    const spa = (link: HTMLElement) => link.getAttribute("data-discover");
+    expect(spa(within(guide).getByRole("link", { name: "Edukasi siaga" }))).toBeNull();
+    expect(spa(within(emergency).getByRole("link", { name: "Nomor penting" }))).toBeNull();
+    expect(spa(within(guide).getByRole("link", { name: "Bantuan" }))).toBe("true");
     expect(
       within(settings)
         .getByRole("link", { name: /Ganti bahasa/ })

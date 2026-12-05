@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { wholeLoadProps } from "../../lib/nav";
 import { type Photo, photoOf, photoSrcSet } from "../../lib/photos";
 import { useText } from "../../lib/text";
 import { Icon } from "../atoms/Icon";
@@ -9,7 +10,7 @@ type Door = { readonly to: string; readonly key: string; readonly icon: IconName
 // The rest of what the service offers, under the band, each on a photo of what it is about.
 const MORE: readonly (Door & { readonly photo: Photo["id"] })[] = [
   { to: "/info", key: "info", icon: "map", photo: "cyclone" },
-  { to: "/help#help-education", key: "education", icon: "clipboardCheck", photo: "flood" },
+  { to: "/prepare", key: "education", icon: "clipboardCheck", photo: "flood" },
   { to: "/numbers", key: "numbers", icon: "phone", photo: "firefighter" },
 ];
 
@@ -21,6 +22,7 @@ function PhotoDoor({ door }: { readonly door: (typeof MORE)[number] }) {
   return (
     <Link
       to={door.to}
+      {...wholeLoadProps(door.to)}
       aria-labelledby={`door-${door.key}`}
       aria-describedby={`door-${door.key}-note`}
       className="group relative isolate flex h-full min-h-44 flex-col justify-end overflow-hidden rounded-card text-on-hero no-underline shadow-card sm:min-h-56"

@@ -13,15 +13,15 @@ export type PageMetaKeys = {
   readonly description: string;
   // The page's preferred address; a draft points at the start step so its own address never leaves.
   readonly path: string;
-  // Only public pages are listed by search engines.
+  // Only public pages are listed by search engines, and only in production at the main address.
   readonly index?: boolean;
 };
 
-// The site's address from the root loader, which reads it from the setting.
-const originOf = (matches: MetaArgs["matches"]) => {
-  const root = matches.find((match) => match?.id === "root")?.data as { origin?: string } | undefined;
-  return root?.origin ?? "";
-};
+type RootData = { readonly origin?: string; readonly mainOrigin?: string; readonly indexable?: boolean };
+// The root loader's addresses and search rule, read from the settings. With no root data (the root
+// failed), nothing is for a search engine to list.
+const rootOf = (matches: MetaArgs["matches"]): RootData =>
+  (matches.find((match) => match?.id === "root")?.data as RootData | undefined) ?? {};
 
 // Title, description, canonical address, search directive and share card of a page, all from the catalogue.
 export function pageMeta({ data, matches }: MetaArgs, keys: PageMetaKeys) {
@@ -30,15 +30,18 @@ export function pageMeta({ data, matches }: MetaArgs, keys: PageMetaKeys) {
   const params = { appName: "app.name" };
   const title = t(keys.title, params);
   const description = t(keys.description, params);
-  const origin = originOf(matches);
-  const url = `${origin}${keys.path}`;
+  const root = rootOf(matches);
+  const origin = root.origin ?? "";
+  // Every address names the main one as the page's own, so a search engine lists that address alone.
+  const url = `${root.mainOrigin ?? origin}${keys.path}`;
   const image = `${origin}${SHARE_IMAGE.path}`;
+  const index = root.indexable === true && keys.index !== false;
   const imageAlt = t("meta.image.alt", params);
   return [
     { title },
     { name: "description", content: description },
     { tagName: "link", rel: "canonical", href: url },
-    { name: "robots", content: keys.index === false ? "noindex, nofollow" : "index, follow" },
+    { name: "robots", content: index ? "index, follow" : "noindex, nofollow" },
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: t("app.name") },
     { property: "og:locale", content: "id_ID" },

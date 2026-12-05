@@ -1,8 +1,9 @@
 import { data, type ShouldRevalidateFunctionArgs, useSearchParams } from "react-router";
+import type { Education } from "../../src/contract/education";
 import { HelpSearch } from "../components/molecules/HelpSearch";
 import { HelpScreen } from "../components/organisms/HelpScreen";
 import { Page } from "../components/templates/Page";
-import { type Education, openOf, queryOf } from "../lib/help";
+import { helpEducation, openOf, queryOf } from "../lib/help";
 import { useHydrated } from "../lib/hooks";
 import { pageMeta, typedSearchHeaders } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
@@ -21,13 +22,18 @@ export const meta = (args: Route.MetaArgs) =>
 // script arrives here as a GET: the term is searched in the page's own words, never sent on or written down.
 export async function loader({ request, context }: Route.LoaderArgs) {
   const url = new URL(request.url);
-  const [response, key] = await Promise.all([context.api("GET", "/education"), context.api("GET", "/warnings/key")]);
-  const education = response.ok ? ((await response.json()) as Education) : null;
+  const language = languageOf(request);
+  const [response, key] = await Promise.all([
+    context.api("GET", `/education?language=${language}`),
+    context.api("GET", "/warnings/key"),
+  ]);
+  // Only what the search needs of Edukasi siaga, in the visitor's language: the advice is on /prepare.
+  const education = response.ok ? helpEducation((await response.json()) as Education) : null;
   // Warnings to phones are offered only where this service can send them.
   const warnings = key.ok && ((await key.json()) as { publicKey: string | null }).publicKey !== null;
   return data(
     {
-      texts: pickTexts(PAGE_TEXTS.help, null, languageOf(request)),
+      texts: pickTexts(PAGE_TEXTS.help, null, language),
       education,
       query: queryOf(url.searchParams),
       open: openOf(url),

@@ -56,7 +56,7 @@ describe("the home", () => {
     const more = within(screen.getByRole("navigation", { name: "Layanan lain" }));
     expect(more.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/info",
-      "/help#help-education",
+      "/prepare",
       "/numbers",
     ]);
     expect(more.getByText("Foto: DenY Krisbiyantoro, CC BY-SA 4.0")).toBeTruthy();

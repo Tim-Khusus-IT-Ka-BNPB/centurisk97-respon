@@ -43,9 +43,15 @@ describe("route modules", () => {
     expect(
       root.loader({
         request: new Request("https://respon.example.test/", { headers: { cookie: "theme=dark" } }),
-        context: { origin: "https://respon.example.test" },
+        context: { origin: "https://respon.example.test", mainOrigin: "https://main.example.test", indexable: false },
       } as Args),
-    ).toEqual({ origin: "https://respon.example.test", theme: "dark", language: "id" });
+    ).toEqual({
+      origin: "https://respon.example.test",
+      mainOrigin: "https://main.example.test",
+      indexable: false,
+      theme: "dark",
+      language: "id",
+    });
     // The language picked is the public pages' own; the desk stays Indonesian.
     for (const [path, language] of [
       ["/info", "jv"],

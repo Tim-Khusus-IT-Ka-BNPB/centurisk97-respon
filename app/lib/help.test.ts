@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { text } from "../testing/render";
 import {
-  type Education,
   HELP_TOPICS,
+  helpEducation,
   openOf,
   queryOf,
   questionHref,
@@ -12,18 +12,27 @@ import {
   topicsFor,
 } from "./help";
 
-const EDUCATION: Education = {
+// The search's share of the answer: names, lines and sources, in the language asked.
+const EDUCATION = helpEducation({
   dataDate: "2026-11-19",
+  version: "v",
+  awaitingReview: false,
+  language: "id",
   topics: [
     {
       id: "banjir",
+      hash: "h",
+      kind: "hazard",
+      hazardType: "flood",
+      language: "id",
       title: "Banjir",
       summary: "Air meluap.",
-      lists: [{ kind: "sebelum", items: ["Siapkan tas siaga"] }],
-      sources: [{ organisation: "BNPB", title: "Buku saku", url: "https://bnpb.go.id/" }],
+      lists: [{ kind: "sebelum", items: ["Siapkan tas siaga"], untranslated: [] }],
+      sources: [{ organisation: "BNPB", title: "Buku saku", url: null, pdf: false }],
+      original: null,
     },
   ],
-};
+});
 const url = (search: string) => new URL(`http://x/help${search}`);
 const params = (search: string) => url(search).searchParams;
 
@@ -72,10 +81,29 @@ describe("searching", () => {
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.every((hit) => hit.kind === "question")).toBe(true);
     expect(hits).toContainEqual({ kind: "question", topic: "while", stem: "reporting.media" });
+    const banjir = EDUCATION.topics[0];
+    expect(banjir).toEqual({
+      id: "banjir",
+      kind: "hazard",
+      hazardType: "flood",
+      title: "Banjir",
+      summary: "Air meluap.",
+      lines: ["Siapkan tas siaga"],
+      sources: ["BNPB: Buku saku"],
+    });
+    // The first line holding the term is the one shown; a name alone shows the summary.
     expect(searchHelp(text, EDUCATION, "tas siaga")).toEqual([
-      { kind: "hazard", topic: "education", hazard: EDUCATION.topics[0] },
+      { kind: "advice", topic: "education", advice: banjir, line: "Siapkan tas siaga" },
     ]);
-    expect(searchHelp(text, EDUCATION, "buku saku")).toHaveLength(1);
+    expect(searchHelp(text, EDUCATION, "buku saku")).toEqual([
+      { kind: "advice", topic: "education", advice: banjir, line: "BNPB: Buku saku" },
+    ]);
+    expect(searchHelp(text, EDUCATION, "banjir")).toContainEqual({
+      kind: "advice",
+      topic: "education",
+      advice: banjir,
+      line: "Air meluap.",
+    });
     // The public feed is found by the name the menu gives it.
     expect(searchHelp(text, null, "situasi")).toContainEqual({
       kind: "question",

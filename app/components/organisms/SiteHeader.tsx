@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router";
 import { cn } from "../../lib/cn";
+import { wholeLoadProps } from "../../lib/nav";
 import { useText } from "../../lib/text";
 import { Icon } from "../atoms/Icon";
 import { BrandLockup } from "../molecules/BrandLockup";
@@ -54,6 +55,7 @@ export function SiteHeader({
           {nav ? (
             <Link
               to="/numbers"
+              {...wholeLoadProps("/numbers")}
               aria-label={t("nav.numbers")}
               title={t("nav.numbers")}
               className="inline-flex size-target-min items-center justify-center rounded-control text-ink hover:bg-sunken"

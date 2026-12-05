@@ -130,6 +130,7 @@ export const PAGE_TEXTS = {
   ],
   language: [...SHELL],
   numbers: [...SHELL, "numbers.", "card.sent.numbers."],
+  prepare: [...SHELL, "prepare.", "help.education."],
   missing: [...SHELL, "missing.", "fieldError.missing.", "error.", "limit.", "card.sent.numbers."],
   feed: [
     ...SHELL,

@@ -2,7 +2,15 @@ import { render } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { ErrorEnvelope } from "../../src/contract/errors";
 import { makeText } from "../../src/copy/text";
-import { clockTime, localClockText, localDateText, longDate, retryText } from "../../src/copy/time";
+import {
+  clockTime,
+  dateText,
+  localClockText,
+  localDateOf,
+  localDateText,
+  longDate,
+  retryText,
+} from "../../src/copy/time";
 import { unitKeyOf } from "../../src/copy/units";
 import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_STALE_TURN } from "../../src/testing/samples";
 import { text as t } from "../testing/render";
@@ -45,7 +53,13 @@ describe("copy for a page", () => {
       "meta.help.description": "Cara memakai {appName}.",
       "meta.image.alt": "{appName}, lapor",
     };
-    const matches = [{ id: "root", data: { origin: "https://respon.example.test" } }];
+    // Opened at another address of the same service: the canonical link names the main one.
+    const matches = [
+      {
+        id: "root",
+        data: { origin: "https://respon.example.test", mainOrigin: "https://main.example.test", indexable: true },
+      },
+    ];
     const tags = pageMeta(
       { data: { texts }, matches },
       { title: "page.help.title", description: "meta.help.description", path: "/help" },
@@ -54,13 +68,24 @@ describe("copy for a page", () => {
       (tags.find((tag) => Object.values(tag).includes(key)) as Record<string, string> | undefined)?.content;
     expect(tags[0]).toEqual({ title: "Bantuan, Pantau" });
     expect(value("description")).toBe("Cara memakai Pantau.");
-    expect(tags).toContainEqual({ tagName: "link", rel: "canonical", href: "https://respon.example.test/help" });
-    expect(value("og:url")).toBe("https://respon.example.test/help");
+    expect(tags).toContainEqual({ tagName: "link", rel: "canonical", href: "https://main.example.test/help" });
+    expect(value("og:url")).toBe("https://main.example.test/help");
     expect(value("og:image")).toBe("https://respon.example.test/og/respon.png");
     expect(value("og:site_name")).toBe("Pantau");
     expect(value("og:image:alt")).toBe("Pantau, lapor");
     expect(value("twitter:card")).toBe("summary_large_image");
     expect(value("robots")).toBe("index, follow");
+    // Anywhere a search engine may not list pages, and with no root data, a public page says noindex.
+    const robots = (data: unknown) =>
+      pageMeta(
+        { data: { texts }, matches: data === undefined ? [] : [{ id: "root", data }] },
+        { title: "page.help.title", description: "meta.help.description", path: "/help" },
+      ).find((tag) => "name" in tag && tag.name === "robots");
+    expect(robots({ origin: "https://respon.example.test", indexable: false })).toEqual({
+      name: "robots",
+      content: "noindex, nofollow",
+    });
+    expect(robots(undefined)).toEqual({ name: "robots", content: "noindex, nofollow" });
   });
 
   test("a private page is not indexed, and nothing is said before the page has copy", () => {
@@ -91,6 +116,13 @@ describe("times in the place's zone", () => {
     expect(clockTime({ ...instant, zone: "WITA" })).toBe("01.05");
     expect(localDateText("2026-11-23")).toBe("23 November 2026");
     expect(localClockText("14:30")).toBe("14.30");
+    // The same date in the catalogue's words: Indonesian reads as Intl does, and another language
+    // names its own month; the year's digits are never grouped.
+    expect(localDateOf(instant)).toBe("2026-11-24");
+    expect(dateText(t, localDateOf(instant))).toBe(longDate(instant));
+    expect(dateText(t, "2026-01-05")).toBe("5 Januari 2026");
+    const english = makeText({ "common.date": "{month} {day}, {year}", "common.month.11": "November" });
+    expect(dateText(english, "2026-11-19")).toBe("November 19, 2026");
   });
 
   test("a retry time names the day only when it is not today there", () => {

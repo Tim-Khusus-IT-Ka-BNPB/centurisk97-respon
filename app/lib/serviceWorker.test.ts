@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { beforeEach, expect, test } from "vitest";
@@ -6,12 +6,16 @@ import { beforeEach, expect, test } from "vitest";
 // The service worker (public/sw.js) run as the browser runs it, with its cache and the network stood in.
 const ORIGIN = "http://localhost";
 const source = readFileSync(join(process.cwd(), "public/sw.js"), "utf8");
+// The cache this version keeps its pages in.
+const PAGES = `${/const VERSION = "([^"]+)"/.exec(source)?.[1]}-pages`;
 
 type Listener = (event: unknown) => void;
 let listeners: Map<string, Listener>;
 let stores: Map<string, Map<string, Response>>;
-let network: (url: string) => Promise<Response>;
+let network: (url: string, init?: RequestInit) => Promise<Response>;
 
+// A fetched answer names the address it came from, and the cache keeps that name.
+const withUrl = (response: Response, url: string) => Object.defineProperty(response, "url", { value: url });
 const at = (key: string | Request) => new URL(typeof key === "string" ? key : key.url, ORIGIN).href;
 const store = (name: string) => {
   const entries = stores.get(name) ?? new Map<string, Response>();
@@ -20,11 +24,17 @@ const store = (name: string) => {
     put: async (key: string | Request, response: Response) => {
       // Like the browser, the cache reads the whole body before it holds the copy.
       const body = await response.arrayBuffer();
-      entries.set(at(key), new Response(body, { status: response.status, headers: response.headers }));
+      entries.set(
+        at(key),
+        withUrl(new Response(body, { status: response.status, headers: response.headers }), response.url),
+      );
     },
     delete: async (key: string | Request) => entries.delete(at(key)),
     keys: async () => [...entries.keys()].map((url) => new Request(url)),
-    match: async (key: string | Request) => entries.get(at(key))?.clone(),
+    match: async (key: string | Request) => {
+      const hit = entries.get(at(key));
+      return hit && withUrl(hit.clone(), hit.url);
+    },
   };
 };
 const caches = {
@@ -33,7 +43,7 @@ const caches = {
   match: async (key: string | Request) => {
     for (const entries of stores.values()) {
       const hit = entries.get(at(key));
-      if (hit) return hit.clone();
+      if (hit) return withUrl(hit.clone(), hit.url);
     }
     return undefined;
   },
@@ -48,11 +58,19 @@ beforeEach(() => {
   const self = {
     location: { origin: ORIGIN },
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
+    skipWaiting: async () => undefined,
   };
   runInNewContext(source, {
     self,
     caches,
-    fetch: (input: string | Request) => network(at(input)),
+    fetch: async (input: string | Request, init?: RequestInit) => {
+      const response = await network(at(input), init);
+      return response.url === "" ? withUrl(response, at(input)) : response;
+    },
+    AbortController,
+    // The worker's ten seconds pass in a few milliseconds here.
+    setTimeout: (run: () => void) => setTimeout(run, 5),
+    clearTimeout,
     Response,
     Request,
     Headers,
@@ -83,7 +101,7 @@ const page = (html: string) => new Response(html, { headers: { "content-type": "
 const kept = async (path: string) => (await caches.match(path))?.text();
 
 test("a page whose line drops mid-download leaves the copy kept before in place", async () => {
-  await (await caches.open("lapor-16-pages")).put("/about", page("<p>kept before</p>"));
+  await (await caches.open(PAGES)).put("/about", page("<p>kept before</p>"));
   // The page starts arriving, then the line drops.
   network = async () =>
     new Response(
@@ -171,4 +189,84 @@ test("parts of the map that arrive together are all kept", async () => {
     "routes/help",
     "routes/info",
   ]);
+});
+
+// The install as the browser runs it: done once everything it waits on has settled.
+async function install() {
+  let work: Promise<unknown> = Promise.resolve();
+  listeners.get("install")?.({ waitUntil: (promise: Promise<unknown>) => (work = promise) });
+  await work;
+}
+const advicePage = (name: string) => page(`<script src="/assets/${name}.js"></script><p>${name}</p>`);
+
+test("install keeps the advice and the numbers beside the home, with their files, never visited", async () => {
+  network = async (url) => {
+    const path = new URL(url).pathname;
+    if (path.startsWith("/assets/")) return new Response("export {}");
+    return advicePage(path.slice(1) || "home");
+  };
+  await install();
+  expect(await kept("/prepare")).toContain("<p>prepare</p>");
+  expect(await kept("/numbers")).toContain("<p>numbers</p>");
+  expect(await kept("/assets/prepare.js")).toBe("export {}");
+  expect(await kept("/")).toContain("<p>home</p>");
+});
+
+test("an advice page too slow or failing never holds install: the copy kept before carries over", async () => {
+  await (await caches.open("lapor-1-pages")).put("/prepare", withUrl(advicePage("prepare-before"), at("/prepare")));
+  await (await caches.open("lapor-1-pages")).put("/assets/prepare-before.js", new Response("export {}"));
+  network = async (url, init) => {
+    const path = new URL(url).pathname;
+    if (path === "/prepare" || path === "/numbers")
+      // Never answers until the worker gives up on it.
+      return new Promise((_, refuse) => init?.signal?.addEventListener("abort", () => refuse(new Error("aborted"))));
+    return path.startsWith("/assets/") ? new Response("export {}") : advicePage(path.slice(1) || "home");
+  };
+  await install();
+  expect(await (await caches.open(PAGES)).match("/prepare").then((answer) => answer?.text())).toContain(
+    "prepare-before",
+  );
+  expect(await (await caches.open(PAGES)).match("/numbers")).toBeUndefined();
+  expect(await kept("/")).toContain("<p>home</p>");
+});
+
+test("a home visit with signal keeps the advice install missed, and leaves what it has", async () => {
+  const asked: string[] = [];
+  network = async (url) => {
+    const path = new URL(url).pathname;
+    asked.push(path);
+    if (path.startsWith("/assets/")) return new Response("export {}");
+    return advicePage(path.slice(1) || "home");
+  };
+  await (await caches.open(PAGES)).put("/numbers", advicePage("numbers-kept"));
+  await ask("/", "navigate");
+  expect(await kept("/prepare")).toContain("<p>prepare</p>");
+  expect(await kept("/numbers")).toContain("numbers-kept");
+  expect(asked).not.toContain("/numbers");
+});
+
+test("install keeps the home whole: its files, its stylesheet's font, the map of every page, Sigap's figures", async () => {
+  network = async (url) => {
+    const path = new URL(url).pathname;
+    if (path === "/__manifest") return Response.json({ "routes/info": { module: "/assets/info.js", css: [] } });
+    if (path === "/assets/home.css") return new Response("@font-face{src:url(/assets/font.woff2)}");
+    if (path.startsWith("/assets/") || path.startsWith("/sigap/")) return new Response("file");
+    if (path === "/") return page('<link href="/assets/home.css"><script src="/assets/manifest-abc123.js"></script>');
+    return advicePage(path.slice(1));
+  };
+  await install();
+  expect(await kept("/assets/home.css")).toContain("font.woff2");
+  for (const file of ["/assets/font.woff2", "/assets/manifest-abc123.js", "/assets/info.js"])
+    expect(await kept(file), file).toBe("file");
+  expect(await kept("/__manifest?version=abc123")).toContain("routes/info");
+  expect(await kept("/sigap/sapa.webp")).toBe("file");
+});
+
+test("the worker names every figure of public/sigap", () => {
+  const figures = /const FIGURES =\s*"([^"]+)"/.exec(source)?.[1]?.split(" ").sort();
+  const files = readdirSync(join(process.cwd(), "public/sigap"))
+    .filter((file) => file.endsWith(".webp"))
+    .map((file) => file.replace(/\.webp$/, ""))
+    .sort();
+  expect(figures).toEqual(files);
 });
