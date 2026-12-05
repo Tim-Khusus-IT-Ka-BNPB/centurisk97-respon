@@ -1,11 +1,15 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Card } from "../../../../src/contract/card";
 import type { DraftBody } from "../../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { SAMPLE_DRAFTS } from "../../../../src/testing/samples";
-import { never, renderDraft } from "../../../testing/render";
+import { TextContext } from "../../../lib/text";
+import { draftView, never, renderDraft, text } from "../../../testing/render";
 import { CardView } from "../CardView";
+import { DraftContext, useDraftView } from "./CardShell";
 
 type Sent = Extract<Card, { kind: "sent" }>;
 const sent = SAMPLE_DRAFTS.sent.card as Sent;
@@ -14,6 +18,22 @@ const draw = (draft: DraftBody, options: Parameters<typeof renderDraft>[2] = {})
   renderDraft(<CardView card={draft.card} />, draft, options);
 
 afterEach(() => vi.unstubAllGlobals());
+
+const ServedCard = () => <CardView card={useDraftView().draft.card} />;
+
+// What the server's markup autofocuses on the draft's page: the browser honours it at load, with or without script.
+function autofocused(draft: DraftBody, entry = "/report/d"): (string | null)[] {
+  const Stub = createRoutesStub([{ path: "/report/d", Component: ServedCard }]);
+  const page = document.createElement("div");
+  page.innerHTML = renderToString(
+    <TextContext.Provider value={text}>
+      <DraftContext.Provider value={draftView(draft)}>
+        <Stub initialEntries={[entry]} />
+      </DraftContext.Provider>
+    </TextContext.Provider>,
+  );
+  return [...page.querySelectorAll("[autofocus]")].map((node) => node.textContent);
+}
 
 describe("ticket card", () => {
   test("once rated: the number, the QR of the tracking link, the first stage done, tracking and the BPBD to call", async () => {
@@ -110,6 +130,12 @@ describe("ticket card", () => {
     draw(withCard({ rating: 4 }));
     fireEvent.click(await screen.findByRole("button", { name: "Salin nomor tiket LA-231126-01" }));
     await screen.findByText("Tersalin");
+  });
+
+  test("drawn with the page, the thanks, the rating question or the ticket has the server's autofocus", () => {
+    expect(autofocused(SAMPLE_DRAFTS.sent)).toEqual(["Terima kasih, Uji!"]);
+    expect(autofocused(SAMPLE_DRAFTS.sent, "/report/d?rate")).toEqual(["Bagaimana pengalaman melapor Anda?"]);
+    expect(autofocused(withCard({ rating: 4 }))).toEqual(["Terima kasih, laporan Anda sudah kami terima"]);
   });
 
   test("a report set aside shows why in place of its stages", async () => {

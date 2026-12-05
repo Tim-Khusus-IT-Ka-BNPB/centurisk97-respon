@@ -71,3 +71,28 @@ test("a decline asks first, its way back keeps the values, and the decline itsel
   await expect(declined.getByRole("link", { name: "Telepon 112" })).toHaveAttribute("href", "tel:112");
   expect(page.url()).not.toContain("#");
 });
+
+// A slow phone draws the page and takes the first letters before its script runs. The script must leave the
+// focus there: taken back to the heading, the rest of the name goes nowhere.
+test("a name typed before the page's script runs keeps the focus and every letter", async ({ page }, info) => {
+  test.skip(info.project.name.includes("no-script"), "Without script nothing runs later");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/assets\/.+\.js$/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto("/report", { waitUntil: "commit" });
+  // The page's own autofocus is on the card's heading before the first letter.
+  await expect(page.getByRole("heading", { name: "Data pelapor" })).toBeFocused();
+  const name = page.getByLabel("Nama");
+  await name.fill("Uji");
+  release();
+  // The privacy text's close button comes with the script, after the page's first effects.
+  await expect(page.getByRole("button", { name: "Tutup kebijakan privasi", includeHidden: true })).toBeAttached();
+  await page.keyboard.type(" Dua");
+  await expect(name).toHaveValue("Uji Dua");
+  await expect(name).toBeFocused();
+});

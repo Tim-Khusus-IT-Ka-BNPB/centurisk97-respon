@@ -9,11 +9,16 @@ export function useBusy(value: string, name = INTENT): boolean {
 }
 
 // The browser honours autofocus on a heading when the page loads; a card that arrives later
-// with script gets the same focus here, since React only autofocuses form controls.
+// with script gets the same focus here, since React only autofocuses form controls. A card drawn
+// with the page keeps the focus where the load left it: on a slow phone the script runs after the
+// reporter has started typing, and taking the focus then loses what they type.
 export function useMountFocus<T extends HTMLElement>(when: boolean) {
   const ref = useRef<T>(null);
+  const hydrated = useHydrated();
+  const withPage = useRef(!hydrated);
   useEffect(() => {
-    if (when) ref.current?.focus();
+    if (withPage.current) withPage.current = false;
+    else if (when) ref.current?.focus();
   }, [when]);
   return ref;
 }

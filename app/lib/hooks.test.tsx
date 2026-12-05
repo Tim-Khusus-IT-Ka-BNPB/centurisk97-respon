@@ -1,8 +1,18 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { keepsEmergency, useFocusOnChange, useSettled, useWaitingUntil } from "./hooks";
+import { keepsEmergency, useFocusOnChange, useMountFocus, useSettled, useWaitingUntil } from "./hooks";
 
 afterEach(() => vi.useRealTimers());
+
+function Heading({ when }: { readonly when: boolean }) {
+  const ref = useMountFocus<HTMLHeadingElement>(when);
+  return (
+    <h2 ref={ref} tabIndex={-1}>
+      Data pelapor
+    </h2>
+  );
+}
 
 describe("page hooks", () => {
   test("focus moves only when the trigger changes after the first render", () => {
@@ -18,6 +28,19 @@ describe("page hooks", () => {
     (document.getElementById("a") as HTMLElement).focus();
     rerender({ id: "b", trigger: 3 });
     expect(document.activeElement?.id).toBe("a");
+  });
+
+  test("a heading drawn with the page leaves the focus in the field typed in; wanted again, it takes it", () => {
+    document.body.innerHTML = '<input id="name" /><div id="page"></div>';
+    const page = document.getElementById("page") as HTMLElement;
+    page.innerHTML = renderToString(<Heading when />);
+    (document.getElementById("name") as HTMLElement).focus();
+    const { rerender } = render(<Heading when />, { container: page, hydrate: true });
+    expect(document.activeElement?.id).toBe("name");
+    rerender(<Heading when={false} />);
+    expect(document.activeElement?.id).toBe("name");
+    rerender(<Heading when />);
+    expect(document.activeElement?.tagName).toBe("H2");
   });
 
   test("a value settles after its delay, so only the last count is heard", () => {

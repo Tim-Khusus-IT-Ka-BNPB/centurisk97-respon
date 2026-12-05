@@ -63,7 +63,7 @@ type DraftOptions = Options & {
   readonly turnKey?: string;
 };
 
-function draftView(draft: DraftBody, options: DraftOptions = {}): DraftView {
+export function draftView(draft: DraftBody, options: DraftOptions = {}): DraftView {
   return {
     draft,
     turnKey: options.turnKey ?? "00000000-0000-4000-8000-000000000001",

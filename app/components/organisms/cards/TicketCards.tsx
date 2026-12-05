@@ -165,7 +165,7 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
           <input type="hidden" name="action" value="rate" />
           <input type="hidden" name="ticketNumber" value={card.ticketNumber} />
           <input type="hidden" name="turnKey" value={turnKey} />
-          <h2 id="thanks-title" ref={heading} tabIndex={-1} className="text-card font-bold text-balance">
+          <h2 id="thanks-title" ref={heading} tabIndex={-1} autoFocus className="text-card font-bold text-balance">
             {t("card.sent.rate.question")}
           </h2>
           <div className="grid w-full grid-cols-5 gap-2">
@@ -208,7 +208,7 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
             </span>
           </span>
           <span className="pt-2 text-on-hero-muted">{t("card.sent.thanks.label")}</span>
-          <h2 id="thanks-title" ref={heading} tabIndex={-1} className="text-display font-bold text-balance">
+          <h2 id="thanks-title" ref={heading} tabIndex={-1} autoFocus className="text-display font-bold text-balance">
             {t("card.sent.thanks.title", { firstName: card.firstName })}
           </h2>
           <span className="my-2 flex w-full max-w-xs flex-col gap-1 rounded-card border border-on-hero-muted/30 bg-on-hero/6 px-6 py-4">
@@ -278,7 +278,13 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
             <Icon name="check" className="size-6" />
           </span>
           <div className="flex min-w-0 flex-col gap-1">
-            <h2 id={headingIdOf(card)} ref={heading} tabIndex={-1} className="text-page font-bold text-balance">
+            <h2
+              id={headingIdOf(card)}
+              ref={heading}
+              tabIndex={-1}
+              autoFocus={!thanking}
+              className="text-page font-bold text-balance"
+            >
               {t("card.sent.heading")}
             </h2>
             <p className="text-muted">{t("card.sent.contactPromise")}</p>
