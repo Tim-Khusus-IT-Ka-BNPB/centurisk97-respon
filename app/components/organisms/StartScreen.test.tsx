@@ -169,6 +169,27 @@ describe("identity and consent", () => {
     const close = await screen.findByRole("button", { name: "Tutup kebijakan privasi" });
     const details = close.closest("details") as HTMLDetailsElement;
     details.open = true;
+    // The form's copy is the text alone: no summary, no change note, its own -3 addresses.
+    expect(screen.getByText(/Bila laporan ditangani, Situasi terkini hanya menampilkan/)).toBeTruthy();
+    expect(screen.queryByText("Ringkasnya")).toBeNull();
+    expect(screen.queryByText("Yang berubah")).toBeNull();
+    expect([...details.querySelectorAll("h3[id^='privacy-']")].map((heading) => heading.id)).toEqual([
+      "privacy-who-3",
+      "privacy-collected-3",
+      "privacy-device-3",
+      "privacy-basis-3",
+      "privacy-use-3",
+      "privacy-assistant-3",
+      "privacy-access-3",
+      "privacy-others-3",
+      "privacy-storage-3",
+      "privacy-retention-3",
+      "privacy-rights-3",
+      "privacy-breach-3",
+      "privacy-falseReports-3",
+      "privacy-changes-3",
+      "privacy-contact-3",
+    ]);
     fireEvent.click(close);
     expect(details.open).toBe(false);
   });

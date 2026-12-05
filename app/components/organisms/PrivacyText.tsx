@@ -1,6 +1,6 @@
 import { localDateText } from "../../../src/copy/time";
 import { PRIVACY } from "../../../src/domain/privacy";
-import { PRIVACY_META, PRIVACY_SECTIONS } from "../../lib/docs";
+import { PRIVACY_META, PRIVACY_SECTIONS, privacySectionId } from "../../lib/docs";
 import { useText } from "../../lib/text";
 
 const APP = { appName: "app.name" };
@@ -28,14 +28,15 @@ export function PrivacyText({ headingLevel }: { readonly headingLevel: 2 | 3 }) 
       </dl>
       {PRIVACY_SECTIONS.map(({ section, parts }, index) => {
         const items = parts.filter((part) => part.startsWith("item"));
+        const id = privacySectionId(section, headingLevel);
         return (
           <section
             key={section}
-            aria-labelledby={`privacy-${section}-${headingLevel}`}
+            aria-labelledby={id}
             className={page ? "flex flex-col gap-3 pt-8" : "flex flex-col gap-2 pt-2"}
           >
             <Heading
-              id={`privacy-${section}-${headingLevel}`}
+              id={id}
               className={
                 page
                   ? "scroll-mt-20 text-page font-bold tracking-[-0.01em] lg:scroll-mt-6"

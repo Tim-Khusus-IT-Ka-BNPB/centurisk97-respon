@@ -149,6 +149,9 @@ describe("consent", () => {
     expect((await phone.call("POST", "/consent", { ...citizen(freshNumber().typed), privacyVersion: 1 })).status).toBe(
       400,
     );
+    // The text before this one is refused too: a form agrees to the text the server shows now.
+    const before = { ...citizen(freshNumber().typed), privacyVersion: PRIVACY.version - 1 };
+    expect((await phone.call("POST", "/consent", before)).status).toBe(400);
   });
 
   test("a repeated consent from the same device returns the draft already open", async () => {

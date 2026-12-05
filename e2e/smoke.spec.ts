@@ -14,7 +14,7 @@ test("the home offers one way to report and BNPB's contacts", async ({ page }) =
   await noSidewaysScroll(page);
 });
 
-test("help, about and privacy open from the home with their content", async ({ page }) => {
+test("help, about and privacy open from the home with their content", async ({ page }, testInfo) => {
   await page.goto("/");
   // Bantuan sits in the site map at every width.
   await page.getByRole("navigation", { name: "Peta situs" }).getByRole("link", { name: "Bantuan" }).click();
@@ -27,6 +27,23 @@ test("help, about and privacy open from the home with their content", async ({ p
   await noSidewaysScroll(page);
   await page.goto("/privacy");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kebijakan privasi");
+  const summary = page.getByRole("region", { name: "Ringkasnya" });
+  const firstPromise = summary.getByRole("listitem").first();
+  if (testInfo.project.name === "webkit") {
+    // At 390 by 844, before any scroll, the summary's title and its first promise are wholly on the
+    // first screen, clear of the phone bar.
+    const bar = await page.getByRole("navigation", { name: "Menu bawah" }).boundingBox();
+    const promise = firstPromise.getByRole("paragraph");
+    for (const part of [summary.getByRole("heading", { level: 2, name: "Ringkasnya" }), promise]) {
+      const box = await part.boundingBox();
+      expect(box, `${part} is drawn`).not.toBeNull();
+      expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
+      expect((box?.y ?? 0) + (box?.height ?? Number.POSITIVE_INFINITY)).toBeLessThanOrEqual(bar?.y ?? 0);
+    }
+  }
+  await firstPromise.getByRole("link", { name: "7. Siapa yang dapat melihat" }).click();
+  await expect(page).toHaveURL(/#privacy-access-2$/);
+  await expect(page.getByRole("heading", { level: 2, name: "7. Siapa yang dapat melihat" })).toBeInViewport();
   await noSidewaysScroll(page);
 });
 

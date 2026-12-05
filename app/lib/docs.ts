@@ -16,6 +16,26 @@ export const PRIVACY_SECTIONS = [
   { section: "changes", parts: ["p1"] },
   { section: "contact", parts: ["p1"] },
 ] as const;
+export type PrivacySection = (typeof PRIVACY_SECTIONS)[number]["section"];
+
+// A section's address: its key and heading level only (2 on the page, 3 in the form's copy), never
+// its title, number or language, so a reworded, translated or moved section keeps every link.
+export const privacySectionId = (section: PrivacySection, level: 2 | 3) => `privacy-${section}-${level}`;
+
+// A section's number on the page: its place in the text.
+export const privacySectionNumber = (section: PrivacySection) =>
+  PRIVACY_SECTIONS.findIndex((entry) => entry.section === section) + 1;
+
+export const PRIVACY_SUMMARY_ID = "privacy-summary";
+
+// "Ringkasnya": each promise and the section that governs it. A key not in PRIVACY_SECTIONS fails tsc.
+export const PRIVACY_SUMMARY = [
+  { line: "p1", section: "access" },
+  { line: "p2", section: "access" },
+  { line: "p3", section: "use" },
+  { line: "p4", section: "collected" },
+  { line: "p5", section: "breach" },
+] as const satisfies readonly { line: string; section: PrivacySection }[];
 
 export const PRIVACY_META = ["effective", "kind", "audience", "language"] as const;
 

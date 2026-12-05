@@ -278,4 +278,17 @@ describe("one tap", () => {
     const queue = deskQueueSchema.parse((await desk().call("GET", `/desk/reports?ticket=${ticketNumber}`)).json);
     expect(queue.items[0]).toMatchObject({ numberUnverified: false, emergency: { kind: "oneTap" } });
   });
+
+  test("a reporter who agreed to the text before this one is not asked again; the report keeps that version", async () => {
+    const phone = await boundPhone();
+    const me = (await phone.call("GET", "/me")).json as { knownReporters: { profileId: string }[] };
+    const earlier = PRIVACY.version - 1;
+    await query`update reporter_consent set privacy_version = ${earlier} where profile_id = ${me.knownReporters[0]?.profileId}`;
+    const sent = await tap(phone);
+    expect(sent.status, JSON.stringify(sent.json)).toBe(201);
+    const { ticketNumber } = sent.json as { ticketNumber: string };
+    const versions = await query<{ privacy_version: number }>`select v.privacy_version from report_version v
+      join report r on r.id = v.report_id where r.ticket_number = ${ticketNumber}`;
+    expect(versions).toEqual([{ privacy_version: earlier }]);
+  });
 });

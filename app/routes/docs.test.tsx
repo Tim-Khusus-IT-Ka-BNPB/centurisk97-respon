@@ -120,21 +120,7 @@ describe("help, about, privacy and Nomor penting", () => {
         "noopener noreferrer",
       ],
     ]);
-    renderPage(routeElement(PrivacyRoute, { loaderData: privacy.loader({ request: visit() } as Args) }), {
-      path: "/privacy",
-    });
-    expect(await screen.findByRole("heading", { level: 2, name: "11. Hak Anda" })).toBeTruthy();
-    expect(screen.getByText("5 Desember 2026")).toBeTruthy();
-    // The draft status sits at the top as a notice, with the version and its date.
-    expect(screen.getByText("Draf uji coba")).toBeTruthy();
-    expect(screen.getByText("Versi 5, berlaku 5 Desember 2026")).toBeTruthy();
-    expect(screen.getAllByText(/Ini draf uji coba\./)).toHaveLength(1);
-    // What the machine does of a doubted report, and how long one nobody decided is kept.
-    expect(screen.getByText(/Petugas yang memutuskan, bukan SI\./)).toBeTruthy();
-    expect(screen.getByText(/belum diputuskan petugas: 90 hari\./)).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "Tentang" })[0]?.getAttribute("href")).toBe("/about");
-    expect(screen.getByRole("link", { name: "11. Hak Anda" }).getAttribute("href")).toBe("#privacy-rights-2");
-    expect(screen.queryByText(/Yang berlaku secara hukum/)).toBeNull();
+    // The privacy page has its own file: docs.privacy.test.tsx.
   });
 
   test("help reads its search and the question to open from the address, and sends neither on", async () => {

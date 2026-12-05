@@ -225,6 +225,57 @@ describe("one lock order", () => {
   }, 180_000);
 });
 
+// Every reporter known before a release holds a consent to the text before it: set straight in the
+// database, as the release leaves it. Nobody is asked again, and a report carries what was agreed to.
+describe("a privacy text newer than the one agreed to", () => {
+  const earlier = PRIVACY.version - 1;
+  async function agreedEarlier() {
+    const w = world(await unusedDay(0));
+    const number = freshNumber().typed;
+    const { phone, draft } = await atSummary(w, browser(w.fetchApi), number);
+    await query`update reporter_consent c set privacy_version = ${earlier}
+      from report_draft d where d.id = ${draft.draftId} and c.profile_id = d.profile_id`;
+    return { w, number, phone, draft };
+  }
+  const consents = (draftId: string) => query<{ privacy_version: number }>`
+    select c.privacy_version from reporter_consent c join report_draft d on d.profile_id = c.profile_id
+    where d.id = ${draftId} order by c.agreed_at, c.id`;
+  const sentVersion = async (draftId: string) =>
+    (
+      await query<{ privacy_version: number }>`select v.privacy_version from report_version v
+        join report r on r.id = v.report_id where r.draft_id = ${draftId}`
+    )[0]?.privacy_version;
+
+  test("asks nobody again: the report is sent with the version agreed to, and a new draft starts", async () => {
+    const { phone, draft } = await agreedEarlier();
+    expect((await send(phone, draft)).status).toBe(201);
+    expect(await sentVersion(draft.draftId)).toBe(earlier);
+    const me = (await phone.call("GET", "/me")).json as { knownReporters: { profileId: string }[] };
+    expect(me.knownReporters).toHaveLength(1);
+    const next = await phone.call("POST", "/drafts", { profileId: me.knownReporters[0]?.profileId });
+    expect(next.status).toBe(201);
+    expect((await consents(draft.draftId)).map((row) => row.privacy_version)).toEqual([earlier]);
+  });
+
+  test("agreeing again adds a row at the current version, the first unchanged, and the next report carries it", async () => {
+    const { w, number, phone, draft } = await agreedEarlier();
+    expect((await send(phone, draft)).status).toBe(201);
+    const again = await phone.call("POST", "/consent", {
+      role: "citizen",
+      name: "Uji Satu",
+      number,
+      privacyVersion: PRIVACY.version,
+      agree: true,
+    });
+    expect(again.status).toBe(201);
+    expect((await consents(draft.draftId)).map((row) => row.privacy_version)).toEqual([earlier, PRIVACY.version]);
+    const { draft: next } = await walkTo(phone, again.draft, village, { tick: () => w.clock.advance(4000) });
+    expect((await send(phone, next)).status).toBe(201);
+    expect(await sentVersion(next.draftId)).toBe(PRIVACY.version);
+    expect(await sentVersion(draft.draftId)).toBe(earlier);
+  });
+});
+
 describe("the numbers near a sent report", () => {
   test("from its village's centre, two of each kind within 30 km; none with no centre or no file", async () => {
     const w = world(await unusedDay(0));
