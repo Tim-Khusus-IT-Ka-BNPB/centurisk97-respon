@@ -25,6 +25,7 @@
     "src/domain/facilities.ts",
     "src/platform/webPush.ts",
     "src/copy/translated.ts",
+    "src/copy/topicCheck.ts",
     "src/testing/jpegs.ts",
     "src/domain/modelMessage.ts",
     "src/domain/privacy.ts",
