@@ -130,3 +130,39 @@ test("a reporter removed from the phone leaves no kept page that names them", as
   }
   await context.setOffline(false);
 });
+
+// Kia's D1: a draft's own page is never in the kept route map. Drawn while the router could read only
+// that map, a link to the draft must still open it once the signal is back, never the error page.
+test("after a spell offline on the kept Laporan saya, Lanjutkan opens the draft with signal back", async ({
+  page: starter,
+  context: first,
+  browser,
+}) => {
+  // The draft is started on this phone, but its page was never opened under this worker, so the kept route
+  // map has no draft route (a draft from before an update, or made by the walk's fixture).
+  await startReport(starter, "Uji Lanjut", syntheticNumber());
+  const draftPath = new URL(starter.url()).pathname;
+  const context = await browser.newContext({ storageState: await first.storageState() });
+  await ownAddress(context);
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  await page.reload();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await tap(page, "/reports");
+  await expect.poll(() => kept(page, "/reports")).toBe(true);
+  await context.setOffline(true);
+  await tap(page, "/reports");
+  await expect(page.getByText("Perlu sinyal untuk melanjutkan").filter({ visible: true })).not.toHaveCount(0);
+  // The page has run (its own disabled buttons, not only the worker's mark) and asked for its links' routes.
+  await expect(page.getByRole("button", { name: "Lanjutkan laporan" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(false);
+  const resume = page.getByRole("link", { name: "Lanjutkan laporan", exact: true });
+  await expect(resume).toBeVisible();
+  await resume.click();
+  await expect(page).toHaveURL(new RegExp(`${draftPath}$`));
+  await expect(page.locator("[data-card-kind]").last()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Halaman belum bisa dibuka");
+  await context.close();
+});

@@ -5,6 +5,7 @@ import { hazardKey } from "../../../src/copy/hazardKey";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { isLimit } from "../../lib/envelope";
 import { useBusy } from "../../lib/hooks";
+import { wholeLoadProps } from "../../lib/nav";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { Button, buttonStyles } from "../atoms/Button";
@@ -84,7 +85,11 @@ function AddNews({
   const ticket = report.tracking.ticketNumber;
   if (open?.followUpOf === ticket)
     return (
-      <Link to={`/report/${open.draftId}`} className={buttonStyles({ variant: "primary", size: "main" })}>
+      <Link
+        to={`/report/${open.draftId}`}
+        {...wholeLoadProps(`/report/${open.draftId}`)}
+        className={buttonStyles({ variant: "primary", size: "main" })}
+      >
         {t("resume.followUp.continue")}
       </Link>
     );
@@ -116,6 +121,7 @@ function AddNews({
           </p>
           <Link
             to={`/report/${open.draftId}`}
+            {...wholeLoadProps(`/report/${open.draftId}`)}
             className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}
           >
             {t("followUp.finish")}
@@ -159,7 +165,11 @@ function FollowUp({ report, envelope }: { readonly report: OwnReportDetail; read
         <Notice kind="error">
           <p>{t(envelope.error.copyKey, envelope.error.params)}</p>
           {unfinished ? (
-            <Link to={`/report/${unfinished}`} className="w-fit font-semibold underline">
+            <Link
+              to={`/report/${unfinished}`}
+              {...wholeLoadProps(`/report/${unfinished}`)}
+              className="w-fit font-semibold underline"
+            >
               {t("followUp.finish")}
             </Link>
           ) : null}

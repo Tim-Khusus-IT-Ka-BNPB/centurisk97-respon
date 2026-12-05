@@ -5,6 +5,7 @@ import type { Instant } from "../../../src/copy/time";
 import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import { useKept } from "../../lib/kept";
 import type { MissingMine } from "../../lib/missingTypes";
+import { wholeLoadProps } from "../../lib/nav";
 import { ownEntries } from "../../lib/ownReports";
 import { useText } from "../../lib/text";
 import { Button, buttonStyles } from "../atoms/Button";
@@ -75,7 +76,11 @@ function Resume({ profile }: { readonly profile: Profile }) {
             <Link to={`/report?discard=${profile.profileId}`} className={buttonStyles({})}>
               {t("resume.new")}
             </Link>
-            <Link to={`/report/${draft.draftId}`} className={buttonStyles({ variant: "primary" })}>
+            <Link
+              to={`/report/${draft.draftId}`}
+              {...wholeLoadProps(`/report/${draft.draftId}`)}
+              className={buttonStyles({ variant: "primary" })}
+            >
               {t(`${words}.continue`)}
             </Link>
           </ActionRow>

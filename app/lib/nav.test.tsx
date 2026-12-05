@@ -28,6 +28,12 @@ describe("the menus' current place", () => {
     for (const to of ["/help", "/prepared", "/numbersx", "/", "/help#help-education"])
       expect(wholeLoad(to), to).toBe(false);
   });
+
+  test("a draft's own page loads whole; the start page and the report pages do not", () => {
+    for (const to of ["/report/d-1", "/report/d-1?q=suka"]) expect(wholeLoad(to), to).toBe(true);
+    for (const to of ["/report", "/report?discard=p-1", "/reports", "/reports/LA-1", "/xreport/d-1"])
+      expect(wholeLoad(to), to).toBe(false);
+  });
 });
 
 describe("the signal", () => {

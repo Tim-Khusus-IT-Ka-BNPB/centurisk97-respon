@@ -43,8 +43,9 @@ function Track() {
   ] as const;
   return (
     <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-3.5 wrap-anywhere">
-      {/* A drawing, never a real report: it carries the demo card's "Contoh" too. */}
-      <div className="flex items-start justify-between gap-2">
+      {/* A drawing, never a real report: it carries the demo card's "Contoh" too, below the number when
+          large text leaves no room beside it. */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="flex flex-col">
           <span className="text-meta text-muted">{t("card.sent.number")}</span>
           <span className="text-card font-bold tabular-nums">LA-291126-07</span>

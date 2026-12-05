@@ -5,6 +5,7 @@ import type { Text } from "../../../src/copy/text";
 import { clockTime } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { useBusy } from "../../lib/hooks";
+import { wholeLoadProps } from "../../lib/nav";
 import { REPORT_BACK } from "../../lib/reportBack";
 import type { IdentityValues, StartActionData, StartPageData } from "../../lib/startTypes";
 import { useText } from "../../lib/text";
@@ -85,7 +86,11 @@ function KnownRow({ profile }: { readonly profile: Profile }) {
       {profile.openDraft ? (
         <div className="flex flex-col gap-2 rounded-control bg-sunken p-3">
           <p className="tabular-nums">{resumeLine(t, profile.openDraft)}</p>
-          <Link to={`/report/${profile.openDraft.draftId}`} className={buttonStyles({ variant: "primary" })}>
+          <Link
+            to={`/report/${profile.openDraft.draftId}`}
+            {...wholeLoadProps(`/report/${profile.openDraft.draftId}`)}
+            className={buttonStyles({ variant: "primary" })}
+          >
             {t("resume.continue")}
           </Link>
         </div>
@@ -318,7 +323,11 @@ export function StartScreen({ page, acted }: { readonly page: StartPageData; rea
             {editing ? <HiddenValues values={values} withNumber={false} profileId={null} editing /> : null}
           </UseProfile>
         )}
-        <Link to={`/report/${profile.openDraft.draftId}`} className={buttonStyles({})}>
+        <Link
+          to={`/report/${profile.openDraft.draftId}`}
+          {...wholeLoadProps(`/report/${profile.openDraft.draftId}`)}
+          className={buttonStyles({})}
+        >
           {t("card.confirm.replaceDraft.back")}
         </Link>
       </Confirm>

@@ -7,8 +7,12 @@ export const isCurrent = (pathname: string, to: string): boolean =>
 // The pages the service worker keeps at install. Every way to them is a whole page load, so a tap
 // opens them as a reload does, from the kept copy too, and never asks the server's route map first.
 const WHOLE = ["/prepare", "/numbers"] as const;
+// A draft's own page is never in the worker's kept route map. A link to it drawn while the router could read
+// only that map (a kept page, no signal) would be learned as no page at all, and a tap with signal back would
+// end on the error page (Kia D1), so it loads whole too.
+const DRAFT = /^\/report\/[^/?#]+/;
 export const wholeLoad = (to: string): boolean =>
-  WHOLE.some((path) => to === path || to.startsWith(`${path}#`) || to.startsWith(`${path}?`));
+  DRAFT.test(to) || WHOLE.some((path) => to === path || to.startsWith(`${path}#`) || to.startsWith(`${path}?`));
 // A link's props by that rule: a whole page load, whose route the router never needs to look up.
 export const wholeLoadProps = (to: string) =>
   wholeLoad(to) ? ({ reloadDocument: true, discover: "none" } as const) : {};
