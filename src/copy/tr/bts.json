@@ -2518,7 +2518,7 @@
   "privacy.assistant.p2": "Anggo SI ragu bani laporan ni ham dua kali, anjaha ope seng dong data, laporan na legan, atap foto i tampat kejadian na mangurupi, laporan ai manunggu pareksaan ni petugas sebelum masuk bani daftar kerja. Laporan na inilai uji coba, candaan, atap hinaan manunggu do pe dong peringatan i sekitar ai. Ham ipaboi i halaman laporan ni ham anjaha boi manambah foto i tampat kejadian. Petugas do na mambahen putusan, ndada SI. Laporan na mandokkon dong na tarluka, tarjebak, hilang, atap matei seng pernah manunggu.",
   "privacy.access.title": "Ise na boi manilik",
   "privacy.access.item1": "Petugas: hasoman petugas BNPB ampa BPBD na manangani kejadian bani wilayah ai ma na boi mambaca laporan ampa identitas ni ham.",
-  "privacy.access.item2": "Umum: laporan na tong iurus atap na dob iurus ipamboni bani Situasi terkini holan pakon goran nagori, jenis ni kejadian, pakon angka dampakni, lang pakon goran, nomor, foto, atap titik lokasi ni ham.",
+  "privacy.access.item2": "Umum: laporan na tong iurus atap na dob iurus ipamboni bani Situasi terkini holan pakon goran nagori, jenis ni kejadian, pakon angka dampakni, lang pakon goran, nomor, foto ni ham, atap titik lokasi ni ham.",
   "privacy.access.item3": "Pemegang tautan: halaman lacak hasoman ibuka bani pemegang tautan lacak laporan ni ham. Ulang ibagi tautan ai.",
   "privacy.others.title": "Layanan pihak lain",
   "privacy.others.item1": "Penyimpanan: data isimpan bani layanan awan na idalankon bani BNPB.",
@@ -2788,7 +2788,7 @@
   "watch.volcano.report": "Laporan MAGMA",
   "watch.volcano.none": "Seng dong gunung api na marstatus Siaga atap Awas.",
   "watch.volcano.unavailable": "Status gunung api seng tarbaca dope.",
-  "privacy.summary.p2": "Laporan na lagi i-urus atap na sudah i-urus ipatuduhkon i Situasi terkini hanya ras goran nagori, bei ni kejadian, ampa angka dampakni, seng ras goran, nomor, foto, atap titik lokasi ni nasiam.",
+  "privacy.summary.p2": "Laporan na lagi i-urus atap na sudah i-urus ipatuduhkon i Situasi terkini hanya ras goran nagori, bei ni kejadian, ampa angka dampakni, seng ras goran, nomor, foto ni ham, atap titik lokasi ni nasiam.",
   "home.flow.who.steps": "Langkah 1",
   "home.flow.tell.steps": "Langkah 2 sampei 5",
   "home.flow.track.steps": "Langkah 6"
