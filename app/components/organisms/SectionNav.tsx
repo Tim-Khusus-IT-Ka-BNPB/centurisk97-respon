@@ -195,7 +195,7 @@ export function SectionNav({
           ])}
         </ul>
       </nav>
-      <div className="flex min-w-0 max-w-[68ch] flex-col gap-12 lg:gap-16">
+      <div className="flex min-w-0 max-w-[68ch] flex-col gap-12 wrap-anywhere lg:gap-16">
         {children}
         <span ref={end} aria-hidden="true" className="-mt-12 block h-px lg:-mt-16" />
       </div>

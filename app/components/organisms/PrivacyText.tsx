@@ -16,7 +16,7 @@ export function PrivacyText({ headingLevel }: { readonly headingLevel: 2 | 3 }) 
       {page ? null : <p className="text-meta text-muted">{t("privacy.draftNote")}</p>}
       {t("app.lang") === "id" ? null : <p className="text-meta text-muted">{t("privacy.translationNote")}</p>}
       <p>{t("privacy.intro", APP)}</p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-meta">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-meta wrap-anywhere">
         {PRIVACY_META.map((part) => (
           <div key={part} className="contents">
             <dt className="text-muted">{t(`privacy.meta.${part}Label`)}</dt>

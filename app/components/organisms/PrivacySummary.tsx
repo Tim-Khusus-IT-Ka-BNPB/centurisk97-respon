@@ -13,7 +13,7 @@ import { Icon } from "../atoms/Icon";
 import { DocSection } from "./SectionNav";
 
 // Options, not the page's one primary: full width on a phone.
-const CONTROL = buttonStyles({ variant: "secondary", className: "w-full md:w-auto [overflow-wrap:anywhere]" });
+const CONTROL = buttonStyles({ variant: "secondary", className: "w-full md:w-auto wrap-anywhere" });
 
 // The link to the section that governs a line, read as that section's number and title.
 function SectionLink({ section }: { readonly section: PrivacySection }) {
@@ -54,7 +54,7 @@ export function PrivacySummary() {
         </ul>
         <div className="flex flex-col gap-4 border-t border-line pt-6">
           <h3 className="text-card font-bold">{t("privacy.summary.actions")}</h3>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 wrap-anywhere md:grid-cols-2">
             <div className="flex flex-col gap-3">
               <p className="text-ink">{t("privacy.summary.a1")}</p>
               <SectionLink section="rights" />

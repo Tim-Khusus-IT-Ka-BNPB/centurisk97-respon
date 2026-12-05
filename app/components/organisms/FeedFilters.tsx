@@ -72,7 +72,7 @@ export function Filters({ hazard, period }: { readonly hazard: string | null; re
   const { row, more } = useOverflow();
   return (
     <div className="flex flex-col gap-3">
-      <nav aria-label={t("feed.period.label")} className="flex flex-wrap gap-2">
+      <nav aria-label={t("feed.period.label")} className="flex flex-wrap gap-2 wrap-anywhere">
         {FEED_PERIODS.map((id) => (
           <FilterLink
             key={id}
@@ -124,13 +124,14 @@ const MODES = [
 ] as const;
 
 // The Alun-alun's two views (upstream DP-11), what is happening and what is on watch, as one
-// segmented switch; the picked half carries a check, weight and the raised thumb.
+// segmented switch; the picked half carries a check, weight and the raised thumb. Where large text leaves
+// a half no room for its word (a screen under 18rem of that text), the halves stack.
 export function FeedModes({ mode }: { readonly mode: "events" | "watch" }) {
   const t = useText();
   return (
     <nav
       aria-label={t("feed.mode.label")}
-      className="grid w-full grid-cols-2 gap-1 rounded-control border border-control bg-sunken p-1 md:inline-grid md:w-auto md:self-start"
+      className="grid w-full grid-cols-2 gap-1 rounded-control border border-control bg-sunken p-1 max-[18rem]:grid-cols-1 md:inline-grid md:w-auto md:self-start"
     >
       {MODES.map(({ id, to, icon }) => (
         <Link

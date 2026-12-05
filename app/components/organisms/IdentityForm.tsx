@@ -167,7 +167,7 @@ export function IdentityForm({ values, envelope, askNumber, profileId, editing, 
             {field("officerRegency", "off")}
             {field("officerPosition", "organization-title")}
           </div>
-          <div className="flex flex-col gap-1 rounded-control border border-line bg-sunken p-2">
+          <div className="flex flex-col gap-1 rounded-control border border-line bg-sunken p-2 wrap-anywhere">
             <p className="flex gap-3 px-2 pt-2 text-meta">
               <Icon name="info" className="size-5 shrink-0 text-primary" />
               {t("consent.text")}

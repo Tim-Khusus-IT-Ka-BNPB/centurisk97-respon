@@ -46,7 +46,7 @@ function PhotoDoor({ door }: { readonly door: (typeof MORE)[number] }) {
         <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm">
           <Icon name={door.icon} className="size-5" />
         </span>
-        <span id={`door-${door.key}`} className="flex items-center gap-1 text-card font-bold">
+        <span id={`door-${door.key}`} className="flex flex-wrap items-center gap-1 text-card font-bold wrap-anywhere">
           {t(`home.door.${door.key}`)}
           <Icon
             name="chevronRight"

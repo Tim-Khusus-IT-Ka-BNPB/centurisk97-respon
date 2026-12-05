@@ -8,7 +8,7 @@ export function EmergencyStart() {
   return (
     <section aria-labelledby="emergency-start" className="flex flex-col gap-4 rounded-card bg-signal-tint p-5 md:p-7">
       <div className="flex flex-col gap-2">
-        <h1 id="emergency-start" className="flex items-center gap-2.5 text-page font-bold">
+        <h1 id="emergency-start" className="flex items-center gap-2.5 text-page font-bold wrap-anywhere">
           <Icon name="triangleAlert" className="size-6 text-signal" />
           {t("emergency.start")}
         </h1>

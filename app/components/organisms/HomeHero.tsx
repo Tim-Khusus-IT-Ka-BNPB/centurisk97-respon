@@ -11,7 +11,8 @@ import type { IconName } from "../atoms/icons";
 import { SigapAvatar } from "../molecules/SigapAvatar";
 import { SigapTour } from "./SigapTour";
 
-// The two ways in, each with what it is for. Their names keep the ids the tour points at.
+// The two ways in, each with what it is for. Their names keep the ids the tour points at. At large text
+// (a column under 16rem) a door stacks, its mark over its words, and a word wider than the door breaks.
 function Door({
   to,
   door,
@@ -30,7 +31,7 @@ function Door({
       aria-labelledby={`door-${door}`}
       aria-describedby={`door-${door}-note`}
       className={cn(
-        "group flex min-h-20 items-center gap-4 rounded-card px-5 py-4 no-underline shadow-float transition duration-150 ease-out motion-reduce:transition-none",
+        "group flex min-h-20 items-center gap-4 rounded-card px-5 py-4 no-underline shadow-float transition duration-150 ease-out wrap-anywhere motion-reduce:transition-none @max-[16rem]:flex-col @max-[16rem]:items-start @max-[16rem]:gap-3",
         look,
       )}
     >
@@ -47,7 +48,7 @@ function Door({
       </span>
       <Icon
         name="chevronRight"
-        className="size-6 shrink-0 transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transition-none"
+        className="size-6 shrink-0 transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transition-none @max-[16rem]:hidden"
       />
     </Link>
   );
@@ -170,7 +171,7 @@ function SigapDemo() {
       onBlur={release}
       className="flex flex-col gap-3 rounded-card bg-surface p-4 text-ink shadow-float [--focus:var(--focus-page)] md:p-5"
     >
-      <figcaption className="flex items-center gap-3 border-b border-line pb-3">
+      <figcaption className="flex flex-wrap items-center gap-3 border-b border-line pb-3 wrap-anywhere">
         <SigapAvatar className="size-11" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-bold">Sigap</span>
@@ -283,7 +284,7 @@ export function HomeHero({ sent }: { readonly sent: boolean }) {
             {t("home.hero.ask")}
           </h1>
           <p className="max-w-[48ch] text-card text-on-hero-muted text-pretty">{t("home.hero.tell")}</p>
-          <div className="grid gap-3 pt-1 sm:grid-cols-2">
+          <div className="@container grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
             <Door
               to="/report"
               door="report"

@@ -42,7 +42,7 @@ function Track() {
     ["in_handling", false],
   ] as const;
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-3.5">
+    <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-3.5 wrap-anywhere">
       <p className="flex flex-col">
         <span className="text-meta text-muted">{t("card.sent.number")}</span>
         <span className="text-card font-bold tabular-nums">LA-291126-07</span>

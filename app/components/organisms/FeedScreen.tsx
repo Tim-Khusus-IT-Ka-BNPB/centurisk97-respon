@@ -100,7 +100,8 @@ export function FeedCard({
               })}
             </p>
           </div>
-          <span className="flex shrink-0 flex-col items-end gap-1">
+          {/* Alone on its line, a status longer than the card (large text) wraps inside its chip. */}
+          <span className="flex min-w-0 max-w-full flex-col items-end gap-1 wrap-anywhere">
             <span className="inline-flex items-center gap-1.5 rounded-chip border border-line bg-surface px-2 py-0.5 text-meta font-semibold">
               <StatusDot status={entry.status} />
               {t(`feed.status.${entry.status}`)}
@@ -162,7 +163,10 @@ function Empty({ hazard, period }: { readonly hazard: string | null; readonly pe
   const t = useText();
   const quietPeriod = period !== "all";
   return (
-    <section aria-labelledby="feed-empty" className="flex flex-col items-start gap-3 card-surface p-6 md:p-7">
+    <section
+      aria-labelledby="feed-empty"
+      className="flex flex-col items-start gap-3 card-surface p-6 wrap-anywhere md:p-7"
+    >
       <span className="grid size-10 place-items-center rounded-control bg-sunken text-ink">
         <Icon name={quietPeriod ? "clock" : "inbox"} />
       </span>
