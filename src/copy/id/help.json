@@ -7,7 +7,7 @@
   "help.reporting.placeRequired.q": "Kenapa lokasi wajib?",
   "help.reporting.placeRequired.a": "Laporan perlu menyebut desa yang terdampak supaya bisa diperiksa. Desa yang Anda pilih dicatat beserta kecamatan, kabupaten/kota, dan provinsinya.",
   "help.reporting.official.q": "Apakah laporan saya langsung dianggap resmi?",
-  "help.reporting.official.a": "Belum. Laporan warga tetap laporan dan tidak langsung menjadi data kejadian resmi. Sesudah diperiksa dan ditangani petugas, laporan bisa tampil di Alun-alun: jenis kejadian, desa, dan perkiraan dampaknya. Nama, nomor, dan titik lokasi Anda tidak pernah ditampilkan.",
+  "help.reporting.official.a": "Belum. Laporan warga tetap laporan dan tidak langsung menjadi data kejadian resmi. Sesudah diperiksa dan ditangani petugas, laporan bisa tampil di Situasi terkini: jenis kejadian, desa, dan perkiraan dampaknya. Nama, nomor, dan titik lokasi Anda tidak pernah ditampilkan.",
   "help.reporting.words.q": "Kata apa yang bisa saya ketik?",
   "help.reporting.words.a": "\"kembali\" membatalkan jawaban terakhir. \"batal\" membatalkan laporan yang sedang diisi, sesudah Anda memastikannya.",
   "help.reporting.unsent.q": "Berapa lama laporan yang belum dikirim disimpan?",
@@ -129,5 +129,7 @@
   "help.after.missingStatus.a": "Dicari: petugas sudah menerima laporan. Ditemukan selamat atau Ditemukan meninggal: petugas sudah mendapat kabar. Diteruskan ke Basarnas: pencarian ditangani tim SAR. Statusnya tampil di halaman Orang hilang dan di Laporan saya.",
   "help.info.numbers.q": "Nomor apa yang bisa saya telepon?",
   "help.info.numbers.a": "Nomor penting memuat 112 darurat terpadu, 117 call center BNPB, 115 Basarnas, 119 ambulans, 110 polisi, dan 113 pemadam kebakaran. Halaman lacak laporan Anda menampilkan 112, 117, dan 113. Nomor BPBD setempat ada di Info daerah.",
-  "help.purpose.infoNoWarnings": "Prakiraan tiga hari dan nomor yang bisa ditelepon."
+  "help.purpose.infoNoWarnings": "Prakiraan tiga hari dan nomor yang bisa ditelepon.",
+  "help.education.open": "Buka halaman Edukasi siaga",
+  "help.education.hit": "Lihat di halaman Edukasi siaga"
 }

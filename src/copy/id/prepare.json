@@ -1,0 +1,17 @@
+{
+  "prepare.title": "Edukasi siaga",
+  "prepare.lead": "Yang perlu dilakukan sebelum, saat, dan sesudah tiap jenis bencana. Pilih jenis bencana di bawah.",
+  "prepare.language": "Isi topik ini hanya tersedia dalam bahasa Indonesia.",
+  "prepare.nav.label": "Jenis bencana",
+  "prepare.nav.more": "Geser untuk jenis lain",
+  "prepare.toList": "Kembali ke daftar jenis bencana",
+  "prepare.life.title": "Bila nyawa terancam sekarang",
+  "prepare.life.lead": "Telepon 112 dulu. Halaman ini untuk bersiap, bukan pengganti pertolongan.",
+  "prepare.life.numbers": "Lihat Nomor penting",
+  "prepare.failed.title": "Topik belum bisa ditampilkan sekarang",
+  "prepare.failed.body": "Isi Edukasi siaga belum bisa dimuat. Coba lagi sebentar lagi. Nomor darurat dan Bantuan tetap bisa dipakai.",
+  "prepare.failed.retry": "Muat ulang",
+  "prepare.failed.help": "Buka Bantuan",
+  "prepare.empty.title": "Belum ada topik edukasi",
+  "prepare.empty.body": "Topik Edukasi siaga belum tersedia. Nomor darurat dan Bantuan tetap bisa dipakai."
+}
