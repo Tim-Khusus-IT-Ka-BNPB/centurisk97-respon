@@ -6,6 +6,7 @@ import { vapidKeys } from "../testing/push";
 import { createApp, readSettings } from "./app";
 import type { Database } from "./database";
 import type { LogLine } from "./log";
+import type { AppEnv } from "./settings";
 
 const ORIGIN = "http://localhost:5173";
 const SETTINGS = {
@@ -20,19 +21,28 @@ const SETTINGS = {
   CLOCK_FIXED: "2000-01-01T00:00:00.000Z",
 };
 
-function app(source: Record<string, string> = SETTINGS, db: Database = testDatabase()) {
+// Where the server runs and which of its addresses is the main one, for what a search engine may list.
+type Place = { readonly appEnv?: AppEnv; readonly mainOrigin?: string };
+
+function app(source: Record<string, string> = SETTINGS, db: Database = testDatabase(), place: Place = {}) {
   const lines: LogLine[] = [];
   const started = readSettings(source, (_level, line) => lines.push(line));
   if (started === null) throw new Error("settings refused");
   const running = createApp({
     ...started,
+    settings: { ...started.settings, appEnv: place.appEnv ?? started.settings.appEnv },
     db,
     photos: s3PhotoStore(MEMORY_S3, memoryBucket().fetcher),
     pages: async (pageRequest, context) => {
-      if (new URL(pageRequest.url).pathname === "/read") return context.api("GET", "/health");
+      const { pathname } = new URL(pageRequest.url);
+      if (pathname === "/read") return context.api("GET", "/health");
+      if (pathname === "/own") return new Response("own", { headers: { "cache-control": "private, no-store" } });
+      if (pathname === "/context")
+        return Response.json({ origin: context.origin, mainOrigin: context.mainOrigin, indexable: context.indexable });
       return new Response(`page ${context.runtime}`, { headers: { "x-page": "1" } });
     },
     runtime: "test-runtime",
+    ...(place.mainOrigin === undefined ? {} : { mainOrigin: place.mainOrigin }),
   });
   return { running, lines };
 }
@@ -59,6 +69,44 @@ describe("one fetch for every request", () => {
       new Request("http://localhost/read", { headers: { "x-client-address": "::1" } }),
     );
     expect(await response.text()).toBe("ok");
+  });
+});
+
+describe("what a search engine and a shared cache may do with a page", () => {
+  const seen = async (place: Place, path = "/context") => {
+    const response = await app(SETTINGS, testDatabase(), place).running.fetch(new Request(`http://localhost${path}`));
+    return {
+      robots: response.headers.get("x-robots-tag"),
+      cache: response.headers.get("cache-control"),
+      context: path === "/context" ? await response.json() : null,
+    };
+  };
+
+  test("outside production no page is listed, and the page is told so", async () => {
+    expect(await seen({})).toEqual({
+      robots: "noindex",
+      cache: "private, no-cache",
+      context: { origin: ORIGIN, mainOrigin: ORIGIN, indexable: false },
+    });
+    expect((await seen({ appEnv: "staging" })).context).toMatchObject({ indexable: false });
+  });
+
+  test("production may be listed at its main address only, which every address names", async () => {
+    expect(await seen({ appEnv: "production" })).toEqual({
+      robots: null,
+      cache: "private, no-cache",
+      context: { origin: ORIGIN, mainOrigin: ORIGIN, indexable: true },
+    });
+    const main = "https://respon.example.test";
+    expect(await seen({ appEnv: "production", mainOrigin: main })).toEqual({
+      robots: "noindex",
+      cache: "private, no-cache",
+      context: { origin: ORIGIN, mainOrigin: main, indexable: false },
+    });
+  });
+
+  test("a page that set a stricter cache rule of its own keeps it", async () => {
+    expect((await seen({ appEnv: "production" }, "/own")).cache).toBe("private, no-store");
   });
 });
 

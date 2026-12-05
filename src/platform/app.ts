@@ -18,8 +18,12 @@ import { parseSettings, type Settings, SettingsError } from "./settings";
 declare module "react-router" {
   interface AppLoadContext {
     runtime: string;
-    // The site's address from the setting, for absolute canonical and share links.
+    // The address the visitor opened, from the setting, for absolute share links.
     origin: string;
+    // The server's main address: every page's canonical link names it.
+    mainOrigin: string;
+    // Whether a search engine may list pages here: only production at its main address.
+    indexable: boolean;
     // Hands a page loader or form action's call to the Hono route in the same process.
     api: ApiCall;
   }
@@ -45,13 +49,18 @@ export function readSettings(
   }
 }
 
-function withPageHeaders(response: Response): Response {
+function withPageHeaders(response: Response, indexable: boolean): Response {
   const headers = new Headers(response.headers);
   // Same origin: nothing leaves the site, and the bridge can still check a page post's Origin.
   headers.set("referrer-policy", "same-origin");
   // The phone's model and real system version, which Chrome leaves out of its user agent, for the desk
   // when a message is refused as misuse. Asked here, sent with the requests after.
   headers.set("accept-ch", "Sec-CH-UA-Model, Sec-CH-UA-Platform-Version");
+  // A page is drawn in one reader's language and theme, so no shared cache may store it. A page
+  // that set a stricter rule of its own keeps it.
+  if (!headers.has("cache-control")) headers.set("cache-control", "private, no-cache");
+  // Anywhere but production's main address, no page is for a search engine to list.
+  if (!indexable) headers.set("x-robots-tag", "noindex");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
@@ -66,17 +75,27 @@ export type AppParts = {
   readonly runtime: string;
   // What open desks hear of changes from; nothing where the server listens to none.
   readonly deskEvents?: DeskEvents;
+  // The server's main address, where this app answers on another of its addresses.
+  readonly mainOrigin?: string;
 };
 
 // respon as one fetch for every request, and the run every 15 minutes.
-export function createApp({ settings, log, clock, db, photos, pages, runtime, deskEvents }: AppParts) {
+export function createApp({ settings, log, clock, db, photos, pages, runtime, deskEvents, mainOrigin }: AppParts) {
   const bindings = createServices(settings, log, db, photos, clock, fetch, deskEvents);
   const fetchApi = async (apiRequest: Request) => api.app.fetch(apiRequest, bindings);
+  const main = mainOrigin ?? settings.appOrigin;
+  const indexable = settings.appEnv === "production" && settings.appOrigin === main;
   return {
     async fetch(request: Request): Promise<Response> {
       if (new URL(request.url).pathname.startsWith("/api/")) return fetchApi(request);
-      const context = { runtime, origin: settings.appOrigin, api: createBridge(fetchApi, settings.appOrigin, request) };
-      return withPageHeaders(await pages(request, context));
+      const context = {
+        runtime,
+        origin: settings.appOrigin,
+        mainOrigin: main,
+        indexable,
+        api: createBridge(fetchApi, settings.appOrigin, request),
+      };
+      return withPageHeaders(await pages(request, context), indexable);
     },
     // Outside data, what it says of the reports of late, and which of them go into Diragukan. Away or failing, it is
     // tried again next minute.
