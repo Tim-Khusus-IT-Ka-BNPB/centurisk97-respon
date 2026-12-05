@@ -191,14 +191,14 @@ export function HelpClosing() {
           <ContactItem icon="mail" label={t("help.more.emailLabel")} value={email} href={contactHref("mail", email)} />
         </dl>
         <div className="flex flex-wrap items-center gap-3">
-          <Link to="/report" className={buttonStyles({ variant: "primary", size: "main" })}>
+          <Link to="/report" className={buttonStyles({ variant: "primary", size: "main", className: "wrap-anywhere" })}>
             <Icon name="send" />
             {t("help.more.report")}
           </Link>
           <Link
             to="/numbers"
             {...wholeLoadProps("/numbers")}
-            className={buttonStyles({ variant: "link", size: "main" })}
+            className={buttonStyles({ variant: "link", size: "main", className: "wrap-anywhere" })}
           >
             {t("help.more.numbers")}
           </Link>

@@ -60,6 +60,9 @@ test("a page cut off from the service says so, keeps the numbers to call and its
   await page.getByRole("link", { name: "Muat ulang" }).click();
   await expect(heading(page)).toHaveText("Bantuan");
   await drawn(page, "dark");
+  // Settled before the reload: once the copy runs, its router reads the route map; a reload cut short that
+  // read, and WebKit reported the cut fetch as a page error though the router catches it.
+  await page.waitForLoadState("networkidle");
 
   await context.setOffline(false);
   await page.reload();

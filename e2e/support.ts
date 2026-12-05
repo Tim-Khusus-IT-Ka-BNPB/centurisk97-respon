@@ -26,6 +26,9 @@ export const syntheticNumber = () => `0800${String(Math.floor(Math.random() * 1e
 export const liveCard = (page: Page): Locator => page.locator("[data-card-kind]").last();
 
 export async function noSidewaysScroll(page: Page): Promise<void> {
+  // Measured once the page's stylesheet is in: a page loaded whole has its words before its styles, and
+  // unstyled it is as wide as its widest picture.
+  await page.waitForLoadState("load");
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   const screen = page.viewportSize()?.width ?? 0;
   // What sticks out past the screen, named, so a failure says where to look. A phone widens its own

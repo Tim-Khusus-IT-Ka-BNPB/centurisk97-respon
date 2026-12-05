@@ -16,7 +16,8 @@ test.beforeEach(async ({ context }) => ownAddress(context));
 test("a new reporter walks from the form to a sent report with the model off", async ({ page }) => {
   test.setTimeout(240_000);
   await startReport(page, "Uji Satu", syntheticNumber());
-  await expect(page.getByRole("link", { name: "Telepon 112" })).toHaveAttribute("href", "tel:112");
+  // The step's own 112; a wide screen has another beside the conversation.
+  await expect(liveCard(page).getByRole("link", { name: "Telepon 112" })).toHaveAttribute("href", "tel:112");
   await expect(page.getByRole("status")).toHaveCount(1);
   await noSidewaysScroll(page);
 
