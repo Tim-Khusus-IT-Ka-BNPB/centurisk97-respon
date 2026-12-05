@@ -1,0 +1,268 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import { backingOfReport } from "../../adapters/postgres/backing";
+import { deskReportSchema } from "../../contract/desk";
+import type { Backing, BackingState } from "../../domain/backing";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../domain/time";
+import type { SignalFeed, SignalPort } from "../../ports/signals";
+import { runBacking } from "../../services/backing";
+import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
+import { fakeDataProcessor } from "../../testing/dataProcessor";
+import { healthySources } from "../../testing/signals";
+import { sendDraft, startDraft } from "../../testing/walk";
+import { api } from "../app";
+import type { ApiBindings } from "../context";
+
+vi.setConfig({ testTimeout: 60_000 });
+
+const clock = manualClock(Date.UTC(2073, 0, 1) + Math.floor(Math.random() * 1e10));
+const tick = () => clock.advance(4000);
+const DATA = { DATA_URL: "http://data-processor:3000", DATA_SECRET: "x".repeat(32) };
+
+// What data-processor answers, page after page; null is no answer.
+let pages: (SignalFeed | null)[] = [];
+const asked: [number, Date][] = [];
+const data = fakeDataProcessor();
+const signals: SignalPort = {
+  ...data.port,
+  after: async (seq, since) => {
+    asked.push([seq, since]);
+    return pages.shift() ?? null;
+  },
+};
+const { bindings } = testBindings(DATA, { clock, signals });
+const fetchApi = (request: Request) =>
+  api.app.fetch(request, { ...bindings, db: testDatabase() } satisfies ApiBindings);
+const signedIn = (index: number) => {
+  const phone = browser(fetchApi);
+  phone.cookies.set("seeded_session", (SEEDED_SESSIONS[index] as { token: string }).token);
+  return phone;
+};
+const desk = () => signedIn(2);
+const at = (ms: number) => new Date(clock.now() + ms);
+
+beforeEach(async () => {
+  clock.advance(5 * DAY_MS);
+  pages = [];
+  asked.length = 0;
+  Object.assign(data.says, { away: false, state: "none", items: [], silent: [], judgements: [null] });
+  await healthySources();
+});
+
+// Desa Cot Seumiyong, Aceh Utara.
+const VILLAGE = "11.08.03.2031";
+const DISTRICT = "11.08.03";
+// Districts no place has, in the form a real one has: where a test puts a report it is done with, and one
+// raised by one tap.
+const GONE = "00.00.00";
+const NOBODY = {
+  "choice:trapped": () => ({ optionIds: ["noneKnown"] }),
+  "choice:medicalHelp": () => ({ optionIds: ["handled"] }),
+  "choice:victims": () => ({ optionIds: ["noVictims"] }),
+};
+
+async function sent(hazardType: string, overrides: Parameters<typeof sendDraft>[3]["overrides"] = {}) {
+  const phone = browser(fetchApi);
+  const ticket = await sendDraft(phone, await startDraft(phone, freshNumber().typed), VILLAGE, {
+    tick,
+    overrides: { ...NOBODY, "choice:hazardType": () => ({ optionIds: [hazardType] }), ...overrides },
+  });
+  // Reports of other tests stand for none of this one's.
+  await query`update report set district_code = ${DISTRICT} where ticket_number = ${ticket}`;
+  await query`update report set district_code = ${GONE} where district_code = ${DISTRICT} and ticket_number <> ${ticket}`;
+  return ticket;
+}
+const read = async (ticket: string) =>
+  deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticket}`)).json);
+const centre = async () =>
+  (
+    await query<{ lat: number; lon: number }>`
+      select s.centre_lat as lat, s.centre_lon as lon from place_village_shape s
+      join place_snapshot p on p.id = s.snapshot_id and p.active where s.code = ${VILLAGE}`
+  )[0] as { lat: number; lon: number };
+
+describe("what stands behind a report", () => {
+  const item = (over: Partial<Backing["items"][number]> = {}): Backing["items"][number] => ({
+    strength: "danger",
+    source: "warnings",
+    credit: "BMKG",
+    key: "w1",
+    kind: "warning",
+    startsAtMs: clock.now(),
+    endsAtMs: clock.now() + HOUR_MS,
+    km: null,
+    more: 0,
+    value: { event: "Hujan Lebat dan Petir", severity: "Moderate" },
+    ...over,
+  });
+
+  test("is asked within a minute of its sending, again every quarter hour, for three days", async () => {
+    const ticket = await sent("flood");
+    expect((await read(ticket)).backing).toBeNull();
+    data.questions.length = 0;
+    await runBacking(bindings);
+    expect((await read(ticket)).backing).toEqual({
+      state: "none",
+      checkedAt: { utc: at(0).toISOString(), zone: "WIB" },
+      otherPhones: false,
+      freshPhoto: false,
+      items: [],
+      asked: ["BMKG", "Centurisk97"],
+      silent: [],
+    });
+    data.says.state = "danger";
+    data.says.items = [item()];
+    clock.advance(15 * MINUTE_MS);
+    await runBacking(bindings);
+    expect((await read(ticket)).backing?.state).toBe("none");
+    clock.advance(1);
+    await runBacking(bindings);
+    expect((await read(ticket)).backing).toMatchObject({
+      state: "danger",
+      items: [
+        {
+          strength: "danger",
+          kind: "warning",
+          credit: "BMKG",
+          until: { zone: "WIB" },
+          km: null,
+          more: 0,
+          value: { event: "Hujan Lebat dan Petir", severity: "Moderate" },
+        },
+      ],
+    });
+    const checked = (await read(ticket)).backing?.checkedAt;
+    clock.advance(3 * DAY_MS);
+    await runBacking(bindings);
+    expect((await read(ticket)).backing?.checkedAt).toEqual(checked);
+  });
+
+  test("is asked by its kind, place and time, with what respon knows of it, and nothing of who sent it", async () => {
+    data.says.judgements = [{ plausible: "likely", concerns: [] }];
+    const ticket = await sent("flood");
+    data.questions.length = 0;
+    await runBacking(bindings);
+    const here = await centre();
+    const { sentAt, triage } = await read(ticket);
+    const [only] = data.questions.filter((one) => one.district === DISTRICT);
+    expect(only).toEqual({
+      hazard: "flood",
+      subtype: "riverOverflow",
+      district: DISTRICT,
+      point: here,
+      told: { from: expect.any(String), to: sentAt.utc },
+      sent: sentAt.utc,
+      base: triage.score,
+      words: null,
+    });
+  });
+
+  test("raises how sure the report is, and takes it back when it is gone; the desk reads why", async () => {
+    const ticket = await sent("flood");
+    const score = async () => (await read(ticket)).triage;
+    const { score: first } = await score();
+    expect((await score()).reasons).not.toContain("dataDanger");
+    const later = async (state: BackingState) => {
+      data.says.state = state;
+      clock.advance(16 * MINUTE_MS);
+      await runBacking(bindings);
+      return score();
+    };
+    expect(await later("danger")).toMatchObject({ score: first + 5, tier: "sedang" });
+    expect((await score()).reasons).toContain("dataDanger");
+    const seen = await later("data");
+    expect(seen.score).toBe(first + 15);
+    expect(seen.reasons).toContain("dataSeen");
+    expect(seen.reasons).not.toContain("dataDanger");
+    expect(await later("none")).toMatchObject({ score: first });
+    expect((await score()).reasons).not.toContain("dataSeen");
+  });
+
+  test("never takes a life at risk off what it is, nor what news told meanwhile", async () => {
+    const ticket = await sent("flood");
+    await query`update ticket set triage_tier = 'darurat', triage_reasons = '["lifeAtRisk", "searched"]'
+      where ticket_number = ${ticket}`;
+    data.says.state = "data";
+    await runBacking(bindings);
+    expect((await read(ticket)).triage).toMatchObject({
+      tier: "darurat",
+      reasons: ["lifeAtRisk", "searched", "dataSeen"],
+    });
+    // News comes between the question and the answer.
+    data.says.state = "none";
+    clock.advance(16 * MINUTE_MS);
+    const { check } = data.port;
+    const late = vi.spyOn(signals, "check").mockImplementation(async (question) => {
+      await query`update ticket set triage_reasons = '["lifeAtRisk", "lifeHeard"]' where ticket_number = ${ticket}`;
+      return check(question);
+    });
+    await runBacking(bindings);
+    late.mockRestore();
+    expect((await read(ticket)).triage.reasons).toEqual(["lifeAtRisk", "lifeHeard"]);
+  });
+
+  test("while data-processor is silent what was known stays, and the rest is not asked", async () => {
+    const ticket = await sent("flood");
+    data.says.state = "danger";
+    await runBacking(bindings);
+    const before = (await read(ticket)).backing;
+    await sent("flood");
+    data.says.away = true;
+    clock.advance(16 * MINUTE_MS);
+    data.questions.length = 0;
+    await runBacking(bindings);
+    expect(data.questions).toHaveLength(1);
+    expect((await read(ticket)).backing).toEqual(before);
+  });
+
+  test("another phone telling the same is kept beside it, and a source away is named", async () => {
+    const ticket = await sent("flood");
+    const other = await sent("flood");
+    await query`update report set district_code = ${DISTRICT} where ticket_number in (${ticket}, ${other})`;
+    Object.assign(data.says, { state: "unchecked", silent: ["Centurisk97"] });
+    await runBacking(bindings);
+    expect((await read(ticket)).backing).toMatchObject({
+      state: "unchecked",
+      otherPhones: true,
+      silent: ["Centurisk97"],
+    });
+    const [row] = await query<{ id: string }>`select id from report where ticket_number = ${ticket}`;
+    expect((await backingOfReport(testDatabase(), (row as { id: string }).id))?.result).toMatchObject({
+      group: "B",
+      people: { otherPhones: true, freshPhoto: false },
+    });
+  });
+
+  test("each thing found is shown as it was told, with how far and how many more", async () => {
+    const ticket = await sent("forestFire");
+    data.says.state = "data";
+    data.says.items = [
+      item({ strength: "data", kind: "hotspot", credit: "NASA FIRMS", endsAtMs: null, km: 1.1, more: 3, value: {} }),
+      item({ kind: "record", credit: "Pusdalops BNPB", value: { hazard: "forestFire", label: "Karhutla" } }),
+    ];
+    await runBacking(bindings);
+    expect((await read(ticket)).backing?.items).toMatchObject([
+      { strength: "data", kind: "hotspot", credit: "NASA FIRMS", until: null, km: 1.1, more: 3 },
+      { strength: "danger", kind: "record", credit: "Pusdalops BNPB", value: { label: "Karhutla" } },
+    ]);
+  });
+
+  // A second version of the report that says something else of a field.
+  const tell = async (ticket: string, change: object) => query`
+    insert into report_version select v.report_id, 2, v.fields || ${change}, v.reporter_name, v.reporter_number,
+        v.reporter_role, v.officer_regency, v.officer_position, v.privacy_version, v.consent_agreed_at,
+        v.complete_percent, v.created_at
+      from report_version v join report r on r.id = v.report_id where r.ticket_number = ${ticket}`;
+
+  test("what happened over 30 days ago, or is of a kind its reporter did not know, is asked as that", async () => {
+    const ticket = await sent("flood");
+    await tell(ticket, {
+      eventTime: { state: "value", value: { kind: "olderThan30Days" }, origin: "tappedOption" },
+      hazardSubtype: { state: "confirmedUnknown", origin: "tappedOption" },
+    });
+    data.questions.length = 0;
+    await runBacking(bindings);
+    expect(data.questions.find((one) => one.district === DISTRICT)).toMatchObject({ told: null, subtype: "unknown" });
+    expect((await read(ticket)).backing?.state).toBe("unseeable");
+  });
+});
