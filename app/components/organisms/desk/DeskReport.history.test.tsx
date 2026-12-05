@@ -1,0 +1,162 @@
+import { screen, within } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
+import { REPORT, renderDesk, SENT, SUMMARY } from "../../../testing/desk";
+
+const drawn = vi.hoisted(() => ({ points: [] as readonly unknown[] }));
+vi.mock("../DeskMapCanvas", () => ({
+  SMALL: {},
+  DeskMapCanvas: (props: { label: string; points: readonly unknown[] }) => {
+    drawn.points = props.points;
+    return <section aria-label={props.label} />;
+  },
+}));
+
+import { DeskReportView } from "./DeskReport";
+
+const PATH = { path: "/desk/LA-241126-01" };
+
+describe("a report on the desk", () => {
+  test("the reporter's news stands out until acted on, and its history row tells what it changed", async () => {
+    const change = {
+      fieldId: "displacedPeople",
+      from: null,
+      to: {
+        fieldId: "displacedPeople",
+        state: "value" as const,
+        value: { kind: "count" as const, count: 30 },
+        origin: "quote" as const,
+      },
+    };
+    const versions = [{ version: 2, at: SENT, madeBy: "reporter" as const, changes: [change] }];
+    const history = [
+      ...REPORT.history,
+      {
+        status: "seen" as const,
+        at: { ...SENT, utc: "2026-11-24T05:00:00.000Z" },
+        actor: null,
+        note: null,
+        forwardedTo: null,
+        event: "followUp" as const,
+        detail: { version: 2 },
+      },
+    ];
+    const report = { ...REPORT, news: true, versions, history };
+    const view = await renderDesk(<DeskReportView report={report} summary={SUMMARY} />, PATH);
+    const news = within(screen.getByRole("region", { name: "Kabar baru dari pelapor, versi 2" }));
+    expect(news.getByRole("listitem").textContent).toBe("Mengungsi: belum didata menjadi 30 orang");
+    expect(screen.getByText("Kabar baru")).toBeTruthy();
+    const told = within(screen.getByRole("region", { name: "Riwayat tiket" }));
+    expect(told.getByText("Kabar tambahan, versi 2")).toBeTruthy();
+    expect(told.getByText("Pelapor")).toBeTruthy();
+    expect(told.getByText("30 orang")).toBeTruthy();
+    view.unmount();
+    // Photos alone are news too; news with no version of its own draws nothing.
+    const photos = { ...report, versions: [{ ...(versions[0] as (typeof versions)[0]), changes: [] }] };
+    const second = await renderDesk(<DeskReportView report={photos} summary={SUMMARY} />, PATH);
+    expect(screen.getByText("Pelapor menambah foto. Tidak ada isian yang berubah.")).toBeTruthy();
+    second.unmount();
+    await renderDesk(<DeskReportView report={{ ...report, versions: [] }} summary={SUMMARY} />, PATH);
+    expect(screen.queryByRole("region", { name: /Kabar baru dari pelapor/ })).toBeNull();
+  });
+
+  test("work is told in the history, and what was done is shown with its photos", async () => {
+    const event = { at: SENT, actor: "Petugas Uji", forwardedTo: null, status: "in_handling" as const };
+    await renderDesk(
+      <DeskReportView
+        report={{
+          ...REPORT,
+          status: "in_handling",
+          history: [
+            ...REPORT.history,
+            { ...event, note: null, event: "actions", detail: { actions: ["Evakuasi warga", "Sedot sumur"] } },
+            {
+              ...event,
+              note: "Dicek ke kepala desa",
+              event: "fieldCheck",
+              detail: {
+                result: "partly",
+                changes: [
+                  { fieldId: "dead", from: 3, to: 2 },
+                  { fieldId: "injured", from: null, to: 1 },
+                ],
+              },
+            },
+          ],
+          actions: [{ label: "Evakuasi warga", at: SENT, actor: "Petugas Uji" }],
+          proofs: [
+            { proofId: "p1", hasPoint: true, at: SENT, actor: "Petugas Uji", public: false, forwarded: false },
+            { proofId: "p2", hasPoint: false, at: SENT, actor: "Petugas Uji", public: false, forwarded: false },
+          ],
+        }}
+        summary={SUMMARY}
+      />,
+      PATH,
+    );
+    const history = within(screen.getByRole("region", { name: "Riwayat tiket" }));
+    expect(history.getByText("Tindakan dicatat")).toBeTruthy();
+    expect(history.getByText("Evakuasi warga, Sedot sumur")).toBeTruthy();
+    expect(history.getByText("Pengecekan lapangan: Sebagian benar")).toBeTruthy();
+    expect(history.getByText("Meninggal: 3 menjadi 2")).toBeTruthy();
+    expect(history.getByText("Luka-luka: belum didata menjadi 1")).toBeTruthy();
+    const handling = within(screen.getByRole("region", { name: "Penanganan" }));
+    expect(handling.getByText("Evakuasi warga")).toBeTruthy();
+    expect(handling.getByRole("img", { name: "Foto penanganan 1" }).getAttribute("src")).toBe("/api/desk/proofs/p1");
+    expect(handling.getByText("Titik GPS petugas tersimpan")).toBeTruthy();
+    expect(handling.getByText("Tanpa titik GPS")).toBeTruthy();
+  });
+
+  test("photos with no action told, and actions with no photo, are each shown alone", async () => {
+    const proofs = [{ proofId: "p1", hasPoint: true, at: SENT, actor: "Petugas Uji", public: false, forwarded: false }];
+    const view = await renderDesk(<DeskReportView report={{ ...REPORT, proofs }} summary={SUMMARY} />, PATH);
+    expect(within(screen.getByRole("region", { name: "Penanganan" })).getAllByRole("img")).toHaveLength(1);
+    view.unmount();
+    const actions = [{ label: "Evakuasi warga", at: SENT, actor: "Petugas Uji" }];
+    const other = await renderDesk(<DeskReportView report={{ ...REPORT, actions }} summary={SUMMARY} />, PATH);
+    expect(within(screen.getByRole("region", { name: "Penanganan" })).queryByRole("img")).toBeNull();
+    other.unmount();
+    await renderDesk(<DeskReportView report={REPORT} summary={SUMMARY} />, PATH);
+    expect(screen.queryByRole("region", { name: "Penanganan" })).toBeNull();
+  });
+
+  test("a report kept on a phone with no signal is marked; sent late it is not an emergency", async () => {
+    const emergency = { kind: "oneTap" as const, victims: "yes" as const };
+    await renderDesk(
+      <DeskReportView report={{ ...REPORT, emergency, offline: { savedAt: null, late: true } }} summary={SUMMARY} />,
+      PATH,
+    );
+    expect(screen.getByText("Dikirim terlambat")).toBeTruthy();
+    expect(screen.queryByText("Darurat")).toBeNull();
+  });
+
+  test("a report a week in one status says so beside its status", async () => {
+    await renderDesk(<DeskReportView report={{ ...REPORT, overdue: true }} summary={SUMMARY} />, PATH);
+    expect(screen.getByText("Lewat seminggu").getAttribute("title")).toBe("Sudah lebih dari seminggu di status ini");
+  });
+
+  test("BNPB sees who at the BPBD to call", async () => {
+    const officers = {
+      items: [
+        {
+          profileId: "profile-a",
+          name: "Uji Andi",
+          position: "Pusdalops",
+          agency: "BPBD Kabupaten Uji Satu",
+          level: "regency" as const,
+          masked: "0800****8001",
+          signedInAt: null,
+        },
+      ],
+      official: null,
+    };
+    await renderDesk(
+      <DeskReportView
+        report={{ ...REPORT, officers }}
+        summary={SUMMARY}
+        officer={{ profileId: "profile-a", number: "+628001108001" }}
+      />,
+      PATH,
+    );
+    const section = screen.getByRole("region", { name: "PIC BPBD setempat" });
+    expect(within(section).getByRole("link", { name: "Telepon" }).getAttribute("href")).toBe("tel:+628001108001");
+  });
+});
