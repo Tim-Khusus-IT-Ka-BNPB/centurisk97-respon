@@ -67,9 +67,16 @@ export type OfflineDetails = {
   readonly clientId?: string;
 };
 
-async function sentBefore(bindings: ServiceBindings, clientId: string): Promise<OneTapAnswer | null> {
+// The report sent before under this id, answered again only to its own number on its own phone: its
+// ticket and tracking token are never told to another reporter, who is refused like any repeat.
+async function sentBefore(
+  bindings: ServiceBindings,
+  profile: ProfileRow,
+  clientId: string,
+): Promise<OneTapAnswer | null> {
   const before = await offlineTicket(bindings.db, clientId);
-  if (before === null) return null;
+  if (before === null || before.numberKey !== profile.number_key || before.ownerSlot !== profile.owner_slot)
+    return null;
   const report = (await reportByTicket(bindings.db, before.ticketNumber)) as NonNullable<
     Awaited<ReturnType<typeof reportByTicket>>
   >;
@@ -93,7 +100,7 @@ export async function oneTapEmergency(
   const consent = profile === null ? null : await latestConsent(db, profile.id);
   if (profile === null || consent === null) return { kind: "unknownReporter" };
   if (reading.clientId) {
-    const replayed = await sentBefore(bindings, reading.clientId);
+    const replayed = await sentBefore(bindings, profile, reading.clientId);
     if (replayed) return replayed;
   }
   const nowMs = bindings.clock.now();
@@ -102,7 +109,7 @@ export async function oneTapEmergency(
   // copy that lands first is the report. The other, refused for landing second, is answered with the
   // first one's ticket, and its count is given back so the report counts once.
   const twin = async (wasCounted: boolean): Promise<OneTapAnswer | null> => {
-    const first = reading.clientId ? await sentBefore(bindings, reading.clientId) : null;
+    const first = reading.clientId ? await sentBefore(bindings, profile, reading.clientId) : null;
     if (first !== null && wasCounted) await giveBack(bindings, counted, nowMs);
     return first;
   };

@@ -120,12 +120,13 @@ export async function openEmergencies(db: Database, scope: StaffScope, limit: nu
 }
 
 // A report sent before under this id made on the phone, with the draft its photos go under, whose
-// phone it is, and when that phone saved it; or null.
+// number and phone it is, and when that phone saved it; or null.
 export type OfflineTicket = {
   readonly ticketNumber: string;
   readonly reportId: string;
   readonly villageCode: string;
   readonly draftId: string;
+  readonly numberKey: string;
   readonly ownerSlot: string;
   readonly savedAt: number | null;
 };
@@ -136,11 +137,12 @@ export const offlineTicket = async (db: Database, clientId: string): Promise<Off
     report_id: string;
     village_code: string;
     draft_id: string;
+    number_key: string;
     owner_slot: string;
     saved_at: string | null;
   }>(
     db,
-    sql`select o.ticket_number, o.saved_at, r.id as report_id, r.village_code, r.draft_id, d.owner_slot
+    sql`select o.ticket_number, o.saved_at, r.id as report_id, r.village_code, r.draft_id, r.number_key, d.owner_slot
       from offline_send o join report r on r.ticket_number = o.ticket_number
         join report_draft d on d.id = r.draft_id
       where o.client_id = ${clientId}`,
@@ -152,6 +154,7 @@ export const offlineTicket = async (db: Database, clientId: string): Promise<Off
         reportId: found.report_id,
         villageCode: found.village_code,
         draftId: found.draft_id,
+        numberKey: found.number_key,
         ownerSlot: found.owner_slot,
         savedAt: found.saved_at === null ? null : Date.parse(found.saved_at),
       };

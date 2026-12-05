@@ -157,6 +157,26 @@ describe("one tap", () => {
     expect(another.error.error.code).toBe("limit.oneTap.device");
   });
 
+  test("a kept report's id sent by another reporter is refused like any repeat, and its ticket stays its own", async () => {
+    const typed = freshNumber().typed;
+    const phone = browser(fetchApi);
+    await startDraft(phone, typed);
+    const kept = { ...HERE, takenAtMs: clock.now() - 60_000, sentAtMs: clock.now(), clientId: crypto.randomUUID() };
+    const sent = await tap(phone, kept);
+    expect(sent.status).toBe(201);
+    const { ticketNumber, trackingToken } = sent.json as { ticketNumber: string; trackingToken: string };
+    // Another number, and the same number on another phone.
+    const elsewhere = browser(fetchApi);
+    await startDraft(elsewhere, typed);
+    for (const other of [await boundPhone(), elsewhere]) {
+      const answer = await tap(other, kept);
+      expect([answer.status, answer.error.error?.code]).toEqual([429, "limit.oneTap.device"]);
+      expect(JSON.stringify(answer.json)).not.toContain(trackingToken);
+      expect(JSON.stringify(answer.json)).not.toContain(ticketNumber);
+    }
+    expect(await query`select count(*) as n from offline_send where client_id = ${kept.clientId}`).toEqual([{ n: 1 }]);
+  });
+
   test("a copy that lands while the other reads the limits gets its ticket, and the report counts once", async () => {
     const phone = await boundPhone();
     const kept = { ...HERE, takenAtMs: clock.now() - 60_000, sentAtMs: clock.now(), clientId: crypto.randomUUID() };
