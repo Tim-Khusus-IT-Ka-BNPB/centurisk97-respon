@@ -62,7 +62,7 @@ describe("the Lainnya sheet", () => {
       ["Lapor darurat", "/emergency"],
     ]);
     expect(hrefs(services)).toEqual([
-      ["Alun-alun", "/feed"],
+      ["Situasi terkini", "/feed"],
       ["Orang hilang", "/missing"],
     ]);
     expect(hrefs(guide)).toEqual([

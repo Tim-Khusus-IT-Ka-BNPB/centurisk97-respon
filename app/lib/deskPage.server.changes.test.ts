@@ -81,7 +81,7 @@ describe("a change to a ticket", () => {
     ]);
   });
 
-  test("a photo of the work is shown on the Alun-alun or taken off, and named on the page after", async () => {
+  test("a photo of the work is shown on Situasi terkini or taken off, and named on the page after", async () => {
     const { api, calls } = fakeApi(() => Response.json({}));
     const shown = await actOnDeskReport(
       "LA-241126-01",

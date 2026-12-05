@@ -132,7 +132,7 @@ describe("the public feed page", () => {
       await screen.findByRole("heading", { level: 2, name: "Tidak ada kejadian pada rentang waktu yang dipilih" }),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Lihat semua waktu" }).getAttribute("href")).toBe("/feed?hazard=flood");
-    expect(screen.queryByText("Alun-alun belum bisa dimuat")).toBeNull();
+    expect(screen.queryByText("Situasi terkini belum bisa dimuat")).toBeNull();
   });
 
   test("a feed that cannot be read says so, with the limit's words when it is one", async () => {
@@ -142,7 +142,7 @@ describe("the public feed page", () => {
         path: "/feed",
       },
     );
-    expect(await screen.findByRole("heading", { name: "Alun-alun belum bisa dimuat" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Situasi terkini belum bisa dimuat" })).toBeTruthy();
     expect(screen.getByText("Coba muat ulang halaman ini sebentar lagi.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Muat ulang" }).getAttribute("href")).toBe("/feed");
     view.unmount();
@@ -155,7 +155,7 @@ describe("the public feed page", () => {
     renderPage(<FeedScreen savedAt={SAVED} load={{ kind: "unavailable", envelope }} hazard={null} />, {
       path: "/feed",
     });
-    expect(await screen.findByText(/^Alun-alun sudah dibuka 600 kali dalam satu jam/)).toBeTruthy();
+    expect(await screen.findByText(/^Situasi terkini sudah dibuka 600 kali dalam satu jam/)).toBeTruthy();
   });
 });
 

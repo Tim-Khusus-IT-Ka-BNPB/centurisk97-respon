@@ -76,6 +76,12 @@ describe("searching", () => {
       { kind: "hazard", topic: "education", hazard: EDUCATION.topics[0] },
     ]);
     expect(searchHelp(text, EDUCATION, "buku saku")).toHaveLength(1);
+    // The public feed is found by the name the menu gives it.
+    expect(searchHelp(text, null, "situasi")).toContainEqual({
+      kind: "question",
+      topic: "after",
+      stem: "reporting.official",
+    });
     expect(searchHelp(text, null, "tas siaga")).toEqual([]);
     // A term with pattern characters is searched as typed.
     expect(searchHelp(text, null, "(.*)")).toEqual([]);

@@ -16,7 +16,7 @@ test("the footer is a site map in three named columns with the BNPB block, and n
     ["Orang hilang", "/missing"],
     ["Laporan saya", "/reports"],
     ["Info daerah", "/info"],
-    ["Alun-alun", "/feed"],
+    ["Situasi terkini", "/feed"],
   ]);
   expect(column("Bantuan")).toEqual([
     ["Nomor penting", "/numbers"],

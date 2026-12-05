@@ -65,9 +65,11 @@ describe("public pages read on the server", () => {
     const watchView = renderPage(routeElement(FeedRoute, { loaderData: watch }), { path: "/feed" });
     expect(await screen.findByRole("heading", { name: "Status gunung api" })).toBeTruthy();
     watchView.unmount();
-    expect(feed.meta({ data: read, matches: [] } as Args)).toContainEqual({ title: "Alun-alun, Respon Bencana BNPB" });
+    expect(feed.meta({ data: read, matches: [] } as Args)).toContainEqual({
+      title: "Situasi terkini, Respon Bencana BNPB",
+    });
     renderPage(routeElement(FeedRoute, { loaderData: read }), { path: "/feed" });
-    expect(await screen.findByRole("heading", { level: 1, name: "Alun-alun" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Situasi terkini" })).toBeTruthy();
   });
 
   test("a card's page reads the card, its news and whether this phone may write; posts are answered on it", async () => {
@@ -167,12 +169,14 @@ describe("public pages read on the server", () => {
     const goneView = renderPage(routeElement(FeedCardRoute, { loaderData: gone.data, params: { cardId: card } }), {
       path: `/feed/${card}`,
     });
-    expect(await screen.findByRole("heading", { name: "Kejadian ini sudah tidak tampil di Alun-alun" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Kejadian ini sudah tidak tampil di Situasi terkini" }),
+    ).toBeTruthy();
     goneView.unmount();
     renderPage(routeElement(FeedCardRoute, { loaderData: busy.data, params: { cardId: card } }), {
       path: `/feed/${card}`,
     });
-    expect(await screen.findByRole("heading", { name: "Alun-alun belum bisa dimuat" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Situasi terkini belum bisa dimuat" })).toBeTruthy();
     expect(screen.getByText(/600/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Muat ulang" }).getAttribute("href")).toBe(`/feed/${card}`);
   });

@@ -113,6 +113,16 @@ describe("public pages read on the server", () => {
     expect(await load("?regency=11.08", json(OUTLOOK))).toEqual({ kind: "outlook", query: "", outlook: OUTLOOK });
     expect(await load("?regency=99.99", json({}, 404))).toEqual({ kind: "none", query: "" });
     expect(await load("?regency=11.08", json({}, 503))).toEqual({ kind: "unavailable", query: "" });
+    // The page of a typed search is stored by no browser; a regency's page may be.
+    const stored = async (query: string) => {
+      const answer = await info.loader({ request: new Request(`http://localhost/info${query}`), context: {} } as Args);
+      return info.headers({ loaderHeaders: new Headers(answer.init?.headers) } as Args).get("cache-control");
+    };
+    expect([await stored("?q=ab"), await stored("?q="), await stored("?regency=1108")]).toEqual([
+      "private, no-store",
+      "private, no-store",
+      null,
+    ]);
     expect(asked).toEqual([
       "/places/search?q=aceh",
       "/places/search?q=aceh",

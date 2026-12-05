@@ -19,7 +19,7 @@ test("names the places in their order, then Laporan saya and the report button, 
       .map((link) => [link.textContent, link.getAttribute("href")]),
   ).toEqual([
     ["Info daerah", "/info"],
-    ["Alun-alun", "/feed"],
+    ["Situasi terkini", "/feed"],
     ["Orang hilang", "/missing"],
     ["Nomor penting", "/numbers"],
     ["Bantuan", "/help"],
@@ -33,7 +33,7 @@ test("names the places in their order, then Laporan saya and the report button, 
   expect(within(nav).getByRole("link", { name: "Lapor bencana" }).className).toContain("bg-primary");
 });
 
-test("a card of Alun-alun marks Alun-alun; the report pages mark nothing; the about page marks nothing", async () => {
+test("a card of Situasi terkini marks Situasi terkini; the report pages mark nothing; the about page marks nothing", async () => {
   const marks: Record<string, string[]> = {};
   for (const [path, entry] of [
     ["/feed/:cardId", "/feed/abc"],
@@ -45,5 +45,5 @@ test("a card of Alun-alun marks Alun-alun; the report pages mark nothing; the ab
     marks[entry] = here(await row());
     view.unmount();
   }
-  expect(marks).toEqual({ "/feed/abc": ["Alun-alun"], "/report": [], "/about": [], "/track": [] });
+  expect(marks).toEqual({ "/feed/abc": ["Situasi terkini"], "/report": [], "/about": [], "/track": [] });
 });

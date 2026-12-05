@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { noSidewaysScroll } from "./support.ts";
 
@@ -40,6 +41,55 @@ test("the menus: a labelled sticky row on a wide screen, the bottom bar and Lain
   await page.getByRole("region", { name: "Panduan" }).getByRole("link", { name: "Bantuan" }).click();
   await expect(page).toHaveURL(/\/help$/);
   await expect(bar.locator("details")).not.toHaveAttribute("open");
+});
+
+const rowName = (language: string) =>
+  (
+    JSON.parse(readFileSync(new URL(`../src/copy/tr/${language}.json`, import.meta.url), "utf8")) as Record<
+      string,
+      string
+    >
+  )["nav.main"] ?? "Menu utama";
+
+// The row in the languages whose names run longest (Balinese and Batak Toba since the feed became
+// Situasi terkini): every name whole, on the screen and clear of the next, from the row's first width.
+test("the row keeps every name whole and apart in the longest languages", async ({ page, context }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium-desktop", "one wide browser measures the row");
+  for (const language of ["ban", "bbc"]) {
+    await context.addCookies([{ name: "bahasa", value: language, domain: "localhost", path: "/" }]);
+    for (const width of [960, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/feed");
+      const row = page.getByRole("navigation", { name: rowName(language) });
+      const links = await row.getByRole("link").evaluateAll((all) =>
+        all.map((link) => {
+          const box = link.getBoundingClientRect();
+          return {
+            left: box.left,
+            right: box.right,
+            top: box.top,
+            bottom: box.bottom,
+            cut: link.scrollWidth > link.clientWidth + 1,
+          };
+        }),
+      );
+      expect(links).toHaveLength(7);
+      for (const [index, one] of links.entries()) {
+        expect(one.cut, `${language} ${width} link ${index} whole`).toBe(false);
+        expect(one.left).toBeGreaterThanOrEqual(0);
+        expect(one.right).toBeLessThanOrEqual(width);
+        for (const other of links.slice(index + 1)) {
+          const sameLine = Math.min(one.bottom, other.bottom) > Math.max(one.top, other.top);
+          if (sameLine)
+            expect(Math.max(one.left, other.left), `${language} ${width} apart`).toBeGreaterThanOrEqual(
+              Math.min(one.right, other.right),
+            );
+        }
+      }
+      // One line at every width, even in the longest language.
+      expect(new Set(links.map((one) => Math.round(one.top))).size, `${language} ${width} one line`).toBe(1);
+    }
+  }
 });
 
 test("the bottom bar steps aside while a field is typed in, so the keyboard cannot lift it over the field", async ({

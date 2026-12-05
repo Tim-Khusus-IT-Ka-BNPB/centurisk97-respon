@@ -42,7 +42,7 @@ describe("a report on the desk", () => {
     expect(link.textContent).toContain("Menunggu diterima BNPB");
   });
 
-  test("the residents' news on its Alun-alun card, and a decision named on the page after", async () => {
+  test("the residents' news on its Situasi terkini card, and a decision named on the page after", async () => {
     const comments = {
       items: [
         {
@@ -61,9 +61,9 @@ describe("a report on the desk", () => {
       ...PATH,
       entry: `${PATH.path}?saved=commentHidden`,
     });
-    const section = screen.getByRole("region", { name: "Kabar warga di Alun-alun" });
+    const section = screen.getByRole("region", { name: "Kabar warga di Situasi terkini" });
     expect(within(section).getByText("Air surut")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("Kabar warga itu disembunyikan dari Alun-alun.");
+    expect(screen.getByRole("status").textContent).toContain("Kabar warga itu disembunyikan dari Situasi terkini.");
   });
 
   test("a figure taken from a comment is told in the history with what it changed", async () => {
@@ -166,7 +166,7 @@ describe("a report on the desk", () => {
     expect(screen.queryByRole("region", { name: "Video dari pelapor" })).toBeNull();
   });
 
-  test("each photo of the work is shown on the Alun-alun or taken off it by its own button", async () => {
+  test("each photo of the work is shown on Situasi terkini or taken off it by its own button", async () => {
     const proofs = [
       { proofId: "p1", hasPoint: true, at: SENT, actor: "Petugas Uji", public: true, forwarded: false },
       { proofId: "p2", hasPoint: false, at: SENT, actor: "Petugas Uji", public: false, forwarded: false },
@@ -174,28 +174,28 @@ describe("a report on the desk", () => {
     const view = await renderDesk(<DeskReportView report={{ ...REPORT, proofs }} summary={SUMMARY} />, PATH);
     const handling = screen.getByRole("region", { name: "Penanganan" });
     expect(within(handling).getByText(/^Foto yang ditampilkan bisa dilihat siapa saja/)).toBeTruthy();
-    expect(within(handling).getAllByText("Tampil di Alun-alun")).toHaveLength(1);
-    const hide = within(handling).getByRole("button", { name: "Sembunyikan foto penanganan 1 dari Alun-alun" });
+    expect(within(handling).getAllByText("Tampil di Situasi terkini")).toHaveLength(1);
+    const hide = within(handling).getByRole("button", { name: "Sembunyikan foto penanganan 1 dari Situasi terkini" });
     const form = hide.closest("form") as HTMLFormElement;
     expect(Object.fromEntries(new FormData(form))).toEqual({ action: "proofPublic", proofId: "p1", public: "0" });
-    const show = within(handling).getByRole("button", { name: "Tampilkan foto penanganan 2 di Alun-alun" });
-    expect(show.textContent).toBe("Tampilkan di Alun-alun");
+    const show = within(handling).getByRole("button", { name: "Tampilkan foto penanganan 2 di Situasi terkini" });
+    expect(show.textContent).toBe("Tampilkan di Situasi terkini");
     expect(new FormData(show.closest("form") as HTMLFormElement).get("public")).toBe("1");
     view.unmount();
     await renderDesk(<DeskReportView report={REPORT} summary={SUMMARY} />, {
       ...PATH,
       entry: `${PATH.path}?saved=proofShown`,
     });
-    expect(screen.getByRole("status").textContent).toBe("Foto tampil di Alun-alun.");
+    expect(screen.getByRole("status").textContent).toBe("Foto tampil di Situasi terkini.");
   });
 
-  test("a forwarded photo of the work is marked so, with no button to show it on the Alun-alun", async () => {
+  test("a forwarded photo of the work is marked so, with no button to show it on Situasi terkini", async () => {
     const proofs = [{ proofId: "p1", hasPoint: false, at: SENT, actor: "Petugas Uji", public: false, forwarded: true }];
     await renderDesk(<DeskReportView report={{ ...REPORT, proofs }} summary={SUMMARY} />, PATH);
     const handling = within(screen.getByRole("region", { name: "Penanganan" }));
     expect(handling.getByText("Bukan foto langsung")).toBeTruthy();
     expect(handling.queryByText("Tanpa titik GPS")).toBeNull();
-    expect(handling.queryByRole("button", { name: /Alun-alun/ })).toBeNull();
+    expect(handling.queryByRole("button", { name: /Situasi terkini/ })).toBeNull();
   });
 
   test("who has a report in hand is named; an officer who may take it is told it is for good", async () => {
