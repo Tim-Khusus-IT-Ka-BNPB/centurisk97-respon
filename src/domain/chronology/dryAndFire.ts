@@ -1,4 +1,4 @@
-import { type ChronologyStep, danger, said, several, silent, single, typed } from "./step";
+import { type ChronologyStep, danger, now, said, several, silent, single, typed } from "./step";
 
 export const DROUGHT: readonly ChronologyStep[] = [
   several(
@@ -79,11 +79,11 @@ export const FOREST_FIRE: readonly ChronologyStep[] = [
   ),
   single(
     true,
-    danger("spreadingFast"),
-    danger("smoulderingUnderground"),
-    said("smallFires"),
-    said("outStillSmoking"),
-    said("out"),
+    now(danger("spreadingFast"), "growing"),
+    now(danger("smoulderingUnderground"), "growing"),
+    now(said("smallFires"), "steady"),
+    now(said("outStillSmoking"), "easing"),
+    now(said("out"), "over"),
   ),
   several(
     true,

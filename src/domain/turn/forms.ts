@@ -1,4 +1,4 @@
-import { type ChronologyStep, chronologySteps, isExclusive } from "../chronology";
+import { type ChronologyOption, type ChronologyStep, chronologySteps, isExclusive } from "../chronology";
 import { asSentence, chronologyText, type PhraseOf } from "../chronology/sentence";
 import { checkEventTime, localDate, type Zone } from "../eventTime";
 import { type ChronologyValue, countState, type EventTimeValue, type FieldState, readCountBox } from "../fieldState";
@@ -189,7 +189,14 @@ export function answerChronologyStep(
   const steps = [...withTold(prior, step, content), picked.map((option) => option.id)];
   // The steps the words answered on the way here warn as the step tapped does.
   const danger = firstWarning(hazardType, steps, prior.length);
-  return { kind: "applied", content: { ...content, chronology: { steps, otherText }, danger } };
+  // A tap on how it is now is the reporter's own answer to "Keadaan sekarang", above what was read from words.
+  // "How is it now" steps take one pick, so the first is the answer.
+  const told = (picked[0] as ChronologyOption).now;
+  const states =
+    told === undefined
+      ? content.states
+      : { ...content.states, currentState: { state: "value", value: told, origin: "tappedOption" } as const };
+  return { kind: "applied", content: { ...content, states, chronology: { steps, otherText }, danger } };
 }
 
 // The warning of the first dangerous answer among the steps from one on; null when none is.

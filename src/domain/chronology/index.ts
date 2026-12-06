@@ -4,7 +4,7 @@ import { BUILDING_FIRE, TSUNAMI, VOLCANIC_ERUPTION } from "./seaVolcanoBuilding"
 import type { ChronologyStep } from "./step";
 import { EXTREME_WEATHER, FLOOD, LANDSLIDE, TIDAL_WAVE_ABRASION } from "./waterAndWeather";
 
-export type { ChronologyStep } from "./step";
+export type { ChronologyOption, ChronologyStep } from "./step";
 export { isExclusive } from "./step";
 
 // The legacy type "other" has no guided steps: its chronology is typed freely.

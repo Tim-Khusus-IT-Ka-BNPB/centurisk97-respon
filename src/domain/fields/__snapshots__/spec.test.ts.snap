@@ -1236,18 +1236,22 @@ exports[`field spec ids > guided chronology steps per hazard type 1`] = `
           {
             "danger": true,
             "id": "stillRising",
+            "now": "growing",
             "phrase": true,
           },
           {
             "id": "holding",
+            "now": "steady",
             "phrase": true,
           },
           {
             "id": "startingToRecede",
+            "now": "easing",
             "phrase": true,
           },
           {
             "id": "receded",
+            "now": "over",
             "phrase": true,
           },
         ],
@@ -1460,14 +1464,17 @@ exports[`field spec ids > guided chronology steps per hazard type 1`] = `
           {
             "danger": true,
             "id": "stillMoving",
+            "now": "growing",
             "phrase": true,
           },
           {
             "id": "newCracksNotMoving",
+            "now": "steady",
             "phrase": true,
           },
           {
             "id": "stopped",
+            "now": "over",
             "phrase": true,
           },
           {
@@ -1690,14 +1697,17 @@ exports[`field spec ids > guided chronology steps per hazard type 1`] = `
           {
             "danger": true,
             "id": "stillHigh",
+            "now": "growing",
             "phrase": true,
           },
           {
             "id": "easing",
+            "now": "easing",
             "phrase": true,
           },
           {
             "id": "calm",
+            "now": "over",
             "phrase": true,
           },
         ],
@@ -1937,14 +1947,17 @@ exports[`field spec ids > guided chronology steps per hazard type 1`] = `
           {
             "danger": true,
             "id": "stillBad",
+            "now": "growing",
             "phrase": true,
           },
           {
             "id": "easedCloudy",
+            "now": "easing",
             "phrase": true,
           },
           {
             "id": "easedClear",
+            "now": "over",
             "phrase": true,
           },
         ],
@@ -2308,23 +2321,28 @@ exports[`field spec ids > guided chronology steps per hazard type 1`] = `
           {
             "danger": true,
             "id": "spreadingFast",
+            "now": "growing",
             "phrase": true,
           },
           {
             "danger": true,
             "id": "smoulderingUnderground",
+            "now": "growing",
             "phrase": true,
           },
           {
             "id": "smallFires",
+            "now": "steady",
             "phrase": true,
           },
           {
             "id": "outStillSmoking",
+            "now": "easing",
             "phrase": true,
           },
           {
             "id": "out",
+            "now": "over",
             "phrase": true,
           },
         ],
@@ -2775,15 +2793,18 @@ exports[`field spec ids > guided chronology steps per hazard type 1`] = `
           {
             "danger": true,
             "id": "stillChurning",
+            "now": "growing",
             "phrase": true,
           },
           {
             "danger": true,
             "id": "seaRecededAgain",
+            "now": "growing",
             "phrase": true,
           },
           {
             "id": "calmNoOfficialStatement",
+            "now": "easing",
             "phrase": true,
           },
           {
@@ -2988,14 +3009,17 @@ exports[`field spec ids > guided chronology steps per hazard type 1`] = `
           {
             "danger": true,
             "id": "stillErupting",
+            "now": "growing",
             "phrase": true,
           },
           {
             "id": "stoppedStillSmoking",
+            "now": "easing",
             "phrase": true,
           },
           {
             "id": "lookingCalm",
+            "now": "over",
             "phrase": true,
           },
           {
@@ -3240,18 +3264,22 @@ exports[`field spec ids > guided chronology steps per hazard type 1`] = `
           {
             "danger": true,
             "id": "stillGrowing",
+            "now": "growing",
             "phrase": true,
           },
           {
             "id": "burningUnderControl",
+            "now": "easing",
             "phrase": true,
           },
           {
             "id": "outStillSmoking",
+            "now": "easing",
             "phrase": true,
           },
           {
             "id": "fullyOut",
+            "now": "over",
             "phrase": true,
           },
         ],

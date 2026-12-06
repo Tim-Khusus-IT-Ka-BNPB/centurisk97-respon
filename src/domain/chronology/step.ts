@@ -8,6 +8,8 @@ export type ChronologyOption = {
   readonly danger?: true;
   // The typed answer "Lainnya" on a multiple choice step.
   readonly freeText?: true;
+  // On a "how is it now" step, the situation the answer tells: the tap sets "Keadaan sekarang".
+  readonly now?: CurrentStateId;
 };
 
 export type ChronologyStep = {
@@ -21,6 +23,8 @@ export const said = (id: string): ChronologyOption => ({ id, phrase: true });
 export const danger = (id: string): ChronologyOption => ({ id, phrase: true, danger: true });
 export const silent = (id: string): ChronologyOption => ({ id, phrase: false });
 export const typed: ChronologyOption = { id: "other", phrase: false, freeText: true };
+export type CurrentStateId = "growing" | "steady" | "easing" | "over";
+export const now = (option: ChronologyOption, state: CurrentStateId): ChronologyOption => ({ ...option, now: state });
 
 export function single(warning: boolean, ...options: ChronologyOption[]): ChronologyStep {
   return { multiple: false, warning, prefix: false, options };

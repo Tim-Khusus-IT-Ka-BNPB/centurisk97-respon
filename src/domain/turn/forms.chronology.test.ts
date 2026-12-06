@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
+import { chronologySteps } from "../chronology";
 import type { FieldState, FieldStates } from "../fieldState";
+import { CURRENT_STATE } from "../fields/options";
+import { HAZARD_TYPE_IDS } from "../hazards";
 import { type AnswerContext, applyAnswer, type CardAnswer } from "./answer";
 import { type DraftContent, EMPTY_CONTENT, type Question } from "./content";
 
@@ -36,6 +39,27 @@ describe("guided chronology", () => {
     expect(safe.kind === "applied" && safe.content.danger).toBeNull();
     const noWarning = apply(step(0), answer(["embankmentBreach"]), with_({ hazardType: tapped("buildingFire") }));
     expect(noWarning.kind).toBe("stale");
+  });
+
+  test("a tap on how it is now sets Keadaan sekarang above what the words told; other taps and Tidak tahu leave it", () => {
+    const read: FieldState = { state: "value", value: "growing", origin: "quote", quote: "air naik pelan" };
+    const told = with_({ ...flood, currentState: read });
+    const holding = apply(step(5), answer(["holding"]), told);
+    expect(_states(holding)?.currentState).toEqual(tapped("steady"));
+    expect(_states(apply(step(5), answer(["receded"]), told))?.currentState).toEqual(tapped("over"));
+    expect(_states(apply(step(4), answer(["overOneDay"]), told))?.currentState).toEqual(read);
+    const slope = with_({ hazardType: tapped("landslide"), currentState: read });
+    expect(_states(apply(step(4), answer(["unknown"]), slope))?.currentState).toEqual(read);
+    expect(_states(apply(step(4), answer(["newCracksNotMoving"]), slope))?.currentState).toEqual(tapped("steady"));
+  });
+
+  test("every now answer names an option of Keadaan sekarang", () => {
+    const ids = CURRENT_STATE.map((option) => option.id);
+    const nows = HAZARD_TYPE_IDS.flatMap((id) => chronologySteps(id).flatMap((one) => one.options))
+      .map((option) => option.now)
+      .filter((state) => state !== undefined);
+    expect(nows.length).toBeGreaterThan(20);
+    for (const state of nows) expect(ids).toContain(state);
   });
 
   test("a single step takes one pick, a multiple step several, never an exclusive one with others", () => {

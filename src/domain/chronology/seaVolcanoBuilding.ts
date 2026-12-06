@@ -1,4 +1,4 @@
-import { type ChronologyStep, danger, said, several, silent, single, typed } from "./step";
+import { type ChronologyStep, danger, now, said, several, silent, single, typed } from "./step";
 
 export const TSUNAMI: readonly ChronologyStep[] = [
   single(
@@ -22,7 +22,13 @@ export const TSUNAMI: readonly ChronologyStep[] = [
     silent("none"),
   ),
   single(true, said("onHighGround"), said("movingUp"), danger("someNotEvacuated"), danger("evacuationRouteBlocked")),
-  single(true, danger("stillChurning"), danger("seaRecededAgain"), said("calmNoOfficialStatement"), said("unknown")),
+  single(
+    true,
+    now(danger("stillChurning"), "growing"),
+    now(danger("seaRecededAgain"), "growing"),
+    now(said("calmNoOfficialStatement"), "easing"),
+    said("unknown"),
+  ),
   several(
     false,
     said("aftershocks"),
@@ -59,7 +65,13 @@ export const VOLCANIC_ERUPTION: readonly ChronologyStep[] = [
   single(true, said("normal"), said("greyOvercast"), said("darkAsNight"), danger("poorVisibilityBreathing")),
   single(true, said("normal"), said("risingMurky"), danger("thickMudWithRocks"), danger("suddenlyDry")),
   single(true, said("asUsual"), said("someEvacuated"), said("allEvacuated"), danger("residentsInDangerZone")),
-  single(true, danger("stillErupting"), said("stoppedStillSmoking"), said("lookingCalm"), said("unknown")),
+  single(
+    true,
+    now(danger("stillErupting"), "growing"),
+    now(said("stoppedStillSmoking"), "easing"),
+    now(said("lookingCalm"), "over"),
+    said("unknown"),
+  ),
   several(
     true,
     said("soreEyesCoughing"),
@@ -125,7 +137,13 @@ export const BUILDING_FIRE: readonly ChronologyStep[] = [
     typed,
     silent("none"),
   ),
-  single(true, danger("stillGrowing"), said("burningUnderControl"), said("outStillSmoking"), said("fullyOut")),
+  single(
+    true,
+    now(danger("stillGrowing"), "growing"),
+    now(said("burningUnderControl"), "easing"),
+    now(said("outStillSmoking"), "easing"),
+    now(said("fullyOut"), "over"),
+  ),
   several(
     false,
     said("furtherExplosions"),

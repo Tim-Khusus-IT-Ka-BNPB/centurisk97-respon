@@ -1,4 +1,4 @@
-import { type ChronologyStep, danger, said, several, silent, single, typed } from "./step";
+import { type ChronologyStep, danger, now, said, several, silent, single, typed } from "./step";
 
 export const FLOOD: readonly ChronologyStep[] = [
   single(
@@ -32,7 +32,13 @@ export const FLOOD: readonly ChronologyStep[] = [
     silent("nothingDisrupted"),
   ),
   single(false, said("underThreeHours"), said("threeToTwelveHours"), said("overHalfDay"), said("overOneDay")),
-  single(true, danger("stillRising"), said("holding"), said("startingToRecede"), said("receded")),
+  single(
+    true,
+    now(danger("stillRising"), "growing"),
+    now(said("holding"), "steady"),
+    now(said("startingToRecede"), "easing"),
+    now(said("receded"), "over"),
+  ),
   several(
     true,
     danger("heavyRainContinues"),
@@ -76,7 +82,13 @@ export const LANDSLIDE: readonly ChronologyStep[] = [
     typed,
     silent("nothingAffected"),
   ),
-  single(true, danger("stillMoving"), said("newCracksNotMoving"), said("stopped"), said("unknown")),
+  single(
+    true,
+    now(danger("stillMoving"), "growing"),
+    now(said("newCracksNotMoving"), "steady"),
+    now(said("stopped"), "over"),
+    said("unknown"),
+  ),
   single(false, said("vehiclesCanPass"), said("onFootOnly"), said("cutOff")),
   several(
     true,
@@ -121,7 +133,7 @@ export const TIDAL_WAVE_ABRASION: readonly ChronologyStep[] = [
     silent("unknown"),
     typed,
   ),
-  single(true, danger("stillHigh"), said("easing"), said("calm")),
+  single(true, now(danger("stillHigh"), "growing"), now(said("easing"), "easing"), now(said("calm"), "over")),
   several(
     true,
     danger("tideStillHigh"),
@@ -174,7 +186,7 @@ export const EXTREME_WEATHER: readonly ChronologyStep[] = [
     typed,
     silent("none"),
   ),
-  single(true, danger("stillBad"), said("easedCloudy"), said("easedClear")),
+  single(true, now(danger("stillBad"), "growing"), now(said("easedCloudy"), "easing"), now(said("easedClear"), "over")),
   several(
     false,
     said("hail"),
