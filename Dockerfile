@@ -1,6 +1,10 @@
 # syntax=docker/dockerfile:1
 # Pinned by digest: bump the tag and the digest together.
 FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS base
+# Debian's OpenSSL security fix, until the pinned Node image is rebuilt with it; drop when it is.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends --only-upgrade libssl3t64=3.5.10-1~deb13u1 openssl-provider-legacy=3.5.10-1~deb13u1 \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 FROM base AS pnpm
