@@ -39,7 +39,7 @@ describe("the Postgres database", () => {
     }
   });
 
-  test("a batch another transaction overtook runs again; one overtaken every time is a lost race", async () => {
+  test("a batch another transaction overtook waits and runs again; one overtaken every time is a lost race", async () => {
     const db = testDatabase();
     const raw = (text: string) => run(db, { text, values: [] });
     // A sequence counts outside any transaction, so it survives each rolled back attempt.
@@ -52,7 +52,10 @@ describe("the Postgres database", () => {
     try {
       expect(await atomically(db, [sql`select overtaken(${2}) as ok`])).toEqual([[{ ok: true }]]);
       await raw("select setval('overtaken_attempts', 1, false)");
+      const from = performance.now();
       expect(await atomically(db, [sql`select overtaken(${100}) as ok`])).toBeNull();
+      // Between the five tries lie four waits of at least 20, 40, 80 and 160 ms. A timer may ring a moment early.
+      expect(performance.now() - from).toBeGreaterThanOrEqual(280);
       expect(await rows(db, sql`select last_value from overtaken_attempts`)).toEqual([{ last_value: 5 }]);
     } finally {
       await raw("drop function overtaken(bigint)");

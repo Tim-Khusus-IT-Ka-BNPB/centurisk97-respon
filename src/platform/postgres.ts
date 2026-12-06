@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
@@ -7,6 +8,10 @@ import { type Database, type Query, type Result, runBatch, sqlState } from "./da
 // Overtaken by another transaction, or caught in a deadlock with one.
 const RETRIED = new Set(["40001", "40P01"]);
 const SERIALIZE_ATTEMPTS = 5;
+// The shortest wait before a second try, in ms. Each later try waits twice as long, and up to as much again is
+// left to chance, so batches that lost to the same one do not all come back in the same moment.
+const WAIT_MS = 20;
+const waitBefore = (attempt: number) => WAIT_MS * 2 ** (attempt - 1) * (1 + Math.random());
 
 const ignored = () => undefined;
 
@@ -35,13 +40,16 @@ export function postgresDatabase(pool: pg.Pool): Database {
   return {
     query: async (text, values) => resultOf(await pool.query(text, values as unknown[])),
     // Serializable, so a batch decides as if alone. Postgres refuses one that another overtook;
-    // the whole batch runs again, a few times, before that counts as a lost race.
+    // the whole batch runs again, a few times, before that counts as a lost race. The one that overtook it may
+    // still be writing its commit to disk, and until that is done every try loses to it again, so each try
+    // waits a little longer than the one before.
     async batch(queries) {
       for (let attempt = 1; ; attempt += 1) {
         try {
           return await once(queries);
         } catch (error) {
           if (attempt >= SERIALIZE_ATTEMPTS || !RETRIED.has(sqlState(error) ?? "")) throw error;
+          await pause(waitBefore(attempt));
         }
       }
     },
