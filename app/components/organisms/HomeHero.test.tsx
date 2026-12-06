@@ -24,31 +24,44 @@ const draw = () =>
   );
 const wait = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
 const demo = () => screen.getByRole("figure", { name: "Contoh" });
-// The example's words, the language they are marked in, and what Sigap noted of them.
+// Every example, each in the card's one cell.
+const cells = () => [...demo().querySelectorAll<HTMLElement>("div.grid > div")];
+// The example shown: the words, the language they are marked in, and what Sigap noted of them.
 const shown = () => {
-  const lines = demo().querySelector("ol") as HTMLElement;
+  const lines = demo().querySelector(".visible ol") as HTMLElement;
   const said = lines.querySelector("[lang]") as HTMLElement;
   const noted = within(lines).getByText("Terima kasih. Ini yang saya tangkap dari pesan Anda:").nextElementSibling;
   return { lang: said.getAttribute("lang"), said: said.textContent, noted: noted?.textContent };
 };
+// What a screen reader is given of the example: its lines, the page's stylesheet hiding the invisible.
+const heard = () =>
+  within(demo())
+    .getAllByRole("listitem")
+    .map((line) => line.textContent);
 const dot = (name: string) => within(demo()).getByRole("button", { name });
 
-beforeEach(() => vi.useFakeTimers());
+beforeEach(() => {
+  vi.useFakeTimers();
+  // The rule the page's stylesheet gives the class, so the accessibility tree here is the browser's.
+  document.head.innerHTML = "<style>.invisible{visibility:hidden}</style>";
+});
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  document.head.innerHTML = "";
 });
 
 describe("the example conversation on the home", () => {
-  test("turns to the next language every few seconds, through all four and back", async () => {
+  test("shows each example whole, turning to the next language every few seconds, through all four and back", async () => {
     motion(false);
     draw();
-    // Its lines rise one by one: no empty band waits for the rest.
-    expect(demo().querySelectorAll("ol > li")).toHaveLength(1);
-    await wait(700);
-    expect(demo().querySelectorAll("ol > li")).toHaveLength(2);
-    await wait(700);
+    // All three lines at once, from the first draw: the words, what Sigap noted and the next question.
+    expect(heard()).toEqual([
+      "Bahasa JawaBanyu wis tekan dengkul, 20 omah kebanjiran.",
+      "Terima kasih. Ini yang saya tangkap dari pesan Anda:BanjirTinggi air: Selutut20 rumah terendam",
+      "Di desa atau kelurahan mana kejadiannya? Ketik namanya, atau pakai lokasi Anda.",
+    ]);
     expect(shown()).toEqual({
       lang: "jv",
       said: "Banyu wis tekan dengkul, 20 omah kebanjiran.",
@@ -56,31 +69,58 @@ describe("the example conversation on the home", () => {
     });
     expect(dot("Bahasa Jawa").getAttribute("aria-pressed")).toBe("true");
     await wait(7000);
-    await wait(1400);
     expect(shown()).toEqual({
       lang: "su",
       said: "Aya urug di tukangeun lembur, 3 imah katimbun, 2 urang tatu.",
       noted: "Tanah longsor3 rumah rusak berat2 orang luka",
     });
-    // Only the example shown is drawn.
-    expect(demo().querySelectorAll("ol")).toHaveLength(1);
+    expect(heard()).toHaveLength(3);
     await wait(7000);
-    await wait(1400);
     expect(shown()).toEqual({
       lang: "en",
       said: "A fire burned down 6 houses near the market, 2 people are missing.",
       noted: "Kebakaran gedung dan permukiman6 rumah rusak berat2 orang hilang",
     });
     await wait(7000);
-    await wait(1400);
     expect(shown()).toEqual({
       lang: "min",
       said: "Aia gadang masuak rumah, 40 urang alah mangungsi ka musajik.",
       noted: "Banjir40 warga mengungsiTitik pengungsian: musajik",
     });
-    await wait(6000);
-    await wait(1400);
+    await wait(7000);
     expect(shown().lang).toBe("jv");
+  });
+
+  test("keeps every example in the card's one cell, so its height is the tallest one's at every turn", async () => {
+    motion(false);
+    draw();
+    for (const lang of ["jv", "su", "en", "min"]) {
+      expect(cells().map((cell) => cell.querySelector("[lang]")?.getAttribute("lang"))).toEqual([
+        "jv",
+        "su",
+        "en",
+        "min",
+      ]);
+      for (const cell of cells()) expect(cell.classList).toContain("[grid-area:1/1]");
+      // Those not shown are invisible, so out of the accessibility tree: one example's lines are heard.
+      expect(cells().filter((cell) => cell.classList.contains("invisible"))).toHaveLength(3);
+      expect(shown().lang).toBe(lang);
+      expect(heard()).toHaveLength(3);
+      await wait(7000);
+    }
+  });
+
+  test("a turn fades only where motion is allowed; with less motion the examples just swap", () => {
+    motion(false);
+    draw();
+    expect(cells()).toHaveLength(4);
+    for (const cell of cells()) {
+      const classes = [...cell.classList];
+      expect(classes).toEqual(
+        expect.arrayContaining(["motion-safe:transition-[opacity,visibility]", "motion-safe:duration-300"]),
+      );
+      expect(classes.filter((one) => /^(transition|duration|animate)/.test(one))).toEqual([]);
+    }
   });
 
   test("holds while pointed at or focused, and turns again once left", async () => {
@@ -91,7 +131,6 @@ describe("the example conversation on the home", () => {
     expect(shown().lang).toBe("jv");
     fireEvent.mouseLeave(demo());
     await wait(7000);
-    await wait(1400);
     expect(shown().lang).toBe("su");
   });
 
@@ -99,7 +138,6 @@ describe("the example conversation on the home", () => {
     motion(false);
     draw();
     fireEvent.click(dot("Bahasa Minang"));
-    await wait(1400);
     expect(shown().lang).toBe("min");
     expect(dot("Bahasa Minang").getAttribute("aria-pressed")).toBe("true");
     expect(dot("Bahasa Jawa").getAttribute("aria-pressed")).toBe("false");
@@ -109,6 +147,7 @@ describe("the example conversation on the home", () => {
       expect(mark(name)).toEqual(expect.arrayContaining(["size-2", "rounded-full"]));
     expect(mark("Bahasa Minang")).toContain("ring-2");
     expect(mark("Bahasa Jawa")).not.toContain("ring-2");
+    expect(mark("Bahasa Jawa")).toContain("bg-muted");
     await wait(21_000);
     expect(shown().lang).toBe("min");
   });

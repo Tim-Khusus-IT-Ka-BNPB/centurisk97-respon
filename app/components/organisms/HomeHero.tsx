@@ -98,43 +98,35 @@ const EXAMPLE_MS = 7000;
 const NAMES = Object.fromEntries(LANGUAGES) as Record<LanguageId, string>;
 const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// The time between one line of an example and the next as they rise.
-const LINE_MS = 700;
-
-// One example's lines, only those risen so far: the card holds no empty band waiting for the rest, and
-// grows as they rise. Only the example shown is drawn.
-function Conversation({ example, risen }: { readonly example: (typeof EXAMPLES)[number]; readonly risen: number }) {
+// One example's three lines: the words, what Sigap noted of them, and the next question.
+function Conversation({ example }: { readonly example: (typeof EXAMPLES)[number] }) {
   const t = useText();
   const noted = [t(`hazard.${example.hazard}.label`), ...example.facts.map((fact) => factText(t, fact))];
   return (
     <ol className="flex flex-col gap-2.5 text-body">
-      <li className="flex max-w-[88%] flex-col items-end gap-1 self-end motion-safe:animate-rise">
+      <li className="flex max-w-[88%] flex-col items-end gap-1 self-end">
         <span className="text-meta text-muted">{NAMES[example.lang]}</span>
         <span lang={example.lang} className="rounded-[1.125rem] rounded-ee-chip bg-primary px-4 py-2.5 text-on-primary">
           {t(`home.demo.said.${example.lang}`)}
         </span>
       </li>
-      {risen < 2 ? null : (
-        <li className="flex max-w-[92%] flex-col gap-2 self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-3 motion-safe:animate-rise">
-          <span>{t("reply.noted")}</span>
-          <span className="flex flex-wrap gap-1.5">
-            {noted.map((fact) => (
-              <span
-                key={fact}
-                className="inline-flex items-center gap-1 rounded-chip bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
-              >
-                <Icon name="check" className="size-4" />
-                {fact}
-              </span>
-            ))}
-          </span>
-        </li>
-      )}
-      {risen < 3 ? null : (
-        <li className="max-w-[92%] self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-2.5 motion-safe:animate-rise">
-          {t("home.demo.next")}
-        </li>
-      )}
+      <li className="flex max-w-[92%] flex-col gap-2 self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-3">
+        <span>{t("reply.noted")}</span>
+        <span className="flex flex-wrap gap-1.5">
+          {noted.map((fact) => (
+            <span
+              key={fact}
+              className="inline-flex items-center gap-1 rounded-chip bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
+            >
+              <Icon name="check" className="size-4" />
+              {fact}
+            </span>
+          ))}
+        </span>
+      </li>
+      <li className="max-w-[92%] self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-2.5">
+        {t("home.demo.next")}
+      </li>
     </ol>
   );
 }
@@ -154,19 +146,6 @@ function SigapDemo() {
     const timer = setInterval(() => setAt((current) => (current + 1) % EXAMPLES.length), EXAMPLE_MS);
     return () => clearInterval(timer);
   }, [turning, held]);
-  // A new example rises line by line; with less motion, or before the page runs, it shows whole.
-  const [risen, setRisen] = useState(3);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: each new example rises again from its first line.
-  useEffect(() => {
-    if (!hydrated || still()) return;
-    setRisen(1);
-    const second = setTimeout(() => setRisen(2), LINE_MS);
-    const third = setTimeout(() => setRisen(3), 2 * LINE_MS);
-    return () => {
-      clearTimeout(second);
-      clearTimeout(third);
-    };
-  }, [at, hydrated]);
   const hold = () => setHeld(true);
   const release = () => setHeld(false);
   return (
@@ -188,7 +167,21 @@ function SigapDemo() {
           {t("home.demo.label")}
         </span>
       </figcaption>
-      <Conversation key={EXAMPLES[at]?.lang} example={EXAMPLES[at] as (typeof EXAMPLES)[number]} risen={risen} />
+      {/* Every example in one cell, so the card keeps its tallest one's height and nothing under it moves as
+          they turn. Those not shown are invisible, to the eye and to a screen reader; a turn fades, with motion. */}
+      <div className="grid">
+        {EXAMPLES.map((example, index) => (
+          <div
+            key={example.lang}
+            className={cn(
+              "[grid-area:1/1] motion-safe:transition-[opacity,visibility] motion-safe:duration-300",
+              index === at ? "visible opacity-100" : "invisible opacity-0",
+            )}
+          >
+            <Conversation example={example} />
+          </div>
+        ))}
+      </div>
       {hydrated ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button

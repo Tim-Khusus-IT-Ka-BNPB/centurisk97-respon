@@ -39,8 +39,8 @@ describe("the home", () => {
     expect(screen.getByRole("link", { name: "Lihat cara kerjanya" }).getAttribute("href")).toBe("/#steps");
     const demo = within(screen.getByRole("figure", { name: "Contoh" }));
     expect(demo.getByText("Banyu wis tekan dengkul, 20 omah kebanjiran.").getAttribute("lang")).toBe("jv");
-    // The noted line rises 700 ms after the words, once the page runs.
-    expect(await demo.findByText("Tinggi air: Selutut", {}, { timeout: 2000 })).toBeTruthy();
+    // What Sigap noted is there with the words, whole from the first draw.
+    expect(demo.getByText("Tinggi air: Selutut")).toBeTruthy();
     // How it works, in the order the report asks: who reports first.
     const steps = within(screen.getByRole("region", { name: "Cara kerjanya" }));
     expect(steps.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
