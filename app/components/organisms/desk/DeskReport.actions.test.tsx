@@ -163,7 +163,8 @@ describe("a report on the desk", () => {
 
   test("an emergency is marked in its header", async () => {
     const emergency = { kind: "chat" as const, victims: "no" as const };
-    await renderDesk(<DeskReportView report={{ ...REPORT, emergency }} summary={SUMMARY} />, PATH);
+    const triage = { ...REPORT.triage, tier: "darurat" as const };
+    await renderDesk(<DeskReportView report={{ ...REPORT, emergency, triage }} summary={SUMMARY} />, PATH);
     const header = within(screen.getByRole("heading", { level: 1 }).closest("header") as HTMLElement);
     expect(header.getByText("Darurat")).toBeTruthy();
     expect(header.getByText("tidak ada korban")).toBeTruthy();

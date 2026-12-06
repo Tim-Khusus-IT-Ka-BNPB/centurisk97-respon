@@ -66,7 +66,7 @@ import { caseOfReport, casesWaiting } from "./cases";
 import { clusterMap } from "./clusters";
 import { commentsFor } from "./comments";
 import { sourcesStopped } from "./dataHealth";
-import { decideBy, doubtSummary, doubtView } from "./doubtDesk";
+import { doubtSummary, doubtView } from "./doubtDesk";
 import { at, draftZone } from "./draftView";
 import { emergencyList } from "./emergency";
 import { checkLimits, type LimitRefusal } from "./limits";
@@ -134,23 +134,13 @@ function queueItem(
     overdue: isOverdue(found.status, found.statusSince.getTime(), nowMs),
     impact: impactOf(found.states),
     assignment: found.assignment,
-    doubt: doubtOfItem(found.doubt, zone, nowMs),
+    doubt: found.doubt && { enteredAt: at(found.doubt.enteredAt, zone), fresh: [...found.doubt.fresh] },
     confirmed: found.confirmed,
     triage: { ...found.triage, reasons: [...found.triage.reasons] },
     level: found.level,
     cluster: clusterView(clusters.get(found.ticketNumber)),
   };
 }
-
-const doubtOfItem = (doubt: QueueRow["doubt"], zone: Zone, nowMs: number): DeskQueue["items"][number]["doubt"] =>
-  doubt === null
-    ? null
-    : {
-        enteredAt: at(doubt.enteredAt, zone),
-        decideBy: at(decideBy(doubt.enteredAt), zone),
-        late: nowMs > decideBy(doubt.enteredAt),
-        fresh: [...doubt.fresh],
-      };
 
 const clusterView = (cluster: Cluster | undefined): DeskQueue["items"][number]["cluster"] =>
   cluster === undefined

@@ -4,7 +4,16 @@ import { hazardIcon } from "../../../lib/hazardIcons";
 import { text } from "../../../testing/render";
 import { deskLink, eventShort, spacedNumber } from "./parts";
 
-const FILTERS = { view: "map" as const, status: "", hazardType: "", period: "all", ticket: "", has: "", page: 1 };
+const FILTERS = {
+  view: "map" as const,
+  status: "",
+  hazardType: "",
+  period: "all",
+  ticket: "",
+  has: "",
+  level: "",
+  page: 1,
+};
 
 describe("desk helpers", () => {
   test("a desk address carries only the filters in use", () => {

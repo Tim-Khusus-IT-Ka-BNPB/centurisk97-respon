@@ -6,7 +6,7 @@ import { regionCondition } from "./deskShared";
 export type ReportEvent = { readonly code: string; readonly tickets: readonly string[] };
 
 // The event a report belongs to, with its reports in the order they joined, those of the region
-// given only and none in Diragukan but itself; null with none.
+// given only and none in the folder but itself; null with none.
 export async function eventOf(db: Database, ticketNumber: string, scope?: StaffScope): Promise<ReportEvent | null> {
   const found = await rows<{ ticket_number: string; code: string }>(
     db,

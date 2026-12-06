@@ -76,15 +76,16 @@ describe("a report whose words are no report", () => {
     const item = deskQueueSchema
       .parse((await regency().call("GET", "/desk/reports?has=doubted")).json)
       .items.find((one) => one.ticketNumber === ticket);
-    expect(item?.doubt).toMatchObject({ late: false, fresh: [] });
+    expect(item).toMatchObject({ level: "sampah", doubt: { fresh: [] } });
+    // In the folder the total is the folder's own.
+    expect(inside.total).toBe(inside.byHas.doubted);
     expect((await history(ticket)).map((one) => one.event)).toEqual([null, "doubted"]);
-    expect((await read(ticket)).doubtCase).toMatchObject({
-      state: "in",
-      kind: "misuse",
-      group: "B",
-      concerns: ["test"],
-      late: false,
-      decided: null,
+    const report = await read(ticket);
+    expect(report.doubtCase).toMatchObject({ state: "in", kind: "misuse", group: "B", concerns: [], decided: null });
+    // Why it is there is told with its level, in its sender's own words.
+    expect(report.evidence).toMatchObject({
+      against: ["notAReport"],
+      said: { junk: ["test"], quotes: [{ about: "junk", text: "tes aja" }] },
     });
     const told = await own(phone, ticket);
     expect(told.tracking.waiting).toBe(true);
@@ -331,7 +332,8 @@ describe("what stands for a report", () => {
     data.says.readings = [JOKE, ORDERS];
     const { ticket } = await reportFrom();
     await run();
-    expect((await read(ticket)).doubtCase).toMatchObject({ kind: "misuse", concerns: ["joke", "abuse"] });
+    expect((await read(ticket)).doubtCase).toMatchObject({ kind: "misuse", concerns: [] });
+    expect((await read(ticket)).evidence.said).toMatchObject({ junk: ["joke", "ordersOnly"] });
     const row = await query<{ ai_model: string; first: Reading; second: Reading }>`
       select ai_model, first_ai as first, second_ai as second from report_doubt where ticket_number = ${ticket}`;
     expect(row).toEqual([{ ai_model: "recorded", first: JOKE, second: ORDERS }]);
@@ -339,12 +341,7 @@ describe("what stands for a report", () => {
     data.says.readings = [UNRELATED];
     const other = await reportFrom();
     await run();
-    expect((await read(other.ticket)).doubtCase?.concerns).toEqual(["abuse"]);
-    // No report, and no kind the AI could quote for it: nothing is named.
-    data.says.readings = [{ ...JUNK, junk: null, quotes: [] }];
-    const unnamed = await reportFrom();
-    await run();
-    expect((await read(unnamed.ticket)).doubtCase).toMatchObject({ state: "in", concerns: [] });
+    expect((await read(other.ticket)).evidence.said?.junk).toEqual(["abuseOrUnrelated"]);
   });
 
   test("a report the rule before levels doubted and left in its list shows nothing of the folder, and never goes in", async () => {
@@ -359,5 +356,13 @@ describe("what stands for a report", () => {
     expect(await levelOf(ticket)).toBe("sampah");
     expect(await stored(ticket)).toMatchObject({ doubted: false });
     expect((await doubt(ticket))?.state).toBe("stayed");
+    // One the rule before levels set aside, and an officer let out, still says what the AI named then.
+    await query`update report_doubt set state = 'released', entered_at = now(), decided_at = now()
+      where ticket_number = ${ticket}`;
+    expect((await read(ticket)).doubtCase).toMatchObject({
+      state: "released",
+      kind: "suspect",
+      concerns: ["unlikely", "notADisaster"],
+    });
   });
 });

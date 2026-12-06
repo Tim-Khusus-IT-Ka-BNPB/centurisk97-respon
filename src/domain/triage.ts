@@ -131,7 +131,7 @@ export function triage(signals: TriageSignals, checked: Checked | null): Triage 
   ];
   const { base, score } = checked ?? { base: own.base, score: Math.max(0, Math.min(100, own.base)) };
   if (signals.lifeAtRisk) return { tier: "darurat", score, base, reasons: ["lifeAtRisk", ...reasons] };
-  // Heard by the AI alone, it raises no alarm: the report only never goes into Diragukan.
+  // Heard by the AI alone, it raises no alarm: the report only never goes into the folder.
   return { tier: tierOf(score), score, base, reasons: signals.lifeHeard ? ["lifeHeard", ...reasons] : reasons };
 }
 

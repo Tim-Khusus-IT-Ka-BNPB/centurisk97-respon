@@ -20,33 +20,18 @@ import { CopyButton } from "../cards/TicketCards";
 import { DeskMapCanvas, SMALL } from "../DeskMapCanvas";
 import { ChangeList, FileButtons, VersionList } from "../VersionList";
 import { DeskActions } from "./DeskActions";
+import { bpbdOf, DeskAssignment } from "./DeskAssignment";
 import { DeskBacking, DeskQuakeTie } from "./DeskBacking";
 import { DeskCase } from "./DeskCase";
 import { DeskComments } from "./DeskComments";
-import { ConfirmedChip, DoubtChips, DoubtDecision } from "./DeskDoubt";
+import { FolderDecision } from "./DeskDoubt";
 import { DeskHistory } from "./DeskHistory";
+import { DeskLevel } from "./DeskLevel";
 import { DeskOfficers } from "./DeskOfficers";
-import { Hazard, PhotoFigure } from "./DeskQueue";
+import { Hazard, Marks, PhotoFigure } from "./DeskQueue";
 import { DeskShell } from "./DeskShell";
-import { bpbdOf, DeskAssignment, TriageChip } from "./DeskTriage";
 import { DeskValues } from "./DeskValues";
-import {
-  ALL_FILTERS,
-  ClusterChip,
-  EmergencyChip,
-  FlaggedChip,
-  ImpactStrip,
-  NewsChip,
-  OfflineChip,
-  OverdueChip,
-  roleText,
-  SlideSignsChip,
-  StatusChip,
-  spacedNumber,
-  Taker,
-  UnverifiedChip,
-  when,
-} from "./parts";
+import { ALL_FILTERS, FlaggedChip, ImpactStrip, roleText, spacedNumber, Taker, UnverifiedChip, when } from "./parts";
 
 // The language a reporter wrote in, by its Indonesian name.
 const languageName = (t: Text, code: string | null) =>
@@ -94,7 +79,7 @@ function MarkSeen({ report, opening }: { readonly report: DeskReport; readonly o
   const t = useText();
   const navigation = useNavigation();
   const busy = opening || navigation.state === "submitting";
-  // Opening a report in Diragukan changes nothing about it.
+  // Opening a report in the folder changes nothing about it.
   if (report.newsAlarm === null && (report.status !== "new" || report.doubt !== null)) return null;
   return (
     <Form method="post" replace preventScrollReset className="flex flex-col gap-2">
@@ -562,16 +547,9 @@ export function DeskReportView({
           <div className="flex min-w-0 flex-col gap-2.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <h1 className="text-ticket font-bold tabular-nums">{report.ticketNumber}</h1>
-              {report.doubt === null ? <StatusChip status={report.status} /> : <DoubtChips doubt={report.doubt} />}
-              {report.confirmed ? <ConfirmedChip /> : <TriageChip triage={report.triage} />}
-              {report.emergency === null || report.offline?.late ? null : <EmergencyChip />}
-              {report.alarm === "signs" ? <SlideSignsChip /> : null}
-              {report.offline === null ? null : <OfflineChip offline={report.offline} />}
-              {report.news ? <NewsChip /> : null}
-              {report.overdue ? <OverdueChip /> : null}
+              <Marks item={report} />
               {report.numberUnverified ? <UnverifiedChip /> : null}
               {report.flagged ? <FlaggedChip /> : null}
-              {report.cluster === null ? null : <ClusterChip cluster={report.cluster} />}
             </div>
             <Hazard item={report} />
             <div className="flex flex-col gap-0.5">
@@ -594,7 +572,7 @@ export function DeskReportView({
             {report.mayTake ? <TakeReport /> : null}
             <MarkSeen report={report} opening={opened.busy} />
             <a href="#desk-actions" className={buttonStyles({ variant: "secondary", className: "xl:hidden" })}>
-              <Icon name={report.doubt === null ? "wrench" : "circleHelp"} className="size-5" />
+              <Icon name={report.doubt === null ? "wrench" : "trash"} className="size-5" />
               {t(report.doubt === null ? "desk.actions" : "desk.doubt.decide")}
             </a>
           </div>
@@ -649,9 +627,12 @@ export function DeskReportView({
         <div className="flex min-w-0 flex-col gap-5 xl:col-start-2 xl:row-start-1">
           {report.doubt === null || report.doubtCase === null ? null : (
             <Section id="desk-actions" title={t("desk.doubt.decide")}>
-              <DoubtDecision report={report} doubtCase={report.doubtCase} envelope={refusal} typed={typed} />
+              <FolderDecision report={report} doubtCase={report.doubtCase} envelope={refusal} typed={typed} />
             </Section>
           )}
+          <Section id="desk-level" title={t("desk.level.title")}>
+            <DeskLevel report={report} />
+          </Section>
           <Section id="desk-backing" title={t("desk.backing")}>
             <DeskBacking backing={report.backing} />
           </Section>

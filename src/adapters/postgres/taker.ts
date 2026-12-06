@@ -34,10 +34,10 @@ export async function takeReport(
 }
 
 // A month's reports as the response figures read them, each for the regency BPBD that has it: from
-// when that BPBD last got it (sent, given to it by Pusdalops, or out of Diragukan), to its first open by that BPBD since
+// when that BPBD last got it (sent, given to it by Pusdalops, or out of the folder), to its first open by that BPBD since
 // (an open by BNPB or by the province is not that BPBD's answer) and to it being taken in hand there, by
 // that BPBD or by its province, as the page says, and how easy its reporter found reporting. A report a
-// province has is no regency's to answer, and one in Diragukan is nobody's yet.
+// province has is no regency's to answer, and one in the folder is nobody's yet.
 export async function responseRows(
   db: Database,
   from: Date,

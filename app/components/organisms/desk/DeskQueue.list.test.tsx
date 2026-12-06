@@ -81,9 +81,11 @@ describe("the list", () => {
   });
 
   test("an emergency is marked, with what was told of victims; one tap told no hazard", async () => {
-    const told = { ...ITEM, emergency: { kind: "chat" as const, victims: "yes" as const } };
+    const triage = { ...ITEM.triage, tier: "darurat" as const };
+    const told = { ...ITEM, triage, emergency: { kind: "chat" as const, victims: "yes" as const } };
     const tapped = {
       ...ITEM,
+      triage,
       ticketNumber: "LA-241126-02",
       hazardType: "other" as const,
       emergency: { kind: "oneTap" as const, victims: "unknown" as const },

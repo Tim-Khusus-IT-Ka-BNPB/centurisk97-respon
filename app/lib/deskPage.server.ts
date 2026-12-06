@@ -90,6 +90,8 @@ export function filtersOf(search: URLSearchParams): DeskFilters {
     period: search.get("period") ?? "all",
     ticket: search.get("ticket") ?? "",
     has: search.get("has") ?? "",
+    // The folder holds one level alone.
+    level: doubted ? "" : (search.get("level") ?? ""),
     page: Number.isInteger(page) && page >= 1 ? page : 1,
   };
 }

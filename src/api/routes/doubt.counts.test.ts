@@ -69,36 +69,34 @@ describe("what the folder counts in no list", () => {
   });
 });
 
-describe("the folder's reminders and figures", () => {
-  test("name the one waiting longest after a day, and say when it is late", async () => {
+describe("the folder's figures", () => {
+  test("count what sits in it for its own region, however long: nothing there waits for an officer", async () => {
     const { ticket } = await inFolder();
-    expect((await summary(regency())).folder).toMatchObject({ waiting: 1, fresh: 0, late: 0, oldest: null });
+    expect((await summary(regency())).folder).toMatchObject({ waiting: 1, fresh: 0 });
     expect((await summary(province())).folder).toMatchObject({ waiting: 0 });
-    clock.advance(DAY_MS);
-    expect((await summary(regency())).folder?.oldest).toMatchObject({ ticketNumber: ticket, days: 1, late: false });
-    clock.advance(2 * DAY_MS + MINUTE_MS);
-    const { folder } = await summary(desk());
-    expect(folder).toMatchObject({ waiting: 1, late: 1 });
-    expect(folder?.oldest).toMatchObject({ ticketNumber: ticket, days: 3, late: true });
-    expect((await read(ticket)).doubtCase?.late).toBe(true);
-    const item = deskQueueSchema.parse((await desk().call("GET", "/desk/reports?has=doubted")).json).items[0];
-    expect(item?.doubt?.late).toBe(true);
-    await decide(desk(), ticket, { decision: "real", reason: "news" });
-    expect((await read(ticket)).doubtCase?.late).toBe(false);
+    clock.advance(30 * DAY_MS);
+    expect((await summary(desk())).folder).toMatchObject({ waiting: 1, fresh: 0 });
+    const [item] = deskQueueSchema.parse((await desk().call("GET", "/desk/reports?has=doubted")).json).items;
+    expect(item).toMatchObject({ ticketNumber: ticket, level: "sampah", doubt: { fresh: [] } });
+    expect(Object.keys((await read(ticket)).doubtCase ?? {}).sort()).toEqual([
+      "concerns",
+      "decided",
+      "enteredAt",
+      "fresh",
+      "group",
+      "kind",
+      "state",
+    ]);
   });
 
-  test("the week tells Pusdalops what went in, how much was decided in a day and what was real", async () => {
-    const before = (await summary(desk())).folder?.week as { entered: number; inADay: number; real: number };
+  test("the week tells Pusdalops what went in and what of it was real", async () => {
+    const before = (await summary(desk())).folder?.week as { entered: number; real: number };
     const first = await inFolder();
     const second = await inFolder();
     await decide(desk(), first.ticket, { decision: "real", reason: "news" });
     clock.advance(DAY_MS + MINUTE_MS);
     await decide(desk(), second.ticket, { decision: "notTrue", reason: "news", note: "Tidak ada kejadian" });
-    expect((await summary(desk())).folder?.week).toEqual({
-      entered: before.entered + 2,
-      inADay: before.inADay + 1,
-      real: before.real + 1,
-    });
+    expect((await summary(desk())).folder?.week).toEqual({ entered: before.entered + 2, real: before.real + 1 });
     expect((await summary(regency())).folder?.week).toBeNull();
   });
 });

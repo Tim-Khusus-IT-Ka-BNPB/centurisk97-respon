@@ -57,7 +57,7 @@ async function drain(step: () => Promise<number>): Promise<number> {
 
 // The scheduled run, every 15 minutes: expire drafts 24 hours after the reporter last acted,
 // prune stored replies, counters and model usage, remove old devices and emptied drafts, then
-// anonymise missing persons closed two years ago and reports in Diragukan nobody decided for 90 days, then
+// anonymise missing persons closed two years ago and reports in the folder nobody decided for 90 days, then
 // delete the files of photos that left with their drafts or reports, and end expired desk sessions.
 // Safe to run again at any time: each step only touches rows that are still due.
 export async function runSweep(db: Database, photos: PhotoStore, clock: Clock, log: Logger): Promise<SweepCounts> {

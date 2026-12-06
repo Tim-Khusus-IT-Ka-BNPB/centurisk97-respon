@@ -106,7 +106,7 @@ export function PeriodSegment({ filters, className }: Pick<Counted, "filters"> &
   );
 }
 
-// The folder of doubted reports is not one of what the reports hold: it has its own place in the menu.
+// The folder is not one of what the reports hold: it has its own place in the menu.
 type Holding = Exclude<DeskHas, "doubted">;
 const HOLDINGS = DESK_HAS.filter((has): has is Holding => has !== "doubted");
 
@@ -200,7 +200,7 @@ export function TicketSearch({
   useFocusOnChange(problem === null ? null : "ticket", envelope);
   return (
     <Form method="get" role="search" className={cn("flex flex-col gap-1", className)}>
-      {(["view", "status", "hazardType", "period", "has"] as const).map((name) =>
+      {(["view", "status", "hazardType", "period", "has", "level"] as const).map((name) =>
         filters[name] === "" ? null : <input key={name} type="hidden" name={name} value={filters[name]} />,
       )}
       <div className="flex items-center gap-2">

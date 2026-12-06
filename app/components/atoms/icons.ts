@@ -381,6 +381,13 @@ export const ICONS = {
     ["circle", { cx: "20", cy: "10", r: "2" }],
   ],
   navigation: [["polygon", { points: "3 11 22 2 13 21 11 13 3 11" }]],
+  trash: [
+    ["path", { d: "M10 11v6" }],
+    ["path", { d: "M14 11v6" }],
+    ["path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" }],
+    ["path", { d: "M3 6h18" }],
+    ["path", { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" }],
+  ],
 } as const;
 
 export type IconName = keyof typeof ICONS;

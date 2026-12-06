@@ -72,7 +72,7 @@ export type ClusterRow = {
 };
 
 // Every report sent since a time, of a region or of all, to find the clusters among them; none in
-// Diragukan.
+// the folder.
 export const recentReports = (db: Database, since: Date, scope: StaffScope = { level: "national" }) =>
   rows<ClusterRow>(
     db,

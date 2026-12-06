@@ -229,48 +229,26 @@ export async function doubtOf(db: Database, ticketNumber: string): Promise<Doubt
       };
 }
 
-export type FolderState = {
-  readonly waiting: number;
-  readonly fresh: number;
-  // Undecided for longer than an officer has.
-  readonly late: number;
-  readonly oldest: { readonly ticketNumber: string; readonly enteredAt: Date } | null;
-};
+// The folder of one region: how many reports sit in it, and to how many of them something new came.
+export type FolderState = { readonly waiting: number; readonly fresh: number };
 
-// The folder of one region: what waits for an officer, and the one waiting longest.
-export async function folderState(db: Database, scope: StaffScope, lateBefore: Date): Promise<FolderState> {
-  const inFolder = sql`from report_doubt d join ticket t on t.ticket_number = d.ticket_number
-    where d.state = 'in'${regionCondition(scope)}`;
-  const [counted, oldest] = await Promise.all([
-    row<{ waiting: number; fresh: number; late: number }>(
-      db,
-      sql`select count(*)::int as waiting, count(*) filter (where d.fresh_at is not null)::int as fresh,
-          count(*) filter (where d.entered_at < ${lateBefore})::int as late ${inFolder}`,
-    ),
-    row<{ ticket_number: string; entered_at: string }>(
-      db,
-      sql`select d.ticket_number, d.entered_at ${inFolder} order by d.entered_at, d.ticket_number limit 1`,
-    ),
-  ]);
-  return {
-    ...(counted as { waiting: number; fresh: number; late: number }),
-    oldest: oldest === null ? null : { ticketNumber: oldest.ticket_number, enteredAt: new Date(oldest.entered_at) },
-  };
+export async function folderState(db: Database, scope: StaffScope): Promise<FolderState> {
+  return (await row<FolderState>(
+    db,
+    sql`select count(*)::int as waiting, count(*) filter (where d.fresh_at is not null)::int as fresh
+      from report_doubt d join ticket t on t.ticket_number = d.ticket_number
+      where d.state = 'in'${regionCondition(scope)}`,
+  )) as FolderState;
 }
 
-// What went in since a time, how much of it was decided within a day of entering, and how much turned out
-// real: released by an officer, or left as an emergency.
-export async function folderWeek(
-  db: Database,
-  since: Date,
-): Promise<{ entered: number; inADay: number; real: number }> {
-  return (await row<{ entered: number; inADay: number; real: number }>(
+// What went in since a time, and how much of it turned out real: made a report again by an officer, or out by
+// itself when proof came or a life was told at risk.
+export async function folderWeek(db: Database, since: Date): Promise<{ entered: number; real: number }> {
+  return (await row<{ entered: number; real: number }>(
     db,
-    sql`select count(*)::int as entered,
-        count(*) filter (where decided_at <= entered_at + interval '1 day')::int as "inADay",
-        count(*) filter (where state in ('released', 'left'))::int as "real"
+    sql`select count(*)::int as entered, count(*) filter (where state in ('released', 'left'))::int as "real"
       from report_doubt where entered_at > ${since}`,
-  )) as { entered: number; inADay: number; real: number };
+  )) as { entered: number; real: number };
 }
 
 export type DoubtStop = { readonly at: Date; readonly released: number; readonly real: number };

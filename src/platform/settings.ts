@@ -24,7 +24,7 @@ export type Settings = {
   readonly addressFallback: "loopback" | null;
   // Where data-processor answers, inside the server; null when there is none.
   readonly signals: { readonly url: string; readonly secret: string } | null;
-  // When the Diragukan rule was last started, or null while it is off: a stop it made of itself before then
+  // When the folder's rule was last started, or null while it is off: a stop it made of itself before then
   // no longer holds.
   readonly doubtSinceMs: number | null;
   // The VAPID pair the warnings are signed with, and who the push services may write to. Null:

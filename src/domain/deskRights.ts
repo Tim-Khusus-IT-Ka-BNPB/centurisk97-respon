@@ -40,7 +40,7 @@ export type DeskCapability =
   | "leadCase"
   | "revealCase"
   | "acceptCase"
-  // Decide a report in Diragukan: a real one, or not true.
+  // Decide a report in the folder: a real one, or not true.
   | "decideDoubt"
   // Tie an earthquake report to the quake it tells of, or take the tie off.
   | "tieQuake"

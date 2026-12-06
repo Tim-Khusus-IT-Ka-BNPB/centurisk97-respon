@@ -14,7 +14,7 @@ export type AggregateRowData = {
   readonly placed_photo: boolean;
 };
 
-// Every sent report but those in Diragukan, newest first: what the weekly counts are made from.
+// Every sent report but those in the folder, newest first: what the weekly counts are made from.
 export const aggregateReports = (db: Database) =>
   rows<AggregateRowData>(
     db,

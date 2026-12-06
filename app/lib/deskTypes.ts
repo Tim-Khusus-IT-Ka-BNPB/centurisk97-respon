@@ -24,6 +24,8 @@ export type DeskFilters = {
   readonly period: string;
   readonly ticket: string;
   readonly has: string;
+  // The list of one level, "diragukan" from the menu; empty for every level.
+  readonly level: string;
   readonly page: number;
 };
 

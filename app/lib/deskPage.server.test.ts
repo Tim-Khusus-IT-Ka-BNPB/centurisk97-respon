@@ -50,7 +50,9 @@ describe("the desk queue page", () => {
     expect(queueQuery(filtersOf(new URLSearchParams("")))).toBe("?period=all");
     expect(filtersOf(new URLSearchParams("page=0")).page).toBe(1);
     expect(filtersOf(new URLSearchParams("page=x")).page).toBe(1);
-    expect(queueQuery({ view: "map", status: "", hazardType: "", period: "", ticket: "", has: "", page: 1 })).toBe("");
+    expect(
+      queueQuery({ view: "map", status: "", hazardType: "", period: "", ticket: "", has: "", level: "", page: 1 }),
+    ).toBe("");
   });
 
   test("the folder of doubted reports is a list, whatever view the address asks", async () => {
@@ -63,6 +65,18 @@ describe("the desk queue page", () => {
         "/desk/reports?period=all&has=doubted",
       ]);
     }
+  });
+
+  test("the list of one level is asked for by its name; the folder holds one level alone", async () => {
+    const { api, calls } = fakeApi(() => Response.json(QUEUE));
+    const load = await loadDeskQueue(new URL("http://x/desk?view=list&level=diragukan"), api);
+    expect(load).toMatchObject({ kind: "queue", filters: { view: "list", level: "diragukan" } });
+    expect(calls.map((one) => one.path)).toEqual([
+      "/desk/summary?period=all&level=diragukan",
+      "/desk/reports?period=all&level=diragukan",
+    ]);
+    expect(filtersOf(new URLSearchParams("has=doubted&level=diragukan"))).toMatchObject({ has: "doubted", level: "" });
+    expect(filtersOf(new URLSearchParams("")).level).toBe("");
   });
 
   test("a refused search keeps the filters and says why; no staff account asks to sign in; others refuse", async () => {

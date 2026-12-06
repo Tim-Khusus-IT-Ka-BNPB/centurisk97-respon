@@ -56,6 +56,7 @@ export const ALL_FILTERS: DeskFilters = {
   period: "all",
   ticket: "",
   has: "",
+  level: "",
   page: 1,
 };
 
@@ -72,7 +73,7 @@ export function Taker({ taker }: { readonly taker: string }) {
 
 // The same view with no filter but it.
 export const clearedLink = ({ view }: DeskFilters) =>
-  deskLink({ view, status: "", hazardType: "", period: "all", ticket: "", has: "", page: 1 });
+  deskLink({ view, status: "", hazardType: "", period: "all", ticket: "", has: "", level: "", page: 1 });
 
 export const isFiltered = (filters: DeskFilters) => clearedLink(filters) !== deskLink(filters, { page: 1 });
 
@@ -81,11 +82,36 @@ export function StatusDot({ status }: { readonly status: Status }) {
   return <span aria-hidden="true" className={`desk-dot desk-dot-${STATUS_GROUPS[status]}`} />;
 }
 
-// A report in Diragukan is out of the work like the closed ones, so it has their dot.
-export const FolderDot = () => <span aria-hidden="true" className="desk-dot desk-dot-done" />;
-
-export const statusChip =
+const statusChip =
   "inline-flex items-center gap-1.5 rounded-chip border border-line bg-surface px-2 py-0.5 text-meta font-semibold";
+
+const LEVEL: Readonly<Record<Item["level"], { readonly icon: IconName; readonly box: string; readonly mark: string }>> =
+  {
+    terkonfirmasi: { icon: "circleCheck", box: "border-transparent bg-selected text-primary", mark: "" },
+    belumTerkonfirmasi: { icon: "circleDashed", box: "border-line bg-surface text-ink", mark: "text-muted" },
+    diragukan: { icon: "circleHelp", box: "border-transparent bg-warn-tint text-ink", mark: "text-warn-icon" },
+    sampah: { icon: "trash", box: "border-line bg-sunken text-muted", mark: "" },
+  };
+
+// A level's own picture, as the menu and the chip draw it.
+export const levelIcon = (level: Item["level"]): IconName => LEVEL[level].icon;
+
+// How far a report is confirmed, in words; the picture and the colour repeat them.
+export function LevelChip({ level }: { readonly level: Item["level"] }) {
+  const t = useText();
+  const { icon, box, mark } = LEVEL[level];
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-chip border px-2 py-0.5 text-meta font-semibold whitespace-nowrap",
+        box,
+      )}
+    >
+      <Icon name={icon} className={cn("size-4", mark)} />
+      {t(`desk.level.${level}`)}
+    </span>
+  );
+}
 
 export function StatusChip({ status }: { readonly status: Status }) {
   const t = useText();
@@ -112,7 +138,7 @@ export function UnverifiedMark() {
 export const roleText = (t: Text, item: { readonly reporter: Pick<Item["reporter"], "role"> }): string =>
   t(`desk.role.${item.reporter.role}`);
 
-// Raised as an emergency; the words carry it, the colour repeats it.
+// A life at risk, the report's own mark beside its level; the words carry it, the colour repeats it.
 export function EmergencyChip() {
   const t = useText();
   return (

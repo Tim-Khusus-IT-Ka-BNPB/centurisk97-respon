@@ -2,7 +2,6 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../../src/api/envelope";
 import { fieldErrors } from "../../../../src/api/routes/shared";
-import type { TriageReason } from "../../../../src/domain/triage";
 import { FILTERS, ITEM, list, queue, REPORT, renderDesk, SENT, SUMMARY } from "../../../testing/desk";
 import { never } from "../../../testing/render";
 
@@ -21,46 +20,13 @@ const AREAS = [
 ];
 const panel = () => within(screen.getByRole("region", { name: "BPBD penanggung jawab" }));
 
-describe("which BPBD has a report, and how sure the desk can be of it", () => {
-  test("the BPBD, the tier with its score, and each reason in words", async () => {
-    const report = {
-      ...REPORT,
-      triage: {
-        tier: "tinggi" as const,
-        score: 75,
-        reasons: ["gps" as const, "searched" as const, "invalidBefore" as const, "concern.pastEvent" as const],
-      },
-    };
-    await renderDesk(<DeskReportView report={report} summary={SUMMARY} />, PATH);
+describe("which BPBD has a report", () => {
+  test("the BPBD by its name, and that the report is in its list", async () => {
+    await renderDesk(<DeskReportView report={REPORT} summary={SUMMARY} />, PATH);
     expect(panel().getByText("BPBD Aceh Utara")).toBeTruthy();
     expect(panel().getByText("Laporan ini ada di antrean BPBD Aceh Utara.")).toBeTruthy();
-    expect(panel().getByText("Keyakinan tinggi")).toBeTruthy();
-    expect(panel().getByText("Skor keyakinan 75 dari 100")).toBeTruthy();
-    const reasons = panel()
-      .getAllByRole("listitem")
-      .map((item) => item.textContent);
-    expect(reasons).toEqual([
-      "Lokasi dari GPS ponsel, di dalam desa yang dilaporkan.",
-      "Lokasi dipilih pelapor dari pencarian nama desa.",
-      "Perangkat atau akun pelapor ini pernah mengirim laporan yang dinyatakan tidak valid.",
-      "SI: kejadiannya sudah lama lewat, tidak sedang terjadi.",
-    ]);
-    // The header carries the tier too.
-    expect(screen.getAllByText("Keyakinan tinggi")).toHaveLength(2);
     // An account that may not give it on sees no form for it.
     expect(panel().queryByText("Serahkan ke BPBD lain")).toBeNull();
-  });
-
-  test("a life at risk is named first, and a report sent before triage says why it has no reasons", async () => {
-    const life = { ...REPORT, triage: { tier: "darurat" as const, score: 30, reasons: ["lifeAtRisk" as const] } };
-    const view = await renderDesk(<DeskReportView report={life} summary={SUMMARY} />, PATH);
-    expect(panel().getByText(/nyawa terancam/)).toBeTruthy();
-    expect(screen.getAllByText("Darurat").length).toBeGreaterThan(0);
-    view.unmount();
-    const before = { ...REPORT, triage: { tier: "sedang" as const, score: 40, reasons: [] } };
-    await renderDesk(<DeskReportView report={before} summary={SUMMARY} />, PATH);
-    expect(panel().getByText(/dikirim sebelum ada penilaian keyakinan/)).toBeTruthy();
-    expect(panel().queryAllByRole("listitem")).toHaveLength(0);
   });
 
   test("Pusdalops gives it to another BPBD: every province before its regencies, the one it has picked", async () => {
@@ -135,7 +101,7 @@ describe("which BPBD has a report, and how sure the desk can be of it", () => {
   });
 });
 
-describe("the queue shows each report's BPBD and tier", () => {
+describe("the queue shows each report's BPBD", () => {
   test("in the table and the cards", async () => {
     const items = [ITEM, { ...ITEM, ticketNumber: "LA-241126-02" }];
     await renderDesk(
@@ -143,19 +109,5 @@ describe("the queue shows each report's BPBD and tier", () => {
       { path: "/desk" },
     );
     expect(screen.getAllByText("BPBD Aceh Utara")).toHaveLength(4);
-    expect(screen.getAllByText("Keyakinan sedang")).toHaveLength(4);
-  });
-});
-
-describe("what an officer is told of a report the AI alone doubts", () => {
-  const judged = (type: string, subtype: string, reasons: readonly TriageReason[]) => ({
-    ...REPORT,
-    hazardType: type as typeof REPORT.hazardType,
-    hazardSubtype: subtype,
-    triage: { tier: "rendah" as const, score: 20, reasons: [...reasons] },
-  });
-  test("a danger the AI heard is a life's sign, by its colour and words", async () => {
-    await renderDesk(<DeskReportView report={judged("flood", "unknown", ["lifeHeard"])} summary={SUMMARY} />, PATH);
-    expect(panel().getByText(/SI mendengar ada orang dalam bahaya/)).toBeTruthy();
   });
 });

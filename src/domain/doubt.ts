@@ -80,10 +80,8 @@ export function checkDecision(
   return error === null ? { kind: "ok", reason: known, note: note === "" ? null : note } : { kind: "invalid", error };
 }
 
-// When an undecided report should be decided by, reminded of, and, long undecided, stripped of its
-// reporter's name, number, words and photos.
-export const DECIDE_WITHIN_MS = 3 * DAY_MS;
-export const REMIND_AFTER_MS = DAY_MS;
+// A report nobody took out of the folder for this long is stripped of its reporter's name, number, words and
+// photos. Nothing there waits for an officer: it stays until one makes it a report again, or proof comes.
 export const ERASE_AFTER_MS = 90 * DAY_MS;
 
 type FieldValue = Extract<FieldState, { readonly state: "value" }>["value"];

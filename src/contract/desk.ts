@@ -70,16 +70,9 @@ const queueItemSchema = z.object({
   overdue: z.boolean(),
   // The BPBD that owns it: a regency ("11.08") or a province ("11") by code and name.
   assignment: z.object({ area: z.string(), name: z.string() }),
-  // In Diragukan: since when, the time to decide it by, and what has come to it since. Null elsewhere.
-  doubt: z
-    .object({
-      enteredAt: timeSchema,
-      decideBy: timeSchema,
-      late: z.boolean(),
-      fresh: z.array(z.enum(FRESH_KINDS)),
-    })
-    .nullable(),
-  // An officer took it out of Diragukan as a real report.
+  // In the folder (Sampah): since when, and what has come to it since. Null elsewhere.
+  doubt: z.object({ enteredAt: timeSchema, fresh: z.array(z.enum(FRESH_KINDS)) }).nullable(),
+  // An officer took it out of the folder as a real report.
   confirmed: z.boolean(),
   // How sure the desk can be of it, decided when it was sent, with the reasons.
   triage: z.object({
@@ -155,25 +148,16 @@ export const deskSummarySchema = z.object({
   // This account may see and lift chat blocks; how many hold now (0 for an account that may not).
   mayManageBlocks: z.boolean(),
   blocksActive: z.number().int().nonnegative(),
-  // The Diragukan folder of the account's region; null while there is nothing to show of it.
+  // The folder (Sampah) of the account's region; null while there is nothing to show of it.
   folder: z
     .object({
+      // How many reports sit in it.
       waiting: z.number().int().nonnegative(),
       // Of those, the ones something new came to.
       fresh: z.number().int().nonnegative(),
-      // Undecided for longer than an officer has.
-      late: z.number().int().nonnegative(),
-      // The one waiting longest, once it has waited a day.
-      oldest: z
-        .object({
-          ticketNumber: z.string(),
-          days: z.number().int().positive(),
-          decideBy: timeSchema,
-          late: z.boolean(),
-        })
-        .nullable(),
-      // Pusdalops alone: what went in this week, and when the rule stopped itself.
-      week: z.object({ entered: z.number().int(), inADay: z.number().int(), real: z.number().int() }).nullable(),
+      // Pusdalops alone: what went in this week and how much of it turned out real, and when the rule stopped
+      // itself.
+      week: z.object({ entered: z.number().int(), real: z.number().int() }).nullable(),
       stopped: z.object({ at: timeSchema, released: z.number().int(), real: z.number().int() }).nullable(),
     })
     .nullable(),
@@ -369,8 +353,6 @@ export const deskReportSchema = queueItemSchema.extend({
       group: z.enum(["A", "B", "C"]),
       concerns: z.array(z.enum(["unlikely", ...MODEL_CONCERNS])),
       enteredAt: timeSchema,
-      decideBy: timeSchema,
-      late: z.boolean(),
       fresh: z.array(z.enum(FRESH_KINDS)),
       decided: z
         .object({

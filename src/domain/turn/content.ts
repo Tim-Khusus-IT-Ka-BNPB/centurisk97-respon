@@ -90,7 +90,7 @@ export type DraftContent = {
   readonly told?: readonly string[];
   // Absent until the guided steps start; null when the reporter's words answer none of them.
   readonly storySteps?: StorySteps | null;
-  // The AI heard someone in danger now in the reporter's words: the report never goes into Diragukan.
+  // The AI heard someone in danger now in the reporter's words: the report never goes into the folder.
   readonly lifeHeard?: true;
 };
 

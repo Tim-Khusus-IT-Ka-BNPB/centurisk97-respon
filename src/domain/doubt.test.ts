@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
   checkDecision,
-  DECIDE_WITHIN_MS,
   DOUBT_LOOK_BACK_MS,
   dataOwed,
   ERASE_AFTER_MS,
@@ -9,7 +8,6 @@ import {
   PHOTO_NEAR_KM,
   PHOTO_WITHIN_MS,
   photoBacks,
-  REMIND_AFTER_MS,
   ruleStopped,
   victimsTold,
   withoutWords,
@@ -18,14 +16,9 @@ import type { FieldState, FieldStates } from "./fieldState";
 
 const value = (one: unknown): FieldState => ({ state: "value", value: one, origin: "tappedOption" }) as FieldState;
 
-test("the folder looks back a day, is reminded of after a day, decided in three, erased after ninety", () => {
+test("the folder looks back a day, and what nobody took out of it is erased after ninety", () => {
   const hour = 3_600_000;
-  expect([DOUBT_LOOK_BACK_MS, REMIND_AFTER_MS, DECIDE_WITHIN_MS, ERASE_AFTER_MS]).toEqual([
-    24 * hour,
-    24 * hour,
-    72 * hour,
-    90 * 24 * hour,
-  ]);
+  expect([DOUBT_LOOK_BACK_MS, ERASE_AFTER_MS]).toEqual([24 * hour, 90 * 24 * hour]);
 });
 
 test("data is owed while a source was down for a kind whose events data sees, and for no other", () => {

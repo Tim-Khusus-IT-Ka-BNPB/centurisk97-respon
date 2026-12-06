@@ -13,7 +13,7 @@ export const sentBy = (sender: StrikeSubject): Query =>
     : sql`r.owner_slot = ${sender.key}`;
 
 // Other senders who reported the same hazard in the same district since then, none found not to be true
-// and none in Diragukan.
+// and none in the folder.
 export async function otherReporters(
   db: Database,
   report: {

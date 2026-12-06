@@ -13,7 +13,7 @@ export type ReportRecord = {
   readonly villageCode: string;
   readonly sentAt: Date;
   readonly status: TicketStatus;
-  // In Diragukan, waiting for an officer to decide.
+  // In the folder, waiting for an officer to decide.
   readonly doubted: boolean;
   // The first version's fields, as the summary showed them when sent.
   readonly states: Record<string, { state: string; value?: unknown }>;

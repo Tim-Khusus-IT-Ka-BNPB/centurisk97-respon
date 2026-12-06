@@ -20,6 +20,7 @@ export const FILTERS = {
   period: "all",
   ticket: "",
   has: "",
+  level: "",
   page: 1,
 };
 

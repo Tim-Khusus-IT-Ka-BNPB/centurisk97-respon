@@ -60,20 +60,32 @@ describe("the map view", () => {
     expect(panel().queryByText(/di area peta ini/)).toBeNull();
   });
 
-  test("an emergency is marked", async () => {
-    const emergency = { kind: "oneTap" as const, victims: "unknown" as const };
-    await draw({ queue: queue({ items: [{ ...ITEM, hazardType: "other", emergency }], total: 1 }) });
-    const row = within(panel().getAllByRole("listitem")[0] as HTMLElement);
-    expect(row.getByText("Darurat")).toBeTruthy();
-    expect(row.getByText("Jenis belum diketahui, Sukamaju, Aceh Utara")).toBeTruthy();
+  test("a life at risk is marked, and of the levels only what stands out", async () => {
+    const urgent = {
+      emergency: { kind: "oneTap" as const, victims: "unknown" as const },
+      triage: { ...ITEM.triage, tier: "darurat" as const },
+    };
+    const items = [
+      { ...ITEM, hazardType: "other" as const, ...urgent },
+      { ...ITEM, ticketNumber: "LA-241126-02", level: "diragukan" as const },
+    ];
+    await draw({ queue: queue({ items, total: 2 }) });
+    const [first, second] = panel()
+      .getAllByRole("listitem")
+      .map((one) => within(one));
+    expect(first?.getByText("Darurat")).toBeTruthy();
+    expect(first?.getByText("Jenis belum diketahui, Sukamaju, Aceh Utara")).toBeTruthy();
+    // Nothing confirms most first reports, so that is not said on every row.
+    expect(first?.queryByText("Belum terkonfirmasi")).toBeNull();
+    expect(second?.getByText("Diragukan")).toBeTruthy();
+    expect(second?.queryByText("Darurat")).toBeNull();
   });
 
-  test("a report sent late from a phone with no signal is marked late, not as an emergency", async () => {
+  test("a report sent late from a phone with no signal is marked late", async () => {
     const emergency = { kind: "oneTap" as const, victims: "yes" as const };
     await draw({ queue: queue({ items: [{ ...ITEM, emergency, offline: { savedAt: null, late: true } }], total: 1 }) });
     const row = within(panel().getAllByRole("listitem")[0] as HTMLElement);
     expect(row.getByText("Dikirim terlambat")).toBeTruthy();
-    expect(row.queryByText("Darurat")).toBeNull();
   });
 
   test("news no officer has acted on is marked, and so is a week in one status", async () => {

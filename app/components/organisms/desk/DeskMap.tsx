@@ -17,6 +17,7 @@ import {
   Impact,
   type Item,
   isFiltered,
+  LevelChip,
   NewsChip,
   OfflineChip,
   OverdueChip,
@@ -61,7 +62,9 @@ function PanelItem({ item, onPoint }: { readonly item: Item; readonly onPoint: (
           <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="font-bold tabular-nums">{item.ticketNumber}</span>
             <span className="flex flex-wrap justify-end gap-1.5">
-              {item.emergency === null || item.offline?.late ? null : <EmergencyChip />}
+              {item.triage.tier === "darurat" ? <EmergencyChip /> : null}
+              {/* Beside the map only what stands out is marked: nothing confirms most first reports. */}
+              {item.level === "belumTerkonfirmasi" ? null : <LevelChip level={item.level} />}
               {item.offline === null ? null : <OfflineChip offline={item.offline} />}
               {item.news ? <NewsChip /> : null}
               {item.overdue ? <OverdueChip /> : null}

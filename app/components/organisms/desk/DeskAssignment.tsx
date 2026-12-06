@@ -2,44 +2,16 @@ import { Form, useNavigation } from "react-router";
 import type { DeskReport } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import type { Text } from "../../../../src/copy/text";
-import type { TriageReason } from "../../../../src/domain/triage";
-import { cn } from "../../../lib/cn";
 import type { DeskArea } from "../../../lib/deskTypes";
 import { problemOf } from "../../../lib/envelope";
 import { useText } from "../../../lib/text";
 import { Button } from "../../atoms/Button";
 import { Select } from "../../atoms/controls";
 import { Icon } from "../../atoms/Icon";
-import type { IconName } from "../../atoms/icons";
-import { ProgressBar } from "../../atoms/ProgressBar";
 import { Field } from "../../molecules/Field";
 import { DoubtPast } from "./DeskDoubt";
 
-type Triage = DeskReport["triage"];
 type Assignment = DeskReport["assignment"];
-
-const TIER_STYLE: Readonly<Record<Triage["tier"], string>> = {
-  darurat: "bg-signal text-on-signal border-transparent",
-  tinggi: "bg-selected text-primary border-transparent",
-  sedang: "bg-surface text-ink border-line",
-  rendah: "bg-warn-tint text-ink border-transparent",
-};
-
-// How sure the desk can be of a report, in words; the colour repeats them.
-export function TriageChip({ triage }: { readonly triage: Pick<Triage, "tier"> }) {
-  const t = useText();
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-chip border px-2 py-0.5 text-meta font-semibold whitespace-nowrap",
-        TIER_STYLE[triage.tier],
-      )}
-    >
-      <Icon name={triage.tier === "darurat" ? "triangleAlert" : "gauge"} className="size-4" />
-      {t(`desk.triage.chip.${triage.tier}`)}
-    </span>
-  );
-}
 
 // A BPBD by its area: a province's ("11") is named as one, a regency's or city's by its name.
 export const bpbdOf = (t: Text, { area, name }: Pick<Assignment, "area" | "name">): string =>
@@ -53,42 +25,6 @@ export function AssignedLine({ assignment }: { readonly assignment: Assignment }
       <Icon name="landmark" className="mt-0.5 size-4 shrink-0 text-muted" />
       <span className="min-w-0">{bpbdOf(t, assignment)}</span>
     </span>
-  );
-}
-
-const SIGN: Readonly<Record<"up" | "down" | "plain" | "life", { icon: IconName; className: string }>> = {
-  up: { icon: "circleCheck", className: "text-primary" },
-  down: { icon: "triangleAlert", className: "text-warn-icon" },
-  plain: { icon: "circleDot", className: "text-muted" },
-  life: { icon: "triangleAlert", className: "text-signal" },
-};
-
-const UP = new Set<TriageReason>([
-  "gps",
-  "livePhoto",
-  "otherReporters",
-  "handledBefore",
-  "detailed",
-  "modelLikely",
-  "dataSeen",
-  "dataDanger",
-]);
-const PLAIN = new Set<TriageReason>(["searched", "modelUnsure", "modelOff"]);
-
-function signOf(reason: TriageReason): keyof typeof SIGN {
-  if (reason === "lifeAtRisk" || reason === "lifeHeard") return "life";
-  if (UP.has(reason)) return "up";
-  return PLAIN.has(reason) ? "plain" : "down";
-}
-
-// The score as a bar; the words above it say the number.
-function ScoreBar({ score }: { readonly score: number }) {
-  const t = useText();
-  return (
-    <div className="flex flex-col gap-1.5">
-      <p className="text-meta font-semibold">{t("desk.triage.score", { score })}</p>
-      <ProgressBar percent={score} />
-    </div>
   );
 }
 
@@ -153,8 +89,8 @@ function Reassign({
 
 const ENDED = ["closed", "invalid"];
 
-// Which BPBD has the report, how sure the desk can be of it, with why, and what was decided about it in
-// Diragukan. Pusdalops may give it on while it is open.
+// Which BPBD has the report, and what was decided about it in the folder. Pusdalops may give it on while it is
+// open.
 export function DeskAssignment({
   report,
   areas,
@@ -165,8 +101,8 @@ export function DeskAssignment({
   readonly envelope: ErrorEnvelope | null;
 }) {
   const t = useText();
-  const { assignment, triage } = report;
-  // In Diragukan it is decided before it is given on.
+  const { assignment } = report;
+  // In the folder it is in no BPBD's list, so there is nothing to give on.
   const mayGive = areas !== null && report.doubt === null && !ENDED.includes(report.status);
   return (
     <div className="flex flex-col gap-4">
@@ -180,25 +116,6 @@ export function DeskAssignment({
         </p>
       </div>
       {report.doubtCase === null || report.doubt !== null ? null : <DoubtPast doubtCase={report.doubtCase} />}
-      <div className="flex flex-col gap-3 rounded-control bg-sunken p-3.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <TriageChip triage={triage} />
-        </div>
-        <ScoreBar score={triage.score} />
-        {triage.reasons.length === 0 ? <p className="text-meta">{t("desk.triage.before")}</p> : null}
-        <ul className="flex flex-col gap-2 empty:hidden">
-          {triage.reasons.map((reason) => {
-            const sign = SIGN[signOf(reason)];
-            return (
-              <li key={reason} className="flex items-start gap-2 text-meta">
-                <Icon name={sign.icon} className={cn("mt-0.5 size-4 shrink-0", sign.className)} />
-                <span>{t(`desk.triage.reason.${reason}`)}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="text-meta text-muted">{t("desk.triage.note")}</p>
-      </div>
       {mayGive ? <Reassign report={report} areas={areas} envelope={envelope} /> : null}
     </div>
   );

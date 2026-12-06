@@ -16,11 +16,11 @@ import { Icon } from "../../atoms/Icon";
 import type { IconName } from "../../atoms/icons";
 import { Notice } from "../../molecules/Notice";
 import { Pagination } from "../../molecules/Pagination";
-import { ConfirmedChip, DoubtChips, FolderHead } from "./DeskDoubt";
+import { AssignedLine } from "./DeskAssignment";
+import { ConfirmedChip, FolderChips, FolderHead } from "./DeskDoubt";
 import { FilterBar, ViewTabs } from "./DeskFilters";
 import { DeskMapView } from "./DeskMap";
 import { DeskShell } from "./DeskShell";
-import { AssignedLine, TriageChip } from "./DeskTriage";
 import {
   ClusterChip,
   clearedLink,
@@ -30,6 +30,7 @@ import {
   Impact,
   type Item,
   isFiltered,
+  LevelChip,
   NewsChip,
   OfflineChip,
   OverdueChip,
@@ -73,6 +74,42 @@ export function Hazard({
   );
 }
 
+// Where a report stands and how far it is confirmed. In the folder its level says both.
+function Standing({ item }: { readonly item: Pick<Item, "status" | "level" | "doubt"> }) {
+  return item.doubt === null ? (
+    <>
+      <StatusChip status={item.status} />
+      <LevelChip level={item.level} />
+    </>
+  ) : (
+    <FolderChips doubt={item.doubt} />
+  );
+}
+
+// What a report is marked with, in one order everywhere: where it stands, how far it is confirmed, a life at
+// risk, then the rest.
+export function Marks({
+  item,
+}: {
+  readonly item: Pick<
+    Item,
+    "status" | "level" | "doubt" | "confirmed" | "triage" | "alarm" | "offline" | "news" | "overdue" | "cluster"
+  >;
+}) {
+  return (
+    <>
+      <Standing item={item} />
+      {item.confirmed ? <ConfirmedChip /> : null}
+      {item.triage.tier === "darurat" ? <EmergencyChip /> : null}
+      {item.alarm === "signs" ? <SlideSignsChip /> : null}
+      {item.offline === null ? null : <OfflineChip offline={item.offline} />}
+      {item.news ? <NewsChip /> : null}
+      {item.overdue ? <OverdueChip /> : null}
+      {item.cluster === null ? null : <ClusterChip cluster={item.cluster} />}
+    </>
+  );
+}
+
 function Filled({ item }: { readonly item: Item }) {
   const t = useText();
   return (
@@ -106,7 +143,7 @@ function FoldedMembers({ members }: { readonly members: readonly Item[] }) {
               className="flex min-h-target-min flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-meta text-ink no-underline hover:bg-sunken"
             >
               <span className="font-bold tabular-nums">{member.ticketNumber}</span>
-              <StatusChip status={member.status} />
+              <Standing item={member} />
               <span className="min-w-0 flex-1">{placeOf(t, member)}</span>
               <span className="text-muted tabular-nums">{whenShort(t, member.sentAt)}</span>
             </Link>
@@ -156,14 +193,7 @@ function QueueTable({ items }: { readonly items: readonly Item[] }) {
                       {item.ticketNumber}
                     </Link>
                     <span className="flex flex-wrap gap-1.5">
-                      {item.doubt === null ? <StatusChip status={item.status} /> : <DoubtChips doubt={item.doubt} />}
-                      {item.confirmed ? <ConfirmedChip /> : <TriageChip triage={item.triage} />}
-                      {item.emergency === null || item.offline?.late ? null : <EmergencyChip />}
-                      {item.alarm === "signs" ? <SlideSignsChip /> : null}
-                      {item.offline === null ? null : <OfflineChip offline={item.offline} />}
-                      {item.news ? <NewsChip /> : null}
-                      {item.overdue ? <OverdueChip /> : null}
-                      {item.cluster === null ? null : <ClusterChip cluster={item.cluster} />}
+                      <Marks item={item} />
                     </span>
                   </span>
                 </td>
@@ -227,14 +257,7 @@ function QueueCards({ items }: { readonly items: readonly Item[] }) {
             <span className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
               <span className="font-bold whitespace-nowrap tabular-nums">{item.ticketNumber}</span>
               <span className="flex flex-wrap justify-end gap-1.5">
-                {item.confirmed ? <ConfirmedChip /> : <TriageChip triage={item.triage} />}
-                {item.emergency === null || item.offline?.late ? null : <EmergencyChip />}
-                {item.alarm === "signs" ? <SlideSignsChip /> : null}
-                {item.offline === null ? null : <OfflineChip offline={item.offline} />}
-                {item.news ? <NewsChip /> : null}
-                {item.overdue ? <OverdueChip /> : null}
-                {item.cluster === null ? null : <ClusterChip cluster={item.cluster} />}
-                {item.doubt === null ? <StatusChip status={item.status} /> : <DoubtChips doubt={item.doubt} />}
+                <Marks item={item} />
               </span>
             </span>
             <Hazard item={item} place={placeOf(t, item)} />
@@ -286,7 +309,7 @@ function ListView({ queue, filters }: { readonly queue: DeskQueue; readonly filt
   const t = useText();
   if (queue.items.length === 0)
     return filters.has === "doubted" ? (
-      <Empty icon="circleHelp" text={t("desk.doubt.empty")} filters={filters} />
+      <Empty icon="trash" text={t("desk.doubt.empty")} filters={filters} />
     ) : (
       <Empty icon="inbox" text={t(isFiltered(filters) ? "desk.empty" : "desk.empty.none")} filters={filters} />
     );
@@ -454,7 +477,7 @@ export function DeskQueueView({
       <Arrived view={deskLink(filters)} total={summary?.total ?? 0} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-page font-bold">{t(inFolder ? "desk.nav.doubted" : `desk.heading.${filters.view}`)}</h1>
+          <h1 className="text-page font-bold">{t(inFolder ? "desk.level.sampah" : `desk.heading.${filters.view}`)}</h1>
           <p className="flex flex-wrap items-center gap-2 text-muted">
             {shown?.view === "list" ? (
               <span className="tabular-nums">{t("desk.count", { count: shown.queue.total })}</span>
@@ -463,11 +486,13 @@ export function DeskQueueView({
               <span className="tabular-nums">{t("desk.gallery.count", { count: shown.gallery.photos.length })}</span>
             ) : null}
             {filters.status === "" ? null : t("desk.heading.queue", { status: `stage.short.${filters.status}` })}
+            {filters.level === "" ? null : t("desk.heading.queue", { status: `desk.level.${filters.level}` })}
           </p>
         </div>
         {inFolder ? null : <ViewTabs filters={filters} />}
       </div>
       {inFolder && summary?.folder ? <FolderHead folder={summary.folder} /> : null}
+      {filters.level === "diragukan" ? <p className="max-w-[75ch] text-muted">{t("desk.level.listLead")}</p> : null}
       <FilterBar filters={filters} summary={summary} envelope={envelope} />
       {shown === null ? <Empty icon="search" text={t("desk.refusedSearch")} filters={filters} /> : null}
       {shown?.view === "list" ? <ListView queue={shown.queue} filters={filters} /> : null}

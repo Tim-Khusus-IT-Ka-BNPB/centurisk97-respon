@@ -102,9 +102,9 @@ type News = {
   // The report's own, with what this news adds.
   readonly tier: TriageTier;
   readonly reasons: readonly TriageReason[];
-  // It tells of a life at risk: it rings until an officer opens the report, and takes it out of Diragukan.
+  // It tells of a life at risk: it rings until an officer opens the report, and takes it out of the folder.
   readonly rings: boolean;
-  // It brings a photo that backs a report in Diragukan.
+  // It brings a photo that backs a report in the folder.
   readonly backed: boolean;
   readonly turnKey: string;
   readonly requestHash: string;

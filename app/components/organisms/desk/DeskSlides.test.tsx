@@ -76,7 +76,7 @@ describe("a landslide on the desk", () => {
     const list = await renderDesk(
       <DeskQueueView
         shown={{ view: "list", queue: queue({ items, total: 2 }) }}
-        filters={{ view: "list", status: "", hazardType: "", period: "all", ticket: "", has: "", page: 1 }}
+        filters={{ view: "list", status: "", hazardType: "", period: "all", ticket: "", has: "", level: "", page: 1 }}
         summary={SUMMARY}
         envelope={null}
       />,

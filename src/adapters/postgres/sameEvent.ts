@@ -11,7 +11,7 @@ export type CandidateRow = {
 
 const LATEST = sql`(select max(m.version) from report_version m where m.report_id = r.id)`;
 
-// Reports sent in a district since a time, newest first, none in Diragukan: what a reporter there may be
+// Reports sent in a district since a time, newest first, none in the folder: what a reporter there may be
 // telling of too.
 export const districtReports = (db: Database, districtCode: string, since: Date) =>
   rows<CandidateRow>(

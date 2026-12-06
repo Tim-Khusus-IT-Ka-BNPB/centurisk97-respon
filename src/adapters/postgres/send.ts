@@ -87,7 +87,7 @@ export type NewReport = {
 };
 
 // Report, its first version, the ticket at "new" and its first history row, as one part of the send
-// batch. A report of the same hazard near it that waits in Diragukan is told so.
+// batch. A report of the same hazard near it that waits in the folder is told so.
 export function insertReport(report: NewReport): Query[] {
   const code = report.villageCode;
   const { reportId } = report;

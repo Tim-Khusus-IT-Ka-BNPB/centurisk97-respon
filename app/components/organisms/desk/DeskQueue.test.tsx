@@ -68,14 +68,22 @@ test("one row per event: the event's other reports on the page fold under its fi
   ).toBe("/desk/LA-241126-09");
   expect(within(rows[2] as HTMLElement).getByRole("link", { name: "LA-241126-07" })).toBeTruthy();
   expect(screen.getAllByText("1 laporan lain dari kejadian ini di halaman ini")).toHaveLength(2);
+  // A folded report still says where it stands and how far it is confirmed.
+  const folded = within(rows[1] as HTMLElement).getByRole("link", { name: /LA-241126-09/ });
+  expect(folded.textContent).toContain("Diterima");
+  expect(folded.textContent).toContain("Belum terkonfirmasi");
 });
 
-test("a report kept on a phone is marked from offline; more than 2 hours late it is marked late and not as an emergency", async () => {
+test("a report kept on a phone is marked from offline, and more than 2 hours late as late; a life at risk stays marked", async () => {
   const [item] = queue().items as [ReturnType<typeof queue>["items"][number]];
-  const emergency = { kind: "oneTap" as const, victims: "yes" as const };
+  // An emergency tells of a life at risk, which is the report's own mark.
+  const urgent = {
+    emergency: { kind: "oneTap" as const, victims: "yes" as const },
+    triage: { ...item.triage, tier: "darurat" as const },
+  };
   const saved = { utc: "2026-11-24T01:00:00.000Z", zone: "WIB" as const };
-  const fresh = { ...item, emergency, offline: { savedAt: saved, late: false } };
-  const late = { ...item, ticketNumber: "LA-241126-08", emergency, offline: { savedAt: null, late: true } };
+  const fresh = { ...item, ...urgent, offline: { savedAt: saved, late: false } };
+  const late = { ...item, ticketNumber: "LA-241126-08", ...urgent, offline: { savedAt: null, late: true } };
   await renderDesk(
     <DeskQueueView
       shown={list(queue({ items: [fresh, late], total: 2 }))}
@@ -91,7 +99,7 @@ test("a report kept on a phone is marked from offline; more than 2 hours late it
   expect(within(first as HTMLElement).getByText("Darurat")).toBeTruthy();
   expect(within(second as HTMLElement).getByText("Dikirim terlambat")).toBeTruthy();
   expect(within(second as HTMLElement).getByText(/Jam HP pelapor tidak bisa dipercaya/)).toBeTruthy();
-  expect(within(second as HTMLElement).queryByText("Darurat")).toBeNull();
+  expect(within(second as HTMLElement).getByText("Darurat")).toBeTruthy();
 });
 
 test("a report with news no officer has acted on is marked in the table and the cards", async () => {

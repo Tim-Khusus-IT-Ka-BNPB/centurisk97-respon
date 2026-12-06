@@ -11,10 +11,9 @@ import { Emblem } from "../../atoms/Emblem";
 import { Icon } from "../../atoms/Icon";
 import { ThemeSwitch } from "../../molecules/ThemeSwitch";
 import { AlarmSwitch } from "./AlarmSwitch";
-import { FolderReminder } from "./DeskDoubt";
 import { deskMenu, type MenuItem } from "./deskMenu";
 import { EmergencyBanner } from "./EmergencyBanner";
-import { deskLink, FolderDot, STATUSES, StatusDot } from "./parts";
+import { deskLink, levelIcon, STATUSES, StatusDot } from "./parts";
 
 const NONE: DeskSummary["emergencies"] = [];
 
@@ -160,7 +159,7 @@ function Account({ account, className }: { readonly account: string; readonly cl
   );
 }
 
-// The folder in the menu, last of the queues: what waits there, and how much of it has something new.
+// The folder in the menu, last of the lists: what sits there, and how much of it has something new.
 function FolderItem({
   folder,
   filters,
@@ -177,13 +176,11 @@ function FolderItem({
       <Link
         to={deskLink(filters, { view: "list", status: "", has: "doubted", page: 1 })}
         aria-current={here ? "page" : undefined}
-        aria-label={`${counted(t, t("desk.nav.doubted"), folder.waiting)}${fresh}`}
+        aria-label={`${counted(t, t("desk.level.sampah"), folder.waiting)}${fresh}`}
         className={item}
       >
-        <span className="flex size-5 shrink-0 items-center justify-center">
-          <FolderDot />
-        </span>
-        {t("desk.nav.doubted")}
+        <Icon name={levelIcon("sampah")} className={navIcon} />
+        {t("desk.level.sampah")}
         {folder.fresh === 0 ? null : (
           <span className="rounded-chip bg-primary px-1.5 py-0.5 text-meta font-bold text-on-primary">
             {t("desk.doubt.freshCount", { count: folder.fresh })}
@@ -199,22 +196,36 @@ function DeskNav({ place }: { readonly place: DeskPlace }) {
   const t = useText();
   const { current, summary } = place;
   const inFolder = place.filters.has === "doubted";
-  // The folder is left by every other link of the menu.
-  const filters = inFolder ? { ...place.filters, has: "" } : place.filters;
+  const marked = place.filters.level === "diragukan";
+  // The menu's lists are one at a time: every link leaves the folder and the doubted ones, but their own.
+  const filters = { ...place.filters, has: inFolder ? "" : place.filters.has, level: "" };
   const all = summary === null ? undefined : STATUSES.reduce((sum, status) => sum + summary.byStatus[status], 0);
+  const whole = current !== null && current.status === "" && !inFolder;
   return (
     <div className="flex flex-col gap-3.5">
       <Group label={t("desk.nav.reports")}>
         <li>
           <Link
             to={deskLink(filters, { status: "", page: 1 })}
-            aria-current={current !== null && current.status === "" && !inFolder ? "page" : undefined}
+            aria-current={whole && !marked ? "page" : undefined}
             aria-label={counted(t, t("desk.nav.all"), all)}
             className={item}
           >
             <Icon name="inbox" className={navIcon} />
             {t("desk.nav.all")}
             <Count n={all} />
+          </Link>
+        </li>
+        <li>
+          <Link
+            to={deskLink(filters, { status: "", level: "diragukan", page: 1 })}
+            aria-current={whole && marked ? "page" : undefined}
+            aria-label={counted(t, t("desk.level.diragukan"), summary?.byLevel.diragukan)}
+            className={item}
+          >
+            <Icon name={levelIcon("diragukan")} className={navIcon} />
+            {t("desk.level.diragukan")}
+            <Count n={summary?.byLevel.diragukan} />
           </Link>
         </li>
         {STATUSES.map((status) => {
@@ -318,7 +329,6 @@ export function DeskShell({
       </header>
       <div className={cn("flex min-w-0 flex-col", fill ? "lg:h-dvh lg:overflow-hidden" : "")}>
         <EmergencyBanner initial={place.summary?.emergencies ?? NONE} />
-        <FolderReminder folder={place.summary?.folder ?? null} />
         <main
           className={cn(
             "flex min-w-0 flex-1 flex-col",

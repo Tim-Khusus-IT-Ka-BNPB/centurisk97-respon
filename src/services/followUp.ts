@@ -129,7 +129,7 @@ export async function sendFollowUp(
     const photos = await draftPhotos(db, now.id);
     if (versionChanges(report.states, states).length === 0 && photos.length === 0)
       return { kind: "invalid", code: "followUp.nothingNew", errors: [], draft: await view() };
-    // News of a life at risk rings, and takes a report out of Diragukan: one it did not tell of before, or one the
+    // News of a life at risk rings, and takes a report out of the folder: one it did not tell of before, or one the
     // AI heard in these words, which no question follows up. What was told before kept a report out of there.
     const told = riskTold(report.states, states) || (report.doubted && neverDoubted(states, []));
     const heard = content.lifeHeard === true;
