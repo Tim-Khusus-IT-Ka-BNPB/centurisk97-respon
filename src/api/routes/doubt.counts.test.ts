@@ -6,6 +6,7 @@ import { runSweep } from "../../services/sweep";
 import { browser, query, testBucket, testDatabase } from "../../testing/api";
 import {
   addNews,
+  CLEAR,
   clock,
   data,
   decide,
@@ -15,7 +16,7 @@ import {
   emptyFolder,
   fetchWith,
   inFolder,
-  LIKELY,
+  JUNK,
   lines,
   on,
   own,
@@ -28,7 +29,6 @@ import {
   startedAt,
   stored,
   summary,
-  UNLIKELY,
   VILLAGE,
 } from "../../testing/doubt";
 
@@ -108,34 +108,31 @@ describe("the rule's own stop", () => {
     const since = new Date(clock.now()).toISOString();
     const { bindings, lines: told } = startedAt(since);
     const phone = desk(bindings);
-    const send = async (count: number) => {
-      const sent = [];
-      data.says.judgements = [LIKELY];
-      for (let n = 0; n < count; n += 1) sent.push((await reportFrom(VILLAGE, bindings)).ticket);
-      return sent;
-    };
-    const worked = await send(20);
+    data.says.readings = [CLEAR];
+    const worked = [];
+    for (let n = 0; n < 20; n += 1) worked.push((await reportFrom(VILLAGE, bindings)).ticket);
     for (const ticket of worked) await query`update ticket set status = 'in_handling' where ticket_number = ${ticket}`;
     await run(bindings);
     expect((await summary(phone)).folder?.stopped).toBeNull();
     // One passed through of 21 is under one in twenty; two of 22 is over.
     for (const ticket of worked.slice(0, 2))
       await query`insert into report_doubt (ticket_number, state, kind, hazard_group, first_ai, second_ai, ai_model,
-        checked_at, entered_at, decided_at) values (${ticket}, 'released', 'suspect', 'B', '{"plausible":"unlikely","concerns":[]}', '{"plausible":"unlikely","concerns":[]}', 'm', ${since}, ${since}, ${since})`;
-    const { ticket } = await (async () => {
-      data.says.judgements = [UNLIKELY];
-      return reportFrom(VILLAGE, bindings);
-    })();
+        checked_at, entered_at, decided_at) values (${ticket}, 'released', 'misuse', 'B', ${JUNK}, ${JUNK}, 'm', ${since}, ${since}, ${since})`;
+    data.says.readings = [JUNK];
+    const { ticket } = await reportFrom(VILLAGE, bindings);
     await run(bindings);
     expect(told.some((line) => line.event === "doubt.stopped")).toBe(true);
-    expect((await doubt(ticket))?.state).toBe("stayed");
+    // What it would have taken stays in its list, with the level that says what it is.
+    expect(await doubt(ticket)).toBeUndefined();
     expect(await stored(ticket)).toMatchObject({ doubted: false, status: "new" });
+    expect(await query`select level from ticket where ticket_number = ${ticket}`).toEqual([{ level: "sampah" }]);
     expect((await summary(phone)).folder?.stopped).toMatchObject({ released: 2, real: 20 });
     expect((await summary(regency(bindings))).folder?.stopped).toBeNull();
     // Stopped, it takes none of the next ones either, and says so once.
     const next = await reportFrom(VILLAGE, bindings);
     await run(bindings);
-    expect((await doubt(next.ticket))?.state).toBe("stayed");
+    expect(await doubt(next.ticket)).toBeUndefined();
+    expect((await stored(next.ticket))?.doubted).toBe(false);
     expect(told.filter((line) => line.event === "doubt.stopped")).toHaveLength(1);
     const rows = await query`select 1 from doubt_stop`;
     expect(rows).toHaveLength(1);

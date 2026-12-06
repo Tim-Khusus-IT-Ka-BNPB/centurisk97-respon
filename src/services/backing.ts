@@ -1,41 +1,43 @@
 import {
   type BackedReport,
-  backedReport,
   keepBacking,
   keepScore,
   keepTie,
-  type People,
   readOnce,
   reportsToBack,
   saveAll,
 } from "../adapters/postgres/backing";
-import { freshFromData } from "../adapters/postgres/doubt";
+import { bringBack, freshFromData, setAside } from "../adapters/postgres/doubt";
 import { draftPhotos } from "../adapters/postgres/photos";
 import { keepLevel, keepReading, readingsOf } from "../adapters/postgres/readings";
 import { signalsAround } from "../adapters/postgres/signals";
 import { otherReporters, reporterLines } from "../adapters/postgres/triage";
 import { toldSpan } from "../domain/backing";
-import { evidenceOf, leveled, settle, withReading } from "../domain/level";
+import { DOUBT_LOOK_BACK_MS, dataOwed } from "../domain/doubt";
+import { confirmed, evidenceOf, leveled, settle, withReading } from "../domain/level";
 import { type Tie, tieOf } from "../domain/quakeTie";
 import { DAY_MS, MINUTE_MS } from "../domain/time";
 import { type TriageInput, triageInput } from "../domain/triageRequest";
 import type { ReportAnswer } from "../ports/signals";
 import type { ServiceBindings } from "./bindings";
+import { folderTakes } from "./doubt";
 import { photosBack } from "./photoBacking";
 import { reportQuestion } from "./reportQuestion";
 
 // What outside data, and other people, say of a report. Which data backs it is data-processor's to say.
 
-type Runs = Pick<ServiceBindings, "db" | "clock" | "signals">;
+type Runs = Pick<ServiceBindings, "db" | "clock" | "signals" | "settings" | "log">;
 
 // A report is looked up again every quarter of an hour for three days: hot spots, photos and other reports
 // come later than it does.
 const CHECKED_FOR_MS = 3 * DAY_MS;
 const AGAIN_MS = 15 * MINUTE_MS;
 const PER_RUN = 200;
-// A report whose first reading doubts it is read a second time for a day after it was sent, this many in one run.
+// A report whose first reading doubts it is read a second time, and one whose reading failed is read again, for a
+// day after it was sent, this many in one run. Three failed askings, and it is left as it is.
 const READ_AGAIN_FOR_MS = DAY_MS;
 const READ_AGAIN_PER_RUN = 20;
+const READ_TRIES = 3;
 // Farther than the quake rule looks to either side of the report's time.
 const AROUND_MS = 2 * DAY_MS;
 
@@ -56,12 +58,6 @@ async function behind(
     draftPhotos(bindings.db, report.draftId),
   ]);
   return { otherPhones: others, freshPhoto: await photosBack(bindings, photos, report.states, report.sentMs) };
-}
-
-// Another sender saying the same in the same district, and a photo taken there and then.
-export async function peopleBehind(bindings: Pick<ServiceBindings, "db">, report: Sent): Promise<People> {
-  const { otherPhones, freshPhoto } = await behind(bindings, report);
-  return { otherPhones: otherPhones > 0, freshPhoto };
 }
 
 // The quake an earthquake report tells of, by the rule.
@@ -87,9 +83,11 @@ async function unread(bindings: Runs, report: BackedReport): Promise<TriageInput
   return triageInput(report.states, words, report.sentMs);
 }
 
-// Looked up and kept, with how sure the report is now, the level that comes to (kept beside the score, decision
-// 0021) and the quake the rule ties it to; null when data-processor does not answer, and what was known stays.
-async function backReport(bindings: Runs, report: BackedReport): Promise<ReportAnswer | null> {
+// Looked up and kept, with how sure the report is now, the level that comes to (decision 0021) and the quake the
+// rule ties it to; null when data-processor does not answer, and what was known stays. A report whose level is
+// Sampah is set aside when the folder takes reports and no data is owed. One in there comes back by itself once
+// something confirms it; a life told at risk took it out when it was told.
+async function backReport(bindings: Runs, report: BackedReport, takes: boolean): Promise<ReportAnswer | null> {
   const words = await unread(bindings, report);
   const answer = await bindings.signals.check(reportQuestion({ ...report, base: report.triage.base, words }));
   if (answer === null) return null;
@@ -100,49 +98,58 @@ async function backReport(bindings: Runs, report: BackedReport): Promise<ReportA
     readingsOf(bindings.db, report.reportId),
   ]);
   const people = { otherPhones: found.otherPhones > 0, freshPhoto: found.freshPhoto };
-  const settled = settle(...withReading(kept, answer.reading));
-  const evidence = evidenceOf(report.triage.reasons, report.states, settled, { ...found, data: answer.backing.state });
+  const [first, second] = withReading(kept, answer.reading);
+  const { state } = answer.backing;
+  const evidence = evidenceOf(report.triage.reasons, report.states, settle(first, second), { ...found, data: state });
+  const reached = leveled(evidence);
   await saveAll(bindings.db, [
-    freshFromData(report.reportId, answer.backing.state, now),
+    freshFromData(report.reportId, state, now),
     keepBacking(report.reportId, answer, people, now),
     keepScore(report, answer),
     ...(tie === null ? [] : [keepTie(report.reportId, tie.quake, tie.sure, now)]),
-    ...(answer.reading === undefined ? [] : [keepReading(report.reportId, answer.model, answer.reading, now)]),
-    keepLevel(report.reportId, leveled(evidence)),
+    ...(answer.reading === undefined || words?.written.length === 0
+      ? []
+      : [keepReading(report.reportId, answer.model, answer.reading, now)]),
+    keepLevel(report.reportId, reached),
   ]);
+  const { ticketNumber, revision, inFolder } = report;
+  const { group } = answer;
+  if (inFolder && confirmed(evidence)) await bringBack(bindings.db, ticketNumber, now);
+  const junk = !inFolder && first !== null && second !== null && reached.level === "sampah";
+  if (junk && takes && !dataOwed(group, state)) {
+    const sentAfter = new Date(now.getTime() - DOUBT_LOOK_BACK_MS);
+    await setAside(bindings.db, { ticketNumber, revision, group, first, second, sentAfter }, now);
+  }
   return answer;
 }
 
-// The AI's second reading of a report its first one doubts, kept as it comes, and the level that follows. False
-// when data-processor does not answer.
-async function readAgain(bindings: Runs, report: BackedReport): Promise<boolean> {
+// The AI's next reading of a report, kept as it comes, and the level that follows: the second where the first
+// doubts it, the first where the asking failed. False when data-processor does not answer.
+async function readAgain(bindings: Runs, report: BackedReport, takes: boolean): Promise<boolean> {
   const lines = await reporterLines(bindings.db, report.draftId, report.told);
   const words = triageInput(report.states, lines, report.sentMs);
   const answer = await bindings.signals.check(reportQuestion({ ...report, base: 0, words }));
   if (answer === null) return false;
   const now = new Date(bindings.clock.now());
   await saveAll(bindings.db, [keepReading(report.reportId, answer.model, answer.reading ?? null, now)]);
-  return (await backReport(bindings, report)) !== null;
+  return (await backReport(bindings, report, takes)) !== null;
 }
 
 // Each minute: every report that is due, until data-processor no longer answers.
 export async function runBacking(bindings: Runs): Promise<void> {
   const now = bindings.clock.now();
-  const doubted = await readOnce(bindings.db, {
+  const takes = await folderTakes(bindings, new Date(now));
+  const unsettled = await readOnce(bindings.db, {
     sentAfter: new Date(now - READ_AGAIN_FOR_MS),
     failedAfter: new Date(now - AGAIN_MS),
+    tries: READ_TRIES,
     limit: READ_AGAIN_PER_RUN,
   });
-  for (const report of doubted) if (!(await readAgain(bindings, report))) return;
+  for (const report of unsettled) if (!(await readAgain(bindings, report, takes))) return;
   const due = await reportsToBack(bindings.db, {
     sentAfter: new Date(now - CHECKED_FOR_MS),
     checkedBefore: new Date(now - AGAIN_MS),
     limit: PER_RUN,
   });
-  for (const report of due) if ((await backReport(bindings, report)) === null) return;
-}
-
-// What stands behind one report as of now; null when data-processor does not answer.
-export async function backingNow(bindings: Runs, ticketNumber: string): Promise<ReportAnswer | null> {
-  return backReport(bindings, await backedReport(bindings.db, ticketNumber));
+  for (const report of due) if ((await backReport(bindings, report, takes)) === null) return;
 }

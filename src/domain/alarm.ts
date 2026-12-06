@@ -1,7 +1,7 @@
-import { clearDoubt } from "./doubt";
 import type { ChronologyValue, FieldStates } from "./fieldState";
 import type { FieldId } from "./fields/catalogue";
-import type { ModelJudgement, TriageSignals } from "./triage";
+import { DOUBTING, type Reading } from "./level";
+import type { TriageSignals } from "./triage";
 
 // Why a report rings at its desk at once (docs: data-processor-plan, section 3).
 
@@ -46,15 +46,15 @@ export function slideSigns(states: FieldStates): boolean {
 }
 
 // Null when it does not ring. A life at risk rings whatever the AI thinks; a landslide does not for anything less
-// when the AI clearly doubts its words.
+// when the AI's reading of what its sender wrote doubts it: no report at all, or a ground for doubt.
 export function alarmOf(
   states: FieldStates,
   signals: Pick<TriageSignals, "lifeAtRisk" | "place" | "otherReporters">,
-  judgement: ModelJudgement | null,
+  reading: Reading | null,
 ): Alarm | null {
   if (signals.lifeAtRisk) return "lifeAtRisk";
   if (told(states, "hazardType") !== "landslide") return null;
-  if (judgement !== null && clearDoubt(judgement)) return null;
+  if (reading !== null && DOUBTING.includes(reading.reading)) return null;
   if (slideSigns(states)) return "signs";
   if (signals.place === "gps") return "gps";
   return signals.otherReporters > 0 ? "phones" : null;

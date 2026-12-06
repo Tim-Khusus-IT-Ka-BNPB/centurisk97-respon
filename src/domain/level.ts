@@ -107,7 +107,7 @@ export const evidenceOf = (
 });
 
 // Something the sender could not produce alone agrees with the report.
-const confirmed = ({ otherPhones, freshPhoto, data }: Evidence): boolean =>
+export const confirmed = ({ otherPhones, freshPhoto, data }: Evidence): boolean =>
   otherPhones > 0 || freshPhoto || data === "data";
 
 // A reason that is about the sender and not the content: confirmation from outside outweighs it.

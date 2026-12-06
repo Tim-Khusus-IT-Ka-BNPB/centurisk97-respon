@@ -1,20 +1,19 @@
 import { BACKED, type BackingState, type HazardGroup } from "../../domain/backing";
 import type { StaffScope } from "../../domain/deskRights";
-import { CLEAR_REASONS, type DoubtKind, type DoubtReason, type FreshKind } from "../../domain/doubt";
+import type { DoubtKind, DoubtReason, FreshKind } from "../../domain/doubt";
 import type { FieldStates } from "../../domain/fieldState";
+import type { Reading } from "../../domain/level";
 import type { TicketStatus } from "../../domain/stages";
-import { type StrikeSubject, strikeSubject } from "../../domain/strikes";
-import type { ModelJudgement, TriageReason } from "../../domain/triage";
-import { tellsAStory } from "../../domain/triageRequest";
+import type { StrikeSubject } from "../../domain/strikes";
+import type { ModelJudgement } from "../../domain/triage";
 import { atomically, changedOne, type Database, type Query, row, rows, sql } from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
 import { actionRow, regionCondition } from "./deskShared";
 import { historyNotice } from "./news";
 import { sentBy } from "./triage";
 
-// Reports the AI doubts, from the first check to what an officer decides (src/domain/doubt.ts).
-
-const LATEST = sql`(select max(m.version) from report_version m where m.report_id = r.id)`;
+// The folder: reports the machine set aside as no report at all, and what an officer decides of them
+// (src/domain/doubt.ts).
 
 // An officer did something with it: took it, answered it, gave it on. Opening it, or taking a copy, is not that.
 const ACTED = sql`exists (select 1 from staff_action a where a.ticket_number = t.ticket_number
@@ -22,139 +21,56 @@ const ACTED = sql`exists (select 1 from staff_action a where a.ticket_number = t
 // Not worked on yet, opened or not.
 const UNWORKED = sql`t.status in ('new', 'seen')`;
 
-// A report as the checks read it, with its newest values.
-export type CheckedReport = {
-  readonly ticketNumber: string;
-  readonly draftId: string;
-  readonly sender: StrikeSubject;
-  readonly hazardType: string;
-  readonly districtCode: string;
-  readonly sentMs: number;
-  readonly revision: number;
-  readonly states: FieldStates;
-  readonly reasons: readonly TriageReason[];
-  // It told a story when it was sent; words added later change nothing here.
-  readonly told: boolean;
-};
-
-type CheckedRow = {
-  ticket_number: string;
-  draft_id: string;
-  owner_slot: string;
-  number_key: string;
-  hazard_type: string;
-  district_code: string;
-  sent_at: string;
-  revision: number;
-  fields: unknown;
-  first_fields: unknown;
-  triage_reasons: TriageReason[];
-};
-
-const CHECKED = sql`r.ticket_number, r.draft_id, r.owner_slot, r.number_key, r.hazard_type, r.district_code, r.sent_at,
-    t.revision, t.triage_reasons, v.fields, f.fields as first_fields
-  from ticket t
-  join report r on r.id = t.report_id
-  join report_version v on v.report_id = r.id and v.version = ${LATEST}
-  join report_version f on f.report_id = r.id and f.version = 1`;
-
-const checkedOf = (found: CheckedRow): CheckedReport => ({
-  ticketNumber: found.ticket_number,
-  draftId: found.draft_id,
-  sender: strikeSubject({ ownerSlot: found.owner_slot, numberKey: found.number_key }),
-  hazardType: found.hazard_type,
-  districtCode: found.district_code,
-  sentMs: Date.parse(found.sent_at),
-  revision: found.revision,
-  states: found.fields as FieldStates | null as FieldStates,
-  reasons: found.triage_reasons,
-  told: tellsAStory(found.first_fields as FieldStates | null as FieldStates),
-});
-
-// Reports sent since a time that the AI doubted and nobody touched, none checked again yet, oldest first.
-export async function newlyDoubted(db: Database, since: Date, limit: number): Promise<CheckedReport[]> {
-  const found = await rows<CheckedRow>(
-    db,
-    sql`select ${CHECKED}
-      where ${UNWORKED} and not t.doubted and r.emergency is null and r.sent_at > ${since}
-        and t.triage_reasons ?| array(select jsonb_array_elements_text(${CLEAR_REASONS}))
-        and not ${ACTED}
-        and not exists (select 1 from report_doubt d where d.ticket_number = t.ticket_number)
-      order by r.sent_at limit ${limit}`,
-  );
-  return found.map(checkedOf);
-}
-
-export type WaitingReport = CheckedReport & {
-  readonly first: ModelJudgement;
-  // No officer worked on it and nobody raised it as an emergency.
-  readonly untouched: boolean;
-};
-
-// Reports both AI answers doubt, not settled yet.
-export async function waitingReports(db: Database): Promise<WaitingReport[]> {
-  const found = await rows<CheckedRow & { first_ai: ModelJudgement; untouched: boolean }>(
-    db,
-    sql`select d.first_ai, (${UNWORKED} and r.emergency is null and not ${ACTED}) as untouched, ${CHECKED}
-      join report_doubt d on d.ticket_number = t.ticket_number
-      where d.state = 'waiting' order by r.sent_at`,
-  );
-  return found.map((one) => ({ ...checkedOf(one), first: one.first_ai, untouched: one.untouched }));
-}
-
 // Its own history row, by the system, at the status it is in.
 const doubtEvent = (ticketNumber: string, event: "doubted" | "undoubted", at: Date): Query =>
   sql`insert into ticket_history (ticket_number, from_status, to_status, actor, at, event)
     select ticket_number, status, status, 'system', ${at}, ${event} from ticket where ticket_number = ${ticketNumber}`;
 
-export type Check = {
-  readonly kind: DoubtKind;
-  readonly group: HazardGroup;
-  readonly first: ModelJudgement;
-  readonly second: ModelJudgement;
-  readonly aiModel: string;
-};
-
-// Both answers of the AI are kept, whatever the second said: "waiting" when it doubts too.
-export async function keepCheck(
+// Set aside by the machine, with both of the AI's readings: out of every list from now. False when an officer
+// worked on it, it is an emergency, it was sent before `sentAfter`, it changed since it was read, or it was in the
+// folder before: what an officer decided of a report stands.
+export async function setAside(
   db: Database,
-  ticketNumber: string,
-  check: Check,
-  state: "waiting" | "cleared",
+  aside: {
+    readonly ticketNumber: string;
+    readonly revision: number;
+    readonly group: HazardGroup;
+    readonly first: Reading;
+    readonly second: Reading;
+    readonly sentAfter: Date;
+  },
   at: Date,
 ): Promise<boolean> {
+  const { ticketNumber, revision, group, first, second, sentAfter } = aside;
   const done = await atomically(db, [
-    sql`insert into report_doubt (ticket_number, state, kind, hazard_group, first_ai, second_ai, ai_model, checked_at)
-      select t.ticket_number, ${state}, ${check.kind}, ${check.group}, ${check.first}, ${check.second},
-        ${check.aiModel}, ${at}
-      from ticket t where t.ticket_number = ${ticketNumber} and ${UNWORKED} and not ${ACTED}`,
+    sql`update ticket t set doubted = true, revision = revision + 1, updated_at = ${at}
+      where t.ticket_number = ${ticketNumber} and t.revision = ${revision} and ${UNWORKED} and not t.doubted
+        and not ${ACTED}
+        and exists (select 1 from report r where r.id = t.report_id and r.emergency is null and r.sent_at > ${sentAfter})
+        and not exists (select 1 from report_doubt d where d.ticket_number = t.ticket_number)`,
     changedOne,
+    sql`insert into report_doubt (ticket_number, state, kind, hazard_group, first_ai, second_ai, ai_model, checked_at,
+        entered_at)
+      select t.ticket_number, 'in', 'misuse', ${group}, ${first}, ${second}, coalesce((
+          select g.model from report_reading g where g.report_id = t.report_id and g.reading is not null
+          order by g.id desc limit 1), 'unknown'), ${at}, ${at}
+      from ticket t where t.ticket_number = ${ticketNumber}`,
+    doubtEvent(ticketNumber, "doubted", at),
+    historyNotice(ticketNumber, "status", at),
   ]);
   return done !== null;
 }
 
-// Something stands for it, somebody has it, or the folder takes none: it stays in the list.
-export async function settleInList(db: Database, ticketNumber: string): Promise<void> {
-  await atomically(db, [
-    sql`update report_doubt set state = 'stayed' where ticket_number = ${ticketNumber} and state = 'waiting'`,
-  ]);
-}
-
-// Into the folder, as it was read: whatever the reporter or an officer did since is seen first.
-export async function settleInFolder(
-  db: Database,
-  report: { readonly ticketNumber: string; readonly revision: number },
-  at: Date,
-): Promise<boolean> {
-  const { ticketNumber, revision } = report;
+// Out of the folder by itself: its level is Sampah no more, since something confirms it now. False when it is
+// not in there.
+export async function bringBack(db: Database, ticketNumber: string, at: Date): Promise<boolean> {
   const done = await atomically(db, [
-    sql`update ticket t set doubted = true, revision = revision + 1, updated_at = ${at}
-      where t.ticket_number = ${ticketNumber} and t.revision = ${revision} and ${UNWORKED} and not t.doubted
-        and not ${ACTED}`,
+    sql`update ticket set doubted = false, revision = revision + 1, updated_at = ${at}
+      where ticket_number = ${ticketNumber} and doubted`,
     changedOne,
-    sql`update report_doubt set state = 'in', entered_at = ${at} where ticket_number = ${ticketNumber} and state = 'waiting'`,
+    sql`update report_doubt set state = 'left', decided_at = ${at} where ticket_number = ${ticketNumber} and state = 'in'`,
     changedOne,
-    doubtEvent(ticketNumber, "doubted", at),
+    doubtEvent(ticketNumber, "undoubted", at),
     historyNotice(ticketNumber, "status", at),
   ]);
   return done !== null;
@@ -197,7 +113,8 @@ export const leaveFolder = (ticketNumber: string, at: Date): Query[] => [
 type Decided = {
   readonly ticketNumber: string;
   readonly revision: number;
-  readonly reason: DoubtReason;
+  // None when an officer made it a report again with one tap.
+  readonly reason: DoubtReason | null;
   readonly note: string | null;
 };
 
@@ -223,7 +140,7 @@ export async function releaseReport(db: Database, staff: StaffPrincipal, decided
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, actor_id, actor_label, note, at, event,
         detail)
       select ticket_number, status, status, 'staff', ${staff.staffId}, ${staff.label}, ${note}, ${at}, 'undoubted',
-        ${{ reason }}
+        ${reason === null ? null : { reason }}
       from ticket where ticket_number = ${ticketNumber}`,
     historyNotice(ticketNumber, "status", at),
     actionRow(staff, ticketNumber, "doubt", at),
@@ -257,8 +174,9 @@ export type DoubtRecord = {
   readonly state: "waiting" | "in" | "stayed" | "cleared" | "released" | "invalid" | "left";
   readonly kind: DoubtKind;
   readonly group: HazardGroup;
-  readonly first: ModelJudgement;
-  readonly second: ModelJudgement;
+  // The AI's two answers: its readings, or on a row from before levels its judgements.
+  readonly first: Reading | ModelJudgement;
+  readonly second: Reading | ModelJudgement;
   readonly enteredAt: Date | null;
   readonly fresh: readonly FreshKind[];
   readonly decided: {
@@ -275,8 +193,8 @@ export async function doubtOf(db: Database, ticketNumber: string): Promise<Doubt
     state: DoubtRecord["state"];
     kind: DoubtKind;
     hazard_group: HazardGroup;
-    first_ai: ModelJudgement;
-    second_ai: ModelJudgement;
+    first_ai: Reading | ModelJudgement;
+    second_ai: Reading | ModelJudgement;
     entered_at: string | null;
     fresh_kinds: FreshKind[];
     decided_at: string | null;

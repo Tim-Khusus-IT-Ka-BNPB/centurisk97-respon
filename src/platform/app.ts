@@ -5,7 +5,6 @@ import type { Clock } from "../ports/clock";
 import type { DeskEvents } from "../ports/deskEvents";
 import type { PhotoStore } from "../ports/photoStore";
 import { runBacking } from "../services/backing";
-import { runDoubt } from "../services/doubt";
 import { syncSignals } from "../services/signals";
 import { runSweep } from "../services/sweep";
 import { sendWarnings } from "../services/warningSend";
@@ -98,18 +97,15 @@ export function createApp({ settings, log, clock, db, photos, pages, runtime, de
       };
       return withPageHeaders(await pages(request, context), indexable);
     },
-    // Outside data, what it says of the reports of late, and which of them go into Diragukan. Away or failing, it is
-    // tried again next minute.
+    // Outside data, what it says of the reports of late, the level that gives each, and which of them are set
+    // aside or come back for it. Away or failing, it is tried again next minute.
     async minutely(): Promise<void> {
-      let step = "backing";
       try {
         await syncSignals(bindings);
         await runBacking(bindings);
-        step = "doubt";
-        await runDoubt(bindings);
       } catch (error) {
         const code = sqlState(error);
-        log.error({ event: `${step}.failed`, errorCode: `${step}.failed`, ...(code ? { sqlState: code } : {}) });
+        log.error({ event: "backing.failed", errorCode: "backing.failed", ...(code ? { sqlState: code } : {}) });
       }
     },
     // The sweep, then the warnings. A failure is logged by its step and SQL state, and fails the run.

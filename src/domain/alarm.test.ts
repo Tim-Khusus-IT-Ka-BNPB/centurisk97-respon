@@ -1,13 +1,25 @@
 import { describe, expect, test } from "vitest";
 import { ALARMS, alarmOf, slideSigns } from "./alarm";
 import type { FieldState, FieldStates } from "./fieldState";
-import type { ModelJudgement } from "./triage";
+import type { Reading } from "./level";
 
 const value = (one: unknown): FieldState => ({ state: "value", value: one, origin: "tappedOption" }) as FieldState;
 const steps = (...ids: string[]) => value({ steps: [ids], otherText: {}, note: null, text: "" });
 const slide = (over: FieldStates = {}): FieldStates => ({ hazardType: value("landslide"), ...over });
 const told = { lifeAtRisk: false, place: "searched", otherReporters: 0 } as const;
-const joke: ModelJudgement = { plausible: "unlikely", concerns: ["joke"] };
+const clear: Reading = {
+  guideline: 3,
+  reading: "noGroundForDoubt",
+  junk: null,
+  grounds: [],
+  addressesReader: false,
+  corrections: [],
+  eventAge: "notSaid",
+  cannotJudge: null,
+  quotes: [],
+  dropped: [],
+};
+const joke: Reading = { ...clear, reading: "notAReport", junk: "joke" };
 
 describe("cracks or rumbling", () => {
   test("are signs when nothing has come down", () => {
@@ -59,12 +71,16 @@ describe("why a report rings", () => {
     expect(alarmOf(slide(), { ...told, place: "doubted" }, null)).toBeNull();
   });
 
-  test("words the AI clearly doubts do not ring; unsure ones do", () => {
+  test("words the AI reads as no report, or with a ground for doubt, do not ring; the rest do", () => {
     const signs = slide({ chronology: steps("newCracksNotMoving") });
+    const doubted: Reading = { ...clear, reading: "groundForDoubt", grounds: ["notADisaster"] };
     for (const states of [signs, slide()])
-      expect(alarmOf(states, { ...told, place: "gps", otherReporters: 2 }, joke)).toBeNull();
-    const unsure: ModelJudgement = { plausible: "unsure", concerns: ["inconsistentHazard"] };
-    expect(alarmOf(slide(), { ...told, place: "gps" }, unsure)).toBe("gps");
+      for (const reading of [joke, doubted])
+        expect(alarmOf(states, { ...told, place: "gps", otherReporters: 2 }, reading)).toBeNull();
+    const noted: Reading = { ...clear, corrections: ["hazardDiffers"] };
+    const unread: Reading = { ...clear, reading: "cannotJudge", cannotJudge: "unreadable" };
+    for (const reading of [clear, noted, unread])
+      expect(alarmOf(slide(), { ...told, place: "gps" }, reading)).toBe("gps");
   });
 
   test("every other kind rings for a life at risk, and for nothing less", () => {

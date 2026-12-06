@@ -5,11 +5,12 @@ import type { ApiBindings } from "../api/context";
 import { type DeskReport, deskQueueSchema, deskReportSchema, deskSummarySchema } from "../contract/desk";
 import type { DraftBody } from "../contract/draft";
 import { ownReportDetailSchema } from "../contract/ownReport";
+import type { Reading } from "../domain/level";
 import { DAY_MS, HOUR_MS } from "../domain/time";
 import type { ModelJudgement } from "../domain/triage";
 import type { Database } from "../platform/database";
 import type { ModelPort } from "../ports/model";
-import { runDoubt } from "../services/doubt";
+import { runBacking } from "../services/backing";
 import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "./api";
 import { fakeDataProcessor } from "./dataProcessor";
 import { sendDraft, startDraft, turn, walkTo } from "./walk";
@@ -18,9 +19,35 @@ import { sendDraft, startDraft, turn, walkTo } from "./walk";
 export const clock = manualClock(Date.UTC(2072, 0, 1) + Math.floor(Math.random() * 1e10));
 export const tick = () => clock.advance(4000);
 
-export const UNLIKELY: ModelJudgement = { plausible: "unlikely", concerns: [] };
 export const LIKELY: ModelJudgement = { plausible: "likely", concerns: [] };
-export const JOKE: ModelJudgement = { plausible: "unlikely", concerns: ["joke"] };
+
+// What the AI reads in the words a reporter wrote: nothing to doubt, no report at all, or a ground for doubt.
+export const CLEAR: Reading = {
+  guideline: 3,
+  reading: "noGroundForDoubt",
+  junk: null,
+  grounds: [],
+  addressesReader: false,
+  corrections: [],
+  eventAge: "notSaid",
+  cannotJudge: null,
+  quotes: [],
+  dropped: [],
+};
+// The words every report of these tests is sent with.
+export const WORDS = "tes aja";
+export const JUNK: Reading = {
+  ...CLEAR,
+  reading: "notAReport",
+  junk: "test",
+  quotes: [{ about: "junk", text: WORDS }],
+};
+export const NOT_A_DISASTER: Reading = {
+  ...CLEAR,
+  reading: "groundForDoubt",
+  grounds: ["notADisaster"],
+  quotes: [{ about: "notADisaster", text: WORDS }],
+};
 
 // What data-processor says of each report, its AI's answers in turn.
 export const data = fakeDataProcessor();
@@ -68,21 +95,37 @@ export const NOBODY = {
   "choice:victims": () => ({ optionIds: ["noVictims"] }),
 };
 
-export async function reportFrom(village = VILLAGE, bindings: ApiBindings = on) {
+// Words the reporter writes, which the AI in the chat reads and turns down as no story of an event.
+export async function wrote(phone: Phone, draft: DraftBody, text = WORDS): Promise<DraftBody> {
+  chat.value = { topic: "offTopic", language: "id" };
+  tick();
+  const answer = await phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(draft, { kind: "freeText", text }));
+  chat.value = null;
+  expect(answer.status, JSON.stringify(answer.json)).toBe(200);
+  return answer.draft;
+}
+
+// A report whose reporter wrote "tes aja" and tapped the rest; with `overrides`, what they tapped.
+export async function reportFrom(
+  village = VILLAGE,
+  bindings: ApiBindings = on,
+  overrides: Parameters<typeof sendDraft>[3]["overrides"] = NOBODY,
+) {
   const phone = browser(fetchWith(bindings));
-  const ticket = await sendDraft(phone, await startDraft(phone, freshNumber().typed), village, {
-    tick,
-    overrides: NOBODY,
-  });
+  const draft = await wrote(phone, await startDraft(phone, freshNumber().typed));
+  const ticket = await sendDraft(phone, draft, village, { tick, overrides });
   await query`update report set district_code = ${districtOf(ticket)} where ticket_number = ${ticket}`;
   return { phone, ticket };
 }
 
-export const run = (bindings: ApiBindings = on) => runDoubt(bindings);
+// The job's next look: a report whose first reading doubts it is read again, and each one's level follows.
+export const run = (bindings: ApiBindings = on) => runBacking(bindings);
+// The look after it, a quarter of an hour on, when what came since is seen.
+export const QUARTER_MS = 16 * 60_000;
 
-// Sent, doubted twice, and in the folder.
+// Sent, read twice as no report, and in the folder.
 export async function inFolder() {
-  data.says.judgements = [UNLIKELY];
+  data.says.readings = [JUNK];
   const sent = await reportFrom();
   await run();
   expect((await stored(sent.ticket))?.doubted).toBe(true);
@@ -141,13 +184,13 @@ export const said = (phone: Phone, text: string) => async (draft: DraftBody) => 
   return (await walkTo(phone, told.draft, VILLAGE, { tick, overrides: NOBODY })).draft;
 };
 
-// Each test starts with an empty folder: what the one before left there is decided, long ago.
+// Each test starts with an empty folder: what the one before left there is decided, long ago. Until a test says
+// otherwise, the AI reads every report's words as no report.
 export async function emptyFolder() {
-  data.says.judgements = [UNLIKELY];
+  Object.assign(data.says, { judgements: [LIKELY], readings: [JUNK] });
   clock.advance(DAY_MS);
   await query`update ticket set doubted = false where doubted`;
   await query`update report_doubt set state = 'invalid' where state = 'in'`;
-  await query`update report_doubt set state = 'stayed' where state = 'waiting'`;
   await query`update report_doubt set entered_at = entered_at - interval '400 days' where entered_at is not null`;
   await query`delete from doubt_stop`;
   data.says.state = "none";

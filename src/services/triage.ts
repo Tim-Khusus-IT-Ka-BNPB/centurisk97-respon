@@ -42,7 +42,8 @@ export type SentTriage = {
   readonly alarm: Alarm | null;
   // How far it is confirmed, kept beside the score until the desk goes by it (decision 0021).
   readonly level: Leveled;
-  // The AI's reading of what its sender wrote, as it came; null when data-processor gave none.
+  // The AI's reading of what its sender wrote, as it came; null when data-processor gave none, and when nothing
+  // was written: only an answer about words is kept, so one that failed can be asked for again.
   readonly reading: { readonly model: string | null; readonly reading: Reading | null } | null;
 };
 
@@ -94,8 +95,9 @@ export async function triageOnSend(bindings: ServiceBindings, sending: Sending):
   return {
     triage: sent,
     // An emergency rings by itself.
-    alarm: sending.emergency ? null : alarmOf(sending.states, signals, answer?.judgement ?? null),
+    alarm: sending.emergency ? null : alarmOf(sending.states, signals, reading ?? null),
     level: leveled(evidenceOf(sent.reasons, sending.states, settle(reading ?? null, null), behind)),
-    reading: answer === null || reading === undefined ? null : { model: answer.model, reading },
+    reading:
+      answer === null || reading === undefined || words.written.length === 0 ? null : { model: answer.model, reading },
   };
 }

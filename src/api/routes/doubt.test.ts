@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { deskEmergenciesSchema, deskMapSchema, deskQueueSchema, deskSummarySchema } from "../../contract/desk";
-import { DAY_MS, HOUR_MS } from "../../domain/time";
-import type { ModelJudgement } from "../../domain/triage";
-import { runDoubt } from "../../services/doubt";
-import { browser, freshNumber, losesOnce, query, testBindings } from "../../testing/api";
+import type { Reading } from "../../domain/level";
+import { DAY_MS } from "../../domain/time";
+import { runBacking } from "../../services/backing";
+import { losesOnce, query, testBindings } from "../../testing/api";
 import {
   addNews,
+  CLEAR,
   clock,
   data,
   decide,
@@ -13,16 +14,16 @@ import {
   districtOf,
   doubt,
   emptyFolder,
-  fetchWith,
   history,
   inFolder,
-  JOKE,
-  LIKELY,
+  JUNK,
   model,
   NOBODY,
+  NOT_A_DISASTER,
   on,
   own,
   province,
+  QUARTER_MS,
   read,
   regency,
   reportFrom,
@@ -34,26 +35,29 @@ import {
   summary,
   tick,
   tickets,
-  UNLIKELY,
   VILLAGE,
+  WORDS,
 } from "../../testing/doubt";
-import { sendDraft, startDraft } from "../../testing/walk";
 
 vi.setConfig({ testTimeout: 120_000 });
 
 beforeEach(emptyFolder);
 
-describe("a report the AI doubts", () => {
-  test("is checked again, and is in the folder at once, in no other list", async () => {
+const levelOf = async (ticket: string) =>
+  (await query<{ level: string | null }>`select level from ticket where ticket_number = ${ticket}`)[0]?.level;
+
+describe("a report whose words are no report", () => {
+  test("is read again, and is in the folder at once, in no other list", async () => {
     const { ticket, phone } = await reportFrom();
     expect(await tickets(regency())).toContain(ticket);
     data.questions.length = 0;
     await run();
-    expect(await doubt(ticket)).toMatchObject({ state: "in", kind: "suspect", hazard_group: "B" });
-    // The second question is the same report, and tells the AI of nothing else.
+    expect(await doubt(ticket)).toMatchObject({ state: "in", kind: "misuse", hazard_group: "B" });
+    // The second question is the same report, its written words apart, and tells the AI of nothing else.
     expect(data.read()).toHaveLength(1);
-    expect(data.read()[0]?.words?.words).not.toEqual([]);
+    expect(data.read()[0]?.words?.written).toEqual([WORDS]);
     expect(await stored(ticket)).toMatchObject({ status: "new", doubted: true });
+    expect(await levelOf(ticket)).toBe("sampah");
     for (const account of [desk(), regency()]) {
       expect(await tickets(account)).not.toContain(ticket);
       expect(await tickets(account, "?has=doubted")).toContain(ticket);
@@ -76,9 +80,9 @@ describe("a report the AI doubts", () => {
     expect((await history(ticket)).map((one) => one.event)).toEqual([null, "doubted"]);
     expect((await read(ticket)).doubtCase).toMatchObject({
       state: "in",
-      kind: "suspect",
+      kind: "misuse",
       group: "B",
-      concerns: ["unlikely"],
+      concerns: ["test"],
       late: false,
       decided: null,
     });
@@ -87,12 +91,12 @@ describe("a report the AI doubts", () => {
     expect(told.news.items.map((one) => (one.kind === "doubt" ? one.step : one.kind))).toEqual(["waiting"]);
   });
 
-  test("stays in the list when the second answer does not doubt it, and is never checked again", async () => {
-    data.says.judgements = [UNLIKELY, LIKELY];
+  test("stays in the list when the second reading does not say so, and is not read a third time", async () => {
+    data.says.readings = [JUNK, CLEAR];
     const { ticket, phone } = await reportFrom();
     await run();
-    expect((await doubt(ticket))?.state).toBe("cleared");
-    clock.advance(2 * HOUR_MS);
+    expect(await doubt(ticket)).toBeUndefined();
+    clock.advance(QUARTER_MS);
     data.questions.length = 0;
     await run();
     expect(data.read()).toHaveLength(0);
@@ -101,11 +105,21 @@ describe("a report the AI doubts", () => {
     expect((await read(ticket)).doubtCase).toBeNull();
   });
 
-  test("is checked again by the next run when the AI gave no answer", async () => {
-    data.says.judgements = [UNLIKELY, null, UNLIKELY];
+  test("stays in the list when the AI names a ground for doubt, for that is a mark and no setting aside", async () => {
+    data.says.readings = [NOT_A_DISASTER];
     const { ticket } = await reportFrom();
     await run();
     expect(await doubt(ticket)).toBeUndefined();
+    expect(await levelOf(ticket)).toBe("diragukan");
+    expect(await tickets(regency())).toContain(ticket);
+  });
+
+  test("is read again a quarter of an hour on when the AI gave no reading", async () => {
+    data.says.readings = [JUNK, null, JUNK];
+    const { ticket } = await reportFrom();
+    await run();
+    expect(await doubt(ticket)).toBeUndefined();
+    clock.advance(QUARTER_MS);
     await run();
     expect((await doubt(ticket))?.state).toBe("in");
   });
@@ -130,27 +144,18 @@ describe("a report the AI doubts", () => {
     expect(row?.from_status).toBe("seen");
   });
 
-  test("stays in the list once an officer worked on it, before it was checked or while it waited", async () => {
-    const work = async (ticket: string) => {
-      await regency().call("POST", `/desk/reports/${ticket}/view`);
-      tick();
-      const { revision } = await read(ticket);
-      const moved = await regency().call("POST", `/desk/reports/${ticket}/status`, { to: "under_review", revision });
-      expect(moved.status, JSON.stringify(moved.json)).toBe(200);
-    };
-    const before = await reportFrom();
-    await work(before.ticket);
+  test("stays in the list once an officer worked on it", async () => {
+    const { ticket } = await reportFrom();
+    await regency().call("POST", `/desk/reports/${ticket}/view`);
+    tick();
+    const { revision } = await read(ticket);
+    const moved = await regency().call("POST", `/desk/reports/${ticket}/status`, { to: "under_review", revision });
+    expect(moved.status, JSON.stringify(moved.json)).toBe(200);
     await run();
-    expect(await doubt(before.ticket)).toBeUndefined();
-    const meanwhile = await reportFrom();
-    data.says.state = "unchecked";
-    await run();
-    expect((await doubt(meanwhile.ticket))?.state).toBe("waiting");
-    await work(meanwhile.ticket);
-    data.says.state = "none";
-    await run();
-    expect((await doubt(meanwhile.ticket))?.state).toBe("stayed");
-    expect(await stored(meanwhile.ticket)).toMatchObject({ status: "under_review", doubted: false });
+    expect(await doubt(ticket)).toBeUndefined();
+    expect(await stored(ticket)).toMatchObject({ status: "under_review", doubted: false });
+    // Its level says what it is all the same.
+    expect(await levelOf(ticket)).toBe("sampah");
   });
 
   test("stays in the list when another phone tells of the same there, and one in the folder backs nobody", async () => {
@@ -159,36 +164,30 @@ describe("a report the AI doubts", () => {
     const district = districtOf(`pair ${ticket}`);
     await query`update report set district_code = ${district} where ticket_number in (${ticket}, ${other.ticket})`;
     await run();
-    // Each stands for the other: neither is checked.
+    // Each stands for the other: neither is set aside, and both are marked.
     expect(await doubt(ticket)).toBeUndefined();
+    expect(await doubt(other.ticket)).toBeUndefined();
+    expect(await levelOf(ticket)).toBe("diragukan");
     await query`update ticket set doubted = true where ticket_number = ${other.ticket}`;
-    data.says.state = "unchecked";
+    clock.advance(QUARTER_MS);
     await run();
-    expect((await doubt(ticket))?.state).toBe("waiting");
-    await query`update ticket set doubted = false where ticket_number = ${other.ticket}`;
-    data.says.state = "none";
-    await run();
-    expect((await doubt(ticket))?.state).toBe("stayed");
+    expect((await doubt(ticket))?.state).toBe("in");
   });
 
-  test("with a life at risk, or anyone told hurt, is never checked", async () => {
-    const phone = browser(fetchWith());
-    const hurt = await sendDraft(phone, await startDraft(phone, freshNumber().typed), VILLAGE, {
-      tick,
-      overrides: { ...NOBODY, "choice:victims": () => ({ optionIds: ["yes"] }) },
-    });
-    await run();
-    expect(await doubt(hurt)).toBeUndefined();
+  test("with anyone told hurt, or a danger the AI heard, is never set aside", async () => {
+    const hurt = await reportFrom(VILLAGE, on, { ...NOBODY, "choice:victims": () => ({ optionIds: ["yes"] }) });
     const heard = await reportFrom();
     await query`update ticket set triage_reasons = triage_reasons || '["lifeHeard"]' where ticket_number = ${heard.ticket}`;
     await run();
-    expect(await doubt(heard.ticket)).toBeUndefined();
+    for (const { ticket } of [hurt, heard]) {
+      expect(await doubt(ticket)).toBeUndefined();
+      expect(await levelOf(ticket)).toBe("diragukan");
+    }
   });
 
   test("a danger the AI heard in news sent meanwhile keeps it out, and is remembered once", async () => {
+    data.says.away = true;
     const { ticket, phone } = await reportFrom();
-    data.says.state = "unchecked";
-    await run();
     const heard = async (text: string) =>
       addNews(phone, ticket, async (draft) => {
         const told = await said(phone, text)(draft);
@@ -201,9 +200,12 @@ describe("a report the AI doubts", () => {
     const [row] = await query<{ reasons: string[] }>`
       select triage_reasons as reasons from ticket where ticket_number = ${ticket}`;
     expect(row?.reasons.filter((one) => one === "lifeHeard")).toHaveLength(1);
-    data.says.state = "none";
+    data.says.away = false;
     await run();
-    expect((await doubt(ticket))?.state).toBe("stayed");
+    clock.advance(QUARTER_MS);
+    await run();
+    expect(await doubt(ticket)).toBeUndefined();
+    expect((await stored(ticket))?.doubted).toBe(false);
   });
 
   test("a danger the AI heard in news takes it out of the folder and rings", async () => {
@@ -219,53 +221,35 @@ describe("a report the AI doubts", () => {
     expect(ringing.find((one) => one.ticketNumber === ticket)?.alarm).toBe("news");
     expect((await read(ticket)).triage.reasons).toContain("lifeHeard");
     expect((await read(ticket)).triage.reasons).not.toContain("lifeAtRisk");
-  });
-
-  test("one the run comes back to a day late stays in the list", async () => {
-    const { ticket } = await reportFrom();
-    data.says.state = "unchecked";
+    // The job does not put it back.
+    clock.advance(QUARTER_MS);
     await run();
-    data.says.state = "none";
-    clock.advance(DAY_MS);
-    await run();
-    expect((await doubt(ticket))?.state).toBe("stayed");
     expect((await stored(ticket))?.doubted).toBe(false);
   });
 
-  test("of a kind no data can see goes in only as a plain test, joke or abuse", async () => {
-    const suspect = await reportFrom();
-    const joke = await reportFrom();
-    for (const { ticket } of [suspect, joke])
-      await query`update report set hazard_type = 'buildingFire' where ticket_number = ${ticket}`;
-    await query`update ticket set triage_reasons = '["searched", "modelUnlikely", "concern.joke"]'
-      where ticket_number = ${joke.ticket}`;
-    data.says.judgements = [JOKE];
-    await run();
-    expect(await doubt(suspect.ticket)).toBeUndefined();
-    expect(await doubt(joke.ticket)).toMatchObject({ state: "in", kind: "misuse", hazard_group: "C" });
-  });
-
-  test("a plain joke does not wait for data that shows danger alone", async () => {
-    data.says.state = "unchecked";
-    const suspect = await reportFrom();
+  test("one the job comes back to a day late is left alone", async () => {
     const { ticket } = await reportFrom();
-    await query`update ticket set triage_reasons = '["searched", "modelUnlikely", "concern.joke"]'
-      where ticket_number = ${ticket}`;
-    data.says.judgements = [JOKE];
-    await run();
-    expect(await doubt(ticket)).toMatchObject({ state: "in", kind: "misuse", hazard_group: "B" });
-    expect((await doubt(suspect.ticket))?.state).toBe("waiting");
-  });
-
-  test("older than a day when the run comes is left alone, and so is every report with the rule or the AI off", async () => {
-    const { ticket } = await reportFrom();
-    for (const bindings of [startedAt("").bindings, testBindings({ DOUBT_SINCE: SINCE }, { clock, model }).bindings]) {
-      await run(bindings);
-      expect(await doubt(ticket)).toBeUndefined();
-    }
     clock.advance(DAY_MS);
+    data.questions.length = 0;
     await run();
+    expect(data.read()).toHaveLength(0);
     expect(await doubt(ticket)).toBeUndefined();
+    expect((await stored(ticket))?.doubted).toBe(false);
+  });
+
+  test("is left in the list with the folder off, and with data-processor away", async () => {
+    const { ticket } = await reportFrom();
+    await run(startedAt("").bindings);
+    expect(await doubt(ticket)).toBeUndefined();
+    // Read twice as no report, so its level says so; only the folder does not take it.
+    expect(await levelOf(ticket)).toBe("sampah");
+    const other = await reportFrom();
+    await run(testBindings({ DOUBT_SINCE: SINCE }, { clock, model }).bindings);
+    expect(await doubt(other.ticket)).toBeUndefined();
+    // Once the folder is on, the next look takes the first.
+    clock.advance(QUARTER_MS);
+    await run();
+    expect((await doubt(ticket))?.state).toBe("in");
   });
 
   test("a change the reporter made meanwhile is read before it goes in", async () => {
@@ -273,10 +257,23 @@ describe("a report the AI doubts", () => {
     const racing = losesOnce("set doubted = true", async () => {
       await query`update ticket set revision = revision + 1 where ticket_number = ${ticket}`;
     });
-    await runDoubt({ ...on, db: racing });
+    await runBacking({ ...on, db: racing });
     expect((await stored(ticket))?.doubted).toBe(false);
+    clock.advance(QUARTER_MS);
     await run();
     expect((await stored(ticket))?.doubted).toBe(true);
+  });
+
+  test("once an officer made it a report again, the job never sets it aside a second time", async () => {
+    const { ticket } = await inFolder();
+    const back = await decide(desk(), ticket, { decision: "real", reason: "" });
+    expect(back.status, JSON.stringify(back.json)).toBe(200);
+    expect(await stored(ticket)).toMatchObject({ doubted: false });
+    expect((await read(ticket)).doubtCase).toMatchObject({ state: "released", decided: { reason: null, note: null } });
+    clock.advance(QUARTER_MS);
+    await run();
+    expect(await levelOf(ticket)).toBe("sampah");
+    expect((await stored(ticket))?.doubted).toBe(false);
   });
 });
 
@@ -294,14 +291,6 @@ describe("what stands for a report", () => {
         ${point?.lon ?? null}::float8, ${point === null ? "none" : "photoData"}, false, sent_at, 'photoData', sent_at
       from report where ticket_number = ${ticket}`;
   };
-  // A newer version of the report that says something else of a field.
-  const tell = async (ticket: string, change: object) => {
-    await query`insert into report_version (report_id, version, fields, reporter_name, reporter_number, reporter_role,
-        officer_regency, officer_position, privacy_version, consent_agreed_at, complete_percent, created_at)
-      select v.report_id, v.version + 1, v.fields || ${change}, v.reporter_name, v.reporter_number, v.reporter_role,
-        v.officer_regency, v.officer_position, v.privacy_version, v.consent_agreed_at, v.complete_percent, v.created_at
-      from report_version v join report r on r.id = v.report_id where r.ticket_number = ${ticket}`;
-  };
 
   test("a photo taken at its place keeps it in the list; one far away or with no place does not", async () => {
     const here = await centre();
@@ -313,50 +302,62 @@ describe("what stands for a report", () => {
     await photoAt(nowhere.ticket, null);
     await run();
     expect(await doubt(near.ticket)).toBeUndefined();
+    expect(await levelOf(near.ticket)).toBe("diragukan");
     expect((await doubt(far.ticket))?.state).toBe("in");
     expect((await doubt(nowhere.ticket))?.state).toBe("in");
   });
 
-  test("a plain joke goes in from a phone whose own reading says where it is, for that is no event seen", async () => {
-    data.says.judgements = [JOKE];
+  test("a phone's own reading of where it is stands for nothing: a joke is sent from somewhere too", async () => {
     const { ticket } = await reportFrom();
-    await query`update report set hazard_type = 'buildingFire' where ticket_number = ${ticket}`;
-    const [version] = await query<{ fields: { place: { value: object } } }>`
-      select v.fields from report_version v join report r on r.id = v.report_id where r.ticket_number = ${ticket}`;
-    const place = { ...version?.fields.place, value: { ...version?.fields.place.value, precision: "gpsPoint" } };
-    await tell(ticket, { place });
+    await query`update ticket set triage_reasons = '["gps", "handledBefore"]' where ticket_number = ${ticket}`;
     await run();
-    expect(await doubt(ticket)).toMatchObject({ state: "in", kind: "misuse" });
+    expect((await doubt(ticket))?.state).toBe("in");
   });
 
-  test("a kind its reporter did not know is judged by its type alone", async () => {
-    const { ticket } = await reportFrom();
-    await tell(ticket, { hazardSubtype: { state: "confirmedUnknown", origin: "tappedOption" } });
-    await run();
-    // A flood of no known kind: no data was tested for it.
-    expect(await doubt(ticket)).toBeUndefined();
-  });
-
-  test("the AI is asked about twenty in one run, and about the rest in the next", async () => {
+  test("the AI is asked again about twenty in one run, and about the rest in the next", async () => {
     const sent: string[] = [];
     for (let n = 0; n < 21; n += 1) sent.push((await reportFrom()).ticket);
     await run();
-    const asked = async () => (await Promise.all(sent.map(doubt))).filter((one) => one !== undefined).length;
-    expect(await asked()).toBe(20);
+    const aside = async () => (await Promise.all(sent.map(doubt))).filter((one) => one !== undefined).length;
+    expect(await aside()).toBe(20);
     expect(await doubt(sent[20] as string)).toBeUndefined();
     await run();
-    expect(await asked()).toBe(21);
+    expect(await aside()).toBe(21);
   });
 
-  test("what the AI named is told, and unlikely only when it said so", async () => {
-    const TEST: ModelJudgement = { plausible: "unsure", concerns: ["test"] };
-    data.says.judgements = [TEST];
+  test("what the AI read is kept and told, each kind by its name", async () => {
+    const JOKE: Reading = { ...JUNK, junk: "joke" };
+    const ORDERS: Reading = { ...JUNK, junk: "ordersOnly" };
+    data.says.readings = [JOKE, ORDERS];
     const { ticket } = await reportFrom();
     await run();
-    clock.advance(HOUR_MS);
+    expect((await read(ticket)).doubtCase).toMatchObject({ kind: "misuse", concerns: ["joke", "abuse"] });
+    const row = await query<{ ai_model: string; first: Reading; second: Reading }>`
+      select ai_model, first_ai as first, second_ai as second from report_doubt where ticket_number = ${ticket}`;
+    expect(row).toEqual([{ ai_model: "recorded", first: JOKE, second: ORDERS }]);
+    const UNRELATED: Reading = { ...JUNK, junk: "abuseOrUnrelated" };
+    data.says.readings = [UNRELATED];
+    const other = await reportFrom();
     await run();
-    expect((await read(ticket)).doubtCase).toMatchObject({ kind: "misuse", concerns: ["test"] });
-    const row = await query<{ ai_model: string }>`select ai_model from report_doubt where ticket_number = ${ticket}`;
-    expect(row).toEqual([{ ai_model: "recorded" }]);
+    expect((await read(other.ticket)).doubtCase?.concerns).toEqual(["abuse"]);
+    // No report, and no kind the AI could quote for it: nothing is named.
+    data.says.readings = [{ ...JUNK, junk: null, quotes: [] }];
+    const unnamed = await reportFrom();
+    await run();
+    expect((await read(unnamed.ticket)).doubtCase).toMatchObject({ state: "in", concerns: [] });
+  });
+
+  test("a report the rule before levels doubted and left in its list shows nothing of the folder, and never goes in", async () => {
+    const { ticket } = await reportFrom();
+    await query`insert into report_doubt (ticket_number, state, kind, hazard_group, first_ai, second_ai, ai_model,
+        checked_at)
+      values (${ticket}, 'stayed', 'suspect', 'B', '{"plausible":"unlikely","concerns":[]}',
+        '{"plausible":"unlikely","concerns":["notADisaster"]}', 'm', now())`;
+    expect((await read(ticket)).doubtCase).toBeNull();
+    // What was checked once stands, whatever the AI reads in its words now.
+    await run();
+    expect(await levelOf(ticket)).toBe("sampah");
+    expect(await stored(ticket)).toMatchObject({ doubted: false });
+    expect((await doubt(ticket))?.state).toBe("stayed");
   });
 });

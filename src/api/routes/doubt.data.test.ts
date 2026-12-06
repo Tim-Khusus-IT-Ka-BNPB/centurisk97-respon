@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { DraftBody } from "../../contract/draft";
 import { PRIVACY } from "../../domain/privacy";
-import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../domain/time";
-import { runBacking } from "../../services/backing";
 import { browser, freshNumber, query } from "../../testing/api";
 import {
   addNews,
+  CLEAR,
   chat,
   clock,
   data,
@@ -13,11 +12,13 @@ import {
   doubt,
   emptyFolder,
   fetchWith,
+  history,
   inFolder,
-  JOKE,
   NOBODY,
   on,
+  own,
   type Phone,
+  QUARTER_MS,
   read,
   reportFrom,
   run,
@@ -32,115 +33,120 @@ vi.setConfig({ testTimeout: 120_000 });
 
 beforeEach(emptyFolder);
 
+const levelOf = async (ticket: string) =>
+  (await query<{ level: string | null }>`select level from ticket where ticket_number = ${ticket}`)[0]?.level;
+
 describe("what outside data says", () => {
-  test("a doubted report with a danger near stays in the list, and the AI is not asked again", async () => {
-    const { ticket } = await reportFrom();
+  test("a danger near confirms nothing: words that are no report go in all the same", async () => {
     data.says.state = "danger";
-    data.questions.length = 0;
+    const { ticket } = await reportFrom();
     await run();
-    clock.advance(HOUR_MS);
+    expect(await doubt(ticket)).toMatchObject({ state: "in", kind: "misuse" });
+  });
+
+  test("data that saw the event keeps it in the list, marked", async () => {
+    data.says.state = "data";
+    const { ticket } = await reportFrom();
     await run();
-    expect(data.read()).toHaveLength(0);
     expect(await doubt(ticket)).toBeUndefined();
     expect((await stored(ticket))?.doubted).toBe(false);
+    expect(await levelOf(ticket)).toBe("diragukan");
   });
 
-  test("data that comes while it waits keeps it in the list too", async () => {
+  test("with data-processor silent nothing goes in; once it answers, it does", async () => {
     const { ticket } = await reportFrom();
-    data.says.state = "unchecked";
+    data.says.away = true;
     await run();
-    expect((await doubt(ticket))?.state).toBe("waiting");
-    data.says.state = "danger";
-    await run();
-    expect((await doubt(ticket))?.state).toBe("stayed");
-  });
-
-  test("while a source that could see it is away it waits, and stays in the list after a day", async () => {
-    const { ticket } = await reportFrom();
-    data.says.state = "unchecked";
-    await run();
-    clock.advance(HOUR_MS);
-    await run();
-    expect((await doubt(ticket))?.state).toBe("waiting");
-    expect((await stored(ticket))?.doubted).toBe(false);
-    clock.advance(DAY_MS);
-    await run();
-    expect((await doubt(ticket))?.state).toBe("stayed");
-  });
-
-  test("once the source can be asked again, it goes in", async () => {
-    const { ticket } = await reportFrom();
-    data.says.state = "unchecked";
-    await run();
-    clock.advance(HOUR_MS);
-    await run();
-    data.says.state = "none";
+    expect(await doubt(ticket)).toBeUndefined();
+    data.says.away = false;
     await run();
     expect((await doubt(ticket))?.state).toBe("in");
   });
 
-  test("with data-processor silent nothing goes in, and nothing is settled", async () => {
-    const first = await reportFrom();
+  test("data that sees the event of one in the folder brings it back by itself, and its reporter is told", async () => {
+    const { ticket, phone } = await inFolder();
+    data.says.state = "data";
+    data.questions.length = 0;
+    clock.advance(QUARTER_MS);
+    await run();
+    // Nothing is read again for it: the data alone did it.
+    expect(data.read()).toHaveLength(0);
+    expect(await stored(ticket)).toMatchObject({ status: "new", doubted: false });
+    expect((await doubt(ticket))?.state).toBe("left");
+    expect(await levelOf(ticket)).toBe("diragukan");
+    expect((await history(ticket)).map((one) => one.event)).toEqual([null, "doubted", "undoubted"]);
+    expect((await read(ticket)).doubtCase).toMatchObject({ state: "left", decided: { by: null, reason: null } });
+    const told = await own(phone, ticket);
+    expect(told.tracking.waiting).toBe(false);
+    expect(told.news.items.map((one) => (one.kind === "doubt" ? one.step : one.kind))).toEqual(["accepted", "waiting"]);
+    // Should the data go quiet again, it stays out: what was in the folder once is not set aside a second time.
+    data.says.state = "none";
+    clock.advance(QUARTER_MS);
+    await run();
+    expect(await levelOf(ticket)).toBe("sampah");
+    expect((await stored(ticket))?.doubted).toBe(false);
+  });
+
+  test("so does another phone that tells of the same there in words that are a report", async () => {
+    const { ticket } = await inFolder();
+    data.says.readings = [CLEAR];
+    const other = await reportFrom();
+    await query`update report set district_code = ${districtOf(ticket)} where ticket_number = ${other.ticket}`;
+    clock.advance(QUARTER_MS);
+    await run();
+    expect((await doubt(ticket))?.state).toBe("left");
+    expect((await stored(ticket))?.doubted).toBe(false);
+    expect(await levelOf(ticket)).toBe("diragukan");
+    expect((await stored(other.ticket))?.doubted).toBe(false);
+  });
+
+  test("while the source that sees such events is down it waits in its list; asked again, it goes in", async () => {
+    const quake = { ...NOBODY, "choice:hazardType": () => ({ optionIds: ["earthquake"] }) };
+    const { ticket } = await reportFrom(VILLAGE, on, quake);
     data.says.state = "unchecked";
     await run();
-    expect((await doubt(first.ticket))?.state).toBe("waiting");
-    const second = await reportFrom();
-    Object.assign(data.says, { state: "none", away: true });
+    clock.advance(QUARTER_MS);
     await run();
-    expect((await doubt(first.ticket))?.state).toBe("waiting");
-    expect(await doubt(second.ticket)).toBeUndefined();
-    data.says.away = false;
+    expect(await doubt(ticket)).toBeUndefined();
+    expect((await stored(ticket))?.doubted).toBe(false);
+    expect(await levelOf(ticket)).toBe("sampah");
+    data.says.state = "none";
+    clock.advance(QUARTER_MS);
     await run();
-    expect((await doubt(first.ticket))?.state).toBe("in");
-    expect((await doubt(second.ticket))?.state).toBe("in");
+    expect(await doubt(ticket)).toMatchObject({ state: "in", hazard_group: "A" });
+    // Down again, the source brings nothing back: only proof does.
+    data.says.state = "unchecked";
+    clock.advance(QUARTER_MS);
+    await run();
+    expect(await doubt(ticket)).toMatchObject({ state: "in" });
+    expect((await stored(ticket))?.doubted).toBe(true);
   });
 
-  test("a plain joke, abuse or test goes in whatever danger is near", async () => {
-    for (const concern of ["joke", "abuse", "test"] as const) {
-      data.says.judgements = [{ plausible: "unsure", concerns: [concern] }];
-      const { ticket } = await reportFrom();
-      data.says.state = "danger";
-      await run();
-      clock.advance(HOUR_MS);
-      await run();
-      expect(await doubt(ticket), concern).toMatchObject({ state: "in", kind: "misuse" });
-    }
+  test("a source that is down holds back no kind whose events data never sees", async () => {
+    const { ticket } = await reportFrom();
+    data.says.state = "unchecked";
+    await run();
+    expect(await doubt(ticket)).toMatchObject({ state: "in", hazard_group: "B" });
   });
 
-  test("data that comes to a report in the folder is data baru, once", async () => {
+  test("a danger that comes near one in the folder is data baru, once, and it stays there", async () => {
     const { ticket } = await inFolder();
-    const minutely = () => runBacking(on);
-    await minutely();
     expect((await doubt(ticket))?.fresh_kinds).toEqual([]);
     data.says.state = "danger";
-    clock.advance(16 * MINUTE_MS);
-    await minutely();
+    clock.advance(QUARTER_MS);
+    await run();
     expect((await doubt(ticket))?.fresh_kinds).toEqual(["data"]);
     expect((await read(ticket)).doubtCase?.fresh).toEqual(["data"]);
     expect(await stored(ticket)).toMatchObject({ doubted: true });
     const [first] = await query<{
       fresh_at: string;
     }>`select fresh_at from report_doubt where ticket_number = ${ticket}`;
-    clock.advance(16 * MINUTE_MS);
-    await minutely();
+    clock.advance(QUARTER_MS);
+    await run();
     const [second] = await query<{
       fresh_at: string;
     }>`select fresh_at from report_doubt where ticket_number = ${ticket}`;
     expect(second).toEqual(first);
-  });
-
-  test("so is data that now sees the event of a joke in the folder, where only a danger was near", async () => {
-    data.says.judgements = [JOKE];
-    const { ticket } = await reportFrom();
-    data.says.state = "danger";
-    await run();
-    clock.advance(HOUR_MS);
-    await run();
-    expect(await doubt(ticket)).toMatchObject({ state: "in", fresh_kinds: [] });
-    data.says.state = "data";
-    clock.advance(16 * MINUTE_MS);
-    await runBacking(on);
-    expect((await doubt(ticket))?.fresh_kinds).toEqual(["data"]);
   });
 });
 
@@ -173,7 +179,7 @@ describe("what Sigap turned down", () => {
   const words = async (ticket: string) => (await read(ticket)).reporterWords;
   const refused = async (ticket: string) => (await words(ticket)).filter((one) => one.refused).map((one) => one.text);
 
-  test("is read by the AI, both times, and by the desk, when the report tells no story", async () => {
+  test("is read by the AI, both times, written words apart, and by the desk, when the report tells no story", async () => {
     const { phone, draft } = await started();
     const { ticket, asked } = await send(phone, await turnedDown(phone, draft, JOKED));
     expect(asked).toContain(JOKED);
@@ -193,7 +199,7 @@ describe("what Sigap turned down", () => {
     data.questions.length = 0;
     await run();
     expect(data.read()).toHaveLength(1);
-    expect(JSON.stringify(data.read()[0]?.words)).toContain(JOKED);
+    expect(data.read()[0]?.words?.written).toEqual([JOKED]);
     expect(await refused(ticket)).toEqual([JOKED]);
   });
 
@@ -203,10 +209,6 @@ describe("what Sigap turned down", () => {
     const { ticket, asked } = await send(phone, told);
     expect(asked).toContain("banjir sejak pagi");
     expect(asked).not.toContain(JOKED);
-    data.questions.length = 0;
-    await run();
-    expect(data.read()).toHaveLength(1);
-    expect(JSON.stringify(data.read()[0]?.words)).not.toContain(JOKED);
     expect((await words(ticket)).map((one) => one.text)).not.toContain(JOKED);
     expect(await refused(ticket)).toEqual([]);
   });

@@ -6,76 +6,22 @@ import type { FieldError } from "./identityForm";
 import { LENGTHS } from "./limits";
 import { textError } from "./ticketMoves";
 import { DAY_MS, HOUR_MS } from "./time";
-import { lifeAtRiskOf, type ModelConcern, type ModelJudgement, type TriageReason } from "./triage";
+import { lifeAtRiskOf, type TriageReason } from "./triage";
 
-// Reports the AI doubts and nothing backs up: they wait in the Diragukan folder until an officer
-// decides by hand. The machine only sets them aside, and never a life at risk.
+// The folder: reports whose words are no report at all. The AI read them so twice, nothing confirms them and no
+// life is at risk, which is the level Sampah (src/domain/level.ts, decision 0021). They wait there, out of every
+// list, until an officer makes one a report again or proof comes to it. The machine only sets them aside.
 
-const MISUSE: readonly ModelConcern[] = ["test", "joke", "abuse"];
-const CLEAR: readonly ModelConcern[] = [...MISUSE, "notADisaster"];
-// The same, as the reasons a triage keeps.
-export const CLEAR_REASONS: readonly TriageReason[] = [
-  "modelUnlikely",
-  ...CLEAR.map((concern) => `concern.${concern}` as const),
-];
+// What a report in the folder was set aside as. Only "misuse" is written now: words that are no report. "suspect",
+// a report doubted and backed by nothing, went in until levels came, and old rows may still say so.
+export type DoubtKind = "misuse" | "suspect";
 
-// "Unsure" is never a doubt: models answer it far too often for short, emotional or regional words. Nor is a
-// kind that does not match the words: a wrong tap is not a lie.
-export const clearDoubt = (judgement: ModelJudgement): boolean =>
-  judgement.plausible === "unlikely" || judgement.concerns.some((concern) => CLEAR.includes(concern));
-
-export const plainMisuse = ({ concerns }: ModelJudgement): boolean =>
-  concerns.some((concern) => MISUSE.includes(concern));
-
-// What the triage kept of the model's first answer, as the words of its reasons.
-export function judgementOfReasons(reasons: readonly TriageReason[]): ModelJudgement | null {
-  const plausible = reasons.includes("modelUnlikely")
-    ? "unlikely"
-    : reasons.includes("modelUnsure")
-      ? "unsure"
-      : reasons.includes("modelLikely")
-        ? "likely"
-        : null;
-  if (plausible === null) return null;
-  const concerns = (["test", "joke", "abuse", "notADisaster", "inconsistentHazard", "pastEvent"] as const).filter(
-    (one) => reasons.includes(`concern.${one}`),
-  );
-  return { plausible, concerns };
-}
-
-// What else the report has: another phone saying the same, a fresh photo at the place. A GPS reading is none: it
-// says where the phone is, and a joke is sent from somewhere too.
-export type Support = { readonly otherPhones: boolean; readonly freshPhoto: boolean };
+// Data that sees events of this kind (group A) was down when asked. It may yet confirm a report read as no
+// report, which waits outside the folder until that data was asked.
+export const dataOwed = (group: HazardGroup, state: BackingState): boolean => group === "A" && state === "unchecked";
 
 // A report nobody has checked this long after it was sent is left alone.
 export const DOUBT_LOOK_BACK_MS = DAY_MS;
-
-export type DoubtKind = "misuse" | "suspect";
-
-// What the report may go into Diragukan as: a plain test, joke or abuse with no support, or a
-// doubted one of a kind data could back that no other phone and no photo backs. Null when neither.
-export function doubtKind(
-  group: HazardGroup,
-  first: ModelJudgement,
-  { otherPhones, freshPhoto }: Support,
-): DoubtKind | null {
-  if (otherPhones || freshPhoto) return null;
-  if (plainMisuse(first)) return "misuse";
-  return group !== "C" && clearDoubt(first) ? "suspect" : null;
-}
-
-// What outside data says to a report that may go in: "in", "stays", or "wait" while data cannot be asked. A
-// suspect goes in only when data that could back it is silent. A plain test, joke or abuse goes in whatever
-// danger is near, unless data saw the event there; so it waits only for data that sees events (A).
-export function dataSays(kind: DoubtKind, group: HazardGroup, state: BackingState): "in" | "stays" | "wait" {
-  if (state === "unchecked") return kind === "misuse" && group !== "A" ? "in" : "wait";
-  if (kind === "misuse") return state === "data" ? "stays" : "in";
-  return state === "none" ? "in" : "stays";
-}
-
-// The AI's second answer must doubt it too, in the same way as the first.
-export const agrees = (kind: DoubtKind, second: ModelJudgement): boolean =>
-  kind === "misuse" ? plainMisuse(second) : clearDoubt(second);
 
 // A report that may never go in, whatever else is known: a life at risk told, anyone told hurt or worse,
 // or a danger the AI heard in the reporter's words.
@@ -120,10 +66,13 @@ export function checkDecision(
   reason: string,
   typed: string,
 ):
-  | { readonly kind: "ok"; readonly reason: DoubtReason; readonly note: string | null }
+  | { readonly kind: "ok"; readonly reason: DoubtReason | null; readonly note: string | null }
   | { readonly kind: "invalid"; readonly error: FieldError } {
-  const known = DOUBT_REASONS.find((one) => one === reason);
-  if (known === undefined) return { kind: "invalid", error: { fieldId: "reason", rule: "doubt.reason", params: {} } };
+  const known = DOUBT_REASONS.find((one) => one === reason) ?? null;
+  // Making it a report again takes one tap: no reason is asked for.
+  const needed = decision === "notTrue" || reason !== "";
+  if (known === null && needed)
+    return { kind: "invalid", error: { fieldId: "reason", rule: "doubt.reason", params: {} } };
   const note = typed.trim();
   const asked = decision === "notTrue" || known === "other";
   const label = decision === "notTrue" ? "desk.move.note.reason" : "desk.doubt.note";

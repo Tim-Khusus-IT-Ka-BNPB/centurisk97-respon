@@ -1,120 +1,38 @@
 import { describe, expect, test } from "vitest";
-import type { HazardGroup } from "./backing";
 import {
-  agrees,
-  CLEAR_REASONS,
   checkDecision,
-  clearDoubt,
   DECIDE_WITHIN_MS,
   DOUBT_LOOK_BACK_MS,
-  type DoubtKind,
-  dataSays,
-  doubtKind,
+  dataOwed,
   ERASE_AFTER_MS,
-  judgementOfReasons,
   neverDoubted,
   PHOTO_NEAR_KM,
   PHOTO_WITHIN_MS,
   photoBacks,
-  plainMisuse,
   REMIND_AFTER_MS,
   ruleStopped,
   victimsTold,
   withoutWords,
 } from "./doubt";
 import type { FieldState, FieldStates } from "./fieldState";
-import type { ModelJudgement } from "./triage";
 
-const likely: ModelJudgement = { plausible: "likely", concerns: [] };
-const unlikely: ModelJudgement = { plausible: "unlikely", concerns: [] };
-const test_: ModelJudgement = { plausible: "unsure", concerns: ["test"] };
-const none = { otherPhones: false, freshPhoto: false };
 const value = (one: unknown): FieldState => ({ state: "value", value: one, origin: "tappedOption" }) as FieldState;
 
-describe("what counts as the model's doubt", () => {
-  test("a clear doubt is unlikely or a named problem; unsure, pastEvent and a wrong kind alone are none", () => {
-    expect(clearDoubt(unlikely)).toBe(true);
-    for (const concern of ["test", "joke", "abuse", "notADisaster"] as const)
-      expect(clearDoubt({ plausible: "likely", concerns: [concern] })).toBe(true);
-    expect(clearDoubt({ plausible: "unsure", concerns: [] })).toBe(false);
-    expect(clearDoubt({ plausible: "likely", concerns: ["pastEvent"] })).toBe(false);
-    expect(clearDoubt({ plausible: "unsure", concerns: ["inconsistentHazard"] })).toBe(false);
-    expect(clearDoubt({ plausible: "unlikely", concerns: ["inconsistentHazard"] })).toBe(true);
-    expect(CLEAR_REASONS).toEqual([
-      "modelUnlikely",
-      "concern.test",
-      "concern.joke",
-      "concern.abuse",
-      "concern.notADisaster",
-    ]);
-    expect(clearDoubt(likely)).toBe(false);
-  });
-
-  test("plain misuse is a test, a joke or abuse", () => {
-    for (const concern of ["test", "joke", "abuse"] as const)
-      expect(plainMisuse({ plausible: "likely", concerns: [concern] })).toBe(true);
-    expect(plainMisuse({ plausible: "unlikely", concerns: ["notADisaster"] })).toBe(false);
-  });
-
-  test("the first answer is read back from the triage reasons", () => {
-    expect(judgementOfReasons(["searched", "modelUnlikely", "concern.joke"])).toEqual({
-      plausible: "unlikely",
-      concerns: ["joke"],
-    });
-    expect(judgementOfReasons(["searched", "modelUnsure"])).toEqual({ plausible: "unsure", concerns: [] });
-    expect(judgementOfReasons(["searched", "modelLikely"])).toEqual({ plausible: "likely", concerns: [] });
-    expect(judgementOfReasons(["searched", "modelOff"])).toBeNull();
-  });
+test("the folder looks back a day, is reminded of after a day, decided in three, erased after ninety", () => {
+  const hour = 3_600_000;
+  expect([DOUBT_LOOK_BACK_MS, REMIND_AFTER_MS, DECIDE_WITHIN_MS, ERASE_AFTER_MS]).toEqual([
+    24 * hour,
+    24 * hour,
+    72 * hour,
+    90 * 24 * hour,
+  ]);
 });
 
-describe("what a report may go into Diragukan as", () => {
-  const kind = (over: Partial<{ group: HazardGroup; first: ModelJudgement; support: typeof none }>) =>
-    doubtKind(over.group ?? "B", over.first ?? unlikely, over.support ?? none);
-
-  test("a plain test, joke or abuse with nothing behind it, whatever its kind", () => {
-    expect(kind({ group: "C", first: test_ })).toBe("misuse");
-    expect(kind({ first: test_ })).toBe("misuse");
-    for (const support of [
-      { ...none, otherPhones: true },
-      { ...none, freshPhoto: true },
-    ])
-      expect(kind({ group: "C", first: test_, support })).toBeNull();
-  });
-
-  test("a doubted report of a kind data can back, when no other phone and no photo backs it", () => {
-    expect(kind({})).toBe("suspect");
-    expect(kind({ group: "A" })).toBe("suspect");
-    expect(kind({ group: "C" })).toBeNull();
-    expect(kind({ first: likely })).toBeNull();
-    expect(kind({ support: { ...none, otherPhones: true } })).toBeNull();
-    expect(kind({ support: { ...none, freshPhoto: true } })).toBeNull();
-  });
-
-  test("a suspect goes in only when data is silent, a plain test unless data saw the event, and waits for that data alone", () => {
-    const says = (kind: DoubtKind, group: HazardGroup) =>
-      (["none", "unchecked", "danger", "data", "unseeable"] as const).map((state) => dataSays(kind, group, state));
-    for (const group of ["A", "B"] as const)
-      expect(says("suspect", group)).toEqual(["in", "wait", "stays", "stays", "stays"]);
-    expect(says("misuse", "A")).toEqual(["in", "wait", "in", "stays", "in"]);
-    for (const group of ["B", "C"] as const) expect(says("misuse", group)).toEqual(["in", "in", "in", "stays", "in"]);
-  });
-
-  test("the second answer must doubt too, in the same way", () => {
-    expect(agrees("misuse", test_)).toBe(true);
-    expect(agrees("misuse", unlikely)).toBe(false);
-    expect(agrees("suspect", unlikely)).toBe(true);
-    expect(agrees("suspect", likely)).toBe(false);
-  });
-
-  test("it looks back a day, is reminded of after a day, decided in three, erased after ninety", () => {
-    const hour = 3_600_000;
-    expect([DOUBT_LOOK_BACK_MS, REMIND_AFTER_MS, DECIDE_WITHIN_MS, ERASE_AFTER_MS]).toEqual([
-      24 * hour,
-      24 * hour,
-      72 * hour,
-      90 * 24 * hour,
-    ]);
-  });
+test("data is owed while a source was down for a kind whose events data sees, and for no other", () => {
+  expect(dataOwed("A", "unchecked")).toBe(true);
+  expect(dataOwed("B", "unchecked")).toBe(false);
+  expect(dataOwed("C", "unchecked")).toBe(false);
+  for (const state of ["none", "danger", "data", "unseeable"] as const) expect(dataOwed("A", state), state).toBe(false);
 });
 
 describe("what never goes in", () => {
@@ -166,7 +84,9 @@ describe("a photo that backs a report up", () => {
 });
 
 describe("an officer's decision", () => {
-  test("names how they know; one marked not true also says why to its reporter", () => {
+  test("makes it a report again with one tap, or names how they know; not true also says why to its reporter", () => {
+    expect(checkDecision("real", "", "")).toEqual({ kind: "ok", reason: null, note: null });
+    expect(checkDecision("real", "", "  salah baca  ")).toEqual({ kind: "ok", reason: null, note: "salah baca" });
     expect(checkDecision("real", "reporterCall", "")).toEqual({ kind: "ok", reason: "reporterCall", note: null });
     expect(checkDecision("real", "news", "  Antara  ")).toEqual({ kind: "ok", reason: "news", note: "Antara" });
     expect(checkDecision("notTrue", "bpbdCall", "Tidak ada kejadian")).toEqual({
@@ -176,9 +96,13 @@ describe("an officer's decision", () => {
     });
   });
 
-  test("is refused with no reason, with no word where one is asked, or with too long a note", () => {
-    for (const reason of ["", "guess"])
-      expect(checkDecision("real", reason, "cukup panjang")).toEqual({
+  test("is refused with a reason nobody knows, none for not true, no word where one is asked, or too long a note", () => {
+    for (const [decision, reason] of [
+      ["real", "guess"],
+      ["notTrue", "guess"],
+      ["notTrue", ""],
+    ] as const)
+      expect(checkDecision(decision, reason, "cukup panjang"), `${decision} ${reason}`).toEqual({
         kind: "invalid",
         error: { fieldId: "reason", rule: "doubt.reason", params: {} },
       });

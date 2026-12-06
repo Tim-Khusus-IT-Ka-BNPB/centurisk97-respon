@@ -164,7 +164,8 @@ describe("an officer's decision", () => {
   test("names a reason, and a word where one is asked; the reporter's reason is never short", async () => {
     const { ticket } = await inFolder();
     for (const [body, field] of [
-      [{ decision: "real", reason: "" }, "reason"],
+      [{ decision: "notTrue", reason: "", note: "Tidak ada kejadian" }, "reason"],
+      [{ decision: "real", reason: "guess" }, "reason"],
       [{ decision: "real", reason: "other" }, "note"],
       [{ decision: "notTrue", reason: "news", note: "x" }, "note"],
     ] as const) {
@@ -322,12 +323,14 @@ describe("what comes to a report in the folder", () => {
 
   test("a life told at risk before it goes in keeps it out", async () => {
     const { ticket, phone } = await reportFrom();
-    data.says.state = "unchecked";
+    data.says.away = true;
     await run();
     await addNews(phone, ticket, said(phone, "dua orang meninggal"));
     expect((await stored(ticket))?.emergency).toBeNull();
-    data.says.state = "none";
+    data.says.away = false;
     await run();
-    expect((await doubt(ticket))?.state).toBe("stayed");
+    expect(await doubt(ticket)).toBeUndefined();
+    expect((await stored(ticket))?.doubted).toBe(false);
+    expect(await query`select level from ticket where ticket_number = ${ticket}`).toEqual([{ level: "diragukan" }]);
   });
 });

@@ -137,13 +137,6 @@ describe("a landslide report rings at once", () => {
     expect((await ringing()).map((one) => one.ticketNumber)).toEqual([risk, later]);
   });
 
-  test("not when the AI clearly doubts its words, unless a life is at risk", async () => {
-    data.says.judgements = [{ plausible: "unlikely", concerns: ["joke"] }];
-    expect(await alarmOf(await sent({ gps: true }))).toBeNull();
-    clock.advance(2 * DAY_MS);
-    expect(await alarmOf(await sent({ tells: ["stillMoving"] }))).toBe("lifeAtRisk");
-  });
-
   test("and no other kind does for less than a life at risk", async () => {
     expect(await alarmOf(await sent({ hazardType: "flood", gps: true }))).toBeNull();
     const trapped = {

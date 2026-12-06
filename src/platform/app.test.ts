@@ -163,30 +163,6 @@ describe("the run every 15 minutes", () => {
     expect(coded.lines).toEqual([{ event: "backing.failed", errorCode: "backing.failed", sqlState: "42P01" }]);
   });
 
-  test("a failed check of doubted reports is logged as its own step of the minute", async () => {
-    const real = testDatabase();
-    const db: Database = {
-      query: async (text, values) => {
-        if (text.includes("report_doubt d on")) throw Object.assign(new Error("broken"), { code: "42P01" });
-        return real.query(text, values);
-      },
-      batch: (queries) => real.batch(queries),
-    };
-    const { running, lines } = app(
-      {
-        ...SETTINGS,
-        DATA_URL: "http://data-processor:3000",
-        DATA_SECRET: "x".repeat(32),
-        DOUBT_SINCE: "2026-12-01T00:00:00Z",
-      },
-      db,
-    );
-    await running.minutely();
-    expect(lines.filter((line) => line.event !== "signals.failed")).toEqual([
-      { event: "doubt.failed", errorCode: "doubt.failed", sqlState: "42P01" },
-    ]);
-  });
-
   test("a failed warnings send is logged as its own step, after the sweep", async () => {
     const real = testDatabase();
     // The sweep reads and writes as usual; the warnings' first read breaks.

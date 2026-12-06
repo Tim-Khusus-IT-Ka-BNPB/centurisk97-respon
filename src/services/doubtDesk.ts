@@ -48,10 +48,20 @@ export async function doubtView(
   };
 }
 
-// What either answer of the AI named, "unlikely" among it.
+// The desk still names what the AI said in the words of its old judgement, until its screens show readings.
+const AS_CONCERN = { test: "test", joke: "joke", abuseOrUnrelated: "abuse", ordersOnly: "abuse" } as const;
+
+// What one answer of the AI named: a reading's kind of junk, or on a row from before levels its concerns.
+const namedBy = (answer: DoubtRecord["first"]): readonly string[] => {
+  if ("concerns" in answer) return answer.concerns;
+  return answer.junk === null ? [] : [AS_CONCERN[answer.junk]];
+};
+
+// What either answer of the AI named, "unlikely" among it where an old judgement said so.
 function concernsOf(first: DoubtRecord["first"], second: DoubtRecord["second"]) {
-  const named = MODEL_CONCERNS.filter((one) => [...first.concerns, ...second.concerns].includes(one));
-  const unlikely = [first, second].some((answer) => answer.plausible === "unlikely");
+  const said = [...namedBy(first), ...namedBy(second)];
+  const named = MODEL_CONCERNS.filter((one) => said.includes(one));
+  const unlikely = [first, second].some((answer) => "plausible" in answer && answer.plausible === "unlikely");
   return unlikely ? ["unlikely" as const, ...named] : named;
 }
 

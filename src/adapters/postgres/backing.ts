@@ -15,6 +15,11 @@ const LATEST = sql`(select max(m.version) from report_version m where m.report_i
 // A report as its backing is looked up: where it is, when, and who sent it.
 export type BackedReport = {
   readonly reportId: string;
+  readonly ticketNumber: string;
+  // The ticket as it was read: a change made since is seen before the report is set aside.
+  readonly revision: number;
+  // Set aside in the folder now.
+  readonly inFolder: boolean;
   readonly draftId: string;
   readonly hazardType: string;
   readonly districtCode: string;
@@ -32,6 +37,9 @@ export type BackedReport = {
 
 type BackedRow = {
   id: string;
+  ticket_number: string;
+  revision: number;
+  doubted: boolean;
   draft_id: string;
   hazard_type: string;
   district_code: string;
@@ -48,10 +56,10 @@ type BackedRow = {
   first_fields: unknown;
 };
 
-const BACKED = sql`select r.id, r.draft_id, r.hazard_type, r.district_code, r.sent_at, r.owner_slot, r.number_key, v.fields,
+const BACKED = sql`select r.id, r.ticket_number, r.draft_id, r.hazard_type, r.district_code, r.sent_at, r.owner_slot, r.number_key, v.fields,
     coalesce((v.fields #>> '{place,value,point,lat}')::float8, s.centre_lat) as lat,
     coalesce((v.fields #>> '{place,value,point,lon}')::float8, s.centre_lon) as lon,
-    t.triage_tier, t.triage_base, t.triage_reasons, r.emergency,
+    t.triage_tier, t.triage_base, t.triage_reasons, t.revision, t.doubted, r.emergency,
     (select f.fields from report_version f where f.report_id = r.id and f.version = 1) as first_fields
   from report r
   join ticket t on t.report_id = r.id
@@ -62,6 +70,9 @@ const BACKED = sql`select r.id, r.draft_id, r.hazard_type, r.district_code, r.se
 
 const backedOf = (found: BackedRow): BackedReport => ({
   reportId: found.id,
+  ticketNumber: found.ticket_number,
+  revision: found.revision,
+  inFolder: found.doubted,
   draftId: found.draft_id,
   hazardType: found.hazard_type,
   districtCode: found.district_code,
@@ -87,21 +98,25 @@ export async function reportsToBack(
   return found.map(backedOf);
 }
 
-// Reports sent after a time whose one reading that can be used doubts them: the AI is asked once more. One whose
-// asking failed since `failedAfter` is left for a later run.
+// Reports sent after a time that the AI is asked about once more: one whose only reading that can be used doubts
+// it, and one whose written words it was asked about and gave none that can be used. One whose asking failed since
+// `failedAfter` is left for a later run, and one that failed `tries` times for good.
 export async function readOnce(
   db: Database,
-  { sentAfter, failedAfter, limit }: { sentAfter: Date; failedAfter: Date; limit: number },
+  { sentAfter, failedAfter, tries, limit }: { sentAfter: Date; failedAfter: Date; tries: number; limit: number },
 ): Promise<BackedReport[]> {
   const usable = sql`from report_reading g where g.report_id = r.id and g.reading is not null`;
+  const failed = sql`from report_reading g where g.report_id = r.id and g.reading is null`;
   const found = await rows<BackedRow>(
     db,
     sql`${BACKED} where r.sent_at > ${sentAfter}
-        and (select count(*) ${usable}) = 1
-        and (select g.reading ->> 'reading' ${usable} order by g.id limit 1)
-          in (select jsonb_array_elements_text(${DOUBTING}))
-        and not exists (select 1 from report_reading g
-          where g.report_id = r.id and g.reading is null and g.asked_at > ${failedAfter})
+        and case (select count(*) ${usable})
+          when 0 then exists (select 1 ${failed})
+          when 1 then (select g.reading ->> 'reading' ${usable} order by g.id limit 1)
+            in (select jsonb_array_elements_text(${DOUBTING}))
+          else false end
+        and (select count(*) ${failed}) < ${tries}
+        and not exists (select 1 ${failed} and g.asked_at > ${failedAfter})
       order by r.sent_at limit ${limit}`,
   );
   return found.map(backedOf);

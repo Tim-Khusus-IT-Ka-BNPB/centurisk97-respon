@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { DraftBody } from "../../contract/draft";
+import type { Card } from "../../contract/card";
 import type { Reading } from "../../domain/level";
 import { PRIVACY } from "../../domain/privacy";
 import { DAY_MS, MINUTE_MS } from "../../domain/time";
 import { runBacking } from "../../services/backing";
 import { browser, freshNumber, query } from "../../testing/api";
 import {
-  chat,
   clock,
   data,
   districtOf,
@@ -15,12 +14,12 @@ import {
   LIKELY,
   NOBODY,
   on,
-  type Phone,
-  reportFrom,
+  read,
   tick,
   VILLAGE,
+  wrote,
 } from "../../testing/doubt";
-import { sendDraft, turn } from "../../testing/walk";
+import { sendDraft } from "../../testing/walk";
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -57,20 +56,18 @@ const started = async () => {
   expect(answer.status, JSON.stringify(answer.json)).toBe(201);
   return { phone, draft: answer.draft };
 };
-// Words the reporter writes, which the AI in the chat reads.
-const wrote = async (phone: Phone, draft: DraftBody, text: string) => {
-  chat.value = { topic: "offTopic", language: "id" };
-  tick();
-  const answer = await phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(draft, { kind: "freeText", text }));
-  chat.value = null;
-  expect(answer.status, JSON.stringify(answer.json)).toBe(200);
-  return answer.draft;
-};
+// A report of taps alone: nothing was written.
+async function tapped() {
+  const { phone, draft } = await started();
+  const ticket = await sendDraft(phone, draft, VILLAGE, { tick, overrides: NOBODY });
+  await query`update report set district_code = ${districtOf(ticket)} where ticket_number = ${ticket}`;
+  return ticket;
+}
 // A report that says "tes aja" in its sender's own words, sent while data-processor answers as set.
 async function sent(overrides: Parameters<typeof sendDraft>[3]["overrides"] = NOBODY) {
   const { phone, draft } = await started();
   data.questions.length = 0;
-  const ticket = await sendDraft(phone, await wrote(phone, draft, "tes aja"), VILLAGE, { tick, overrides });
+  const ticket = await sendDraft(phone, await wrote(phone, draft), VILLAGE, { tick, overrides });
   await query`update report set district_code = ${districtOf(ticket)} where ticket_number = ${ticket}`;
   return ticket;
 }
@@ -120,17 +117,48 @@ describe("a report's level, kept beside its score", () => {
     });
   });
 
-  test("no reading that can be used, and none of taps alone, is kept as none", async () => {
+  test("no reading that can be used is kept as none, and nothing is kept of taps alone", async () => {
     data.says.readings = [null];
     const ticket = await sent();
     expect(await readings(ticket)).toEqual([{ model: "recorded", reading: null }]);
     expect((await kept(ticket))?.reasons?.missing).toEqual(["noReading", ...BARE]);
     data.says.readings = [JUNK];
     data.questions.length = 0;
-    const { ticket: tapped } = await reportFrom();
+    const taps = await tapped();
     expect(data.read()[0]?.words?.written).toEqual([]);
-    expect(await readings(tapped)).toEqual([{ model: "recorded", reading: null }]);
-    expect((await kept(tapped))?.level).toBe("belumTerkonfirmasi");
+    expect(await readings(taps)).toEqual([]);
+    expect((await kept(taps))?.level).toBe("belumTerkonfirmasi");
+    // Only the one whose words were asked about is asked again.
+    expect((await look(16 * MINUTE_MS)).map((one) => one.words?.written)).toEqual([["tes aja"]]);
+  });
+
+  test("a reading that failed is asked for again a quarter of an hour later, and then goes on as any other", async () => {
+    data.says.readings = [null, JUNK, JUNK];
+    const ticket = await sent();
+    expect(await look()).toEqual([]);
+    expect((await look(16 * MINUTE_MS))[0]?.words?.written).toEqual(["tes aja"]);
+    expect((await kept(ticket))?.reasons?.missing).toContain("waiting");
+    expect(await look()).toHaveLength(1);
+    expect((await kept(ticket))?.level).toBe("sampah");
+    expect(await readings(ticket)).toHaveLength(3);
+  });
+
+  test("three askings that failed, and it is left as it is", async () => {
+    data.says.readings = [null];
+    const ticket = await sent();
+    expect(await look(16 * MINUTE_MS)).toHaveLength(1);
+    expect(await look(16 * MINUTE_MS)).toHaveLength(1);
+    expect(await look(16 * MINUTE_MS)).toEqual([]);
+    expect(await readings(ticket)).toHaveLength(3);
+    expect((await kept(ticket))?.reasons?.missing).toContain("noReading");
+  });
+
+  test("nor is anything kept of taps alone when the AI is first asked at a later look", async () => {
+    data.says.away = true;
+    const taps = await tapped();
+    Object.assign(data.says, { away: false, judgements: [LIKELY], readings: [CLEAR] });
+    expect((await look()).map((one) => one.words?.written)).toEqual([[]]);
+    expect(await readings(taps)).toEqual([]);
   });
 
   test("with data-processor silent it is levelled by what respon knows, and read once it answers", async () => {
@@ -214,6 +242,33 @@ describe("a reading that doubts", () => {
     expect(await look(14 * MINUTE_MS)).toEqual([]);
     expect(await look(2 * MINUTE_MS)).toHaveLength(1);
     expect((await kept(ticket))?.level).toBe("sampah");
+  });
+
+  test("keeps a landslide from ringing at its desk for anything less than a life at risk", async () => {
+    // Cracks with nothing down yet: what makes a landslide report ring by its signs.
+    const told = ["slowCreep", "newCracksNotMoving", "suddenCollapse", "nothingAffected", "stopped"];
+    const cracks = {
+      ...NOBODY,
+      "choice:hazardType": () => ({ optionIds: ["landslide"] }),
+      "choice:hazardSubtype": () => ({ optionIds: ["unknown"] }),
+      chronologyStep: (card: Card) => {
+        const ids = "options" in card ? card.options.map((option) => option.id) : [];
+        return { optionIds: [told.find((id) => ids.includes(id)) ?? (ids[0] as string)] };
+      },
+    };
+    data.says.readings = [CLEAR];
+    expect((await read(await sent(cracks))).alarm).toBe("signs");
+    for (const doubting of [JUNK, NOT_A_DISASTER]) {
+      data.says.readings = [doubting];
+      expect((await read(await sent(cracks))).alarm, doubting.reading).toBeNull();
+    }
+    const trapped = {
+      ...cracks,
+      "choice:victims": () => ({ optionIds: ["yes"] }),
+      "choice:trapped": () => ({ optionIds: ["seen"] }),
+    };
+    data.says.readings = [JUNK];
+    expect((await read(await sent(trapped))).alarm).toBe("lifeAtRisk");
   });
 
   test("is not asked for again a day after the report was sent", async () => {
