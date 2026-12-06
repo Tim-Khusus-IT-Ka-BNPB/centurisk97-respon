@@ -6,6 +6,10 @@ import type {
   ReadingCorrection,
 } from "@centurisk97/platform/report-check";
 import { neverDoubted } from "./doubt";
+
+// What a reading can name and quote, as the report-check format lists it.
+export { DOUBT_GROUNDS, JUNK_KINDS, QUOTED, READING_CORRECTIONS } from "@centurisk97/platform/report-check";
+
 import type { FieldStates } from "./fieldState";
 import type { TriageReason } from "./triage";
 
@@ -16,7 +20,8 @@ import type { TriageReason } from "./triage";
 // One reading of the written words, as data-processor's AI gave it: the report-check format's.
 export type Reading = NonNullable<Answer["reading"]>;
 
-type Level = "terkonfirmasi" | "belumTerkonfirmasi" | "diragukan" | "sampah";
+export const LEVELS = ["terkonfirmasi", "belumTerkonfirmasi", "diragukan", "sampah"] as const;
+export type Level = (typeof LEVELS)[number];
 
 // What the AI's answers come to. A doubting answer is asked for twice. "waiting": the first doubts and the second
 // has not come. "split": one doubts and the other does not, a close call for a person. "none": no answer that can
@@ -63,6 +68,24 @@ export function settle(first: Reading | null, second: Reading | null): Settled {
     corrections,
     unlike: true,
   };
+}
+
+// What the desk is told of the AI's answers: what they named, as the level goes by it, and the sender's own words
+// quoted for each thing named, each quote once. Null when no answer could be used.
+export type Said = Omit<Settled, "reading"> & { readonly quotes: Reading["quotes"] };
+
+export function saidOf(first: Reading | null, second: Reading | null): Said | null {
+  if (first === null) return null;
+  const { reading: _, ...named } = settle(first, second);
+  const about = new Set<string>([...named.grounds, ...named.corrections]);
+  if (named.junk.length > 0) about.add("junk");
+  if (named.addressesReader) about.add("addressesReader");
+  const answers = second === null ? [first] : [first, second];
+  const quotes = answers
+    .flatMap((one) => one.quotes)
+    .filter((one) => about.has(one.about))
+    .filter((one, at, all) => all.findIndex((same) => same.about === one.about && same.text === one.text) === at);
+  return { ...named, quotes };
 }
 
 // What is known of a report beside its words.
@@ -124,10 +147,18 @@ function levelOf(evidence: Evidence): Level {
 
 // What a level rests on, in three lists: what supports the report, what speaks against it, and what is not
 // there yet. A missing photo is never a mark against.
-const SUPPORTS = ["otherPhones", "freshPhoto", "dataSeen", "dataDanger", "gps", "handledBefore"] as const;
-const AGAINST = ["notAReport", "groundForDoubt", "placeDoubted", "invalidBefore", "struck"] as const;
-const MISSING = ["noReading", "waiting", "split", "cannotJudge", "noOtherPhones", "noFreshPhoto", "noData"] as const;
-type Reasons = {
+export const SUPPORTS = ["otherPhones", "freshPhoto", "dataSeen", "dataDanger", "gps", "handledBefore"] as const;
+export const AGAINST = ["notAReport", "groundForDoubt", "placeDoubted", "invalidBefore", "struck"] as const;
+export const MISSING = [
+  "noReading",
+  "waiting",
+  "split",
+  "cannotJudge",
+  "noOtherPhones",
+  "noFreshPhoto",
+  "noData",
+] as const;
+export type Reasons = {
   readonly supports: readonly (typeof SUPPORTS)[number][];
   readonly against: readonly (typeof AGAINST)[number][];
   readonly missing: readonly (typeof MISSING)[number][];

@@ -122,6 +122,8 @@ describe("desk routes", () => {
       quake: null,
       slideNote: null,
       triage: { tier: "sedang", score: 50, reasons: ["searched", "modelLikely"] },
+      level: "belumTerkonfirmasi",
+      evidence: { supports: [], against: [], missing: ["noReading"], said: null },
     };
     const load = async (answer: () => Response) =>
       unwrap(

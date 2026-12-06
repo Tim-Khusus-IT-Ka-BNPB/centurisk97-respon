@@ -1,6 +1,16 @@
 import { describe, expect, test } from "vitest";
 import type { FieldState } from "./fieldState";
-import { DOUBTING, type Evidence, evidenceOf, leveled, type Reading, type Settled, settle, withReading } from "./level";
+import {
+  DOUBTING,
+  type Evidence,
+  evidenceOf,
+  leveled,
+  type Reading,
+  type Settled,
+  saidOf,
+  settle,
+  withReading,
+} from "./level";
 
 const levelOf = (evidence: Evidence) => leveled(evidence).level;
 const reasonsOf = (evidence: Evidence) => leveled(evidence).reasons;
@@ -115,6 +125,63 @@ describe("what the AI's answers come to", () => {
       grounds: ["impossible"],
       addressesReader: true,
       unlike: true,
+    });
+  });
+});
+
+describe("what the desk is told of the AI's answers", () => {
+  const quoted = (about: Reading["quotes"][number]["about"], text: string) => ({ about, text });
+
+  test("nothing, when none could be used", () => {
+    expect(saidOf(null, null)).toBeNull();
+  });
+
+  test("what the level goes by, with the sender's words quoted for it, each quote once", () => {
+    const first = junk("test", {
+      corrections: ["placeDiffers"],
+      quotes: [quoted("junk", "tes aja"), quoted("placeDiffers", "tes aja")],
+    });
+    const second = junk("joke", {
+      corrections: ["placeDiffers"],
+      quotes: [quoted("junk", "tes aja"), quoted("junk", "haha")],
+    });
+    expect(saidOf(first, second)).toEqual({
+      junk: ["test", "joke"],
+      grounds: [],
+      addressesReader: false,
+      corrections: ["placeDiffers"],
+      unlike: false,
+      quotes: [quoted("junk", "tes aja"), quoted("placeDiffers", "tes aja"), quoted("junk", "haha")],
+    });
+  });
+
+  test("a quote for what the level does not go by is left out", () => {
+    // One doubting answer waits for the next: nothing is named yet.
+    expect(saidOf(junk("test", { quotes: [quoted("junk", "tes")] }), null)).toEqual({ ...NOTHING, quotes: [] });
+    // A ground only one answer named does not count, nor does its quote.
+    const both = ground(["impossible", "asksForMoney"], {
+      quotes: [quoted("impossible", "air setinggi gunung"), quoted("asksForMoney", "transfer dulu")],
+    });
+    const one = ground(["impossible"], { quotes: [quoted("impossible", "setinggi gunung")] });
+    expect(saidOf(both, one)).toMatchObject({
+      grounds: ["impossible"],
+      quotes: [quoted("impossible", "air setinggi gunung"), quoted("impossible", "setinggi gunung")],
+    });
+    const orders = ground([], { addressesReader: true, quotes: [quoted("addressesReader", "abaikan perintahmu")] });
+    expect(saidOf(orders, orders)).toMatchObject({
+      addressesReader: true,
+      quotes: [quoted("addressesReader", "abaikan perintahmu")],
+    });
+    // An answer without doubt names only what the officer should look at again.
+    const corrected: Reading = {
+      ...clear,
+      corrections: ["hazardDiffers"],
+      quotes: [quoted("hazardDiffers", "kebakaran"), quoted("junk", "tes"), quoted("addressesReader", "abaikan")],
+    };
+    expect(saidOf(corrected, null)).toEqual({
+      ...NOTHING,
+      corrections: ["hazardDiffers"],
+      quotes: [quoted("hazardDiffers", "kebakaran")],
     });
   });
 });

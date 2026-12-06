@@ -17,7 +17,7 @@ import {
   deskTrackingLinkSchema,
 } from "../../contract/desk";
 import { ticketStatusSchema } from "../../contract/tracking";
-import { DESK_HAS, DESK_PERIODS } from "../../domain/deskQueue";
+import { DESK_HAS, DESK_LEVELS, DESK_PERIODS } from "../../domain/deskQueue";
 import { isTicketNumber } from "../../domain/ticketNumber";
 import type { StaffPrincipal } from "../../ports/identity";
 import { assignDeskTicket, deskAreas } from "../../services/assignment";
@@ -56,6 +56,7 @@ const queueQuery = z.object({
   // Any text, so a wrong number is answered on its field, not as a malformed request.
   ticket: z.string().max(40).optional(),
   has: z.enum(DESK_HAS).optional(),
+  level: z.enum(DESK_LEVELS).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });
 
@@ -123,6 +124,7 @@ export function addDeskRoutes(api: Api): void {
         period: query.period,
         ticketNumber,
         has: query.has ?? null,
+        level: query.level ?? null,
         page: query.page,
       });
       c.header("x-robots-tag", "noindex");
@@ -328,7 +330,7 @@ export function addDeskRoutes(api: Api): void {
       },
       responses: {
         200: jsonResponse("Decided: a new report from now, or not true", deskReportSchema),
-        409: refusal("It is not in Diragukan, or another officer changed it first"),
+        409: refusal("It is not in the folder, or another officer changed it first"),
         422: refusal("The reason or the note is missing or too long, on fields reason or note"),
       },
     }),
@@ -460,6 +462,7 @@ export function addDeskRoutes(api: Api): void {
             period: query.period,
             ticketNumber,
             has: query.has ?? null,
+            level: query.level ?? null,
           }),
         );
       },

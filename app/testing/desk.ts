@@ -47,6 +47,7 @@ export const ITEM: DeskQueue["items"][number] = {
   doubt: null,
   confirmed: false,
   triage: { tier: "sedang", score: 55, reasons: ["searched", "detailed", "modelLikely"] },
+  level: "belumTerkonfirmasi",
 };
 
 export const queue = (overrides: Partial<DeskQueue> = {}): DeskQueue => ({
@@ -72,6 +73,7 @@ export const queue = (overrides: Partial<DeskQueue> = {}): DeskQueue => ({
 export const list = (queue: DeskQueue) => ({ view: "list" as const, queue });
 
 export const REPORT: DeskReport = {
+  evidence: { supports: [], against: [], missing: ["noOtherPhones", "noFreshPhoto", "noData"], said: null },
   doubtCase: null,
   slideNote: null,
   flagged: false,
@@ -205,6 +207,7 @@ export const SUMMARY: DeskSummary = {
   account: { label: "Pusdalops BNPB, Petugas Uji" },
   total: 9,
   byStatus: { new: 4, seen: 1, under_review: 2, forwarded: 0, in_handling: 0, closed: 2, invalid: 0 },
+  byLevel: { terkonfirmasi: 1, belumTerkonfirmasi: 7, diragukan: 1 },
   byHazard: { flood: 7, landslide: 2 },
   byHas: { news: 2, victims: 3, displaced: 1, houses: 5, photos: 0, doubted: 1 },
   emergencies: [],

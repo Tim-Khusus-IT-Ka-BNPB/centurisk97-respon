@@ -20,6 +20,7 @@ import {
 import { eventOf } from "../adapters/postgres/events";
 import { openMissingCount } from "../adapters/postgres/missingPersons";
 import { regionBox } from "../adapters/postgres/places";
+import { readingsOf } from "../adapters/postgres/readings";
 import { referenceFile } from "../adapters/postgres/reports";
 import { activeBlockCount, subjectStruck } from "../adapters/postgres/strikes";
 import { reportVideos } from "../adapters/postgres/videos";
@@ -35,8 +36,10 @@ import type {
 } from "../contract/desk";
 import type { Cluster } from "../domain/clusters";
 import {
+  DESK_LEVELS,
   DESK_PAGE_SIZE,
   type DeskHas,
+  type DeskLevel,
   type DeskPeriod,
   GALLERY_PHOTOS,
   isOverdue,
@@ -50,6 +53,7 @@ import type { EventTimeValue, FieldStates, PlaceValue } from "../domain/fieldSta
 import { checkActions } from "../domain/handling";
 import type { FieldError } from "../domain/identityForm";
 import { impactOf } from "../domain/impact";
+import { saidOf } from "../domain/level";
 import { actionsFor, checkActionFile, type ResponseAction } from "../domain/responseActions";
 import type { TicketStatus } from "../domain/stages";
 import { strikeSubject } from "../domain/strikes";
@@ -133,6 +137,7 @@ function queueItem(
     doubt: doubtOfItem(found.doubt, zone, nowMs),
     confirmed: found.confirmed,
     triage: { ...found.triage, reasons: [...found.triage.reasons] },
+    level: found.level,
     cluster: clusterView(clusters.get(found.ticketNumber)),
   };
 }
@@ -163,6 +168,7 @@ export type QueueQuery = {
   readonly period: DeskPeriod;
   readonly ticketNumber: string | null;
   readonly has: DeskHas | null;
+  readonly level: DeskLevel | null;
   readonly page: number;
 };
 
@@ -177,6 +183,7 @@ const filtersOf = (
   sentFromMs: periodStart(query.period, bindings.clock.now()),
   ticketNumber: query.ticketNumber,
   has: query.has,
+  level: query.level,
 });
 
 const pointView = (point: MapPoint): DeskMap["points"][number] => ({
@@ -262,16 +269,15 @@ export async function deskSummary(
   if (refused) return refused;
   const counts = await facetCounts(bindings.db, filtersOf(bindings, staff, query));
   const byStatus = Object.fromEntries(STATUSES.map((status) => [status, counts.byStatus[status] ?? 0]));
-  const total =
-    query.status === null
-      ? STATUSES.reduce((sum, status) => sum + (byStatus[status] as number), 0)
-      : (byStatus[query.status] as number);
   return {
     kind: "ok",
     body: {
       account: { label: staff.label },
-      total,
+      total: counts.total,
       byStatus: byStatus as DeskSummary["byStatus"],
+      byLevel: Object.fromEntries(
+        DESK_LEVELS.map((level) => [level, counts.byLevel[level] ?? 0]),
+      ) as DeskSummary["byLevel"],
       byHazard: counts.byHazard as DeskSummary["byHazard"],
       byHas: counts.byHas,
       emergencies: await emergencyList(bindings, staff),
@@ -362,6 +368,24 @@ async function eventView(bindings: ServiceBindings, staff: StaffPrincipal, ticke
     : { ...event, tickets: [...event.tickets], mayRelease: mayUse(staff.role, "releaseEvent") };
 }
 
+// What a report's level rests on, with what the AI named in its sender's words and the words it quoted.
+async function evidenceView(bindings: ServiceBindings, found: DeskReportRecord): Promise<DeskReport["evidence"]> {
+  const said = saidOf(...(await readingsOf(bindings.db, found.reportId)));
+  const { supports, against, missing } = found.levelReasons;
+  return {
+    supports: [...supports],
+    against: [...against],
+    missing: [...missing],
+    said: said && {
+      ...said,
+      junk: [...said.junk],
+      grounds: [...said.grounds],
+      corrections: [...said.corrections],
+      quotes: [...said.quotes],
+    },
+  };
+}
+
 // A report is tagged when its device, or its signed-in account, had a message refused as misuse this week.
 const FLAGGED_MS = 7 * DAY_MS;
 
@@ -371,11 +395,12 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
   const zone = draftZone(found.villageCode);
   const states = found.states as FieldStates;
   const place = fieldValue<PlaceValue>(found.states, "place");
-  const only = { status: null, hazardType: null, sentFromMs: null, ticketNumber, has: null };
+  const only = { status: null, hazardType: null, sentFromMs: null, ticketNumber, has: null, level: null };
   const [point] = await mapPoints(bindings.db, { scope: staff.scope, ...only }, 1);
   const body: DeskReport = {
     ...queueItem(staff, found, await clusterMap(bindings, staff.scope), bindings.clock.now()),
     account: { label: staff.label },
+    evidence: await evidenceView(bindings, found),
     doubtCase: await doubtView(bindings, ticketNumber, zone),
     backing: await backingView(bindings, found.reportId, zone),
     quake: found.hazardType === "earthquake" ? await quakeView(bindings, ticketNumber, zone) : null,
@@ -425,7 +450,7 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
     photos: (await reportPhotos(bindings.db, ticketNumber)).map(photoView),
     newsStopped: found.newsStopped,
     versions: await versionsOf(bindings, ticketNumber, found.villageCode),
-    // In Diragukan it is decided first.
+    // In the folder it is decided first.
     nextStatuses: (found.doubt !== null ? [] : offeredStatuses(staff.role, found.status)).map((status) => ({
       status,
       note: noteRule(found.status, status),
@@ -521,7 +546,7 @@ export type DeskChange =
   | DeskAnswer<DeskReport>
   | { readonly kind: "invalid"; readonly error: FieldError }
   | { readonly kind: "transitionRefused" }
-  // It is in Diragukan: nothing but a decision is taken on it.
+  // It is in the folder: nothing but a decision is taken on it.
   | { readonly kind: "doubted" }
   // Another officer has it in hand.
   | { readonly kind: "taken"; readonly label: string }
@@ -529,7 +554,7 @@ export type DeskChange =
   | { readonly kind: "changed"; readonly status: TicketStatus };
 
 // One change to a ticket: the account may make it and has calls left, its region holds the report, it is
-// not in Diragukan but to be decided, and the report is answered as it is after. A change that did not go
+// not in the folder but to be decided, and the report is answered as it is after. A change that did not go
 // in answers why.
 export async function changeTicket(
   bindings: ServiceBindings,

@@ -1,11 +1,21 @@
 import { z } from "zod";
 import { ALARMS, RINGS } from "../domain/alarm";
 import { BACKING_STATES, SIGNAL_KINDS } from "../domain/backing";
-import { DESK_HAS } from "../domain/deskQueue";
+import { DESK_HAS, DESK_LEVELS } from "../domain/deskQueue";
 import { DOUBT_REASONS, FRESH_KINDS } from "../domain/doubt";
 import { VICTIM_ANSWERS } from "../domain/emergency";
 import { CHECK_RESULTS } from "../domain/fieldCheck";
 import { GPS_DOUBTS } from "../domain/gpsDoubts";
+import {
+  AGAINST,
+  DOUBT_GROUNDS,
+  JUNK_KINDS,
+  LEVELS,
+  MISSING,
+  QUOTED,
+  READING_CORRECTIONS,
+  SUPPORTS,
+} from "../domain/level";
 import { MODEL_CONCERNS, TRIAGE_REASONS, TRIAGE_TIERS } from "../domain/triage";
 import { photoBadgeSchema, summaryGroupSchema } from "./card";
 import { deskCommentsSchema } from "./comments";
@@ -77,6 +87,9 @@ const queueItemSchema = z.object({
     score: z.number().int().min(0).max(100),
     reasons: z.array(z.enum(TRIAGE_REASONS)),
   }),
+  // How far it is confirmed (decision 0021). Sampah is what sits in the folder; a report read as no report that
+  // is in a list all the same shows as doubted there.
+  level: z.enum(LEVELS),
   impact: impactSchema,
   // Reports of the same hazard close in place and time from two numbers or more (A9): its tickets,
   // oldest first, this one among them. Never called verified, and its figures are never added up.
@@ -126,6 +139,8 @@ export const deskSummarySchema = z.object({
   account: accountSchema,
   total: z.number().int().nonnegative(),
   byStatus: z.record(ticketStatusSchema, z.number().int().nonnegative()),
+  // Per level a list can be narrowed to; a doubted report is in its status's list too.
+  byLevel: z.record(z.enum(DESK_LEVELS), z.number().int().nonnegative()),
   byHazard: z.partialRecord(hazardTypeSchema, z.number().int().nonnegative()),
   byHas: z.record(z.enum(DESK_HAS), z.number().int().nonnegative()),
   emergencies: z.array(deskEmergencySchema),
@@ -285,6 +300,24 @@ export type DeskQuake = z.infer<typeof quakeSchema>;
 
 export const deskReportSchema = queueItemSchema.extend({
   account: accountSchema,
+  // What its level rests on: what supports it, what speaks against it and what is not there yet. `said` is what
+  // the AI named in what its sender wrote, with the words it quoted for each; null when it read nothing of it.
+  evidence: z.object({
+    supports: z.array(z.enum(SUPPORTS)),
+    against: z.array(z.enum(AGAINST)),
+    missing: z.array(z.enum(MISSING)),
+    said: z
+      .object({
+        junk: z.array(z.enum(JUNK_KINDS)),
+        grounds: z.array(z.enum(DOUBT_GROUNDS)),
+        addressesReader: z.boolean(),
+        corrections: z.array(z.enum(READING_CORRECTIONS)),
+        // Both answers doubt it, each for its own reason.
+        unlike: z.boolean(),
+        quotes: z.array(z.object({ about: z.enum(QUOTED), text: z.string() })),
+      })
+      .nullable(),
+  }),
   // What stands behind it, as last looked up; null before the first look.
   backing: z
     .object({
@@ -328,7 +361,7 @@ export const deskReportSchema = queueItemSchema.extend({
       choices: z.array(quakeSchema),
     })
     .nullable(),
-  // It is or was in Diragukan: why, since when, what came to it, and what an officer decided.
+  // It is or was in the folder: why, since when, what came to it, and what an officer decided.
   doubtCase: z
     .object({
       state: z.enum(["in", "released", "invalid", "left"]),
@@ -419,7 +452,7 @@ export const deskReportSchema = queueItemSchema.extend({
           version: z.number().int().optional(),
           // The BPBD Pusdalops gave the ticket to.
           area: z.string().optional(),
-          // How the officer who let it out of Diragukan knew.
+          // How the officer who let it out of the folder knew.
           reason: z.enum(DOUBT_REASONS).optional(),
         })
         .nullable(),

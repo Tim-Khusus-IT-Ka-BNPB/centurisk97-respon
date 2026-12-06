@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Card } from "../../contract/card";
+import { deskQueueSchema, deskSummarySchema } from "../../contract/desk";
+import { DESK_LEVELS } from "../../domain/deskQueue";
 import type { Reading } from "../../domain/level";
 import { PRIVACY } from "../../domain/privacy";
 import { DAY_MS, MINUTE_MS } from "../../domain/time";
@@ -8,6 +10,8 @@ import { browser, freshNumber, query } from "../../testing/api";
 import {
   clock,
   data,
+  decide,
+  desk,
   districtOf,
   emptyFolder,
   fetchWith,
@@ -16,6 +20,7 @@ import {
   on,
   read,
   tick,
+  tickets,
   VILLAGE,
   wrote,
 } from "../../testing/doubt";
@@ -310,6 +315,126 @@ describe("what comes later", () => {
       level: "belumTerkonfirmasi",
       reasons: { supports: ["gps"], against: [], missing: ["noReading", ...BARE] },
       number: 85,
+    });
+  });
+});
+
+describe("the level on the desk", () => {
+  const item = async (ticket: string, search = `?ticket=${ticket}`) =>
+    deskQueueSchema
+      .parse((await desk().call("GET", `/desk/reports${search}`)).json)
+      .items.find((one) => one.ticketNumber === ticket);
+  const counts = async (search = "") =>
+    deskSummarySchema.parse((await desk().call("GET", `/desk/summary${search}`)).json).byLevel;
+  const total = async (search: string) =>
+    deskQueueSchema.parse((await desk().call("GET", `/desk/reports${search}`)).json).total;
+
+  test("each list item and report carries it, a list narrows to it, and the counts tell each", async () => {
+    Object.assign(data.says, { readings: [CLEAR], state: "data" });
+    const seen = await sent();
+    await look();
+    Object.assign(data.says, { readings: [CLEAR], state: "none" });
+    const plain = await sent();
+    data.says.readings = [NOT_A_DISASTER, NOT_A_DISASTER];
+    const marked = await sent();
+    await look();
+    expect([await item(plain), await item(seen), await item(marked)].map((one) => one?.level)).toEqual([
+      "belumTerkonfirmasi",
+      "terkonfirmasi",
+      "diragukan",
+    ]);
+    expect((await read(marked)).level).toBe("diragukan");
+    for (const [level, ticket] of [
+      ["belumTerkonfirmasi", plain],
+      ["terkonfirmasi", seen],
+      ["diragukan", marked],
+    ] as const) {
+      const listed = await tickets(desk(), `?level=${level}`);
+      expect(listed, level).toContain(ticket);
+      expect(
+        [plain, seen, marked].filter((one) => listed.includes(one)),
+        level,
+      ).toEqual([ticket]);
+    }
+    // A doubted report is in its status's list too, and the counts tell what picking a level would show.
+    expect(await tickets(desk(), "?status=new")).toEqual(expect.arrayContaining([plain, seen, marked]));
+    const byLevel = await counts();
+    for (const level of DESK_LEVELS) expect(byLevel[level], level).toBe(await total(`?level=${level}`));
+    // The menu's lists are one at a time: a status's count is not narrowed by the level picked, nor the other way.
+    expect(await counts("?level=diragukan")).toEqual(byLevel);
+    expect(await counts("?status=new")).toEqual(byLevel);
+    const summary = async (search: string) =>
+      deskSummarySchema.parse((await desk().call("GET", `/desk/summary${search}`)).json);
+    expect((await summary("?level=diragukan")).byStatus).toEqual((await summary("")).byStatus);
+    // The total is what the filters show.
+    expect((await summary("?level=diragukan")).total).toBe(byLevel.diragukan);
+    expect((await summary("?level=diragukan&status=closed")).total).toBe(await total("?level=diragukan&status=closed"));
+    expect(await counts(`?ticket=${plain}`)).toEqual({ terkonfirmasi: 0, belumTerkonfirmasi: 1, diragukan: 0 });
+    expect((await desk().call("GET", "/desk/reports?level=sampah")).status).toBe(400);
+  });
+
+  test("Sampah is what sits in the folder; read as no report but in a list, it shows as doubted", async () => {
+    data.says.readings = [JUNK, JUNK];
+    const aside = await sent();
+    // An officer has this one in hand before the AI's second answer: it is never set aside.
+    const worked = await sent();
+    await query`update ticket set status = 'in_handling' where ticket_number = ${worked}`;
+    await look();
+    expect((await item(aside, "?has=doubted"))?.level).toBe("sampah");
+    expect((await read(aside)).level).toBe("sampah");
+    expect((await kept(worked))?.level).toBe("sampah");
+    expect((await item(worked))?.level).toBe("diragukan");
+    expect(await tickets(desk(), "?level=diragukan")).toContain(worked);
+    // In the folder it is in no level's list and in no level's count, and picking a level leaves the folder.
+    const byLevel = await counts();
+    for (const level of DESK_LEVELS) expect(await tickets(desk(), `?level=${level}`), level).not.toContain(aside);
+    expect(DESK_LEVELS.reduce((sum, level) => sum + (byLevel[level] ?? 0), 0)).toBe(await total(""));
+    expect(await counts("?has=doubted")).toEqual(byLevel);
+    // Made a report again by an officer, the AI's reading of its words no longer counts: nothing speaks against
+    // it but that nothing confirms it yet.
+    expect((await decide(desk(), aside, { decision: "real", reason: "" })).status).toBe(200);
+    expect(await item(aside)).toMatchObject({ level: "belumTerkonfirmasi", confirmed: true });
+    expect((await kept(aside))?.level).toBe("sampah");
+    // It goes by what else is known of it: a doubt about its sender still marks it, and proof confirms it.
+    const reasons = (over: Record<string, string[]>) => ({
+      supports: [],
+      against: ["notAReport"],
+      missing: [],
+      ...over,
+    });
+    await query`update ticket set level_reasons = ${reasons({ against: ["notAReport", "struck"] })}
+      where ticket_number = ${aside}`;
+    expect((await item(aside))?.level).toBe("diragukan");
+    await query`update ticket set level_reasons = ${reasons({ supports: ["otherPhones"], against: ["notAReport", "struck"] })}
+      where ticket_number = ${aside}`;
+    expect((await item(aside))?.level).toBe("terkonfirmasi");
+  });
+
+  test("the report tells what its level rests on, with the sender's words the AI quoted", async () => {
+    data.says.readings = [JUNK, { ...JUNK, junk: "joke" }];
+    const ticket = await sent();
+    await look();
+    expect((await read(ticket)).evidence).toEqual({
+      supports: [],
+      against: ["notAReport"],
+      missing: BARE,
+      said: {
+        junk: ["test", "joke"],
+        grounds: [],
+        addressesReader: false,
+        corrections: [],
+        unlike: false,
+        quotes: [{ about: "junk", text: "tes aja" }],
+      },
+    });
+    // With no answer of the AI, there is nothing it said.
+    data.says.readings = [undefined];
+    const unread = await sent();
+    expect((await read(unread)).evidence).toEqual({
+      supports: [],
+      against: [],
+      missing: ["noReading", ...BARE],
+      said: null,
     });
   });
 });
