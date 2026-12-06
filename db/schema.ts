@@ -158,7 +158,7 @@ export const reportDraft = pgTable(
   "report_draft",
   {
     id: text().primaryKey(),
-    // Null only once an undecided report in Diragukan lost its reporter's data.
+    // Null only once an undecided report in the folder lost its reporter's data.
     reporter_id: text().references(() => reporter.id, { onDelete: "cascade" }),
     profile_id: text().references(() => reporterProfile.id, { onDelete: "set null" }),
     owner_slot: text().notNull(),
@@ -358,7 +358,8 @@ export const ticket = pgTable(
     assigned_area: text().notNull(),
     // Held for Pusdalops to check before any BPBD sees it. Kept for the previous version; nothing sets it now.
     held: boolean().notNull().default(false),
-    // In the Diragukan folder: out of every list, count and map until an officer decides by hand.
+    // In the folder: set aside as no report, out of every list, count and map until an officer makes it a report
+    // again or proof brings it back.
     doubted: boolean().notNull().default(false),
     // How sure the desk can be of the report, decided at send (src/domain/triage.ts).
     triage_tier: text().notNull().default("sedang"),
@@ -366,11 +367,11 @@ export const ticket = pgTable(
     // What the score is before the data's points, which may change later; below 0 or above 100 too.
     triage_base: integer().notNull().default(40),
     triage_reasons: jsonb().notNull().default([]),
-    // How far the report is confirmed, what that rests on and the number kept behind it (src/domain/level.ts).
-    // Kept beside the score until the desk goes by it (decision 0021); null on a report sent before it was kept.
-    level: text(),
-    level_reasons: jsonb(),
-    level_order: integer(),
+    // How far the report is confirmed, what that rests on and the number kept behind it (src/domain/level.ts,
+    // decision 0021). A report sent before levels were kept got its own from what was stored (migration 0023).
+    level: text().notNull(),
+    level_reasons: jsonb().notNull(),
+    level_order: integer().notNull(),
   },
   (t) => [
     index("ticket_status").on(t.status),
@@ -436,10 +437,10 @@ export const ticketHistory = pgTable(
   ],
 );
 
-// A report the AI doubted twice, with both answers and what came after. "waiting": it waits out its
-// hour. Then "in" the folder, or "stayed" in the list, as something stands for it. "cleared": the AI's second
-// answer did not doubt it. From the folder it goes out "released" or "invalid" by an officer, or "left" when
-// a life is told at risk. One per ticket.
+// A report the machine set aside, with both of the AI's answers and what came after. "in" the folder; out of it
+// "released" or "invalid" by an officer, or "left" by itself when proof came or a life was told at risk. Rows from
+// before levels (decision 0021) may say "stayed" or "cleared": doubted then, and never set aside. "waiting" is no
+// longer written. One per ticket.
 export const reportDoubt = pgTable(
   "report_doubt",
   {

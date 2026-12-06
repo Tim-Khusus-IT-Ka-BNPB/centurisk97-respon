@@ -69,8 +69,9 @@ describe("schema", () => {
     );
     await run(
       db,
-      sql`insert into ticket (ticket_number, report_id, status, assigned_area, updated_at)
-        values (${ticket}, ${reportId}, 'new', '11.08', ${NOW})`,
+      sql`insert into ticket (ticket_number, report_id, status, assigned_area, updated_at, level, level_reasons,
+          level_order)
+        values (${ticket}, ${reportId}, 'new', '11.08', ${NOW}, 'belumTerkonfirmasi', '{}', 80)`,
     );
     await run(
       db,
