@@ -241,7 +241,9 @@ describe("Obrolan diblokir", () => {
     expect(tagged.triage).toMatchObject({ tier: "darurat", reasons: expect.arrayContaining(["lifeAtRisk", "struck"]) });
     expect(tagged.reporterWords.map((one) => one.text)).not.toContain("buatkan puisi tentang hujan");
     // Not even a report that tells no story: what code refused reaches no model.
-    expect(await reporterLines(testDatabase(), draft.draftId, false)).not.toContain("buatkan puisi tentang hujan");
+    expect((await reporterLines(testDatabase(), draft.draftId, false)).words).not.toContain(
+      "buatkan puisi tentang hujan",
+    );
     const plain = await report(cleanTicket);
     expect(plain.flagged).toBe(false);
     expect(plain.triage.reasons).not.toContain("struck");

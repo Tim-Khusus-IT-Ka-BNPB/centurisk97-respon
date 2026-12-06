@@ -1,5 +1,6 @@
 import { SESSION_SLOT } from "../../domain/ownership";
 import type { StrikeSubject } from "../../domain/strikes";
+import type { Lines } from "../../domain/triageRequest";
 import { type Database, empty, type Query, row, rows, sql } from "../../platform/database";
 import { CHATTER, NOT_REFUSED } from "./drafts";
 
@@ -43,13 +44,18 @@ export async function senderHistory(db: Database, sender: StrikeSubject): Promis
 }
 
 // The reporter's own lines of a draft, in Indonesian where they were in another language; with what Sigap
-// turned down when the report tells no story.
-export async function reporterLines(db: Database, draftId: string, told: boolean): Promise<string[]> {
-  const found = await rows<{ text: string }>(
+// turned down when the report tells no story. A line the reporter wrote has its language kept, since the chat's
+// AI read it; the label of a tapped button has none.
+export async function reporterLines(db: Database, draftId: string, told: boolean): Promise<Lines> {
+  const found = await rows<{ text: string; written: boolean }>(
     db,
-    sql`select coalesce(text_indonesian, text_masked) as text from draft_message m
+    sql`select coalesce(text_indonesian, text_masked) as text, text_language is not null as written
+      from draft_message m
       where draft_id = ${draftId} and speaker = 'reporter'
         and (${NOT_REFUSED}${told ? empty : sql` or ${CHATTER}`}) order by seq`,
   );
-  return found.map((one) => one.text);
+  return {
+    words: found.map((one) => one.text),
+    written: found.filter((one) => one.written).map((one) => one.text),
+  };
 }

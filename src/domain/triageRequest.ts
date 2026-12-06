@@ -10,7 +10,12 @@ export type TriageInput = {
   readonly eventTime: string;
   readonly values: Readonly<Record<string, number | string | readonly string[] | null>>;
   readonly words: readonly string[];
+  readonly written: readonly string[];
 };
+
+// A reporter's lines in the chat: all of them, and of those the ones they wrote themselves. The labels of the
+// buttons they tapped are lines too, and no words of theirs: the AI's reading takes the written ones alone.
+export type Lines = { readonly words: readonly string[]; readonly written: readonly string[] };
 
 const NOT_TOLD = "not told";
 const VALUE_KINDS = ["count", "choice", "multiChoice", "text"];
@@ -29,7 +34,7 @@ export const tellsAStory = ({ chronology }: FieldStates): boolean =>
 
 // What the model reads of a report being sent: the ids its fields hold, a none as null, and the
 // place by name; never a name, a number or a point.
-export function triageInput(states: FieldStates, words: readonly string[], sentAtMs: number): TriageInput {
+export function triageInput(states: FieldStates, { words, written }: Lines, sentAtMs: number): TriageInput {
   const place = states.place?.state === "value" ? (states.place.value as PlaceValue) : null;
   const subtype = states.hazardSubtype?.state === "value" ? `, ${String(states.hazardSubtype.value)}` : "";
   const values: Record<string, number | string | readonly string[] | null> = {};
@@ -49,5 +54,6 @@ export function triageInput(states: FieldStates, words: readonly string[], sentA
     eventTime: `${eventTimeText(states)}; sent ${new Date(sentAtMs).toISOString()}`,
     values,
     words,
+    written,
   };
 }

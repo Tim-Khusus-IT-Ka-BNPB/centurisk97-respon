@@ -306,7 +306,7 @@ describe("what the model reads of a report being sent", () => {
         // A field another hazard asks is not read.
         magnitude: value(6),
       } as never,
-      ["air sampai dada"],
+      { words: ["air sampai dada", "Sukamaju"], written: ["air sampai dada"] },
       SENT,
     );
     expect(input).toEqual({
@@ -321,7 +321,8 @@ describe("what the model reads of a report being sent", () => {
         displacedPeople: 40,
         shelters: "balai desa",
       }),
-      words: ["air sampai dada"],
+      words: ["air sampai dada", "Sukamaju"],
+      written: ["air sampai dada"],
     });
     expect(input.values).not.toHaveProperty("injured");
     expect(input.values).not.toHaveProperty("magnitude");
@@ -330,19 +331,20 @@ describe("what the model reads of a report being sent", () => {
   });
 
   test("what was not told says so, and a date alone or an old event reads as such", () => {
-    expect(triageInput({}, [], SENT)).toMatchObject({
+    const NO_LINES = { words: [], written: [] };
+    expect(triageInput({}, NO_LINES, SENT)).toMatchObject({
       hazard: "not told",
       place: "not told",
       eventTime: "not told; sent 2026-11-29T07:30:00.000Z",
       values: {},
     });
-    const at = (eventTime: unknown) => triageInput({ eventTime: value(eventTime) }, [], SENT).eventTime;
+    const at = (eventTime: unknown) => triageInput({ eventTime: value(eventTime) }, NO_LINES, SENT).eventTime;
     expect(at({ kind: "dateOnly", localDate: "2026-11-28", zone: "WITA" })).toBe(
       "2026-11-28; sent 2026-11-29T07:30:00.000Z",
     );
     expect(at({ kind: "olderThan30Days" })).toBe("more than 30 days ago; sent 2026-11-29T07:30:00.000Z");
     expect(
-      triageInput({ eventTime: { state: "confirmedUnknown", origin: "tappedOption" } as FieldState }, [], SENT)
+      triageInput({ eventTime: { state: "confirmedUnknown", origin: "tappedOption" } as FieldState }, NO_LINES, SENT)
         .eventTime,
     ).toBe("not told; sent 2026-11-29T07:30:00.000Z");
   });
