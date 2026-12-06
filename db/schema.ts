@@ -366,6 +366,11 @@ export const ticket = pgTable(
     // What the score is before the data's points, which may change later; below 0 or above 100 too.
     triage_base: integer().notNull().default(40),
     triage_reasons: jsonb().notNull().default([]),
+    // How far the report is confirmed, what that rests on and the number kept behind it (src/domain/level.ts).
+    // Kept beside the score until the desk goes by it (decision 0021); null on a report sent before it was kept.
+    level: text(),
+    level_reasons: jsonb(),
+    level_order: integer(),
   },
   (t) => [
     index("ticket_status").on(t.status),
@@ -378,6 +383,8 @@ export const ticket = pgTable(
     check("ticket_assigned_area", sql.raw(String.raw`assigned_area ~ '^[0-9]{2}(\.[0-9]{2})?$'`)),
     check("ticket_triage_tier", oneOf("triage_tier", ["darurat", "tinggi", "sedang", "rendah"])),
     check("ticket_triage_score", sql`${t.triage_score} between 0 and 100`),
+    check("ticket_level", oneOf("level", ["terkonfirmasi", "belumTerkonfirmasi", "diragukan", "sampah"])),
+    check("ticket_level_order", sql`${t.level_order} between 2 and 98`),
   ],
 );
 
@@ -525,6 +532,23 @@ export const reportBacking = pgTable("report_backing", {
   state: text().notNull(),
   result: jsonb().notNull(),
 });
+
+// Each answer of data-processor's AI about what a report's sender wrote, as it came; null when it gave none that
+// can be used (decision 0021). A report's level goes by the first that can be used and, when that one doubts, by
+// the one after it. Its quotes are the sender's own words.
+export const reportReading = pgTable(
+  "report_reading",
+  {
+    id: serial().primaryKey(),
+    report_id: text()
+      .notNull()
+      .references(() => report.id),
+    asked_at: at("asked_at").notNull(),
+    model: text(),
+    reading: jsonb(),
+  },
+  (t) => [index("report_reading_report").on(t.report_id, t.id)],
+);
 
 // The quake a report tells of, as its reporter picked it, the rule found it or an officer set it; with the
 // quake as it was then. No quake: the reporter felt another, was not sure, or an officer took it off.

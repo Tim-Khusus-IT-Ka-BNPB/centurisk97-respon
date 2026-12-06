@@ -174,6 +174,9 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
       triage_score: I,
       triage_base: I,
       triage_reasons: I,
+      level: I,
+      level_reasons: I,
+      level_order: I,
     },
   },
   report_reply: {
@@ -649,6 +652,10 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
   report_backing: {
     retention: "with its report",
     columns: { report_id: I, checked_at: I, rules: I, state: I, result: I },
+  },
+  report_reading: {
+    retention: "with its report; deleted when the report loses its words",
+    columns: { id: I, report_id: I, asked_at: I, model: I, reading: P },
   },
   report_quake: {
     retention: "with its report",

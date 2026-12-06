@@ -1,11 +1,13 @@
 import type { Alarm } from "../../domain/alarm";
 import type { EmergencyKind, VictimAnswer } from "../../domain/emergency";
+import type { Leveled, Reading } from "../../domain/level";
 import { strikeSubject } from "../../domain/strikes";
 import { DAY_MS } from "../../domain/time";
 import type { Triage } from "../../domain/triage";
 import type { DraftContent } from "../../domain/turn/content";
 import { type Database, type Query, row, sql } from "../../platform/database";
 import { freshFromOthers } from "./doubt";
+import { keepReading } from "./readings";
 
 export async function sentTicket(
   db: Database,
@@ -79,6 +81,9 @@ export type NewReport = {
   readonly triage: Triage;
   // Why it rings there, when it does.
   readonly alarm: Alarm | null;
+  // How far it is confirmed, and the AI's reading of its words when there is one.
+  readonly level: Leveled;
+  readonly reading: { readonly model: string | null; readonly reading: Reading | null } | null;
 };
 
 // Report, its first version, the ticket at "new" and its first history row, as one part of the send
@@ -103,9 +108,13 @@ export function insertReport(report: NewReport): Query[] {
         ${who.officerRegency}, ${who.officerPosition}, ${report.consent.privacyVersion}, ${report.consent.agreedAt},
         ${report.completePercent}, ${report.sentAt})`,
     sql`insert into ticket (ticket_number, report_id, status, updated_at, assigned_area, triage_tier, triage_score,
-        triage_base, triage_reasons)
+        triage_base, triage_reasons, level, level_reasons, level_order)
       values (${ticket}, ${reportId}, 'new', ${report.sentAt}, ${code.slice(0, 5)}, ${report.triage.tier},
-        ${report.triage.score}, ${report.triage.base}, ${JSON.stringify(report.triage.reasons)})`,
+        ${report.triage.score}, ${report.triage.base}, ${JSON.stringify(report.triage.reasons)}, ${report.level.level},
+        ${report.level.reasons}, ${report.level.order})`,
+    ...(report.reading === null
+      ? []
+      : [keepReading(reportId, report.reading.model, report.reading.reading, report.sentAt)]),
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, at)
       values (${ticket}, null, 'new', 'system', ${report.sentAt})`,
     freshFromOthers(

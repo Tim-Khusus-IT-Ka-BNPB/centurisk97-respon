@@ -5,6 +5,7 @@ import { otherReporters, reporterLines, senderHistory } from "../adapters/postgr
 import { type Alarm, alarmOf } from "../domain/alarm";
 import type { FieldStates } from "../domain/fieldState";
 import { chosenHazardType, completePercent } from "../domain/fields/applicable";
+import { evidenceOf, type Leveled, leveled, type Reading, settle } from "../domain/level";
 import { strikeSubject } from "../domain/strikes";
 import { DAY_MS, HOUR_MS } from "../domain/time";
 import {
@@ -18,6 +19,7 @@ import {
 } from "../domain/triage";
 import { tellsAStory, triageInput } from "../domain/triageRequest";
 import type { ServiceBindings } from "./bindings";
+import { photosBack } from "./photoBacking";
 import { reportQuestion } from "./reportQuestion";
 
 type Sending = {
@@ -35,7 +37,14 @@ type Sending = {
 // A report is lowered when its device or account misused the chat this week.
 const STRUCK_WITHIN_MS = 7 * DAY_MS;
 
-export type SentTriage = { readonly triage: Triage; readonly alarm: Alarm | null };
+export type SentTriage = {
+  readonly triage: Triage;
+  readonly alarm: Alarm | null;
+  // How far it is confirmed, kept beside the score until the desk goes by it (decision 0021).
+  readonly level: Leveled;
+  // The AI's reading of what its sender wrote, as it came; null when data-processor gave none.
+  readonly reading: { readonly model: string | null; readonly reading: Reading | null } | null;
+};
 
 // How sure the desk can be of a report being sent: what respon knows, and what data-processor's AI and data say of
 // it. And whether it rings.
@@ -75,9 +84,18 @@ export async function triageOnSend(bindings: ServiceBindings, sending: Sending):
     }),
   );
   const checked = answer && { ...answer, state: answer.backing.state };
+  const sent = triage(signals, checked);
+  const reading = answer?.reading;
+  const behind = {
+    otherPhones: others,
+    freshPhoto: await photosBack(bindings, sending.photos, sending.states, nowMs),
+    data: answer?.backing.state ?? null,
+  };
   return {
-    triage: triage(signals, checked),
+    triage: sent,
     // An emergency rings by itself.
     alarm: sending.emergency ? null : alarmOf(sending.states, signals, answer?.judgement ?? null),
+    level: leveled(evidenceOf(sent.reasons, sending.states, settle(reading ?? null, null), behind)),
+    reading: answer === null || reading === undefined ? null : { model: answer.model, reading },
   };
 }

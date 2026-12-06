@@ -424,6 +424,7 @@ export async function eraseUndecided(
             where report_id = ${one.report_id} and version = ${version}`,
       ),
       sql`delete from draft_message where draft_id in ${drafts}`,
+      sql`delete from report_reading where report_id = ${one.report_id}`,
       sql`delete from draft_photo where draft_id in ${drafts}`,
       sql`delete from draft_video where draft_id in ${drafts}`,
       sql`update report set reporter_id = null, number_key = ${ERASED}, owner_slot = ${ERASED} where id = ${one.report_id}`,

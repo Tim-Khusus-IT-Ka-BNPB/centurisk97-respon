@@ -1,5 +1,6 @@
 import { answer as answerFormat, question as questionFormat } from "@centurisk97/platform/report-check";
 import type { Backing, BackingState, HazardGroup } from "../domain/backing";
+import type { Reading } from "../domain/level";
 import type { ModelConcern, ModelJudgement } from "../domain/triage";
 import type { ReportAnswer, ReportQuestion, SignalPort } from "../ports/signals";
 
@@ -34,6 +35,9 @@ export function fakeDataProcessor() {
     silent: [] as readonly string[],
     // Its AI's answers in turn, the last one again and again; null is no answer.
     judgements: [null] as (ModelJudgement | null)[],
+    // Its AI's readings of the written words in turn, the last one again and again; null is none that can be
+    // used, and undefined a data-processor from before readings, which gives no word of one.
+    readings: [undefined] as (Reading | null | undefined)[],
   };
   const questions: ReportQuestion[] = [];
   const check = async (question: ReportQuestion): Promise<ReportAnswer | null> => {
@@ -51,12 +55,18 @@ export function fakeDataProcessor() {
       ? judgement.concerns.reduce((sum, one) => sum + CONCERN[one], PLAUSIBLE[judgement.plausible])
       : 0;
     const base = question.base + points;
+    const written = question.words?.written;
+    // Like the real one: no word of a reading unless the written words are named, and none of nothing written.
+    const gives = written !== undefined && says.readings[0] !== undefined;
+    const next = () => (says.readings.length > 1 ? says.readings.shift() : says.readings[0]);
+    const reading = !gives ? undefined : written.length === 0 ? null : next();
     return answerFormat.parse({
       rules: 2,
       group,
       backing: { state, items, asked, silent },
       judgement,
-      model: judgement && "recorded",
+      model: judgement || reading ? "recorded" : null,
+      ...(reading === undefined ? {} : { reading }),
       base,
       score: Math.max(0, Math.min(100, base + (DATA[state] ?? 0))),
     });

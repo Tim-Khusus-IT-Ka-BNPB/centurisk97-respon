@@ -11,6 +11,7 @@ import type { FieldStates, PlacePoint, PlaceValue } from "../domain/fieldState";
 import { completePercent } from "../domain/fields/applicable";
 import type { HazardTypeId } from "../domain/hazards";
 import { readExif, stripJpeg } from "../domain/jpeg";
+import { evidenceOf, leveled, settle } from "../domain/level";
 import { OFFLINE_PHOTOS, offlineMark, offlinePhotoClock } from "../domain/offline";
 import { maskNumber } from "../domain/phoneNumber";
 import { checkPhoto, type DeviceFix } from "../domain/photoChecks";
@@ -143,6 +144,21 @@ export async function oneTapEmergency(
   const day = ticketDay(nowMs);
   const reportId = crypto.randomUUID();
   const token = await trackingToken(bindings.settings.keyHmacSecret, reportId);
+  // A one-tap emergency goes to its BPBD at once, read from the phone's own position.
+  const sent = triage(
+    {
+      lifeAtRisk: true,
+      place: "gps",
+      livePhotos: 0,
+      otherReporters: 0,
+      history: "none",
+      completePercent: completePercent(states),
+      struck: false,
+    },
+    null,
+  );
+  // It has no words for an AI to read, and nothing stands behind it yet.
+  const nothingYet = { otherPhones: 0, freshPhoto: false, data: null };
   const ticketNumber = await sendOneTap(
     db,
     {
@@ -169,20 +185,10 @@ export async function oneTapEmergency(
       consent,
       completePercent: completePercent(states),
       emergency: { kind: "oneTap", victims: reading.victims ?? "unknown" },
-      // A one-tap emergency goes to its BPBD at once, read from the phone's own position.
-      triage: triage(
-        {
-          lifeAtRisk: true,
-          place: "gps",
-          livePhotos: 0,
-          otherReporters: 0,
-          history: "none",
-          completePercent: completePercent(states),
-          struck: false,
-        },
-        null,
-      ),
+      triage: sent,
       alarm: null,
+      level: leveled(evidenceOf(sent.reasons, states, settle(null, null), nothingYet)),
+      reading: null,
     },
     profile.id,
     day,

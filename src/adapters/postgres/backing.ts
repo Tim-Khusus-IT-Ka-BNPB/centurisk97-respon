@@ -2,6 +2,7 @@ import type { Backing, BackingState, HazardGroup, Signal } from "../../domain/ba
 import type { EmergencyKind } from "../../domain/emergency";
 import type { FieldStates, PlaceValue } from "../../domain/fieldState";
 import type { Point } from "../../domain/geo";
+import { DOUBTING } from "../../domain/level";
 import { type StrikeSubject, strikeSubject } from "../../domain/strikes";
 import { rescored, type Triage } from "../../domain/triage";
 import { tellsAStory } from "../../domain/triageRequest";
@@ -82,6 +83,26 @@ export async function reportsToBack(
     db,
     sql`${BACKED} where r.sent_at > ${sentAfter} and (b.checked_at is null or b.checked_at < ${checkedBefore})
       order by b.checked_at nulls first, r.sent_at limit ${limit}`,
+  );
+  return found.map(backedOf);
+}
+
+// Reports sent after a time whose one reading that can be used doubts them: the AI is asked once more. One whose
+// asking failed since `failedAfter` is left for a later run.
+export async function readOnce(
+  db: Database,
+  { sentAfter, failedAfter, limit }: { sentAfter: Date; failedAfter: Date; limit: number },
+): Promise<BackedReport[]> {
+  const usable = sql`from report_reading g where g.report_id = r.id and g.reading is not null`;
+  const found = await rows<BackedRow>(
+    db,
+    sql`${BACKED} where r.sent_at > ${sentAfter}
+        and (select count(*) ${usable}) = 1
+        and (select g.reading ->> 'reading' ${usable} order by g.id limit 1)
+          in (select jsonb_array_elements_text(${DOUBTING}))
+        and not exists (select 1 from report_reading g
+          where g.report_id = r.id and g.reading is null and g.asked_at > ${failedAfter})
+      order by r.sent_at limit ${limit}`,
   );
   return found.map(backedOf);
 }
