@@ -14,6 +14,7 @@
 !db/
 !public/
 !tools/reference-import/
+!tools/read-unread/
 !scripts/db/
 !scripts/geoip.ts
 **/*.test.ts

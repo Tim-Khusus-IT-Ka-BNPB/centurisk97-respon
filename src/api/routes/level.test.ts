@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { backedReport } from "../../adapters/postgres/backing";
+import { reporterLines } from "../../adapters/postgres/triage";
 import type { Card } from "../../contract/card";
 import { deskQueueSchema, deskSummarySchema } from "../../contract/desk";
 import { DESK_LEVELS } from "../../domain/deskQueue";
 import type { Reading } from "../../domain/level";
 import { PRIVACY } from "../../domain/privacy";
 import { DAY_MS, MINUTE_MS } from "../../domain/time";
-import { runBacking } from "../../services/backing";
+import { readUnread, runBacking } from "../../services/backing";
 import { browser, freshNumber, query } from "../../testing/api";
 import {
   clock,
@@ -54,9 +56,9 @@ beforeEach(async () => {
   Object.assign(data.says, { judgements: [LIKELY], readings: [undefined] });
 });
 
-const started = async () => {
+const started = async (emergency = false) => {
   const phone = browser(fetchWith());
-  const consent = { role: "citizen", name: "Uji Satu", privacyVersion: PRIVACY.version, agree: true, emergency: false };
+  const consent = { role: "citizen", name: "Uji Satu", privacyVersion: PRIVACY.version, agree: true, emergency };
   const answer = await phone.call("POST", "/consent", { ...consent, number: freshNumber().typed });
   expect(answer.status, JSON.stringify(answer.json)).toBe(201);
   return { phone, draft: answer.draft };
@@ -436,5 +438,104 @@ describe("the level on the desk", () => {
       missing: ["noReading", ...BARE],
       said: null,
     });
+  });
+});
+
+describe("reports the AI was never asked about, read from the command line", () => {
+  // One run: what it says of itself, and the written words it had the AI read.
+  const catchUp = async () => {
+    data.questions.length = 0;
+    const done = await readUnread(on);
+    return { ...done, written: data.read().map((one) => one.words?.written) };
+  };
+  const inFolder = async (ticket: string) =>
+    (await query<{ doubted: boolean }>`select doubted from ticket where ticket_number = ${ticket}`)[0]?.doubted;
+
+  // What the tests before left unread is read first, so each test here counts its own.
+  beforeEach(async () => {
+    data.says.readings = [CLEAR];
+    await readUnread(on);
+    Object.assign(data.says, { judgements: [LIKELY], readings: [undefined] });
+  });
+
+  test("one whose sender wrote something is read however old, twice where the first reading doubts, and stays in its list", async () => {
+    const ticket = await sent();
+    const taps = await tapped();
+    clock.advance(5 * DAY_MS);
+    data.says.readings = [JUNK];
+    // The job asks nothing of a report it was never asked about.
+    expect(await look()).toEqual([]);
+    expect(await catchUp()).toEqual({ asked: 2, stopped: false, written: [["tes aja"], ["tes aja"]] });
+    expect(await readings(ticket)).toEqual([
+      { model: "recorded", reading: JUNK },
+      { model: "recorded", reading: JUNK },
+    ]);
+    expect(await readings(taps)).toEqual([]);
+    expect((await kept(ticket))?.level).toBe("sampah");
+    // The folder takes no report sent over a day ago.
+    expect(await inFolder(ticket)).toBe(false);
+    // Read, it is left as it is.
+    expect(await catchUp()).toEqual({ asked: 0, stopped: false, written: [] });
+  });
+
+  test("one reading settles it where that reading has no doubt", async () => {
+    const ticket = await sent();
+    expect((await kept(ticket))?.reasons?.missing).toContain("noReading");
+    clock.advance(2 * DAY_MS);
+    data.says.readings = [CLEAR];
+    expect(await catchUp()).toEqual({ asked: 1, stopped: false, written: [["tes aja"]] });
+    expect(await readings(ticket)).toEqual([{ model: "recorded", reading: CLEAR }]);
+    expect((await kept(ticket))?.reasons?.missing).not.toContain("noReading");
+  });
+
+  test("one sent within the day goes by the folder's rule, as at any look of the job", async () => {
+    const ticket = await sent();
+    data.says.readings = [JUNK];
+    expect((await catchUp()).asked).toBe(2);
+    expect(await inFolder(ticket)).toBe(true);
+  });
+
+  test("it stops when data-processor does not answer, and goes on at the next run", async () => {
+    const ticket = await sent();
+    data.says.away = true;
+    expect(await catchUp()).toMatchObject({ asked: 0, stopped: true });
+    expect(await readings(ticket)).toEqual([]);
+    Object.assign(data.says, { away: false, judgements: [LIKELY], readings: [CLEAR] });
+    expect(await catchUp()).toMatchObject({ asked: 1, stopped: false });
+  });
+
+  test("an asking that gives nothing is left for the next run, and three leave it for good", async () => {
+    const ticket = await sent();
+    data.says.readings = [null];
+    for (const asked of [1, 1, 1, 0]) {
+      expect(await catchUp()).toMatchObject({ asked, stopped: false });
+      tick();
+    }
+    expect(await readings(ticket)).toHaveLength(3);
+  });
+
+  test("what Sigap turned down is written words only where the report tells no story and is no emergency", async () => {
+    const plain = await sent();
+    // A story told in the form's own note, and an emergency: each with a line Sigap turned down.
+    const told = await started();
+    const chronologyReview = () => ({ optionIds: ["add"], values: { note: "air naik terus" } });
+    const noted = await sendDraft(told.phone, await wrote(told.phone, told.draft), VILLAGE, {
+      tick,
+      overrides: { ...NOBODY, chronologyReview },
+    });
+    const urgent = await started(true);
+    const emergency = await sendDraft(urgent.phone, await wrote(urgent.phone, urgent.draft), VILLAGE, {
+      tick,
+      overrides: NOBODY,
+    });
+    // The rule in the database agrees with the one the words are read by.
+    const written = async (ticket: string) => {
+      const { draftId, told: story } = await backedReport(on.db, ticket);
+      return (await reporterLines(on.db, draftId, story)).written;
+    };
+    expect([await written(plain), await written(noted), await written(emergency)]).toEqual([["tes aja"], [], []]);
+    data.says.readings = [CLEAR];
+    expect(await catchUp()).toEqual({ asked: 1, stopped: false, written: [["tes aja"]] });
+    expect([await readings(noted), await readings(emergency)]).toEqual([[], []]);
   });
 });

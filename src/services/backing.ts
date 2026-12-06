@@ -144,6 +144,7 @@ export async function runBacking(bindings: Runs): Promise<void> {
     failedAfter: new Date(now - AGAIN_MS),
     tries: READ_TRIES,
     limit: READ_AGAIN_PER_RUN,
+    unasked: false,
   });
   for (const report of unsettled) if (!(await readAgain(bindings, report, takes))) return;
   const due = await reportsToBack(bindings.db, {
@@ -152,4 +153,30 @@ export async function runBacking(bindings: Runs): Promise<void> {
     limit: PER_RUN,
   });
   for (const report of due) if ((await backReport(bindings, report, takes)) === null) return;
+}
+
+// From the command line: every report the AI was never asked about although its sender wrote something, however
+// long ago it was sent, is read as one sent today is, and a second time where that reading doubts it. For the
+// reports sent before readings were kept (decision 0021), and for those sent while data-processor was silent for
+// over a day. The folder's own rule stands: it takes no report sent over a day ago, and none an officer worked on.
+// How many askings were answered, and whether data-processor stopped answering before the end.
+export async function readUnread(bindings: Runs): Promise<{ readonly asked: number; readonly stopped: boolean }> {
+  const now = bindings.clock.now();
+  const takes = await folderTakes(bindings, new Date(now));
+  let asked = 0;
+  for (;;) {
+    const reports = await readOnce(bindings.db, {
+      sentAfter: new Date(0),
+      // One whose asking fails in this run is left for the next.
+      failedAfter: new Date(now - 1),
+      tries: READ_TRIES,
+      limit: READ_AGAIN_PER_RUN,
+      unasked: true,
+    });
+    if (reports.length === 0) return { asked, stopped: false };
+    for (const report of reports) {
+      if (!(await readAgain(bindings, report, takes))) return { asked, stopped: true };
+      asked += 1;
+    }
+  }
 }

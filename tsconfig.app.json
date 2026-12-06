@@ -8,7 +8,8 @@
     "db/testServer.ts",
     "scripts/sweep-local.ts",
     "scripts/dev.ts",
-    "tools/model-eval/**/*"
+    "tools/model-eval/**/*",
+    "tools/read-unread/**/*"
   ],
   "compilerOptions": {
     "composite": true,

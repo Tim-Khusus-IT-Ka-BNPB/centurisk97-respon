@@ -7,10 +7,13 @@ import { type StrikeSubject, strikeSubject } from "../../domain/strikes";
 import { rescored, type Triage } from "../../domain/triage";
 import { tellsAStory } from "../../domain/triageRequest";
 import type { QuakePick } from "../../domain/turn/content";
-import { atomically, type Database, type Query, row, rows, sql } from "../../platform/database";
+import { atomically, type Database, empty, type Query, row, rows, sql } from "../../platform/database";
 import type { ReportAnswer } from "../../ports/signals";
+import { CHATTER, NOT_REFUSED } from "./drafts";
 
 const LATEST = sql`(select max(m.version) from report_version m where m.report_id = r.id)`;
+// The fields a report was sent with.
+const FIRST = sql`(select f.fields from report_version f where f.report_id = r.id and f.version = 1)`;
 
 // A report as its backing is looked up: where it is, when, and who sent it.
 export type BackedReport = {
@@ -59,8 +62,7 @@ type BackedRow = {
 const BACKED = sql`select r.id, r.ticket_number, r.draft_id, r.hazard_type, r.district_code, r.sent_at, r.owner_slot, r.number_key, v.fields,
     coalesce((v.fields #>> '{place,value,point,lat}')::float8, s.centre_lat) as lat,
     coalesce((v.fields #>> '{place,value,point,lon}')::float8, s.centre_lon) as lon,
-    t.triage_tier, t.triage_base, t.triage_reasons, t.revision, t.doubted, r.emergency,
-    (select f.fields from report_version f where f.report_id = r.id and f.version = 1) as first_fields
+    t.triage_tier, t.triage_base, t.triage_reasons, t.revision, t.doubted, r.emergency, ${FIRST} as first_fields
   from report r
   join ticket t on t.report_id = r.id
   join report_version v on v.report_id = r.id and v.version = ${LATEST}
@@ -98,12 +100,27 @@ export async function reportsToBack(
   return found.map(backedOf);
 }
 
+// The same as `told` above (tellsAStory, or an emergency), as a condition.
+const TOLD = sql`(r.emergency is not null or coalesce((${FIRST} #>> '{chronology,state}') = 'value'
+    and jsonb_typeof(${FIRST} #> '{chronology,value,note}') is distinct from 'null', false))`;
+// Its sender wrote something the AI reads, by the rule of reporterLines: a line the chat's AI read that Sigap
+// took, or, where the report tells no story, one it turned down as no report.
+const WROTE = sql`exists (select 1 from draft_message m where m.draft_id = r.draft_id and m.speaker = 'reporter'
+    and m.text_language is not null and (${NOT_REFUSED} or (${CHATTER} and not ${TOLD})))`;
+
 // Reports sent after a time that the AI is asked about once more: one whose only reading that can be used doubts
-// it, and one whose written words it was asked about and gave none that can be used. One whose asking failed since
-// `failedAfter` is left for a later run, and one that failed `tries` times for good.
+// it, and one whose written words it was asked about and gave none that can be used; with `unasked`, also one it
+// was never asked about although its sender wrote something. One whose asking failed since `failedAfter` is left
+// for a later run, and one that failed `tries` times for good.
 export async function readOnce(
   db: Database,
-  { sentAfter, failedAfter, tries, limit }: { sentAfter: Date; failedAfter: Date; tries: number; limit: number },
+  {
+    sentAfter,
+    failedAfter,
+    tries,
+    limit,
+    unasked,
+  }: { sentAfter: Date; failedAfter: Date; tries: number; limit: number; unasked: boolean },
 ): Promise<BackedReport[]> {
   const usable = sql`from report_reading g where g.report_id = r.id and g.reading is not null`;
   const failed = sql`from report_reading g where g.report_id = r.id and g.reading is null`;
@@ -111,7 +128,7 @@ export async function readOnce(
     db,
     sql`${BACKED} where r.sent_at > ${sentAfter}
         and case (select count(*) ${usable})
-          when 0 then exists (select 1 ${failed})
+          when 0 then exists (select 1 ${failed})${unasked ? sql` or ${WROTE}` : empty}
           when 1 then (select g.reading ->> 'reading' ${usable} order by g.id limit 1)
             in (select jsonb_array_elements_text(${DOUBTING}))
           else false end

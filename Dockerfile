@@ -24,6 +24,7 @@ COPY src ./src
 COPY db ./db
 COPY public ./public
 COPY tools/reference-import ./tools/reference-import
+COPY tools/read-unread ./tools/read-unread
 COPY scripts/db ./scripts/db
 RUN pnpm build
 
