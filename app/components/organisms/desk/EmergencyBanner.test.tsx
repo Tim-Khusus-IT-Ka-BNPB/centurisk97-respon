@@ -146,6 +146,34 @@ describe("the desk's emergencies", () => {
     expect(alarm.sound).not.toHaveBeenCalled();
   });
 
+  test("on a report's own page leave that report's row out, though its news still rings", async () => {
+    const news: DeskEmergency = { ...FIRST, alarm: "news", sentAt: { ...SENT, utc: "2026-11-24T04:00:00.000Z" } };
+    answer(() => Response.json({ emergencies: [news, SECOND] }));
+    await renderDesk(<EmergencyBanner initial={[FIRST, SECOND]} />, {
+      path: "/desk/:ticketNumber",
+      entry: "/desk/LA-241126-01",
+    });
+    expect(screen.getByRole("alert").textContent).toBe("1 laporan darurat belum dibuka");
+    expect(links()).toEqual(["/desk/LA-241126-02"]);
+    await later(20_000);
+    expect(links()).toEqual(["/desk/LA-241126-02"]);
+    expect(alarm.notify.mock.calls.map(([, , link]) => link)).toEqual(["/desk/LA-241126-01"]);
+  });
+
+  test("a report's own page with only that report ringing has no banner", async () => {
+    answer(() => Response.json({ emergencies: [] }));
+    // The page itself, to show the banner is left out rather than not drawn yet.
+    await renderDesk(
+      <>
+        <h1>LA-241126-01</h1>
+        <EmergencyBanner initial={[FIRST]} />
+      </>,
+      { path: "/desk/:ticketNumber", entry: "/desk/LA-241126-01" },
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(links()).toEqual([]);
+  });
+
   test("a refused or lost read keeps what was there", async () => {
     answer(() => new Response(null, { status: 429 }));
     await draw([FIRST]);

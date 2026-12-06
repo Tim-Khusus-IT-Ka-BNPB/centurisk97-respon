@@ -268,11 +268,20 @@ test("a BPBD account works only its region, and asks for the reporter's identity
   await expect(other.getByText("Uji Satu")).toHaveCount(0);
 });
 
-test("on a report, BNPB opens a local BPBD officer's number, and can call them", async ({ page, browser, baseURL }) => {
+test("on a report, BNPB opens a local BPBD officer's number, and can call them", async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
   test.setTimeout(240_000);
   const { ticketNumber } = await sendReport(browser, baseURL as string);
   await signIn(page);
   await page.goto(`/desk/${ticketNumber}`);
+  // With script the page marks the report opened once it is shown and draws it again, its status form
+  // in place of a note: a press and release split around that redraw miss the button.
+  const heading = page.getByRole("heading", { level: 1, name: ticketNumber });
+  if (!info.project.name.includes("no-script"))
+    await expect(page.locator("header").filter({ has: heading }).getByText("Dilihat", { exact: true })).toBeVisible();
   const card = page.getByRole("region", { name: "PIC BPBD setempat" });
   await expect(card.getByText("Uji Andi")).toBeVisible();
   await expect(card.locator('a[href^="tel:"]')).toHaveCount(0);

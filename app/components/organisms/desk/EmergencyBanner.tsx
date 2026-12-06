@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { DeskEmergencies, DeskEmergency } from "../../../../src/contract/desk";
 import { hazardKey } from "../../../../src/copy/hazardKey";
 import { alarmSound, notify } from "../../../lib/alarm";
@@ -62,7 +62,11 @@ export function EmergencyBanner({ initial }: { readonly initial: readonly DeskEm
         `/desk/${one.ticketNumber}`,
       );
   }, [emergencies, t]);
-  if (emergencies.length === 0) return null;
+  // A report's own page leaves its row out, though it still rings: the row leads only back here, and it goes
+  // the moment the page marks the report opened, moving the whole page under a finger about to tap.
+  const { pathname } = useLocation();
+  const shown = emergencies.filter((one) => pathname !== `/desk/${one.ticketNumber}`);
+  if (shown.length === 0) return null;
   return (
     <section
       aria-labelledby="desk-emergency"
@@ -74,10 +78,10 @@ export function EmergencyBanner({ initial }: { readonly initial: readonly DeskEm
         role="alert"
       >
         <Icon name="triangleAlert" className="size-5" />
-        {t(emergencies.every(isEmergency) ? "desk.emergency.title" : "desk.alarm.title", { count: emergencies.length })}
+        {t(shown.every(isEmergency) ? "desk.emergency.title" : "desk.alarm.title", { count: shown.length })}
       </h2>
       <ul className="fade-x order-last flex w-full min-w-0 gap-2 overflow-x-auto lg:order-none lg:w-auto lg:flex-1">
-        {emergencies.map((one) => (
+        {shown.map((one) => (
           <li key={one.ticketNumber} className="flex max-w-[78vw] shrink-0 lg:max-w-none">
             <Link
               to={`/desk/${one.ticketNumber}`}
