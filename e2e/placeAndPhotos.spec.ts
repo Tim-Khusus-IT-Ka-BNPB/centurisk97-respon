@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { exifDateTime, withExif } from "../src/testing/jpegs.ts";
 import {
   answerCard,
@@ -11,6 +11,7 @@ import {
   searchPlace,
   startReport,
   syntheticNumber,
+  test,
 } from "./support.ts";
 
 // Inside the seed outline of Desa Cot Seumiyong, Kec. Kuta Makmur, Aceh Utara (WIB).

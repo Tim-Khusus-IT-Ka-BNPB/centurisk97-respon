@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { noSidewaysScroll, ownAddress } from "./support.ts";
+import { expect, type Page, type Request } from "@playwright/test";
+import { noSidewaysScroll, ownAddress, test } from "./support.ts";
 
 test.beforeEach(async ({ context }, info) => {
   test.skip(info.project.name.includes("no-script"), "Without script every page is asked for whole");
@@ -19,12 +19,32 @@ const drawn = (page: Page, theme: "light" | "dark") =>
   expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 
+// No request of the page on its way for half a second: what networkidle waits for once per page load, asked
+// for again whenever the signal is about to change. A route-map read the signal or a reload cuts short is a
+// page error to WebKit, though the router catches it.
+function quietness(page: Page): () => Promise<void> {
+  const open = new Set<Request>();
+  let last = Date.now();
+  page.on("request", (request) => {
+    open.add(request);
+    last = Date.now();
+  });
+  const done = (request: Request) => {
+    open.delete(request);
+    last = Date.now();
+  };
+  page.on("requestfinished", done);
+  page.on("requestfailed", done);
+  return () => expect.poll(() => open.size === 0 && Date.now() - last >= 500).toBe(true);
+}
+
 test("a page cut off from the service says so, keeps the numbers to call and its theme, and comes back", async ({
   page,
   context,
 }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  const quiet = quietness(page);
   await page.goto("/help", { waitUntil: "networkidle" });
   // In the worker's charge, so what the page asks for next passes through it.
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
@@ -40,6 +60,7 @@ test("a page cut off from the service says so, keeps the numbers to call and its
     .poll(() => page.evaluate(async () => Boolean(await caches.match("/help"))), { timeout: 20_000 })
     .toBe(true);
 
+  await quiet();
   await context.setOffline(true);
   await pressTheme(page, "Pakai tema terang");
   await expect(heading(page)).toHaveText("Halaman belum bisa dibuka");
@@ -60,11 +81,11 @@ test("a page cut off from the service says so, keeps the numbers to call and its
   await page.getByRole("link", { name: "Muat ulang" }).click();
   await expect(heading(page)).toHaveText("Bantuan");
   await drawn(page, "dark");
-  // Settled before the reload: once the copy runs, its router reads the route map; a reload cut short that
-  // read, and WebKit reported the cut fetch as a page error though the router catches it.
-  await page.waitForLoadState("networkidle");
-
+  // Once the copy runs, and again as the signal comes back and the page draws anew, its router reads the
+  // route map: the reload waits for those reads.
+  await quiet();
   await context.setOffline(false);
+  await quiet();
   await page.reload();
   await expect(heading(page)).toHaveText("Bantuan");
   await drawn(page, "dark");

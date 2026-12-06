@@ -1,5 +1,5 @@
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { drawnFromPhone, missingFiles, ownAddress } from "./support.ts";
+import { type BrowserContext, expect, type Page } from "@playwright/test";
+import { drawnFromPhone, missingFiles, ownAddress, test } from "./support.ts";
 
 test.beforeEach(async ({ context }, info) => {
   test.skip(info.project.name.includes("no-script"), "the service worker needs script");

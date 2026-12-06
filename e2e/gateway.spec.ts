@@ -1,7 +1,7 @@
 import { createServer, request as onward, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, test } from "@playwright/test";
-import { ownAddress } from "./support.ts";
+import { expect } from "@playwright/test";
+import { ownAddress, test } from "./support.ts";
 
 // In production a stopped service makes the proxy in front of it answer 502 or 504, with no page of ours in
 // it. A small proxy in front of the test server stands in for that one: open, it passes every request on;

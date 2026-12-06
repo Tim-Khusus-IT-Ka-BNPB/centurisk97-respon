@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { aboveBottomBar, noSidewaysScroll, speak, tapLands, wordsOf } from "./support.ts";
+import { expect } from "@playwright/test";
+import { aboveBottomBar, noSidewaysScroll, speak, tapLands, test, wordsOf } from "./support.ts";
 
 test("Nomor penting opens from the home's door and the header, each number a call", async ({ page }) => {
   await page.goto("/");

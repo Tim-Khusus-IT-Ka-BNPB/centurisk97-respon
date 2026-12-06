@@ -107,8 +107,7 @@ export async function sendReport(
 }
 
 export async function signIn(page: Page, code = DESK_CODE): Promise<void> {
-  // Typing before the page has hydrated can lose the code on a slow machine, so wait for it to settle.
-  await page.goto("/desk", { waitUntil: "networkidle" });
+  await page.goto("/desk");
   await expect(page.getByRole("heading", { name: "Masuk meja laporan" })).toBeVisible();
   await page.getByLabel("Kode masuk").fill(code);
   await expect(page.getByLabel("Kode masuk")).toHaveValue(code);

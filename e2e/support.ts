@@ -1,5 +1,53 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { type Browser, type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
+import { type Browser, type BrowserContext, test as base, expect, type Locator, type Page } from "@playwright/test";
+
+// A page loaded whole is used once its script has taken it over, which the page marks on its root: a tap or
+// a letter before that lands while the page draws itself for script, and on a slow machine it goes astray.
+// A page that runs no script (no-script projects, the kept page that says there is no signal, an answer
+// that is no page) is used at once, and so is one asked for at its first byte, to type into it early.
+async function scriptTookOver(page: Page): Promise<void> {
+  const runs = await page.evaluate(() => "__reactRouterRouteModules" in window).catch(() => false);
+  if (runs) await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+}
+
+const waiting = new WeakSet<Page>();
+// Every load of a page whole, by goto, reload or the history, waits for its script to take it over.
+function waitsForScript(page: Page): void {
+  if (waiting.has(page)) return;
+  waiting.add(page);
+  const goto = page.goto.bind(page);
+  const reload = page.reload.bind(page);
+  const goBack = page.goBack.bind(page);
+  const goForward = page.goForward.bind(page);
+  const settled = async <T>(loaded: Promise<T>, waitUntil?: string): Promise<T> => {
+    const response = await loaded;
+    if (waitUntil !== "commit") await scriptTookOver(page);
+    return response;
+  };
+  page.goto = (url, options) => settled(goto(url, options), options?.waitUntil);
+  page.reload = (options) => settled(reload(options), options?.waitUntil);
+  page.goBack = (options) => settled(goBack(options), options?.waitUntil);
+  page.goForward = (options) => settled(goForward(options), options?.waitUntil);
+}
+
+// The tests' own test: each page any context of a test opens waits for its script after a whole load.
+export const test = base.extend<{ waitsForScript: undefined }>({
+  waitsForScript: [
+    async ({ browser, context }, use) => {
+      context.on("page", waitsForScript);
+      for (const page of context.pages()) waitsForScript(page);
+      const newContext = browser.newContext.bind(browser);
+      browser.newContext = async (options) => {
+        const made = await newContext(options);
+        made.on("page", waitsForScript);
+        return made;
+      };
+      await use(undefined);
+      browser.newContext = newContext;
+    },
+    { auto: true },
+  ],
+});
 
 // Every test reports from its own address, so the per-address limits of one run (three one-tap
 // points an hour) never meet another test's, in either browser. The server keeps it under APP_ENV

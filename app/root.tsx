@@ -19,6 +19,7 @@ import styles from "./app.css?url";
 import { NavProgress } from "./components/atoms/NavProgress";
 import { FailedScreen } from "./components/organisms/FailedScreen";
 import { FAILED_TEXTS } from "./lib/failedTexts";
+import { useHydrated } from "./lib/hooks";
 import { useKept } from "./lib/kept";
 import { keptReports, postKept, postKeptPhoto, sendKept } from "./lib/offline";
 import { followLinksOffline } from "./lib/offlineLinks";
@@ -72,9 +73,11 @@ export function Layout({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const script = useScript();
   const language = useRouteLoaderData<typeof loader>("root")?.language ?? "id";
+  // Marked once the script has taken the page over, with all it draws only for script in place.
+  const hydrated = useHydrated();
   return (
     // The sticky menu row of a wide screen never covers a heading a link scrolls to.
-    <html lang={language} data-theme={theme} className="lg:scroll-pt-18">
+    <html lang={language} data-theme={theme} data-hydrated={hydrated ? "" : undefined} className="lg:scroll-pt-18">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />

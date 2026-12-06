@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { exifDateTime, withExif } from "../src/testing/jpegs.ts";
 import { PROVINCE_CODE, REGENCY_CODE, sendReport, signIn } from "./desk-support.ts";
-import { closeOthers, noSidewaysScroll, ownAddress } from "./support.ts";
+import { closeOthers, noSidewaysScroll, ownAddress, test } from "./support.ts";
 
 const BASE = new Uint8Array(readFileSync("db/synthetic/photo-base.jpg"));
 
@@ -88,7 +88,7 @@ test("a desk officer finds a new report, reads where each value came from, and o
 });
 
 test("the desk asks for a staff code, and a wrong code is named on its field", async ({ page }) => {
-  await page.goto("/desk", { waitUntil: "networkidle" });
+  await page.goto("/desk");
   await expect(page.getByRole("heading", { name: "Masuk meja laporan" })).toBeVisible();
   await expect(page.getByText("Peta laporan")).toHaveCount(0);
   await page.getByLabel("Kode masuk").fill("bukan-kode");

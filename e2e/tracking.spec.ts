@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   answerCard,
   liveCard,
@@ -9,6 +9,7 @@ import {
   searchPlace,
   startReport,
   syntheticNumber,
+  test,
 } from "./support.ts";
 
 test.beforeEach(async ({ context }) => ownAddress(context));

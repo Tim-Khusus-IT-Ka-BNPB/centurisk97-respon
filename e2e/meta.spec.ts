@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { ownAddress } from "./support.ts";
+import { expect } from "@playwright/test";
+import { ownAddress, test } from "./support.ts";
 
 test.beforeEach(async ({ context }) => ownAddress(context));
 

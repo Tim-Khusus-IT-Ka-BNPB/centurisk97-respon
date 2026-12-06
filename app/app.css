@@ -126,9 +126,19 @@
     cursor: pointer;
   }
   html {
-    scroll-behavior: smooth;
     scrollbar-color: var(--control) transparent;
     -webkit-text-size-adjust: 100%;
+  }
+  /* Scrolling glides once the script has taken the page over, and from the start on a page with no script.
+     While a page starts, its router rewrites the history entry, and WebKit stops a gliding scroll to the
+     address's section part way: on a slow phone an old link to a section left the reader short of it. */
+  html[data-hydrated] {
+    scroll-behavior: smooth;
+  }
+  @media (scripting: none) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
   body {
     background-color: var(--bg);
@@ -336,7 +346,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
+  html,
+  html[data-hydrated] {
     scroll-behavior: auto;
   }
   .animate-settle {

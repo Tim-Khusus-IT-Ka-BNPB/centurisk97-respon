@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
-import { ownAddress, speak } from "./support.ts";
+import { expect, type Page } from "@playwright/test";
+import { ownAddress, speak, test } from "./support.ts";
 
 test.beforeEach(async ({ context }) => ownAddress(context));
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { type Browser, type Download, expect, type Page, test } from "@playwright/test";
+import { type Browser, type Download, expect, type Page } from "@playwright/test";
 import { PRIVACY } from "../src/domain/privacy.ts";
-import { closeOthers, liveCard, noSidewaysScroll, ownAddress, paced, syntheticNumber } from "./support.ts";
+import { closeOthers, liveCard, noSidewaysScroll, ownAddress, paced, syntheticNumber, test } from "./support.ts";
 
 const DESK_CODE = "seeded-session-desk-officer-local-only";
 
@@ -55,7 +55,7 @@ async function deskPage(browser: Browser, baseURL: string, script: boolean): Pro
   const context = await browser.newContext({ baseURL, javaScriptEnabled: script, acceptDownloads: true });
   await ownAddress(context);
   const desk = await context.newPage();
-  await desk.goto("/desk", { waitUntil: "networkidle" });
+  await desk.goto("/desk");
   await desk.getByLabel("Kode masuk").fill(DESK_CODE);
   await expect(desk.getByLabel("Kode masuk")).toHaveValue(DESK_CODE);
   await desk.getByRole("button", { name: "Masuk", exact: true }).click();

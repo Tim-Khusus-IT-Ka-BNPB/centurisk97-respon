@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
 import pg from "pg";
 import { exifDateTime, withExif } from "../src/testing/jpegs.ts";
 import {
@@ -12,6 +12,7 @@ import {
   paced,
   searchPlace,
   syntheticNumber,
+  test,
 } from "./support.ts";
 
 const DESK_CODE = "seeded-session-desk-officer-local-only";
@@ -39,7 +40,7 @@ async function deskPage(browser: Browser, code: string, baseURL: string): Promis
   const context = await browser.newContext({ baseURL, serviceWorkers: "block" });
   await ownAddress(context);
   const desk = await context.newPage();
-  await desk.goto("/desk", { waitUntil: "networkidle" });
+  await desk.goto("/desk");
   await desk.getByLabel("Kode masuk").fill(code);
   await expect(desk.getByLabel("Kode masuk")).toHaveValue(code);
   await desk.getByRole("button", { name: "Masuk", exact: true }).click();

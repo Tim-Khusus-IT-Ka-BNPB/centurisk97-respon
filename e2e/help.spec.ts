@@ -1,5 +1,5 @@
-import { type BrowserContext, expect, type Page, type TestInfo, test } from "@playwright/test";
-import { aboveBottomBar, noSidewaysScroll, ownAddress, speak, tapLands } from "./support.ts";
+import { type BrowserContext, expect, type Page, type TestInfo } from "@playwright/test";
+import { aboveBottomBar, noSidewaysScroll, ownAddress, speak, tapLands, test } from "./support.ts";
 
 test.beforeEach(async ({ context }) => ownAddress(context));
 

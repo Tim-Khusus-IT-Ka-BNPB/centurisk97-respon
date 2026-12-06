@@ -1,6 +1,6 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
 import { DESK_CODE, PROVINCE_CODE, REGENCY_CODE, REGENCY_SECOND_CODE, sendReport, signIn } from "./desk-support.ts";
-import { closeOthers, noSidewaysScroll, ownAddress, syntheticNumber } from "./support.ts";
+import { closeOthers, noSidewaysScroll, ownAddress, syntheticNumber, test } from "./support.ts";
 
 // The staff flows end to end: a follow-up file from opening to BNPB's acceptance, a report given to
 // another BPBD, a report taken in hand, and how fast each BPBD answers.

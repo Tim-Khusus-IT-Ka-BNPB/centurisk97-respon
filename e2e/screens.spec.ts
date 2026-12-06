@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   answerCard,
   liveCard,
@@ -8,6 +8,7 @@ import {
   paced,
   startReport,
   syntheticNumber,
+  test,
 } from "./support.ts";
 
 // Pictures of every screen for the builder and the designer to read. Runs only when asked

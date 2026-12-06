@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { noSidewaysScroll, ownAddress } from "./support.ts";
+import { expect } from "@playwright/test";
+import { noSidewaysScroll, ownAddress, test } from "./support.ts";
 
 test.beforeEach(async ({ context }) => ownAddress(context));
 

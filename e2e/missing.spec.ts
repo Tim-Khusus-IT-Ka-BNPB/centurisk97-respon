@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { closeOthers, noSidewaysScroll, ownAddress, syntheticNumber } from "./support.ts";
+import { expect } from "@playwright/test";
+import { closeOthers, noSidewaysScroll, ownAddress, syntheticNumber, test } from "./support.ts";
 
 const DESK_CODE = "seeded-session-desk-officer-local-only";
 
@@ -55,7 +55,7 @@ test("a missing person is reported from the home's door, the desk of the region 
   const desk = await browser.newContext({ baseURL });
   await ownAddress(desk);
   const officer = await desk.newPage();
-  await officer.goto("/desk", { waitUntil: "networkidle" });
+  await officer.goto("/desk");
   await officer.getByLabel("Kode masuk").fill(DESK_CODE);
   await expect(officer.getByLabel("Kode masuk")).toHaveValue(DESK_CODE);
   await officer.getByRole("button", { name: "Masuk", exact: true }).click();

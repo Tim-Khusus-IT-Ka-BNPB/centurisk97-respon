@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { liveCard, ownAddress, startReport, syntheticNumber } from "./support.ts";
+import { expect } from "@playwright/test";
+import { liveCard, ownAddress, startReport, syntheticNumber, test } from "./support.ts";
 
 test.beforeEach(async ({ context }) => ownAddress(context));
 

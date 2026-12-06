@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
-import { noSidewaysScroll, speak, wordsOf } from "./support.ts";
+import { expect, type Page } from "@playwright/test";
+import { noSidewaysScroll, speak, test, wordsOf } from "./support.ts";
 
 // One header row at every width; from 1024px a labelled row under it that stays on screen, below it a
 // bottom bar with the report in its middle and Lainnya for the rest.
