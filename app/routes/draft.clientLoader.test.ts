@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "react-router";
@@ -78,7 +78,9 @@ describe("what a page keeps", () => {
   test("the browser keeps the draft it drew, and only the one in view", async () => {
     renderPage(routeElement(DraftRoute, { loaderData: { ...good("d-8"), texts: ALL_TEXTS }, actionData: undefined }));
     await screen.findAllByText("Cari tempat");
-    expect(((await load("d-8", lost)) as ReturnType<typeof good>).searchLost).toBe(true);
+    // The page keeps it in an effect, which can run a moment after its words are on screen.
+    const kept = await waitFor(() => load("d-8", lost));
+    expect((kept as ReturnType<typeof good>).searchLost).toBe(true);
     await load("d-7", async () => good("d-7"));
     await expect(load("d-8", lost)).rejects.toBeInstanceOf(Response);
   });
