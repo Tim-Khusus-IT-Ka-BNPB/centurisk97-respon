@@ -1,14 +1,13 @@
-import { Form } from "react-router";
-import { useBusy } from "../../lib/hooks";
+import { Link } from "react-router";
 import { useText } from "../../lib/text";
-import { Button } from "../atoms/Button";
+import { buttonStyles } from "../atoms/Button";
 import { Icon } from "../atoms/Icon";
 
-// A report an officer looks at before it is in their list, on its sender's own page: what it waits for, and
-// that a photo of the place helps. It asks nothing: the sender's own word would prove nothing.
-export function WaitingNotice({ mayAdd }: { readonly mayAdd: boolean }) {
+// A report set aside because its words were not read as a disaster report, on its sender's own page: what
+// happened, and that a new report with the story is the way on. It asks nothing of them about this one: the
+// sender's own word would prove nothing.
+export function WaitingNotice() {
   const t = useText();
-  const adding = useBusy("followUp", "action");
   return (
     <section
       aria-labelledby="own-waiting"
@@ -21,15 +20,13 @@ export function WaitingNotice({ mayAdd }: { readonly mayAdd: boolean }) {
         </h2>
         <p>{t("ownReport.waiting.why")}</p>
       </div>
-      {mayAdd ? (
-        <Form method="post" className="flex flex-col items-start gap-2">
-          <p className="text-meta text-muted">{t("ownReport.waiting.add")}</p>
-          <Button name="action" value="followUp" busyLabel={adding ? t("followUp.busy") : null}>
-            <Icon name="camera" className="size-5" />
-            {t("ownReport.waiting.addButton")}
-          </Button>
-        </Form>
-      ) : null}
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-meta text-muted">{t("ownReport.waiting.again")}</p>
+        <Link to="/report" className={buttonStyles({ variant: "primary" })}>
+          <Icon name="send" className="size-5" />
+          {t("ownReport.waiting.againButton")}
+        </Link>
+      </div>
       <p className="text-meta">{t("ownReport.waiting.danger")}</p>
     </section>
   );

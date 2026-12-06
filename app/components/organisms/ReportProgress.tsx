@@ -60,7 +60,7 @@ function Handling({
   );
 }
 
-// An officer looks at the report before it is in their list; nobody has refused it.
+// The report was set aside as no disaster report; nobody has refused it, and an officer can still take it up.
 function Waiting() {
   const t = useText();
   return (

@@ -18,7 +18,7 @@
   "home.contact.addressLabel": "Alamat",
   "home.contact.address": "Graha BNPB, Jl. Pramuka Kav. 38, Jakarta Timur 13120",
   "home.reports.unread": "{count} kabar baru",
-  "home.reports.waiting": "Menunggu pemeriksaan",
+  "home.reports.waiting": "Belum terbaca sebagai laporan",
   "home.reports.check": "Cek status laporan",
   "home.reports.sentAt": "{date}, {time} {zone}",
   "home.contact.channels": "Kanal resmi BNPB",

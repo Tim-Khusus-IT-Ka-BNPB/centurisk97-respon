@@ -64,9 +64,9 @@ describe("Laporan saya", () => {
     expect(screen.queryByText("Perangkat ini belum punya laporan")).toBeNull();
   });
 
-  test("a report that waits for an officer says so in place of its stage", async () => {
+  test("a report set aside as no disaster report says so in place of its stage", async () => {
     draw({ me: { ...SAMPLE_ME, reports: SAMPLE_ME.reports.map((report) => ({ ...report, waiting: true })) } });
-    expect(await screen.findByText("Menunggu pemeriksaan")).toBeTruthy();
+    expect(await screen.findByText("Belum terbaca sebagai laporan")).toBeTruthy();
   });
 
   test("the offer to resume and the numbers kept moved here, each removal asked on the report page", async () => {
