@@ -21,8 +21,10 @@ agents/
 # Dependencies, build output and generated types
 node_modules/
 build/
-# The Android project Bubblewrap makes from src/platform/androidApp.ts
+# The Android project Bubblewrap makes from src/platform/phoneApp.ts
 mobile/android/
+# The iOS app's own offline page, written by tools/ios/web.ts
+mobile/web/
 .react-router/
 
 # Test and report output

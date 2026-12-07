@@ -3,6 +3,6 @@
   "entry": ["scripts/**/*.ts", "tools/**/*.ts", "e2e/**/*.spec.ts"],
   "project": ["app/**/*.{ts,tsx,css}", "src/**/*.ts", "scripts/**/*.ts", "tools/**/*.ts", "e2e/**/*.ts"],
   "ignoreBinaries": ["openssl"],
-  "ignoreDependencies": ["secretlint"],
+  "ignoreDependencies": ["secretlint", "@capacitor/core", "@capacitor/ios"],
   "ignore": ["src/contract/samples.ts"]
 }

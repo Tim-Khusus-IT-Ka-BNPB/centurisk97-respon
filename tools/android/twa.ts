@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { twaManifest } from "../../src/platform/androidApp.ts";
+import { twaManifest } from "../../src/platform/phoneApp.ts";
 
 // Writes the Android app's description where Bubblewrap makes the project from it (mobile/android, not kept in
 // git). The version code comes from the build: every upload to Play needs a higher one.
