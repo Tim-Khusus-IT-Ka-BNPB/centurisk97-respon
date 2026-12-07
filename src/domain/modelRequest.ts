@@ -1,6 +1,6 @@
 import type { FieldStates } from "./fieldState";
 import { isSettled } from "./fieldState";
-import { keepableFields } from "./fields/applicable";
+import { chosenHazardType, keepableFields } from "./fields/applicable";
 import { FIELDS, type FieldDefinition } from "./fields/catalogue";
 import { SELECTABLE_HAZARD_TYPES, subtypeChoices } from "./hazards";
 import type { MaskedText } from "./masking";
@@ -54,7 +54,7 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
   trapped:
     "people trapped now (under rubble, in water, on roofs, cut off). seen: someone is trapped, seen by the reporter or the reporter is trapped; heardOf: the reporter heard of someone trapped; noneKnown: the reporter says nobody is trapped",
   medicalHelp:
-    "people needing medical help now. seriousInjuries; suddenIllness: fainting, breathing trouble from smoke or ash, other sudden illness; both; handled: those hurt are already treated",
+    "people needing medical help now. seriousInjuries: broken bones, heavy bleeding or other serious wounds; suddenIllness: fainting, breathing trouble from smoke or ash, other sudden illness; both; handled: those hurt are already treated",
   currentState:
     "how the event is now. growing: getting worse (water still rising, fire spreading, more cracks); steady: about the same; easing: receding or dying down; over: it has stopped",
   siteAccess: "how the place can be reached now. cars; motorbikesOnly; onFootOnly; waterOrAir: only by boat or air",
@@ -87,13 +87,13 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
   disruptedServices:
     "services disrupted. powerOut; phoneSignalLost; cleanWaterStopped: piped or clean water; fuelScarce; marketsClosed; transportClosed; allRunning: nothing disrupted",
   waterDepth:
-    "flood water depth where the reporter is. ankle: about 10 cm; knee: about 50 cm; waist: about 1 m; chest: about 1.3 m; overHead: over an adult's head or up to roofs",
+    "flood water depth where the reporter is. ankle: semata kaki, about 10 cm; knee: selutut, about 50 cm; waist: sepinggang, about 1 m; chest: sedada, about 1.3 m; overHead: over an adult's head or up to roofs",
   burntArea: "area burnt so far. underOneHectare; oneToFiveHectares; fiveToTwentyFiveHectares; overTwentyFiveHectares",
   shakingFelt:
-    "how the earthquake was felt. barelyFelt; feltNoDamage: felt, people ran out, nothing broke; lightDamage: cracks, things fell; moderateDamage: walls broke; heavyDamage: buildings collapsed",
+    "how strongly the earthquake was felt. Its options are what the shaking did, so damage the reporter describes from this earthquake picks one even when the shaking itself is not described. barelyFelt; feltNoDamage: felt, people ran out, nothing broke; lightDamage: cracks, things fell; moderateDamage: walls broke or partly fell (jebol); heavyDamage: buildings collapsed (roboh, ambruk, rata dengan tanah), even when how many is vague",
   ashThickness:
     "volcanic ash on the ground. dustThin: thin dust; coinThick: about as thick as a coin; coversGround: covers the ground, footprints show; thick: over 1 cm",
-  seaWaterHeight: "how high the tsunami water reached. ankle; knee; waist; overHead",
+  seaWaterHeight: "how high the sea water reached on land in a tsunami. ankle; knee; waist; overHead",
   cleanWater:
     "clean water in a drought. stillEnough; gettingHard: wells drying, people queue or buy water; noCleanWater: none left",
   windDamageSpread: "how widely the wind did damage. onePoint: one spot; oneHamlet; severalVillages",
@@ -124,7 +124,7 @@ const SYSTEM = [
   "- quote: the exact words copied from the message, in its own language and spelling, including the words that carry the number, the choice or the none. Two fields told in one phrase quote the whole phrase: in 'tidak ada korban meninggal maupun luka', dead and injured both quote all of it.",
   "- quoteIndonesian: that quote in Indonesian, numbers written as digits.",
   "- count: value in digits. A number the reporter gives with about, sekitar or kira-kira counts as that number. Leave out vague amounts (puluhan, banyak, dozens, a few) and ranges. Give 0 only when the message says there is none of exactly that kind: 'tidak ada korban jiwa' is dead 0 only, not injured 0. A value the reporter does not know is left out, never 0.",
-  "- choice: value is one option id. multiple choice: option ids separated by commas. Pick an option only when the message says it plainly; map depths, heights and amounts to the nearest option. Never pick an option for not knowing.",
+  "- choice: value is one option id. multiple choice: option ids separated by commas. Pick an option only when the message says it plainly; map depths, heights and amounts to the nearest option. An amount told with sekitar, kira-kira, lebih dari or kurang dari picks the option whose range holds it (lebih dari 30 hektare is overTwentyFiveHectares, sekitar dua meter is oneToFiveMetres): the rule against vague amounts is for counts only. Never pick an option for not knowing.",
   "- text: value in the reporter's own words, copied from the message.",
   "- Houses damaged with no level stated are left out: do not choose a level for them.",
   "",
@@ -199,12 +199,13 @@ function emptyFields(states: FieldStates): readonly string[] {
     .map((field) => field.id);
 }
 
-// What the model is given: the hazard types, the fields these states leave empty, and the masked
-// message. No name, number, place or earlier answer.
+// What the model is given: the hazard types, the one the reporter chose, the fields these states leave
+// empty, and the masked message. No name, number, place or other earlier answer.
 export function modelRequest(message: MaskedText, states: FieldStates): ModelRequest {
   const hazardTypes = SELECTABLE_HAZARD_TYPES.map((id) => ({ hazardType: id, subtypes: subtypeChoices(id) }));
   const user = [
     `Hazard types: ${JSON.stringify(hazardTypes)}`,
+    `Hazard type chosen by the reporter: ${chosenHazardType(states) ?? "not yet"}`,
     `Empty fields: ${JSON.stringify(emptyFields(states))}`,
     `${MESSAGE_OPEN}${unfenced(message)}${MESSAGE_CLOSE}`,
   ].join("\n\n");
