@@ -116,7 +116,8 @@ function rangedOption(field: Fillable, quote: string, translation: string | null
     const numbers = [...findNumbers(words)];
     if (!unit.test(words) || numbers.length !== 1) continue;
     const told = (numbers[0] as number) + (ABOVE.test(words) ? 1e-3 : BELOW.test(words) ? -1e-3 : 0);
-    return field.options.find((option) => option.upTo !== undefined && told <= option.upTo)?.id ?? null;
+    // Every range ends with one that holds any amount above the rest, so one always holds it.
+    return (field.options.find((option) => option.upTo !== undefined && told <= option.upTo) as { id: string }).id;
   }
   return null;
 }
