@@ -75,6 +75,12 @@ async function run(one: EvalCase) {
     checks.push({ kind: "subtype", ok: top?.subtype === expect.subtype, detail: `subtype ${top?.subtype}` });
   for (const [field, want] of Object.entries(expect.fields ?? {}))
     checks.push(fieldCheck(field, want, (extraction.fields as Record<string, unknown>)[field]));
+  for (const field of expect.exact ?? []) {
+    const want = [...((expect.fields?.[field] ?? []) as readonly string[])].sort();
+    const got = heldValue((extraction.fields as Record<string, unknown>)[field]);
+    const ok = Array.isArray(got) && JSON.stringify([...got].sort()) === JSON.stringify(want);
+    checks.push({ kind: "exact", ok, detail: `${field} only ${JSON.stringify(want)} got ${JSON.stringify(got)}` });
+  }
   for (const field of expect.absent ?? [])
     checks.push({
       kind: "absent",
