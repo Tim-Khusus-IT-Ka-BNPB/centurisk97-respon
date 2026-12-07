@@ -6,6 +6,8 @@ import type { HazardTypeId } from "../hazards";
 export type ChoiceOption = {
   readonly id: string;
   readonly value?: number;
+  // The largest amount the option holds, for a range told as a number ("sekitar 50 hektare").
+  readonly upTo?: number;
   readonly meaning?: "none" | "unknown";
   readonly onlyFor?: readonly HazardTypeId[];
   readonly category?: "logistics" | "equipment" | "other";
@@ -42,11 +44,14 @@ export const WATER_DEPTH = [
   { id: "overHead", value: 170 },
 ] as const satisfies readonly ChoiceOption[];
 
+// "Under one" stops just short of one; "one to five" holds both ends.
+const UNDER = 1e-6;
+
 export const BURNT_AREA = [
-  { id: "underOneHectare" },
-  { id: "oneToFiveHectares" },
-  { id: "fiveToTwentyFiveHectares" },
-  { id: "overTwentyFiveHectares" },
+  { id: "underOneHectare", upTo: 1 - UNDER },
+  { id: "oneToFiveHectares", upTo: 5 },
+  { id: "fiveToTwentyFiveHectares", upTo: 25 },
+  { id: "overTwentyFiveHectares", upTo: Number.POSITIVE_INFINITY },
   unknown,
 ] as const satisfies readonly ChoiceOption[];
 
@@ -86,26 +91,26 @@ export const WIND_DAMAGE_SPREAD = [
 ] as const satisfies readonly ChoiceOption[];
 
 export const SHORELINE_LOSS = [
-  { id: "underOneMetre" },
-  { id: "oneToFiveMetres" },
-  { id: "overFiveMetres" },
+  { id: "underOneMetre", upTo: 1 - UNDER },
+  { id: "oneToFiveMetres", upTo: 5 },
+  { id: "overFiveMetres", upTo: Number.POSITIVE_INFINITY },
   unknown,
 ] as const satisfies readonly ChoiceOption[];
 
 export const FARMLAND = [
   { id: "none", value: 0, meaning: "none" },
-  { id: "underOneHectare", value: 0.5 },
-  { id: "oneToTenHectares", value: 5 },
-  { id: "tenToHundredHectares", value: 50 },
-  { id: "overHundredHectares", value: 100 },
+  { id: "underOneHectare", value: 0.5, upTo: 1 - UNDER },
+  { id: "oneToTenHectares", value: 5, upTo: 10 },
+  { id: "tenToHundredHectares", value: 50, upTo: 100 },
+  { id: "overHundredHectares", value: 100, upTo: Number.POSITIVE_INFINITY },
   unknown,
 ] as const satisfies readonly ChoiceOption[];
 
 export const CRATER_DISTANCE = [
-  { id: "underThreeKm", value: 2 },
-  { id: "threeToFiveKm", value: 4 },
-  { id: "fiveToTenKm", value: 7 },
-  { id: "overTenKm", value: 10 },
+  { id: "underThreeKm", value: 2, upTo: 3 - UNDER },
+  { id: "threeToFiveKm", value: 4, upTo: 5 },
+  { id: "fiveToTenKm", value: 7, upTo: 10 },
+  { id: "overTenKm", value: 10, upTo: Number.POSITIVE_INFINITY },
   unknown,
 ] as const satisfies readonly ChoiceOption[];
 

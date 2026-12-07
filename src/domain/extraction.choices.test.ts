@@ -253,4 +253,55 @@ describe("the official name read for the place", () => {
       ),
     ).toEqual({ waterDepth: options(["waist"], "sepinggang") });
   });
+  test("a range told as a number is placed by code, whatever range the model named", () => {
+    const placed = (
+      field: string,
+      quote: string,
+      hazard: Parameters<typeof validateExtraction>[2],
+      quoteIndonesian = "",
+    ) =>
+      (
+        fieldsOnly([{ field, value: "unknownRange", quote, quoteIndonesian }], quote, hazard) as Record<string, unknown>
+      )[field];
+    const ids = (field: string, quote: string, hazard: Parameters<typeof validateExtraction>[2]) =>
+      (placed(field, quote, hazard) as { optionIds: string[] } | undefined)?.optionIds;
+    expect(ids("farmland", "kira-kira 50 hektare kebun rusak", "landslide")).toEqual(["tenToHundredHectares"]);
+    expect(ids("farmland", "sekitar lima hektare sawah", "flood")).toEqual(["oneToTenHectares"]);
+    expect(ids("farmland", "10 ha sawah", "flood")).toEqual(["oneToTenHectares"]);
+    expect(ids("farmland", "lebih dari 10 ha sawah", "flood")).toEqual(["tenToHundredHectares"]);
+    expect(ids("farmland", "lebih dari 200 hektare", "drought")).toEqual(["overHundredHectares"]);
+    expect(ids("farmland", "kurang dari satu hektare", "flood")).toEqual(["underOneHectare"]);
+    expect(ids("burntArea", "sekitar tiga hektare", "forestFire")).toEqual(["oneToFiveHectares"]);
+    expect(ids("burntArea", "lebih dari 25 hektare", "forestFire")).toEqual(["overTwentyFiveHectares"]);
+    expect(ids("shorelineLoss", "pantai mundur sekitar tiga meter", "tidalWaveAbrasion")).toEqual(["oneToFiveMetres"]);
+    expect(ids("shorelineLoss", "terkikis 0,5 m", "tidalWaveAbrasion")).toEqual(["underOneMetre"]);
+    expect(ids("craterDistance", "dua kilometer dari kawah", "volcanicEruption")).toEqual(["underThreeKm"]);
+    expect(ids("craterDistance", "15 km dari kawah", "volcanicEruption")).toEqual(["overTenKm"]);
+    expect(ids("craterDistance", "tepat 5 km dari kawah", "volcanicEruption")).toEqual(["threeToFiveKm"]);
+    // Read through the Indonesian when the reporter's own words hold no number.
+    expect(
+      (
+        fieldsOnly(
+          [{ field: "farmland", value: "x", quote: "sawah limang hektar", quoteIndonesian: "sawah 5 hektare" }],
+          "sawah limang hektar",
+          "flood",
+        ) as Record<string, { optionIds: string[] }>
+      ).farmland?.optionIds,
+    ).toEqual(["oneToTenHectares"]);
+  });
+
+  test("with no number, two numbers or no unit, the model's range stands", () => {
+    const named = (quote: string, value = "oneToTenHectares") =>
+      (fieldsOnly([{ field: "farmland", value, quote }], quote, "flood") as Record<string, { optionIds: string[] }>)
+        .farmland?.optionIds;
+    expect(named("sawah banyak yang terendam")).toEqual(["oneToTenHectares"]);
+    expect(named("5 hektare sawah dan 20 hektare kebun")).toEqual(["oneToTenHectares"]);
+    expect(named("50 petak sawah")).toEqual(["oneToTenHectares"]);
+    expect(named("sawah terendam", "bogus")).toBeUndefined();
+    // Not a range field: the model's choice stands.
+    expect(
+      (fieldsOnly([{ field: "waterDepth", value: "knee", quote: "air 50 m" }], "air 50 m") as Record<string, unknown>)
+        .waterDepth,
+    ).toEqual(options(["knee"], "air 50 m"));
+  });
 });

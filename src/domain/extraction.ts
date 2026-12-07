@@ -97,6 +97,30 @@ function quotedOptions(
   return picked.map((option) => option.id);
 }
 
+// The unit a range is told in. Models misplace a told number among ranges, so code places it.
+const RANGE_UNITS: Readonly<Partial<Record<FieldId, RegExp>>> = {
+  burntArea: /hektar|\bha\b/,
+  farmland: /hektar|\bha\b/,
+  shorelineLoss: /meter|\bm\b/,
+  craterDistance: /kilo|\bkm\b/,
+};
+const ABOVE = /lebih dari|di atas|>/;
+const BELOW = /kurang dari|di bawah|</;
+
+// The range holding the one number told with its unit, read from the quote or else its Indonesian;
+// null when none is told, or more than one.
+function rangedOption(field: Fillable, quote: string, translation: string | null): string | null {
+  const unit = RANGE_UNITS[field.id as FieldId];
+  if (!unit || !("options" in field)) return null;
+  for (const words of [quote, translation === null ? "" : folded(translation)]) {
+    const numbers = [...findNumbers(words)];
+    if (!unit.test(words) || numbers.length !== 1) continue;
+    const told = (numbers[0] as number) + (ABOVE.test(words) ? 1e-3 : BELOW.test(words) ? -1e-3 : 0);
+    return field.options.find((option) => option.upTo !== undefined && told <= option.upTo)?.id ?? null;
+  }
+  return null;
+}
+
 function extractedField(
   item: Item,
   message: string,
@@ -120,7 +144,8 @@ function extractedField(
     if (text === "" || text.length > field.maxLength || !ownWords(text, message)) return null;
     return { kind: "text", text, quote, translation };
   }
-  const optionIds = quotedOptions(field, rawValue, hazardType);
+  const ranged = rangedOption(field, quote, translation);
+  const optionIds = ranged === null ? quotedOptions(field, rawValue, hazardType) : [ranged];
   return optionIds === null ? null : { kind: "options", optionIds, quote, translation };
 }
 

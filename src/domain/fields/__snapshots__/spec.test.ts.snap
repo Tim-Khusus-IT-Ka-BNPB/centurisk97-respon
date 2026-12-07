@@ -574,15 +574,19 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "options": [
       {
         "id": "underOneHectare",
+        "upTo": 0.999999,
       },
       {
         "id": "oneToFiveHectares",
+        "upTo": 5,
       },
       {
         "id": "fiveToTwentyFiveHectares",
+        "upTo": 25,
       },
       {
         "id": "overTwentyFiveHectares",
+        "upTo": Infinity,
       },
       {
         "id": "unknown",
@@ -718,12 +722,15 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "options": [
       {
         "id": "underOneMetre",
+        "upTo": 0.999999,
       },
       {
         "id": "oneToFiveMetres",
+        "upTo": 5,
       },
       {
         "id": "overFiveMetres",
+        "upTo": Infinity,
       },
       {
         "id": "unknown",
@@ -753,18 +760,22 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
       },
       {
         "id": "underOneHectare",
+        "upTo": 0.999999,
         "value": 0.5,
       },
       {
         "id": "oneToTenHectares",
+        "upTo": 10,
         "value": 5,
       },
       {
         "id": "tenToHundredHectares",
+        "upTo": 100,
         "value": 50,
       },
       {
         "id": "overHundredHectares",
+        "upTo": Infinity,
         "value": 100,
       },
       {
@@ -785,18 +796,22 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
     "options": [
       {
         "id": "underThreeKm",
+        "upTo": 2.999999,
         "value": 2,
       },
       {
         "id": "threeToFiveKm",
+        "upTo": 5,
         "value": 4,
       },
       {
         "id": "fiveToTenKm",
+        "upTo": 10,
         "value": 7,
       },
       {
         "id": "overTenKm",
+        "upTo": Infinity,
         "value": 10,
       },
       {
