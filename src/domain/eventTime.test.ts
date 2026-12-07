@@ -147,6 +147,20 @@ describe("event time from typed words", () => {
     expect(date("tadi malam", Date.UTC(2026, 10, 19, 11, 0))).toBe("2026-11-19");
     expect(date("tadi malam", Date.UTC(2026, 10, 19, 10, 59))).toBe("2026-11-18");
     for (const word of ["tadi", "barusan", "sekarang", "baru saja"]) expect(date(word)).toBe("2026-11-19");
+    for (const word of ["pagi ini", "siang ini", "sore ini", "sejak subuh", "sejak pagi air naik", "sejak siang"])
+      expect(date(word)).toBe("2026-11-19");
+  });
+
+  test("texting short forms of the day words are read", () => {
+    expect(value("td pagi jam 7an")).toEqual({
+      value: { kind: "dateTime", localDate: "2026-11-19", localTime: "07:00", zone: "WIB" },
+    });
+    expect(value("tdi siang")).toEqual({ value: { kind: "dateOnly", localDate: "2026-11-19", zone: "WIB" } });
+    for (const word of ["kmrn sore", "kmren", "kmarin malam", "smlm"])
+      expect(value(word)).toEqual({ value: { kind: "dateOnly", localDate: "2026-11-18", zone: "WIB" } });
+    // Only the whole short word: "tdk" and "atd" are not "tadi".
+    expect(value("tdk tahu")).toEqual({ error: "dateRequired" });
+    expect(namesATime("td pagi")).toBe(true);
   });
 
   test("the night told with its hour is the last such hour up to now", () => {
@@ -229,6 +243,9 @@ describe("event time from typed words", () => {
       ["sekitar 12 jam yang lalu", "2026-11-18"],
       ["sehari lalu", "2026-11-18"],
       ["3 hari lalu", "2026-11-16"],
+      ["setengah jam lalu", "2026-11-19"],
+      ["sekitar setengah jam yang lalu", "2026-11-19"],
+      ["setengah hari lalu", "2026-11-18"],
     ] as const)
       expect(value(text, "WIB", at), text).toEqual({ value: { kind: "dateOnly", localDate: date, zone: "WIB" } });
     for (const text of ["jam lalu", "2 jam", "2 jam laluan", "2 pekan lalu"])

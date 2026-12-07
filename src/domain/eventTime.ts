@@ -103,7 +103,7 @@ const NUMERIC_DATE = /(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/;
 // A day and a month with no year, which is never the "4/2" of a longer number.
 const WRITTEN_DAY = /(\d{1,2}) ([a-z]{3,9})\b/g;
 const NUMERIC_DAY = /(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/;
-const AGO = /\b(\d{1,2} ?|se)(menit|jam|hari) (?:yang )?lalu\b/;
+const AGO = /\b(\d{1,2} ?|setengah |se)(menit|jam|hari) (?:yang )?lalu\b/;
 const AGO_MS = { menit: MINUTE_MS, jam: HOUR_MS, hari: DAY_MS } as const;
 const NIGHT_WORDS = /semalam|tadi malam/;
 const CLOCK = /(\d{1,2})[.:](\d{2})/;
@@ -117,7 +117,7 @@ function relativeDay(text: string, localNowMs: number): number | null {
   const ago = AGO.exec(text);
   // So long ago tells the day, not the hour.
   if (ago) {
-    const count = ago[1] === "se" ? 1 : Number(ago[1]);
+    const count = ago[1] === "se" ? 1 : ago[1] === "setengah " ? 0.5 : Number(ago[1]);
     return dayOf(localNowMs - count * AGO_MS[ago[2] as keyof typeof AGO_MS]);
   }
   const todayMs = dayOf(localNowMs);
@@ -125,7 +125,8 @@ function relativeDay(text: string, localNowMs: number): number | null {
   if (text.includes("kemarin")) return todayMs - DAY_MS;
   // "Tadi malam" said before 18.00 means last night.
   if (NIGHT_WORDS.test(text)) return localNowMs - todayMs < 18 * HOUR_MS ? todayMs - DAY_MS : todayMs;
-  if (/hari ini|tadi|barusan|sekarang|baru saja/.test(text)) return todayMs;
+  if (/hari ini|tadi|barusan|sekarang|baru saja|(?:pagi|siang|sore) ini|sejak (?:subuh|pagi|siang|sore)/.test(text))
+    return todayMs;
   return null;
 }
 
@@ -188,13 +189,21 @@ const TIME_WORDS =
   /\b(?:besok|lusa|kemarin|tadi|semalam|barusan|sekarang|pagi|siang|sore|malam|subuh|jam|pukul|pkl|tanggal|tgl|hari|minggu|bulan|tahun|senin|selasa|rabu|kamis|jumat|sabtu|ahad|lalu)\b/;
 
 // Whether typed words try to say when at all: an hour, a date, a day or a time of day, read or not.
+// Texting short forms of the day words: "td pagi", "kmrn sore", "smlm".
+const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
+  [/\b(?:td|tdi)\b/g, "tadi"],
+  [/\b(?:kmrn|kmren|kmarin)\b/g, "kemarin"],
+  [/\bsmlm\b/g, "semalam"],
+];
+const dayWords = (text: string) => SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text));
+
 export function namesATime(text: string): boolean {
-  const words = folded(text);
+  const words = dayWords(text);
   return readClock(words) !== null || TIME_WORDS.test(words) || MONTHS.some((month) => words.includes(month));
 }
 
 export function parseEventTimeText(text: string, nowMs: number, zone: Zone): ParsedEventTime {
-  const words = folded(text);
+  const words = dayWords(text);
   const localNowMs = nowMs + zoneOffsetMs(zone);
   const explicit = writtenDate(words, localNowMs);
   const relative = explicit ? null : relativeDay(words, localNowMs);
