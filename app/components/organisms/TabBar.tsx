@@ -39,7 +39,8 @@ export function TabBar() {
               "group/report flex h-bar flex-col items-center justify-start gap-0.5 px-1 pt-1.5 text-center text-tab font-bold text-ink no-underline"
             }
           >
-            <span className="flex size-target items-center justify-center rounded-control bg-primary text-on-primary shadow-card group-hover/report:bg-primary-deep">
+            {/* 36px, so its label sits level with the others' one-line labels; the whole cell is what is pressed. */}
+            <span className="flex size-9 items-center justify-center rounded-control bg-primary text-on-primary shadow-card group-hover/report:bg-primary-deep">
               <Icon name={NAV.report.icon} className="size-6" />
             </span>
             {t("nav.bar.report")}
