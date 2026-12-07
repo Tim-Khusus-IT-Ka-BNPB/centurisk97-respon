@@ -1,3 +1,4 @@
+import { colors } from "@centurisk97/platform/colors";
 import { screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
@@ -85,7 +86,7 @@ describe("route modules", () => {
     expect(screen.getByRole("link", { name: "Ke halaman awal" }).getAttribute("href")).toBe("/");
   });
 
-  test("the app installs with its name, icons and three ways in from the home screen", async () => {
+  test("the app installs with its name, the kit's colours, icons and three ways in from the home screen", async () => {
     const answer = manifest.loader();
     expect(answer.headers.get("content-type")).toBe("application/manifest+json");
     const body = (await answer.json()) as {
@@ -99,6 +100,8 @@ describe("route modules", () => {
       short_name: "Respon Bencana",
       start_url: "/",
       display: "standalone",
+      theme_color: colors.hero.light,
+      background_color: colors.hero.light,
     });
     expect(body.icons).toHaveLength(3);
     expect(body.shortcuts.map((one) => one.url)).toEqual(["/report", "/report?emergency=1", "/feed"]);

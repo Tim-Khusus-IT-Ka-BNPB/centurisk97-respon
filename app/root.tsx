@@ -1,3 +1,4 @@
+import { colors } from "@centurisk97/platform/colors";
 import { useHydrated } from "@centurisk97/platform/kit";
 import { type ReactNode, useEffect } from "react";
 import {
@@ -54,8 +55,6 @@ export const meta: Route.MetaFunction = () => [
   { name: "robots", content: "noindex, nofollow" },
 ];
 
-const BAR = { light: "#e9eff7", dark: "#142235" } as const;
-
 // The theme in use: a switch still on its way wins, so the page changes at the tap.
 function useTheme(): Theme {
   const loaded = useRouteLoaderData<typeof loader>("root");
@@ -83,7 +82,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
         <meta name="color-scheme" content={theme} />
         {/* The browser bar takes the header band's colour. */}
-        <meta name="theme-color" content={BAR[theme]} />
+        <meta name="theme-color" content={colors.sunken[theme]} />
         <Meta />
         {/* Its precedence keeps the sheet where a page that cannot be shown draws the head again: asked
             for anew with no signal, it would not come, and that page would be bare. */}

@@ -1,7 +1,8 @@
+import { colors } from "@centurisk97/platform/colors";
 import { copy } from "../../src/copy";
 
 // The app as a phone installs it (K29): its name, icons and the ways in from the home screen.
-const NAVY = "#0b2545";
+const NAVY = colors.hero.light;
 
 export const loader = () =>
   Response.json(

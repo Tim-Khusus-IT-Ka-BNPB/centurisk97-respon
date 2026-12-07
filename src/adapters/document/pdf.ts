@@ -1,3 +1,4 @@
+import { colors } from "@centurisk97/platform/colors";
 import type { Cell, DocumentBlock, Picture, ReportDocument } from "../../domain/document";
 import { type Font, textWidth, winAnsi, wrapped } from "./winAnsi";
 import { join } from "./zip";
@@ -9,16 +10,19 @@ const PAGE = { width: 595, height: 842, left: 57, right: 538, top: 40, bottom: 7
 const WIDTH = PAGE.right - PAGE.left;
 
 type Colour = readonly [red: number, green: number, blue: number];
-const hex = (value: number): Colour => [value >> 16, (value >> 8) & 0xff, value & 0xff];
-const NAVY = hex(0x0b2545);
-const INK = hex(0x16202e);
-const MUTED = hex(0x55617a);
-const LINE = hex(0xd5dce6);
-const TINT = hex(0xf1f4f8);
-const WHITE = hex(0xffffff);
+const hex = (value: string): Colour => {
+  const number = Number.parseInt(value.slice(1), 16);
+  return [number >> 16, (number >> 8) & 0xff, number & 0xff];
+};
+const NAVY = hex(colors.hero.light);
+const INK = hex("#16202e");
+const MUTED = hex("#55617a");
+const LINE = hex("#d5dce6");
+const TINT = hex("#f1f4f8");
+const WHITE = hex("#ffffff");
 const BANDS = {
-  alarm: { ground: hex(0xfbe4e1), ink: hex(0x9f1d13) },
-  notice: { ground: hex(0xfdf1e3), ink: hex(0x8a3f06) },
+  alarm: { ground: hex("#fbe4e1"), ink: hex("#9f1d13") },
+  notice: { ground: hex("#fdf1e3"), ink: hex("#8a3f06") },
   plain: { ground: TINT, ink: NAVY },
 } as const;
 
