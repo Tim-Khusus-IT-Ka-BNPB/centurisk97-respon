@@ -187,7 +187,7 @@ export async function oneTapEmergency(
       emergency: { kind: "oneTap", victims: reading.victims ?? "unknown" },
       triage: sent,
       alarm: null,
-      level: leveled(evidenceOf(sent.reasons, states, settle(null, null), nothingYet)),
+      level: leveled(evidenceOf(sent.reasons, states, settle(null, null, false), nothingYet)),
       reading: null,
     },
     profile.id,

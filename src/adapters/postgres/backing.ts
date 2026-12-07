@@ -36,6 +36,8 @@ export type BackedReport = {
   readonly told: boolean;
   // Raised by one tap, with no words for an AI to read.
   readonly oneTap: boolean;
+  // Its sender typed something the AI reads, not only tapped.
+  readonly wrote: boolean;
 };
 
 type BackedRow = {
@@ -57,12 +59,22 @@ type BackedRow = {
   triage_reasons: Triage["reasons"];
   emergency: EmergencyKind | null;
   first_fields: unknown;
+  wrote: boolean;
 };
+
+// The same as `told` below (tellsAStory, or an emergency), as a condition.
+const TOLD = sql`(r.emergency is not null or coalesce((${FIRST} #>> '{chronology,state}') = 'value'
+    and jsonb_typeof(${FIRST} #> '{chronology,value,note}') is distinct from 'null', false))`;
+// Its sender wrote something the AI reads, by the rule of reporterLines: a line the chat's AI read that Sigap
+// took, or, where the report tells no story, one it turned down as no report.
+const WROTE = sql`exists (select 1 from draft_message m where m.draft_id = r.draft_id and m.speaker = 'reporter'
+    and m.text_language is not null and (${NOT_REFUSED} or (${CHATTER} and not ${TOLD})))`;
 
 const BACKED = sql`select r.id, r.ticket_number, r.draft_id, r.hazard_type, r.district_code, r.sent_at, r.owner_slot, r.number_key, v.fields,
     coalesce((v.fields #>> '{place,value,point,lat}')::float8, s.centre_lat) as lat,
     coalesce((v.fields #>> '{place,value,point,lon}')::float8, s.centre_lon) as lon,
-    t.triage_tier, t.triage_base, t.triage_reasons, t.revision, t.doubted, r.emergency, ${FIRST} as first_fields
+    t.triage_tier, t.triage_base, t.triage_reasons, t.revision, t.doubted, r.emergency, ${FIRST} as first_fields,
+    ${WROTE} as wrote
   from report r
   join ticket t on t.report_id = r.id
   join report_version v on v.report_id = r.id and v.version = ${LATEST}
@@ -85,6 +97,7 @@ const backedOf = (found: BackedRow): BackedReport => ({
   triage: { tier: found.triage_tier, base: found.triage_base, reasons: found.triage_reasons },
   told: found.emergency !== null || tellsAStory(found.first_fields as FieldStates | null as FieldStates),
   oneTap: found.emergency === "oneTap",
+  wrote: found.wrote,
 });
 
 // Reports sent after a time that were not checked since another, those never checked first.
@@ -99,14 +112,6 @@ export async function reportsToBack(
   );
   return found.map(backedOf);
 }
-
-// The same as `told` above (tellsAStory, or an emergency), as a condition.
-const TOLD = sql`(r.emergency is not null or coalesce((${FIRST} #>> '{chronology,state}') = 'value'
-    and jsonb_typeof(${FIRST} #> '{chronology,value,note}') is distinct from 'null', false))`;
-// Its sender wrote something the AI reads, by the rule of reporterLines: a line the chat's AI read that Sigap
-// took, or, where the report tells no story, one it turned down as no report.
-const WROTE = sql`exists (select 1 from draft_message m where m.draft_id = r.draft_id and m.speaker = 'reporter'
-    and m.text_language is not null and (${NOT_REFUSED} or (${CHATTER} and not ${TOLD})))`;
 
 // Reports sent after a time that the AI is asked about once more: one whose only reading that can be used doubts
 // it, and one whose written words it was asked about and gave none that can be used; with `unasked`, also one it

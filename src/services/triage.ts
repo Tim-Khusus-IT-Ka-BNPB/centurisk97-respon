@@ -96,7 +96,9 @@ export async function triageOnSend(bindings: ServiceBindings, sending: Sending):
     triage: sent,
     // An emergency rings by itself.
     alarm: sending.emergency ? null : alarmOf(sending.states, signals, reading ?? null),
-    level: leveled(evidenceOf(sent.reasons, sending.states, settle(reading ?? null, null), behind)),
+    level: leveled(
+      evidenceOf(sent.reasons, sending.states, settle(reading ?? null, null, words.written.length > 0), behind),
+    ),
     reading:
       answer === null || reading === undefined || words.written.length === 0 ? null : { model: answer.model, reading },
   };

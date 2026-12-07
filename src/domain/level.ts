@@ -25,9 +25,10 @@ export type Level = (typeof LEVELS)[number];
 
 // What the AI's answers come to. A doubting answer is asked for twice. "waiting": the first doubts and the second
 // has not come. "split": one doubts and the other does not, a close call for a person. "none": no answer that can
-// be used, or nothing was written. None of these three weighs for or against a report.
+// be used yet. "unwritten": the sender typed nothing, only tapped, so there is nothing to read. None of these weighs
+// for or against a report.
 export type Settled = {
-  readonly reading: Reading["reading"] | "waiting" | "split" | "none";
+  readonly reading: Reading["reading"] | "waiting" | "split" | "none" | "unwritten";
   readonly junk: readonly JunkKind[];
   readonly grounds: readonly DoubtGround[];
   readonly addressesReader: boolean;
@@ -48,8 +49,8 @@ const kinds = (one: Reading): JunkKind[] => (one.junk === null ? [] : [one.junk]
 
 // Sampah needs both answers to say "not a report". A ground counts when both name it. When both doubt but each
 // for its own reason, the report is doubted with both reasons, and is never set aside.
-export function settle(first: Reading | null, second: Reading | null): Settled {
-  if (first === null) return { reading: "none", ...NOTHING };
+export function settle(first: Reading | null, second: Reading | null, wrote = true): Settled {
+  if (first === null) return { reading: wrote ? "none" : "unwritten", ...NOTHING };
   if (!doubts(first)) return { reading: first.reading, ...NOTHING, corrections: first.corrections };
   if (second === null) return { reading: "waiting", ...NOTHING };
   const corrections = both(first.corrections, second.corrections);
@@ -151,6 +152,7 @@ export const SUPPORTS = ["otherPhones", "freshPhoto", "dataSeen", "dataDanger", 
 export const AGAINST = ["notAReport", "groundForDoubt", "placeDoubted", "invalidBefore", "struck"] as const;
 export const MISSING = [
   "noReading",
+  "noWords",
   "waiting",
   "split",
   "cannotJudge",
@@ -166,6 +168,7 @@ export type Reasons = {
 
 const NO_READING: Readonly<Partial<Record<Settled["reading"], (typeof MISSING)[number]>>> = {
   none: "noReading",
+  unwritten: "noWords",
   waiting: "waiting",
   split: "split",
   cannotJudge: "cannotJudge",

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { backedReport } from "../../adapters/postgres/backing";
 import { reporterLines } from "../../adapters/postgres/triage";
@@ -7,8 +8,9 @@ import { DESK_LEVELS } from "../../domain/deskQueue";
 import type { Reading } from "../../domain/level";
 import { PRIVACY } from "../../domain/privacy";
 import { DAY_MS, MINUTE_MS } from "../../domain/time";
+import { run } from "../../platform/database";
 import { readUnread, runBacking } from "../../services/backing";
-import { browser, freshNumber, query } from "../../testing/api";
+import { browser, freshNumber, query, testDatabase } from "../../testing/api";
 import {
   clock,
   data,
@@ -134,7 +136,10 @@ describe("a report's level, kept beside its score", () => {
     const taps = await tapped();
     expect(data.read()[0]?.words?.written).toEqual([]);
     expect(await readings(taps)).toEqual([]);
-    expect((await kept(taps))?.level).toBe("belumTerkonfirmasi");
+    expect(await kept(taps)).toMatchObject({
+      level: "belumTerkonfirmasi",
+      reasons: { missing: ["noWords", ...BARE] },
+    });
     // Only the one whose words were asked about is asked again.
     expect((await look(16 * MINUTE_MS)).map((one) => one.words?.written)).toEqual([["tes aja"]]);
   });
@@ -166,6 +171,7 @@ describe("a report's level, kept beside its score", () => {
     Object.assign(data.says, { away: false, judgements: [LIKELY], readings: [CLEAR] });
     expect((await look()).map((one) => one.words?.written)).toEqual([[]]);
     expect(await readings(taps)).toEqual([]);
+    expect((await kept(taps))?.reasons?.missing).toEqual(["noWords", ...BARE]);
   });
 
   test("with data-processor silent it is levelled by what respon knows, and read once it answers", async () => {
@@ -315,7 +321,7 @@ describe("what comes later", () => {
     expect(await readings(ticketNumber)).toEqual([]);
     expect(await kept(ticketNumber)).toEqual({
       level: "belumTerkonfirmasi",
-      reasons: { supports: ["gps"], against: [], missing: ["noReading", ...BARE] },
+      reasons: { supports: ["gps"], against: [], missing: ["noWords", ...BARE] },
       number: 85,
     });
   });
@@ -543,4 +549,30 @@ describe("reports the AI was never asked about, read from the command line", () 
     expect(await catchUp()).toEqual({ asked: 2, stopped: false, written: [["tes aja"], ["air naik terus"]] });
     expect(await readings(emergency)).toEqual([]);
   });
+});
+
+test("migration 0024 tells the reports whose sender typed nothing by the rule the backing job reads by", async () => {
+  const typed = await sent();
+  const taps = await tapped();
+  const told = await started();
+  const chronologyReview = () => ({ optionIds: ["add"], values: { note: "air naik terus" } });
+  const noted = await sendDraft(told.phone, await wrote(told.phone, told.draft), VILLAGE, {
+    tick,
+    overrides: { ...NOBODY, chronologyReview },
+  });
+  const reports = [typed, taps, noted];
+  for (const ticket of reports)
+    await query`update ticket set level_reasons = ${{ supports: [], against: [], missing: ["noReading", ...BARE] }}
+      where ticket_number = ${ticket}`;
+  const migration = readFileSync(new URL("../../../db/migrations/0024_level_no_words.sql", import.meta.url), "utf8");
+  await run(testDatabase(), { text: migration, values: [] });
+  for (const ticket of reports) {
+    const typedSome = (await backedReport(on.db, ticket)).wrote;
+    expect((await kept(ticket))?.reasons?.missing, ticket).toEqual([typedSome ? "noReading" : "noWords", ...BARE]);
+  }
+  expect((await Promise.all(reports.map((one) => backedReport(on.db, one)))).map((one) => one.wrote)).toEqual([
+    true,
+    false,
+    true,
+  ]);
 });

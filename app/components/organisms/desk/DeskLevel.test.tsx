@@ -129,7 +129,7 @@ describe("how far a report is confirmed, on its page", () => {
     });
     expect(lines()).toEqual([
       "Lokasi foto atau ponsel meragukan: zona waktu lain, di luar negeri, atau berpindah jauh.",
-      "SI belum membaca tulisan pelapor, atau pelapor tidak menulis apa pun.",
+      "SI belum membaca tulisan pelapor.",
     ]);
   });
 

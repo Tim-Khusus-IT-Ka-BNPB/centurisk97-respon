@@ -45,6 +45,7 @@ const NOTHING = { junk: [], grounds: [], addressesReader: false, corrections: []
 describe("what the AI's answers come to", () => {
   test("no answer weighs nothing, and an answer without doubt stands alone", () => {
     expect(settle(null, null)).toEqual({ reading: "none", ...NOTHING });
+    expect(settle(null, null, false)).toEqual({ reading: "unwritten", ...NOTHING });
     expect(settle({ ...clear, corrections: ["hazardDiffers"] }, null)).toEqual({
       reading: "noGroundForDoubt",
       ...NOTHING,
@@ -202,7 +203,7 @@ const SENDER: readonly Partial<Evidence>[] = [{ place: "doubted" }, { history: "
 
 describe("the level, by rule", () => {
   test("a first report with nothing against it is not yet confirmed, whatever the AI could not say", () => {
-    for (const reading of ["noGroundForDoubt", "none", "waiting", "split", "cannotJudge"] as const)
+    for (const reading of ["noGroundForDoubt", "none", "unwritten", "waiting", "split", "cannotJudge"] as const)
       expect(levelOf({ ...bare, settled: read(reading) }), reading).toBe("belumTerkonfirmasi");
     for (const data of ["danger", "unchecked", "unseeable", null] as const)
       expect(levelOf({ ...bare, data }), String(data)).toBe("belumTerkonfirmasi");
@@ -246,6 +247,7 @@ describe("what a level rests on", () => {
     for (const data of ["unchecked", "unseeable", null] as const)
       expect(reasonsOf({ ...bare, data }).missing).toContain("noData");
     for (const [reading, named] of [
+      ["unwritten", "noWords"],
       ["waiting", "waiting"],
       ["split", "split"],
       ["cannotJudge", "cannotJudge"],

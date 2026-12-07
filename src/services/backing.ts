@@ -100,7 +100,10 @@ async function backReport(bindings: Runs, report: BackedReport, takes: boolean):
   const people = { otherPhones: found.otherPhones > 0, freshPhoto: found.freshPhoto };
   const [first, second] = withReading(kept, answer.reading);
   const { state } = answer.backing;
-  const evidence = evidenceOf(report.triage.reasons, report.states, settle(first, second), { ...found, data: state });
+  const evidence = evidenceOf(report.triage.reasons, report.states, settle(first, second, report.wrote), {
+    ...found,
+    data: state,
+  });
   const reached = leveled(evidence);
   await saveAll(bindings.db, [
     freshFromData(report.reportId, state, now),
