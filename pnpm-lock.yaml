@@ -16,8 +16,8 @@ importers:
   .:
     dependencies:
       '@centurisk97/platform':
-        specifier: npm:@tim-khusus-it-ka-bnpb/centurisk97-platform@2.1.0
-        version: '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.1.0(react@19.3.1)(zod@4.6.7)'
+        specifier: npm:@tim-khusus-it-ka-bnpb/centurisk97-platform@2.1.1
+        version: '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.1.1(react@19.3.1)(zod@4.6.7)'
       '@fontsource-variable/plus-jakarta-sans':
         specifier: 5.3.0
         version: 5.3.0
@@ -1990,17 +1990,12 @@ packages:
   '@textlint/regexp-string-matcher@2.0.4':
     resolution: {integrity: sha512-wK/RrUO/UsfxKa/Flhu2583n2Om38w4Ds5uh4nMedIX/+wL1uL9FH8vgK9YDlsO4jNkp5LbjTp5XDnQTd1VYPg==}
 
-  '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.1.0':
-    resolution: {integrity: sha512-N+NewSTZHtwJMsDR5+vNEguXFce+MFyfIbr7rvRcYSMVr2CptCinupQ/gxvG71/yoRw7BjZ5h26l5+hwUv+Izg==, tarball: https://npm.pkg.github.com/download/@tim-khusus-it-ka-bnpb/centurisk97-platform/2.1.0/1b1a7dc3760e303666d6976280cc83dff293a8ec}
+  '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.1.1':
+    resolution: {integrity: sha512-eFUcfJJZymWzRUeem+Q+525GL1nRspHsKXtF48hQhfsEoT9QwfYYW0lfolgHjunxsy3DnHSTeowjzVWVRW58Og==, tarball: https://npm.pkg.github.com/download/@tim-khusus-it-ka-bnpb/centurisk97-platform/2.1.1/af3c12ad7bd982312cb40d05c71cd0ad42756ab9}
     engines: {node: '>=26.3.0 <27'}
     peerDependencies:
       react: ^19.3.0
       zod: ^4.6.7
-    peerDependenciesMeta:
-      react:
-        optional: true
-      zod:
-        optional: true
 
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
@@ -5382,13 +5377,12 @@ snapshots:
 
   '@textlint/regexp-string-matcher@2.0.4': {}
 
-  '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.1.0(react@19.3.1)(zod@4.6.7)':
+  '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.1.1(react@19.3.1)(zod@4.6.7)':
     dependencies:
       class-variance-authority: 0.7.1
       clsx: 2.1.1
-      tailwind-merge: 3.7.1
-    optionalDependencies:
       react: 19.3.1
+      tailwind-merge: 3.7.1
       zod: 4.6.7
 
   '@tybys/wasm-util@0.10.5':
