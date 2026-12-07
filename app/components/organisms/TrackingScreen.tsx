@@ -1,17 +1,13 @@
+import { buttonStyles, CallRow, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Tracked } from "../../../src/contract/tracking";
 import { clockTime, type Instant, longDate } from "../../../src/copy/time";
 import { postForFile, postJson } from "../../lib/clientApi";
-import { useHydrated } from "../../lib/hooks";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { CallRow } from "../molecules/CallRow";
-import { Notice } from "../molecules/Notice";
-import { SavedNotice } from "../molecules/SavedNotice";
 import { ContactBlock } from "./cards/TicketCards";
 import { ReportEvent, ReportStatus } from "./ReportProgress";
+import { SavedNotice } from "./SavedNotice";
 
 type TrackingState =
   | { readonly kind: "loading" }

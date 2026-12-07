@@ -1,7 +1,7 @@
+import { Notice } from "@centurisk97/platform/kit";
 import { clockTime, dateText, type Instant, localDateOf } from "../../../src/copy/time";
 import { useKept } from "../../lib/kept";
 import { useText } from "../../lib/text";
-import { Notice } from "./Notice";
 
 // A copy kept on this device, opened with no signal or while the service fails, says when it was
 // saved (the time its server drew it), so nothing on it reads as today's. A fresh page says nothing.

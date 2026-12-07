@@ -1,7 +1,7 @@
+import { Icon } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
 
 // What each step looks like on the report's own screens, drawn small; the words beside it say it.
 function Tell() {

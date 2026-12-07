@@ -1,7 +1,7 @@
+import { useHydrated } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { backHere, queryOf, termOf } from "./help";
-import { useHydrated } from "./hooks";
 
 const termIn = (state: unknown) => {
   const term = (state as { readonly q?: unknown } | null)?.q;

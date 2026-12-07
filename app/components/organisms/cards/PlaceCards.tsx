@@ -1,19 +1,24 @@
+import {
+  Button,
+  breakAfterSlash,
+  buttonStyles,
+  Field,
+  Icon,
+  Input,
+  Notice,
+  useHydrated,
+} from "@centurisk97/platform/kit";
 import { type ReactNode, useState } from "react";
 import { Form, Link, useNavigation, useSubmit } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import { localDateText } from "../../../../src/copy/time";
 import { precisionText } from "../../../../src/copy/values";
 import { readPosition } from "../../../lib/device";
-import { problemOf } from "../../../lib/envelope";
-import { useBusy, useHydrated } from "../../../lib/hooks";
+import { problemOf, problemText } from "../../../lib/envelope";
+import { useBusy } from "../../../lib/hooks";
 import { areaName, type PlaceItem, rowText, searchStatus } from "../../../lib/place";
-import { breakAfterSlash } from "../../../lib/slash";
 import { useText } from "../../../lib/text";
-import { Button, buttonStyles } from "../../atoms/Button";
-import { Input } from "../../atoms/controls";
-import { Icon } from "../../atoms/Icon";
-import { Field } from "../../molecules/Field";
-import { LifeLine, Notice } from "../../molecules/Notice";
+import { LifeLine } from "../LifeLine";
 import { CardShell, TurnForm, useDraftView } from "./CardShell";
 
 const row =
@@ -339,7 +344,7 @@ export function PlaceCard({ card }: { readonly card: SearchCard }) {
           id="q"
           label={t(area ? "card.regencyVillages.prompt" : "card.placeSearch.input")}
           hint={area ? null : t("card.placeSearch.hintMin")}
-          problem={problem}
+          error={problemText(t, problem)}
           focus={searched}
         >
           {(control) => (

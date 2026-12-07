@@ -1,10 +1,9 @@
+import { Button, Icon } from "@centurisk97/platform/kit";
 import { type ChangeEvent, useEffect, useId, useState } from "react";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { deleteJson, getJson, postJson, putBytes } from "../../../lib/clientApi";
 import { useText } from "../../../lib/text";
 import { dropUpload, keepUpload, type OpenUpload, openUpload, sameFile } from "../../../lib/videoResume";
-import { Button } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
 
 type Kept = { readonly id: string; readonly seconds: number; readonly container: string };
 type Progress = {

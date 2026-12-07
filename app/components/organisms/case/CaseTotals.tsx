@@ -1,7 +1,7 @@
+import { Button } from "@centurisk97/platform/kit";
 import { Form } from "react-router";
 import type { CaseView } from "../../../../src/contract/cases";
 import { useText } from "../../../lib/text";
-import { Button } from "../../atoms/Button";
 
 const SHOWN = [
   "dead",

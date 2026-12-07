@@ -1,23 +1,19 @@
 @import "tailwindcss";
 @import "@fontsource-variable/plus-jakarta-sans";
-/* The look every module shares, typed once in the platform package: its colours by purpose, light and dark, and
-   the names of its sizes, corners, shadows and curve. */
-@import "@centurisk97/platform/theme.css";
+/* The kit every module shares, in the platform package: the look typed once (its colours by purpose, light and
+   dark, and the names of its sizes, corners, shadows and curve), the pieces, and the two rules they lean on. */
+@import "@centurisk97/platform/kit.css";
 @import "./map.css";
 
 /* A page the service worker answered from its kept copy, before the page runs: the worker marks it in the
    head (public/sw.js), and the mark goes once the page reads it (app/lib/kept.ts). */
 @custom-variant kept (html:has(meta[name="respon-kept"]) &);
 
-/* Evacuation route signage: one navy ink on a near-white ground, one signal colour for 112. */
-/* Respon's own colours. The shared ones are above. */
+/* Respon's own colours: the ones no piece of the kit draws with. The shared ones come with the kit, the
+   emergency red, the navy band and its orange among them. */
 :root {
-  --signal: oklch(53% 0.205 28);
-  --on-signal: oklch(100% 0 0);
-  --signal-deep: oklch(45% 0.18 28);
   /* The picked part of a segmented switch. */
   --thumb: oklch(100% 0 0);
-  --signal-tint: oklch(96.5% 0.018 28);
   /* Health care's green: the health centres among the numbers near a report. */
   --care: oklch(47% 0.12 155);
   --on-care: oklch(100% 0 0);
@@ -28,30 +24,14 @@
   /* The outlook's Siaga level, between Waspada's tint and Awas's signal. */
   --siaga: oklch(80% 0.14 65);
   --on-siaga: oklch(25% 0.07 256);
-  /* BNPB's orange from the emblem, for the one main action on navy. */
-  --accent: oklch(74% 0.17 60);
-  --on-accent: oklch(22% 0.07 256);
-  /* The orange dark enough to be read as text on the page. */
+  /* BNPB's orange, dark enough to be read as text on the page. */
   --accent-ink: oklch(54% 0.15 50);
-  --hero: oklch(27% 0.09 257);
-  --on-hero: oklch(98% 0.005 255);
-  --on-hero-muted: oklch(84% 0.03 255);
   --hero-line: oklch(100% 0 0 / 0.07);
-  /* Under BNPB's KRIS mark, white in both themes: its navy needs it on the footer's. */
-  --logo-plate: oklch(100% 0 0);
-  /* The end of a navy title band: navy on the light ground needs no edge. */
-  --band-edge: transparent;
 }
 
 /* Dark: picked with the theme switch. */
 :root[data-theme="dark"] {
-  /* Dark navy on the dark ground melts: the band ends on an edge that reaches 3:1 against both. */
-  --band-edge: var(--control);
-  --signal: oklch(57% 0.205 27);
-  --on-signal: oklch(100% 0 0);
-  --signal-deep: oklch(47% 0.18 27);
   --thumb: oklch(36% 0.05 256);
-  --signal-tint: oklch(26% 0.05 30);
   --care: oklch(74% 0.13 155);
   --on-care: oklch(17% 0.03 256);
   --care-tint: oklch(26% 0.04 155);
@@ -59,36 +39,18 @@
   --on-open: oklch(17% 0.03 256);
   --siaga: oklch(80% 0.13 75);
   --on-siaga: oklch(17% 0.03 256);
-  --accent: oklch(76% 0.16 62);
-  --on-accent: oklch(20% 0.05 256);
   --accent-ink: oklch(80% 0.13 65);
-  --hero: oklch(22% 0.06 257);
-  --on-hero: oklch(96% 0.01 255);
-  --on-hero-muted: oklch(80% 0.03 255);
   --hero-line: oklch(100% 0 0 / 0.05);
 }
 
 @theme inline {
-  --color-signal: var(--signal);
-  --color-on-signal: var(--on-signal);
-  --color-signal-deep: var(--signal-deep);
   --color-thumb: var(--thumb);
-  --color-signal-tint: var(--signal-tint);
   --color-care: var(--care);
   --color-on-care: var(--on-care);
   --color-care-tint: var(--care-tint);
   --color-siaga: var(--siaga);
   --color-on-siaga: var(--on-siaga);
-  --color-accent: var(--accent);
-  --color-on-accent: var(--on-accent);
   --color-accent-ink: var(--accent-ink);
-  --color-hero: var(--hero);
-  --color-on-hero: var(--on-hero);
-  --color-on-hero-muted: var(--on-hero-muted);
-  --color-logo-plate: var(--logo-plate);
-  --color-band-edge: var(--band-edge);
-  /* A filled primary control under the pointer. */
-  --color-primary-deep: color-mix(in oklab, var(--primary), var(--ink) 22%);
 }
 
 @theme {
@@ -104,15 +66,9 @@
   --spacing-dock: calc(var(--spacing-bar) + 1px + env(safe-area-inset-bottom));
   /* The bar that marks the page open in a menu. */
   --spacing-mark: 3px;
-  /* Wide enough for an icon or a box beside its words; text at 200% stacks them. */
-  --container-row: 13rem;
-  --container-tiles: 22rem;
-  --container-actions: 24rem;
   --container-split: 48rem;
   /* Five stage names side by side, "Ditindaklanjuti" whole. */
   --container-steps: 34rem;
-  --text-ticket: 1.75rem;
-  --text-ticket--line-height: 1.2;
   --text-display: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
   --text-display--line-height: 1.1;
   --text-section: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
@@ -166,20 +122,6 @@
   [tabindex="-1"]:focus {
     outline: none;
   }
-}
-
-/* The one authored motion: the new card settles in, opaque from the first frame. */
-@keyframes settle {
-  from {
-    transform: translateY(8px);
-  }
-  to {
-    transform: none;
-  }
-}
-
-@utility animate-settle {
-  animation: settle 200ms var(--ease-settle);
 }
 
 /* The home's example conversation: each line rises in after the one before. */
@@ -245,14 +187,6 @@
   form:has(input[name="optionIds"][value="other"]:checked) & {
     display: flex;
   }
-}
-
-/* The surface every card and panel sits on. */
-@utility card-surface {
-  border-radius: var(--radius-card);
-  border: 1px solid var(--line);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-card);
 }
 
 /* Contour lines, as on a hazard map, faint behind the home's opening band. One drawing, never tiled. */
@@ -349,9 +283,6 @@
   html,
   html[data-hydrated] {
     scroll-behavior: auto;
-  }
-  .animate-settle {
-    animation: none;
   }
 }
 

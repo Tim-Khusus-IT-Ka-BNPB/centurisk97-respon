@@ -1,9 +1,7 @@
+import { buttonStyles, Icon, StepNumber } from "@centurisk97/platform/kit";
 import type { TOPIC_LISTS } from "../../../src/domain/education";
 import { type PrepareTopic, topicAnchor, topicIcon } from "../../lib/prepare";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { StepNumber } from "../atoms/StepNumber";
 
 type ListKind = (typeof TOPIC_LISTS)[number];
 type TopicList = PrepareTopic["lists"][number];

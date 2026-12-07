@@ -1,17 +1,15 @@
+import { breakAfterSlash, buttonStyles, Icon, Notice, useMountFocus } from "@centurisk97/platform/kit";
 import { createContext, type ReactNode, useContext } from "react";
 import { Form, Link, useLocation, useNavigation } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { DraftBody } from "../../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { cardProblem, firstInvalid } from "../../../lib/envelope";
-import { useFocusOnChange, useMountFocus, useOnline } from "../../../lib/hooks";
-import { breakAfterSlash } from "../../../lib/slash";
+import { useFocusOnChange, useOnline } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
 import { type Posted, postedValue } from "../../../lib/turnForm";
-import { buttonStyles } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
-import { LifeLine, Notice } from "../../molecules/Notice";
-import { SigapAvatar } from "../../molecules/SigapAvatar";
+import { LifeLine } from "../LifeLine";
+import { SigapAvatar } from "../SigapAvatar";
 
 // What every card of the draft page reads: the draft, this render's turn key, and the last refusal.
 export type DraftView = {

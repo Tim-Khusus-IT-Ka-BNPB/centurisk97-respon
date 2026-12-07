@@ -1,7 +1,5 @@
+import { Icon, type IconName, useHydrated } from "@centurisk97/platform/kit";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
-import { useHydrated } from "../../lib/hooks";
-import { Icon } from "../atoms/Icon";
-import type { IconName } from "../atoms/icons";
 
 export type SectionItem = {
   readonly id: string;

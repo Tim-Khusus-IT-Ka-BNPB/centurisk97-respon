@@ -1,9 +1,8 @@
+import { Icon, type IconName } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import { wholeLoadProps } from "../../lib/nav";
 import { type Photo, photoOf, photoSrcSet } from "../../lib/photos";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import type { IconName } from "../atoms/icons";
 
 type Door = { readonly to: string; readonly key: string; readonly icon: IconName };
 

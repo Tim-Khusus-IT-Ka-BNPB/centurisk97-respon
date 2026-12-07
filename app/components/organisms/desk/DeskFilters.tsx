@@ -1,3 +1,4 @@
+import { buttonStyles, FieldError, Icon, type IconName, Input } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { Form, Link } from "react-router";
 import type { DeskSummary } from "../../../../src/contract/desk";
@@ -7,15 +8,10 @@ import { DESK_HAS, DESK_PERIODS, type DeskHas } from "../../../../src/domain/des
 import { HAZARD_TYPE_IDS, SELECTABLE_HAZARD_TYPES } from "../../../../src/domain/hazards";
 import { cn } from "../../../lib/cn";
 import { DESK_VIEWS, type DeskFilters } from "../../../lib/deskTypes";
-import { problemOf } from "../../../lib/envelope";
+import { problemOf, problemText } from "../../../lib/envelope";
 import { hazardIcon } from "../../../lib/hazardIcons";
 import { useFocusOnChange } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
-import { buttonStyles } from "../../atoms/Button";
-import { Input } from "../../atoms/controls";
-import { Icon } from "../../atoms/Icon";
-import type { IconName } from "../../atoms/icons";
-import { FieldError } from "../../molecules/Field";
 import { counted } from "./DeskShell";
 import { clearedLink, deskLink, isFiltered } from "./parts";
 
@@ -226,7 +222,7 @@ export function TicketSearch({
           {t("desk.filter.search")}
         </button>
       </div>
-      <FieldError id="ticket" problem={problem} />
+      <FieldError id="ticket" error={problemText(t, problem)} />
     </Form>
   );
 }

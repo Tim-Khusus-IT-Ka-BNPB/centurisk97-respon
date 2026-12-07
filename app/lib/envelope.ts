@@ -1,4 +1,5 @@
 import type { ErrorEnvelope } from "../../src/contract/errors";
+import type { Text } from "../../src/copy/text";
 
 export type FieldProblem = { readonly copyKey: string; readonly params: Readonly<Record<string, string | number>> };
 
@@ -22,6 +23,6 @@ export function cardProblem(envelope: ErrorEnvelope | null): FieldProblem | null
   return { copyKey: envelope.error.copyKey, params: envelope.error.params };
 }
 
-// The id an input's error line carries, for aria-describedby.
-export const errorIdOf = (fieldId: string) => `${fieldId}-error`;
-export const hintIdOf = (fieldId: string) => `${fieldId}-hint`;
+// A refusal in the reader's words, for the kit's field and its error line; null while nothing is wrong.
+export const problemText = (t: Text, problem: FieldProblem | null): string | null =>
+  problem === null ? null : t(problem.copyKey, problem.params);

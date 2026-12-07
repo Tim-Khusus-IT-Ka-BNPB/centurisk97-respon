@@ -1,3 +1,4 @@
+import { buttonStyles, FaqItem, Icon, Marked, Notice, StatusRegion } from "@centurisk97/platform/kit";
 import type { MouseEvent } from "react";
 import { Link } from "react-router";
 import {
@@ -5,6 +6,7 @@ import {
   type HelpEducation,
   type HelpHit,
   type HelpTopicText,
+  questionHref,
   questionId,
   RETIRED_SECTIONS,
   searchHelp,
@@ -13,11 +15,6 @@ import {
 import { wholeLoadProps } from "../../lib/nav";
 import { topicAnchor, topicIcon } from "../../lib/prepare";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { FaqItem, Marked } from "../molecules/FaqItem";
-import { Notice } from "../molecules/Notice";
-import { StatusRegion } from "../molecules/StatusRegion";
 import { HelpClosing, HelpDoors, TopicDirectory, topicCount } from "./HelpDoors";
 import { DocSection, SectionNav } from "./SectionNav";
 
@@ -41,7 +38,14 @@ function Question({
   const id = questionId(stem);
   const next = ANSWER_LINKS[stem];
   return (
-    <FaqItem id={id} open={open === id} topic={topic} question={<Marked text={t(`help.${stem}.q`)} query={query} />}>
+    <FaqItem
+      id={id}
+      open={open === id}
+      topic={topic}
+      question={<Marked text={t(`help.${stem}.q`)} query={query} />}
+      link={{ href: questionHref(id), label: t("help.q.link") }}
+      className="scroll-mt-20 lg:scroll-mt-6"
+    >
       <p className="max-w-[65ch]">
         <Marked text={t(`help.${stem}.a`)} query={query} />
       </p>

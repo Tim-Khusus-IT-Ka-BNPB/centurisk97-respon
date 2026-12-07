@@ -1,7 +1,5 @@
+import { buttonStyles, CallRow, Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
-import { buttonStyles } from "../components/atoms/Button";
-import { Icon } from "../components/atoms/Icon";
-import { CallRow } from "../components/molecules/CallRow";
 import { Page } from "../components/templates/Page";
 import { useText } from "../lib/text";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";

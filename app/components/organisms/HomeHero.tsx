@@ -1,14 +1,13 @@
+import { Icon, type IconName, useHydrated } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { LANGUAGES, type LanguageId } from "../../../src/copy/languages";
 import type { NotedFact } from "../../../src/domain/turn/acknowledge";
 import { cn } from "../../lib/cn";
-import { useHydrated, useOfflineEmergency } from "../../lib/hooks";
+import { useOfflineEmergency } from "../../lib/hooks";
 import { factText } from "../../lib/noted";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import type { IconName } from "../atoms/icons";
-import { SigapAvatar } from "../molecules/SigapAvatar";
+import { SigapAvatar } from "./SigapAvatar";
 import { SigapTour } from "./SigapTour";
 
 // The two ways in, each with what it is for. Their names keep the ids the tour points at. At large text

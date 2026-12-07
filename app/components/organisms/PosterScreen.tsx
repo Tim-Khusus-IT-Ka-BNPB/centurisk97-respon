@@ -1,12 +1,8 @@
+import { Button, buttonStyles, Emblem, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
 import { Form, Link } from "react-router";
 import type { PlaceResults } from "../../../src/contract/card";
 import { qrModules, qrPath } from "../../../src/domain/qr";
-import { useHydrated } from "../../lib/hooks";
 import { useText } from "../../lib/text";
-import { Button, buttonStyles } from "../atoms/Button";
-import { Emblem } from "../atoms/Emblem";
-import { Icon } from "../atoms/Icon";
-import { Notice } from "../molecules/Notice";
 
 type Item = PlaceResults["items"][number];
 

@@ -1,11 +1,9 @@
+import { Button, Field, Input, Select, Textarea } from "@centurisk97/platform/kit";
 import { Form, useNavigation } from "react-router";
 import type { CaseView } from "../../../../src/contract/cases";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
-import { problemOf } from "../../../lib/envelope";
+import { problemOf, problemText } from "../../../lib/envelope";
 import { useText } from "../../../lib/text";
-import { Button } from "../../atoms/Button";
-import { Input, Select, Textarea } from "../../atoms/controls";
-import { Field } from "../../molecules/Field";
 
 const STATUSES = ["alert", "emergencyResponse", "transition", "notSet"] as const;
 
@@ -24,7 +22,11 @@ export function CaseFileFields({
   const post = (fields.post ?? {}) as { readonly name?: string; readonly phone?: string };
   const value = (id: string) => (fields[id] === undefined ? "" : String(fields[id]));
   const disabled = view.access !== "lead" || view.file.status !== "open";
-  const field = (id: string) => ({ id, label: t(`desk.case.fields.${id}`), problem: problemOf(envelope, id) });
+  const field = (id: string) => ({
+    id,
+    label: t(`desk.case.fields.${id}`),
+    error: problemText(t, problemOf(envelope, id)),
+  });
   return (
     <section aria-labelledby="case-fields" className="flex flex-col gap-3 card-surface p-4 md:p-5">
       <h2 id="case-fields" className="text-card font-bold">
@@ -55,7 +57,7 @@ export function CaseFileFields({
           <Field {...field("decreeDate")}>
             {(control) => <Input {...control} type="date" defaultValue={value("decreeDate")} />}
           </Field>
-          <Field {...{ ...field("postName"), problem: problemOf(envelope, "post") }}>
+          <Field {...{ ...field("postName"), error: problemText(t, problemOf(envelope, "post")) }}>
             {(control) => <Input {...control} defaultValue={post.name ?? ""} />}
           </Field>
           <Field {...field("postPhone")}>

@@ -1,14 +1,10 @@
+import { Button, buttonStyles, Field, Input, Notice, Panel } from "@centurisk97/platform/kit";
 import { Form, Link, useLocation, useNavigation } from "react-router";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
-import { problemOf } from "../../../lib/envelope";
+import { problemOf, problemText } from "../../../lib/envelope";
 import { useFocusOnChange } from "../../../lib/hooks";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
-import { Button, buttonStyles } from "../../atoms/Button";
-import { Input } from "../../atoms/controls";
-import { Field } from "../../molecules/Field";
-import { Notice } from "../../molecules/Notice";
-import { Panel } from "../../molecules/Panel";
 
 // Where auth signs staff in: one button there and back to this page, and why the last try did not
 // open the desk.
@@ -82,7 +78,7 @@ function CodeSignIn({ envelope }: { readonly envelope: ErrorEnvelope | null }) {
             id="code"
             label={t("desk.signIn.code")}
             hint={t("desk.signIn.codeHint")}
-            problem={problem}
+            error={problemText(t, problem)}
             focus={problem !== null}
           >
             {(control) => <Input {...control} type="password" autoComplete="off" required />}

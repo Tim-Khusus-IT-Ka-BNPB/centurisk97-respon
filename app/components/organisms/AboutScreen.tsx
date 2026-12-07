@@ -1,13 +1,9 @@
+import { buttonStyles, ContactItem, Emblem, Icon, StepNumber } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import { contactHref } from "../../lib/docs";
 import { licencePage, PHOTOS } from "../../lib/photos";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Emblem } from "../atoms/Emblem";
-import { Icon } from "../atoms/Icon";
-import { StepNumber } from "../atoms/StepNumber";
-import { ContactItem } from "../molecules/ContactItem";
-import { LifeLine } from "../molecules/Notice";
+import { LifeLine } from "./LifeLine";
 import { DocSection, SectionNav } from "./SectionNav";
 
 const APP = { appName: "app.name" };

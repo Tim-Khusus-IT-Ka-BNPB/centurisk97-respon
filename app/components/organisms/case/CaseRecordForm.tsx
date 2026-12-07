@@ -1,12 +1,10 @@
+import { Button, buttonStyles, Field, Input, Select, Textarea } from "@centurisk97/platform/kit";
 import { Form, Link, useNavigation } from "react-router";
 import type { CaseView } from "../../../../src/contract/cases";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { CASE_SPEC, type CaseField, type CaseKind } from "../../../../src/domain/caseSpec";
-import { problemOf } from "../../../lib/envelope";
+import { problemOf, problemText } from "../../../lib/envelope";
 import { useText } from "../../../lib/text";
-import { Button, buttonStyles } from "../../atoms/Button";
-import { Input, Select, Textarea } from "../../atoms/controls";
-import { Field } from "../../molecules/Field";
 import { recordName } from "./recordName";
 
 type CaseRecord = CaseView["records"][number];
@@ -167,7 +165,7 @@ export function CaseRecordForm({
               key={one.id}
               id={`v.${one.id}`}
               label={t(`desk.case.field.${kind}.${one.id}`)}
-              problem={problemOf(envelope, one.id)}
+              error={problemText(t, problemOf(envelope, one.id))}
             >
               {(control) => (
                 <Control kind={kind} one={one} control={control} value={boxValue(one.id)} records={records} />
@@ -180,7 +178,7 @@ export function CaseRecordForm({
             <legend className="font-semibold">{t("desk.case.point")}</legend>
             <p className="text-meta text-muted">{t("desk.case.point.hint")}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field id="lat" label={t("desk.case.point.lat")} problem={null}>
+              <Field id="lat" label={t("desk.case.point.lat")} error={null}>
                 {(control) => (
                   <Input
                     {...control}
@@ -189,7 +187,7 @@ export function CaseRecordForm({
                   />
                 )}
               </Field>
-              <Field id="lon" label={t("desk.case.point.lon")} problem={null}>
+              <Field id="lon" label={t("desk.case.point.lon")} error={null}>
                 {(control) => (
                   <Input
                     {...control}

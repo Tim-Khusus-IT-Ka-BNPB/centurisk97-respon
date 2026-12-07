@@ -1,13 +1,13 @@
+import { Icon, ThemeSwitch } from "@centurisk97/platform/kit";
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef } from "react";
 import { useLocation } from "react-router";
 import { cn } from "../../lib/cn";
 import { isCurrent, NAV, type NavItem, SHEET_GROUPS } from "../../lib/nav";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import { barCell, CellLabel } from "../molecules/BarCell";
-import { LanguageLink } from "../molecules/LanguagePicker";
-import { PlaceLink } from "../molecules/PlaceLink";
-import { ThemeSwitch } from "../molecules/ThemeSwitch";
+import { useThemeSwitch } from "../../lib/themeSwitch";
+import { barCell, CellLabel } from "./BarCell";
+import { LanguageLink } from "./LanguagePicker";
+import { PlaceLink } from "./PlaceLink";
 
 const row =
   "flex min-h-target-main w-full items-center gap-3 rounded-control px-3 text-body font-medium text-ink no-underline hover:bg-sunken";
@@ -49,6 +49,7 @@ function Group({ id, title, children }: { readonly id: string; readonly title: s
 // script, Escape, the close mark and a tap beside it close it and give the focus back to Lainnya.
 export function MoreSheet() {
   const t = useText();
+  const themeSwitch = useThemeSwitch(true);
   const { pathname, search } = useLocation();
   const sheet = useRef<HTMLDetailsElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -111,7 +112,7 @@ export function MoreSheet() {
             </li>
             <li>
               <ThemeSwitch
-                withLabel
+                {...themeSwitch}
                 className="[&_button]:w-full [&_button]:min-h-target-main [&_button]:justify-start"
               />
             </li>

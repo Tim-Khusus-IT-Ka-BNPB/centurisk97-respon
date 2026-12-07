@@ -1,15 +1,13 @@
+import { Button, buttonStyles, FieldError, Icon, useHydrated } from "@centurisk97/platform/kit";
 import { useEffect, useRef, useState } from "react";
 import { Form, useSubmit } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import { clockTime } from "../../../../src/copy/time";
 import { isRecentFile, type Position, photoFix, preparePhoto } from "../../../lib/device";
 import type { FieldProblem } from "../../../lib/envelope";
-import { problemOf } from "../../../lib/envelope";
-import { useBusy, useHydrated } from "../../../lib/hooks";
+import { problemOf, problemText } from "../../../lib/envelope";
+import { useBusy } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
-import { Button, buttonStyles } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
-import { FieldError } from "../../molecules/Field";
 import { CardShell, TurnForm, useDraftView } from "./CardShell";
 import { VideoUpload } from "./VideoUpload";
 
@@ -196,7 +194,7 @@ function PhotoForm({ card }: { readonly card: PhotosCard }) {
           )}
         </>
       )}
-      <FieldError id="photo" problem={problem} />
+      <FieldError id="photo" error={problemText(t, problem)} />
     </Form>
   );
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { SigapScene } from "../../lib/sigap";
 import { useText } from "../../lib/text";
-import { SigapSays } from "../molecules/Sigap";
+import { SigapSays } from "./Sigap";
 
 const APP = { appName: "app.name" };
 

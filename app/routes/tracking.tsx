@@ -1,4 +1,4 @@
-import { drawnNow } from "../components/molecules/SavedNotice";
+import { drawnNow } from "../components/organisms/SavedNotice";
 import { TrackingScreen } from "../components/organisms/TrackingScreen";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";

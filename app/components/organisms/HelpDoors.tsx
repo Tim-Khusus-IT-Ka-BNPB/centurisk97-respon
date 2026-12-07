@@ -1,14 +1,10 @@
+import { buttonStyles, CallRow, ContactItem, Icon, type IconName } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { contactHref } from "../../lib/docs";
 import type { HelpEducation, Topic } from "../../lib/help";
 import { wholeLoadProps } from "../../lib/nav";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import type { IconName } from "../atoms/icons";
-import { CallRow } from "../molecules/CallRow";
-import { ContactItem } from "../molecules/ContactItem";
 
 const LINK_DOORS = [
   { key: "report", to: "/report", icon: "send" },

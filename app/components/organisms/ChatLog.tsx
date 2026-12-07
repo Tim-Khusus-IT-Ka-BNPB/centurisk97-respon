@@ -1,11 +1,10 @@
+import { breakAfterSlash, Icon } from "@centurisk97/platform/kit";
 import type { DraftBody } from "../../../src/contract/draft";
 import type { Text } from "../../../src/copy/text";
 import { cn } from "../../lib/cn";
 import { factText, parseFacts } from "../../lib/noted";
-import { breakAfterSlash } from "../../lib/slash";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import { SigapAvatar } from "../molecules/SigapAvatar";
+import { SigapAvatar } from "./SigapAvatar";
 
 type Entry = DraftBody["transcript"][number];
 

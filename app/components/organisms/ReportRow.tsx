@@ -1,3 +1,4 @@
+import { Icon, type IconName } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { hazardKey } from "../../../src/copy/hazardKey";
@@ -5,8 +6,6 @@ import { clockTime, longDate } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import type { OwnEntry, OwnReport } from "../../lib/ownReports";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import type { IconName } from "../atoms/icons";
 
 // A status as an icon with its words: waiting, being handled, done, or not taken up.
 const STATUS_ICON: Readonly<Record<OwnReport["status"], IconName>> = {

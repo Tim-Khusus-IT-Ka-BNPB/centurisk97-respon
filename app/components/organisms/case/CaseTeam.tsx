@@ -1,12 +1,9 @@
+import { Button, Field, Input, Notice } from "@centurisk97/platform/kit";
 import { Form, useNavigation } from "react-router";
 import type { CaseView } from "../../../../src/contract/cases";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
-import { problemOf } from "../../../lib/envelope";
+import { problemOf, problemText } from "../../../lib/envelope";
 import { useText } from "../../../lib/text";
-import { Button } from "../../atoms/Button";
-import { Input } from "../../atoms/controls";
-import { Field } from "../../molecules/Field";
-import { Notice } from "../../molecules/Notice";
 
 // The team of a file (D11): its keepers add members by name and number and send each the one-time
 // link shown here once; BNPB may take a member off too.
@@ -104,10 +101,10 @@ export function CaseTeam({
       {lead && open ? (
         <Form method="post" preventScrollReset className="grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="intent" value="member" />
-          <Field id="name" label={t("desk.case.team.name")} problem={problemOf(envelope, "name")}>
+          <Field id="name" label={t("desk.case.team.name")} error={problemText(t, problemOf(envelope, "name"))}>
             {(control) => <Input {...control} maxLength={80} autoComplete="off" />}
           </Field>
-          <Field id="number" label={t("desk.case.team.number")} problem={problemOf(envelope, "number")}>
+          <Field id="number" label={t("desk.case.team.number")} error={problemText(t, problemOf(envelope, "number"))}>
             {(control) => <Input {...control} inputMode="tel" autoComplete="off" />}
           </Field>
           <div className="sm:col-span-2">

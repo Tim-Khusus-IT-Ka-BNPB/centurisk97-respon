@@ -1,8 +1,7 @@
+import { Button, buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { Form, Link, useNavigation } from "react-router";
 import type { DeskReport } from "../../../../src/contract/desk";
 import { useText } from "../../../lib/text";
-import { Button, buttonStyles } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
 
 // The BPBD's follow-up file of this report (M09): opened here by the BPBD of its regency, reached
 // here by anyone who may read it.

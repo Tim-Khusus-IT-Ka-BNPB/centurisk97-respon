@@ -1,12 +1,10 @@
+import { BrandLockup, Icon, KrisLogo } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { CONTACT_SOCIAL, contactHref } from "../../lib/docs";
 import { FOOTER_ABOUT, FOOTER_HELP, FOOTER_SERVICES, type NavItem } from "../../lib/nav";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import { KrisLogo } from "../atoms/KrisLogo";
-import { BrandLockup } from "../molecules/BrandLockup";
-import { PlaceLink } from "../molecules/PlaceLink";
+import { PlaceLink } from "./PlaceLink";
 
 // A handle or an address has no space to wrap at: at large text it breaks anywhere, never widening the page.
 const link =
@@ -80,8 +78,8 @@ export function SiteFooter({ width }: { readonly width: string }) {
         )}
       >
         <div className="flex flex-col gap-4 md:col-span-3 lg:col-span-1">
-          <BrandLockup tone="hero" />
-          <KrisLogo place="footer" />
+          <BrandLockup tone="hero" name={t("app.brand")} organisation={t("home.contact.organisation")} />
+          <KrisLogo place="footer" alt={t("app.krisLogo")} />
           <address className="flex flex-col gap-1 text-meta not-italic">
             <span className="font-semibold text-on-hero">{t("home.contact.organisation")}</span>
             <span>{t("home.contact.address")}</span>

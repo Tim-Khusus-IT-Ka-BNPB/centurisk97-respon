@@ -1,5 +1,5 @@
+import type { IconName } from "@centurisk97/platform/kit";
 import type { Education } from "../../src/contract/education";
-import type { IconName } from "../components/atoms/icons";
 import { hazardIcon } from "./hazardIcons";
 
 export type PrepareTopic = Education["topics"][number];

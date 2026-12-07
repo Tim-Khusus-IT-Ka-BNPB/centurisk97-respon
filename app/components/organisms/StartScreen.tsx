@@ -1,3 +1,4 @@
+import { ActionRow, Button, buttonStyles, Icon, Notice, Panel } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { Form, Link, useSearchParams } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
@@ -9,12 +10,8 @@ import { wholeLoadProps } from "../../lib/nav";
 import { REPORT_BACK } from "../../lib/reportBack";
 import type { IdentityValues, StartActionData, StartPageData } from "../../lib/startTypes";
 import { useText } from "../../lib/text";
-import { Button, buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { ActionRow } from "../molecules/layout";
-import { LifeLine, Notice } from "../molecules/Notice";
-import { Panel } from "../molecules/Panel";
 import { HiddenValues, IdentityForm } from "./IdentityForm";
+import { LifeLine } from "./LifeLine";
 import { StepBar, StepList } from "./ReportSteps";
 
 type Profile = MeResponse["knownReporters"][number];

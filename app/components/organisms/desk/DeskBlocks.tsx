@@ -1,14 +1,12 @@
+import { Button, Icon, Notice, Pagination } from "@centurisk97/platform/kit";
 import { Fragment } from "react";
 import { Form, Link } from "react-router";
 import { BLOCK_LISTS, type BlockList, type DeskBlocks } from "../../../../src/contract/blocks";
 import type { DeskSummary } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
+import { RouterLink } from "../../../lib/routerLink";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
-import { Button } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
-import { Notice } from "../../molecules/Notice";
-import { Pagination } from "../../molecules/Pagination";
 import { DeskShell } from "./DeskShell";
 import { ALL_FILTERS, whenShort } from "./parts";
 
@@ -203,6 +201,7 @@ export function DeskBlocksView({
         .
       </p>
       <Pagination
+        link={RouterLink}
         page={view.page}
         pages={view.pageCount}
         hrefFor={(page) => listHref(view.list, page)}

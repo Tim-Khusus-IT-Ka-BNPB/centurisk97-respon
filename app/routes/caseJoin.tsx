@@ -1,6 +1,5 @@
+import { Button, Notice } from "@centurisk97/platform/kit";
 import { data, Form, redirect } from "react-router";
-import { Button } from "../components/atoms/Button";
-import { Notice } from "../components/molecules/Notice";
 import { Page } from "../components/templates/Page";
 import { caseTexts, joinCase } from "../lib/casePage.server";
 import { pageMeta } from "../lib/meta";

@@ -1,12 +1,10 @@
+import { Button, Icon, Notice } from "@centurisk97/platform/kit";
 import { type FormEvent, useEffect, useState } from "react";
 import type { PlaceResults } from "../../../src/contract/card";
 import { ALL_HAZARDS, MAX_DISTRICTS, WARNING_HAZARDS } from "../../../src/domain/warnings";
 import { getJson, postJson, postOnly, putJson } from "../../lib/clientApi";
 import { type PushBrowser, type PushPhone, pushBrowser } from "../../lib/push";
 import { useText } from "../../lib/text";
-import { Button } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { Notice } from "../molecules/Notice";
 
 type District = { readonly code: string; readonly name: string; readonly regencyName?: string };
 type View = { readonly districts: District[]; readonly hazards: number | null; readonly threshold: number | null };

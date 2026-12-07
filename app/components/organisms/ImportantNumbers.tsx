@@ -1,9 +1,7 @@
+import { CallRow, Icon, type IconName } from "@centurisk97/platform/kit";
 import type { Card } from "../../../src/contract/card";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import type { IconName } from "../atoms/icons";
-import { CallRow } from "../molecules/CallRow";
 
 // The national numbers, after any report is sent (upstream, 26 Nov): who to call while the desk reads
 // it. Shown at once, with no data to load.

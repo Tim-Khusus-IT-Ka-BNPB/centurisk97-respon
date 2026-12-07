@@ -1,3 +1,4 @@
+import { Button, buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
 import { Form, Link, useSearchParams } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { OwnReportDetail } from "../../../src/contract/ownReport";
@@ -8,11 +9,8 @@ import { useBusy } from "../../lib/hooks";
 import { wholeLoadProps } from "../../lib/nav";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
-import { Button, buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { FileFrame, useFileTarget } from "../molecules/FileFrame";
-import { Notice } from "../molecules/Notice";
 import { ContactBlock, QrCode, TrackingLinkText, trackingPath } from "./cards/TicketCards";
+import { FileFrame, useFileTarget } from "./FileFrame";
 import { OwnNews } from "./OwnNews";
 import { ReportEvent, ReportStatus } from "./ReportProgress";
 import { FileButtons, VersionList } from "./VersionList";

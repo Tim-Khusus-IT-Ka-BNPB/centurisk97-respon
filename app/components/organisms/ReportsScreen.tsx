@@ -1,21 +1,17 @@
+import { ActionRow, Button, buttonStyles, Field, Icon, Input, Notice, useHydrated } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
 import { Form, Link, useActionData } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
 import type { Instant } from "../../../src/copy/time";
-import { useFocusOnChange, useHydrated, useOnline } from "../../lib/hooks";
+import { problemText } from "../../lib/envelope";
+import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import { useKept } from "../../lib/kept";
 import type { MissingMine } from "../../lib/missingTypes";
 import { wholeLoadProps } from "../../lib/nav";
 import { ownEntries } from "../../lib/ownReports";
 import { useText } from "../../lib/text";
-import { Button, buttonStyles } from "../atoms/Button";
-import { Input } from "../atoms/controls";
-import { Icon } from "../atoms/Icon";
-import { Field } from "../molecules/Field";
-import { ActionRow } from "../molecules/layout";
-import { Notice } from "../molecules/Notice";
-import { ReportRow } from "../molecules/ReportRow";
-import { SavedNotice } from "../molecules/SavedNotice";
+import { ReportRow } from "./ReportRow";
+import { SavedNotice } from "./SavedNotice";
 import { resumeLine } from "./StartScreen";
 
 type Profile = MeResponse["knownReporters"][number];
@@ -174,7 +170,7 @@ function LinkField({ pasted }: { readonly pasted: string | null }) {
           id="link"
           label={t("reports.link.label")}
           hint={t("reports.link.hint")}
-          problem={problem}
+          error={problemText(t, problem)}
           focus={problem !== null}
         >
           {(control) => (

@@ -1,12 +1,10 @@
+import { Button, Icon, type IconName } from "@centurisk97/platform/kit";
 import { Form, useNavigation } from "react-router";
 import type { DeskQuake, DeskReport } from "../../../../src/contract/desk";
 import type { Text } from "../../../../src/copy/text";
 import { clockTime, longDate } from "../../../../src/copy/time";
 import { cn } from "../../../lib/cn";
 import { useText } from "../../../lib/text";
-import { Button } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
-import type { IconName } from "../../atoms/icons";
 import { when } from "./parts";
 
 type Backing = NonNullable<DeskReport["backing"]>;

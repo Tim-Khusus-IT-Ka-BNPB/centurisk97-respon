@@ -1,5 +1,5 @@
+import type { IconName } from "@centurisk97/platform/kit";
 import type { Education } from "../../src/contract/education";
-import type { IconName } from "../components/atoms/icons";
 
 // What help keeps of each Edukasi siaga topic: enough to find it and name it, in the visitor's
 // language. The advice itself is on /prepare.
@@ -141,23 +141,6 @@ export function backHere({ pathname, search }: { readonly pathname: string; read
 }
 
 const pattern = (query: string, flags: string) => new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), flags);
-
-export type TextPart = { readonly text: string; readonly match: boolean; readonly at: number };
-
-// The text cut around each match of the term, case ignored, for marking the matches; each part keeps
-// where it starts, which names it among its siblings.
-export function splitMatches(text: string, query: string | null): readonly TextPart[] {
-  if (query === null) return [{ text, match: false, at: 0 }];
-  const parts: TextPart[] = [];
-  let last = 0;
-  for (const found of text.matchAll(pattern(query, "giu"))) {
-    if (found.index > last) parts.push({ text: text.slice(last, found.index), match: false, at: last });
-    parts.push({ text: found[0], match: true, at: found.index });
-    last = found.index + found[0].length;
-  }
-  if (last < text.length) parts.push({ text: text.slice(last), match: false, at: last });
-  return parts;
-}
 
 export type HelpHit =
   | { readonly kind: "question"; readonly topic: TopicId; readonly stem: string }

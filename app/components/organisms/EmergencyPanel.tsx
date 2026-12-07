@@ -1,6 +1,5 @@
+import { CallRow, Icon } from "@centurisk97/platform/kit";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import { CallRow } from "../molecules/CallRow";
 import { StepBar } from "./ReportSteps";
 
 // Above the start page of an emergency: that the way is short, and the number that is shorter.

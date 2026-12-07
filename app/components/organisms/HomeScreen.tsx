@@ -1,15 +1,13 @@
+import { buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
 import type { MissingMine } from "../../lib/missingTypes";
 import { ownEntries } from "../../lib/ownReports";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { Notice } from "../molecules/Notice";
-import { ReportRow } from "../molecules/ReportRow";
 import { MoreDoors } from "./HomeDoors";
 import { HomeFlow } from "./HomeFlow";
+import { ReportRow } from "./ReportRow";
 
 // Laporan saya in short: the newest report and the way to all of them. A device that sent nothing
 // sees nothing; a service that did not answer is said to have failed, never to have nothing. Its id

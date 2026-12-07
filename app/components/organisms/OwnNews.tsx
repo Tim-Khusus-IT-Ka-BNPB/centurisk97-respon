@@ -1,12 +1,10 @@
+import { Button, Icon, type IconName } from "@centurisk97/platform/kit";
 import { useEffect, useRef } from "react";
 import { Form, useFetcher } from "react-router";
 import type { NewsItem, OwnReportDetail } from "../../../src/contract/ownReport";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { useBusy } from "../../lib/hooks";
 import { useText } from "../../lib/text";
-import { Button } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import type { IconName } from "../atoms/icons";
 import { ChangeList } from "./VersionList";
 
 const ICON: Readonly<Record<Exclude<NewsItem["kind"], "status">, IconName>> = {

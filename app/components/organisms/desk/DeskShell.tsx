@@ -1,3 +1,4 @@
+import { Emblem, Icon, ThemeSwitch } from "@centurisk97/platform/kit";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Form, Link, useLocation } from "react-router";
 import type { DeskSummary } from "../../../../src/contract/desk";
@@ -7,9 +8,7 @@ import { cn } from "../../../lib/cn";
 import { useDeskLost, useDeskRefresh } from "../../../lib/deskLive";
 import type { DeskFilters, DeskView } from "../../../lib/deskTypes";
 import { useText } from "../../../lib/text";
-import { Emblem } from "../../atoms/Emblem";
-import { Icon } from "../../atoms/Icon";
-import { ThemeSwitch } from "../../molecules/ThemeSwitch";
+import { useThemeSwitch } from "../../../lib/themeSwitch";
 import { AlarmSwitch } from "./AlarmSwitch";
 import { deskMenu, type MenuItem } from "./deskMenu";
 import { EmergencyBanner } from "./EmergencyBanner";
@@ -294,6 +293,7 @@ export function DeskShell({
   readonly children: ReactNode;
 }) {
   const t = useText();
+  const themeSwitch = useThemeSwitch();
   const { pathname, search } = useLocation();
   const summary = useCounts(given.summary, given.current !== null);
   const place = { ...given, summary };
@@ -302,7 +302,7 @@ export function DeskShell({
       <aside className="hidden border-e border-line bg-header lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
         <div className="flex items-center justify-between gap-2 py-3 ps-4 pe-2">
           <Brand />
-          <ThemeSwitch />
+          <ThemeSwitch {...themeSwitch} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-1 pb-3 [scrollbar-width:thin]">
           <DeskNav place={place} />
@@ -313,7 +313,7 @@ export function DeskShell({
         <div className="flex min-h-14 items-center justify-between gap-2 px-3">
           <Brand />
           <div className="flex items-center gap-1">
-            <ThemeSwitch />
+            <ThemeSwitch {...themeSwitch} />
             <details key={`${pathname}${search}`} className="group">
               <summary className="flex min-h-target-min cursor-pointer list-none items-center gap-2 rounded-control px-2.5 font-medium text-ink hover:bg-sunken [&::-webkit-details-marker]:hidden">
                 <Icon name="menu" />

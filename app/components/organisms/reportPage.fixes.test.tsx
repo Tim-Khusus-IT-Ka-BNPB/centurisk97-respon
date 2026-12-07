@@ -7,10 +7,10 @@ import type { DraftPageData } from "../../lib/draftTypes";
 import { hasFinePointer, sendsOnEnter } from "../../lib/enterSends";
 import { OWN_REPORT } from "../../testing/ownReport";
 import { ALL_TEXTS, never, renderPage } from "../../testing/render";
-import { StageStepper } from "../molecules/StageStepper";
 import { Page } from "../templates/Page";
 import { DraftScreen } from "./DraftScreen";
 import { OwnReportScreen } from "./OwnReportScreen";
+import { StageStepper } from "./StageStepper";
 
 const page = (draft: DraftBody) =>
   ({ kind: "draft", draft, envelope: null, turnKey: "k-1", searching: false, texts: ALL_TEXTS }) as Extract<

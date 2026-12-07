@@ -1,3 +1,4 @@
+import { useHydrated } from "@centurisk97/platform/kit";
 import { type ReactNode, useEffect } from "react";
 import {
   Links,
@@ -16,10 +17,9 @@ import { languageFrom } from "../src/copy/languages";
 import { makeText } from "../src/copy/text";
 import type { Route } from "./+types/root";
 import styles from "./app.css?url";
-import { NavProgress } from "./components/atoms/NavProgress";
 import { FailedScreen } from "./components/organisms/FailedScreen";
+import { NavProgress } from "./components/organisms/NavProgress";
 import { FAILED_TEXTS } from "./lib/failedTexts";
-import { useHydrated } from "./lib/hooks";
 import { useKept } from "./lib/kept";
 import { keptReports, postKept, postKeptPhoto, sendKept } from "./lib/offline";
 import { followLinksOffline } from "./lib/offlineLinks";

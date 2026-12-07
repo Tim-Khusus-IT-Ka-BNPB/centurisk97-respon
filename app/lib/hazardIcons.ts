@@ -1,4 +1,4 @@
-import type { IconName } from "../components/atoms/icons";
+import type { IconName } from "@centurisk97/platform/kit";
 
 // One line icon per hazard type, the same on the choice tiles and the desk map.
 export const HAZARD_ICONS: Readonly<Record<string, IconName>> = {

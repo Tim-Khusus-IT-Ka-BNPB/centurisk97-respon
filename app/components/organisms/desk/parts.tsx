@@ -1,3 +1,4 @@
+import { Icon, type IconName } from "@centurisk97/platform/kit";
 import type { DeskQueue } from "../../../../src/contract/desk";
 import type { Text } from "../../../../src/copy/text";
 import {
@@ -12,8 +13,6 @@ import { cn } from "../../../lib/cn";
 import { STATUS_GROUPS } from "../../../lib/deskMap";
 import type { DeskFilters } from "../../../lib/deskTypes";
 import { useText } from "../../../lib/text";
-import { Icon } from "../../atoms/Icon";
-import type { IconName } from "../../atoms/icons";
 
 export const STATUSES = ["new", "seen", "under_review", "forwarded", "in_handling", "closed", "invalid"] as const;
 export type Status = (typeof STATUSES)[number];

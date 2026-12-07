@@ -1,6 +1,6 @@
+import type { IconName } from "@centurisk97/platform/kit";
 import type { DeskSummary } from "../../../../src/contract/desk";
 import type { Text } from "../../../../src/copy/text";
-import type { IconName } from "../../atoms/icons";
 
 export type MenuItem = {
   readonly to: string;

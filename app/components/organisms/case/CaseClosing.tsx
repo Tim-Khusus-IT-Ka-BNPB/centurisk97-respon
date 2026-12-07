@@ -1,11 +1,9 @@
+import { Button, Field, Input, Textarea } from "@centurisk97/platform/kit";
 import { Form, useNavigation } from "react-router";
 import type { CaseView } from "../../../../src/contract/cases";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
-import { problemOf } from "../../../lib/envelope";
+import { problemOf, problemText } from "../../../lib/envelope";
 import { useText } from "../../../lib/text";
-import { Button } from "../../atoms/Button";
-import { Input, Textarea } from "../../atoms/controls";
-import { Field } from "../../molecules/Field";
 import { when } from "../desk/parts";
 
 // What keeps an event from ending clean (D13): each reason, a count or not yet recorded.
@@ -43,13 +41,17 @@ export function CaseClosing({ view, envelope }: { readonly view: CaseView; reado
           <Form method="post" preventScrollReset className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="intent" value="close" />
             <input type="hidden" name="revision" value={view.file.revision} />
-            <Field id="endedOn" label={t("desk.case.close.endedOn")} problem={problemOf(envelope, "endedOn")}>
+            <Field
+              id="endedOn"
+              label={t("desk.case.close.endedOn")}
+              error={problemText(t, problemOf(envelope, "endedOn"))}
+            >
               {(control) => <Input {...control} type="date" defaultValue={view.day} max={view.day} />}
             </Field>
             <Field
               id="note"
               label={t("desk.case.close.note")}
-              problem={problemOf(envelope, "note")}
+              error={problemText(t, problemOf(envelope, "note"))}
               className="flex min-w-0 flex-col gap-1.5 sm:col-span-2"
             >
               {(control) => <Textarea {...control} maxLength={500} />}
@@ -74,7 +76,7 @@ export function CaseClosing({ view, envelope }: { readonly view: CaseView; reado
       {bnpb && status !== "open" ? (
         <Form method="post" preventScrollReset className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="intent" value="reopen" />
-          <Field id="reason" label={t("desk.case.reopen.reason")} problem={problemOf(envelope, "reason")}>
+          <Field id="reason" label={t("desk.case.reopen.reason")} error={problemText(t, problemOf(envelope, "reason"))}>
             {(control) => <Input {...control} maxLength={300} />}
           </Field>
           <Button variant="secondary" busyLabel={busy("reopen")}>

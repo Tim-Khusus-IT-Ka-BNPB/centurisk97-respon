@@ -1,8 +1,7 @@
+import { Icon, type IconName } from "@centurisk97/platform/kit";
 import type { TicketStatus } from "../../../src/domain/stages";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import type { IconName } from "../atoms/icons";
 
 const STAGE_ICON: Readonly<Record<TicketStatus, IconName>> = {
   new: "inbox",

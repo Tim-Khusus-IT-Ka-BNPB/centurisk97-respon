@@ -1,3 +1,4 @@
+import { Button, Field, Icon, Notice, Select, Textarea } from "@centurisk97/platform/kit";
 import { Form, useNavigation } from "react-router";
 import type { DeskReport, DeskSummary } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
@@ -5,14 +6,9 @@ import { longDate } from "../../../../src/copy/time";
 import { DOUBT_REASONS } from "../../../../src/domain/doubt";
 import { cn } from "../../../lib/cn";
 import type { DeskTyped } from "../../../lib/deskTypes";
-import { firstInvalid, problemOf } from "../../../lib/envelope";
+import { firstInvalid, problemOf, problemText } from "../../../lib/envelope";
 import { useFocusOnChange } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
-import { Button } from "../../atoms/Button";
-import { Select, Textarea } from "../../atoms/controls";
-import { Icon } from "../../atoms/Icon";
-import { Field } from "../../molecules/Field";
-import { Notice } from "../../molecules/Notice";
 import { type Item, LevelChip, when } from "./parts";
 
 // The folder, Sampah: reports whose words the SI read twice as no report at all, with nothing that confirms them
@@ -173,7 +169,7 @@ export function FolderDecision({
           <Field
             id="reason"
             label={t("desk.doubt.reason")}
-            problem={problemOf(envelope, "reason")}
+            error={problemText(t, problemOf(envelope, "reason"))}
             focus={problemOf(envelope, "reason") !== null}
           >
             {(control) => (
@@ -191,7 +187,7 @@ export function FolderDecision({
             id="note"
             label={t("desk.doubt.note")}
             hint={t("desk.doubt.noteHint")}
-            problem={problemOf(envelope, "note")}
+            error={problemText(t, problemOf(envelope, "note"))}
             focus={problemOf(envelope, "note") !== null}
           >
             {(control) => <Textarea {...control} rows={3} defaultValue={typed?.values.note} />}

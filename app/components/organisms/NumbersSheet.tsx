@@ -1,8 +1,7 @@
+import { CallRow, Icon } from "@centurisk97/platform/kit";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 import { callNowRows, INFORMATION } from "../../lib/numbers";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import { CallRow } from "../molecules/CallRow";
 
 // The numbers over a report, already in the page: the header's call icon opens them, so 112 is two taps
 // away on every step with signal, without it and with the service down, and nothing is fetched or left.

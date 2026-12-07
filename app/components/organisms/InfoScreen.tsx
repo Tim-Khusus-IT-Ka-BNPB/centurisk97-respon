@@ -1,3 +1,4 @@
+import { Button, buttonStyles, CallRow, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
 import { useState } from "react";
 import { Link, useNavigation, useSubmit } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
@@ -5,16 +6,11 @@ import type { OutlookView } from "../../../src/contract/outlook";
 import type { Instant } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { readPosition } from "../../lib/device";
-import { useHydrated } from "../../lib/hooks";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
-import { Button, buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { CallRow } from "../molecules/CallRow";
-import { Notice } from "../molecules/Notice";
-import { SavedNotice } from "../molecules/SavedNotice";
-import { SigapSays } from "../molecules/Sigap";
 import { InfoSearch } from "./InfoSearch";
+import { SavedNotice } from "./SavedNotice";
+import { SigapSays } from "./Sigap";
 import { WarningPanel } from "./WarningPanel";
 
 type Regency = { readonly code: string; readonly name: string; readonly provinceName: string };

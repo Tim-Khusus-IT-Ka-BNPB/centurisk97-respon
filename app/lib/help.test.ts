@@ -9,7 +9,6 @@ import {
   questionHref,
   questionId,
   searchHelp,
-  splitMatches,
   topicsFor,
 } from "./help";
 
@@ -135,15 +134,5 @@ describe("searching", () => {
       topic: "info",
       stem: "info.warnings",
     });
-  });
-
-  test("marks each match in the text, case kept", () => {
-    expect(splitMatches("Foto dan foto lagi", "foto")).toEqual([
-      { text: "Foto", match: true, at: 0 },
-      { text: " dan ", match: false, at: 4 },
-      { text: "foto", match: true, at: 9 },
-      { text: " lagi", match: false, at: 13 },
-    ]);
-    expect(splitMatches("Ada foto", null)).toEqual([{ text: "Ada foto", match: false, at: 0 }]);
   });
 });

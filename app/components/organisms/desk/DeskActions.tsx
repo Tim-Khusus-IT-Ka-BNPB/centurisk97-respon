@@ -1,3 +1,16 @@
+import {
+  Button,
+  buttonStyles,
+  errorIdOf,
+  Field,
+  FieldError,
+  Icon,
+  type IconName,
+  Input,
+  Notice,
+  Textarea,
+  useHydrated,
+} from "@centurisk97/platform/kit";
 import { type ReactNode, useRef, useState } from "react";
 import { Form, useNavigation, useSubmit } from "react-router";
 import type { DeskReport } from "../../../../src/contract/desk";
@@ -7,15 +20,9 @@ import { CHECK_RESULTS } from "../../../../src/domain/fieldCheck";
 import { PROOF } from "../../../../src/domain/handling";
 import type { DeskTyped } from "../../../lib/deskTypes";
 import { photoFix, preparePhoto } from "../../../lib/device";
-import { errorIdOf, firstInvalid, problemOf } from "../../../lib/envelope";
-import { useFocusOnChange, useHydrated } from "../../../lib/hooks";
+import { firstInvalid, problemOf, problemText } from "../../../lib/envelope";
+import { useFocusOnChange } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
-import { Button, buttonStyles } from "../../atoms/Button";
-import { Input, Textarea } from "../../atoms/controls";
-import { Icon } from "../../atoms/Icon";
-import type { IconName } from "../../atoms/icons";
-import { Field, FieldError } from "../../molecules/Field";
-import { Notice } from "../../molecules/Notice";
 import { type Status, StatusDot, when } from "./parts";
 
 type FormProps = {
@@ -93,14 +100,14 @@ function ActionFields({ report, envelope, typed }: FormProps) {
               </label>
             ))}
           </div>
-          <FieldError id="actions" problem={problem} />
+          <FieldError id="actions" error={problemText(t, problem)} />
         </fieldset>
       )}
       <Field
         id="otherAction"
         label={t("desk.actions.other")}
         hint={t("desk.actions.otherHint")}
-        problem={problemOf(envelope, "otherAction") ?? (offered.length === 0 ? problem : null)}
+        error={problemText(t, problemOf(envelope, "otherAction") ?? (offered.length === 0 ? problem : null))}
         focus={problemOf(envelope, "otherAction") !== null || (offered.length === 0 && problem !== null)}
       >
         {(control) => <Input {...control} defaultValue={typed?.values.otherAction} autoComplete="off" />}
@@ -149,7 +156,7 @@ function StatusForm({ report, envelope, typed }: FormProps) {
         id="note"
         label={t(rule === "any" ? "desk.move.note.optional" : `desk.move.note.${rule}`)}
         hint={t(rule === "closing" && report.proofs.length > 0 ? "desk.move.hint.optional" : `desk.move.hint.${rule}`)}
-        problem={problemOf(envelope, "note")}
+        error={problemText(t, problemOf(envelope, "note"))}
         focus={problemOf(envelope, "note") !== null}
       >
         {(control) => <Textarea {...control} rows={3} defaultValue={typed?.values.note} />}
@@ -249,7 +256,7 @@ function ProofForm({ report, envelope }: Omit<FormProps, "typed">) {
         }}
       />
       {hydrated ? null : <Button variant="secondary">{t("desk.proof.submit")}</Button>}
-      <FieldError id="proof" problem={problem} />
+      <FieldError id="proof" error={problemText(t, problem)} />
     </Form>
   );
 }
@@ -289,7 +296,7 @@ function CheckForm({ report, envelope, typed }: FormProps) {
             </span>
           </label>
         ))}
-        <FieldError id="result" problem={resultProblem} />
+        <FieldError id="result" error={problemText(t, resultProblem)} />
       </fieldset>
       <fieldset hidden={hydrated && picked !== "partly"} className="min-w-0">
         <legend className="pb-2 font-semibold">{t("desk.check.figures")}</legend>
@@ -300,7 +307,7 @@ function CheckForm({ report, envelope, typed }: FormProps) {
               id={fieldId}
               label={t(`field.${fieldId}.label`)}
               unit={t(`unit.${unit}`)}
-              problem={problemOf(envelope, fieldId)}
+              error={problemText(t, problemOf(envelope, fieldId))}
               focus={problemOf(envelope, fieldId) !== null}
             >
               {(control) => (
@@ -321,7 +328,7 @@ function CheckForm({ report, envelope, typed }: FormProps) {
         id="checkNote"
         label={t("desk.check.note")}
         hint={t("desk.check.noteHint")}
-        problem={problemOf(envelope, "checkNote")}
+        error={problemText(t, problemOf(envelope, "checkNote"))}
         focus={problemOf(envelope, "checkNote") !== null}
       >
         {(control) => <Textarea {...control} rows={3} defaultValue={typed?.values.checkNote} />}
@@ -356,7 +363,7 @@ function ReplyForm({ report, envelope, typed }: FormProps) {
           id="reply"
           label={t("desk.reply.label")}
           hint={t("desk.reply.hint")}
-          problem={problemOf(envelope, "reply")}
+          error={problemText(t, problemOf(envelope, "reply"))}
           focus={problemOf(envelope, "reply") !== null}
         >
           {(control) => <Textarea {...control} rows={3} defaultValue={typed?.values.reply} />}

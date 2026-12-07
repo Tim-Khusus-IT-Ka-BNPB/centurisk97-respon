@@ -1,9 +1,8 @@
+import { Icon, Notice } from "@centurisk97/platform/kit";
 import { localDateText } from "../../../src/copy/time";
 import { PRIVACY } from "../../../src/domain/privacy";
 import { PRIVACY_SECTIONS, PRIVACY_SUMMARY_ID, privacySectionId } from "../../lib/docs";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import { Notice } from "../molecules/Notice";
 import { PrivacySummary } from "./PrivacySummary";
 import { PrivacyText } from "./PrivacyText";
 import { SectionNav } from "./SectionNav";

@@ -1,11 +1,10 @@
+import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import type { ReportVersion } from "../../../src/contract/ownReport";
 import type { Text } from "../../../src/copy/text";
 import { clockTime, shortDate } from "../../../src/copy/time";
 import { rowParts } from "../../../src/copy/values";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
 
 type Change = ReportVersion["changes"][number];
 

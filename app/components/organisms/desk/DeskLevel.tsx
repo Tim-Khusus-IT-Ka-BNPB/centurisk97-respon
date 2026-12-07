@@ -1,8 +1,7 @@
+import { Icon, type IconName } from "@centurisk97/platform/kit";
 import type { DeskReport } from "../../../../src/contract/desk";
 import { cn } from "../../../lib/cn";
 import { useText } from "../../../lib/text";
-import { Icon } from "../../atoms/Icon";
-import type { IconName } from "../../atoms/icons";
 import { ConfirmedChip } from "./DeskDoubt";
 import { EmergencyChip, LevelChip } from "./parts";
 

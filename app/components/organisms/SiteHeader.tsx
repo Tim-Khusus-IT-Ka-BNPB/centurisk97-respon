@@ -1,11 +1,10 @@
+import { BrandLockup, Icon, ThemeSwitch } from "@centurisk97/platform/kit";
 import { Link, useLocation } from "react-router";
 import { cn } from "../../lib/cn";
 import { wholeLoadProps } from "../../lib/nav";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import { BrandLockup } from "../molecules/BrandLockup";
-import { LanguagePicker } from "../molecules/LanguagePicker";
-import { ThemeSwitch } from "../molecules/ThemeSwitch";
+import { useThemeSwitch } from "../../lib/themeSwitch";
+import { LanguagePicker } from "./LanguagePicker";
 import { NumbersSheet } from "./NumbersSheet";
 
 // The band on every page: the skip to the page's own content, the way home, the language and the
@@ -28,6 +27,7 @@ export function SiteHeader({
   readonly theme?: boolean;
 }) {
   const t = useText();
+  const themeSwitch = useThemeSwitch();
   const { pathname } = useLocation();
   return (
     <header className="relative border-b border-line bg-header">
@@ -50,7 +50,7 @@ export function SiteHeader({
             aria-current={pathname === "/" ? "page" : undefined}
             className="-mx-1 inline-flex min-h-target-min max-w-full items-center rounded-control px-1"
           >
-            <BrandLockup />
+            <BrandLockup name={t("app.brand")} organisation={t("home.contact.organisation")} />
           </Link>
         </div>
         <div className="flex shrink-0 items-center gap-2 lg:gap-4">
@@ -69,7 +69,9 @@ export function SiteHeader({
           ) : null}
           {sheet ? <NumbersSheet /> : null}
           {/* A report's header keeps the language and the call at 320: the theme waits for more room. */}
-          {theme ? <ThemeSwitch className={nav ? "hidden lg:block" : sheet ? "hidden sm:block" : undefined} /> : null}
+          {theme ? (
+            <ThemeSwitch {...themeSwitch} className={nav ? "hidden lg:block" : sheet ? "hidden sm:block" : undefined} />
+          ) : null}
         </div>
       </div>
     </header>

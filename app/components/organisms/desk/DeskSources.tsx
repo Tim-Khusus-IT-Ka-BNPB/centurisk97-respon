@@ -1,8 +1,7 @@
+import { Icon, Notice } from "@centurisk97/platform/kit";
 import type { DeskSources, DeskSummary } from "../../../../src/contract/desk";
 import { cn } from "../../../lib/cn";
 import { useText } from "../../../lib/text";
-import { Icon } from "../../atoms/Icon";
-import { Notice } from "../../molecules/Notice";
 import { DeskShell } from "./DeskShell";
 import { ALL_FILTERS, when, whenShort } from "./parts";
 

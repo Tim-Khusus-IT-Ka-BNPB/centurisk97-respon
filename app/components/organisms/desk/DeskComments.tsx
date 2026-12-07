@@ -1,9 +1,8 @@
+import { Button, Input } from "@centurisk97/platform/kit";
 import { Form, useNavigation } from "react-router";
 import type { DeskReport } from "../../../../src/contract/desk";
 import { cn } from "../../../lib/cn";
 import { useText } from "../../../lib/text";
-import { Button } from "../../atoms/Button";
-import { Input } from "../../atoms/controls";
 import { when } from "./parts";
 
 type Comments = NonNullable<DeskReport["comments"]>;

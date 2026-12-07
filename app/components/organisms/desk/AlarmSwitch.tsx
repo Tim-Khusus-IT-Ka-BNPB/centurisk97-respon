@@ -1,3 +1,4 @@
+import { Icon } from "@centurisk97/platform/kit";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   type AlarmState,
@@ -8,7 +9,6 @@ import {
   wakeOnGesture,
 } from "../../../lib/alarm";
 import { useText } from "../../../lib/text";
-import { Icon } from "../../atoms/Icon";
 
 // Before the page runs script there is nothing to turn on.
 const unknown = (): AlarmState => "none";

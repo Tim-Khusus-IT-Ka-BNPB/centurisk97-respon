@@ -1,10 +1,9 @@
+import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { data, Link, redirect } from "react-router";
 import type { Comments } from "../../src/contract/comments";
 import type { MeResponse } from "../../src/contract/draft";
 import type { ErrorEnvelope } from "../../src/contract/errors";
 import type { FeedEntry } from "../../src/contract/publicFeed";
-import { buttonStyles } from "../components/atoms/Button";
-import { Icon } from "../components/atoms/Icon";
 import { CardComments } from "../components/organisms/CardComments";
 import { FeedCard, Unavailable } from "../components/organisms/FeedScreen";
 import { Page } from "../components/templates/Page";

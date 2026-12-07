@@ -1,9 +1,8 @@
+import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import { dateText } from "../../../src/copy/time";
 import { wholeLoadProps } from "../../lib/nav";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
 
 // When a life is at risk this page is not the help: 112 and Nomor penting come before everything,
 // the only red object on the page. On a phone the call comes before its note, and below 360px the block

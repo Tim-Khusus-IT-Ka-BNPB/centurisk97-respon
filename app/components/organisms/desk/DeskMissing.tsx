@@ -1,3 +1,4 @@
+import { Button, Icon, Input, Notice } from "@centurisk97/platform/kit";
 import { Form, Link } from "react-router";
 import type { DeskSummary } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
@@ -6,10 +7,6 @@ import { MISSING_STATUSES, type MissingStatus, mayMoveMissing } from "../../../.
 import type { DeskMissingOne } from "../../../lib/missingTypes";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
-import { Button } from "../../atoms/Button";
-import { Input } from "../../atoms/controls";
-import { Icon } from "../../atoms/Icon";
-import { Notice } from "../../molecules/Notice";
 import { DeskShell } from "./DeskShell";
 import { ALL_FILTERS, spacedNumber, whenShort } from "./parts";
 

@@ -1,9 +1,8 @@
+import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { cn } from "../../lib/cn";
 import { NAV, ROW_PLACES } from "../../lib/nav";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { PlaceLink } from "../molecules/PlaceLink";
+import { PlaceLink } from "./PlaceLink";
 
 // A tab's look: the page open in the primary colour, bold, with a bar under it; a hover only fills.
 // The row's places and Laporan saya are labels only, set at meta size below 1280px, so the row stays one

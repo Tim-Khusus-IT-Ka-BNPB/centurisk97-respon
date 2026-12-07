@@ -1,17 +1,22 @@
+import {
+  Button,
+  buttonStyles,
+  CallRow,
+  Field,
+  FieldError,
+  Icon,
+  Input,
+  Notice,
+  Textarea,
+} from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { Form, Link } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { RELATIONS, SEXES } from "../../../src/domain/missingPerson";
 import { cn } from "../../lib/cn";
-import { problemOf } from "../../lib/envelope";
+import { problemOf, problemText } from "../../lib/envelope";
 import type { MissingLoad, MissingVillage } from "../../lib/missingTypes";
 import { useText } from "../../lib/text";
-import { Button, buttonStyles } from "../atoms/Button";
-import { Input, Textarea } from "../atoms/controls";
-import { Icon } from "../atoms/Icon";
-import { CallRow } from "../molecules/CallRow";
-import { Field, FieldError } from "../molecules/Field";
-import { Notice } from "../molecules/Notice";
 
 type FormLoad = Extract<MissingLoad, { kind: "form" }>;
 type Typed = Readonly<Record<string, string>>;
@@ -52,7 +57,7 @@ function Choices({
           </label>
         ))}
       </div>
-      <FieldError id={name} problem={problem} />
+      <FieldError id={name} error={problemText(t, problem)} />
     </fieldset>
   );
 }
@@ -92,7 +97,7 @@ function VillageChoice({
           </label>
         ))}
       </div>
-      <FieldError id="villageCode" problem={problem} />
+      <FieldError id="villageCode" error={problemText(t, problem)} />
     </fieldset>
   );
 }
@@ -129,7 +134,7 @@ function TextField({
       label={t(`missing.field.${name}`)}
       unit={unitKey ? t(unitKey) : optional ? t("missing.optional") : null}
       hint={hint ? t(`missing.field.${name}Hint`) : undefined}
-      problem={problemOf(envelope, name)}
+      error={problemText(t, problemOf(envelope, name))}
     >
       {(control) =>
         long ? (
@@ -362,7 +367,7 @@ function Report({
               label={t("missing.field.photo")}
               unit={t("missing.optional")}
               hint={t("missing.field.photoHint")}
-              problem={problemOf(envelope, "photo")}
+              error={problemText(t, problemOf(envelope, "photo"))}
             >
               {(control) => (
                 <input

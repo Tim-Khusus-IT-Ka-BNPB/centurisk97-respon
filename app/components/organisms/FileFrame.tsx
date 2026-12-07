@@ -1,5 +1,5 @@
+import { useHydrated } from "@centurisk97/platform/kit";
 import { useNavigate } from "react-router";
-import { useHydrated } from "../../lib/hooks";
 import { useText } from "../../lib/text";
 
 const FILE_FRAME = "file";

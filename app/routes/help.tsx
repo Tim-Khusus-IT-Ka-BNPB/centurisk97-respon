@@ -1,7 +1,7 @@
 import { data, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Education } from "../../src/contract/education";
-import { HelpSearch } from "../components/molecules/HelpSearch";
 import { HelpScreen } from "../components/organisms/HelpScreen";
+import { HelpSearch } from "../components/organisms/HelpSearch";
 import { Page } from "../components/templates/Page";
 import { backHere, helpEducation, openOf, queryOf } from "../lib/help";
 import { useHelpTerm } from "../lib/helpTerm";

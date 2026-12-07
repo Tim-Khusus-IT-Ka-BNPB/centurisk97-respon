@@ -1,7 +1,6 @@
+import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
 
 // A report set aside because its words were not read as a disaster report, on its sender's own page: what
 // happened, and that a new report with the story is the way on. It asks nothing of them about this one: the

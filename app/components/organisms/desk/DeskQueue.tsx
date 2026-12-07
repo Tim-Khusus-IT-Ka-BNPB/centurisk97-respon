@@ -1,3 +1,4 @@
+import { buttonStyles, Icon, type IconName, Notice, Pagination } from "@centurisk97/platform/kit";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Link, useRevalidator } from "react-router";
 import type { DeskGallery, DeskQueue, DeskSummary } from "../../../../src/contract/desk";
@@ -10,12 +11,8 @@ import { foldEvents } from "../../../lib/deskEvents";
 import { useDeskRefresh } from "../../../lib/deskLive";
 import type { DeskFilters, DeskShown } from "../../../lib/deskTypes";
 import { hazardIcon } from "../../../lib/hazardIcons";
+import { RouterLink } from "../../../lib/routerLink";
 import { useText } from "../../../lib/text";
-import { buttonStyles } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
-import type { IconName } from "../../atoms/icons";
-import { Notice } from "../../molecules/Notice";
-import { Pagination } from "../../molecules/Pagination";
 import { AssignedLine } from "./DeskAssignment";
 import { ConfirmedChip, FolderChips, FolderHead } from "./DeskDoubt";
 import { FilterBar, ViewTabs } from "./DeskFilters";
@@ -318,6 +315,7 @@ function ListView({ queue, filters }: { readonly queue: DeskQueue; readonly filt
       <QueueTable items={queue.items} />
       <QueueCards items={queue.items} />
       <Pagination
+        link={RouterLink}
         page={queue.page}
         pages={queue.pageCount}
         hrefFor={(page) => deskLink(filters, { page })}

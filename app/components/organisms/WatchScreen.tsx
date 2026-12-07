@@ -1,3 +1,4 @@
+import { Icon, Notice } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Watch } from "../../../src/contract/publicFeed";
@@ -6,11 +7,9 @@ import { cn } from "../../lib/cn";
 import { isLimit } from "../../lib/envelope";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import { Notice } from "../molecules/Notice";
-import { SavedNotice } from "../molecules/SavedNotice";
 import { FeedModes } from "./FeedFilters";
 import { LevelTag } from "./InfoScreen";
+import { SavedNotice } from "./SavedNotice";
 
 export type WatchLoad =
   | { readonly kind: "watch"; readonly watch: Watch }

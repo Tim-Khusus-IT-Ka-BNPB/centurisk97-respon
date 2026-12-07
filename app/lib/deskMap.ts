@@ -1,9 +1,9 @@
+import { ICONS, type IconName } from "@centurisk97/platform/kit";
 import Supercluster from "supercluster";
 import type { DeskMap } from "../../src/contract/desk";
 import type { FeedEntry } from "../../src/contract/publicFeed";
 import { hazardKey } from "../../src/copy/hazardKey";
 import type { Text } from "../../src/copy/text";
-import { ICONS, type IconName } from "../components/atoms/icons";
 import { hazardIcon } from "./hazardIcons";
 
 export type MapPoint = DeskMap["points"][number];

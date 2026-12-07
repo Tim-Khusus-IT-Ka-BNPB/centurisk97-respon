@@ -1,10 +1,10 @@
+import { Icon } from "@centurisk97/platform/kit";
 import { type MouseEvent, type ReactNode, useRef } from "react";
 import { Form, useLocation } from "react-router";
 import { LANGUAGE_GROUPS, OFFERED } from "../../../src/copy/languages";
 import { cn } from "../../lib/cn";
 import { backHere } from "../../lib/help";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
 
 // "Bahasa Batak Toba" reads as "Batak Toba" on a tile under its island; "Bahasa Indonesia" as "Indonesia".
 const shortName = (name: string) => name.replace(/^Bahasa /, "");

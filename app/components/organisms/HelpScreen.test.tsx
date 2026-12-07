@@ -4,8 +4,8 @@ import { useLocation } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { HELP_TOPICS, type HelpEducation } from "../../lib/help";
 import { renderPage } from "../../testing/render";
-import { HelpSearch } from "../molecules/HelpSearch";
 import { HelpScreen } from "./HelpScreen";
+import { HelpSearch } from "./HelpSearch";
 
 const EDUCATION: HelpEducation = {
   topics: [

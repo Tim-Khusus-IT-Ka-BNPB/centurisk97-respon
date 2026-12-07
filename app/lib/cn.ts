@@ -1,9 +1,5 @@
-import { type ClassValue, clsx } from "clsx";
-import { extendTailwindMerge } from "tailwind-merge";
+import { classHelper } from "@centurisk97/platform/kit";
 
-// The theme's type sizes must not be read as colours, or "text-meta text-muted" would lose one.
-const merge = extendTailwindMerge({
-  extend: { classGroups: { "font-size": [{ text: ["meta", "body", "card", "page", "ticket", "tab"] }] } },
-});
-
-export const cn = (...classes: ClassValue[]) => merge(clsx(classes));
+// The kit's class helper, told respon's own type size: it must not be read as a colour, or "text-tab text-muted"
+// would lose one.
+export const cn = classHelper(["tab"]);

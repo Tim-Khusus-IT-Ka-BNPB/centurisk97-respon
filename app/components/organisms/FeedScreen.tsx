@@ -1,3 +1,4 @@
+import { buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
@@ -15,13 +16,10 @@ import { useOnline } from "../../lib/hooks";
 import { useKept } from "../../lib/kept";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { Notice } from "../molecules/Notice";
-import { SavedNotice } from "../molecules/SavedNotice";
 import { eventShort, Impact, StatusDot, whenShort } from "./desk/parts";
 import { FeedModes, FeedPrivacy, Filters, feedQuery } from "./FeedFilters";
 import { FeedMap } from "./FeedMap";
+import { SavedNotice } from "./SavedNotice";
 
 // Follow an event on this device (D86); a status changed since it was followed is marked.
 function FollowButton({

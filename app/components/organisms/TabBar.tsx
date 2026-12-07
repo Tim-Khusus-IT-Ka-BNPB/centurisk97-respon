@@ -1,9 +1,9 @@
+import { Icon } from "@centurisk97/platform/kit";
 import { BAR_START, NAV, type NavItem } from "../../lib/nav";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import { barCell, CellLabel } from "../molecules/BarCell";
-import { PlaceLink } from "../molecules/PlaceLink";
+import { barCell, CellLabel } from "./BarCell";
 import { MoreSheet } from "./MoreSheet";
+import { PlaceLink } from "./PlaceLink";
 
 function Place({ item, tour }: { readonly item: NavItem; readonly tour?: string }) {
   const t = useText();

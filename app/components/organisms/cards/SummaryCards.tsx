@@ -1,15 +1,13 @@
+import { Button, buttonStyles, Icon, type IconName, Notice, useMountFocus } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { Form, Link } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import { clockTime, longDate } from "../../../../src/copy/time";
 import { hazardOf, type RowView, rowView } from "../../../../src/copy/values";
 import { cardProblem } from "../../../lib/envelope";
-import { useBusy, useMountFocus } from "../../../lib/hooks";
+import { useBusy } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
-import { Button, buttonStyles } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
-import type { IconName } from "../../atoms/icons";
-import { LifeLine, Notice } from "../../molecules/Notice";
+import { LifeLine } from "../LifeLine";
 import { CardShell, headingIdOf, TurnForm, useDraftView } from "./CardShell";
 import { FollowUpCardView } from "./FollowUpCards";
 

@@ -1,7 +1,7 @@
 import { data } from "react-router";
 import type { Education } from "../../src/contract/education";
-import { drawnNow } from "../components/molecules/SavedNotice";
 import { PrepareScreen } from "../components/organisms/PrepareScreen";
+import { drawnNow } from "../components/organisms/SavedNotice";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";

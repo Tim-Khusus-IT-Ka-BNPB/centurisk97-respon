@@ -1,9 +1,8 @@
+import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import { CASE_FILE_STATUSES, type CaseFileStatus, type CaseList } from "../../../../src/contract/cases";
 import type { DeskSummary } from "../../../../src/contract/desk";
 import { useText } from "../../../lib/text";
-import { buttonStyles } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
 import { DeskShell } from "./DeskShell";
 import { ALL_FILTERS, whenShort } from "./parts";
 

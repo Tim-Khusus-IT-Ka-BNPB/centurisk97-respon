@@ -1,3 +1,4 @@
+import { buttonStyles, Icon, Input, Label, Notice, Pagination, Select } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { Form, Link } from "react-router";
 import type { DeskSummary } from "../../../../src/contract/desk";
@@ -8,13 +9,9 @@ import { FACILITY_KINDS } from "../../../../src/domain/facilities";
 import { CONTACT_KINDS } from "../../../../src/domain/numbersEdit";
 import { isLimit } from "../../../lib/envelope";
 import { type NumbersSaved, type NumbersView, numbersLink } from "../../../lib/numbersView";
+import { RouterLink } from "../../../lib/routerLink";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
-import { buttonStyles } from "../../atoms/Button";
-import { Input, Label, Select } from "../../atoms/controls";
-import { Icon } from "../../atoms/Icon";
-import { Notice } from "../../molecules/Notice";
-import { Pagination } from "../../molecules/Pagination";
 import { FacilityForm, NumberForm, type NumbersRefused, RemoveForm } from "./DeskNumberForms";
 import { DeskShell } from "./DeskShell";
 import { ALL_FILTERS, whenShort } from "./parts";
@@ -100,6 +97,7 @@ function Pages({ view }: { readonly view: NumbersView }) {
   const { page, pages } = view.list;
   return (
     <Pagination
+      link={RouterLink}
       page={page}
       pages={pages}
       hrefFor={(to) => numbersLink({ tab: view.tab, ...view.search }, to)}

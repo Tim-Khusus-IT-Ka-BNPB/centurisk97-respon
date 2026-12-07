@@ -1,12 +1,8 @@
+import { ActionRow, errorIdOf, Field, FieldError, Icon, Input, Textarea, TileCheck } from "@centurisk97/platform/kit";
 import type { Card } from "../../../../src/contract/card";
 import { rowParts } from "../../../../src/copy/values";
-import { errorIdOf, problemOf } from "../../../lib/envelope";
+import { problemOf, problemText } from "../../../lib/envelope";
 import { useText } from "../../../lib/text";
-import { Input, Textarea } from "../../atoms/controls";
-import { Icon } from "../../atoms/Icon";
-import { TileCheck } from "../../molecules/ChoiceTile";
-import { Field, FieldError } from "../../molecules/Field";
-import { ActionRow } from "../../molecules/layout";
 import { CardShell, TurnForm, useDraftView, useFocusField, usePostedOptions, usePostedValue } from "./CardShell";
 import { OptionAction, SaveAction, useCharCount } from "./FormCards";
 import { StateMark } from "./SummaryCards";
@@ -62,7 +58,7 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
           <Field
             id="date"
             label={t("card.timeCard.date")}
-            problem={null}
+            error={null}
             focus={dateTarget === "date"}
             className="reveal-other-date min-w-0 flex-col gap-1.5"
           >
@@ -79,13 +75,13 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
               />
             )}
           </Field>
-          <FieldError id="date" problem={dateProblem} />
+          <FieldError id="date" error={problemText(t, dateProblem)} />
         </fieldset>
         <div className="hide-when-older flex flex-col gap-3">
           <Field
             id="hour"
             label={t("card.timeCard.hour")}
-            problem={problemOf(envelope, "hour")}
+            error={problemText(t, problemOf(envelope, "hour"))}
             focus={focus === "hour"}
             className="dim-when-hour-unknown flex min-w-0 flex-col gap-1.5 transition-opacity duration-150 motion-reduce:transition-none"
           >
@@ -210,7 +206,7 @@ export function ChronologyReviewCard({ card }: { readonly card: Extract<Card, { 
               id="note"
               label={t("card.chronologyReview.add")}
               hint={t("card.chronologyReview.noteHint")}
-              problem={problemOf(envelope, "note")}
+              error={problemText(t, problemOf(envelope, "note"))}
               focus={focus === "note"}
             >
               {(control) => <Textarea {...control} defaultValue={note} onInput={count.onInput} />}

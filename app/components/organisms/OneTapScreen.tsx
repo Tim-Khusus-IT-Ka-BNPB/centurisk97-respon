@@ -1,3 +1,4 @@
+import { Button, buttonStyles, CallRow, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { OneTapSent, OneTapStart } from "../../../src/contract/emergency";
@@ -7,14 +8,9 @@ import { SELECTABLE_HAZARD_TYPES } from "../../../src/domain/hazards";
 import { OFFLINE_PHOTOS } from "../../../src/domain/offline";
 import { postJson } from "../../lib/clientApi";
 import { isRecentFile, photoFix, preparePhoto, readPosition } from "../../lib/device";
-import { useHydrated } from "../../lib/hooks";
 import { keepReport, type OfflineReport, photoText, postKept, postKeptPhoto, sendKept } from "../../lib/offline";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
-import { Button, buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { CallRow } from "../molecules/CallRow";
-import { Notice } from "../molecules/Notice";
 
 type Step =
   | { readonly kind: "ready" | "reading" | "sending" }

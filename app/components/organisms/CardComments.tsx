@@ -1,15 +1,11 @@
+import { Button, buttonStyles, Field, Icon, Notice, Textarea } from "@centurisk97/platform/kit";
 import { Form, Link, useNavigation } from "react-router";
 import type { Comments } from "../../../src/contract/comments";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { COMMENT_MAX } from "../../../src/domain/comments";
-import { isLimit, problemOf } from "../../lib/envelope";
+import { isLimit, problemOf, problemText } from "../../lib/envelope";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
-import { Button, buttonStyles } from "../atoms/Button";
-import { Textarea } from "../atoms/controls";
-import { Icon } from "../atoms/Icon";
-import { Field } from "../molecules/Field";
-import { Notice } from "../molecules/Notice";
 import { whenShort } from "./desk/parts";
 
 // What the page was told after a post: a refusal not of the text box, or what was just done.
@@ -103,7 +99,7 @@ export function CardComments({
             id="text"
             label={t("feed.comments.field")}
             hint={t("feed.comments.hint")}
-            problem={problemOf(envelope, "text")}
+            error={problemText(t, problemOf(envelope, "text"))}
           >
             {(control) => (
               // A kept comment is a new one on the list: the box starts empty again.

@@ -1,6 +1,6 @@
+import { Icon } from "@centurisk97/platform/kit";
 import { Link, redirect } from "react-router";
-import { Icon } from "../components/atoms/Icon";
-import { LanguageChooser } from "../components/molecules/LanguagePicker";
+import { LanguageChooser } from "../components/organisms/LanguagePicker";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
 import { useText } from "../lib/text";

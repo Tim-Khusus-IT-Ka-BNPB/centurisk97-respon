@@ -1,3 +1,4 @@
+import { Notice } from "@centurisk97/platform/kit";
 import { Link, useSearchParams } from "react-router";
 import type { CaseView } from "../../../../src/contract/cases";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
@@ -7,7 +8,6 @@ import { cn } from "../../../lib/cn";
 import { isLimit, problemOf } from "../../../lib/envelope";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
-import { Notice } from "../../molecules/Notice";
 import { chip } from "../FeedFilters";
 import { CaseClosing } from "./CaseClosing";
 import { CaseFileFields } from "./CaseFileFields";

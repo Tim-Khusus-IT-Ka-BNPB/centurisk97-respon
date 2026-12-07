@@ -1,14 +1,11 @@
+import { Button, Field, Icon, Select } from "@centurisk97/platform/kit";
 import { Form, useNavigation } from "react-router";
 import type { DeskReport } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import type { Text } from "../../../../src/copy/text";
 import type { DeskArea } from "../../../lib/deskTypes";
-import { problemOf } from "../../../lib/envelope";
+import { problemOf, problemText } from "../../../lib/envelope";
 import { useText } from "../../../lib/text";
-import { Button } from "../../atoms/Button";
-import { Select } from "../../atoms/controls";
-import { Icon } from "../../atoms/Icon";
-import { Field } from "../../molecules/Field";
 import { DoubtPast } from "./DeskDoubt";
 
 type Assignment = DeskReport["assignment"];
@@ -59,7 +56,7 @@ function Reassign({
           id="area"
           label={t("desk.assign.select")}
           hint={t("desk.assign.hint")}
-          problem={problem}
+          error={problemText(t, problem)}
           focus={problem !== null}
         >
           {(control) => (

@@ -1,3 +1,4 @@
+import { buttonStyles, Icon, Notice, StatusRegion } from "@centurisk97/platform/kit";
 import { useMemo } from "react";
 import { useLocation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
@@ -7,16 +8,13 @@ import type { DraftActionData, DraftPageData } from "../../lib/draftTypes";
 import { isLimit } from "../../lib/envelope";
 import { limitText, statusText } from "../../lib/status";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { LifeLine, Notice } from "../molecules/Notice";
-import { StatusRegion } from "../molecules/StatusRegion";
 import { Page } from "../templates/Page";
 import { CardView } from "./CardView";
 import { ChatLog } from "./ChatLog";
 import { DraftContext, type DraftView } from "./cards/CardShell";
 import { EndCard } from "./cards/SummaryCards";
 import { DraftAside } from "./DraftAside";
+import { LifeLine } from "./LifeLine";
 import { MessageBox } from "./MessageBox";
 import { StepBar } from "./ReportSteps";
 

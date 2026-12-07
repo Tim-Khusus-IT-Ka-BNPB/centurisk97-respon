@@ -1,14 +1,11 @@
+import { ActionRow, Button, Field, Input, Textarea } from "@centurisk97/platform/kit";
 import { useState } from "react";
 import type { Card } from "../../../../src/contract/card";
 import { unitKeyOf } from "../../../../src/copy/units";
-import { problemOf } from "../../../lib/envelope";
+import { problemOf, problemText } from "../../../lib/envelope";
 import { useBusy } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
 import { postedValue } from "../../../lib/turnForm";
-import { Button } from "../../atoms/Button";
-import { Input, Textarea } from "../../atoms/controls";
-import { Field } from "../../molecules/Field";
-import { ActionRow } from "../../molecules/layout";
 import { CardShell, TurnForm, useDraftView, useFocusField, usePostedValue } from "./CardShell";
 
 type BoxCard = Extract<Card, { kind: "neighbourhood" | "numberForm" | "textQuestion" }>;
@@ -63,7 +60,7 @@ function NumberBox({ box, focus }: { readonly box: Box; readonly focus: boolean 
       label={t(box.labelKey)}
       unit={unit ? t(unit) : null}
       definition={box.definitionKey ? t(box.definitionKey) : null}
-      problem={problemOf(envelope, box.id)}
+      error={problemText(t, problemOf(envelope, box.id))}
       focus={focus}
       className="number-row"
     >
@@ -125,7 +122,7 @@ export function NeighbourhoodCard({ card }: { readonly card: Extract<Card, { kin
               key={box.id}
               id={box.id}
               label={t(box.labelKey)}
-              problem={problemOf(envelope, box.id)}
+              error={problemText(t, problemOf(envelope, box.id))}
               focus={focus === box.id}
             >
               {(control) => (
@@ -169,7 +166,7 @@ export function TextQuestionCard({ card }: { readonly card: Extract<Card, { kind
           id={box.id}
           label={t(box.labelKey)}
           hint={t("card.textQuestion.hint", { max })}
-          problem={problemOf(envelope, box.id)}
+          error={problemText(t, problemOf(envelope, box.id))}
           focus={focus === box.id}
         >
           {(control) => <Textarea {...control} defaultValue={value} onInput={count.onInput} />}

@@ -1,10 +1,9 @@
+import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useRevalidator } from "react-router";
 import { FAILED_TEXTS } from "../../lib/failedTexts";
 import { keepsEmergency } from "../../lib/hooks";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
 import { WithTexts } from "../templates/Page";
 import { EmergencyPanel } from "./EmergencyPanel";
 import { SiteHeader } from "./SiteHeader";

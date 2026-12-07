@@ -1,21 +1,26 @@
+import {
+  ActionRow,
+  Button,
+  errorIdOf,
+  Field,
+  FieldError,
+  Icon,
+  Input,
+  Notice,
+  Panel,
+  PrefixedInput,
+  TileCheck,
+} from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
 import { Form } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
-import { cardProblem, errorIdOf, firstInvalid, isLimit, problemOf } from "../../lib/envelope";
+import { cardProblem, firstInvalid, isLimit, problemOf, problemText } from "../../lib/envelope";
 import { useBusy, useFocusOnChange } from "../../lib/hooks";
 import type { IdentityValues } from "../../lib/startTypes";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
-import { Button } from "../atoms/Button";
-import { Input, PrefixedInput } from "../atoms/controls";
-import { Icon } from "../atoms/Icon";
-import { TileCheck } from "../molecules/ChoiceTile";
-import { Field, FieldError } from "../molecules/Field";
-import { ActionRow } from "../molecules/layout";
-import { Notice } from "../molecules/Notice";
-import { Panel } from "../molecules/Panel";
-import { SigapSays } from "../molecules/Sigap";
 import { PrivacyText } from "./PrivacyText";
+import { SigapSays } from "./Sigap";
 
 const ORDER = ["role", "name", "number", "officerRegency", "officerPosition"] as const;
 const PREFIX_ID = "number-prefix";
@@ -88,7 +93,7 @@ export function IdentityForm({ values, envelope, askNumber, profileId, editing, 
       id={name}
       label={t(`identity.${name}.label`)}
       hint={name === "officerRegency" || name === "officerPosition" ? t(`identity.${name}.hint`) : null}
-      problem={problemOf(envelope, name)}
+      error={problemText(t, problemOf(envelope, name))}
       focus={focus === name}
     >
       {(control) =>
@@ -149,7 +154,7 @@ export function IdentityForm({ values, envelope, askNumber, profileId, editing, 
                 />
               ))}
             </div>
-            <FieldError id="role" problem={roleProblem} />
+            <FieldError id="role" error={problemText(t, roleProblem)} />
           </fieldset>
           {field("name", "name")}
           {askNumber ? (

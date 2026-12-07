@@ -1,20 +1,17 @@
+import { ActionRow, buttonStyles, FieldError, Icon, useHydrated, useMountFocus } from "@centurisk97/platform/kit";
 import { useState } from "react";
 import { Form, Link, useSearchParams } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { Tracking } from "../../../../src/contract/tracking";
 import { qrModules, qrPath } from "../../../../src/domain/qr";
-import { isLimit, problemOf } from "../../../lib/envelope";
-import { useBusy, useHydrated, useMountFocus } from "../../../lib/hooks";
+import { isLimit, problemOf, problemText } from "../../../lib/envelope";
+import { useBusy } from "../../../lib/hooks";
 import { sigapSrc } from "../../../lib/sigap";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
-import { buttonStyles } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
-import { FieldError } from "../../molecules/Field";
-import { FileFrame, useFileTarget } from "../../molecules/FileFrame";
-import { ActionRow } from "../../molecules/layout";
-import { StageStepper } from "../../molecules/StageStepper";
+import { FileFrame, useFileTarget } from "../FileFrame";
 import { ImportantNumbers } from "../ImportantNumbers";
+import { StageStepper } from "../StageStepper";
 import { headingIdOf, useDraftView } from "./CardShell";
 
 type SentCardData = Extract<Card, { kind: "sent" }>;
@@ -177,7 +174,7 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
             <span>{t("card.sent.rate.low")}</span>
             <span>{t("card.sent.rate.high")}</span>
           </p>
-          <FieldError id="rating" problem={problem} />
+          <FieldError id="rating" error={problemText(t, problem)} />
           {networkLost ? (
             <p role="alert">{t("error.network.lost")}</p>
           ) : envelope !== null && problem === null ? (

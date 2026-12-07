@@ -1,11 +1,11 @@
+import { ProgressBar } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import type { DraftBody } from "../../../src/contract/draft";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { useText } from "../../lib/text";
-import { ProgressBar } from "../atoms/ProgressBar";
-import { LifeLine } from "../molecules/Notice";
-import { SigapSays } from "../molecules/Sigap";
+import { LifeLine } from "./LifeLine";
 import { StepList } from "./ReportSteps";
+import { SigapSays } from "./Sigap";
 
 const heading = "text-meta font-semibold text-muted";
 

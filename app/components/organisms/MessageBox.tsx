@@ -1,16 +1,12 @@
+import { Button, Field, Icon, Notice, Textarea } from "@centurisk97/platform/kit";
 import { Form } from "react-router";
 import type { DraftBody } from "../../../src/contract/draft";
 import { retryText } from "../../../src/copy/time";
 import { hasFinePointer, sendsOnEnter } from "../../lib/enterSends";
-import { isLimit, problemOf } from "../../lib/envelope";
+import { isLimit, problemOf, problemText } from "../../lib/envelope";
 import { useBusy, useWaitingUntil } from "../../lib/hooks";
 import { useText } from "../../lib/text";
 import { postedValue } from "../../lib/turnForm";
-import { Button } from "../atoms/Button";
-import { Textarea } from "../atoms/controls";
-import { Icon } from "../atoms/Icon";
-import { Field } from "../molecules/Field";
-import { Notice } from "../molecules/Notice";
 import { useDraftView } from "./cards/CardShell";
 import { useCharCount } from "./cards/FormCards";
 
@@ -106,7 +102,7 @@ function OpenBox() {
           id="text"
           label={t("chat.box.label")}
           hint={draft.freeTextAllowed ? null : t("chat.box.useCard")}
-          problem={problem}
+          error={problemText(t, problem)}
           focus={problem !== null || isLimit(envelope)}
           labelHidden
           className="flex min-w-0 flex-col gap-1"

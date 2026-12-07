@@ -16,8 +16,8 @@ importers:
   .:
     dependencies:
       '@centurisk97/platform':
-        specifier: npm:@tim-khusus-it-ka-bnpb/centurisk97-platform@1.4.0
-        version: '@tim-khusus-it-ka-bnpb/centurisk97-platform@1.4.0(react@19.3.1)(zod@4.6.7)'
+        specifier: npm:@tim-khusus-it-ka-bnpb/centurisk97-platform@2.0.0
+        version: '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.0.0(react@19.3.1)(zod@4.6.7)'
       '@fontsource-variable/plus-jakarta-sans':
         specifier: 5.3.0
         version: 5.3.0
@@ -30,12 +30,6 @@ importers:
       aws4fetch:
         specifier: 1.0.20
         version: 1.0.20
-      class-variance-authority:
-        specifier: 0.7.1
-        version: 0.7.1
-      clsx:
-        specifier: 2.1.1
-        version: 2.1.1
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
@@ -66,9 +60,6 @@ importers:
       supercluster:
         specifier: 9.1.0
         version: 9.1.0
-      tailwind-merge:
-        specifier: 3.7.1
-        version: 3.7.1
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -1941,17 +1932,12 @@ packages:
   '@textlint/regexp-string-matcher@2.0.4':
     resolution: {integrity: sha512-wK/RrUO/UsfxKa/Flhu2583n2Om38w4Ds5uh4nMedIX/+wL1uL9FH8vgK9YDlsO4jNkp5LbjTp5XDnQTd1VYPg==}
 
-  '@tim-khusus-it-ka-bnpb/centurisk97-platform@1.4.0':
-    resolution: {integrity: sha512-2flb2Im1U997xmIvENg4VgYKyG3U5kSE9M9jA+TjZlkjnj6cVHTKRXkEZQ9fwVke0n4wn9juEx4vc7vPfwX9Ig==, tarball: https://npm.pkg.github.com/download/@tim-khusus-it-ka-bnpb/centurisk97-platform/1.4.0/82b5cfc2b42ebc0e081a0cb8fea75ce9c8b3e507}
+  '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.0.0':
+    resolution: {integrity: sha512-bGPki5U8dplH4g83XUl80cipRfcYfFy5SRi3QXClk22vEQxL/Ci+hmF37ROFmBrA1qWQusoGBCxpP6HsQ5pgnw==, tarball: https://npm.pkg.github.com/download/@tim-khusus-it-ka-bnpb/centurisk97-platform/2.0.0/ad198e81b369fc2a4f00ed327ac4f68bc7fb175d}
     engines: {node: '>=26.3.0 <27'}
     peerDependencies:
       react: ^19.3.0
       zod: ^4.6.7
-    peerDependenciesMeta:
-      react:
-        optional: true
-      zod:
-        optional: true
 
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
@@ -4977,12 +4963,12 @@ snapshots:
 
   '@textlint/regexp-string-matcher@2.0.4': {}
 
-  '@tim-khusus-it-ka-bnpb/centurisk97-platform@1.4.0(react@19.3.1)(zod@4.6.7)':
+  '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.0.0(react@19.3.1)(zod@4.6.7)':
     dependencies:
+      class-variance-authority: 0.7.1
       clsx: 2.1.1
-      tailwind-merge: 3.7.1
-    optionalDependencies:
       react: 19.3.1
+      tailwind-merge: 3.7.1
       zod: 4.6.7
 
   '@tybys/wasm-util@0.10.5':

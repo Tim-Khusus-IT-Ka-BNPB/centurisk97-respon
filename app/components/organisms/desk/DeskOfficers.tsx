@@ -1,9 +1,8 @@
+import { Button, buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { Form, useNavigation } from "react-router";
 import type { DeskReport } from "../../../../src/contract/desk";
 import type { OfficerNumber } from "../../../lib/deskTypes";
 import { useText } from "../../../lib/text";
-import { Button, buttonStyles } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
 import { spacedNumber, when } from "./parts";
 
 type Officers = NonNullable<DeskReport["officers"]>;

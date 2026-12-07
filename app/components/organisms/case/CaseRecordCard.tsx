@@ -1,11 +1,9 @@
+import { Button, buttonStyles, Input, useHydrated } from "@centurisk97/platform/kit";
 import { Form, Link, useNavigation } from "react-router";
 import type { CaseView } from "../../../../src/contract/cases";
 import { CASE_SPEC, type CaseField } from "../../../../src/domain/caseSpec";
 import { cn } from "../../../lib/cn";
-import { useHydrated } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
-import { Button, buttonStyles } from "../../atoms/Button";
-import { Input } from "../../atoms/controls";
 import { VideoUpload } from "../cards/VideoUpload";
 import { when } from "../desk/parts";
 import { recordName } from "./recordName";

@@ -1,9 +1,9 @@
+import { Button } from "@centurisk97/platform/kit";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "../../lib/cn";
 import type { SigapScene } from "../../lib/sigap";
 import { useText } from "../../lib/text";
-import { Button } from "../atoms/Button";
-import { Sigap } from "../molecules/Sigap";
+import { Sigap } from "./Sigap";
 
 type Step = { readonly key: string; readonly target: string | null; readonly scene: SigapScene };
 

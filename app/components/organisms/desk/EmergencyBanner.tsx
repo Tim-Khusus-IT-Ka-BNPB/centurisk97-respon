@@ -1,3 +1,4 @@
+import { Icon } from "@centurisk97/platform/kit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import type { DeskEmergencies, DeskEmergency } from "../../../../src/contract/desk";
@@ -6,7 +7,6 @@ import { alarmSound, notify } from "../../../lib/alarm";
 import { getJson } from "../../../lib/clientApi";
 import { useDeskRefresh } from "../../../lib/deskLive";
 import { useText } from "../../../lib/text";
-import { Icon } from "../../atoms/Icon";
 import { whenShort } from "./parts";
 
 const REFRESH_MS = 20_000;

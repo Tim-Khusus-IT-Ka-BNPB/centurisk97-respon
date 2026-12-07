@@ -1,4 +1,3 @@
-import { render } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { ErrorEnvelope } from "../../src/contract/errors";
 import { makeText } from "../../src/copy/text";
@@ -16,11 +15,10 @@ import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_STALE_TURN } from "../../src/
 import { text as t } from "../testing/render";
 import { isFinalCard } from "./cards";
 import { contactHref } from "./docs";
-import { cardProblem, errorIdOf, firstInvalid, hintIdOf, isLimit, problemOf } from "./envelope";
+import { cardProblem, firstInvalid, isLimit, problemOf, problemText } from "./envelope";
 import { settleExclusive } from "./exclusive";
 import { pageMeta } from "./meta";
 import { isLost, LOST, withinTimeout } from "./network";
-import { breakAfterSlash } from "./slash";
 import { postedOf, postedValue, toTurnForm } from "./turnForm";
 
 const limitEnvelope = (retryAt: ErrorEnvelope["retryAt"]): ErrorEnvelope => ({
@@ -183,8 +181,17 @@ describe("the error envelope", () => {
     expect(problemOf(null, "name")).toBeNull();
     expect(firstInvalid(SAMPLE_FIELD_ERROR, ["role", "name"])).toBe("name");
     expect(firstInvalid(null, ["role"])).toBeNull();
-    expect(errorIdOf("name")).toBe("name-error");
-    expect(hintIdOf("name")).toBe("name-hint");
+  });
+
+  test("a refusal is said in the reader's words, and nothing is said while nothing is wrong", () => {
+    expect(problemText(t, problemOf(SAMPLE_FIELD_ERROR, "name"))).toBe(
+      "Nama tidak boleh berisi angka. Tulis nama dengan huruf saja.",
+    );
+    // What the refusal names is put into the sentence.
+    expect(problemText(t, { copyKey: "fieldError.required", params: { label: "Desa" } })).toBe(
+      "Desa belum diisi. Isi Desa untuk melanjutkan.",
+    );
+    expect(problemText(t, null)).toBeNull();
   });
 
   test("a card-level notice is neither a field refusal nor a limit", () => {
@@ -195,17 +202,6 @@ describe("the error envelope", () => {
     expect(cardProblem({ ...SAMPLE_FIELD_ERROR, fields: [] })?.copyKey).toBe("error.request.invalidFields");
     expect(isLimit(limitEnvelope(null))).toBe(true);
     expect(isLimit(null)).toBe(false);
-  });
-});
-
-describe("text with a slash", () => {
-  test("a slash between letters gets a break opportunity after it; other text is left alone", () => {
-    const { container } = render(<p>{breakAfterSlash("kecamatan, atau kabupaten/kota tempat")}</p>);
-    expect(container.querySelectorAll("wbr")).toHaveLength(1);
-    expect(container.textContent).toBe("kecamatan, atau kabupaten/kota tempat");
-    expect(breakAfterSlash("tanpa garis")).toBe("tanpa garis");
-    const digits = render(<p>{breakAfterSlash("RT 04/05 dan Desa/Kel. x")}</p>);
-    expect(digits.container.querySelectorAll("wbr")).toHaveLength(1);
   });
 });
 

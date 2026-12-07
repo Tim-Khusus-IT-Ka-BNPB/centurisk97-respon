@@ -1,18 +1,24 @@
+import {
+  buttonStyles,
+  errorIdOf,
+  Field,
+  FieldError,
+  type IconName,
+  Input,
+  Notice,
+  TileButton,
+  TileCheck,
+  TileGrid,
+} from "@centurisk97/platform/kit";
 import type { ChangeEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { Text } from "../../../../src/copy/text";
-import { errorIdOf, problemOf } from "../../../lib/envelope";
+import { problemOf, problemText } from "../../../lib/envelope";
 import { settleExclusive } from "../../../lib/exclusive";
 import { HAZARD_ICONS } from "../../../lib/hazardIcons";
 import { useBusy } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
-import { buttonStyles } from "../../atoms/Button";
-import { Input } from "../../atoms/controls";
-import type { IconName } from "../../atoms/icons";
-import { TileButton, TileCheck, TileGrid } from "../../molecules/ChoiceTile";
-import { Field, FieldError } from "../../molecules/Field";
-import { Notice } from "../../molecules/Notice";
 import { CardShell, TurnForm, useDraftView, useFocusField, usePostedOptions, usePostedValue } from "./CardShell";
 import { SaveAction } from "./FormCards";
 
@@ -42,6 +48,7 @@ function OptionButton({
   return (
     <TileButton
       id={`option-${option.id}`}
+      name="optionIds"
       value={option.id}
       label={t(option.labelKey, option.labelParams)}
       note={noteOf(option, t)}
@@ -62,7 +69,7 @@ function OtherText({ option, focus }: { readonly option: Option; readonly focus:
       id="other"
       label={t(option.labelKey, option.labelParams)}
       hint={t("chronology.otherHint", { max: Number(option.freeTextMaxLength) })}
-      problem={problemOf(envelope, "other")}
+      error={problemText(t, problemOf(envelope, "other"))}
       focus={focus}
       className="reveal-other-text min-w-0 flex-col gap-1.5"
     >
@@ -116,7 +123,7 @@ function CheckedTiles({
             />
           ))}
         </TileGrid>
-        <FieldError id="options" problem={problemOf(envelope, "options")} />
+        <FieldError id="options" error={problemText(t, problemOf(envelope, "options"))} />
       </fieldset>
       {other ? <OtherText option={other} focus={focus === "other"} /> : null}
       <SaveAction />
@@ -140,6 +147,7 @@ function ConfirmGuess({ card }: { readonly card: ChoiceLike }) {
       <TurnForm>
         <TileButton
           id={`option-${guess.id}`}
+          name="optionIds"
           value={guess.id}
           label={t("card.choice.hazardType.yes", { hazard: t(guess.labelKey) })}
           note={noteOf(guess, t)}
@@ -197,7 +205,7 @@ function ChoiceList({ card }: { readonly card: ChoiceLike }) {
               />
             ))}
           </TileGrid>
-          <FieldError id="options" problem={problemOf(envelope, "options")} />
+          <FieldError id="options" error={problemText(t, problemOf(envelope, "options"))} />
         </TurnForm>
       )}
       {card.kind === "choice" && card.fieldId === "victims" ? (

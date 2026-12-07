@@ -1,13 +1,11 @@
+import { buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
 import { Form, Link, useSearchParams } from "react-router";
 import type { DeskResponse, DeskSummary } from "../../../../src/contract/desk";
 import type { WarningControl } from "../../../../src/contract/warnings";
 import type { Text } from "../../../../src/copy/text";
 import { monthText } from "../../../../src/copy/time";
 import { useText } from "../../../lib/text";
-import { buttonStyles } from "../../atoms/Button";
-import { Icon } from "../../atoms/Icon";
-import { FileFrame, useFileTarget } from "../../molecules/FileFrame";
-import { Notice } from "../../molecules/Notice";
+import { FileFrame, useFileTarget } from "../FileFrame";
 import { DeskShell } from "./DeskShell";
 import { ALL_FILTERS } from "./parts";
 

@@ -1,9 +1,7 @@
+import { Icon, type IconName, Notice } from "@centurisk97/platform/kit";
 import type { DeskSlideWatch, DeskSummary } from "../../../../src/contract/desk";
 import type { Text } from "../../../../src/copy/text";
 import { useText } from "../../../lib/text";
-import { Icon } from "../../atoms/Icon";
-import type { IconName } from "../../atoms/icons";
-import { Notice } from "../../molecules/Notice";
 import { DeskShell } from "./DeskShell";
 import { ALL_FILTERS, when } from "./parts";
 

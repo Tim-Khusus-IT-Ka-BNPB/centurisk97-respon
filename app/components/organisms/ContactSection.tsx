@@ -1,7 +1,6 @@
+import { ContactItem, Icon } from "@centurisk97/platform/kit";
 import { CONTACT_ROWS, CONTACT_SOCIAL, contactHref } from "../../lib/docs";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import { ContactItem } from "../molecules/ContactItem";
 
 export function ContactSection() {
   const t = useText();

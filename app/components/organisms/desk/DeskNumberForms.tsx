@@ -1,14 +1,12 @@
+import { Button, errorIdOf, Field, FieldError, hintIdOf, Input, Label, Select } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { Form, useNavigation } from "react-router";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { FACILITY_KINDS } from "../../../../src/domain/facilities";
 import { CONTACT_KINDS } from "../../../../src/domain/numbersEdit";
 import type { DeskTyped } from "../../../lib/deskTypes";
-import { errorIdOf, firstInvalid, hintIdOf, problemOf } from "../../../lib/envelope";
+import { firstInvalid, problemOf, problemText } from "../../../lib/envelope";
 import { useText } from "../../../lib/text";
-import { Button } from "../../atoms/Button";
-import { Input, Label, Select } from "../../atoms/controls";
-import { Field, FieldError } from "../../molecules/Field";
 
 // A form the server refused comes back with what was typed, named by its key.
 export type NumbersRefused = { readonly envelope: ErrorEnvelope; readonly typed: DeskTyped } | null;
@@ -87,7 +85,7 @@ export function NumberForm({
         id={id("nomor")}
         label={t("desk.numbers.form.nomor")}
         hint={t("desk.numbers.form.nomorHint")}
-        problem={problemOf(envelope, "nomor")}
+        error={problemText(t, problemOf(envelope, "nomor"))}
         focus={focus === "nomor"}
       >
         {(control) => (
@@ -104,7 +102,7 @@ export function NumberForm({
       <Field
         id={id("jenis")}
         label={t("desk.numbers.form.jenis")}
-        problem={problemOf(envelope, "jenis")}
+        error={problemText(t, problemOf(envelope, "jenis"))}
         focus={focus === "jenis"}
       >
         {(control) => (
@@ -122,7 +120,7 @@ export function NumberForm({
         label={t("desk.numbers.form.url")}
         unit={t("desk.numbers.optional")}
         hint={t("desk.numbers.form.urlHint")}
-        problem={problemOf(envelope, "url")}
+        error={problemText(t, problemOf(envelope, "url"))}
         focus={focus === "url"}
       >
         {(control) => (
@@ -188,7 +186,7 @@ export function FacilityForm({
       <Field
         id={id("kind")}
         label={t("desk.numbers.facility.kind")}
-        problem={problemOf(envelope, "kind")}
+        error={problemText(t, problemOf(envelope, "kind"))}
         focus={focus === "kind"}
       >
         {(control) => (
@@ -204,7 +202,7 @@ export function FacilityForm({
       <Field
         id={id("name")}
         label={t("desk.numbers.facility.name")}
-        problem={problemOf(envelope, "name")}
+        error={problemText(t, problemOf(envelope, "name"))}
         focus={focus === "name"}
       >
         {(control) => (
@@ -221,7 +219,7 @@ export function FacilityForm({
         id={id("phone")}
         label={t("desk.numbers.facility.phone")}
         hint={t("desk.numbers.facility.phoneHint")}
-        problem={problemOf(envelope, "phone")}
+        error={problemText(t, problemOf(envelope, "phone"))}
         focus={focus === "phone"}
       >
         {(control) => (
@@ -260,7 +258,7 @@ export function FacilityForm({
             </div>
           ))}
         </div>
-        <FieldError id={id("point")} problem={point} />
+        <FieldError id={id("point")} error={problemText(t, point)} />
       </fieldset>
       <Button variant="primary" busyLabel={busyLabel} className="self-start">
         {submit}

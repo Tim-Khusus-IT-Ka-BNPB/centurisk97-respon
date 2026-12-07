@@ -1,3 +1,4 @@
+import { Icon, type IconName } from "@centurisk97/platform/kit";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { hazardKey } from "../../../src/copy/hazardKey";
@@ -6,8 +7,6 @@ import { SELECTABLE_HAZARD_TYPES } from "../../../src/domain/hazards";
 import { cn } from "../../lib/cn";
 import { hazardIcon } from "../../lib/hazardIcons";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
-import type { IconName } from "../atoms/icons";
 
 export const chip =
   "inline-flex min-h-target-min shrink-0 items-center gap-2 rounded-control border border-line bg-surface px-3 text-ink no-underline transition-colors duration-100 motion-reduce:transition-none hover:border-control aria-[current=true]:border-primary aria-[current=true]:bg-selected aria-[current=true]:font-semibold aria-[current=true]:text-primary";

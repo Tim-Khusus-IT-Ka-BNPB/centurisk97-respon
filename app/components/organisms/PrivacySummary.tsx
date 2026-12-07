@@ -1,3 +1,4 @@
+import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import {
   contactHref,
@@ -8,8 +9,6 @@ import {
   privacySectionNumber,
 } from "../../lib/docs";
 import { useText } from "../../lib/text";
-import { buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
 import { DocSection } from "./SectionNav";
 
 // Options, not the page's one primary: full width on a phone.

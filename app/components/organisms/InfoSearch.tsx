@@ -1,9 +1,7 @@
+import { Button, buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
 import { type FormEvent, useState } from "react";
 import { Form, Link } from "react-router";
 import { useText } from "../../lib/text";
-import { Button, buttonStyles } from "../atoms/Button";
-import { Icon } from "../atoms/Icon";
-import { Notice } from "../molecules/Notice";
 
 // The place search before a place is chosen: a GET form, so it works with no script. A search that
 // cannot be reached says so and offers to try again; one that matches nothing suggests another name.

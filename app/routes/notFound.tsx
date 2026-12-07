@@ -1,5 +1,5 @@
+import { buttonStyles } from "@centurisk97/platform/kit";
 import { data, Link } from "react-router";
-import { buttonStyles } from "../components/atoms/Button";
 import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
 import { useText } from "../lib/text";

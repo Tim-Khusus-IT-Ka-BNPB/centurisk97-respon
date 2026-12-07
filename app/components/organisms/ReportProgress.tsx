@@ -1,10 +1,10 @@
+import { Icon } from "@centurisk97/platform/kit";
 import { Fragment, type ReactNode } from "react";
 import type { Tracking } from "../../../src/contract/tracking";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { clockTime, type Instant, localClockText, localDateText, longDate } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
-import { Icon } from "../atoms/Icon";
 
 // What a reporter is shown of a report's progress: on the page its link opens, and on their own.
 
