@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "@fontsource-variable/plus-jakarta-sans";
 /* The kit every module shares, in the platform package: the look typed once (its colours by purpose, light and
-   dark, and the names of its sizes, corners, shadows and curve), the pieces, and the two rules they lean on. */
+   dark, and the names of its sizes, corners, shadows and curve), the pieces, the rules every page starts from,
+   and the few rules of their own the pieces lean on. */
 @import "@centurisk97/platform/kit.css";
 @import "./map.css";
 
@@ -73,16 +74,9 @@
   --text-display--line-height: 1.1;
 }
 
+/* The rules every page starts from (the ground and the ink, the pointer on what is pressed, the focus ring) come
+   with the kit. Respon's own is how its pages scroll. */
 @layer base {
-  /* Tailwind 4 leaves buttons with the arrow; a control should show it can be pressed. */
-  button:not(:disabled),
-  summary {
-    cursor: pointer;
-  }
-  html {
-    scrollbar-color: var(--control) transparent;
-    -webkit-text-size-adjust: 100%;
-  }
   /* Scrolling glides once the script has taken the page over, and from the start on a page with no script.
      While a page starts, its router rewrites the history entry, and WebKit stops a gliding scroll to the
      address's section part way: on a slow phone an old link to a section left the reader short of it. */
@@ -93,32 +87,6 @@
     html {
       scroll-behavior: smooth;
     }
-  }
-  body {
-    background-color: var(--bg);
-    color: var(--ink);
-    caret-color: var(--primary);
-    accent-color: var(--primary);
-    overflow-x: hidden;
-    /* Words break only between words; only the reporter's own bubbles may break inside one. */
-    overflow-wrap: break-word;
-    /* The typeface sets words very close together. */
-    word-spacing: 0.06em;
-  }
-  ::selection {
-    background-color: var(--selected);
-    color: var(--ink);
-  }
-  :focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  a {
-    text-underline-offset: 0.2em;
-  }
-  /* A heading takes focus so a screen reader starts there; it is not a control, so no ring. */
-  [tabindex="-1"]:focus {
-    outline: none;
   }
 }
 
