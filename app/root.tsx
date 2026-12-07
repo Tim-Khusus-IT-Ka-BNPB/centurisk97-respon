@@ -79,7 +79,12 @@ export function Layout({ children }: { children: ReactNode }) {
     <html lang={language} data-theme={theme} data-hydrated={hydrated ? "" : undefined} className="lg:scroll-pt-18">
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+        {/* The page reaches the phone's edges, and the bars and sheets step around its corners, notch and home
+            bar by the safe area the phone reports. */}
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+        />
         <meta name="color-scheme" content={theme} />
         {/* The browser bar takes the header band's colour. */}
         <meta name="theme-color" content={colors.sunken[theme]} />
@@ -90,6 +95,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
       </head>
       <body className="font-sans text-body">
+        {/* Behind a phone's status bar, in the header's colour, when the page reaches the top edge (the iOS app). */}
+        <div aria-hidden="true" className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-header" />
         {children}
         {script ? <ScrollRestoration /> : null}
         {script ? <Scripts /> : null}

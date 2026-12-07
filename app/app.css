@@ -77,6 +77,13 @@
 /* The rules every page starts from (the ground and the ink, the pointer on what is pressed, the focus ring) come
    with the kit. Respon's own is how its pages scroll. */
 @layer base {
+  /* With the page reaching the phone's edges (viewport-fit=cover), it starts below the status bar where the
+     phone draws one over it (the iOS app), and a phone on its side keeps the words clear of its notch. In a
+     browser tab these are 0. */
+  body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+
   /* Scrolling glides once the script has taken the page over, and from the start on a page with no script.
      While a page starts, its router rewrites the history entry, and WebKit stops a gliding scroll to the
      address's section part way: on a slow phone an old link to a section left the reader short of it. */

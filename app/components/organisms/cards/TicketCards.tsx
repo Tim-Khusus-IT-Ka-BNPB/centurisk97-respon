@@ -150,7 +150,7 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="thanks-title"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto contours p-4 text-on-hero"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto contours p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-on-hero"
     >
       {rating ? (
         <Form
