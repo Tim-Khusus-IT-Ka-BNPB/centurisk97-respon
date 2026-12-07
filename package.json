@@ -17,6 +17,7 @@
     "reference:import": "tsx --env-file-if-exists=.env tools/reference-import/import.ts",
     "reference:import-file": "tsx --env-file-if-exists=.env tools/reference-import/importFile.ts",
     "push:keys": "tsx tools/push-keys/make.ts",
+    "android:project": "tsx tools/android/twa.ts && cd mobile/android && pnpm dlx @bubblewrap/cli@1.28.1 update --skipVersionUpgrade < /dev/null",
     "copy:translate": "tsx tools/copy-translate/translate.ts",
     "education:translate": "tsx tools/copy-translate/topics.ts",
     "model:eval": "tsx tools/model-eval/eval.ts",

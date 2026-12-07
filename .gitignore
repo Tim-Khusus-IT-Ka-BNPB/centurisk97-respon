@@ -21,6 +21,8 @@ agents/
 # Dependencies, build output and generated types
 node_modules/
 build/
+# The Android project Bubblewrap makes from src/platform/androidApp.ts
+mobile/android/
 .react-router/
 
 # Test and report output
