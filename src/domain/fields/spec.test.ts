@@ -35,6 +35,8 @@ describe("field spec ids", () => {
       const ids = field.options.map((option) => option.id);
       expect(ids.every((id) => ID.test(id))).toBe(true);
       expect(new Set(ids).size).toBe(ids.length);
+      // An option is never named as a field is: the extraction reads an option named as a field as its field.
+      expect(ids.filter((id) => FIELDS.some((other) => other.id === id))).toEqual([]);
     }
     for (const hazard of HAZARD_TYPE_IDS) {
       expect(new Set(subtypeChoices(hazard)).size).toBe(subtypeChoices(hazard).length);

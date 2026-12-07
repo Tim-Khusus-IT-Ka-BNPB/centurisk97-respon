@@ -112,7 +112,7 @@ const BELOW = /kurang dari|di bawah|</;
 function rangedOption(field: Fillable, quote: string, translation: string | null): string | null {
   const unit = RANGE_UNITS[field.id as FieldId];
   if (!unit || !("options" in field)) return null;
-  for (const words of [quote, translation === null ? "" : folded(translation)]) {
+  for (const words of translation === null ? [quote] : [quote, folded(translation)]) {
     const numbers = [...findNumbers(words)];
     if (!unit.test(words) || numbers.length !== 1) continue;
     const told = (numbers[0] as number) + (ABOVE.test(words) ? 1e-3 : BELOW.test(words) ? -1e-3 : 0);
@@ -151,21 +151,22 @@ function extractedField(
 }
 
 // A model sometimes names the option where the field belongs ("heavyMachinery" for urgentNeeds). The
-// one field that offers that option is meant; an option two fields offer names neither.
+// one field that offers that option is meant; an option two fields offer names neither. No option is
+// named as a field is (fields/spec.test.ts), so a field's own name is never read as an option.
 function namedField(item: Item, allowed: ReadonlyMap<string, Fillable>): Item {
-  const name = item?.field;
-  if (typeof name !== "string" || allowed.has(name)) return item;
-  const owners = [...allowed.values()].filter(
-    (field) => (field.kind === "choice" || field.kind === "multiChoice") && field.options.some((o) => o.id === name),
+  const [owner, other] = [...allowed.values()].filter(
+    (field) =>
+      (field.kind === "choice" || field.kind === "multiChoice") && field.options.some((o) => o.id === item?.field),
   );
-  return owners.length === 1 ? { ...item, field: owners[0]?.id } : item;
+  return owner && !other ? { ...item, field: owner.id } : item;
 }
 
 // The options of one multiple-choice field told in two places are both kept, unless one of them is
 // its none, which cannot stand with others: then the first told stands.
-function joined(field: Fillable | undefined, before: QuotedValue | undefined, after: QuotedValue): QuotedValue {
-  if (field?.kind !== "multiChoice" || before?.kind !== "options" || after.kind !== "options") return after;
-  const optionIds = [...new Set([...before.optionIds, ...after.optionIds])];
+// Both are values of the same field, so both are options when it is a multiple choice.
+function joined(field: Fillable, before: QuotedValue | undefined, after: QuotedValue): QuotedValue {
+  if (field.kind !== "multiChoice" || before?.kind !== "options") return after;
+  const optionIds = [...new Set([...before.optionIds, ...(after as typeof before).optionIds])];
   const none = field.options.some((option) => option.meaning === "none" && optionIds.includes(option.id));
   return none ? before : { ...before, optionIds };
 }
@@ -233,7 +234,7 @@ export function validateExtraction(output: unknown, message: MaskedText, hazardT
       const named = namedField(item, allowed);
       const kept = extractedField(named, said, allowed, optionsHazard);
       const id = named?.field as FieldId;
-      if (kept) fields[id] = joined(allowed.get(id), fields[id], kept);
+      if (kept) fields[id] = joined(allowed.get(id) as Fillable, fields[id], kept);
     }
   }
   const reply = REPLY_IDS.find((id) => id === answer.reply) ?? null;
