@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { FieldState, FieldStates } from "../fieldState";
+import { SELECTABLE_HAZARD_TYPES } from "../hazards";
 import {
   type DraftContent,
   EMERGENCY_CONTENT,
@@ -147,6 +148,42 @@ describe("the next question, picked by code from the field table", () => {
       kind: "choice",
       fieldId: "medicalHelp",
     });
+  });
+
+  test("for every hazard type, what the story told the reporter's questions is never asked", () => {
+    const told = (value: unknown): FieldState =>
+      ({ state: "value", value, origin: "quote", quote: "dari cerita" }) as FieldState;
+    const toldNone: FieldState = { state: "none", origin: "quote", quote: "dari cerita" };
+    for (const hazard of SELECTABLE_HAZARD_TYPES) {
+      const base: FieldStates = { ...event, hazardType: tapped(hazard), hazardSubtype: tapped("unknown") };
+      // Each one alone, and all at once: the walk to the summary never meets them.
+      const stories: FieldStates[] = [
+        { victims: told("yes"), trapped: told("seen"), medicalHelp: told("both") },
+        { victims: toldNone },
+        { urgentNeeds: told({ optionIds: ["drinkingWater"], otherText: null }) },
+        {
+          victims: told("yes"),
+          trapped: told("noneKnown"),
+          medicalHelp: told("handled"),
+          urgentNeeds: told({ optionIds: ["medicalCare"], otherText: null }),
+        },
+      ];
+      for (const story of stories) {
+        let states: FieldStates = { ...base, ...story };
+        const asked: string[] = [];
+        for (let step = 0; step < 10; step += 1) {
+          const question = next(states);
+          if (question.kind === "summary") break;
+          const ids = questionFields(question);
+          asked.push(...ids);
+          states = { ...states, ...Object.fromEntries(ids.map((id) => [id, unknown])) };
+        }
+        for (const id of Object.keys(story)) expect(asked, `${hazard} asked ${id}`).not.toContain(id);
+        // What the story did not tell is still asked.
+        if (!("victims" in story)) expect(asked, hazard).toContain("victims");
+        if (!("urgentNeeds" in story)) expect(asked, hazard).toContain("urgentNeeds");
+      }
+    }
   });
 
   test("nothing is asked twice: a field left empty stays so", () => {
