@@ -220,7 +220,7 @@ describe("words in another language reach the desk in Indonesian", () => {
     expect(model.inputs).toEqual([]);
   });
 
-  test("a note the model gives no Indonesian for is kept as typed", async () => {
+  test("a note the model gives no Indonesian for is kept as typed, with its language", async () => {
     const note = "ndak tahu";
     const model = recorded({
       [note]: {
@@ -244,7 +244,49 @@ describe("words in another language reach the desk in Indonesian", () => {
     await phone.call("POST", `/drafts/${review.draftId}/turns`, turn(review, { optionIds: ["add"], values: { note } }));
     expect(await reporterLine(draft.draftId)).toEqual({
       text_masked: note,
-      text_language: null,
+      text_language: "jv",
+      text_indonesian: null,
+    });
+  });
+
+  // The SI's reading tells a typed line from a tapped label by its language, so a typed one always keeps one.
+  const typedNote = async (replies: Record<string, unknown>, note: string) => {
+    const w = world(recorded(replies).port);
+    const { phone, draft } = await start(w);
+    const { draft: review } = await walkTo(phone, draft, village, {
+      tick: tick(w),
+      stopAt: (current) => current.card.kind === "chronologyReview",
+    });
+    await phone.call("POST", `/drafts/${review.draftId}/turns`, turn(review, { optionIds: ["add"], values: { note } }));
+    return reporterLine(draft.draftId);
+  };
+
+  test("a note typed on a card in Indonesian keeps its language, so the SI reads it as written", async () => {
+    const note = "saya panik";
+    const reply = { topic: "disaster", reply: "none", lifeAtRisk: false, language: "id", indonesian: "" };
+    expect(await typedNote({ [note]: { ...reply, hazardGuesses: [], fields: [] } }, note)).toEqual({
+      text_masked: note,
+      text_language: "id",
+      text_indonesian: null,
+    });
+  });
+
+  test("a note typed on a card while no model answers is still kept as written", async () => {
+    expect(await typedNote({}, "air masih naik")).toEqual({
+      text_masked: "air masih naik",
+      text_language: "und",
+      text_indonesian: null,
+    });
+  });
+
+  test("a story typed while no model answers is still kept as written", async () => {
+    const story = "banjir di jalan simatupang sejak semalam";
+    const w = world(recorded({}).port);
+    const { phone, draft } = await start(w);
+    expect((await say(phone, draft, story)).status).toBe(200);
+    expect(await reporterLine(draft.draftId)).toEqual({
+      text_masked: story,
+      text_language: "und",
       text_indonesian: null,
     });
   });

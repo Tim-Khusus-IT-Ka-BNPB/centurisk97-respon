@@ -244,22 +244,26 @@ function nearbyVillage(content: DraftContent, code: string | null) {
   return reading?.nearby.find((one) => one.village.villageCode === code)?.village ?? null;
 }
 
+// A line the reporter typed always keeps a language, since that is how the SI's reading tells it from a tapped
+// label: this one when no model said which, because it was down, slow or off.
+const UNKNOWN_LANGUAGE = "und";
+
 // Words typed on a card are read for their Indonesian only, whatever the page's language, so the
 // desk reads every report in Indonesian: the card's own answer decides the values. Words code refuses,
-// or typed while the chat is closed, reach no model and keep no translation.
+// or typed while the chat is closed, reach no model and keep no language.
 async function typedTranslation(
   bindings: ServiceBindings,
   draft: DraftRecord,
   question: Question,
   values: Readonly<Record<string, string>>,
   budget: ModelBudget,
-): Promise<{ readonly language: string; readonly indonesian: string } | null> {
+): Promise<{ readonly language: string; readonly indonesian: string | null } | null> {
   const typed = typedWords(question, values);
   if (typed === null || topicGate(typed) !== null || (await chatBlockedUntil(bindings, draft)) !== null) return null;
   const reporter = { name: draft.name, number: draft.number };
   const message = maskText(typed, reporter);
   const read = await extractFrom(bindings, draft, draft.content as DraftContent, message, draft.templatesOnly, budget);
-  return read.indonesian === null ? null : { language: read.language as string, indonesian: read.indonesian };
+  return { language: read.language ?? UNKNOWN_LANGUAGE, indonesian: read.indonesian };
 }
 
 async function prepare(
@@ -294,7 +298,12 @@ async function prepare(
     const message = maskText(visible(request.text), reporter);
     const extraction = await extractFrom(bindings, draft, content, message, draft.templatesOnly, budget);
     const messages: NewMessage[] = [
-      { speaker: "reporter", textMasked: message, language: extraction.language, indonesian: extraction.indonesian },
+      {
+        speaker: "reporter",
+        textMasked: message,
+        language: extraction.language ?? UNKNOWN_LANGUAGE,
+        indonesian: extraction.indonesian,
+      },
     ];
     if (extraction.reply && extraction.reply !== "none" && extraction.topic === "disaster")
       messages.push({ speaker: "assistant", copyKey: `reply.${extraction.reply}`, params: {}, cardKind: null });
@@ -331,7 +340,7 @@ async function prepare(
       input: { kind: "answer", answer: { optionIds: request.optionIds, values: request.values }, village },
       messages: line === "" ? [] : [{ speaker: "reporter", textMasked: line, ...translated }],
       typed:
-        translated === null
+        translated === null || translated.indonesian === null
           ? null
           : { fieldId: question.kind === "textQuestion" ? question.fieldId : null, indonesian: translated.indonesian },
     };

@@ -533,9 +533,14 @@ describe("reports the AI was never asked about, read from the command line", () 
       const { draftId, told: story } = await backedReport(on.db, ticket);
       return (await reporterLines(on.db, draftId, story)).written;
     };
-    expect([await written(plain), await written(noted), await written(emergency)]).toEqual([["tes aja"], [], []]);
-    data.says.readings = [CLEAR];
-    expect(await catchUp()).toEqual({ asked: 1, stopped: false, written: [["tes aja"]] });
-    expect([await readings(noted), await readings(emergency)]).toEqual([[], []]);
+    // Where the note tells the story, its words are read and the line turned down is not.
+    expect([await written(plain), await written(noted), await written(emergency)]).toEqual([
+      ["tes aja"],
+      ["air naik terus"],
+      [],
+    ]);
+    data.says.readings = [CLEAR, CLEAR];
+    expect(await catchUp()).toEqual({ asked: 2, stopped: false, written: [["tes aja"], ["air naik terus"]] });
+    expect(await readings(emergency)).toEqual([]);
   });
 });
