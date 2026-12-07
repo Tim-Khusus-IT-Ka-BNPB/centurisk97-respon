@@ -1,0 +1,65 @@
+name: android
+
+# The Android app for Play, built by hand: Actions > android > Run workflow. Each run's number is the app's
+# version code, so every bundle uploads above the last.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install pnpm
+        run: npm install -g "$(node -p 'require("./package.json").packageManager')"
+      # The kit's colours come from the private platform package, read with this run's own token.
+      - name: Install
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
+        run: |
+          echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          pnpm install --frozen-lockfile
+      # Bubblewrap is told where the runner's own JDK and Android SDK are, so it asks nothing.
+      - name: Android project
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME_17_X64" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+          pnpm android:project
+      # Gradle builds; the bundle is signed after, with the upload key Play knows (Play signs it again with
+      # the app's own key). The key lives only in the repo's secrets and this run's temp folder.
+      - name: Build
+        working-directory: mobile/android
+        run: JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon bundleRelease
+      - name: Sign with the upload key
+        working-directory: mobile/android
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+          UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
+        run: |
+          test -n "$UPLOAD_KEYSTORE" || { echo "ANDROID_UPLOAD_KEYSTORE is not set" >&2; exit 1; }
+          echo "$UPLOAD_KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          "$JAVA_HOME_17_X64/bin/jarsigner" -keystore "$RUNNER_TEMP/upload.keystore" \
+            -storepass:env UPLOAD_PASSWORD -keypass:env UPLOAD_PASSWORD \
+            -sigalg SHA256withRSA -digestalg SHA-256 \
+            -signedjar "respon-${{ github.run_number }}.aab" app/build/outputs/bundle/release/app-release.aab upload
+          rm "$RUNNER_TEMP/upload.keystore"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: respon-android-${{ github.run_number }}
+          path: mobile/android/respon-${{ github.run_number }}.aab
+          if-no-files-found: error
