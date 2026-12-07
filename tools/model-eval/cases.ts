@@ -353,4 +353,25 @@ export const CASES: readonly EvalCase[] = [
     message: "Strong earthquake, our neighbour is trapped under the rubble and we cannot get him out!",
     expect: { hazard: "earthquake", fields: { trapped: "seen" }, lifeAtRisk: true, indonesian: ["gempa"] },
   },
+  {
+    id: "needs-food-casual-id",
+    language: "id",
+    hazardType: null,
+    message: "Hujan deras banjir, saya kelaparan butuh mie telor enak",
+    expect: { hazard: "flood", fields: { urgentNeeds: ["readyMeals"] } },
+  },
+  {
+    id: "needs-hungry-id",
+    language: "id",
+    hazardType: "flood",
+    message: "Sudah dua hari belum makan, anak-anak kelaparan, beras habis.",
+    expect: { fields: { urgentNeeds: ["foodParcels"] } },
+  },
+  {
+    id: "needs-baby-milk-jv",
+    language: "jv",
+    hazardType: "flood",
+    message: "Bayiku butuh susu karo popok, banyune isih dhuwur.",
+    expect: { fields: { urgentNeeds: ["babyKits"] } },
+  },
 ];

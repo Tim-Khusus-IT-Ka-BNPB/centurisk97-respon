@@ -73,7 +73,8 @@ describe("what the model is given", () => {
   test("every field the model may fill is explained in the instructions", () => {
     const { system, user } = modelRequest(maskText("x", { name: null, number: null }), {});
     for (const field of fieldsOf(user)) expect(system).toMatch(new RegExp(`^- ${field} \\(`, "m"));
-    expect(system).toContain("- urgentNeeds (multiple choice): what people need now.");
+    expect(system).toContain("- urgentNeeds (multiple choice): what people need now, also when told in everyday words");
+    expect(system).toContain("mie telor) is readyMeals");
     expect(system).toContain("- dead (count): people who died");
   });
 

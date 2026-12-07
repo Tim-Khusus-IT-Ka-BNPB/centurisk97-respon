@@ -102,7 +102,7 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
     "fields, rice paddies or plantations damaged. none; underOneHectare; oneToTenHectares; tenToHundredHectares; overHundredHectares",
   craterDistance: "distance from the crater. underThreeKm; threeToFiveKm; fiveToTenKm; overTenKm",
   urgentNeeds:
-    "what people need now. readyMeals: ready-to-eat food or a public kitchen; foodParcels: rice and groceries; drinkingWater; clothingParcels; sleepingMats: mats and blankets; tents; familyKits: hygiene kits; babyKits: milk and diapers; medicalCare: medicine or health workers; masks; rubberBoats; waterPumps; waterTanks: water trucks; firefightingEquipment; sandbags; heavyMachinery: excavators; chainsaws; roofingMaterial: tarpaulins, zinc sheets; generators; emergencyToilets; lighting; noUrgentNeed",
+    "what people need now, also when told in everyday words or by naming a thing: being hungry, wanting a meal or naming a dish (nasi bungkus, mie telor) is readyMeals, naming staples or saying they ran out (beras, mi instan, lauk) is foodParcels, susu or popok is babyKits, selimut is sleepingMats. readyMeals: ready-to-eat food or a public kitchen; foodParcels: rice and groceries; drinkingWater; clothingParcels; sleepingMats: mats and blankets; tents; familyKits: hygiene kits; babyKits: milk and diapers; medicalCare: medicine or health workers; masks; rubberBoats; waterPumps; waterTanks: water trucks; firefightingEquipment; sandbags; heavyMachinery: excavators; chainsaws; roofingMaterial: tarpaulins, zinc sheets; generators; emergencyToilets; lighting; noUrgentNeed",
   officersOnSite:
     "officers already there. bpbd; fireBrigade; sar: Basarnas or rescue teams; otherOfficers: police, army, village officials, volunteers; noneYet",
 };
