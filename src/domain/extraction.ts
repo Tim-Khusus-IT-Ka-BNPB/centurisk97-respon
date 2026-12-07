@@ -124,6 +124,26 @@ function extractedField(
   return optionIds === null ? null : { kind: "options", optionIds, quote, translation };
 }
 
+// A model sometimes names the option where the field belongs ("heavyMachinery" for urgentNeeds). The
+// one field that offers that option is meant; an option two fields offer names neither.
+function namedField(item: Item, allowed: ReadonlyMap<string, Fillable>): Item {
+  const name = item?.field;
+  if (typeof name !== "string" || allowed.has(name)) return item;
+  const owners = [...allowed.values()].filter(
+    (field) => (field.kind === "choice" || field.kind === "multiChoice") && field.options.some((o) => o.id === name),
+  );
+  return owners.length === 1 ? { ...item, field: owners[0]?.id } : item;
+}
+
+// The options of one multiple-choice field told in two places are both kept, unless one of them is
+// its none, which cannot stand with others: then the first told stands.
+function joined(field: Fillable | undefined, before: QuotedValue | undefined, after: QuotedValue): QuotedValue {
+  if (field?.kind !== "multiChoice" || before?.kind !== "options" || after.kind !== "options") return after;
+  const optionIds = [...new Set([...before.optionIds, ...after.optionIds])];
+  const none = field.options.some((option) => option.meaning === "none" && optionIds.includes(option.id));
+  return none ? before : { ...before, optionIds };
+}
+
 function guesses(value: unknown): Extraction["hazardGuesses"] {
   if (!Array.isArray(value)) return [];
   return (value as Guess[])
@@ -184,8 +204,10 @@ export function validateExtraction(output: unknown, message: MaskedText, hazardT
   const fields: Partial<Record<FieldId, QuotedValue>> = {};
   if (Array.isArray(answer.fields)) {
     for (const item of answer.fields as Item[]) {
-      const kept = extractedField(item, said, allowed, optionsHazard);
-      if (kept) fields[item?.field as FieldId] = kept;
+      const named = namedField(item, allowed);
+      const kept = extractedField(named, said, allowed, optionsHazard);
+      const id = named?.field as FieldId;
+      if (kept) fields[id] = joined(allowed.get(id), fields[id], kept);
     }
   }
   const reply = REPLY_IDS.find((id) => id === answer.reply) ?? null;

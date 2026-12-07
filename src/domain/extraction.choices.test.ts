@@ -215,4 +215,42 @@ describe("the official name read for the place", () => {
     expect(read("")).toBeNull();
     expect(read(7)).toBeNull();
   });
+  test("an option named where its field belongs is read as that field", () => {
+    const message = "jalan ketutup, perlu alat berat buat buka";
+    expect(
+      fieldsOnly(
+        [{ field: "heavyMachinery", value: "heavyMachinery", quote: "perlu alat berat" }],
+        message,
+        "landslide",
+      ),
+    ).toEqual({ urgentNeeds: options(["heavyMachinery"], "perlu alat berat") });
+    // "none" is offered by more than one field, so it names none of them.
+    expect(fieldsOnly([{ field: "none", value: "none", quote: "jalan ketutup" }], message, "landslide")).toEqual({});
+  });
+
+  test("needs told in two places are both kept, but never beside no need", () => {
+    const message = "butuh nasi bungkus, juga air minum";
+    const twice = (second: string) =>
+      fieldsOnly(
+        [
+          { field: "urgentNeeds", value: "readyMeals", quote: "butuh nasi bungkus" },
+          { field: "urgentNeeds", value: second, quote: "air minum" },
+        ],
+        message,
+      );
+    expect(twice("drinkingWater")).toEqual({
+      urgentNeeds: options(["readyMeals", "drinkingWater"], "butuh nasi bungkus"),
+    });
+    expect(twice("noUrgentNeed")).toEqual({ urgentNeeds: options(["readyMeals"], "butuh nasi bungkus") });
+    // A single choice told twice keeps the last, as before.
+    expect(
+      fieldsOnly(
+        [
+          { field: "waterDepth", value: "knee", quote: "selutut" },
+          { field: "waterDepth", value: "waist", quote: "sepinggang" },
+        ],
+        "tadi selutut, sekarang sepinggang",
+      ),
+    ).toEqual({ waterDepth: options(["waist"], "sepinggang") });
+  });
 });
