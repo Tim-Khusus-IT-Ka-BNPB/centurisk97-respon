@@ -5,9 +5,12 @@ import { readFileSync } from "node:fs";
 import { httpModel } from "../../src/adapters/model/http.ts";
 import { validateExtraction } from "../../src/domain/extraction.ts";
 import type { FieldStates } from "../../src/domain/fieldState.ts";
+import { FIELDS } from "../../src/domain/fields/catalogue.ts";
+import { HAZARD_TYPE_IDS, subtypeChoices } from "../../src/domain/hazards.ts";
 import { maskText } from "../../src/domain/masking.ts";
 import { modelRequest } from "../../src/domain/modelRequest.ts";
 import { CASES, type EvalCase } from "./cases.ts";
+import { COVERAGE } from "./coverage.ts";
 
 const settings = Object.fromEntries(
   readFileSync(".env", "utf8")
@@ -30,7 +33,35 @@ const model = httpModel({
 const args = process.argv.slice(2);
 const raw = args.includes("--raw");
 const only = args.filter((arg) => !arg.startsWith("--"));
-const cases = only.length === 0 ? CASES : CASES.filter((one) => only.includes(one.id));
+const ALL = [...CASES, ...COVERAGE];
+const cases = only.length === 0 ? ALL : ALL.filter((one) => only.includes(one.id));
+
+// What no case asks the model for: an option, a count or name, or a subtype. Not knowing and a free
+// "other" are never the model's to pick.
+const wanted = new Set(
+  ALL.flatMap((one) => [
+    ...Object.entries(one.expect.fields ?? {}).flatMap(([field, want]) =>
+      Array.isArray(want) ? want.map((id) => `${field}.${id}`) : [field],
+    ),
+    ...(one.expect.absent ?? []).map((field) => `${field}`),
+    `${one.expect.hazard}.${one.expect.subtype}`,
+  ]),
+);
+const uncovered = [
+  ...FIELDS.flatMap((field) =>
+    "options" in field && (field.kind === "choice" || field.kind === "multiChoice")
+      ? field.options.filter((o) => o.id !== "unknown" && o.id !== "other").map((o) => `${field.id}.${o.id}`)
+      : field.kind === "count" || field.kind === "text"
+        ? [field.id]
+        : [],
+  ),
+  ...HAZARD_TYPE_IDS.filter((id) => id !== "other").flatMap((id) =>
+    subtypeChoices(id)
+      .filter((sub) => sub !== "unknown")
+      .map((sub) => `${id}.${sub}`),
+  ),
+].filter((key) => !wanted.has(key));
+if (uncovered.length > 0) process.stdout.write(`not covered by any case: ${uncovered.join(", ")}\n`);
 
 type Check = { readonly kind: string; readonly ok: boolean; readonly detail: string };
 
