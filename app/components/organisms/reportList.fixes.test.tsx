@@ -11,7 +11,7 @@ import { CardView } from "./CardView";
 import { DraftScreen, RefusedScreen } from "./DraftScreen";
 import { HomeFlow } from "./HomeFlow";
 import { ReportsScreen } from "./ReportsScreen";
-import { SiteFooter } from "./SiteFooter";
+import { SiteMap } from "./SiteMap";
 
 let kept = false;
 vi.mock("../../lib/kept", () => ({ useKept: () => kept }));
@@ -163,7 +163,7 @@ describe("home and footer", () => {
   });
 
   test("each channel keeps its own row, its arrow right after its name", async () => {
-    renderPage(<SiteFooter width="max-w-[72rem]" />);
+    renderPage(<SiteMap />);
     const links = (await screen.findAllByRole("link")).filter((link) => link.getAttribute("target") === "_blank");
     expect(links.length).toBeGreaterThan(1);
     // Each its own block row, at least a target tall.

@@ -1,10 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { renderPage } from "../../testing/render";
-import { SiteFooter } from "./SiteFooter";
+import { renderPage, text } from "../../testing/render";
+import { SiteMap } from "./SiteMap";
 
 test("the footer is a site map in three named columns with the BNPB block, and no 112 link", async () => {
-  renderPage(<SiteFooter width="max-w-[72rem]" />, { path: "/reports" });
+  renderPage(<SiteMap />, { path: "/reports" });
   const map = await screen.findByRole("navigation", { name: "Peta situs" });
   const column = (name: string) =>
     within(within(map).getByRole("region", { name }))
@@ -41,7 +41,7 @@ test("the footer is a site map in three named columns with the BNPB block, and n
 });
 
 test("the KRIS mark loads with the page, and a handle or an address breaks rather than widen it", async () => {
-  renderPage(<SiteFooter width="max-w-[72rem]" />, { path: "/" });
+  renderPage(<SiteMap />, { path: "/" });
   const map = await screen.findByRole("navigation", { name: "Peta situs" });
   // Kept at install, it is drawn from the phone at once: a lazy one waits for a scroll that may never come.
   expect(within(map).getByRole("img", { name: /KRIS/ }).getAttribute("loading")).toBeNull();
@@ -49,7 +49,7 @@ test("the KRIS mark loads with the page, and a handle or an address breaks rathe
 });
 
 test("a channel's arrow is held to its name's last letter, so a wrapped name ends with its arrow", async () => {
-  renderPage(<SiteFooter width="max-w-[72rem]" />, { path: "/" });
+  renderPage(<SiteMap />, { path: "/" });
   const links = await screen.findAllByRole("link", { name: /Instagram|Facebook|YouTube|TikTok|Portal/ });
   for (const link of links) {
     const arrow = link.querySelector("svg") as SVGElement;
@@ -60,4 +60,32 @@ test("a channel's arrow is held to its name's last letter, so a wrapped name end
     expect(tail.nextSibling).toBeNull();
     expect(link.className).not.toContain("flex");
   }
+});
+
+test("its places change the page in place and the kept ones load whole; the block is BNPB's, on the navy band", async () => {
+  renderPage(<SiteMap />, { path: "/" });
+  const map = await screen.findByRole("navigation", { name: "Peta situs" });
+  const inPlace = (name: string) => within(map).getByRole("link", { name }).getAttribute("data-discover");
+  expect(["Lapor bencana", "Bantuan", "Tentang", "Nomor penting", "Edukasi siaga"].map(inPlace)).toEqual([
+    "true",
+    "true",
+    "true",
+    null,
+    null,
+  ]);
+  // The call center's line is a plain link to call, with the headset before its words.
+  const call = within(map).getByRole("link", { name: "Call center BNPB 117" });
+  expect([call.getAttribute("data-discover"), call.firstElementChild?.tagName]).toEqual([null, "svg"]);
+  expect(within(map).getByRole("link", { name: "Lapor bencana" }).querySelector("svg")).toBeNull();
+  // The other channels stand under a heading of their own.
+  expect(within(map).getByRole("heading", { level: 3, name: text("home.contact.channels") })).toBeTruthy();
+  // On the navy band the brand is the emblem and the two names: the KRIS mark stands under it, once.
+  const block = map.firstElementChild as HTMLElement;
+  const lockup = block.firstElementChild as HTMLElement;
+  expect(lockup.querySelector("img")?.getAttribute("width")).toBe("32");
+  expect(lockup.querySelectorAll("img")).toHaveLength(1);
+  expect(lockup.textContent).toBe(`${text("app.brand")}${text("home.contact.organisation")}`);
+  expect(within(lockup).getByText(text("app.brand")).className).toContain("text-on-hero");
+  const address = block.querySelector("address") as HTMLElement;
+  expect(address.firstElementChild?.textContent).toBe(text("home.contact.organisation"));
 });

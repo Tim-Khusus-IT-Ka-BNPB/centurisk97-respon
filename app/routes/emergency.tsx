@@ -1,7 +1,7 @@
 import { redirect } from "react-router";
 import type { OneTapStart } from "../../src/contract/emergency";
 import { OneTapScreen } from "../components/organisms/OneTapScreen";
-import { Page } from "../components/templates/Page";
+import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/emergency";

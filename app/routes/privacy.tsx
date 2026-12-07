@@ -1,5 +1,5 @@
+import { Page } from "../components/organisms/Page";
 import { PrivacyScreen } from "../components/organisms/PrivacyScreen";
-import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/privacy";

@@ -1,10 +1,9 @@
-import { buttonStyles, ContactItem, Emblem, Icon, StepNumber } from "@centurisk97/platform/kit";
+import { buttonStyles, ContactItem, DocSection, Emblem, Icon, SectionNav, StepNumber } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import { contactHref } from "../../lib/docs";
 import { licencePage, PHOTOS } from "../../lib/photos";
 import { useText } from "../../lib/text";
 import { LifeLine } from "./LifeLine";
-import { DocSection, SectionNav } from "./SectionNav";
 
 const APP = { appName: "app.name" };
 const SECTIONS = ["who", "promise", "flow", "trust", "contact", "photos"] as const;

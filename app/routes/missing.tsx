@@ -1,6 +1,6 @@
 import { data, redirect } from "react-router";
 import { MissingAside, MissingScreen } from "../components/organisms/MissingScreen";
-import { Page } from "../components/templates/Page";
+import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
 import { actOnMissing, loadMissingPage } from "../lib/missingPage.server";
 import { languageOf } from "../lib/texts.server";

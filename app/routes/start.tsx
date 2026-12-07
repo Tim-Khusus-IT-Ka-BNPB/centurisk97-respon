@@ -1,8 +1,8 @@
 import { data, redirect } from "react-router";
 import { languageFrom } from "../../src/copy/languages";
 import { EmergencyStart } from "../components/organisms/EmergencyPanel";
+import { Page } from "../components/organisms/Page";
 import { StartAside, StartHeading, StartScreen } from "../components/organisms/StartScreen";
-import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
 import { actOnStart, isEmergency, knownOnlyBack, loadStartPage, posterVillageCode } from "../lib/startPage.server";
 import type { Route } from "./+types/start";

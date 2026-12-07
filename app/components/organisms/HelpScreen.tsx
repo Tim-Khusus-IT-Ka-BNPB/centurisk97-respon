@@ -1,4 +1,13 @@
-import { buttonStyles, FaqItem, Icon, Marked, Notice, StatusRegion } from "@centurisk97/platform/kit";
+import {
+  buttonStyles,
+  DocSection,
+  FaqItem,
+  Icon,
+  Marked,
+  Notice,
+  SectionNav,
+  StatusRegion,
+} from "@centurisk97/platform/kit";
 import type { MouseEvent } from "react";
 import { Link } from "react-router";
 import {
@@ -16,7 +25,6 @@ import { wholeLoadProps } from "../../lib/nav";
 import { topicAnchor, topicIcon } from "../../lib/prepare";
 import { useText } from "../../lib/text";
 import { HelpClosing, HelpDoors, TopicDirectory, topicCount } from "./HelpDoors";
-import { DocSection, SectionNav } from "./SectionNav";
 
 // A sentence holding the visitor's term as typed: the term is put in after the catalogue fills the
 // rest, so a term that happens to be a catalogue key is never read as one.

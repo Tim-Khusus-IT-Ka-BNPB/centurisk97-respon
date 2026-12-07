@@ -8,7 +8,6 @@ import type { DraftActionData, DraftPageData } from "../../lib/draftTypes";
 import { isLimit } from "../../lib/envelope";
 import { limitText, statusText } from "../../lib/status";
 import { useText } from "../../lib/text";
-import { Page } from "../templates/Page";
 import { CardView } from "./CardView";
 import { ChatLog } from "./ChatLog";
 import { DraftContext, type DraftView } from "./cards/CardShell";
@@ -16,6 +15,7 @@ import { EndCard } from "./cards/SummaryCards";
 import { DraftAside } from "./DraftAside";
 import { LifeLine } from "./LifeLine";
 import { MessageBox } from "./MessageBox";
+import { Page } from "./Page";
 import { StepBar } from "./ReportSteps";
 
 type Loaded = Extract<DraftPageData, { kind: "draft" }>;

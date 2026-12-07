@@ -1,4 +1,4 @@
-import { buttonStyles, Icon } from "@centurisk97/platform/kit";
+import { buttonStyles, DocSection, Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import {
   contactHref,
@@ -9,7 +9,6 @@ import {
   privacySectionNumber,
 } from "../../lib/docs";
 import { useText } from "../../lib/text";
-import { DocSection } from "./SectionNav";
 
 // Options, not the page's one primary: full width on a phone.
 const CONTROL = buttonStyles({ variant: "secondary", className: "w-full md:w-auto wrap-anywhere" });

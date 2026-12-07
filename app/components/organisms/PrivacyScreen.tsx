@@ -1,11 +1,10 @@
-import { Icon, Notice } from "@centurisk97/platform/kit";
+import { Icon, Notice, SectionNav } from "@centurisk97/platform/kit";
 import { localDateText } from "../../../src/copy/time";
 import { PRIVACY } from "../../../src/domain/privacy";
 import { PRIVACY_SECTIONS, PRIVACY_SUMMARY_ID, privacySectionId } from "../../lib/docs";
 import { useText } from "../../lib/text";
 import { PrivacySummary } from "./PrivacySummary";
 import { PrivacyText } from "./PrivacyText";
-import { SectionNav } from "./SectionNav";
 
 // The privacy page: the draft status first, at body size, then the summary, what this version
 // changed, and the text word for word beside a numbered index of its sections.

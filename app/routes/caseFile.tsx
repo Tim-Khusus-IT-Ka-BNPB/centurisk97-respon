@@ -1,7 +1,7 @@
 import { data, redirect } from "react-router";
 import { CaseScreen } from "../components/organisms/case/CaseScreen";
 import { DeskRefused, DeskSignIn } from "../components/organisms/desk/DeskSignIn";
-import { Page } from "../components/templates/Page";
+import { Page } from "../components/organisms/Page";
 import { actOnCase, loadCase } from "../lib/casePage.server";
 import { pageMeta } from "../lib/meta";
 import { useText } from "../lib/text";

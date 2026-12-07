@@ -1,7 +1,7 @@
 import { data } from "react-router";
 import { DeskRefused, DeskSignIn } from "../components/organisms/desk/DeskSignIn";
 import { DeskSlidesView } from "../components/organisms/desk/DeskSlides";
-import { Page, WithTexts } from "../components/templates/Page";
+import { Page, WithTexts } from "../components/organisms/Page";
 import { loadDeskSlides } from "../lib/deskPage.server";
 import { pageMeta } from "../lib/meta";
 import type { Route } from "./+types/deskSlides";

@@ -6,8 +6,8 @@ import { FILTERS, list, queue, renderDesk, SUMMARY } from "../../testing/desk";
 import { never, renderPage } from "../../testing/render";
 import { CaseFileFields } from "./case/CaseFileFields";
 import { MoreSheet } from "./MoreSheet";
-import { SiteFooter } from "./SiteFooter";
-import { SiteHeader } from "./SiteHeader";
+import { SiteBand } from "./SiteBand";
+import { SiteMap } from "./SiteMap";
 
 vi.mock("./desk/DeskMapCanvas", () => ({
   DeskMapCanvas: ({ label }: { label: string }) => <section aria-label={label} />,
@@ -18,12 +18,12 @@ import { DeskQueueView } from "./desk/DeskQueue";
 // The kit's pieces hold no words, no router and no data: these are the places where respon hands its own in.
 describe("what respon hands the kit's pieces", () => {
   test("the header and the footer name the service over the organisation", async () => {
-    const header = renderPage(<SiteHeader nav width="max-w-[72rem]" />, { path: "/" });
+    const header = renderPage(<SiteBand nav />, { path: "/" });
     const inHeader = await screen.findByText("Respon Bencana");
     expect(inHeader.className).toContain("font-bold");
     expect(inHeader.nextElementSibling?.textContent).toBe("Badan Nasional Penanggulangan Bencana");
     header.unmount();
-    renderPage(<SiteFooter width="max-w-[72rem]" />, { path: "/" });
+    renderPage(<SiteMap />, { path: "/" });
     const map = await screen.findByRole("navigation", { name: "Peta situs" });
     const inFooter = within(map).getByText("Respon Bencana");
     expect(inFooter.className).toContain("font-bold");
@@ -31,7 +31,7 @@ describe("what respon hands the kit's pieces", () => {
   });
 
   test("the theme switch is its icon alone in the header, and a row named Tema in the Lainnya sheet", async () => {
-    const header = renderPage(<SiteHeader nav width="max-w-[72rem]" />, { path: "/" });
+    const header = renderPage(<SiteBand nav />, { path: "/" });
     expect((await screen.findByRole("button", { name: "Pakai tema gelap" })).textContent).toBe("");
     header.unmount();
     renderPage(<MoreSheet />, { path: "/" });

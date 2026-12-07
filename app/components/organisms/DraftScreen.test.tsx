@@ -5,9 +5,9 @@ import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { SAMPLE_DRAFTS, SAMPLE_STALE_TURN } from "../../../src/testing/samples";
 import type { DraftActionData, DraftPageData } from "../../lib/draftTypes";
 import { ALL_TEXTS, never, renderPage } from "../../testing/render";
-import { Page } from "../templates/Page";
 import { lineKeys } from "./ChatLog";
 import { DraftScreen, RefusedScreen } from "./DraftScreen";
+import { Page } from "./Page";
 
 // The conversation's own column: the side panel's and the numbers sheet's 112 are not the card's.
 const column = () => within(document.querySelector("main > div") as HTMLElement);

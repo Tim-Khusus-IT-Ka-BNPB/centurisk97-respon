@@ -71,8 +71,6 @@
   --container-steps: 34rem;
   --text-display: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
   --text-display--line-height: 1.1;
-  --text-section: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
-  --text-section--line-height: 1.25;
 }
 
 @layer base {
@@ -193,13 +191,6 @@
 @utility contours {
   --focus: var(--on-hero);
   background: var(--hero) url("./assets/contours.svg") right center / cover no-repeat;
-}
-
-/* A row that scrolls sideways fades where more of it waits. */
-@utility fade-x {
-  mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
-  padding-inline-end: 2.5rem;
-  scrollbar-width: none;
 }
 
 /* A figure: its name and meaning on the left, its box on the right; stacked where words are large. */

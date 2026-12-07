@@ -1,6 +1,6 @@
 import { buttonStyles, CallRow, Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
-import { Page } from "../components/templates/Page";
+import { Page } from "../components/organisms/Page";
 import { useText } from "../lib/text";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/offline";

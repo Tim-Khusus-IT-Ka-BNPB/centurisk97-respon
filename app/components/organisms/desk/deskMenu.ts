@@ -2,7 +2,7 @@ import type { IconName } from "@centurisk97/platform/kit";
 import type { DeskSummary } from "../../../../src/contract/desk";
 import type { Text } from "../../../../src/copy/text";
 
-export type MenuItem = {
+type MenuItem = {
   readonly to: string;
   readonly icon: IconName;
   readonly label: string;

@@ -1,4 +1,4 @@
-import { Notice } from "@centurisk97/platform/kit";
+import { Notice, SectionNav } from "@centurisk97/platform/kit";
 import type { Education } from "../../../src/contract/education";
 import type { Instant } from "../../../src/copy/time";
 import { topicAnchor, topicGroups, topicIcon } from "../../lib/prepare";
@@ -6,7 +6,6 @@ import { useText } from "../../lib/text";
 import { TopicCard } from "./PrepareCards";
 import { AnswerFor, LifeBlock, PrepareFailed } from "./PrepareNotices";
 import { SavedNotice } from "./SavedNotice";
-import { SectionNav } from "./SectionNav";
 
 const GROUP_NAME = { hazard: "prepare.group.hazards", ready: "prepare.group.ready" } as const;
 

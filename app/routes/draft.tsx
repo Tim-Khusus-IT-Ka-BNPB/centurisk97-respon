@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { languageFrom } from "../../src/copy/languages";
 import { DraftScreen, RefusedScreen } from "../components/organisms/DraftScreen";
-import { Page } from "../components/templates/Page";
+import { Page } from "../components/organisms/Page";
 import { actOnDraft, loadDraftPage } from "../lib/draftPage.server";
 import type { DraftActionData, DraftPageData } from "../lib/draftTypes";
 import { pageMeta } from "../lib/meta";

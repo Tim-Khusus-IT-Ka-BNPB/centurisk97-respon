@@ -1,7 +1,7 @@
 import { data } from "react-router";
 import { HomeHero } from "../components/organisms/HomeHero";
 import { HomeScreen } from "../components/organisms/HomeScreen";
-import { Page } from "../components/templates/Page";
+import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
 import { loadOwnReports, ownReportsStatus } from "../lib/ownReports.server";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";

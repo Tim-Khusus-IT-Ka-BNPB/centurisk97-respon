@@ -1,7 +1,7 @@
 import { data, redirect } from "react-router";
+import { Page } from "../components/organisms/Page";
 import { ReportsScreen } from "../components/organisms/ReportsScreen";
 import { drawnNow } from "../components/organisms/SavedNotice";
-import { Page } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
 import { loadOwnReports, ownReportsStatus, trackingToken } from "../lib/ownReports.server";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";

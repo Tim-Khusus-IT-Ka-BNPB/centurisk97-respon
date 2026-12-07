@@ -7,9 +7,9 @@ import type { DraftPageData } from "../../lib/draftTypes";
 import { hasFinePointer, sendsOnEnter } from "../../lib/enterSends";
 import { OWN_REPORT } from "../../testing/ownReport";
 import { ALL_TEXTS, never, renderPage } from "../../testing/render";
-import { Page } from "../templates/Page";
 import { DraftScreen } from "./DraftScreen";
 import { OwnReportScreen } from "./OwnReportScreen";
+import { Page } from "./Page";
 import { StageStepper } from "./StageStepper";
 
 const page = (draft: DraftBody) =>

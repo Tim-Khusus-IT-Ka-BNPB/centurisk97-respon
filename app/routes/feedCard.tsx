@@ -6,7 +6,7 @@ import type { ErrorEnvelope } from "../../src/contract/errors";
 import type { FeedEntry } from "../../src/contract/publicFeed";
 import { CardComments } from "../components/organisms/CardComments";
 import { FeedCard, Unavailable } from "../components/organisms/FeedScreen";
-import { Page } from "../components/templates/Page";
+import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
 import { useText } from "../lib/text";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";

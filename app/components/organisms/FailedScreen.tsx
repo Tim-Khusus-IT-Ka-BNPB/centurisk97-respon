@@ -4,9 +4,9 @@ import { Link, useLocation, useRevalidator } from "react-router";
 import { FAILED_TEXTS } from "../../lib/failedTexts";
 import { keepsEmergency } from "../../lib/hooks";
 import { useText } from "../../lib/text";
-import { WithTexts } from "../templates/Page";
 import { EmergencyPanel } from "./EmergencyPanel";
-import { SiteHeader } from "./SiteHeader";
+import { WithTexts } from "./Page";
+import { SiteBand } from "./SiteBand";
 
 // A link, so it works with no script. With script it asks for the page again in place: with the
 // signal still gone, the browser's own error page would take this one and its numbers away.
@@ -58,7 +58,7 @@ function Failed() {
   const t = useText();
   return (
     <div className="flex min-h-dvh flex-col">
-      <SiteHeader nav={false} width="max-w-[72rem]" languages={false} />
+      <SiteBand nav={false} languages={false} />
       <main id="main" tabIndex={-1} className="contours flex flex-1 flex-col text-on-hero outline-none">
         <div className="mx-auto grid w-full max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-9 px-4 py-10 md:px-6 md:py-16 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-center lg:gap-20 lg:py-24">
           <div className="flex flex-col gap-5">

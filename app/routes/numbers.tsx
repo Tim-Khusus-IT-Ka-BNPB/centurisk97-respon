@@ -1,7 +1,7 @@
 import { CallRow, Icon, Notice } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import { ContactSection } from "../components/organisms/ContactSection";
-import { Page } from "../components/templates/Page";
+import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
 import { callNowRows, INFORMATION } from "../lib/numbers";
 import { useText } from "../lib/text";

@@ -1,6 +1,6 @@
 import { buttonStyles } from "@centurisk97/platform/kit";
 import { data, Link } from "react-router";
-import { Page } from "../components/templates/Page";
+import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
 import { useText } from "../lib/text";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";

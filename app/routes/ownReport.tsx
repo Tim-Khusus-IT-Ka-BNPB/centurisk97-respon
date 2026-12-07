@@ -1,7 +1,7 @@
 import { data, redirect, type ShouldRevalidateFunctionArgs, useRouteLoaderData } from "react-router";
 import { RefusedScreen } from "../components/organisms/DraftScreen";
 import { OwnReportScreen } from "../components/organisms/OwnReportScreen";
-import { Page } from "../components/templates/Page";
+import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
 import { actOnOwnReport, loadOwnReport } from "../lib/ownReportPage.server";
 import { languageOf } from "../lib/texts.server";

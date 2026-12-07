@@ -1,7 +1,7 @@
 import { useRouteLoaderData } from "react-router";
 import type { PlaceResults } from "../../src/contract/card";
+import { WithTexts } from "../components/organisms/Page";
 import { type PosterLoad, PosterScreen } from "../components/organisms/PosterScreen";
-import { WithTexts } from "../components/templates/Page";
 import { pageMeta } from "../lib/meta";
 import { PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/poster";

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { renderPage } from "../../testing/render";
 import { TabBar } from "./TabBar";
@@ -129,5 +129,57 @@ describe("the Lainnya sheet", () => {
     sheet().open = false;
     fireEvent(sheet(), new Event("toggle"));
     expect(document.activeElement?.tagName).toBe("H2");
+  });
+});
+
+describe("the Lainnya sheet on the bar", () => {
+  test("its opener is the bar's last cell, in a cell's look, marked as the cell in use only while it is open", async () => {
+    renderPage(<TabBar />, { path: "/info" });
+    await bar();
+    const opener = sheet().querySelector("summary") as HTMLElement;
+    const look = opener.className.split(" ");
+    // A cell of the bar that is not the page open, with its icon over its word.
+    expect(look).toEqual(expect.arrayContaining(["h-bar", "text-tab", "font-medium", "text-muted"]));
+    expect(look).not.toContain("font-bold");
+    expect(look).not.toContain("before:h-mark");
+    expect(look).toEqual(
+      expect.arrayContaining(["group-open:font-bold", "group-open:text-primary", "group-open:before:h-mark"]),
+    );
+    expect(opener.firstElementChild?.tagName).toBe("svg");
+    expect(opener.firstElementChild?.getAttribute("class")).toContain("size-6");
+    // The sheet sits on the bar, above it.
+    expect((sheet().querySelector(":scope > div") as HTMLElement).className.split(" ")).toContain("bottom-dock");
+  });
+
+  test("only the way to an emergency is red; the settings are whole rows; the privacy link is marked on its page", async () => {
+    renderPage(<TabBar />, { path: "/privacy" });
+    await bar();
+    const icon = (name: string) => screen.getByRole("link", { name }).querySelector("svg")?.getAttribute("class");
+    expect(icon("Lapor darurat")).toContain("text-signal");
+    expect(icon("Nomor penting")).toContain("text-primary");
+    expect(icon("Nomor penting")).not.toContain("text-signal");
+    const settings = screen.getByRole("region", { name: "Pengaturan" });
+    const language = within(settings).getByRole("link", { name: /Ganti bahasa/ });
+    expect(language.className).toContain("min-h-target-main w-full");
+    expect(
+      within(settings)
+        .getByRole("button", { name: /Pakai tema/ })
+        .closest("form")?.className,
+    ).toContain("[&_button]:w-full");
+    const privacy = screen.getByRole("link", { name: "Kebijakan privasi" });
+    expect([privacy.getAttribute("aria-current"), privacy.getAttribute("data-discover")]).toEqual(["page", "true"]);
+  });
+
+  test("it closes on each new page", async () => {
+    renderPage(<TabBar />, { path: "/:place", entry: "/info" });
+    await bar();
+    const first = sheet();
+    first.open = true;
+    fireEvent.click(screen.getByRole("link", { name: "Orang hilang" }));
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Orang hilang" }).getAttribute("aria-current")).toBe("page"),
+    );
+    expect(sheet()).not.toBe(first);
+    expect(sheet().open).toBe(false);
   });
 });

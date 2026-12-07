@@ -1,0 +1,88 @@
+import { SitePage } from "@centurisk97/platform/kit";
+import { type ReactNode, useMemo } from "react";
+import { makeText, type Texts } from "../../../src/copy/text";
+import { TextContext } from "../../lib/text";
+import { type BannerSigap, PageBanner } from "./PageBanner";
+import { PlacesRow } from "./PlacesRow";
+import { SiteBand } from "./SiteBand";
+import { SiteMap } from "./SiteMap";
+import { TabBar } from "./TabBar";
+
+// A page that draws its own frame (the desk) still needs its share of the copy.
+export function WithTexts({ texts, children }: { readonly texts: Texts; readonly children: ReactNode }) {
+  const text = useMemo(() => makeText(texts), [texts]);
+  return <TextContext.Provider value={text}>{children}</TextContext.Provider>;
+}
+
+// Every page of respon in the kit's page frame: the copy it was handed, the header band, its column, and on
+// public pages the menu row, the footer and the phone's bar.
+export function Page({
+  texts,
+  wide = false,
+  publicPage = true,
+  connected = true,
+  callSheet = false,
+  hero,
+  banner,
+  aside,
+  children,
+  dock,
+}: {
+  readonly texts: Texts;
+  // Public pages use a wide container that fills the screen; the report uses one centred column.
+  readonly wide?: boolean;
+  readonly publicPage?: boolean;
+  // False on the page that says there is no signal: no switch there could reach the service.
+  readonly connected?: boolean;
+  // A report's pages: the header's call icon opens the numbers over the page.
+  readonly callSheet?: boolean;
+  // A full-width opening band above the column, for the home.
+  readonly hero?: ReactNode;
+  // A text page's title band: its catalogue keys.
+  readonly banner?: {
+    readonly title: string;
+    readonly lead?: string;
+    readonly sigap?: BannerSigap;
+    readonly sigapOnPhone?: boolean;
+    // What the band holds under its words, as help's search.
+    readonly children?: ReactNode;
+  };
+  readonly children: ReactNode;
+  // A column beside the content on a wide screen, as the report's progress beside its conversation.
+  readonly aside?: ReactNode;
+  // The message box, docked under the content column.
+  readonly dock?: ReactNode;
+}) {
+  const text = useMemo(() => makeText(texts), [texts]);
+  return (
+    <TextContext.Provider value={text}>
+      <SitePage
+        lang={text("app.lang")}
+        // Room under the footer for the bottom bar on a narrow screen.
+        className={publicPage ? "pb-dock lg:pb-0" : undefined}
+        header={<SiteBand nav={publicPage} languages={connected} theme={connected} sheet={callSheet} />}
+        nav={publicPage ? <PlacesRow /> : null}
+        hero={hero}
+        banner={
+          banner ? (
+            <PageBanner
+              titleKey={banner.title}
+              leadKey={banner.lead}
+              sigap={banner.sigap}
+              sigapOnPhone={banner.sigapOnPhone}
+            >
+              {banner.children}
+            </PageBanner>
+          ) : null
+        }
+        wide={wide}
+        aside={aside}
+        dock={dock}
+        footer={publicPage ? <SiteMap /> : null}
+        bar={publicPage ? <TabBar /> : null}
+      >
+        {children}
+      </SitePage>
+    </TextContext.Provider>
+  );
+}
