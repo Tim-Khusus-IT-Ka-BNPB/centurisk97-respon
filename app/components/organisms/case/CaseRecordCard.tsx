@@ -3,6 +3,7 @@ import { Form, Link, useNavigation } from "react-router";
 import type { CaseView } from "../../../../src/contract/cases";
 import { CASE_SPEC, type CaseField } from "../../../../src/domain/caseSpec";
 import { cn } from "../../../lib/cn";
+import { useSubmitInMemory } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
 import { VideoUpload } from "../cards/VideoUpload";
 import { when } from "../desk/parts";
@@ -56,6 +57,7 @@ export function CaseRecordCard({
   // The video's sending runs in the page: shown once its script is there.
   const hydrated = useHydrated();
   const posting = navigation.formData?.get("recordId") === record.id ? navigation.formData.get("intent") : null;
+  const submitPhoto = useSubmitInMemory({ preventScrollReset: true });
   const busy = (intent: string) => (posting === intent ? t("desk.case.saving") : null);
   const personal = revealed ?? record.personal;
   const values = { ...record.data, ...personal };
@@ -164,6 +166,7 @@ export function CaseRecordCard({
                 method="post"
                 encType="multipart/form-data"
                 preventScrollReset
+                onSubmit={submitPhoto}
                 className="flex min-w-0 max-w-full flex-wrap items-end gap-2"
               >
                 <input type="hidden" name="intent" value="photo" />

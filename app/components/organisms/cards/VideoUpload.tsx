@@ -3,6 +3,7 @@ import { type ChangeEvent, useEffect, useId, useState } from "react";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { deleteJson, getJson, postJson, putBytes } from "../../../lib/clientApi";
 import { useText } from "../../../lib/text";
+import { inMemory } from "../../../lib/uploads";
 import { dropUpload, keepUpload, type OpenUpload, openUpload, sameFile } from "../../../lib/videoResume";
 
 type Kept = { readonly id: string; readonly seconds: number; readonly container: string };
@@ -83,7 +84,7 @@ export function VideoUpload({
     let done = upload.parts - missing.length;
     for (const n of missing) {
       setSending({ kind: "sending", done, parts: upload.parts });
-      const part = file.slice(n * upload.partBytes, (n + 1) * upload.partBytes);
+      const part = await inMemory(file.slice(n * upload.partBytes, (n + 1) * upload.partBytes));
       let landed = false;
       for (let tries = 0; tries < TRIES && !landed; tries += 1) {
         if (tries > 0) await wait(retryMs * 2 ** (tries - 1));

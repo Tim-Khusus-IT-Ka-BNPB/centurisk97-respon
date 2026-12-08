@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useNavigation } from "react-router";
+import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type SubmitOptions, useNavigation, useSubmit } from "react-router";
 import { INTENT } from "./turnForm";
+import { withFilesInMemory } from "./uploads";
 
 // True while the form sent by the button with this name and value is on its way.
 export function useBusy(value: string, name = INTENT): boolean {
@@ -67,4 +68,17 @@ export function useOfflineEmergency(): boolean {
     };
   }, []);
   return kept;
+}
+
+// The submit of a form with a file input: the files go as copies in memory (see uploads.ts). With no script
+// the browser posts the form itself.
+export function useSubmitInMemory(options: SubmitOptions = {}): (event: FormEvent<HTMLFormElement>) => void {
+  const submit = useSubmit();
+  return (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+    void withFilesInMemory(form).then((copy) =>
+      submit(copy, { method: "post", encType: "multipart/form-data", ...options }),
+    );
+  };
 }

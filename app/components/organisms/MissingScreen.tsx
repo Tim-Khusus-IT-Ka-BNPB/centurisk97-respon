@@ -15,6 +15,7 @@ import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { RELATIONS, SEXES } from "../../../src/domain/missingPerson";
 import { cn } from "../../lib/cn";
 import { problemOf, problemText } from "../../lib/envelope";
+import { useSubmitInMemory } from "../../lib/hooks";
 import type { MissingLoad, MissingVillage } from "../../lib/missingTypes";
 import { useText } from "../../lib/text";
 
@@ -247,6 +248,7 @@ function Report({
   readonly typed: Typed;
 }) {
   const t = useText();
+  const submitInMemory = useSubmitInMemory();
   const general = envelope !== null && envelope.fields.length === 0 ? envelope : null;
   return (
     <>
@@ -321,6 +323,7 @@ function Report({
         <Form
           method="post"
           encType="multipart/form-data"
+          onSubmit={submitInMemory}
           className="flex flex-col overflow-hidden card-surface"
           aria-label={t("missing.title")}
           noValidate

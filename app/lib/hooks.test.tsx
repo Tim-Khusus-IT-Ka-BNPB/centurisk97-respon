@@ -1,6 +1,24 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { keepsEmergency, useFocusOnChange, useWaitingUntil } from "./hooks";
+import { keepsEmergency, useFocusOnChange, useSubmitInMemory, useWaitingUntil } from "./hooks";
+
+const submitted = vi.hoisted(() => [] as unknown[][]);
+vi.mock("react-router", async (actual) => ({
+  ...(await actual<typeof import("react-router")>()),
+  useSubmit:
+    () =>
+    (...args: unknown[]) =>
+      submitted.push(args),
+}));
+const copied = vi.hoisted(() => [] as FormData[]);
+vi.mock("./uploads", () => ({
+  withFilesInMemory: async (form: FormData) => {
+    copied.push(form);
+    const copy = new FormData();
+    copy.set("copy", "1");
+    return copy;
+  },
+}));
 
 afterEach(() => vi.useRealTimers());
 
@@ -46,5 +64,57 @@ describe("the one-tap page kept for no signal", () => {
     expect(await keepsEmergency()).toBe(false);
     vi.stubGlobal("caches", { match: async () => Promise.reject(new Error("refused")) });
     expect(await keepsEmergency()).toBe(false);
+  });
+});
+
+function Photo() {
+  const submit = useSubmitInMemory({ preventScrollReset: true });
+  return (
+    <form onSubmit={submit}>
+      <input type="hidden" name="recordId" value="r1" />
+      <button type="submit" name="intent" value="photo">
+        Kirim
+      </button>
+    </form>
+  );
+}
+
+function Plain() {
+  const submit = useSubmitInMemory();
+  return (
+    <form onSubmit={submit}>
+      <button type="submit">Kirim</button>
+    </form>
+  );
+}
+
+describe("a form with a file input", () => {
+  afterEach(() => {
+    cleanup();
+    submitted.length = 0;
+    copied.length = 0;
+  });
+
+  test("sends a copy of its fields and the pressed button, as a multipart post", async () => {
+    const { getByRole } = render(<Photo />);
+    const event = new Event("submit", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "submitter", { value: getByRole("button") });
+    act(() => {
+      getByRole("button").closest("form")?.dispatchEvent(event);
+    });
+    expect(event.defaultPrevented).toBe(true);
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expect(copied[0]?.get("recordId")).toBe("r1");
+    expect(copied[0]?.get("intent")).toBe("photo");
+    const [form, options] = submitted[0] as [FormData, object];
+    expect(form.get("copy")).toBe("1");
+    expect(options).toEqual({ method: "post", encType: "multipart/form-data", preventScrollReset: true });
+  });
+
+  test("with no options it still posts as multipart", async () => {
+    const { getByRole } = render(<Plain />);
+    fireEvent.click(getByRole("button"));
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expect(submitted[0]?.[1]).toEqual({ method: "post", encType: "multipart/form-data" });
   });
 });
