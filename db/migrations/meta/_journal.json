@@ -176,6 +176,13 @@
       "when": 1796636426376,
       "tag": "0024_level_no_words",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796708320321,
+      "tag": "0025_ios_push_phones",
+      "breakpoints": true
     }
   ]
 }

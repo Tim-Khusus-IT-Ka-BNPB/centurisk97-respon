@@ -3,7 +3,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import type { PlaceResults } from "../../../src/contract/card";
 import { ALL_HAZARDS, MAX_DISTRICTS, WARNING_HAZARDS } from "../../../src/domain/warnings";
 import { getJson, postJson, postOnly, putJson } from "../../lib/clientApi";
-import { type PushBrowser, type PushPhone, pushBrowser } from "../../lib/push";
+import { devicePush, type PushBrowser, type PushPhone } from "../../lib/push";
 import { useText } from "../../lib/text";
 
 type District = { readonly code: string; readonly name: string; readonly regencyName?: string };
@@ -184,8 +184,9 @@ function Picker({
 
 // A phone warned of up to three districts' outlook (M07 TASK-002). Needs the page's service worker,
 // so it shows only once the page runs in the browser.
-export function WarningPanel({ push = pushBrowser }: { readonly push?: PushBrowser }) {
+export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
   const t = useText();
+  const [push] = useState(() => given ?? devicePush());
   const [panel, setPanel] = useState<Panel>({ kind: "checking" });
   const [said, setSaid] = useState<Said>(null);
   const [busy, setBusy] = useState(false);

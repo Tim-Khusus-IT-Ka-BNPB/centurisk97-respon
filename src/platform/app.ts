@@ -8,6 +8,7 @@ import { runBacking } from "../services/backing";
 import { syncSignals } from "../services/signals";
 import { runSweep } from "../services/sweep";
 import { sendWarnings } from "../services/warningSend";
+import { pushSend } from "./apns";
 import { createClock } from "./clock";
 import { type Database, sqlState } from "./database";
 import { createLogger, type Logger, type LogSink } from "./log";
@@ -85,6 +86,7 @@ export function createApp({ settings, log, clock, db, photos, pages, runtime, de
   const fetchApi = async (apiRequest: Request) => api.app.fetch(apiRequest, bindings);
   const main = mainOrigin ?? settings.appOrigin;
   const indexable = settings.appEnv === "production" && settings.appOrigin === main;
+  const send = pushSend(settings.apns, clock);
   return {
     async fetch(request: Request): Promise<Response> {
       if (new URL(request.url).pathname.startsWith("/api/")) return fetchApi(request);
@@ -115,7 +117,7 @@ export function createApp({ settings, log, clock, db, photos, pages, runtime, de
         await runSweep(db, photos, clock, log);
         step = "warnings";
         const started = Date.now();
-        await sendWarnings({ db, settings, clock }, fetch.bind(globalThis));
+        await sendWarnings({ db, settings, clock }, send);
         log.info({ event: "warnings.done", durationMs: Date.now() - started });
       } catch (error) {
         // The driver's message may quote values, so only its SQL state leaves this run.

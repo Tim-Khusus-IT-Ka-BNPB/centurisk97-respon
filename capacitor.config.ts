@@ -12,6 +12,8 @@ const config: CapacitorConfig = {
   backgroundColor: colors.hero.light,
   // The page reaches the screen's edges and keeps clear of the status bar and home bar itself (viewport-fit=cover).
   ios: { path: "mobile/ios", limitsNavigationsToAppBoundDomains: true },
+  // A warning that comes while the app is open still shows, with its sound.
+  plugins: { PushNotifications: { presentationOptions: ["alert", "sound"] } },
 };
 
 export default config;

@@ -1,0 +1,5 @@
+-- The iOS app's phones are kept at Apple's address with no browser keys (src/platform/apns.ts).
+ALTER TABLE "warning_subscription" DROP CONSTRAINT "warning_subscription_p256dh";--> statement-breakpoint
+ALTER TABLE "warning_subscription" DROP CONSTRAINT "warning_subscription_auth";--> statement-breakpoint
+ALTER TABLE "warning_subscription" ADD CONSTRAINT "warning_subscription_p256dh" CHECK (length("warning_subscription"."p256dh") between 80 and 100 or ("warning_subscription"."p256dh" = '' and "warning_subscription"."endpoint" like 'https://api.push.apple.com/3/device/%'));--> statement-breakpoint
+ALTER TABLE "warning_subscription" ADD CONSTRAINT "warning_subscription_auth" CHECK (length("warning_subscription"."auth") between 20 and 30 or ("warning_subscription"."auth" = '' and "warning_subscription"."endpoint" like 'https://api.push.apple.com/3/device/%'));

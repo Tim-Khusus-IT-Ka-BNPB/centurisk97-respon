@@ -30,6 +30,9 @@ export type Settings = {
   // The VAPID pair the warnings are signed with, and who the push services may write to. Null:
   // warnings are shut.
   readonly push: { readonly publicKey: string; readonly privateKey: string; readonly subject: string } | null;
+  // Apple's push service for the iOS app: the team's .p8 key (its base64 body), its id and the team's id.
+  // Null: the iOS app's phones are not sent to.
+  readonly apns: { readonly key: string; readonly keyId: string; readonly teamId: string } | null;
   // Where photos and videos live (decision 0015 in centurisk97-platform). Null on one's own machine
   // and in tests with no S3: a bucket in memory.
   readonly s3: {
@@ -107,6 +110,9 @@ const raw = z.object({
   PUSH_PUBLIC_KEY: z.union([z.literal(""), z.string().regex(/^B[A-Za-z0-9_-]{86}$/)]).default(""),
   PUSH_PRIVATE_KEY: z.union([z.literal(""), z.string().regex(/^[A-Za-z0-9_-]{43}$/)]).default(""),
   PUSH_SUBJECT: z.union([z.literal(""), z.string().regex(/^(mailto:|https:\/\/)\S+$/)]).default(""),
+  APNS_KEY: z.union([z.literal(""), z.string().regex(/^[A-Za-z0-9+/]{100,400}={0,2}$/)]).default(""),
+  APNS_KEY_ID: z.union([z.literal(""), z.string().regex(/^[A-Z0-9]{10}$/)]).default(""),
+  APNS_TEAM_ID: z.union([z.literal(""), z.string().regex(/^[A-Z0-9]{10}$/)]).default(""),
   // The module's own database and role (decision 0014 in centurisk97-platform).
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\/\S+$/),
   S3_ENDPOINT: z.union([z.literal(""), z.url()]).default(""),
@@ -172,6 +178,10 @@ function environmentProblems(values: Raw): SettingProblem[] {
   if (push.some((value) => value !== "") && push.some((value) => value === ""))
     for (const setting of ["PUSH_PUBLIC_KEY", "PUSH_PRIVATE_KEY", "PUSH_SUBJECT"] as const)
       if (values[setting] === "") refuse(setting, "missing");
+  const apns = [values.APNS_KEY, values.APNS_KEY_ID, values.APNS_TEAM_ID];
+  if (apns.some((value) => value !== "") && apns.some((value) => value === ""))
+    for (const setting of ["APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID"] as const)
+      if (values[setting] === "") refuse(setting, "missing");
   // Files go to S3 everywhere but one's own machine and the tests, which may keep them in memory.
   if (values.S3_ENDPOINT === "") {
     if (!development) refuse("S3_ENDPOINT", "missing");
@@ -225,6 +235,8 @@ export function parseSettings(source: Readonly<Record<string, unknown>>): Settin
       values.PUSH_PUBLIC_KEY === ""
         ? null
         : { publicKey: values.PUSH_PUBLIC_KEY, privateKey: values.PUSH_PRIVATE_KEY, subject: values.PUSH_SUBJECT },
+    apns:
+      values.APNS_KEY === "" ? null : { key: values.APNS_KEY, keyId: values.APNS_KEY_ID, teamId: values.APNS_TEAM_ID },
     s3:
       values.S3_ENDPOINT === ""
         ? null

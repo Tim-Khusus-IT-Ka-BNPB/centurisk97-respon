@@ -18,6 +18,9 @@ importers:
       '@capacitor/geolocation':
         specifier: 9.0.0
         version: 9.0.0(@capacitor/core@9.1.0)
+      '@capacitor/push-notifications':
+        specifier: 9.0.2
+        version: 9.0.2(@capacitor/core@9.1.0)
       '@centurisk97/platform':
         specifier: npm:@tim-khusus-it-ka-bnpb/centurisk97-platform@2.1.1
         version: '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.1.1(react@19.3.1)(zod@4.6.7)'
@@ -63,6 +66,9 @@ importers:
       supercluster:
         specifier: 9.1.0
         version: 9.1.0
+      undici:
+        specifier: 8.14.1
+        version: 8.14.1
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -571,6 +577,11 @@ packages:
     resolution: {integrity: sha512-FQOCG0GtZwruzYdzopJcuR9tGXsTArd9Iv6FT5gjt1HOPYLj1Xj2r9XpfWdmxL1uAefVBzADgx4UdEbqsERAZw==}
     peerDependencies:
       '@capacitor/core': ^9.1.0
+
+  '@capacitor/push-notifications@9.0.2':
+    resolution: {integrity: sha512-OIQ84EOjeUSX8ioPu9cZ8X6sh2+phWrQ6oFt6U4/+VbhZwfvz5F+eZBol5hd6++P2P3/2N4iqwPNpGrA73X7XA==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
 
   '@capacitor/synapse@1.0.4':
     resolution: {integrity: sha512-/C1FUo8/OkKuAT4nCIu/34ny9siNHr9qtFezu4kxm6GY1wNFxrCFWjfYx5C1tUhVGz3fxBABegupkpjXvjCHrw==}
@@ -3488,8 +3499,8 @@ packages:
     resolution: {integrity: sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==}
     engines: {node: '>=20.18.1'}
 
-  undici@8.13.1:
-    resolution: {integrity: sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg==}
+  undici@8.14.1:
+    resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
 
   unenv@2.0.0-rc.24:
@@ -4260,6 +4271,10 @@ snapshots:
       '@capacitor/synapse': 1.0.4
 
   '@capacitor/ios@9.1.0(@capacitor/core@9.1.0)':
+    dependencies:
+      '@capacitor/core': 9.1.0
+
+  '@capacitor/push-notifications@9.0.2(@capacitor/core@9.1.0)':
     dependencies:
       '@capacitor/core': 9.1.0
 
@@ -6052,7 +6067,7 @@ snapshots:
       parse5-parser-stream: 8.1.1
       saxes: 6.0.0
       tough-cookie: 6.1.0
-      undici: 8.13.1
+      undici: 8.14.1
       w3c-xmlserializer: 6.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
@@ -6829,7 +6844,7 @@ snapshots:
   undici@7.30.1:
     optional: true
 
-  undici@8.13.1: {}
+  undici@8.14.1: {}
 
   unenv@2.0.0-rc.24:
     dependencies:

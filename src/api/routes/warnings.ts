@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { warningControlSchema, warningViewSchema } from "../../contract/warnings";
 import { ALL_HAZARDS, MAX_DISTRICTS, pushEndpointOk, pushKeysOk } from "../../domain/warnings";
+import { isApnsPhone } from "../../platform/apns";
 import { chooseWarnings, stopChoice, warningControl, warningsOf } from "../../services/warnings";
 import { refuse } from "../envelope";
 import { type Api, addRoute, jsonBody, jsonResponse, refusal } from "../route";
@@ -10,16 +11,21 @@ import { limitRefused } from "./shared";
 // The push service's address travels in a body, never in an address a log could keep.
 const phone = z.object({ endpoint: z.string().refine(pushEndpointOk) });
 
-const choiceBody = phone.extend({
-  keys: z.object({ p256dh: z.string(), auth: z.string() }).refine((keys) => pushKeysOk(keys.p256dh, keys.auth)),
-  districts: z
-    .array(z.string().regex(/^\d{2}\.\d{2}\.\d{2}$/))
-    .min(1)
-    .max(MAX_DISTRICTS)
-    .refine((codes) => new Set(codes).size === codes.length),
-  hazards: z.number().int().min(1).max(ALL_HAZARDS),
-  threshold: z.number().int().min(1).max(3),
-});
+// A browser's phone brings its own keys; the iOS app's, kept at Apple's address, brings none.
+const choiceBody = phone
+  .extend({
+    keys: z.object({ p256dh: z.string(), auth: z.string() }),
+    districts: z
+      .array(z.string().regex(/^\d{2}\.\d{2}\.\d{2}$/))
+      .min(1)
+      .max(MAX_DISTRICTS)
+      .refine((codes) => new Set(codes).size === codes.length),
+    hazards: z.number().int().min(1).max(ALL_HAZARDS),
+    threshold: z.number().int().min(1).max(3),
+  })
+  .refine(({ endpoint, keys }) =>
+    isApnsPhone(endpoint) ? keys.p256dh === "" && keys.auth === "" : pushKeysOk(keys.p256dh, keys.auth),
+  );
 
 export function addWarningRoutes(api: Api): void {
   addRoute(

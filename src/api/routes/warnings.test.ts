@@ -75,7 +75,24 @@ describe("warnings of a phone", () => {
     expect(await query`select 1 from warning_subscription where endpoint = ${where}`).toEqual([]);
   });
 
+  test("the iOS app's phone, kept at Apple's address, comes with no keys", async () => {
+    const phone = browser(fetchWith(open));
+    const where = `https://api.push.apple.com/3/device/${"ab12".repeat(16)}${Date.now().toString(16)}`;
+    const kept = await phone.call("PUT", "/warnings", choice(where, { keys: { p256dh: "", auth: "" } }));
+    expect(kept.status).toBe(200);
+    expect((await phone.call("POST", "/warnings/status", { endpoint: where })).json).toEqual(kept.json);
+    expect((await phone.call("PUT", "/warnings", choice(where))).status).toBe(400);
+    expect(
+      (await phone.call("PUT", "/warnings", choice(where, { keys: { p256dh: "", auth: keys.auth } }))).status,
+    ).toBe(400);
+    expect(
+      (await phone.call("PUT", "/warnings", choice(where, { keys: { p256dh: keys.p256dh, auth: "" } }))).status,
+    ).toBe(400);
+    expect((await phone.call("POST", "/warnings/stop", { endpoint: where })).status).toBe(204);
+  });
+
   test.each([
+    ["a browser's phone with no keys", { keys: { p256dh: "", auth: "" } }],
     ["an address not of a push service", { endpoint: "https://example.test/push/abcdefghijklmnop" }],
     ["plain http", { endpoint: "http://fcm.googleapis.com/fcm/send/abcdefghij" }],
     ["keys of the wrong shape", { keys: { p256dh: "short", auth: keys.auth } }],

@@ -45,12 +45,25 @@ const service = async (request: Request) => {
 };
 const mine = () => handed.map((request) => request.url).filter((url) => url.startsWith(PREFIX));
 
+// The iOS app's phones, at Apple's address, with no keys of their own.
+const APPLE = "https://api.push.apple.com/3/device/b0b0";
+const addApplePhone = (token: string) =>
+  run(
+    testDatabase(),
+    sql`insert into warning_subscription (endpoint, p256dh, auth, district_code, regency_code, district_name, hazards,
+        threshold, created_at)
+      values (${APPLE + token}, '', '', '32.01.01', '32.01', 'Uji', 15, 1, '2026-11-26T00:00:00.000Z')`,
+  );
+
 const reset = async () => {
   handed.length = 0;
   const db = testDatabase();
   await run(db, sql`delete from warning_sent`);
   await run(db, sql`delete from warning_daily`);
-  await run(db, sql`delete from warning_subscription where endpoint like ${`${PREFIX}%`}`);
+  await run(
+    db,
+    sql`delete from warning_subscription where endpoint like ${`${PREFIX}%`} or endpoint like ${`${APPLE}%`}`,
+  );
 };
 afterEach(reset);
 
@@ -97,6 +110,23 @@ describe("sending the warnings", () => {
     handed.length = 0;
     await sendWarnings(bindings, service);
     expect(mine()).toEqual([]);
+  });
+
+  test("the iOS app's phones go to Apple as an alert that opens Info daerah, and only while its key is set", async () => {
+    await reset();
+    await addApplePhone("a".repeat(60));
+    await sendWarnings(bindings, service);
+    expect(handed).toEqual([]);
+    await run(testDatabase(), sql`delete from warning_sent`);
+    const withApple = { ...bindings, settings: { ...bindings.settings, apns: { key: "k", keyId: "K", teamId: "T" } } };
+    await sendWarnings(withApple, service);
+    expect(handed.map((request) => request.url)).toEqual([`${APPLE}${"a".repeat(60)}`]);
+    const request = handed[0] as Request;
+    expect(request.headers.get("apns-push-type")).toBe("alert");
+    expect(await request.json()).toEqual({
+      aps: { alert: { title: "Prakiraan Awas banjir di Kab. Bogor", body: expect.any(String) }, sound: "default" },
+      url: "/info?regency=32.01",
+    });
   });
 
   test("upstream's status file raises what the outlook did not; a phone hears of a hazard once a day", async () => {

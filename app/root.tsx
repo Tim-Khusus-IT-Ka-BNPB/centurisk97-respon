@@ -24,6 +24,7 @@ import { FAILED_TEXTS } from "./lib/failedTexts";
 import { useKept } from "./lib/kept";
 import { keptReports, postKept, postKeptPhoto, sendKept } from "./lib/offline";
 import { followLinksOffline } from "./lib/offlineLinks";
+import { openTappedWarnings } from "./lib/push";
 import { drawnTheme, type Theme, themeFromCookie } from "./lib/theme";
 
 export const links: Route.LinksFunction = () => [
@@ -136,6 +137,7 @@ function useKeptReportsSent() {
 export default function App() {
   useOfflinePages();
   useEffect(() => followLinksOffline(document), []);
+  useEffect(() => openTappedWarnings(), []);
   useKeptReportsSent();
   useKept();
   return (

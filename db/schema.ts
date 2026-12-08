@@ -1203,8 +1203,15 @@ export const warningSubscription = pgTable(
       "warning_subscription_endpoint",
       sql`length(${t.endpoint}) between 20 and 1000 and ${t.endpoint} like 'https://%'`,
     ),
-    check("warning_subscription_p256dh", sql`length(${t.p256dh}) between 80 and 100`),
-    check("warning_subscription_auth", sql`length(${t.auth}) between 20 and 30`),
+    // A browser's phone brings its keys; the iOS app's, at Apple's address (src/platform/apns.ts), brings none.
+    check(
+      "warning_subscription_p256dh",
+      sql`length(${t.p256dh}) between 80 and 100 or (${t.p256dh} = '' and ${t.endpoint} like 'https://api.push.apple.com/3/device/%')`,
+    ),
+    check(
+      "warning_subscription_auth",
+      sql`length(${t.auth}) between 20 and 30 or (${t.auth} = '' and ${t.endpoint} like 'https://api.push.apple.com/3/device/%')`,
+    ),
     check("warning_subscription_district_code", sql.raw(`district_code ~ ${DISTRICT_CODE}`)),
     check("warning_subscription_regency_code", sql.raw(`regency_code ~ ${REGENCY_CODE}`)),
     check("warning_subscription_hazards", sql`${t.hazards} between 1 and 15`),

@@ -12,6 +12,7 @@ import { copy } from "../copy";
 import { localDate } from "../domain/eventTime";
 import { checkForecastFile } from "../domain/forecast";
 import { mergedRises, type Rise, riseFor, risenWarnings, statusRises } from "../domain/warnings";
+import { apnsRequest, isApnsPhone } from "../platform/apns";
 import { sha256Hex } from "../platform/keys";
 import { pushRequest } from "../platform/webPush";
 import type { ServiceBindings } from "./bindings";
@@ -83,9 +84,13 @@ export async function sendWarnings(
       const fresh = rises.filter((rise) => !told.has(`${device}|${rise.hazard}`));
       const rise = riseFor(fresh, phone.hazards, phone.threshold);
       if (rise === null) continue;
-      const answer = await send(await pushRequest(keys, phone, JSON.stringify(messageOf(rise)), nowMs)).catch(
-        () => null,
-      );
+      // The iOS app's phones go through Apple, and only while its key is set.
+      const apple = isApnsPhone(phone.endpoint);
+      if (apple && settings.apns === null) continue;
+      const request = apple
+        ? apnsRequest(phone.endpoint, messageOf(rise), nowMs)
+        : await pushRequest(keys, phone, JSON.stringify(messageOf(rise)), nowMs);
+      const answer = await send(request).catch(() => null);
       if (answer?.ok) {
         counts.sent += 1;
         await toldDaily(db, { device, regencyCode, hazard: rise.hazard }, today);

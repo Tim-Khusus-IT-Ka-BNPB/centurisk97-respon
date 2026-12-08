@@ -56,6 +56,7 @@ describe("settings read at start", () => {
       signals: null,
       doubtSinceMs: null,
       push: null,
+      apns: null,
       s3: null,
       databaseUrl: "postgres://localhost:5432/respon",
       logLevel: "info",
@@ -113,6 +114,32 @@ describe("settings read at start", () => {
       ["PUSH_SUBJECT", "http://example.test"],
     ] as const)
       expect(refusal({ ...local, ...push, [setting]: value }).problems, value).toEqual([
+        { setting, reason: "invalid" },
+      ]);
+  });
+
+  test("the three Apple push settings come together, each of its shape, or the iOS app is not sent to", () => {
+    const apns = { APNS_KEY: `${"Ab+/".repeat(50)}==`, APNS_KEY_ID: "ABC123DEFG", APNS_TEAM_ID: "TEAM12345Z" };
+    expect(parseSettings({ ...staging, ...apns }).apns).toEqual({
+      key: apns.APNS_KEY,
+      keyId: "ABC123DEFG",
+      teamId: "TEAM12345Z",
+    });
+    expect(refusal({ ...local, APNS_KEY_ID: apns.APNS_KEY_ID }).problems).toEqual([
+      { setting: "APNS_KEY", reason: "missing" },
+      { setting: "APNS_TEAM_ID", reason: "missing" },
+    ]);
+    expect(refusal({ ...local, ...apns, APNS_KEY: "" }).problems).toEqual([{ setting: "APNS_KEY", reason: "missing" }]);
+    for (const [setting, value] of [
+      ["APNS_KEY", "Ab+/".repeat(24)],
+      ["APNS_KEY", "Ab+/".repeat(101)],
+      ["APNS_KEY", `${"Ab+/".repeat(50)}===`],
+      ["APNS_KEY", `${"Ab-_".repeat(50)}`],
+      ["APNS_KEY_ID", "ABC123DEF"],
+      ["APNS_KEY_ID", "abc123defg"],
+      ["APNS_TEAM_ID", "TEAM12345ZZ"],
+    ] as const)
+      expect(refusal({ ...local, ...apns, [setting]: value }).problems, value).toEqual([
         { setting, reason: "invalid" },
       ]);
   });
