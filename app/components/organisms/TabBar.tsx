@@ -25,6 +25,7 @@ export function TabBar() {
   const t = useText();
   return (
     <nav
+      data-site-bar
       aria-label={t("nav.bar.label")}
       className="hide-while-typing fixed inset-x-0 bottom-0 z-30 border-t border-line bg-header pb-[env(safe-area-inset-bottom)] shadow-dock lg:hidden"
     >

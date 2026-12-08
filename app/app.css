@@ -307,3 +307,24 @@
   font-weight: 800;
   font-size: 0.8rem;
 }
+
+/* In the iOS app (whose shell marks <html data-shell="ios"> before the page draws) the phone's own tab bar
+   stands in for the site's: it reads the site's bar for its labels and the open page, and presses its links.
+   The site's bar stays in the page, unseen and taking no room; only its Lainnya sheet still shows when opened. */
+:root[data-shell="ios"] {
+  --spacing-dock: 0px;
+}
+:root[data-shell="ios"] [data-site-bar] {
+  height: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+:root[data-shell="ios"] [data-site-bar] > ul > li > :is(a, details > summary) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
