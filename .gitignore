@@ -44,3 +44,6 @@ proof/
 # Left from the Cloudflare years on a developer machine: settings that may hold keys, and wrangler state.
 .dev.vars
 .wrangler/
+
+# The Play upload key and its passwords, local only (scripts/set-ci-secrets.sh copies them to GitHub)
+.secrets/
