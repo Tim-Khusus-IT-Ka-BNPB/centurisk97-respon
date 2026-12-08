@@ -24,6 +24,35 @@ const failureOf = (error: unknown): "denied" | "unavailable" | "timeout" => {
 
 type Geolocation = Pick<globalThis.Geolocation, "getCurrentPosition">;
 
+type NativePosition = { readonly coords: GeolocationCoordinates; readonly timestamp: number };
+type NativeGeolocation = { getCurrentPosition(options: PositionOptions): Promise<NativePosition> };
+type Shell = { Capacitor?: { isNativePlatform(): boolean; Plugins: { Geolocation?: NativeGeolocation } } };
+
+// Capacitor's location plugin errors (OS-PLUG-GLOC-*) as the page's own three failures.
+const REFUSED = new Set(["OS-PLUG-GLOC-0003", "OS-PLUG-GLOC-0008"]);
+const TOO_LONG = "OS-PLUG-GLOC-0010";
+
+export const nativeGeolocation = (plugin: NativeGeolocation): Geolocation => ({
+  getCurrentPosition(found, failed, options) {
+    plugin.getCurrentPosition(options ?? {}).then(
+      (position) => found(position as GeolocationPosition),
+      (error: { readonly code?: string }) => {
+        const code = REFUSED.has(error.code ?? "") ? 1 : error.code === TOO_LONG ? 3 : 2;
+        failed?.({ code } as GeolocationPositionError);
+      },
+    );
+  },
+});
+
+// In the iOS app the phone reads the place itself, so the reporter is asked once, by the phone, and not again by
+// the page each time the app opens.
+export function deviceGeolocation(
+  scope: Shell & { navigator?: Navigator } = globalThis as never,
+): Geolocation | undefined {
+  const plugin = scope.Capacitor?.Plugins.Geolocation;
+  return plugin && scope.Capacitor?.isNativePlatform() ? nativeGeolocation(plugin) : scope.navigator?.geolocation;
+}
+
 const once = (geo: Geolocation, options: PositionOptions) =>
   new Promise<GeolocationPosition>((resolve, reject) => geo.getCurrentPosition(resolve, reject, options));
 
@@ -36,9 +65,7 @@ const positionOf = (found: GeolocationPosition): Position => ({
 
 // Upstream's reading: a fresh precise fix first; on anything but a refusal, once more with a
 // rough fix up to 5 minutes old.
-export async function readPosition(
-  geo: Geolocation | undefined = globalThis.navigator?.geolocation,
-): Promise<PositionResult> {
+export async function readPosition(geo: Geolocation | undefined = deviceGeolocation()): Promise<PositionResult> {
   if (!geo) return { kind: "unsupported" };
   try {
     return {
@@ -59,9 +86,7 @@ export async function readPosition(
 }
 
 // The fix sent with a photo: precise and fresh, or none.
-export async function photoFix(
-  geo: Geolocation | undefined = globalThis.navigator?.geolocation,
-): Promise<Position | null> {
+export async function photoFix(geo: Geolocation | undefined = deviceGeolocation()): Promise<Position | null> {
   if (!geo) return null;
   try {
     // A fresh fix is read now. WebKit's own timestamp is not always on the page's clock, and the

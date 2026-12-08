@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { readExif } from "../../src/domain/jpeg";
 import { PHOTO } from "../../src/domain/photoChecks";
 import { cameraJpeg } from "../../src/testing/photoBase";
-import { isRecentFile, photoFix, preparePhoto, readPosition } from "./device";
+import { deviceGeolocation, isRecentFile, nativeGeolocation, photoFix, preparePhoto, readPosition } from "./device";
 
 type Outcome = { readonly code: number } | { readonly lat: number };
 
@@ -125,5 +125,82 @@ describe("photo to send", () => {
       },
     );
     expect(await preparePhoto(jpeg(original))).toEqual(original);
+  });
+});
+
+describe("position in the iOS app", () => {
+  const coords = { latitude: -6.2, longitude: 106.8, accuracy: 9 } as GeolocationCoordinates;
+  const plugin = (...answers: ({ readonly code: string } | "ok")[]) => {
+    const asked: PositionOptions[] = [];
+    return {
+      asked,
+      getCurrentPosition: (options: PositionOptions) => {
+        asked.push(options);
+        const next = answers.shift();
+        return next === "ok" ? Promise.resolve({ coords, timestamp: 2000 }) : Promise.reject(next);
+      },
+    };
+  };
+
+  test("the phone's own reading, with the options the page asked for", async () => {
+    const native = plugin("ok");
+    expect(await readPosition(nativeGeolocation(native))).toEqual({
+      kind: "read",
+      position: { lat: -6.2, lon: 106.8, accuracy: 9, readAt: 2000 },
+    });
+    expect(native.asked).toEqual([{ enableHighAccuracy: true, maximumAge: 0, timeout: 12_000 }]);
+  });
+
+  test("the plugin's errors become a refusal, a timeout, or no reading", async () => {
+    expect(await readPosition(nativeGeolocation(plugin({ code: "OS-PLUG-GLOC-0003" })))).toEqual({ kind: "denied" });
+    expect(await readPosition(nativeGeolocation(plugin({ code: "OS-PLUG-GLOC-0008" })))).toEqual({ kind: "denied" });
+    expect(
+      await readPosition(nativeGeolocation(plugin({ code: "OS-PLUG-GLOC-0010" }, { code: "OS-PLUG-GLOC-0010" }))),
+    ).toEqual({ kind: "timeout" });
+    expect(
+      await readPosition(nativeGeolocation(plugin({ code: "OS-PLUG-GLOC-0007" }, {} as { code: string }))),
+    ).toEqual({ kind: "unavailable" });
+  });
+
+  test("a failure with no one to tell is dropped", async () => {
+    const native = plugin({ code: "OS-PLUG-GLOC-0002" });
+    const found = vi.fn();
+    nativeGeolocation(native).getCurrentPosition(found);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(found).not.toHaveBeenCalled();
+    expect(native.asked).toEqual([{}]);
+  });
+
+  test("with no options it asks with none", async () => {
+    const native = plugin("ok");
+    await new Promise((done) => nativeGeolocation(native).getCurrentPosition(done));
+    expect(native.asked).toEqual([{}]);
+  });
+
+  test("the app's plugin only inside the app; the browser's everywhere else", async () => {
+    const browser = { getCurrentPosition: vi.fn() } as unknown as Geolocation;
+    const native = plugin("ok");
+    const inApp = deviceGeolocation({
+      Capacitor: { isNativePlatform: () => true, Plugins: { Geolocation: native } },
+      navigator: { geolocation: browser } as Navigator,
+    });
+    expect(inApp).not.toBe(browser);
+    await new Promise((done) => inApp?.getCurrentPosition(done));
+    expect(native.asked).toHaveLength(1);
+    expect(
+      deviceGeolocation({
+        Capacitor: { isNativePlatform: () => false, Plugins: { Geolocation: native } },
+        navigator: { geolocation: browser } as Navigator,
+      }),
+    ).toBe(browser);
+    expect(
+      deviceGeolocation({
+        Capacitor: { isNativePlatform: () => true, Plugins: {} },
+        navigator: { geolocation: browser } as Navigator,
+      }),
+    ).toBe(browser);
+    expect(deviceGeolocation({ navigator: { geolocation: browser } as Navigator })).toBe(browser);
+    expect(deviceGeolocation({})).toBeUndefined();
   });
 });
