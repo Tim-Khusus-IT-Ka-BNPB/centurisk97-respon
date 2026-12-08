@@ -5,15 +5,13 @@ import { useText } from "../../lib/text";
 
 const APP = { appName: "app.name" };
 
-// The privacy text, read in place on the form and as its own page. The page numbers its sections
-// and shows the draft note above the text itself.
+// The privacy text, read in place on the form and as its own page. The page numbers its sections.
 export function PrivacyText({ headingLevel }: { readonly headingLevel: 2 | 3 }) {
   const t = useText();
   const page = headingLevel === 2;
   const Heading = page ? "h2" : "h3";
   return (
     <div className="flex max-w-[65ch] flex-col gap-4">
-      {page ? null : <p className="text-meta text-muted">{t("privacy.draftNote")}</p>}
       {t("app.lang") === "id" ? null : <p className="text-meta text-muted">{t("privacy.translationNote")}</p>}
       <p>{t("privacy.intro", APP)}</p>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-meta wrap-anywhere">
