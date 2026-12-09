@@ -65,7 +65,8 @@ export function chronologyText(
   const sentences = answers.steps
     .map((_picked, index) => stepSentence(hazardType, index, answers, phraseOf))
     .filter((sentence): sentence is string => sentence !== null);
-  const steps = joinChronology(sentences);
+  // Two steps can end in the same sentence ("still ongoing" and "still bad" for extreme weather): said once.
+  const steps = joinChronology([...new Set(sentences)]);
   if (!note) return steps;
   return steps === "" ? asSentence(note) : `${steps} ${asSentence(note)}`;
 }

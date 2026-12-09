@@ -55,6 +55,15 @@ describe("one step's sentence", () => {
       "Frasa heavyRain. Genangan merendam Frasa roads.",
     );
   });
+
+  test("two steps that end in the same sentence say it once", () => {
+    const same = (key: string) => {
+      const id = key.split(".").at(-2) as string;
+      return id === "stillOngoing" || id === "stillBad" ? "Masih berlangsung." : `Frasa ${id}.`;
+    };
+    const steps = [["unknown"], ["whirlwind"], ["stillOngoing"], ["unknown"], ["unknown"], ["stillBad"]];
+    expect(chronologyText("extremeWeather", answers(steps), null, same)).toBe("Frasa whirlwind. Masih berlangsung.");
+  });
 });
 
 describe("a message as a sentence", () => {
