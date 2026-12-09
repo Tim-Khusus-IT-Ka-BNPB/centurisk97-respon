@@ -45,7 +45,9 @@ export function twaManifest(versionCode: number) {
     ],
     webManifestUrl: page("/manifest.webmanifest"),
     fallbackType: "customtabs",
-    features: { locationDelegation: { enabled: true } },
+    // No location delegation: Android 15 blocks its permission screen as a background start, so the prompt never
+    // showed. Chrome asks for the location itself.
+    features: {},
     enableSiteSettingsShortcut: true,
     minSdkVersion: 24,
     orientation: "default",

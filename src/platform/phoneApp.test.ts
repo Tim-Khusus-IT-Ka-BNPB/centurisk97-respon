@@ -16,7 +16,7 @@ describe("the Android app's description", () => {
       webManifestUrl: "https://respon.bnpb.go.id/manifest.webmanifest",
       additionalTrustedOrigins: ["auth-respon.bnpb.go.id"],
       enableNotifications: true,
-      features: { locationDelegation: { enabled: true } },
+      features: {},
     });
     expect(manifest.shortcuts.map((one) => [one.name, one.url])).toEqual([
       ["Lapor bencana", "/report"],
