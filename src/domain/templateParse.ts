@@ -75,7 +75,7 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
   const words = (templateParse(message) as { hazardGuesses: { hazardType: HazardTypeId }[] }).hazardGuesses
     .filter((guess) => !named.has(guess.hazardType))
     .map((guess) => ({ ...guess, confidence: 0 }));
-  return { ...read, hazardGuesses: [...own, ...words] };
+  return { ...(read as object), hazardGuesses: [...own, ...words] };
 }
 
 export function templateParse(message: MaskedText): unknown {
