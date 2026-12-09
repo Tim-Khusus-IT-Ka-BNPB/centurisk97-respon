@@ -20,12 +20,17 @@ export type FreeTextKind =
   | { readonly kind: "refused"; readonly topic: TopicVerdict }
   // "cek status": the reporter's sent reports are listed, nothing in the draft changes.
   | { readonly kind: "status" }
+  // "tambah foto": the photo card opens again from the review.
+  | { readonly kind: "photos" }
   | { readonly kind: "story" };
 
 const BACK_WORDS = /^(?:kembali|balik|salah pilih|undo)$/i;
 const CANCEL_WORDS = /^(?:batal|batalkan|batalkan laporan)$/i;
 // Matched after tidy(), which leaves one space between words.
 const STATUS_WORDS = /^(?:cek )?status(?: laporan(?: saya)?)?$/i;
+// A wish to add a photo or video, in a short line: "mau foto", "tambahkan foto kejadian", "saya mau foto kok gabisa?".
+const PHOTO_WORDS = /\b(?:foto|gambar|video)\b/i;
+const PHOTO_WISH = /\b(?:mau|ingin|pengen|pingin|tambah(?:kan)?|kirim|upload|unggah|lampirkan|coba|bisa|ada)\b/i;
 
 // What a typed message is, before anything reaches the model: a command, too long, off topic, or a story.
 export function classifyFreeText(text: string): FreeTextKind {
@@ -33,6 +38,7 @@ export function classifyFreeText(text: string): FreeTextKind {
   if (BACK_WORDS.test(words)) return { kind: "back" };
   if (CANCEL_WORDS.test(words)) return { kind: "cancel" };
   if (STATUS_WORDS.test(words)) return { kind: "status" };
+  if (words.length <= 60 && PHOTO_WORDS.test(words) && PHOTO_WISH.test(words)) return { kind: "photos" };
   if (text.length > LENGTHS.message.max) return { kind: "tooLong", length: text.length };
   const topic = topicGate(text);
   return topic ? { kind: "refused", topic } : { kind: "story" };

@@ -288,6 +288,12 @@ async function prepare(
         input: { kind: "refused", topic: kind.topic },
         messages: [{ speaker: "reporter", textMasked: maskText(visible(request.text), reporter) }],
       };
+    // At the review a photo wish opens the photo card; anywhere else it is read as the story.
+    if (kind.kind === "photos" && question.kind === "summary")
+      return {
+        input: { kind: "editGroup", groupId: "photos" },
+        messages: [{ speaker: "reporter", textMasked: maskText(visible(request.text), reporter) }],
+      };
     if (kind.kind === "status") {
       const reports = await myReports(bindings, principal);
       return {

@@ -91,8 +91,10 @@ function goBack(draft: TurnDraft): TurnOutcome {
   return settle({ ...draft, ...previous, backStack: draft.backStack.slice(0, -1) }, []);
 }
 
+// A refusal at the review is not counted: the reporter is finishing a report, not wandering off.
 function refuse(draft: TurnDraft, topic: TopicVerdict): TurnOutcome {
-  const offTopicCount = draft.offTopicCount + 1;
+  const counted = currentQuestion(draft).kind !== "summary";
+  const offTopicCount = draft.offTopicCount + (counted ? 1 : 0);
   const notices: TurnNotice[] = [{ kind: "refusal", copyKey: `refusal.${topic}` }];
   const templatesOnly = draft.templatesOnly || offTopicCount >= OFF_TOPIC_LIMIT;
   if (templatesOnly && !draft.templatesOnly) notices.push({ kind: "refusal", copyKey: "refusal.templatesOnly" });
@@ -114,10 +116,8 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       return draft.content.overlay ? goBack(draft) : { kind: "stale" };
     case "editGroup":
       if (question.kind !== "summary") return { kind: "stale" };
-      if (input.groupId === "photos")
-        return draft.content.followUp
-          ? settle(remembered(draft, { ...draft.content, photosDone: null }), [])
-          : { kind: "stale" };
+      // Photos skipped earlier can still be added from the review.
+      if (input.groupId === "photos") return settle(remembered(draft, { ...draft.content, photosDone: null }), []);
       return settle(
         { ...draft, content: { ...draft.content, overlay: { kind: "edit", groupId: input.groupId, done: [] } } },
         [],

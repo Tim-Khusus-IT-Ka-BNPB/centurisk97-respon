@@ -25,6 +25,12 @@ describe("typed words before anything else", () => {
     ["xstatus", "story"],
     ["cek status x", "story"],
     ["status saya", "story"],
+    ["Mau coba foto", "photos"],
+    ["Saya mau foto kok gabisa?", "photos"],
+    ["Tambahkan foto kejadian", "photos"],
+    ["kirim video", "photos"],
+    ["fotonya buram", "story"],
+    ["banjir, ada foto rumah hanyut di sungai belakang sekolah dan jembatan putus total", "story"],
   ])("%s is %s", (text, kind) => {
     expect(classifyFreeText(text)).toEqual({ kind });
   });

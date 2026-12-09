@@ -49,18 +49,24 @@ describe("news for a sent report", () => {
     content: followUpContent({ ticketNumber: "LA-251126-01", base, photosLeft: 4 }),
   };
 
-  test("its photos are opened from the review and can be gone back from; another draft's are not", () => {
+  test("its photos are opened from the review and can be gone back from, for news and a report of its own", () => {
     const opened = next(followUp, { kind: "editGroup", groupId: "photos" });
     expect(opened.question).toEqual({ kind: "photos" });
     expect(opened.draft.state).toBe("photos");
     expect(next(opened.draft, { kind: "back" }).question).toEqual({ kind: "summary" });
     expect(opened.notices).toEqual([]);
-    // The review of a report of its own has no such step.
+    // A report of its own whose photos were skipped opens them again too.
     const review: TurnDraft = {
       ...followUp,
-      content: { ...followUp.content, followUp: null, emergency: { victims: "no" } },
+      content: { ...followUp.content, followUp: null, emergency: { victims: "no" }, photosDone: "cannotSend" },
     };
-    expect(run(review, { kind: "editGroup", groupId: "photos" })).toEqual({ kind: "stale" });
+    expect(next(review, { kind: "editGroup", groupId: "photos" }).question).toEqual({ kind: "photos" });
+  });
+
+  test("a refusal at the review is not counted toward templates only", () => {
+    const refused = next(followUp, { kind: "refused", topic: "offTopic" });
+    expect(refused.notices).toContainEqual({ kind: "refusal", copyKey: "refusal.offTopic" });
+    expect(refused.draft).toMatchObject({ offTopicCount: 0, templatesOnly: false });
   });
 
   test("a chronology told again goes from the review through its steps and back", () => {
