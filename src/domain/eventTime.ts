@@ -139,6 +139,16 @@ function nightDate(localNowMs: number, time: string): string {
   return new Date(ahead ? todayMs - DAY_MS : todayMs).toISOString().slice(0, 10);
 }
 
+// "Jam 3" with no pagi, siang, sore, malam or subuh, said today, is the last 3 o'clock up to now: 15.00 when
+// said at 15.43, 03.00 when said at 09.00.
+const DAY_PARTS = /\b(?:pagi|siang|sore|malam|subuh)\b/;
+function latestBareHour(words: string, time: string, localNowMs: number): string {
+  const [hour, minute] = time.split(":").map(Number) as [number, number];
+  if (hour < 1 || hour > 11 || DAY_PARTS.test(words)) return time;
+  const afternoonMs = dayOf(localNowMs) + (hour + 12) * HOUR_MS + minute * MINUTE_MS;
+  return afternoonMs <= localNowMs + EVENT_TIME_AHEAD_MS ? `${pad(hour + 12)}:${pad(minute)}` : time;
+}
+
 // The last such day: this year's, or last year's when this year's is still to come.
 function lastSuchDay(day: string, month: number, localNowMs: number): string {
   const inYear = (year: number) => `${year}-${pad(month)}-${pad(Number(day))}`;
@@ -208,7 +218,9 @@ export function parseEventTimeText(text: string, nowMs: number, zone: Zone): Par
   const explicit = writtenDate(words, localNowMs);
   const relative = explicit ? null : relativeDay(words, localNowMs);
   if (!explicit && relative === null) return { error: "dateRequired" };
-  const time = readClock(explicit ? words.replace(explicit.matched, " ") : words);
+  const read = readClock(explicit ? words.replace(explicit.matched, " ") : words);
+  const today = !explicit && relative === dayOf(localNowMs) && !NIGHT_WORDS.test(words);
+  const time = read !== null && today ? latestBareHour(words, read, localNowMs) : read;
   let date = explicit ? explicit.date : new Date(relative as number).toISOString().slice(0, 10);
   if (!explicit && time !== null && NIGHT_WORDS.test(words)) date = nightDate(localNowMs, time);
   const value: EventTimeValue =

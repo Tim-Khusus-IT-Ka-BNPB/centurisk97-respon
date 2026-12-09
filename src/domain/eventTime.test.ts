@@ -186,6 +186,25 @@ describe("event time from typed words", () => {
     expect(at("tadi malam jam 2.30", 2, 19)).toBe("2026-11-18 02:30");
   });
 
+  test("a bare hour said today is the last such hour up to now", () => {
+    const at = (text: string, hour: number, minute = 0) => {
+      const parsed = value(text, "WIB", Date.UTC(2026, 10, 19, hour - 7, minute));
+      return "value" in parsed && parsed.value.kind === "dateTime" ? parsed.value.localTime : parsed;
+    };
+    expect(at("sekitar jam 3 tadi", 15, 43)).toBe("15:00");
+    expect(at("tadi jam 4", 15, 43)).toBe("04:00");
+    expect(at("tadi jam 3.30", 15, 43)).toBe("15:30");
+    expect(at("tadi jam 3", 9)).toBe("03:00");
+    // Up to ten minutes ahead is still now.
+    expect(at("tadi jam 4", 15, 50)).toBe("16:00");
+    expect(at("tadi jam 4", 15, 49)).toBe("04:00");
+    // A part of the day, noon, a 24-hour clock or another day keeps the hour as said.
+    expect(at("tadi pagi jam 3", 15, 43)).toBe("03:00");
+    expect(at("tadi jam 12", 15, 43)).toBe("12:00");
+    expect(at("tadi jam 14", 15, 43)).toBe("14:00");
+    expect(at("kemarin jam 3", 15, 43)).toBe("03:00");
+  });
+
   test("written and numeric dates", () => {
     const dateOf = (text: string) => {
       const parsed = value(text, "WIB", Date.UTC(2026, 11, 30, 5, 0));
