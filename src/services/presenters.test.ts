@@ -251,6 +251,15 @@ describe("the model over HTTP", () => {
     expect(await via(async () => Response.json(noCredit, { status: 400 }))).toBeNull();
     expect(await via(async () => new Response("overloaded", { status: 529 }))).toBeNull();
     expect(await via(async () => Response.json({ content: [{ type: "thinking" }] }))).toBeNull();
+    const usage = {
+      input_tokens: 120,
+      output_tokens: 40,
+      cache_read_input_tokens: 900,
+      cache_creation_input_tokens: 0,
+    };
+    expect(await via(async () => Response.json({ content: [{ type: "text", text: '{"a":1}' }], usage }))).toEqual({
+      a: 1,
+    });
     // A model that declines the words is told apart from one that could not answer.
     expect(await via(async () => Response.json({ content: [], stop_reason: "refusal" }))).toBe(DECLINED);
     expect(await via(async () => Response.json({ content: [{ type: "text", text: "bukan JSON" }] }))).toBeNull();
@@ -267,8 +276,52 @@ describe("the model over HTTP", () => {
     expect(lines).toEqual([
       ["error", { event: "model.refused", status: 400, errorCode: "model.noCredit" }],
       ["error", { event: "model.refused", status: 529, errorCode: "model.refused" }],
+      [
+        "info",
+        {
+          event: "model.answered",
+          model: "m",
+          inputTokens: 0,
+          outputTokens: 0,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+        },
+      ],
       ["warn", { event: "model.failed", errorCode: "model.noText" }],
+      [
+        "info",
+        {
+          event: "model.answered",
+          model: "m",
+          inputTokens: 120,
+          outputTokens: 40,
+          cacheReadTokens: 900,
+          cacheWriteTokens: 0,
+        },
+      ],
+      [
+        "info",
+        {
+          event: "model.answered",
+          model: "m",
+          inputTokens: 0,
+          outputTokens: 0,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+        },
+      ],
       ["warn", { event: "model.declined" }],
+      [
+        "info",
+        {
+          event: "model.answered",
+          model: "m",
+          inputTokens: 0,
+          outputTokens: 0,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+        },
+      ],
       ["warn", { event: "model.failed", errorCode: "model.badAnswer" }],
       ["warn", { event: "model.failed", errorCode: "model.timeout" }],
       ["warn", { event: "model.failed", errorCode: "model.timeout" }],

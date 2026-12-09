@@ -52,9 +52,16 @@ export async function askModel(
 ): Promise<unknown> {
   const nowMs = bindings.clock.now();
   const left = budget.endsAtMs - nowMs;
-  if (nowMs < breaker.openUntilMs || left < LEAST_MS) return null;
+  // A turn the model is not asked for is logged, so the logs say which turns used the model.
+  const skip = (errorCode: string) => {
+    bindings.log.info({ event: "model.skipped", errorCode });
+    return null;
+  };
+  if (nowMs < breaker.openUntilMs) return skip("model.breakerOpen");
+  if (left < LEAST_MS) return skip("model.noTime");
   const caps = { draft: LIMITS["model.draft"].max, day: LIMITS["model.day"].max };
-  if (!(await claimModelCall(bindings.db, draft.id, draft.numberKey, ticketDay(nowMs), caps))) return null;
+  if (!(await claimModelCall(bindings.db, draft.id, draft.numberKey, ticketDay(nowMs), caps)))
+    return skip("model.capped");
   const ms = Math.min(MODEL_DEADLINE_MS, left);
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../api/app";
 import type { ModelRequest } from "../domain/modelRequest";
+import { createLogger, type LogLine } from "../platform/log";
 import { browser, freshNumber, manualClock, query, testBindings } from "../testing/api";
 import { startDraft } from "../testing/walk";
 import { askModel, resetBreaker, turnBudget } from "./modelCall";
@@ -78,5 +79,18 @@ describe("the model's time in a turn", () => {
     const waited = Date.now() - started;
     expect(waited).toBeGreaterThanOrEqual(2900);
     expect(waited).toBeLessThan(5000);
+  });
+});
+
+describe("which turns use the model", () => {
+  test("a turn not given to the model is logged with why", async () => {
+    const { draft } = await draftOf();
+    const lines: LogLine[] = [];
+    const log = createLogger("info", (_level, line) => lines.push(line));
+    const good = { ...model(async () => ({ read: 1 })), log };
+    const budget = turnBudget(clock.now());
+    clock.advance(8500);
+    expect(await askModel(good, draft, REQUEST, budget)).toBeNull();
+    expect(lines).toEqual([{ event: "model.skipped", errorCode: "model.noTime" }]);
   });
 });

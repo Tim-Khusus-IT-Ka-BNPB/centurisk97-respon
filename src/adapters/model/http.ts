@@ -18,6 +18,12 @@ const noThinking = (name: string) => ({ type: name.startsWith("claude-haiku") ? 
 type ProviderAnswer = {
   readonly content?: readonly { readonly type?: string; readonly text?: string }[];
   readonly stop_reason?: string;
+  readonly usage?: {
+    readonly input_tokens?: number;
+    readonly output_tokens?: number;
+    readonly cache_read_input_tokens?: number;
+    readonly cache_creation_input_tokens?: number;
+  };
 };
 
 // A call that gave no answer, by the error it threw: too slow, an answer that is not JSON, or no way through.
@@ -65,6 +71,15 @@ export function httpModel(
           return null;
         }
         const answer = (await response.json()) as ProviderAnswer;
+        // Every answered call is counted, so the key's spend can be read from the logs.
+        log?.info({
+          event: "model.answered",
+          model: settings.name,
+          inputTokens: answer.usage?.input_tokens ?? 0,
+          outputTokens: answer.usage?.output_tokens ?? 0,
+          cacheReadTokens: answer.usage?.cache_read_input_tokens ?? 0,
+          cacheWriteTokens: answer.usage?.cache_creation_input_tokens ?? 0,
+        });
         const text = answer.content?.find((block) => block.type === "text")?.text;
         if (text !== undefined) return JSON.parse(text) as unknown;
         if (answer.stop_reason === "refusal") {

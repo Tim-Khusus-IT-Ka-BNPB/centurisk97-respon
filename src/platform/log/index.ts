@@ -12,6 +12,7 @@ const SHAPES = {
   sqlState: /^[0-9A-Z]{5}$/,
   draftState: /^[a-z_]{1,30}$/,
   setting: /^[A-Z][A-Z0-9_]{1,40}$/,
+  model: /^[a-z][a-z0-9.-]{0,60}$/,
 } as const satisfies Record<string, RegExp>;
 
 type TextField = keyof typeof SHAPES;
@@ -19,11 +20,17 @@ type TextField = keyof typeof SHAPES;
 type LogRecord = { readonly event: string } & Partial<Record<Exclude<TextField, "event">, string>> & {
     readonly status?: number;
     readonly durationMs?: number;
+    readonly inputTokens?: number;
+    readonly outputTokens?: number;
+    readonly cacheReadTokens?: number;
+    readonly cacheWriteTokens?: number;
     readonly settings?: readonly string[];
   };
 
 export type LogLine = Record<string, string | number | readonly string[]>;
 export type LogSink = (level: LogLevel, line: LogLine) => void;
+
+const NUMBERS = new Set(["status", "durationMs", "inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens"]);
 
 const RANK: Readonly<Record<LogLevel, number>> = { debug: 0, info: 1, warn: 2, error: 3 };
 
@@ -32,7 +39,7 @@ function clean(record: LogRecord): LogLine {
   for (const [key, value] of Object.entries(record)) {
     if (Object.hasOwn(SHAPES, key) && typeof value === "string" && SHAPES[key as TextField].test(value))
       line[key] = value;
-    else if ((key === "status" || key === "durationMs") && Number.isFinite(value)) line[key] = value as number;
+    else if (NUMBERS.has(key) && Number.isFinite(value)) line[key] = value as number;
     else if (key === "settings" && Array.isArray(value)) {
       line[key] = value.filter(
         (setting): setting is string => typeof setting === "string" && SHAPES.setting.test(setting),
