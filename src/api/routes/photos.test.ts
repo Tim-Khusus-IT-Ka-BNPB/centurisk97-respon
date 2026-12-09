@@ -213,6 +213,28 @@ describe("photos", () => {
     expect((await send(phone, done.draft, camera)).error.fields[0]?.copyKey).toBe("fieldError.photo.notNow");
   });
 
+  test("a photo wish typed at the review opens the photos again; typed anywhere else it is read as the story", async () => {
+    const { phone, draft } = await atPhotos();
+    const typed = (current: typeof draft, text: string) =>
+      phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(current, { kind: "freeText", text }));
+    const elsewhere = await typed(draft, "mau kirim foto");
+    expect(elsewhere.status).toBe(200);
+    expect(elsewhere.draft.card.kind).toBe("photos");
+    const skipped = await phone.call(
+      "POST",
+      `/drafts/${draft.draftId}/turns`,
+      turn(elsewhere.draft, { optionIds: ["cannotSend"] }),
+    );
+    expect(skipped.draft.card.kind).toBe("summary");
+    const reopened = await typed(skipped.draft, "Saya mau foto kok gabisa?");
+    expect(reopened.status).toBe(200);
+    expect(reopened.draft.card.kind).toBe("photos");
+    expect(reopened.draft.transcript.at(-2)).toMatchObject({
+      speaker: "reporter",
+      textMasked: "Saya mau foto kok gabisa?",
+    });
+  });
+
   test("a stored file opens for its own device only, and carries none of the photo's metadata", async () => {
     const { phone, draft, number } = await atPhotos();
     const kept = await send(phone, draft, { ...camera, point: HERE, dateTime: justNow() });

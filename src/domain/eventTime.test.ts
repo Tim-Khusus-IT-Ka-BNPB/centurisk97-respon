@@ -195,6 +195,12 @@ describe("event time from typed words", () => {
     expect(at("tadi jam 4", 15, 43)).toBe("04:00");
     expect(at("tadi jam 3.30", 15, 43)).toBe("15:30");
     expect(at("tadi jam 3", 9)).toBe("03:00");
+    expect(at("tadi jam 1", 13, 30)).toBe("13:00");
+    expect(at("tadi jam 11", 23, 30)).toBe("23:00");
+    expect(at("tadi jam 0", 15, 43)).toBe("00:00");
+    // The minutes count toward "not ahead": 15.30 is eleven minutes ahead of 15.19.
+    expect(at("tadi jam 3.30", 15, 19)).toBe("03:30");
+    expect(at("tadi jam 3.30", 15, 20)).toBe("15:30");
     // Up to ten minutes ahead is still now.
     expect(at("tadi jam 4", 15, 50)).toBe("16:00");
     expect(at("tadi jam 4", 15, 49)).toBe("04:00");

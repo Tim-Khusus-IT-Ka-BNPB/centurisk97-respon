@@ -103,6 +103,8 @@ describe("reading a message with no model", () => {
       "atap rumah warga sampai copot",
       "ada angin ribut",
       "badai semalam",
+      "angin kencang",
+      "kencang sekali anginnya",
     ])
       expect(read(text).hazardGuesses.map((guess) => guess.hazardType)).toEqual(["extremeWeather"]);
     expect(read("kencang larinya").hazardGuesses).toEqual([]);
@@ -127,6 +129,11 @@ describe("reading a message with no model", () => {
     const refused = { topic: "offTopic", hazardGuesses: [] };
     expect(withWordGuesses(refused, message)).toBe(refused);
     expect(withWordGuesses(null, message)).toBeNull();
+    expect(withWordGuesses("x", message)).toBe("x");
+    // A broken guess from the model is left for the checks; the words still add theirs.
+    expect(withWordGuesses({ topic: "disaster", hazardGuesses: [null] }, message)).toMatchObject({
+      hazardGuesses: [null, { hazardType: "flood" }, { hazardType: "extremeWeather" }],
+    });
   });
 
   test("its raw proposal, before the checks", () => {

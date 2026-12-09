@@ -68,7 +68,7 @@ export function declinedParse(message: MaskedText): unknown {
 // The model's reading with the hazard words added after its own guesses, so a story that plainly names one
 // is never left without a suggestion. A message the model refused stays refused.
 export function withWordGuesses(read: unknown, message: MaskedText): unknown {
-  if (typeof read !== "object" || read === null || (read as { topic?: unknown }).topic !== "disaster") return read;
+  if ((read as { topic?: unknown } | null)?.topic !== "disaster") return read;
   const model = (read as { hazardGuesses?: unknown }).hazardGuesses;
   const own = Array.isArray(model) ? model : [];
   const named = new Set(own.map((guess) => (guess as { hazardType?: unknown } | null)?.hazardType));

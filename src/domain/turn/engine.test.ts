@@ -29,6 +29,9 @@ describe("typed words before anything else", () => {
     ["Saya mau foto kok gabisa?", "photos"],
     ["Tambahkan foto kejadian", "photos"],
     ["kirim video", "photos"],
+    ["tambah foto", "photos"],
+    [`mau foto ${"x".repeat(51)}`, "photos"],
+    [`mau foto ${"x".repeat(52)}`, "story"],
     ["fotonya buram", "story"],
     ["banjir, ada foto rumah hanyut di sungai belakang sekolah dan jembatan putus total", "story"],
   ])("%s is %s", (text, kind) => {

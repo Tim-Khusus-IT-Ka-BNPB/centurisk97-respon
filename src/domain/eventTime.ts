@@ -144,7 +144,7 @@ function nightDate(localNowMs: number, time: string): string {
 const DAY_PARTS = /\b(?:pagi|siang|sore|malam|subuh)\b/;
 function latestBareHour(words: string, time: string, localNowMs: number): string {
   const [hour, minute] = time.split(":").map(Number) as [number, number];
-  if (hour < 1 || hour > 11 || DAY_PARTS.test(words)) return time;
+  if (hour < 1 || DAY_PARTS.test(words)) return time;
   const afternoonMs = dayOf(localNowMs) + (hour + 12) * HOUR_MS + minute * MINUTE_MS;
   return afternoonMs <= localNowMs + EVENT_TIME_AHEAD_MS ? `${pad(hour + 12)}:${pad(minute)}` : time;
 }
