@@ -7,7 +7,7 @@ import { chosenHazardType } from "../domain/fields/applicable";
 import type { MaskedText } from "../domain/masking";
 import { maskText, type Reporter } from "../domain/masking";
 import { modelRequest } from "../domain/modelRequest";
-import { declinedParse, templateParse } from "../domain/templateParse";
+import { declinedParse, templateParse, withWordGuesses } from "../domain/templateParse";
 import type { DraftContent } from "../domain/turn/content";
 import { answeredFor } from "../domain/turn/freeText";
 import { DECLINED } from "../ports/model";
@@ -29,7 +29,8 @@ export async function extractFrom(
     bindings.settings.model.mode !== "off" && !templatesOnly
       ? await askModel(bindings, draft, modelRequest(message, answeredFor(content)), budget)
       : null;
-  const read = output === DECLINED ? declinedParse(message) : (output ?? templateParse(message));
+  const read =
+    output === DECLINED ? declinedParse(message) : output ? withWordGuesses(output, message) : templateParse(message);
   return validateExtraction(read, message, hazardType);
 }
 

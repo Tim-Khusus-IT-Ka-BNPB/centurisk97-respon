@@ -30,7 +30,10 @@ const HAZARD_WORDS: readonly (readonly [HazardTypeId, RegExp])[] = [
   ["flood", /banjir|genangan|\brob\b/],
   ["landslide", /longsor|tanah bergerak/],
   ["tidalWaveAbrasion", /abrasi|gelombang pasang/],
-  ["extremeWeather", /puting beliung|angin kencang|cuaca ekstrem|hujan es/],
+  [
+    "extremeWeather",
+    /puting beliung|angin (?:\w+ ){0,2}kencang|kencang (?:\w+ )?angin|angin ribut|badai|cuaca ekstrem|hujan es|atap (?:\w+ ){0,3}(?:copot|terbang|lepas)/,
+  ],
   ["drought", /kekeringan|kemarau/],
   ["earthquake", /gempa/],
   ["tsunami", /tsunami/],
@@ -62,6 +65,19 @@ export function declinedParse(message: MaskedText): unknown {
 
 // Reads counts and hazard types from a message without the model, in the model's answer shape,
 // so the same checks keep a value only when its quote holds that number.
+// The model's reading with the hazard words added after its own guesses, so a story that plainly names one
+// is never left without a suggestion. A message the model refused stays refused.
+export function withWordGuesses(read: unknown, message: MaskedText): unknown {
+  if (typeof read !== "object" || read === null || (read as { topic?: unknown }).topic !== "disaster") return read;
+  const model = (read as { hazardGuesses?: unknown }).hazardGuesses;
+  const own = Array.isArray(model) ? model : [];
+  const named = new Set(own.map((guess) => (guess as { hazardType?: unknown } | null)?.hazardType));
+  const words = (templateParse(message) as { hazardGuesses: { hazardType: HazardTypeId }[] }).hazardGuesses
+    .filter((guess) => !named.has(guess.hazardType))
+    .map((guess) => ({ ...guess, confidence: 0 }));
+  return { ...read, hazardGuesses: [...own, ...words] };
+}
+
 export function templateParse(message: MaskedText): unknown {
   const text = folded(message);
   const fields = COUNT_WORDS.flatMap(([fieldId, words]) => proposed(text, fieldId, words));

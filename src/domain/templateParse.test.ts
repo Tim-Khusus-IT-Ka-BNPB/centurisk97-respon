@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { validateExtraction } from "./extraction";
 import { maskText } from "./masking";
-import { declinedParse, templateParse } from "./templateParse";
+import { declinedParse, templateParse, withWordGuesses } from "./templateParse";
 
 const read = (text: string) => {
   const message = maskText(text, { name: null, number: null });
@@ -94,6 +94,39 @@ describe("reading a message with no model", () => {
       reply: null,
       topic: "disaster",
     });
+  });
+
+  test("wind in any word order and torn-off roofs are extreme weather", () => {
+    for (const text of [
+      "sekarang masih sangat kencang anginnya",
+      "angin sangat kencang sekali",
+      "atap rumah warga sampai copot",
+      "ada angin ribut",
+      "badai semalam",
+    ])
+      expect(read(text).hazardGuesses.map((guess) => guess.hazardType)).toEqual(["extremeWeather"]);
+    expect(read("kencang larinya").hazardGuesses).toEqual([]);
+  });
+
+  test("the model's guesses come first, then the words it missed; a refused message stays as it was", () => {
+    const message = maskText("banjir, atap rumah copot", { name: null, number: null });
+    const model = { topic: "disaster", hazardGuesses: [{ hazardType: "flood", confidence: 0.9 }] };
+    expect(withWordGuesses(model, message)).toEqual({
+      topic: "disaster",
+      hazardGuesses: [
+        { hazardType: "flood", confidence: 0.9 },
+        { hazardType: "extremeWeather", confidence: 0 },
+      ],
+    });
+    expect(withWordGuesses({ topic: "disaster" }, message)).toMatchObject({
+      hazardGuesses: [
+        { hazardType: "flood", confidence: 0 },
+        { hazardType: "extremeWeather", confidence: 0 },
+      ],
+    });
+    const refused = { topic: "offTopic", hazardGuesses: [] };
+    expect(withWordGuesses(refused, message)).toBe(refused);
+    expect(withWordGuesses(null, message)).toBeNull();
   });
 
   test("its raw proposal, before the checks", () => {
