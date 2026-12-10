@@ -16,6 +16,7 @@ describe("the Android app's description", () => {
       webManifestUrl: "https://respon.bnpb.go.id/manifest.webmanifest",
       additionalTrustedOrigins: ["auth-respon.bnpb.go.id"],
       enableNotifications: true,
+      monochromeIconUrl: "https://respon.bnpb.go.id/icons/monochrome-512.png",
       features: {},
     });
     expect(manifest.shortcuts.map((one) => [one.name, one.url])).toEqual([

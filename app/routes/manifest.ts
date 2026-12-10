@@ -21,6 +21,7 @@ export const loader = () =>
         { src: "/icons/192.png", sizes: "192x192", type: "image/png", purpose: "any" },
         { src: "/icons/512.png", sizes: "512x512", type: "image/png", purpose: "any" },
         { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        { src: "/icons/monochrome-512.png", sizes: "512x512", type: "image/png", purpose: "monochrome" },
       ],
       shortcuts: [
         { name: copy.text("install.report"), url: "/report" },

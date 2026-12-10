@@ -103,7 +103,13 @@ describe("route modules", () => {
       theme_color: colors.hero.light,
       background_color: colors.hero.light,
     });
-    expect(body.icons).toHaveLength(3);
+    expect(body.icons).toHaveLength(4);
+    expect(body.icons).toContainEqual({
+      src: "/icons/monochrome-512.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "monochrome",
+    });
     expect(body.shortcuts.map((one) => one.url)).toEqual(["/report", "/report?emergency=1", "/feed"]);
   });
 });

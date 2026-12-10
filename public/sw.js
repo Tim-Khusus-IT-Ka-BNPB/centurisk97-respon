@@ -62,7 +62,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(message.title, {
       body: typeof message.body === "string" ? message.body : "",
       icon: "/icons/192.png",
-      badge: "/icons/192.png",
+      badge: "/icons/monochrome-96.png",
       tag: url,
       data: { url },
     }),

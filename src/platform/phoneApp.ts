@@ -33,6 +33,8 @@ export function twaManifest(versionCode: number) {
     startUrl: "/",
     iconUrl: page("/icons/512.png"),
     maskableIconUrl: page("/icons/maskable-512.png"),
+    // The status bar draws a notification's icon from its shape alone, so the full logo would be a white square.
+    monochromeIconUrl: page("/icons/monochrome-512.png"),
     splashScreenFadeOutDuration: 300,
     // Signed after the build, outside Bubblewrap; it only wants the field.
     signingKey: { path: "upload.keystore", alias: "upload" },
