@@ -27,6 +27,17 @@ final class SiteViewController: CAPBridgeViewController, WKScriptMessageHandler 
         content.add(self, name: "shell")
         webView?.allowsBackForwardNavigationGestures = true
         watch = webView?.observe(\.url) { [weak self] _, _ in self?.onChange?() }
+        // A respon link tapped elsewhere (a chat, a mail) opens here: the one that launched the app, then any after.
+        if let url = ApplicationDelegateProxy.shared.lastURL { open(url) }
+        NotificationCenter.default.addObserver(forName: .capacitorOpenUniversalLink, object: nil, queue: .main) {
+            [weak self] note in
+            if let url = (note.object as? [String: Any])?["url"] as? URL { self?.open(url) }
+        }
+    }
+
+    private func open(_ url: URL) {
+        guard url.scheme == "https", url.host == "respon.bnpb.go.id" else { return }
+        webView?.load(URLRequest(url: url))
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
