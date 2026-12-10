@@ -53,6 +53,13 @@ export function messageOf(rise: Rise) {
 
 type Counts = { sent: number; gone: number; failed: number };
 
+// A phone its push service no longer knows: 404 or 410, or Apple's 400 for a token of another build (a simulator's
+// or a development build's), which no retry mends.
+const isGone = async (answer: Response | null, apple: boolean) =>
+  answer?.status === 404 ||
+  answer?.status === 410 ||
+  (apple && answer?.status === 400 && (await answer.json().catch(() => null))?.reason === "BadDeviceToken");
+
 // The scheduled send (M07 TASK-003): each rise of the outlook, and of upstream's status file
 // (DP-13), to the phones that asked for it, a phone told at most once a day of a regency's hazard.
 // Nothing goes while paused, with no push keys, or with no fresh outlook to read.
@@ -94,7 +101,7 @@ export async function sendWarnings(
       if (answer?.ok) {
         counts.sent += 1;
         await toldDaily(db, { device, regencyCode, hazard: rise.hazard }, today);
-      } else if (answer?.status === 404 || answer?.status === 410) {
+      } else if (await isGone(answer, apple)) {
         counts.gone += 1;
         await stopWarnings(db, phone.endpoint);
       } else counts.failed += 1;

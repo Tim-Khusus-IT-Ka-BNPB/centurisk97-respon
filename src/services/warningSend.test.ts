@@ -129,6 +129,33 @@ describe("sending the warnings", () => {
     });
   });
 
+  test("Apple's unknown token is dropped; its other refusals, and the same words from a browser's service, are not", async () => {
+    await reset();
+    const withApple = { ...bindings, settings: { ...bindings.settings, apns: { key: "k", keyId: "K", teamId: "T" } } };
+    const answers: Record<string, () => Response> = {
+      ["1".repeat(64)]: () => Response.json({ reason: "BadDeviceToken" }, { status: 400 }),
+      ["2".repeat(64)]: () => Response.json({ reason: "BadExpirationDate" }, { status: 400 }),
+      ["3".repeat(64)]: () => new Response("not json", { status: 400 }),
+      ["4".repeat(64)]: () => Response.json({ reason: "BadDeviceToken" }, { status: 403 }),
+    };
+    for (const token of Object.keys(answers)) await addApplePhone(token);
+    await addPhone("browser-400", 15, 1);
+    const apple = async (request: Request) => {
+      handed.push(request);
+      const answer = answers[request.url.slice(APPLE.length)];
+      return answer ? answer() : Response.json({ reason: "BadDeviceToken" }, { status: 400 });
+    };
+    expect(await sendWarnings(withApple, apple)).toMatchObject({ gone: 1 });
+    const left = await query<{ endpoint: string }>`select endpoint from warning_subscription
+      where endpoint like ${`${APPLE}%`} or endpoint = ${`${PREFIX}browser-400`} order by endpoint`;
+    expect(left.map((row) => row.endpoint)).toEqual([
+      `${APPLE}${"2".repeat(64)}`,
+      `${APPLE}${"3".repeat(64)}`,
+      `${APPLE}${"4".repeat(64)}`,
+      `${PREFIX}browser-400`,
+    ]);
+  });
+
   test("upstream's status file raises what the outlook did not; a phone hears of a hazard once a day", async () => {
     await reset();
     await addPhone("twice", 15, 1);
