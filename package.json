@@ -45,7 +45,7 @@
     "@capacitor-firebase/crashlytics": "8.7.0",
     "@capacitor/geolocation": "9.0.0",
     "@capacitor/push-notifications": "9.0.2",
-    "@centurisk97/platform": "npm:@tim-khusus-it-ka-bnpb/centurisk97-platform@2.1.1",
+    "@centurisk97/platform": "npm:@tim-khusus-it-ka-bnpb/centurisk97-platform@2.2.0",
     "@fontsource-variable/plus-jakarta-sans": "5.3.0",
     "@hono/node-server": "2.1.11",
     "@hono/zod-openapi": "1.6.3",

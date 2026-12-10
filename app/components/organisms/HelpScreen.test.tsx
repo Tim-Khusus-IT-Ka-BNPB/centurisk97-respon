@@ -71,7 +71,7 @@ describe("the help centre", () => {
     // The question the address named is open; its own link opens it again.
     const track = document.getElementById("q-after-track") as HTMLDetailsElement;
     expect(track.open).toBe(true);
-    expect(within(track).getByRole("link", { name: "Tautan ke pertanyaan ini" }).getAttribute("href")).toBe(
+    expect(within(track).getByRole("link", { name: "Salin tautan pertanyaan ini" }).getAttribute("href")).toBe(
       "/help?open=q-after-track#q-after-track",
     );
     // Old addresses of retired topics land on the topics that took them over.

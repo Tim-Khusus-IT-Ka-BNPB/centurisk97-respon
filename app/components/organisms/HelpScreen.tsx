@@ -51,7 +51,7 @@ function Question({
       open={open === id}
       topic={topic}
       question={<Marked text={t(`help.${stem}.q`)} query={query} />}
-      link={{ href: questionHref(id), label: t("help.q.link") }}
+      link={{ href: questionHref(id), label: t("help.q.link"), copied: t("help.q.copied") }}
       className="scroll-mt-20 lg:scroll-mt-6"
     >
       <p className="max-w-[65ch]">
