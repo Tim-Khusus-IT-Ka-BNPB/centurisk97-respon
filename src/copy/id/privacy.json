@@ -1,5 +1,5 @@
 {
-  "privacy.version": "7",
+  "privacy.version": "8",
   "privacy.eyebrow": "{appName}",
   "privacy.title": "Kebijakan privasi",
   "privacy.intro": "Kebijakan ini menjelaskan data apa yang dikumpulkan layanan {appName}, untuk apa data itu dipakai, siapa yang dapat melihatnya, dan hak Anda atas data tersebut.",
@@ -20,6 +20,7 @@
   "privacy.collected.item3": "Foto dan video yang Anda kirim beserta waktu dan lokasi pengambilannya.",
   "privacy.collected.item4": "Percakapan dengan asisten SI (Super Intelligence), waktu pesan, dan nilai yang Anda berikan untuk percakapan.",
   "privacy.collected.item5": "Peringatan dini: kecamatan yang Anda pilih dan alamat notifikasi perangkat Anda, tanpa nama, nomor, atau titik lokasi.",
+  "privacy.collected.item6": "Laporan galat aplikasi HP: bila aplikasi Android atau iPhone berhenti mendadak, tercatat jenis dan sistem HP, versi aplikasi, waktu, dan bagian kode yang gagal, tanpa nama, nomor, lokasi, atau isi laporan.",
   "privacy.collected.p2": "Kami tidak meminta nama korban atau Nomor Induk Kependudukan. Nama dan nomor Anda sendiri, serta nomor telepon, NIK, dan alamat surel yang tertulis di pesan, disamarkan sebelum diproses asisten SI.",
   "privacy.device.title": "Data di perangkat Anda",
   "privacy.device.p1": "Sebagian data disimpan di peramban Anda sendiri, tidak di server kami:",
@@ -51,6 +52,7 @@
   "privacy.others.item1": "Penyimpanan: data disimpan di layanan awan yang dikelola untuk BNPB.",
   "privacy.others.item3": "Asisten SI: penyedia model bahasa menerima teks pesan yang sudah disamarkan.",
   "privacy.others.item4": "Peringatan dini: dikirim lewat layanan notifikasi peramban Anda, misalnya milik Google, Apple, atau Mozilla.",
+  "privacy.others.item5": "Laporan galat aplikasi HP: dikirim ke Firebase Crashlytics milik Google.",
   "privacy.others.p2": "Server penyedia ini bisa berada di luar Indonesia. Kami hanya mengirim data yang perlu untuk tiap layanan.",
   "privacy.storage.title": "Penyimpanan dan keamanan",
   "privacy.storage.p1": "Akses data terbatas pada petugas yang berwenang dan tercatat. Riwayat status laporan tidak bisa diubah, hanya ditambah. Data tersembunyi di dalam berkas foto dibersihkan sebelum disimpan. Kode di tautan lacak disimpan dalam bentuk acak.",
@@ -60,6 +62,7 @@
   "privacy.retention.item3": "Laporan tanpa sinyal di HP: sampai terkirim, paling lama 14 hari.",
   "privacy.retention.item4": "Peringatan dini: sampai Anda mematikannya, atau layanan notifikasi peramban tidak lagi mengenal perangkat Anda.",
   "privacy.retention.item5": "Laporan yang disisihkan sebagai bukan laporan bencana dan tidak dijadikan laporan oleh petugas: 90 hari. Sesudah itu nama, nomor, kata-kata, foto, dan video Anda dihapus. Jenis, tempat, waktu, dan angka kejadian tetap disimpan.",
+  "privacy.retention.item6": "Laporan galat aplikasi HP: 90 hari, lalu dihapus oleh Firebase Crashlytics.",
   "privacy.rights.title": "Hak Anda",
   "privacy.rights.p1": "Sesuai Undang-Undang Nomor 27 Tahun 2022, Anda berhak:",
   "privacy.rights.item1": "Mendapat informasi tentang data apa yang dipakai dan untuk apa, seperti di halaman ini.",
@@ -89,5 +92,5 @@
   "privacy.summary.a1": "Hubungi BNPB lewat call center 117 atau persuratan@bnpb.go.id untuk memakai hak Anda, termasuk meminta salinan data dan penghapusan identitas.",
   "privacy.summary.a2": "Hapus nomor Anda dari perangkat ini lewat Hapus dari perangkat ini di Laporan saya.",
   "privacy.changed.title": "Yang berubah",
-  "privacy.changed.body": "Versi 7 menjelaskan cara baru SI membaca laporan: yang bukan laporan bencana disisihkan dan pelapornya diberi tahu, dan laporan lain yang meragukan hanya ditandai, tidak lagi menunggu pemeriksaan. Bagian lain tidak berubah dari versi 6."
+  "privacy.changed.body": "Versi 8 menambahkan laporan galat aplikasi HP: bila aplikasi Android atau iPhone berhenti mendadak, catatan teknisnya dikirim ke Firebase Crashlytics milik Google dan disimpan 90 hari, tanpa nama, nomor, lokasi, atau isi laporan. Bagian lain tidak berubah dari versi 7."
 }

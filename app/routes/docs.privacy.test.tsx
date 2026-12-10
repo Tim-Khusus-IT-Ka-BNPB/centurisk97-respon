@@ -20,19 +20,22 @@ async function drawPrivacy(cookie?: string) {
 }
 
 describe("the privacy page", () => {
-  test("version 7 with what changed, the summary first, then the text and its index", async () => {
+  test("version 8 with what changed, the summary first, then the text and its index", async () => {
     const { loaderData, nav, summary } = await drawPrivacy();
     expect(screen.getByRole("heading", { level: 2, name: "11. Hak Anda" })).toBeTruthy();
-    expect(screen.getByText("6 Desember 2026")).toBeTruthy();
+    expect(screen.getByText("10 Desember 2026")).toBeTruthy();
     // The version line reads the constant's number and date: the catalogue or the constant bumped alone fails.
     expect(screen.getByText(`Versi ${PRIVACY.version}, berlaku ${localDateText(PRIVACY.effectiveDate)}`)).toBeTruthy();
     expect(screen.queryByText(/draf uji coba/i)).toBeNull();
     // The change note names this version and what it says anew (its words are Maya's).
-    expect(loaderData.texts["privacy.changed.body"]).toMatch(new RegExp(`^Versi ${PRIVACY.version} .*disisihkan`));
+    expect(loaderData.texts["privacy.changed.body"]).toMatch(
+      new RegExp(`^Versi ${PRIVACY.version} .*Firebase Crashlytics`),
+    );
     // What the machine does of words that are no report, and how long one nobody made a report again is kept.
     expect(screen.getByText(/Petugas yang memutuskan, bukan SI\./)).toBeTruthy();
     expect(screen.getByText(/disisihkan dan tidak masuk daftar kerja petugas/)).toBeTruthy();
     expect(screen.getByText(/tidak dijadikan laporan oleh petugas: 90 hari\./)).toBeTruthy();
+    expect(screen.getByText(/Laporan galat aplikasi HP: 90 hari/)).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Tentang" })[0]?.getAttribute("href")).toBe("/about");
     expect(screen.queryByText(/Yang berlaku secara hukum/)).toBeNull();
     // Five promises, each with the one link to the section that governs it.
