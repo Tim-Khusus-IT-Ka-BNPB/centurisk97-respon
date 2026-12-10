@@ -24,6 +24,8 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Untuk memotret atau merekam kejadian yang Anda laporkan.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Untuk menandai tempat kejadian yang Anda laporkan, agar petugas tahu ke mana harus datang. Lokasi hanya dibaca saat Anda memakai aplikasi.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Untuk menandai tempat kejadian yang Anda laporkan, agar petugas tahu ke mana harus datang.</string>
 	<key>NSMicrophoneUsageDescription</key>
