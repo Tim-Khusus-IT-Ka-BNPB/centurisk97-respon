@@ -47,3 +47,6 @@ proof/
 
 # The Play upload key and its passwords, local only (scripts/set-ci-secrets.sh copies them to GitHub)
 .secrets/
+
+# Firebase app files, local only (.secrets keeps them; ios:sync and android:project copy them in)
+mobile/ios/App/App/GoogleService-Info.plist

@@ -1,8 +1,11 @@
 import UIKit
 import Capacitor
+import FirebaseCore
 
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // Crashlytics watches from launch, before the web view loads its plugin.
+        FirebaseApp.configure()
         return true
     }
 

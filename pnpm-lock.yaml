@@ -15,6 +15,9 @@ importers:
 
   .:
     dependencies:
+      '@capacitor-firebase/crashlytics':
+        specifier: 8.7.0
+        version: 8.7.0(@capacitor/core@9.1.0)
       '@capacitor/geolocation':
         specifier: 9.0.0
         version: 9.0.0(@capacitor/core@9.1.0)
@@ -559,6 +562,15 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@capacitor-firebase/crashlytics@8.7.0':
+    resolution: {integrity: sha512-QWSYdgYKs1xzey5tBdKHBjerU8RmaqHiIZe34Ud7VILbd5avuH7V+RxBzZnbbEw1owhpi3322vy9WIjukqE+IQ==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+      firebase: '*'
+    peerDependenciesMeta:
+      firebase:
+        optional: true
 
   '@capacitor/cli@9.1.0':
     resolution: {integrity: sha512-LDF8k3b3TMteE8NWwZSk+smQhMOf/sVV3AprVMvZoWKyvB4251Ktv1XidkJZkG+WDq2X1QruaxFhOOHZPiHcBQ==}
@@ -4236,6 +4248,10 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.6.8':
     optional: true
+
+  '@capacitor-firebase/crashlytics@8.7.0(@capacitor/core@9.1.0)':
+    dependencies:
+      '@capacitor/core': 9.1.0
 
   '@capacitor/cli@9.1.0':
     dependencies:
