@@ -9,4 +9,5 @@ set +a
 repo="Tim-Khusus-IT-Ka-BNPB/centurisk97-respon"
 base64 -i "$ANDROID_KEYSTORE_PATH" | gh secret set ANDROID_UPLOAD_KEYSTORE -R "$repo"
 printf '%s' "$ANDROID_UPLOAD_PASSWORD" | gh secret set ANDROID_UPLOAD_PASSWORD -R "$repo"
+gh secret set GOOGLE_SERVICES_JSON -R "$repo" < .secrets/google-services.json
 gh secret list -R "$repo"
