@@ -8,7 +8,8 @@
     "@capacitor/core",
     "@capacitor/ios",
     "@capacitor/geolocation",
-    "@capacitor/push-notifications"
+    "@capacitor/push-notifications",
+    "@capacitor-firebase/crashlytics"
   ],
   "ignore": ["src/contract/samples.ts"]
 }
