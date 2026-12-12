@@ -2,7 +2,15 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { readExif } from "../../src/domain/jpeg";
 import { PHOTO } from "../../src/domain/photoChecks";
 import { cameraJpeg } from "../../src/testing/photoBase";
-import { deviceGeolocation, isRecentFile, nativeGeolocation, photoFix, preparePhoto, readPosition } from "./device";
+import {
+  deviceGeolocation,
+  inIosApp,
+  isRecentFile,
+  nativeGeolocation,
+  photoFix,
+  preparePhoto,
+  readPosition,
+} from "./device";
 
 type Outcome = { readonly code: number } | { readonly lat: number };
 
@@ -203,4 +211,11 @@ describe("position in the iOS app", () => {
     expect(deviceGeolocation({ navigator: { geolocation: browser } as Navigator })).toBe(browser);
     expect(deviceGeolocation({})).toBeUndefined();
   });
+});
+
+test("the iOS app is told by Capacitor's own bridge, and a browser has none", () => {
+  expect(inIosApp({ Capacitor: { isNativePlatform: () => true } })).toBe(true);
+  expect(inIosApp({ Capacitor: { isNativePlatform: () => false } })).toBe(false);
+  expect(inIosApp({})).toBe(false);
+  expect(inIosApp()).toBe(false);
 });

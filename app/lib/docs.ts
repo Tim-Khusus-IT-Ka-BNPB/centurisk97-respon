@@ -64,3 +64,9 @@ export const CONTACT_SOCIAL = [
   { key: "home.contact.youtube", href: "https://www.youtube.com/@bnpb_indonesia" },
   { key: "home.contact.tiktok", href: "https://www.tiktok.com/@bnpbindonesia" },
 ] as const;
+
+// Where the phone apps are got: Android's by its package name, the iOS app's by its App Store id.
+export const APP_STORES = [
+  { key: "nav.footer.googlePlay", href: "https://play.google.com/store/apps/details?id=id.go.bnpb.respon" },
+  { key: "nav.footer.appStore", href: "https://apps.apple.com/id/app/respon-bencana-bnpb/id6845393159" },
+] as const;

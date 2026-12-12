@@ -89,3 +89,33 @@ test("its places change the page in place and the kept ones load whole; the bloc
   const address = block.querySelector("address") as HTMLElement;
   expect(address.firstElementChild?.textContent).toBe(text("home.contact.organisation"));
 });
+
+test("the BNPB block offers the phone apps from their stores, never inside the apps themselves", async () => {
+  renderPage(<SiteMap />, { path: "/" });
+  const map = await screen.findByRole("navigation", { name: "Peta situs" });
+  const block = map.firstElementChild as HTMLElement;
+  expect(within(block).getByRole("heading", { level: 3, name: "Unduh aplikasi" })).toBeTruthy();
+  const stores = within(block)
+    .getAllByRole("link", { name: /Google Play|App Store/ })
+    .map((link) => [link.textContent, link.getAttribute("href")]);
+  expect(stores).toEqual([
+    ["Google Play", "https://play.google.com/store/apps/details?id=id.go.bnpb.respon"],
+    ["App Store", "https://apps.apple.com/id/app/respon-bencana-bnpb/id6845393159"],
+  ]);
+  // The Android app is the site standalone: the sheet hides them there before any script runs.
+  const offer = within(block).getByRole("heading", { name: "Unduh aplikasi" }).parentElement as HTMLElement;
+  expect(offer.className).toContain("standalone:hidden");
+});
+
+test("in the iOS app the BNPB block offers no app to download", async () => {
+  const shell = globalThis as { Capacitor?: { isNativePlatform(): boolean } };
+  shell.Capacitor = { isNativePlatform: () => true };
+  try {
+    renderPage(<SiteMap />, { path: "/" });
+    const map = await screen.findByRole("navigation", { name: "Peta situs" });
+    expect(within(map).queryByRole("heading", { name: "Unduh aplikasi" })).toBeNull();
+    expect(within(map).queryByRole("link", { name: /Google Play|App Store/ })).toBeNull();
+  } finally {
+    delete shell.Capacitor;
+  }
+});

@@ -44,6 +44,10 @@ export const nativeGeolocation = (plugin: NativeGeolocation): Geolocation => ({
   },
 });
 
+// The iOS app: respon in Capacitor's web view. Script only, as the bridge is.
+export const inIosApp = (scope: { Capacitor?: { isNativePlatform(): boolean } } = globalThis as never) =>
+  scope.Capacitor?.isNativePlatform() === true;
+
 // In the iOS app the phone reads the place itself, so the reporter is asked once, by the phone, and not again by
 // the page each time the app opens.
 export function deviceGeolocation(

@@ -6,17 +6,20 @@ import {
   FooterLink,
   KrisLogo,
   SiteFooter,
+  useHydrated,
 } from "@centurisk97/platform/kit";
-import { CONTACT_SOCIAL, contactHref } from "../../lib/docs";
+import { inIosApp } from "../../lib/device";
+import { APP_STORES, CONTACT_SOCIAL, contactHref } from "../../lib/docs";
 import { FOOTER_ABOUT, FOOTER_HELP, FOOTER_SERVICES, type NavItem } from "../../lib/nav";
 import { SiteLink } from "../../lib/siteLink";
 import { useText } from "../../lib/text";
 
 // What respon puts in the kit's footer, the site map that closes every public page: the BNPB block, then the
 // service, help and about columns. The only number in it is the call center's, never 112, so no tap in a pocket
-// rings it.
+// rings it. The apps' stores are offered only outside the apps.
 export function SiteMap() {
   const t = useText();
+  const inApp = useHydrated() && inIosApp();
   const callCenter = t("home.contact.callCenter");
   const lines = (items: readonly NavItem[]) =>
     items.map(({ to, label }) => (
@@ -36,6 +39,14 @@ export function SiteMap() {
             address={t("home.contact.address")}
             email={{ href: contactHref("mail", t("home.contact.email")), label: t("home.contact.email") }}
           />
+          {inApp ? null : (
+            <div className="standalone:hidden">
+              <FooterChannels
+                title={t("nav.footer.apps")}
+                channels={APP_STORES.map(({ key, href }) => ({ href, name: t(key) }))}
+              />
+            </div>
+          )}
         </>
       }
     >

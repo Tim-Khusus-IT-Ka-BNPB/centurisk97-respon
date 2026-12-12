@@ -9,6 +9,8 @@
 /* A page the service worker answered from its kept copy, before the page runs: the worker marks it in the
    head (public/sw.js), and the mark goes once the page reads it (app/lib/kept.ts). */
 @custom-variant kept (html:has(meta[name="respon-kept"]) &);
+/* The Android app is the site in Chrome, standalone, as an installed site is. */
+@custom-variant standalone (@media (display-mode: standalone));
 
 /* Respon's own colours: the ones no piece of the kit draws with. The shared ones come with the kit, the
    emergency red, the navy band and its orange among them. */

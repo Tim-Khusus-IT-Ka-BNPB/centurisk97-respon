@@ -28,5 +28,8 @@
   "nav.footer.services": "Layanan",
   "nav.footer.help": "Bantuan",
   "nav.footer.about": "Tentang",
-  "nav.footer.callCenter": "Call center BNPB 117"
+  "nav.footer.callCenter": "Call center BNPB 117",
+  "nav.footer.apps": "Unduh aplikasi",
+  "nav.footer.googlePlay": "Google Play",
+  "nav.footer.appStore": "App Store"
 }
