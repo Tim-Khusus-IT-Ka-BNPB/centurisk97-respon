@@ -164,7 +164,10 @@ describe("home and footer", () => {
 
   test("each channel keeps its own row, its arrow right after its name", async () => {
     renderPage(<SiteMap />);
-    const links = (await screen.findAllByRole("link")).filter((link) => link.getAttribute("target") === "_blank");
+    // The channels named in words; the stores' badges are pictures.
+    const links = (await screen.findAllByRole("link")).filter(
+      (link) => link.getAttribute("target") === "_blank" && !link.querySelector("img"),
+    );
     expect(links.length).toBeGreaterThan(1);
     // Each its own block row, at least a target tall.
     for (const link of links) expect(link.className).toMatch(/^block min-h-target-min /);

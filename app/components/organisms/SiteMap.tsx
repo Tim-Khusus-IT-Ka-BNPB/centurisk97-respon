@@ -41,10 +41,27 @@ export function SiteMap() {
           />
           {inApp ? null : (
             <div className="standalone:hidden">
-              <FooterChannels
-                title={t("nav.footer.apps")}
-                channels={APP_STORES.map(({ key, href }) => ({ href, name: t(key) }))}
-              />
+              <h3 className="pt-3 text-meta font-semibold text-on-hero">{t("nav.footer.apps")}</h3>
+              <ul className="mt-3 flex flex-wrap items-center gap-3">
+                {APP_STORES.map(({ key, href, badge, size }) => (
+                  <li key={href}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex min-h-target-min items-center rounded-lg"
+                    >
+                      <img
+                        src={badge}
+                        alt={t(key)}
+                        width={size.width}
+                        height={size.height}
+                        className={`${size.look} w-auto`}
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </>

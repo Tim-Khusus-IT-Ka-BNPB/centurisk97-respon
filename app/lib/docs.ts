@@ -65,8 +65,20 @@ export const CONTACT_SOCIAL = [
   { key: "home.contact.tiktok", href: "https://www.tiktok.com/@bnpbindonesia" },
 ] as const;
 
-// Where the phone apps are got: Android's by its package name, the iOS app's by its App Store id.
+// Where the phone apps are got: Android's by its package name, the iOS app's by its App Store id, each behind
+// its store's own Indonesian badge, as the stores ask (public/stores, unchanged).
 export const APP_STORES = [
-  { key: "nav.footer.googlePlay", href: "https://play.google.com/store/apps/details?id=id.go.bnpb.respon" },
-  { key: "nav.footer.appStore", href: "https://apps.apple.com/id/app/respon-bencana-bnpb/id6845393159" },
+  {
+    key: "nav.footer.appStore",
+    href: "https://apps.apple.com/id/app/respon-bencana-bnpb/id6845393159",
+    badge: "/stores/app-store.svg",
+    size: { width: 120, height: 40, look: "h-10" },
+  },
+  {
+    key: "nav.footer.googlePlay",
+    href: "https://play.google.com/store/apps/details?id=id.go.bnpb.respon",
+    badge: "/stores/google-play.png",
+    // Google's badge carries its own clear space above and below: drawn taller, its black shape is Apple's height.
+    size: { width: 134, height: 52, look: "-my-1.5 h-13" },
+  },
 ] as const;

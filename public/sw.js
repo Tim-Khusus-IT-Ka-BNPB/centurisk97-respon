@@ -27,7 +27,14 @@ const PUBLIC = new Set([...KEEPABLE, "/numbers", "/missing", "/prepare"]);
 
 // Kept at install with them: the marks every page draws. Other built files are kept as asked for or with
 // the pages that load them: all of them at install held up a phone's first map.
-const SHELL = ["/bnpb-emblem.png", "/kris-swirl.webp", "/kris-logo.webp", "/icons/192.png"];
+const SHELL = [
+  "/bnpb-emblem.png",
+  "/kris-swirl.webp",
+  "/kris-logo.webp",
+  "/icons/192.png",
+  "/stores/app-store.svg",
+  "/stores/google-play.png",
+];
 // Sigap's figures, as in public/sigap (a test holds the two equal); the pages pick one by script.
 const FIGURES =
   "cari hp ht ht2 ht3 ide jempol jempol2 lambai lambai2 pikir sapa sedih semangat senang status stop tablet tegas teropong tunjuk tunjukkiri"

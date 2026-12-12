@@ -8,7 +8,8 @@
       "!**/*.md",
       "!db/reference/village-shapes-more.json",
       "!db/reference/education.json",
-      "!mobile/ios"
+      "!mobile/ios",
+      "!public/stores"
     ]
   },
   "linter": {

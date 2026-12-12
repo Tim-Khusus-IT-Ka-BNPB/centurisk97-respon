@@ -90,18 +90,36 @@ test("its places change the page in place and the kept ones load whole; the bloc
   expect(address.firstElementChild?.textContent).toBe(text("home.contact.organisation"));
 });
 
-test("the BNPB block offers the phone apps from their stores, never inside the apps themselves", async () => {
+test("the BNPB block offers the phone apps behind their stores' own badges, never inside the apps", async () => {
   renderPage(<SiteMap />, { path: "/" });
   const map = await screen.findByRole("navigation", { name: "Peta situs" });
   const block = map.firstElementChild as HTMLElement;
   expect(within(block).getByRole("heading", { level: 3, name: "Unduh aplikasi" })).toBeTruthy();
   const stores = within(block)
-    .getAllByRole("link", { name: /Google Play|App Store/ })
-    .map((link) => [link.textContent, link.getAttribute("href")]);
+    .getAllByRole("link", { name: /App Store|Google Play/ })
+    .map((link) => [
+      link.querySelector("img")?.getAttribute("alt"),
+      link.querySelector("img")?.getAttribute("src"),
+      link.getAttribute("href"),
+      link.getAttribute("rel"),
+    ]);
   expect(stores).toEqual([
-    ["Google Play", "https://play.google.com/store/apps/details?id=id.go.bnpb.respon"],
-    ["App Store", "https://apps.apple.com/id/app/respon-bencana-bnpb/id6845393159"],
+    [
+      "Download di App Store",
+      "/stores/app-store.svg",
+      "https://apps.apple.com/id/app/respon-bencana-bnpb/id6845393159",
+      "noopener noreferrer",
+    ],
+    [
+      "Dapatkan di Google Play",
+      "/stores/google-play.png",
+      "https://play.google.com/store/apps/details?id=id.go.bnpb.respon",
+      "noopener noreferrer",
+    ],
   ]);
+  // Each badge is at least a target tall, though Apple's is drawn shorter.
+  for (const link of within(block).getAllByRole("link", { name: /App Store|Google Play/ }))
+    expect(link.className).toContain("min-h-target-min");
   // The Android app is the site standalone: the sheet hides them there before any script runs.
   const offer = within(block).getByRole("heading", { name: "Unduh aplikasi" }).parentElement as HTMLElement;
   expect(offer.className).toContain("standalone:hidden");
@@ -114,7 +132,7 @@ test("in the iOS app the BNPB block offers no app to download", async () => {
     renderPage(<SiteMap />, { path: "/" });
     const map = await screen.findByRole("navigation", { name: "Peta situs" });
     expect(within(map).queryByRole("heading", { name: "Unduh aplikasi" })).toBeNull();
-    expect(within(map).queryByRole("link", { name: /Google Play|App Store/ })).toBeNull();
+    expect(within(map).queryByRole("link", { name: /App Store|Google Play/ })).toBeNull();
   } finally {
     delete shell.Capacitor;
   }
