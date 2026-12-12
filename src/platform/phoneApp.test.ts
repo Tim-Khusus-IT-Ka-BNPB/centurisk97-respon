@@ -20,9 +20,9 @@ describe("the Android app's description", () => {
       features: {},
     });
     expect(manifest.shortcuts.map((one) => [one.name, one.url])).toEqual([
-      ["Lapor bencana", "/report"],
-      ["Lapor darurat", "/report?emergency=1"],
-      ["Situasi terkini", "/feed"],
+      ["Lapor bencana", "https://respon.bnpb.go.id/report"],
+      ["Lapor darurat", "https://respon.bnpb.go.id/report?emergency=1"],
+      ["Situasi terkini", "https://respon.bnpb.go.id/feed"],
     ]);
   });
 

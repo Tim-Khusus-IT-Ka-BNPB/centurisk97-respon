@@ -40,10 +40,11 @@ export function twaManifest(versionCode: number) {
     signingKey: { path: "upload.keystore", alias: "upload" },
     appVersionCode: versionCode,
     appVersion: `1.0.${versionCode}`,
+    // Whole addresses: the app drops a shortcut's address that is not https and opens the home page instead.
     shortcuts: [
-      shortcut(install["install.report"], "/report"),
-      shortcut(install["install.emergency"], "/report?emergency=1"),
-      shortcut(install["install.feed"], "/feed"),
+      shortcut(install["install.report"], page("/report")),
+      shortcut(install["install.emergency"], page("/report?emergency=1")),
+      shortcut(install["install.feed"], page("/feed")),
     ],
     webManifestUrl: page("/manifest.webmanifest"),
     fallbackType: "customtabs",
