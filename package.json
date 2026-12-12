@@ -18,7 +18,7 @@
     "reference:import-file": "tsx --env-file-if-exists=.env tools/reference-import/importFile.ts",
     "push:keys": "tsx tools/push-keys/make.ts",
     "ios:sync": "tsx tools/ios/web.ts && cap sync ios && cp .secrets/GoogleService-Info.plist mobile/ios/App/App/",
-    "android:project": "tsx tools/android/twa.ts && cd mobile/android && pnpm dlx @bubblewrap/cli@1.28.1 update --skipVersionUpgrade < /dev/null && cp ../../tools/android/LauncherActivity.java app/src/main/java/id/go/bnpb/respon/ && tsx ../../tools/android/firebase.ts",
+    "android:project": "tsx tools/android/twa.ts && cd mobile/android && pnpm dlx @bubblewrap/cli@1.28.1 update --skipVersionUpgrade < /dev/null && cp ../../tools/android/LauncherActivity.java app/src/main/java/id/go/bnpb/respon/ && tsx ../../tools/android/firebase.ts && tsx ../../tools/android/manifest.ts",
     "copy:translate": "tsx tools/copy-translate/translate.ts",
     "education:translate": "tsx tools/copy-translate/topics.ts",
     "model:eval": "tsx tools/model-eval/eval.ts",
