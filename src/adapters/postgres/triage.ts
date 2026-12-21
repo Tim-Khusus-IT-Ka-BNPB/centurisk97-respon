@@ -12,7 +12,7 @@ export const sentBy = (sender: StrikeSubject): Query =>
     ? sql`(r.number_key = ${sender.key} and r.owner_slot = ${SESSION_SLOT})`
     : sql`r.owner_slot = ${sender.key}`;
 
-// Other senders who reported the same hazard in the same district since then, none found not to be true
+// Other senders who reported the same hazard in the same district in that time, none found not to be true
 // and none in the folder.
 export async function otherReporters(
   db: Database,
@@ -21,13 +21,15 @@ export async function otherReporters(
     readonly districtCode: string;
     readonly sender: StrikeSubject;
     readonly since: Date;
+    readonly until: Date;
   },
 ): Promise<number> {
   const found = await row<{ count: number }>(
     db,
     sql`select count(distinct ${SENDER})::int as count from report r join ticket t on t.report_id = r.id
       where r.hazard_type = ${report.hazardType} and r.district_code = ${report.districtCode}
-        and not ${sentBy(report.sender)} and t.status <> 'invalid' and not t.doubted and r.sent_at > ${report.since}`,
+        and not ${sentBy(report.sender)} and t.status <> 'invalid' and not t.doubted
+        and r.sent_at > ${report.since} and r.sent_at <= ${report.until}`,
   );
   return (found as { count: number }).count;
 }

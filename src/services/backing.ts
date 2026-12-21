@@ -43,7 +43,8 @@ const AROUND_MS = 2 * DAY_MS;
 
 type Sent = Pick<BackedReport, "draftId" | "hazardType" | "districtCode" | "sender" | "sentMs" | "states">;
 
-// How many other senders say the same in the same district, and whether a photo was taken there and then.
+// How many other senders say the same in the same district within a day of it, and whether a photo was taken there
+// and then.
 async function behind(
   bindings: Pick<ServiceBindings, "db">,
   report: Sent,
@@ -54,6 +55,7 @@ async function behind(
       districtCode: report.districtCode,
       sender: report.sender,
       since: new Date(report.sentMs - DAY_MS),
+      until: new Date(report.sentMs + DAY_MS),
     }),
     draftPhotos(bindings.db, report.draftId),
   ]);

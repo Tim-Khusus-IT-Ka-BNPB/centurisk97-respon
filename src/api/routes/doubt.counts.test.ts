@@ -48,12 +48,19 @@ describe("what the folder counts in no list", () => {
     const since = new Date(clock.now() - 2 * DAY_MS);
     const district = districtOf(ticket);
     const sender = { subject: "device", key: "someone-else" } as const;
-    expect(await otherReporters(db, { hazardType: report.hazardType, districtCode: district, sender, since })).toBe(0);
+    const asked = {
+      hazardType: report.hazardType,
+      districtCode: district,
+      sender,
+      since,
+      until: new Date(clock.now()),
+    };
+    expect(await otherReporters(db, asked)).toBe(0);
     expect(await districtReports(db, district, since)).toEqual([]);
     expect((await recentReports(db, since)).map((one) => one.ticket_number)).not.toContain(ticket);
     const counted = (await aggregateReports(db)).length;
     await query`update ticket set doubted = false where ticket_number = ${ticket}`;
-    expect(await otherReporters(db, { hazardType: report.hazardType, districtCode: district, sender, since })).toBe(1);
+    expect(await otherReporters(db, asked)).toBe(1);
     expect(await districtReports(db, district, since)).toHaveLength(1);
     expect((await aggregateReports(db)).length).toBe(counted + 1);
   });

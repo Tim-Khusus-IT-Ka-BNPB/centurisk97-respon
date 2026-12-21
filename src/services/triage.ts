@@ -58,6 +58,7 @@ export async function triageOnSend(bindings: ServiceBindings, sending: Sending):
       districtCode: sending.villageCode.slice(0, 8),
       sender,
       since: new Date(nowMs - 24 * HOUR_MS),
+      until: new Date(nowMs),
     }),
     senderHistory(bindings.db, sender),
     reporterLines(bindings.db, sending.draftId, sending.emergency || tellsAStory(sending.states)),
