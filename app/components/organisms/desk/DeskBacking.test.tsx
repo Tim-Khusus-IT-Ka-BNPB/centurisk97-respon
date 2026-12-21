@@ -138,6 +138,97 @@ describe("what stands behind a report", () => {
   });
 });
 
+describe("what else the SI read for its estimate", () => {
+  type Shown = NonNullable<DeskReport["estimate"]>["shown"];
+  const NONE: Shown = { quake: null, rainForecast: null, lightning: null, history: null };
+  const QUAKE = { at: SENT, magnitude: 5.4, km: 61.46, shaking: "weak", credit: "BMKG" } as const;
+  const HISTORY = { month: 11, inMonth: 14, inAll: 1204, fromYear: 2011, toYear: 2026, credit: "Pusdalops BNPB" };
+  const RAIN = { day: "2026-11-24", mm: 86.4, credit: "Centurisk97" };
+  const LIGHTNING = { day: "2026-11-23", strikes: 1312, credit: "BMKG" };
+  const drawShown = async (shown: Partial<Shown>, over: Partial<DeskReport> = {}) => {
+    const estimate = { percent: 88, reason: null, at: SENT, renewed: true, shown: { ...NONE, ...shown } };
+    const view = await renderDesk(
+      <DeskReportView report={{ ...REPORT, backing: BACKING, estimate, ...over }} summary={null} />,
+      PATH,
+    );
+    return { view, card: within(screen.getByRole("region", { name: "Data pendukung" })) };
+  };
+  const heading = { name: "Juga dibaca SI" };
+
+  test("names each source with its day, the quake as felt there, the rain as a forecast and the history in words", async () => {
+    const { card } = await drawShown({ quake: QUAKE, rainForecast: RAIN, lightning: LIGHTNING, history: HISTORY });
+    // Under its title, that it tells of the area and is no sign of the event.
+    expect(card.getByRole("heading", heading).nextElementSibling?.textContent).toBe(
+      "Gambaran umum wilayah ini, bukan tanda kejadiannya.",
+    );
+    expect(card.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+      "Gempa terkuat di sekitar waktu itu: magnitudo 5,4, terasa lemah di sini.24 November 2026, pukul 09.30 WIB, 61 km dari lokasi laporanSumber: BMKG",
+      "Prakiraan model cuaca: sampai 86 mm hujan dalam 3 hari di kabupaten atau kota ini.24 November 2026Sumber: Centurisk97",
+      "1.312 sambaran petir tercatat di kabupaten atau kota ini.23 November 2026Sumber: BMKG",
+      "Banjir tercatat 14 kali pada bulan November dan 1.204 kali sepanjang 2011 sampai 2026 di kabupaten atau kota ini.Sumber: Pusdalops BNPB",
+    ]);
+  });
+
+  test("stands after what backs the report and before whose data was asked", async () => {
+    const { card } = await drawShown(
+      { rainForecast: { ...RAIN, mm: 3.25 } },
+      { backing: { ...BACKING, items: [item()] } },
+    );
+    const text = card.getByRole("heading", heading).closest("section")?.textContent ?? "";
+    const places = ["Hujan Lebat dan Petir", "Juga dibaca SI", "sampai 3,3 mm hujan", "Sumber yang ditanya"].map(
+      (one) => text.indexOf(one),
+    );
+    expect(places).not.toContain(-1);
+    expect(places).toEqual(places.toSorted((a, b) => a - b));
+  });
+
+  test("only what the SI was given has a line", async () => {
+    const given: Partial<Shown>[] = [
+      { quake: QUAKE },
+      { rainForecast: RAIN },
+      { lightning: LIGHTNING },
+      { history: HISTORY },
+    ];
+    for (const shown of given) {
+      const { view, card } = await drawShown(shown);
+      expect(card.getAllByRole("listitem"), Object.keys(shown)[0]).toHaveLength(1);
+      view.unmount();
+    }
+  });
+
+  test("a quake says how it would feel there", async () => {
+    const said = {
+      strong: "terasa kuat",
+      clear: "terasa jelas",
+      weak: "terasa lemah",
+      none: "terlalu lemah untuk terasa",
+    } as const;
+    for (const shaking of ["strong", "clear", "weak", "none"] as const) {
+      const { view, card } = await drawShown({ quake: { ...QUAKE, shaking } });
+      expect(card.getByText(new RegExp(`magnitudo 5,4, ${said[shaking]} di sini\\.$`)), shaking).toBeTruthy();
+      view.unmount();
+    }
+  });
+
+  test("a hazard with no history there has no sentence that says so: the log has gaps", async () => {
+    const { card } = await drawShown({ rainForecast: RAIN, history: null }, { hazardType: "volcanicEruption" });
+    expect(card.getAllByRole("listitem")).toHaveLength(1);
+    expect(card.queryByText(/tercatat|Erupsi/)).toBeNull();
+  });
+
+  test("with no estimate, nothing more given, or the first look still to come, it is not there", async () => {
+    const { view, card } = await draw({});
+    expect(card.queryByRole("heading", heading)).toBeNull();
+    view.unmount();
+    const nothing = await drawShown({});
+    expect(nothing.card.queryByRole("heading", heading)).toBeNull();
+    nothing.view.unmount();
+    const pending = await drawShown({ rainForecast: RAIN }, { backing: null });
+    expect(pending.card.queryByRole("heading", heading)).toBeNull();
+    expect(pending.card.getByText(/sedang dicek/)).toBeTruthy();
+  });
+});
+
 describe("the quake an earthquake report tells of", () => {
   const quake = (key: string, over: Partial<DeskQuake> = {}): DeskQuake => ({
     source: "quakes",

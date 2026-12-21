@@ -631,7 +631,11 @@ export function DeskReportView({
             <DeskLevel report={report} />
           </Section>
           <Section id="desk-backing" title={t("desk.backing")}>
-            <DeskBacking backing={report.backing} />
+            <DeskBacking
+              backing={report.backing}
+              shown={report.estimate?.shown ?? null}
+              hazardType={report.hazardType}
+            />
           </Section>
           {report.quake === null ? null : (
             <Section id="desk-quake" title={t("desk.quake")}>

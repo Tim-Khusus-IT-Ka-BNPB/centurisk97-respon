@@ -1,12 +1,13 @@
-import { Icon, type IconName } from "@centurisk97/platform/kit";
+import { Icon, type IconName, ProgressBar } from "@centurisk97/platform/kit";
 import type { DeskReport } from "../../../../src/contract/desk";
 import { cn } from "../../../lib/cn";
 import { useText } from "../../../lib/text";
 import { ConfirmedChip } from "./DeskDoubt";
-import { EmergencyChip, LevelChip } from "./parts";
+import { EmergencyChip, LevelChip, when } from "./parts";
 
 // How far a report is confirmed, and what that rests on (decision 0021): what supports it, what speaks against
-// it and what is not there yet, with the sender's own words the SI quoted. No number is shown.
+// it and what is not there yet, with the sender's own words the SI quoted. The SI's estimate stands beside it
+// (decision 0025), to read only: it sets no level.
 
 type Evidence = DeskReport["evidence"];
 type Said = NonNullable<Evidence["said"]>;
@@ -23,6 +24,36 @@ const SIGN: Readonly<Record<(typeof GROUPS)[number], { readonly icon: IconName; 
 const LIFE = ["lifeAtRisk", "lifeHeard"] as const;
 
 const line = "flex items-start gap-2 text-meta";
+
+// How likely the SI finds it that the report is real, and why. The words say the number; the bar repeats it, in the
+// warning colour under half, as red is for emergencies.
+function Estimate({ estimate }: { readonly estimate: DeskReport["estimate"] }) {
+  const t = useText();
+  if (estimate === null)
+    return <p className="rounded-control bg-sunken p-3 text-meta text-muted">{t("desk.level.estimate.none")}</p>;
+  const { percent, reason, at, renewed } = estimate;
+  return (
+    <div className="flex flex-col gap-2 rounded-control bg-sunken p-3">
+      <p className="flex flex-col">
+        <span className="text-meta text-muted">
+          {t("desk.level.estimate")}
+          <span className="sr-only">: </span>
+        </span>
+        <span>
+          <span className="text-ticket font-semibold tabular-nums">{percent}%</span> {t("desk.level.estimate.likely")}
+        </span>
+      </p>
+      {/* The bar's track is the sunken fill too, so an edge shows where the whole ends. */}
+      <div className="flex rounded-chip border border-line">
+        <ProgressBar percent={percent} tone={percent < 50 ? "warn" : "plain"} />
+      </div>
+      {reason === null ? null : <p className="text-meta break-words">{reason}</p>}
+      <p className="text-meta text-muted tabular-nums">
+        {when(t, renewed ? "desk.level.estimate.renewed" : "desk.level.estimate.at", at)}
+      </p>
+    </div>
+  );
+}
 
 // The sender's own words the SI quoted for one thing it named.
 function Quotes({ said, about }: { readonly said: Said; readonly about: About }) {
@@ -110,6 +141,8 @@ export function DeskLevel({ report }: { readonly report: DeskReport }) {
         <p className="text-meta text-muted">{t(`desk.level.lead.${level}`)}</p>
         {report.confirmed ? <p className="text-meta">{t("desk.level.restored")}</p> : null}
       </div>
+      {/* An officer who made it a report again knows better than the SI. */}
+      {report.confirmed ? null : <Estimate estimate={report.estimate} />}
       {life.length === 0 ? null : (
         <ul className="flex flex-col gap-2">
           {life.map((reason) => (

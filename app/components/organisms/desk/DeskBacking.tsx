@@ -1,8 +1,9 @@
 import { Button, Icon, type IconName } from "@centurisk97/platform/kit";
 import { Form, useNavigation } from "react-router";
 import type { DeskQuake, DeskReport } from "../../../../src/contract/desk";
+import { hazardKey } from "../../../../src/copy/hazardKey";
 import type { Text } from "../../../../src/copy/text";
-import { clockTime, longDate } from "../../../../src/copy/time";
+import { clockTime, localDateText, longDate } from "../../../../src/copy/time";
 import { cn } from "../../../lib/cn";
 import { useText } from "../../../lib/text";
 import { when } from "./parts";
@@ -10,6 +11,7 @@ import { when } from "./parts";
 type Backing = NonNullable<DeskReport["backing"]>;
 type Item = Backing["items"][number];
 type Label = Backing["state"] | "people";
+type Shown = NonNullable<DeskReport["estimate"]>["shown"];
 
 const LABEL: Readonly<Record<Label, { readonly icon: IconName; readonly className: string }>> = {
   data: { icon: "circleCheck", className: "bg-selected text-primary border-transparent" },
@@ -79,6 +81,28 @@ function Line({ icon, children }: { readonly icon: IconName; readonly children: 
   );
 }
 
+// What one source says, what else is known of it, and who made it.
+function Said({
+  icon,
+  text,
+  facts,
+  credit,
+}: {
+  readonly icon: IconName;
+  readonly text: string;
+  readonly facts: string | null;
+  readonly credit: string;
+}) {
+  const t = useText();
+  return (
+    <Line icon={icon}>
+      <p className="break-words">{text}</p>
+      {facts === null ? null : <p className="text-meta text-muted tabular-nums">{facts}</p>}
+      <p className="text-meta text-muted">{t("desk.backing.credit", { credit })}</p>
+    </Line>
+  );
+}
+
 function Seen({ item }: { readonly item: Item }) {
   const t = useText();
   const from = when(t, "desk.backing.at", item.at);
@@ -89,17 +113,81 @@ function Seen({ item }: { readonly item: Item }) {
     ...(item.km === null ? [] : [t("desk.backing.km", { km: decimal(item.km) })]),
     ...(item.more === 0 ? [] : [t("desk.backing.more", { count: item.more })]),
   ];
+  return <Said icon={ICON[item.kind]} text={sentenceOf(t, item)} facts={facts.join(", ")} credit={item.credit} />;
+}
+
+// The figures the SI was given for its estimate that no line above names, so an officer can check its reason. They
+// tell of the regency at large, not of the event.
+function AlsoRead({ shown, hazardType }: { readonly shown: Shown; readonly hazardType: string }) {
+  const t = useText();
+  const { quake, rainForecast, lightning, history } = shown;
+  if ([quake, rainForecast, lightning, history].every((one) => one === null)) return null;
   return (
-    <Line icon={ICON[item.kind]}>
-      <p className="break-words">{sentenceOf(t, item)}</p>
-      <p className="text-meta text-muted tabular-nums">{facts.join(", ")}</p>
-      <p className="text-meta text-muted">{t("desk.backing.credit", { credit: item.credit })}</p>
-    </Line>
+    <div className="flex flex-col gap-3 border-t border-line pt-3.5">
+      <div className="flex flex-col gap-0.5">
+        <h3 className="text-meta font-semibold">{t("desk.backing.alsoRead")}</h3>
+        <p className="text-meta text-muted">{t("desk.backing.alsoRead.lead")}</p>
+      </div>
+      <ul className="flex flex-col gap-3">
+        {quake === null ? null : (
+          <Said
+            icon={ICON.quake}
+            text={t("desk.backing.strongest", {
+              magnitude: strength(quake.magnitude),
+              shaking: `desk.backing.shaking.${quake.shaking}`,
+            })}
+            facts={[when(t, "desk.backing.at", quake.at), t("desk.backing.km", { km: decimal(quake.km) })].join(", ")}
+            credit={quake.credit}
+          />
+        )}
+        {rainForecast === null ? null : (
+          <Said
+            icon={ICON.rainForecast}
+            text={t("desk.backing.rainForecast", { mm: decimal(rainForecast.mm) })}
+            facts={localDateText(rainForecast.day)}
+            credit={rainForecast.credit}
+          />
+        )}
+        {lightning === null ? null : (
+          <Said
+            icon={ICON.lightning}
+            text={t("desk.backing.lightning", { strikes: lightning.strikes })}
+            facts={localDateText(lightning.day)}
+            credit={lightning.credit}
+          />
+        )}
+        {history === null ? null : (
+          <Said
+            icon={ICON.record}
+            text={t("desk.backing.history", {
+              hazard: hazardKey(hazardType),
+              inMonth: history.inMonth,
+              month: `common.month.${history.month}`,
+              inAll: history.inAll,
+              // As text, so no number format groups a year's digits.
+              fromYear: String(history.fromYear),
+              toYear: String(history.toYear),
+            })}
+            facts={null}
+            credit={history.credit}
+          />
+        )}
+      </ul>
+    </div>
   );
 }
 
-// What stands behind a report: which data, what it says, when and how far; or whose data was asked.
-export function DeskBacking({ backing }: { readonly backing: Backing | null }) {
+// What stands behind a report: which data, what it says, when and how far; or whose data was asked. And what else
+// the SI read for its estimate, when it gave one.
+export function DeskBacking({
+  backing,
+  shown,
+  hazardType,
+}: {
+  readonly backing: Backing | null;
+  readonly shown: Shown | null;
+  readonly hazardType: string;
+}) {
   const t = useText();
   if (backing === null) return <p className="text-muted">{t("desk.backing.pending")}</p>;
   const label = labelOf(backing);
@@ -127,6 +215,7 @@ export function DeskBacking({ backing }: { readonly backing: Backing | null }) {
           {freshPhoto ? <Line icon="camera">{t("desk.backing.freshPhoto")}</Line> : null}
         </ul>
       ) : null}
+      {shown === null ? null : <AlsoRead shown={shown} hazardType={hazardType} />}
       <div className="flex flex-col gap-1 text-meta text-muted">
         {asked.length === 0 ? null : <p>{t("desk.backing.asked", { sources: asked.join("; ") })}</p>}
         {backing.state === "unchecked" && silent.length > 0 ? (

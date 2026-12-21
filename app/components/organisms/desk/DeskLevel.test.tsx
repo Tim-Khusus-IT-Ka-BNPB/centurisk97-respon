@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { DeskReport } from "../../../../src/contract/desk";
-import { FILTERS, ITEM, list, queue, REPORT, renderDesk, SUMMARY } from "../../../testing/desk";
+import { FILTERS, ITEM, list, queue, REPORT, renderDesk, SENT, SUMMARY } from "../../../testing/desk";
 
 vi.mock("../DeskMapCanvas", () => ({ SMALL: {}, DeskMapCanvas: () => null }));
 
@@ -19,7 +19,7 @@ const draw = (over: Partial<DeskReport>) =>
 const NOTHING_SAID = { junk: [], grounds: [], addressesReader: false, corrections: [], unlike: false, quotes: [] };
 
 describe("how far a report is confirmed, on its page", () => {
-  test("a first report: its level in words, what is not there yet, and no number", async () => {
+  test("a first report: its level in words, what is not there yet, and no estimate until the SI gave one", async () => {
     await draw({});
     expect(panel().getByText("Belum terkonfirmasi")).toBeTruthy();
     expect(panel().getByText(/Ini keadaan biasa untuk laporan pertama/)).toBeTruthy();
@@ -31,7 +31,10 @@ describe("how far a report is confirmed, on its page", () => {
       "Belum ada foto yang diambil di tempat kejadian.",
       "Belum ada data yang mencatat kejadian atau bahaya di sana.",
     ]);
-    expect(panel().getByText(/Ini bukan keputusan: petugas yang memutuskan/)).toBeTruthy();
+    expect(panel().getByText("Perkiraan SI tidak tersedia.")).toBeTruthy();
+    expect(panel().queryByText(/%|kemungkinan benar|Dihitung/)).toBeNull();
+    expect(document.querySelector("progress")).toBeNull();
+    expect(panel().getByText("SI (Super Intelligence) hanya memperkirakan. Petugas yang memutuskan.")).toBeTruthy();
     expect(screen.queryByText(/Skor|Keyakinan/)).toBeNull();
     // The header carries the level too, and no mark of a life at risk.
     expect(screen.getAllByText("Belum terkonfirmasi")).toHaveLength(2);
@@ -145,12 +148,72 @@ describe("how far a report is confirmed, on its page", () => {
     expect(screen.getAllByText("Darurat")).toHaveLength(2);
   });
 
-  test("one an officer made a report again says the SI's reading no longer counts", async () => {
+  test("one an officer made a report again says the SI's reading no longer counts, and shows no estimate", async () => {
     await draw({ confirmed: true });
     expect(panel().getByText("Dicek petugas")).toBeTruthy();
     expect(
       panel().getByText("Petugas menjadikannya laporan, jadi bacaan SI atas tulisan pelapor tidak lagi dihitung."),
     ).toBeTruthy();
+    // Not even that there is none.
+    expect(panel().queryByText(/Perkiraan SI/)).toBeNull();
+    expect(document.querySelector("progress")).toBeNull();
+  });
+});
+
+describe("the SI's estimate beside the level", () => {
+  type Estimate = NonNullable<DeskReport["estimate"]>;
+  const drawEstimate = (over: Partial<Estimate> = {}) =>
+    draw({
+      estimate: {
+        percent: 88,
+        reason: "Hujan lebat dan peringatan dini cocok dengan banjir yang dilaporkan.",
+        at: SENT,
+        renewed: true,
+        shown: { quake: null, rainForecast: null, lightning: null, history: null },
+        ...over,
+      },
+    });
+  // The page's paragraphs, as a screen reader says them one after another.
+  const said = () => [...document.querySelectorAll("[aria-labelledby=desk-level] p")].map((one) => one.textContent);
+  const bar = () => document.querySelector("progress") as HTMLProgressElement;
+
+  test("says the number in one breath, after the level it never sets, with its reason and when", async () => {
+    await drawEstimate();
+    expect(said()).toEqual([
+      expect.stringMatching(/^Belum ada bukti dari luar pelapor/),
+      "Perkiraan SI: 88% kemungkinan benar",
+      "Hujan lebat dan peringatan dini cocok dengan banjir yang dilaporkan.",
+      "Dihitung 24 November 2026, pukul 09.30 WIB, diperbarui sampai 3 hari sejak laporan dikirim.",
+      "SI (Super Intelligence) hanya memperkirakan. Petugas yang memutuskan.",
+    ]);
+    expect(panel().getByText("Belum terkonfirmasi")).toBeTruthy();
+    expect(panel().queryByText("Perkiraan SI tidak tersedia.")).toBeNull();
+    expect(bar().value).toBe(88);
+    // The words say the number; the bar is not read out a second time.
+    expect(bar().getAttribute("aria-hidden")).toBe("true");
+  });
+
+  test("no longer worked out again, it promises no news", async () => {
+    await drawEstimate({ renewed: false });
+    expect(panel().getByText("Dihitung 24 November 2026, pukul 09.30 WIB.")).toBeTruthy();
+    expect(panel().queryByText(/diperbarui/)).toBeNull();
+  });
+
+  test("a reason that may not be shown leaves the number alone", async () => {
+    await drawEstimate({ reason: null });
+    expect(said()).toHaveLength(4);
+    expect(panel().getByText("88%")).toBeTruthy();
+  });
+
+  test("the bar warns under half, and only there; never in the red of an emergency", async () => {
+    const half = await drawEstimate({ percent: 50 });
+    expect(panel().getByText("50%")).toBeTruthy();
+    expect(bar().className).not.toMatch(/warn|signal/);
+    half.unmount();
+    await drawEstimate({ percent: 49 });
+    expect(panel().getByText("49%")).toBeTruthy();
+    expect(bar().className).toMatch(/warn/);
+    expect(bar().className).not.toMatch(/signal/);
   });
 });
 
