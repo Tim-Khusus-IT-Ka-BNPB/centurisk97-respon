@@ -1,4 +1,4 @@
-import { Icon, type IconName } from "@centurisk97/platform/kit";
+import { Icon, type IconName, useScrollRow } from "@centurisk97/platform/kit";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { hazardKey } from "../../../src/copy/hazardKey";
@@ -69,6 +69,7 @@ function useOverflow() {
 export function Filters({ hazard, period }: { readonly hazard: string | null; readonly period: FeedPeriod }) {
   const t = useText();
   const { row, more } = useOverflow();
+  useScrollRow(row);
   return (
     <div className="flex flex-col gap-3">
       <nav aria-label={t("feed.period.label")} className="flex flex-wrap gap-2 wrap-anywhere">

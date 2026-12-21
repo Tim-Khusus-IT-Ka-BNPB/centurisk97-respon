@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { FILTERS, ITEM, queue, renderDesk, SUMMARY } from "../../../testing/desk";
 
@@ -44,6 +44,17 @@ beforeEach(() => {
 });
 
 describe("the map view", () => {
+  test("a wheel over the hazard chips moves them, and their fade follows", async () => {
+    await draw();
+    const row = screen.getByRole("navigation", { name: "Jenis bencana" }).parentElement as HTMLElement;
+    // The row is watched a moment after it is drawn.
+    await waitFor(() => expect(row.dataset.more).toBe("none"));
+    Object.defineProperty(row, "scrollWidth", { value: 300 });
+    fireEvent.wheel(row, { deltaY: 120 });
+    fireEvent.scroll(row);
+    expect([row.scrollLeft, row.dataset.more]).toEqual([120, "both"]);
+  });
+
   test("the map with its filters and legend, and beside it each report with its figures", async () => {
     await draw();
     expect(screen.getByRole("heading", { level: 1, name: "Peta laporan" })).toBeTruthy();

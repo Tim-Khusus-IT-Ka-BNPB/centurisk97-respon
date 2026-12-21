@@ -1,5 +1,5 @@
-import { buttonStyles, FieldError, Icon, type IconName, Input } from "@centurisk97/platform/kit";
-import type { ReactNode } from "react";
+import { buttonStyles, FieldError, Icon, type IconName, Input, useScrollRow } from "@centurisk97/platform/kit";
+import { type ReactNode, useRef } from "react";
 import { Form, Link } from "react-router";
 import type { DeskSummary } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
@@ -240,6 +240,8 @@ export function ClearFilters({ filters, className }: Pick<Counted, "filters"> & 
 // Every filter above the list and the gallery: the search and the period, then one row of chips.
 export function FilterBar({ filters, summary, envelope }: Counted & { readonly envelope: ErrorEnvelope | null }) {
   const t = useText();
+  const chips = useRef<HTMLDivElement>(null);
+  useScrollRow(chips);
   return (
     <section aria-label={t("desk.filters")} className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -249,7 +251,7 @@ export function FilterBar({ filters, summary, envelope }: Counted & { readonly e
           <ClearFilters filters={filters} />
         </span>
       </div>
-      <div className="fade-x -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+      <div ref={chips} className="fade-x -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
         <HazardChips filters={filters} summary={summary} className="shrink-0" />
         {filters.has === "doubted" ? null : (
           <>

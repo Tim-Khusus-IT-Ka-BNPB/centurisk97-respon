@@ -1,5 +1,5 @@
-import { buttonStyles, Icon } from "@centurisk97/platform/kit";
-import { useMemo, useState } from "react";
+import { buttonStyles, Icon, useScrollRow } from "@centurisk97/platform/kit";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { DeskMap, DeskQueue, DeskSummary } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
@@ -112,6 +112,8 @@ export function DeskMapView({
   readonly envelope: ErrorEnvelope | null;
 }) {
   const t = useText();
+  const chips = useRef<HTMLDivElement>(null);
+  useScrollRow(chips);
   const points = map?.points ?? NO_POINTS;
   const [inView, setInView] = useState<ReadonlySet<string> | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
@@ -130,10 +132,13 @@ export function DeskMapView({
         </div>
         <section
           aria-label={t("desk.filters")}
-          className="flex flex-col gap-2 p-4 lg:absolute lg:inset-x-3 lg:top-3 lg:z-10 lg:flex-row lg:items-center lg:rounded-card lg:bg-surface lg:p-2 lg:shadow-float"
+          className="flex flex-col gap-2 py-4 lg:absolute lg:inset-x-3 lg:top-3 lg:z-10 lg:flex-row lg:items-center lg:rounded-card lg:bg-surface lg:py-0 lg:shadow-float"
         >
-          <HazardChips filters={filters} summary={summary} className="fade-x overflow-x-auto lg:flex-1" />
-          <ClearFilters filters={filters} className="self-start lg:shrink-0 lg:self-auto" />
+          {/* The chips pass out of sight at the very edge, never short of it. */}
+          <div ref={chips} className="fade-x overflow-x-auto px-4 lg:min-w-0 lg:flex-1 lg:rounded-card lg:p-2">
+            <HazardChips filters={filters} summary={summary} className="w-max" />
+          </div>
+          <ClearFilters filters={filters} className="ms-4 self-start lg:ms-0 lg:me-2 lg:shrink-0 lg:self-auto" />
         </section>
         <div className="relative h-[46dvh] min-h-72 lg:h-auto lg:min-h-0 lg:flex-1">
           <DeskMapCanvas

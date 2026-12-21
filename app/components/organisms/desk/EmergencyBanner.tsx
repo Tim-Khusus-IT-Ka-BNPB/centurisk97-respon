@@ -1,4 +1,4 @@
-import { Icon } from "@centurisk97/platform/kit";
+import { Icon, useScrollRow } from "@centurisk97/platform/kit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import type { DeskEmergencies, DeskEmergency } from "../../../../src/contract/desk";
@@ -42,6 +42,38 @@ const isEmergency = ({ alarm }: DeskEmergency): boolean => alarm === null || ala
 // What rang: the report when it came, and each news of it, by their times.
 const ringOf = ({ ticketNumber, sentAt }: DeskEmergency): string => `${ticketNumber} ${sentAt.utc}`;
 
+// One row of them, which scrolls out to the bar's own edges.
+function Rows({ emergencies }: { readonly emergencies: readonly DeskEmergency[] }) {
+  const t = useText();
+  const row = useRef<HTMLUListElement>(null);
+  useScrollRow(row);
+  return (
+    <ul
+      ref={row}
+      className="fade-x order-last -mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 md:-mx-6 md:w-[calc(100%+3rem)] md:px-6 lg:order-none lg:ms-0 lg:w-auto lg:min-w-0 lg:flex-1 lg:ps-0"
+    >
+      {emergencies.map((one) => (
+        <li key={one.ticketNumber} className="flex max-w-[78vw] shrink-0 lg:max-w-none">
+          <Link
+            to={`/desk/${one.ticketNumber}`}
+            className="flex min-h-target-min min-w-0 flex-col justify-center rounded-control bg-signal-deep px-3 py-1.5 text-meta leading-snug text-on-signal no-underline hover:bg-[color-mix(in_oklab,var(--signal-deep),var(--on-signal)_14%)]"
+          >
+            <span className="truncate font-bold">
+              {t(hazardKey(one.hazardType))}
+              {", "}
+              {t("desk.emergency.place", { village: one.villageName, regency: one.regencyName })}
+            </span>
+            <span className="truncate tabular-nums first-letter:uppercase">
+              {t(one.alarm === null ? `desk.emergency.victims.${one.victims}` : `desk.alarm.why.${one.alarm}`)},{" "}
+              {whenShort(t, one.sentAt)}, {one.ticketNumber}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // Emergencies, and reports that ring, on top of every desk page until an officer opens them, with a sound and a
 // notification for each new one once the officer has turned the alarm on in the menu.
 export function EmergencyBanner({ initial }: { readonly initial: readonly DeskEmergency[] }) {
@@ -80,26 +112,7 @@ export function EmergencyBanner({ initial }: { readonly initial: readonly DeskEm
         <Icon name="triangleAlert" className="size-5" />
         {t(shown.every(isEmergency) ? "desk.emergency.title" : "desk.alarm.title", { count: shown.length })}
       </h2>
-      <ul className="fade-x order-last flex w-full min-w-0 gap-2 overflow-x-auto lg:order-none lg:w-auto lg:flex-1">
-        {shown.map((one) => (
-          <li key={one.ticketNumber} className="flex max-w-[78vw] shrink-0 lg:max-w-none">
-            <Link
-              to={`/desk/${one.ticketNumber}`}
-              className="flex min-h-target-min min-w-0 flex-col justify-center rounded-control bg-signal-deep px-3 py-1.5 text-meta leading-snug text-on-signal no-underline hover:bg-[color-mix(in_oklab,var(--signal-deep),var(--on-signal)_14%)]"
-            >
-              <span className="truncate font-bold">
-                {t(hazardKey(one.hazardType))}
-                {", "}
-                {t("desk.emergency.place", { village: one.villageName, regency: one.regencyName })}
-              </span>
-              <span className="truncate tabular-nums first-letter:uppercase">
-                {t(one.alarm === null ? `desk.emergency.victims.${one.victims}` : `desk.alarm.why.${one.alarm}`)},{" "}
-                {whenShort(t, one.sentAt)}, {one.ticketNumber}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <Rows emergencies={shown} />
     </section>
   );
 }
