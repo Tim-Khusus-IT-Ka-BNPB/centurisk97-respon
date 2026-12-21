@@ -20,16 +20,27 @@ async function drawPrivacy(cookie?: string) {
 }
 
 describe("the privacy page", () => {
-  test("version 8 with what changed, the summary first, then the text and its index", async () => {
+  test("version 9 with what changed, the summary first, then the text and its index", async () => {
     const { loaderData, nav, summary } = await drawPrivacy();
     expect(screen.getByRole("heading", { level: 2, name: "11. Hak Anda" })).toBeTruthy();
-    expect(screen.getByText("10 Desember 2026")).toBeTruthy();
+    expect(screen.getByText("22 Desember 2026")).toBeTruthy();
     // The version line reads the constant's number and date: the catalogue or the constant bumped alone fails.
     expect(screen.getByText(`Versi ${PRIVACY.version}, berlaku ${localDateText(PRIVACY.effectiveDate)}`)).toBeTruthy();
     expect(screen.queryByText(/draf uji coba/i)).toBeNull();
     // The change note names this version and what it says anew (its words are Maya's).
+    expect(loaderData.texts["privacy.changed.body"]).toMatch(new RegExp(`^Versi ${PRIVACY.version} .*perkiraan SI`));
+    // What the SI estimates, who reads it, and what is sent for it.
+    expect(
+      screen.getByText(
+        /^Memeriksa laporan\. .*berapa persen kemungkinan laporan itu benar\. Perkiraan itu hanya dibaca petugas/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/laporan lain, foto di tempat kejadian, .*apakah posisi HP Anda cocok dengan desa/),
+    ).toBeTruthy();
+    // And that none of it is sent of a report under an older consent.
     expect(loaderData.texts["privacy.changed.body"]).toMatch(
-      new RegExp(`^Versi ${PRIVACY.version} .*Firebase Crashlytics`),
+      /posisi HP Anda cocok dengan desa yang dilaporkan, hanya untuk laporan yang dikirim dengan persetujuan versi ini\./,
     );
     // What the machine does of words that are no report, and how long one nobody made a report again is kept.
     expect(screen.getByText(/Petugas yang memutuskan, bukan SI\./)).toBeTruthy();

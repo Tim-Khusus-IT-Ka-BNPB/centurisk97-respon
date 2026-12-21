@@ -1,5 +1,5 @@
 {
-  "privacy.version": "8",
+  "privacy.version": "9",
   "privacy.eyebrow": "{appName}",
   "privacy.title": "Kebijakan privasi",
   "privacy.intro": "Kebijakan ini menjelaskan data apa yang dikumpulkan layanan {appName}, untuk apa data itu dipakai, siapa yang dapat melihatnya, dan hak Anda atas data tersebut.",
@@ -35,14 +35,14 @@
   "privacy.basis.item3": "Kepentingan vital: menyelamatkan nyawa dan menolong korban saat keadaan darurat.",
   "privacy.use.title": "Untuk apa data dipakai",
   "privacy.use.item1": "Menyusun laporan kejadian bencana untuk petugas BNPB dan BPBD yang menangani.",
-  "privacy.use.item2": "Memeriksa laporan. SI membaca tulisan Anda untuk menyisihkan yang bukan laporan bencana dan menandai yang punya alasan untuk diragukan; petugas yang memutuskan dan dapat menghubungi Anda bila perlu konfirmasi. Tempat dan waktu kejadian juga dibandingkan dengan data gempa, peringatan cuaca, tingkat banjir, titik panas, gunung api, pos air dan hujan, serta catatan bencana BNPB. Pembandingan dilakukan di server kami; laporan Anda tidak dikirim ke sumber data itu.",
+  "privacy.use.item2": "Memeriksa laporan. SI membaca tulisan Anda untuk menyisihkan yang bukan laporan bencana dan menandai yang punya alasan untuk diragukan, lalu memperkirakan berapa persen kemungkinan laporan itu benar. Perkiraan itu hanya dibaca petugas dan tidak mengubah ke mana laporan Anda sampai; petugas yang memutuskan dan dapat menghubungi Anda bila perlu konfirmasi. Tempat dan waktu kejadian juga dibandingkan dengan data gempa, peringatan cuaca, tingkat banjir, prakiraan hujan, petir, titik panas, gunung api, pos air dan hujan, serta catatan bencana BNPB dan BPBD. Pembandingan dilakukan di server kami; laporan Anda tidak dikirim ke sumber data itu.",
   "privacy.use.item3": "Memberi tahu status laporan Anda.",
   "privacy.use.item4": "Mengirim peringatan dini ke kecamatan yang Anda pilih.",
   "privacy.use.item5": "Menampilkan kejadian yang sedang atau sudah ditangani di Situasi terkini, tanpa identitas pelapor.",
   "privacy.use.item6": "Menyusun statistik kejadian tanpa identitas pelapor untuk perencanaan penanggulangan bencana.",
   "privacy.use.p2": "Data tidak dijual dan tidak dipakai untuk iklan.",
   "privacy.assistant.title": "Asisten SI (Super Intelligence)",
-  "privacy.assistant.p1": "Pesan Anda diproses asisten SI untuk menangkap isian laporan. Tulisan Anda juga dibaca SI untuk melihat apakah itu laporan bencana dan apakah ada alasan untuk meragukannya, dibandingkan dengan data bencana di sekitarnya; bagian tulisan yang menjadi alasannya dikutip untuk petugas. Yang dikirim ke penyedia layanan SI hanya teks pesan yang sudah disamarkan, isian kejadian (jenis, desa, waktu, dan angka), dan data itu; identitas, foto, dan koordinat Anda tidak dikirim. Bila laporan Anda tidak memuat cerita, pesan yang ditolak asisten karena bukan laporan bencana ikut dibaca SI dan petugas.",
+  "privacy.assistant.p1": "Pesan Anda diproses asisten SI untuk menangkap isian laporan. Tulisan Anda juga dibaca SI untuk melihat apakah itu laporan bencana dan apakah ada alasan untuk meragukannya, dibandingkan dengan data bencana di sekitarnya; bagian tulisan yang menjadi alasannya dikutip untuk petugas. Yang dikirim ke penyedia layanan SI hanya teks pesan yang sudah disamarkan, isian kejadian (jenis, desa, waktu, dan angka), data itu, dan keterangan apakah ada laporan lain, foto di tempat kejadian, atau laporan Anda sebelumnya yang sudah diperiksa petugas, serta apakah posisi HP Anda cocok dengan desa yang dilaporkan; identitas, foto, dan koordinat Anda tidak dikirim. Bila laporan Anda tidak memuat cerita, pesan yang ditolak asisten karena bukan laporan bencana ikut dibaca SI dan petugas.",
   "privacy.assistant.p2": "Bila SI dua kali membaca tulisan Anda sebagai bukan laporan bencana (uji coba, candaan, hinaan, atau perintah untuk mesin), dan tidak ada data, laporan lain, atau foto di tempat kejadian yang mendukungnya, laporan itu disisihkan dan tidak masuk daftar kerja petugas. Anda diberi tahu di halaman laporan Anda dan bisa mengirim laporan baru. Petugas bisa membuka laporan yang disisihkan dan menjadikannya laporan kapan saja, dan laporan itu masuk daftar sendiri bila bukti datang. Bila ada alasan lain untuk ragu, laporan hanya ditandai dan tetap sampai ke petugas. Petugas yang memutuskan, bukan SI. Laporan yang menyebut ada yang terluka, terjebak, hilang, atau meninggal tidak pernah disisihkan.",
   "privacy.access.title": "Siapa yang dapat melihat",
   "privacy.access.item1": "Petugas: hanya petugas BNPB dan BPBD yang menangani kejadian di wilayah itu yang bisa membaca laporan dan identitas Anda.",
@@ -92,5 +92,5 @@
   "privacy.summary.a1": "Hubungi BNPB lewat call center 117 atau persuratan@bnpb.go.id untuk memakai hak Anda, termasuk meminta salinan data dan penghapusan identitas.",
   "privacy.summary.a2": "Hapus nomor Anda dari perangkat ini lewat Hapus dari perangkat ini di Laporan saya.",
   "privacy.changed.title": "Yang berubah",
-  "privacy.changed.body": "Versi 8 menambahkan laporan galat aplikasi HP: bila aplikasi Android atau iPhone berhenti mendadak, catatan teknisnya dikirim ke Firebase Crashlytics milik Google dan disimpan 90 hari, tanpa nama, nomor, lokasi, atau isi laporan. Bagian lain tidak berubah dari versi 7."
+  "privacy.changed.body": "Versi 9 menambahkan perkiraan SI: SI memperkirakan berapa persen kemungkinan laporan itu benar. Perkiraan itu hanya dibaca petugas dan tidak mengubah ke mana laporan Anda sampai. Untuk itu penyedia layanan SI juga menerima keterangan apakah ada laporan lain atau foto di tempat kejadian, hasil laporan Anda sebelumnya, dan apakah posisi HP Anda cocok dengan desa yang dilaporkan, hanya untuk laporan yang dikirim dengan persetujuan versi ini. Bagian lain tidak berubah dari versi 8."
 }
