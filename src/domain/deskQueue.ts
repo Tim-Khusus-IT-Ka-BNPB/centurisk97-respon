@@ -21,7 +21,8 @@ export function periodStart(period: DeskPeriod, nowMs: number): number | null {
 export const DESK_HAS = ["news", "victims", "displaced", "houses", "photos", "doubted"] as const;
 export type DeskHas = (typeof DESK_HAS)[number];
 
-// The levels a list can be narrowed to (src/domain/level.ts). Sampah is none of them: it is the folder.
+// The levels a list can be narrowed to (src/domain/level.ts). Sampah is none of them: it is the folder, and what
+// was closed as junk.
 export const DESK_LEVELS = ["terkonfirmasi", "belumTerkonfirmasi", "diragukan"] as const;
 export type DeskLevel = (typeof DESK_LEVELS)[number];
 

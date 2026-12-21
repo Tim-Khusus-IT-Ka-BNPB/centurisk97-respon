@@ -737,6 +737,6 @@
   "desk.doubt.notTrue": "Tandai tidak benar",
   "desk.doubt.from": "Dari: {reason}",
   "desk.doubt.past.released": "Pernah di Sampah, lalu dijadikan laporan oleh petugas",
-  "desk.doubt.past.invalid": "Pernah di Sampah, lalu ditandai tidak benar",
+  "desk.doubt.past.invalid": "Masuk Sampah, lalu ditandai tidak benar",
   "desk.doubt.past.left": "Pernah di Sampah. Keluar sendiri karena ada bukti yang mendukungnya, atau pelapor menyebut nyawa terancam"
 }

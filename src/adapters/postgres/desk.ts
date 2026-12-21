@@ -144,13 +144,13 @@ const DOUBT = sql`(select jsonb_build_object('enteredAt', d.entered_at, 'fresh',
 // The level a report shows (decision 0021). Sampah is what sits in the folder. One an officer made a report again
 // goes by what else is known of it, since the AI's reading of its words no longer counts: what confirms a report
 // and what doubts its sender are the rule's (src/domain/level.ts). Any other read as no report that is in a list
-// all the same is a doubted one there.
+// all the same is a doubted one there, until it is closed as not true with no life told at risk.
 const LEVEL = sql`case when t.doubted then 'sampah'
     when ${CONFIRMED} then case
       when t.level_reasons -> 'supports' ?| array['otherPhones', 'freshPhoto', 'dataSeen'] then 'terkonfirmasi'
       when t.level_reasons -> 'against' ?| array['placeDoubted', 'invalidBefore', 'struck'] then 'diragukan'
       else 'belumTerkonfirmasi' end
-    when t.level = 'sampah' then 'diragukan'
+    when t.level = 'sampah' and (t.status <> 'invalid' or t.triage_reasons ?| array['lifeAtRisk', 'lifeHeard']) then 'diragukan'
     else t.level end`;
 const ASSIGNMENT = sql`t.assigned_area, ${AREA_NAME}, ${DOUBT}, ${CONFIRMED} as confirmed, t.triage_tier, t.triage_score, t.triage_reasons, ${LEVEL} as level`;
 

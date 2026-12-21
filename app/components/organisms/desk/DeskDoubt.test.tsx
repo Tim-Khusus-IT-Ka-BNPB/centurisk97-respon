@@ -312,10 +312,10 @@ describe("a report that was in the folder", () => {
     view.unmount();
     const invalid: DeskReport = { ...REPORT, doubtCase: { ...CASE, state: "invalid", decided: decided() } };
     const second = await renderDesk(<DeskReportView report={invalid} summary={SUMMARY} />, PATH);
-    expect(past().getByText("Pernah di Sampah, lalu ditandai tidak benar")).toBeTruthy();
+    expect(past().getByText("Masuk Sampah, lalu ditandai tidak benar")).toBeTruthy();
     second.unmount();
     const none = await renderDesk(<DeskReportView report={{ ...REPORT, doubtCase: null }} summary={SUMMARY} />, PATH);
-    expect(screen.queryByText(/Pernah di Sampah/)).toBeNull();
+    expect(screen.queryByText(/(Pernah di|Masuk) Sampah/)).toBeNull();
     none.unmount();
     await renderDesk(
       <DeskReportView report={{ ...REPORT, doubtCase: { ...CASE, state: "released" } }} summary={SUMMARY} />,

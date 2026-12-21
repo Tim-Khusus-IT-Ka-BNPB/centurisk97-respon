@@ -82,7 +82,7 @@ const queueItemSchema = z.object({
     reasons: z.array(z.enum(TRIAGE_REASONS)),
   }),
   // How far it is confirmed (decision 0021). Sampah is what sits in the folder; a report read as no report that
-  // is in a list all the same shows as doubted there.
+  // is in a list all the same shows as doubted there, until it is closed as not true.
   level: z.enum(LEVELS),
   impact: impactSchema,
   // Reports of the same hazard close in place and time from two numbers or more (A9): its tickets,

@@ -418,6 +418,35 @@ describe("the level on the desk", () => {
     expect((await item(aside))?.level).toBe("terkonfirmasi");
   });
 
+  test("read as no report and closed as not true, it keeps the name Sampah in the closed list", async () => {
+    data.says.readings = [JUNK, JUNK];
+    // One an officer closed from the folder, one from a list, and one still open there.
+    const [aside, listed, open] = [await sent(), await sent(), await sent()];
+    await query`update ticket set status = 'in_handling' where ticket_number in (${listed}, ${open})`;
+    await look();
+    const before = await counts();
+    expect(
+      (await decide(desk(), aside, { decision: "notTrue", reason: "bpbdCall", note: "Bukan bencana." })).status,
+    ).toBe(200);
+    await query`update ticket set status = 'invalid' where ticket_number = ${listed}`;
+    for (const ticket of [aside, listed]) {
+      expect((await item(ticket, "?status=invalid"))?.level, ticket).toBe("sampah");
+      expect((await read(ticket)).level, ticket).toBe("sampah");
+      expect(await tickets(desk(), "?level=diragukan"), ticket).not.toContain(ticket);
+      expect(await tickets(desk(), "?has=doubted"), ticket).not.toContain(ticket);
+    }
+    expect((await item(open))?.level).toBe("diragukan");
+    expect((await counts()).diragukan).toBe((before.diragukan ?? 0) - 1);
+    // News of a life at risk came before its level was worked out again: never junk.
+    await query`update ticket set triage_reasons = triage_reasons || '["lifeAtRisk"]' where ticket_number = ${aside}`;
+    expect((await item(aside, "?status=invalid"))?.level).toBe("diragukan");
+    // Closed the other way, as handled, or opened again, it is a doubted report as before.
+    for (const status of ["closed", "in_handling"]) {
+      await query`update ticket set status = ${status} where ticket_number = ${listed}`;
+      expect((await item(listed))?.level, status).toBe("diragukan");
+    }
+  });
+
   test("the report tells what its level rests on, with the sender's words the AI quoted", async () => {
     data.says.readings = [JUNK, { ...JUNK, junk: "joke" }];
     const ticket = await sent();
