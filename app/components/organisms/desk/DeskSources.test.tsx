@@ -36,15 +36,24 @@ describe("Sumber data", () => {
         source({ well: false }),
         source({ name: "tides", credit: "BIG", asOf: null, well: false }),
         source({ name: "dibi" }),
+        source({ name: "floodLevels", credit: "Centurisk97" }),
+        source({ name: "lightning", credit: "BMKG" }),
       ],
     });
     expect(screen.getByRole("heading", { level: 1, name: "Sumber data" })).toBeTruthy();
-    expect(screen.getByText("1 dari 3 sumber berjalan")).toBeTruthy();
+    expect(screen.getByText("3 dari 5 sumber berjalan")).toBeTruthy();
     expect(rows()).toEqual([
       ["Pos air sungaiKementerian PU", "Banjir", "24 Nov 2026, 09.30 WIB", "Berhenti"],
       // One newer than its name goes by whose it is.
       ["BIG", "", "Belum pernah terbaca", "Berhenti"],
       ["Catatan DIBIKementerian PU", "Semua jenis yang tercatat", "24 Nov 2026, 09.30 WIB", "Berjalan"],
+      [
+        "Tingkat banjir dan prakiraan hujanCenturisk97",
+        "Banjir, tanah longsor, perkiraan SI",
+        "24 Nov 2026, 09.30 WIB",
+        "Berjalan",
+      ],
+      ["Sambaran petirBMKG", "Perkiraan SI", "24 Nov 2026, 09.30 WIB", "Berjalan"],
     ]);
     expect(screen.queryByText(/berhenti sejak/)).toBeNull();
   });

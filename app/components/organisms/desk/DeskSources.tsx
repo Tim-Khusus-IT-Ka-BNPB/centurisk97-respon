@@ -20,6 +20,7 @@ const KNOWN: readonly string[] = [
   "rivers",
   "rain",
   "jatim",
+  "lightning",
 ];
 
 function State({ well }: Pick<Source, "well">) {
