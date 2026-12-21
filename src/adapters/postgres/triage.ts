@@ -47,14 +47,21 @@ export async function senderHistory(db: Database, sender: StrikeSubject): Promis
 
 // The reporter's own lines of a draft, in Indonesian where they were in another language; with what Sigap
 // turned down when the report tells no story. A line the reporter wrote has its language kept, since the chat's
-// AI read it; the label of a tapped button has none.
-export async function reporterLines(db: Database, draftId: string, told: boolean): Promise<Lines> {
+// AI read it; the label of a tapped button has none. With `newsOf`, also the lines of the news sent on that report.
+export async function reporterLines(
+  db: Database,
+  draftId: string,
+  told: boolean,
+  newsOf: string | null = null,
+): Promise<Lines> {
   const found = await rows<{ text: string; written: boolean }>(
     db,
     sql`select coalesce(text_indonesian, text_masked) as text, text_language is not null as written
       from draft_message m
-      where draft_id = ${draftId} and speaker = 'reporter'
-        and (${NOT_REFUSED}${told ? empty : sql` or ${CHATTER}`}) order by seq`,
+      where speaker = 'reporter' and (${NOT_REFUSED}${told ? empty : sql` or (m.draft_id = ${draftId} and ${CHATTER})`})
+        and draft_id in (select ${draftId}
+          union all select d.id from report_draft d where d.follow_up_of = ${newsOf} and d.state = 'sent')
+      order by draft_id <> ${draftId}, created_at, draft_id, seq`,
   );
   return {
     words: found.map((one) => one.text),

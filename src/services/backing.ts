@@ -45,7 +45,7 @@ type Sent = Pick<BackedReport, "draftId" | "hazardType" | "districtCode" | "send
 
 // How many other senders say the same in the same district within a day of it, and whether a photo was taken there
 // and then.
-async function behind(
+export async function behind(
   bindings: Pick<ServiceBindings, "db">,
   report: Sent,
 ): Promise<{ readonly otherPhones: number; readonly freshPhoto: boolean }> {

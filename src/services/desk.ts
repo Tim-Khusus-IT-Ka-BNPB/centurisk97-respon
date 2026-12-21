@@ -17,6 +17,7 @@ import {
   reportPhotos,
   sentPhoto,
 } from "../adapters/postgres/desk";
+import { estimateOf, type KeptEstimate } from "../adapters/postgres/estimates";
 import { eventOf } from "../adapters/postgres/events";
 import { openMissingCount } from "../adapters/postgres/missingPersons";
 import { regionBox } from "../adapters/postgres/places";
@@ -47,6 +48,7 @@ import {
   periodStart,
 } from "../domain/deskQueue";
 import { type DeskCapability, mayUse } from "../domain/deskRights";
+import { isRenewed } from "../domain/estimate";
 import type { Zone } from "../domain/eventTime";
 import { revisableOf } from "../domain/fieldCheck";
 import type { EventTimeValue, FieldStates, PlaceValue } from "../domain/fieldState";
@@ -376,6 +378,31 @@ async function evidenceView(bindings: ServiceBindings, found: DeskReportRecord):
   };
 }
 
+const quakeShown = (quake: KeptEstimate["shown"]["quake"], zone: Zone) => {
+  if (quake === null) return null;
+  const { atMs, ...told } = quake;
+  return { ...told, at: at(atMs, zone) };
+};
+
+// How likely the SI finds it that the report is real, as it last could say; nothing once an officer made it a report
+// again, who knows better.
+async function estimateView(
+  bindings: ServiceBindings,
+  found: DeskReportRecord,
+  zone: Zone,
+): Promise<DeskReport["estimate"]> {
+  const kept = found.confirmed ? null : await estimateOf(bindings.db, found.reportId);
+  return (
+    kept && {
+      percent: kept.percent,
+      reason: kept.reason,
+      at: at(kept.askedAt, zone),
+      renewed: isRenewed(found.status, found.sentAt.getTime(), bindings.clock.now()),
+      shown: { ...kept.shown, quake: quakeShown(kept.shown.quake, zone) },
+    }
+  );
+}
+
 // A report is tagged when its device, or its signed-in account, had a message refused as misuse this week.
 const FLAGGED_MS = 7 * DAY_MS;
 
@@ -391,6 +418,7 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
     ...queueItem(staff, found, await clusterMap(bindings, staff.scope), bindings.clock.now()),
     account: { label: staff.label },
     evidence: await evidenceView(bindings, found),
+    estimate: await estimateView(bindings, found, zone),
     doubtCase: await doubtView(bindings, ticketNumber, zone),
     backing: await backingView(bindings, found.reportId, zone),
     quake: found.hazardType === "earthquake" ? await quakeView(bindings, ticketNumber, zone) : null,

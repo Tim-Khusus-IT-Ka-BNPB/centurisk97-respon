@@ -118,6 +118,7 @@ describe("desk routes", () => {
       doubt: null,
       confirmed: false,
       doubtCase: null,
+      estimate: null,
       backing: null,
       quake: null,
       slideNote: null,

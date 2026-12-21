@@ -657,6 +657,20 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
     retention: "with its report; deleted when the report loses its words",
     columns: { id: I, report_id: I, asked_at: I, model: I, reading: P },
   },
+  report_estimate: {
+    retention: "with its report; deleted when the report loses its words",
+    columns: {
+      id: I,
+      report_id: I,
+      asked_at: I,
+      model: I,
+      guideline: I,
+      percent: I,
+      reason: P,
+      shown: PUB,
+      basis: I,
+    },
+  },
   report_quake: {
     retention: "with its report",
     columns: { report_id: I, made_by: I, sure: I, quake: PUB, answer: I, staff_label: I, at: I },

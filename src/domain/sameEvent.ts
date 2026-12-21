@@ -20,7 +20,8 @@ export type SameEventCandidate = {
   readonly reporters: number;
 };
 
-const OVER: readonly TicketStatus[] = ["closed", "invalid"];
+// Nobody works on a report any more: its work is done, or it was found not to be true.
+export const OVER: readonly TicketStatus[] = ["closed", "invalid"];
 
 export function pickOffers(candidates: readonly SameEventCandidate[], nowMs: number): readonly SameEventOffer[] {
   const newest = new Map<HazardTypeId, SameEventCandidate & { readonly refMs: number }>();

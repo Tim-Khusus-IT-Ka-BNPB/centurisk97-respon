@@ -1,8 +1,13 @@
-import { answer as answerFormat, question as questionFormat } from "@centurisk97/platform/report-check";
+import {
+  answer as answerFormat,
+  estimateAnswer as estimateFormat,
+  estimateQuestion as estimateQuestionFormat,
+  question as questionFormat,
+} from "@centurisk97/platform/report-check";
 import type { Backing, BackingState, HazardGroup } from "../domain/backing";
 import type { Reading } from "../domain/level";
 import type { ModelConcern, ModelJudgement } from "../domain/triage";
-import type { ReportAnswer, ReportQuestion, SignalPort } from "../ports/signals";
+import type { EstimateAnswer, EstimateQuestion, ReportAnswer, ReportQuestion, SignalPort } from "../ports/signals";
 
 // A data-processor whose answers a test sets as it goes. Its points are the real one's, and so is the format:
 // a question the real one would refuse, or an answer it could not give, fails the test.
@@ -29,6 +34,8 @@ export function fakeDataProcessor() {
   const says = {
     // It does not answer.
     away: false,
+    // The districts of the reports it gives no estimate of.
+    refused: [] as readonly string[],
     state: "none" as BackingState,
     items: [] as Backing["items"],
     asked: ["BMKG", "Centurisk97"] as readonly string[],
@@ -38,8 +45,13 @@ export function fakeDataProcessor() {
     // Its AI's readings of the written words in turn, the last one again and again; null is none that can be
     // used, and undefined a data-processor from before readings, which gives no word of one.
     readings: [undefined] as (Reading | null | undefined)[],
+    // The SI's estimates in turn, the last one again and again; null is none that can be used.
+    estimates: [null] as EstimateAnswer["estimate"][],
+    // What the SI was shown beside what backs a report.
+    shown: { quake: null, rainForecast: null, lightning: null, history: null } as EstimateAnswer["shown"],
   };
   const questions: ReportQuestion[] = [];
+  const estimated: EstimateQuestion[] = [];
   const check = async (question: ReportQuestion): Promise<ReportAnswer | null> => {
     questionFormat.parse(question);
     questions.push(question);
@@ -71,11 +83,20 @@ export function fakeDataProcessor() {
       score: Math.max(0, Math.min(100, base + (DATA[state] ?? 0))),
     });
   };
+  const estimate = async (question: EstimateQuestion): Promise<EstimateAnswer | null> => {
+    estimateQuestionFormat.parse(question);
+    estimated.push(question);
+    if (says.away || says.refused.includes(question.district)) return null;
+    const next = says.estimates.length > 1 ? says.estimates.shift() : says.estimates[0];
+    return estimateFormat.parse({ estimate: next, shown: says.shown });
+  };
   return {
     says,
     // Every report it was asked about, and of those the ones its AI read.
     questions,
     read: () => questions.filter((one) => one.words !== null),
-    port: { after: async () => null, check } satisfies SignalPort,
+    // Every report the SI was asked for an estimate of.
+    estimated,
+    port: { after: async () => null, check, estimate } satisfies SignalPort,
   };
 }

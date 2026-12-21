@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createLogger, type LogLine } from "../../platform/log";
-import type { ReportAnswer, ReportQuestion } from "../../ports/signals";
+import type { EstimateAnswer, EstimateQuestion, ReportAnswer, ReportQuestion } from "../../ports/signals";
 import { httpSignals, signalsOff } from "./http";
 
 const SIGNAL = {
@@ -34,7 +34,13 @@ function asked(answer: Response | Error) {
   }) as typeof fetch;
   const log = createLogger("debug", (_level, line) => lines.push(line));
   const port = httpSignals({ url: "http://data-processor:3000", secret: "s" }, log, fetchFn);
-  return { calls, lines, read: () => port.after(7, SINCE), check: () => port.check(QUESTION) };
+  return {
+    calls,
+    lines,
+    read: () => port.after(7, SINCE),
+    check: () => port.check(QUESTION),
+    estimate: () => port.estimate(ESTIMATE_QUESTION),
+  };
 }
 
 const QUESTION: ReportQuestion = {
@@ -73,6 +79,25 @@ const ANSWER: ReportAnswer = {
   model: "a-model",
   base: 55,
   score: 70,
+};
+
+const ESTIMATE_QUESTION: EstimateQuestion = {
+  hazard: "flood",
+  district: "11.08.03",
+  point: { lat: 5.1, lon: 97 },
+  told: null,
+  sent: "2026-12-02T12:10:00.000Z",
+  report: { hazard: "flood", place: "Contoh", eventTime: "not told", values: {}, written: ["banjir"] },
+  behind: { otherSenders: 1, photoAtPlace: false, place: "gps", past: "none" },
+};
+const ESTIMATE: EstimateAnswer = {
+  estimate: { guideline: 1, model: "a-model", percent: 88, reason: "Hujan lebat tercatat di sana." },
+  shown: {
+    quake: { atMs: Date.UTC(2026, 11, 2, 5), magnitude: 5.1, km: 80, shaking: "none", credit: "BMKG" },
+    rainForecast: { day: "2026-12-02", mm: 80.5, credit: "Open-Meteo" },
+    lightning: null,
+    history: null,
+  },
 };
 
 describe("data-processor over the server's network", () => {
@@ -136,8 +161,35 @@ describe("data-processor over the server's network", () => {
     expect(await asked(new TypeError("fetch failed")).check()).toBeNull();
   });
 
+  test("is asked how likely the SI finds a report, and what it answers is checked", async () => {
+    const { calls, estimate, lines } = asked(Response.json(ESTIMATE));
+    expect(await estimate()).toEqual(ESTIMATE);
+    const [url, init] = calls[0] as [string, RequestInit];
+    expect(url).toBe("http://data-processor:3000/report-estimate");
+    expect(init).toMatchObject({
+      method: "POST",
+      headers: { authorization: "Bearer s", "content-type": "application/json" },
+      body: JSON.stringify(ESTIMATE_QUESTION),
+    });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(lines).toEqual([]);
+    const none = { ...ESTIMATE, estimate: null };
+    expect(await asked(Response.json(none)).estimate()).toEqual(none);
+    // No estimate says "surely".
+    for (const percent of [0, 100]) {
+      const refused = asked(Response.json({ ...ESTIMATE, estimate: { ...ESTIMATE.estimate, percent } }));
+      expect(await refused.estimate(), String(percent)).toBeNull();
+      expect(refused.lines).toEqual([{ event: "signals.failed", errorCode: "signals.shape" }]);
+    }
+    // A data-processor from before estimates does not know the address.
+    const older = asked(new Response("no", { status: 404 }));
+    expect(await older.estimate()).toBeNull();
+    expect(older.lines).toEqual([{ event: "signals.refused", status: 404 }]);
+  });
+
   test("with none, nothing is asked", async () => {
     expect(await signalsOff.after(0, SINCE)).toBeNull();
     expect(await signalsOff.check(QUESTION)).toBeNull();
+    expect(await signalsOff.estimate(ESTIMATE_QUESTION)).toBeNull();
   });
 });

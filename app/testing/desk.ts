@@ -154,6 +154,7 @@ export const REPORT: DeskReport = {
       detail: null,
     },
   ],
+  estimate: null,
   backing: null,
   quake: null,
   reporterWords: [

@@ -158,6 +158,9 @@ describe("a report nobody decided for ninety days", () => {
     // What the AI quoted of its words goes with them.
     await query`insert into report_reading (report_id, asked_at, model, reading)
       values (${reportId}, now(), 'recorded', ${{ quotes: [{ about: "junk", text: "tes aja" }] }})`;
+    // And the SI's sentence about it, which may speak of them.
+    await query`insert into report_estimate (report_id, asked_at, percent, reason, shown, basis)
+      values (${reportId}, now(), 3, 'Tulisannya hanya uji coba.', '{}', '{}')`;
     const sweep = () => runSweep(testDatabase(), testBucket(), clock, on.log);
     clock.advance(89 * DAY_MS);
     expect((await sweep()).doubtedErased).toBe(0);
@@ -171,14 +174,15 @@ describe("a report nobody decided for ninety days", () => {
       expect(JSON.stringify(one.fields)).not.toContain("keluarga terdampak");
       expect(JSON.stringify(one.fields)).not.toContain('"quote"');
     }
-    const left = await query<{ words: number; readings: number; photos: number; tied: number }>`
+    const left = await query<{ words: number; readings: number; estimates: number; photos: number; tied: number }>`
       select (select count(*)::int from draft_message m join report_draft d on d.id = m.draft_id
           where d.id = ${draftId} or d.follow_up_of = ${reportId}) as words,
         (select count(*)::int from report_reading where report_id = ${reportId}) as readings,
+        (select count(*)::int from report_estimate where report_id = ${reportId}) as estimates,
         (select count(*)::int from draft_photo where draft_id = ${draftId}) as photos,
         (select count(*)::int from report_draft where (id = ${draftId} or follow_up_of = ${reportId})
           and reporter_id is not null) as tied`;
-    expect(left).toEqual([{ words: 0, readings: 0, photos: 0, tied: 0 }]);
+    expect(left).toEqual([{ words: 0, readings: 0, estimates: 0, photos: 0, tied: 0 }]);
     const [row] = await query<{ reporter_id: string | null; number_key: string; owner_slot: string }>`
       select reporter_id, number_key, owner_slot from report where id = ${reportId}`;
     expect(row).toEqual({ reporter_id: null, number_key: "Dihapus", owner_slot: "Dihapus" });

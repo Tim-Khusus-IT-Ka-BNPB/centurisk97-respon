@@ -163,6 +163,29 @@ describe("the run every 15 minutes", () => {
     expect(coded.lines).toEqual([{ event: "backing.failed", errorCode: "backing.failed", sqlState: "42P01" }]);
   });
 
+  test("each minute the estimates are asked for on their own: neither they nor the backing stops the other", async () => {
+    const data = { DATA_URL: "http://localhost:1", DATA_SECRET: "test-sample-data-secret-at-least-32-bytes" };
+    const real = testDatabase();
+    // Everything reads as usual but one table.
+    const without = (table: string): Database => ({
+      query: async (text, values) => {
+        if (text.includes(table)) throw Object.assign(new Error(`no ${table} near sukamaju`), { code: "42P01" });
+        return real.query(text, values);
+      },
+      batch: (queries) => real.batch(queries),
+    });
+    const failed = (step: string) => ({ event: `${step}.failed`, errorCode: `${step}.failed`, sqlState: "42P01" });
+    const minute = async (table: string) => {
+      const { running, lines } = app({ ...SETTINGS, ...data }, without(table));
+      await running.minutely();
+      return lines.filter((line) => line.event !== "signals.failed");
+    };
+    expect(await minute("report_estimate")).toEqual([failed("estimates")]);
+    // The table of readings is the backing's alone.
+    expect(await minute("report_reading")).toEqual([failed("backing")]);
+    expect(await minute("report_version")).toEqual([failed("backing"), failed("estimates")]);
+  });
+
   test("a failed warnings send is logged as its own step, after the sweep", async () => {
     const real = testDatabase();
     // The sweep reads and writes as usual; the warnings' first read breaks.

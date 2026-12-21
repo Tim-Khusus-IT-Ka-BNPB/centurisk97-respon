@@ -5,6 +5,7 @@ import type { Clock } from "../ports/clock";
 import type { DeskEvents } from "../ports/deskEvents";
 import type { PhotoStore } from "../ports/photoStore";
 import { runBacking } from "../services/backing";
+import { runEstimates } from "../services/estimating";
 import { syncSignals } from "../services/signals";
 import { runSweep } from "../services/sweep";
 import { sendWarnings } from "../services/warningSend";
@@ -87,6 +88,11 @@ export function createApp({ settings, log, clock, db, photos, pages, runtime, de
   const main = mainOrigin ?? settings.appOrigin;
   const indexable = settings.appEnv === "production" && settings.appOrigin === main;
   const send = pushSend(settings.apns, clock);
+  // The driver's message may quote values, so only its SQL state leaves a run.
+  const logFailed = (step: string, error: unknown): void => {
+    const code = sqlState(error);
+    log.error({ event: `${step}.failed`, errorCode: `${step}.failed`, ...(code ? { sqlState: code } : {}) });
+  };
   return {
     async fetch(request: Request): Promise<Response> {
       if (new URL(request.url).pathname.startsWith("/api/")) return fetchApi(request);
@@ -100,14 +106,19 @@ export function createApp({ settings, log, clock, db, photos, pages, runtime, de
       return withPageHeaders(await pages(request, context), indexable);
     },
     // Outside data, what it says of the reports of late, the level that gives each, and which of them are set
-    // aside or come back for it. Away or failing, it is tried again next minute.
+    // aside or come back for it; then the SI's estimates. Away or failing, each is tried again next minute, and
+    // neither stops the other.
     async minutely(): Promise<void> {
       try {
         await syncSignals(bindings);
         await runBacking(bindings);
       } catch (error) {
-        const code = sqlState(error);
-        log.error({ event: "backing.failed", errorCode: "backing.failed", ...(code ? { sqlState: code } : {}) });
+        logFailed("backing", error);
+      }
+      try {
+        await runEstimates(bindings);
+      } catch (error) {
+        logFailed("estimates", error);
       }
     },
     // The sweep, then the warnings. A failure is logged by its step and SQL state, and fails the run.
@@ -120,9 +131,7 @@ export function createApp({ settings, log, clock, db, photos, pages, runtime, de
         await sendWarnings({ db, settings, clock }, send);
         log.info({ event: "warnings.done", durationMs: Date.now() - started });
       } catch (error) {
-        // The driver's message may quote values, so only its SQL state leaves this run.
-        const code = sqlState(error);
-        log.error({ event: `${step}.failed`, errorCode: `${step}.failed`, ...(code ? { sqlState: code } : {}) });
+        logFailed(step, error);
         throw new Error(`Scheduled ${step} failed`);
       }
     },

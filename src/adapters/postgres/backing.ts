@@ -2,7 +2,7 @@ import type { Backing, BackingState, HazardGroup, Signal } from "../../domain/ba
 import type { EmergencyKind } from "../../domain/emergency";
 import type { FieldStates, PlaceValue } from "../../domain/fieldState";
 import type { Point } from "../../domain/geo";
-import { DOUBTING } from "../../domain/level";
+import { DOUBTING, type Reasons } from "../../domain/level";
 import { type StrikeSubject, strikeSubject } from "../../domain/strikes";
 import { rescored, type Triage } from "../../domain/triage";
 import { tellsAStory } from "../../domain/triageRequest";
@@ -38,9 +38,13 @@ export type BackedReport = {
   readonly oneTap: boolean;
   // Its sender typed something the AI reads, not only tapped.
   readonly wrote: boolean;
+  // What its level rests on.
+  readonly levelReasons: Reasons;
+  // The privacy text its sender agreed to.
+  readonly privacyVersion: number;
 };
 
-type BackedRow = {
+export type BackedRow = {
   id: string;
   ticket_number: string;
   revision: number;
@@ -60,6 +64,8 @@ type BackedRow = {
   emergency: EmergencyKind | null;
   first_fields: unknown;
   wrote: boolean;
+  level_reasons: Reasons;
+  privacy_version: number;
 };
 
 // The same as `told` below (tellsAStory, or an emergency), as a condition.
@@ -70,11 +76,11 @@ const TOLD = sql`(r.emergency is not null or coalesce((${FIRST} #>> '{chronology
 const WROTE = sql`exists (select 1 from draft_message m where m.draft_id = r.draft_id and m.speaker = 'reporter'
     and m.text_language is not null and (${NOT_REFUSED} or (${CHATTER} and not ${TOLD})))`;
 
-const BACKED = sql`select r.id, r.ticket_number, r.draft_id, r.hazard_type, r.district_code, r.sent_at, r.owner_slot, r.number_key, v.fields,
+export const BACKED = sql`select r.id, r.ticket_number, r.draft_id, r.hazard_type, r.district_code, r.sent_at, r.owner_slot, r.number_key, v.fields,
     coalesce((v.fields #>> '{place,value,point,lat}')::float8, s.centre_lat) as lat,
     coalesce((v.fields #>> '{place,value,point,lon}')::float8, s.centre_lon) as lon,
     t.triage_tier, t.triage_base, t.triage_reasons, t.revision, t.doubted, r.emergency, ${FIRST} as first_fields,
-    ${WROTE} as wrote
+    ${WROTE} as wrote, t.level_reasons, v.privacy_version
   from report r
   join ticket t on t.report_id = r.id
   join report_version v on v.report_id = r.id and v.version = ${LATEST}
@@ -82,7 +88,7 @@ const BACKED = sql`select r.id, r.ticket_number, r.draft_id, r.hazard_type, r.di
   left join place_village_shape s on s.snapshot_id = p.id and s.code = r.village_code
   left join report_backing b on b.report_id = r.id`;
 
-const backedOf = (found: BackedRow): BackedReport => ({
+export const backedOf = (found: BackedRow): BackedReport => ({
   reportId: found.id,
   ticketNumber: found.ticket_number,
   revision: found.revision,
@@ -98,6 +104,8 @@ const backedOf = (found: BackedRow): BackedReport => ({
   told: found.emergency !== null || tellsAStory(found.first_fields as FieldStates | null as FieldStates),
   oneTap: found.emergency === "oneTap",
   wrote: found.wrote,
+  levelReasons: found.level_reasons,
+  privacyVersion: found.privacy_version,
 });
 
 // Reports sent after a time that were not checked since another, those never checked first.

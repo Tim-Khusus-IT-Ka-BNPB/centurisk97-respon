@@ -2,38 +2,48 @@ import { toldSpan } from "../domain/backing";
 import type { FieldStates } from "../domain/fieldState";
 import type { Point } from "../domain/geo";
 import type { TriageInput } from "../domain/triageRequest";
-import type { ReportQuestion } from "../ports/signals";
+import type { EstimateQuestion, ReportQuestion } from "../ports/signals";
 
-type Asked = {
+type Report = {
   readonly hazardType: string;
   readonly states: FieldStates;
   readonly districtCode: string;
   readonly point: Point | null;
   readonly sentMs: number;
-  readonly base: number;
-  readonly words: TriageInput | null;
 };
 
-// A report as data-processor is asked about it.
-export function reportQuestion({
-  hazardType,
-  states,
-  districtCode,
-  point,
-  sentMs,
-  base,
-  words,
-}: Asked): ReportQuestion {
-  const told = toldSpan(states, sentMs);
+// What a report tells of, where and when, as every question about it says it.
+function told({ hazardType, states, districtCode, point, sentMs }: Report) {
+  const span = toldSpan(states, sentMs);
   const at = (ms: number) => new Date(ms).toISOString();
   return {
     hazard: hazardType,
-    subtype: states.hazardSubtype?.state === "value" ? String(states.hazardSubtype.value) : "unknown",
     district: districtCode,
     point,
-    told: told && { from: at(told.fromMs), to: at(told.toMs) },
+    told: span && { from: at(span.fromMs), to: at(span.toMs) },
     sent: at(sentMs),
+  };
+}
+
+// A report as data-processor is asked about it.
+export const reportQuestion = ({
+  base,
+  words,
+  ...report
+}: Report & { readonly base: number; readonly words: TriageInput | null }): ReportQuestion => {
+  const { hazardSubtype } = report.states;
+  return {
+    ...told(report),
+    subtype: hazardSubtype?.state === "value" ? String(hazardSubtype.value) : "unknown",
     base,
     words,
   };
-}
+};
+
+// The same report as the SI is asked how likely it is real: of its lines only those its sender wrote, and beside it
+// what respon knows itself.
+export const estimateQuestion = (
+  report: Report,
+  { words: _, ...tapped }: TriageInput,
+  behind: EstimateQuestion["behind"],
+): EstimateQuestion => ({ ...told(report), report: tapped, behind });

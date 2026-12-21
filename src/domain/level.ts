@@ -115,6 +115,12 @@ export const withReading = (
   return first === null ? [fresh, null] : [first, second ?? fresh];
 };
 
+// How a report's place is known, and what its sender's earlier reports came to.
+export const senderOf = (reasons: readonly TriageReason[]): Pick<Evidence, "place" | "history"> => ({
+  place: reasons.includes("doubted") ? "doubted" : reasons.includes("gps") ? "gps" : "searched",
+  history: reasons.includes("invalidBefore") ? "invalid" : reasons.includes("handledBefore") ? "handled" : "none",
+});
+
 // The evidence, from what the triage kept of a report and what stands behind it now.
 export const evidenceOf = (
   reasons: readonly TriageReason[],
@@ -125,8 +131,7 @@ export const evidenceOf = (
   settled,
   lifeAtRisk: neverDoubted(states, reasons),
   ...behind,
-  place: reasons.includes("doubted") ? "doubted" : reasons.includes("gps") ? "gps" : "searched",
-  history: reasons.includes("invalidBefore") ? "invalid" : reasons.includes("handledBefore") ? "handled" : "none",
+  ...senderOf(reasons),
   struck: reasons.includes("struck"),
 });
 

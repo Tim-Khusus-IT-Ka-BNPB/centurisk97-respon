@@ -551,6 +551,33 @@ export const reportReading = pgTable(
   (t) => [index("report_reading_report").on(t.report_id, t.id)],
 );
 
+// Each answer of the SI about how likely a report is real, weighed against everything outside data says there
+// (decision 0025): the newest with a percentage is the one the desk shows. Without one, the SI gave nothing that can
+// be used. Its reason may speak of what the sender wrote.
+export const reportEstimate = pgTable(
+  "report_estimate",
+  {
+    id: serial(),
+    report_id: text()
+      .notNull()
+      .references(() => report.id),
+    asked_at: at("asked_at").notNull(),
+    model: text(),
+    // Which instruction the SI was asked by, so that a change of it is told from a change of the report.
+    guideline: integer(),
+    percent: integer(),
+    reason: text(),
+    // What the SI was given that no backing of the report names.
+    shown: jsonb().notNull(),
+    // What the report's level rested on when the SI was asked: once that changes, it is asked again.
+    basis: jsonb().notNull(),
+  },
+  (t) => [
+    index("report_estimate_report").on(t.report_id, t.id),
+    check("report_estimate_percent", sql`${t.percent} between 1 and 99`),
+  ],
+);
+
 // The quake a report tells of, as its reporter picked it, the rule found it or an officer set it; with the
 // quake as it was then. No quake: the reporter felt another, was not sure, or an officer took it off.
 export const reportQuake = pgTable(

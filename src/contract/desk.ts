@@ -1,3 +1,4 @@
+import { estimateAnswer, LEAST_PERCENT, MOST_PERCENT } from "@centurisk97/platform/report-check";
 import { z } from "zod";
 import { ALARMS, RINGS } from "../domain/alarm";
 import { BACKING_STATES, SIGNAL_KINDS } from "../domain/backing";
@@ -302,6 +303,27 @@ export const deskReportSchema = queueItemSchema.extend({
       })
       .nullable(),
   }),
+  // How likely the SI finds it that the report is real, weighed against everything outside data says there (decision
+  // 0025): an estimate to read, which moves no report. Null until the SI first answered, and once an officer made it a
+  // report again.
+  estimate: z
+    .object({
+      percent: z.number().int().min(LEAST_PERCENT).max(MOST_PERCENT),
+      // Its one sentence for the officer; null when it gave none that may be shown.
+      reason: z.string().nullable(),
+      at: timeSchema,
+      // It is asked again as data comes in; not any more once the report is three days old or decided.
+      renewed: z.boolean(),
+      // The figures the SI was given that no line of `backing` names, a quake with its moment as the desk tells it.
+      shown: estimateAnswer.shape.shown.extend({
+        quake: estimateAnswer.shape.shown.shape.quake
+          .unwrap()
+          .omit({ atMs: true })
+          .extend({ at: timeSchema })
+          .nullable(),
+      }),
+    })
+    .nullable(),
   // What stands behind it, as last looked up; null before the first look.
   backing: z
     .object({
