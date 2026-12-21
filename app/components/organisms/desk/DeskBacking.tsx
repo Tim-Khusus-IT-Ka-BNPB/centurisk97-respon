@@ -30,6 +30,8 @@ const ICON: Readonly<Record<Item["kind"], IconName>> = {
   record: "clipboardCheck",
   riverLevel: "waves",
   rain: "droplets",
+  rainForecast: "droplets",
+  lightning: "tornado",
 };
 
 // Data that saw it says the most, then other people, then a danger near.

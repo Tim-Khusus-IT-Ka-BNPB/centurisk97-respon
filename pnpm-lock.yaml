@@ -25,8 +25,8 @@ importers:
         specifier: 9.0.2
         version: 9.0.2(@capacitor/core@9.1.0)
       '@centurisk97/platform':
-        specifier: npm:@tim-khusus-it-ka-bnpb/centurisk97-platform@2.2.0
-        version: '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.2.0(react@19.3.1)(zod@4.6.7)'
+        specifier: npm:@tim-khusus-it-ka-bnpb/centurisk97-platform@2.3.0
+        version: '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.3.0(react@19.3.1)(zod@4.6.7)'
       '@fontsource-variable/plus-jakarta-sans':
         specifier: 5.3.0
         version: 5.3.0
@@ -2024,8 +2024,8 @@ packages:
   '@textlint/regexp-string-matcher@2.0.4':
     resolution: {integrity: sha512-wK/RrUO/UsfxKa/Flhu2583n2Om38w4Ds5uh4nMedIX/+wL1uL9FH8vgK9YDlsO4jNkp5LbjTp5XDnQTd1VYPg==}
 
-  '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.2.0':
-    resolution: {integrity: sha512-d86nEckHtIeqyrN4PL1nEJG8MGRv4COGmFqnbSEyfXZcslT4XiI2i0U0xtvlB0rhX/rpS4PF7mEEjLL1h3mQxw==, tarball: https://npm.pkg.github.com/download/@tim-khusus-it-ka-bnpb/centurisk97-platform/2.2.0/ed4bdf18567a8129d48deaf07038fb834495acd4}
+  '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.3.0':
+    resolution: {integrity: sha512-Pp7M0tiNorap8LJGbhIFjaQ7PchJMhq+nJDt/92VgLWuJh2ItAEHo1C3hEejUK24+0tFsa+6XOHhb9sbXIYeWA==, tarball: https://npm.pkg.github.com/download/@tim-khusus-it-ka-bnpb/centurisk97-platform/2.3.0/1b52b0af2da0dc4089b1ab4050c7b09782277425}
     engines: {node: '>=26.3.0 <27'}
     peerDependencies:
       react: ^19.3.0
@@ -5426,7 +5426,7 @@ snapshots:
 
   '@textlint/regexp-string-matcher@2.0.4': {}
 
-  '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.2.0(react@19.3.1)(zod@4.6.7)':
+  '@tim-khusus-it-ka-bnpb/centurisk97-platform@2.3.0(react@19.3.1)(zod@4.6.7)':
     dependencies:
       class-variance-authority: 0.7.1
       clsx: 2.1.1
