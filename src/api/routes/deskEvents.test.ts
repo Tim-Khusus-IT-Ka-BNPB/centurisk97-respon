@@ -4,6 +4,7 @@ import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { onServer, urlOf } from "../../../db/testServer";
 import { deskHub } from "../../platform/deskHub";
 import { listen } from "../../platform/postgres";
+import type { Principal, StaffPrincipal } from "../../ports/identity";
 import { browser, freshNumber, query, testBindings, testDatabase } from "../../testing/api";
 import { sendDraft, startDraft } from "../../testing/walk";
 import { api } from "../app";
@@ -81,13 +82,60 @@ describe("what an open desk hears", () => {
     await next();
     vi.advanceTimersByTime(25_000);
     expect(await next()).toBe(": still here\n\n");
-    vi.advanceTimersByTime(5 * 60_000 - 25_000 - 1);
-    let last = await next();
-    for (let n = 0; n < 9 && last !== null; n += 1) last = await next();
+    for (let n = 2; n < 12; n += 1) {
+      vi.advanceTimersByTime(25_000);
+      expect(await next()).toBe(": still here\n\n");
+    }
+    vi.advanceTimersByTime(25_000 - 1);
+    const last = next();
     vi.advanceTimersByTime(1);
-    for (let n = 0; n < 4 && last !== null; n += 1) last = await next();
-    expect(last).toBeNull();
+    expect(await last).toBeNull();
     change(["11.08"]);
+  });
+
+  test("the line ends at the next beat for whoever signed out or works elsewhere, and for no other reason", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+    const { bindings } = testBindings({}, { deskEvents: hub.events });
+    const headers = {
+      "x-client-address": "198.51.100.2",
+      cookie: `seeded_session=${(SEEDED_SESSIONS[REGIONAL] as { token: string }).token}`,
+    };
+    const officer = (await bindings.identity.resolve(new Headers(headers))) as StaffPrincipal;
+    let now: () => Promise<Principal> = async () => officer;
+    const line = async () => {
+      now = async () => officer;
+      const identity = { ...bindings.identity, resolve: () => now() };
+      const response = await api.app.fetch(new Request("http://localhost/api/desk/events", { headers }), {
+        ...bindings,
+        identity,
+      });
+      const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+      open.push(reader);
+      await reader.read();
+      return async () => {
+        vi.advanceTimersByTime(25_000);
+        return (await reader.read()).done;
+      };
+    };
+    const beat = await line();
+    now = () => Promise.reject(new Error("the database is away"));
+    expect(await beat()).toBe(false);
+    now = async () => ({ ...officer, scope: { level: "regency", code: "93.05" } });
+    expect(await beat()).toBe(true);
+    const next = await line();
+    now = async () => ({ kind: "anonymous" });
+    expect(await next()).toBe(true);
+  });
+
+  test("a check still under way when the desk closes says nothing more", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+    const { reader, next } = await desk(NATIONAL);
+    await next();
+    vi.advanceTimersByTime(25_000);
+    await reader.cancel();
+    vi.useRealTimers();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await next()).toBeNull();
   });
 
   test("a desk that closes, and a server that stops, leave nothing behind", async () => {

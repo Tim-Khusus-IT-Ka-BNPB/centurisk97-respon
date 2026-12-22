@@ -393,7 +393,10 @@ export function addDeskRoutes(api: Api): void {
       },
     }),
     async (c) => {
-      const answer = await deskEvents(c.env, staffOf(c));
+      const staff = staffOf(c);
+      const known = JSON.stringify(staff);
+      const still = async () => JSON.stringify(await c.env.identity.resolve(c.req.raw.headers)) === known;
+      const answer = await deskEvents(c.env, staff, still);
       if (answer.kind === "full") return refuse(c, 503, "request.unavailable");
       if (answer.kind !== "ok") return answered(c, answer);
       return c.body(answer.body, 200, {
