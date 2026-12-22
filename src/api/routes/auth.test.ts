@@ -87,6 +87,7 @@ describe("signing staff in through auth", () => {
     expect(leaving.status).toBe(302);
     expect(leaving.headers.get("location")).toBe("http://127.0.0.1:3100/auth?client_id=respon");
     expect(browser.cookies.has("respon_sign_in")).toBe(true);
+    expect(leaving.headers.get("set-cookie")).toContain("Max-Age=1800;");
 
     const back = await browser.get("/auth/callback?code=c&state=s");
     expect(back.headers.get("location")).toBe("/desk/response");

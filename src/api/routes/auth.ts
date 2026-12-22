@@ -10,7 +10,8 @@ import { type Api, addRoute, refusal } from "../route";
 
 // Staff sign in through auth (centurisk97-auth): this sends them there, and takes them back in.
 
-const SIGN_IN_SECONDS = 10 * 60;
+// As long as auth gives a sign-in.
+const SIGN_IN_SECONDS = 30 * 60;
 const signInCookie = (secure: boolean) => (secure ? "__Host-respon_sign_in" : "respon_sign_in");
 const isSecure = (c: ApiContext) => c.env.settings.appOrigin.startsWith("https://");
 const callbackOf = (c: ApiContext) => `${c.env.settings.appOrigin}/api/auth/callback`;
