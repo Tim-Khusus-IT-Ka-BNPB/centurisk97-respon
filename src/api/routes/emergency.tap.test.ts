@@ -3,7 +3,7 @@ import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { deskEmergenciesSchema, deskQueueSchema, deskReportSchema } from "../../contract/desk";
 import { trackingSchema } from "../../contract/tracking";
 import { localClock } from "../../domain/eventTime";
-import { windowStart } from "../../domain/limits";
+import { LIMITS, windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
 import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
@@ -53,9 +53,9 @@ const HERE = { lat: 5.14705, lon: 97.0482, accuracyM: 12 };
 
 const emergencies = async (phone = desk()) =>
   deskEmergenciesSchema.parse((await phone.call("GET", "/desk/emergencies")).json).emergencies;
-// A phone whose owner has agreed before.
-const boundPhone = async () => {
-  const phone = browser(fetchApi);
+// A phone whose owner has agreed before, on its own network or on the one given.
+const boundPhone = async (address?: string) => {
+  const phone = browser(fetchApi, address);
   await startDraft(phone, freshNumber().typed);
   return phone;
 };
@@ -285,9 +285,56 @@ describe("one tap", () => {
     expect((await photo(0, jpeg(clock.now() - 60_000), {}, live, liveId)).json).toEqual({ photos: 1 });
     const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(phone.address) as string);
     const window = new Date(windowStart("clockHour", clock.now())).toISOString();
-    await query`insert into rate_counter (limit_id, subject_key, window_start, count) values ('address.messages', ${key}, ${window}, 2000)
-      on conflict (limit_id, subject_key, window_start) do update set count = 2000`;
+    const most = LIMITS["address.messages"].max;
+    await query`insert into rate_counter (limit_id, subject_key, window_start, count) values ('address.messages', ${key}, ${window}, ${most})
+      on conflict (limit_id, subject_key, window_start) do update set count = ${most}`;
     expect((await photo(0, jpeg(savedAt))).error.error.code).toBe("limit.address.messages");
+  });
+
+  test("its photos are messages of its number; one sent again after a lost answer counts nothing", async () => {
+    const phone = await boundPhone();
+    const clientId = crypto.randomUUID();
+    const savedAt = clock.now() - 5 * 60_000;
+    const sent = await tap(phone, { ...HERE, takenAtMs: savedAt, sentAtMs: clock.now(), clientId });
+    const [owner] = await query<{ number_key: string; owner_slot: string }>`
+      select number_key, owner_slot from report where ticket_number = ${(sent.json as { ticketNumber: string }).ticketNumber}`;
+    const subject = await hmacKey(
+      bindings.settings.keyHmacSecret,
+      "subject",
+      `${owner?.number_key}:${owner?.owner_slot}`,
+    );
+    const jpeg = cameraJpeg({ make: "Uji", model: "Kamera", dateTime: exifDateTime(savedAt, 420) });
+    const path = `/emergencies/${clientId}/photos`;
+    expect((await phone.upload(path, keptPhoto(0, jpeg))).json).toEqual({ photos: 1 });
+    const most = LIMITS["message.minute"].max;
+    await query`insert into rate_counter (limit_id, subject_key, window_start, count)
+      values ('message.minute', ${subject}, ${new Date(windowStart("minute", clock.now()))}, ${most})
+      on conflict (limit_id, subject_key, window_start) do update set count = ${most}`;
+    // The phone sends a report's kept photos again from the first on each try, so one already kept is no new message.
+    expect((await phone.upload(path, keptPhoto(0, jpeg))).json).toEqual({ photos: 1 });
+    const refused = await phone.upload(path, keptPhoto(1, jpeg));
+    expect([refused.status, refused.error.error.code]).toEqual([429, "limit.message.minute"]);
+  });
+
+  test("a photo the store could not take counts as no message, however often the phone tries", async () => {
+    const phone = await boundPhone();
+    const clientId = crypto.randomUUID();
+    const savedAt = clock.now() - 5 * 60_000;
+    await tap(phone, { ...HERE, takenAtMs: savedAt, sentAtMs: clock.now(), clientId });
+    const jpeg = cameraJpeg({ make: "Uji", model: "Kamera", dateTime: exifDateTime(savedAt, 420) });
+    const path = `/emergencies/${clientId}/photos`;
+    const counts = async () =>
+      (
+        await query`select sum(count) as sum from rate_counter where limit_id ~ '^(message|device.message|address.message)'`
+      )[0];
+    const before = await counts();
+    const away = { put: async () => Promise.reject(new Error("S3 503")) } as unknown as ApiBindings["photos"];
+    const down = browser(fetchWith({ photos: away }), phone.address);
+    for (const [name, value] of phone.cookies) down.cookies.set(name, value);
+    for (let one = 0; one < 3; one++) expect((await down.upload(path, keptPhoto(0, jpeg))).status).toBe(503);
+    expect(await counts()).toEqual(before);
+    expect((await phone.upload(path, keptPhoto(0, jpeg))).json).toEqual({ photos: 1 });
+    expect(await counts()).not.toEqual(before);
   });
 
   test("sent more than 2 hours after it was saved, by the phone's clock: marked late, and it does not ring", async () => {
@@ -347,7 +394,7 @@ describe("one tap", () => {
     expect((await tap(phone)).status).toBe(201);
   });
 
-  test("is 3 a day for a number and 3 an hour from an address", async () => {
+  test("is 3 a day for a number; an address holds a carrier's crowd up to its ceiling", async () => {
     const phone = await boundPhone();
     for (let n = 0; n < 3; n += 1) {
       expect((await tap(phone)).status).toBe(201);
@@ -357,8 +404,12 @@ describe("one tap", () => {
     const shared = await boundPhone();
     const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(shared.address) as string);
     const window = new Date(windowStart("clockHour", clock.now())).toISOString();
+    // Many phones share one address on a mobile network: a few taps from it this hour stop nobody else.
     await query`insert into rate_counter (limit_id, subject_key, window_start, count) values ('address.oneTap', ${key}, ${window}, 3)`;
-    expect((await tap(shared)).error.error.code).toBe("limit.address.oneTap");
+    expect((await tap(shared)).status).toBe(201);
+    await query`update rate_counter set count = ${LIMITS["address.oneTap"].max}
+      where limit_id = 'address.oneTap' and subject_key = ${key}`;
+    expect((await tap(await boundPhone(shared.address))).error.error.code).toBe("limit.address.oneTap");
   });
 
   test("people who tap in the same moment all reach the desk, each with a ticket of its own", async () => {

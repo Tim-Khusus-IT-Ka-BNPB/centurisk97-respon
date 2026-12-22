@@ -27,6 +27,7 @@ import { at, draftZone } from "./draftView";
 import { checkLimits, giveBack, type LimitRefusal } from "./limits";
 import { locatePlace } from "./places";
 import { contactOf, trackingOf, trackingToken } from "./tracking";
+import { messageLimits } from "./turn";
 
 export type Reporter = Extract<Principal, { kind: "device" | "session" }>;
 
@@ -241,17 +242,19 @@ export async function addOfflinePhoto(
 ): Promise<OfflinePhotoAnswer> {
   const [profile, ticket] = await Promise.all([reporterOf(bindings, principal), offlineTicket(bindings.db, clientId)]);
   if (profile === null || ticket === null || ticket.ownerSlot !== profile.owner_slot) return { kind: "notFound" };
-  const refusal = await checkLimits(bindings, [["address.messages", { kind: "address", bucket: address }]]);
-  if (refusal) return { kind: "limit", refusal };
   const id = await keptPhotoId(clientId, photo.index);
   const kept = await draftPhotos(bindings.db, ticket.draftId);
+  // The phone sends every kept photo again on each try until the last has gone: one kept before is no new message.
   if (kept.some((one) => one.id === id)) return { kind: "kept", photos: kept.length };
+  const nowMs = bindings.clock.now();
+  const counted = messageLimits(principal, address, ticket);
+  const refusal = await checkLimits(bindings, counted, nowMs);
+  if (refusal) return { kind: "limit", refusal };
   if (photo.index >= OFFLINE_PHOTOS || kept.length >= OFFLINE_PHOTOS) return { kind: "refused", rule: "tooMany" };
   const report = (await reportByTicket(bindings.db, ticket.ticketNumber)) as NonNullable<
     Awaited<ReturnType<typeof reportByTicket>>
   >;
   const place = (report.states.place as { readonly value: PlaceValue }).value;
-  const nowMs = bindings.clock.now();
   const checked = checkPhoto({
     bytes: photo.bytes,
     nowMs: offlinePhotoClock(ticket.savedAt, nowMs),
@@ -266,7 +269,11 @@ export async function addOfflinePhoto(
   const clean = stripJpeg(photo.bytes);
   if (clean === null) return { kind: "refused", rule: "broken" };
   const storeKey = `photos/${ticket.draftId}/${id}.jpg`;
-  await bindings.photos.put(storeKey, clean);
+  await bindings.photos.put(storeKey, clean).catch(async (error: unknown) => {
+    // The store being away is not the sender's doing: their phone tries for as long as it is, and none of it counts.
+    for (const one of counted) await giveBack(bindings, one, nowMs);
+    throw error;
+  });
   // The same photo sent twice at once lands once: its id and file are the same, so the copy that comes
   // second finds the row in place and is answered as kept.
   const keptRow = { ...checked, id, storeKey, bytes: clean.length, doubts: [] };

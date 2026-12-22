@@ -66,6 +66,17 @@ describe("each limit passes at its number and refuses one over, naming it with t
     expect((await say(phone, atLimit.draft)).error.error.code).toBe("limit.device.messageHour");
   });
 
+  test("device.draftReads, per phone whatever its network", async () => {
+    const { phone, draft, deviceId } = await started();
+    await nearLimit("device.draftReads", await hmacKey(secret, "subject", `device:${deviceId}`));
+    expect((await phone.call("GET", `/drafts/${draft.draftId}`)).status).toBe(200);
+    const elsewhere = browser(fetchApi);
+    for (const [name, value] of phone.cookies) elsewhere.cookies.set(name, value);
+    const refused = await elsewhere.call("GET", `/drafts/${draft.draftId}`);
+    expect(refused.status).toBe(429);
+    expect(refused.error.error.code).toBe("limit.device.draftReads");
+  });
+
   test("address.messages and address.draftReads, per address", async () => {
     const { phone, draft } = await started();
     const addressKey = await hmacKey(secret, "address", addressBucket(phone.address) as string);

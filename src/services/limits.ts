@@ -1,6 +1,7 @@
 import { hitCounter, lowerCounter } from "../adapters/postgres/limits";
 import { isOverLimit, LIMITS, type LimitId, retryAt, windowStart } from "../domain/limits";
 import { hmacKey } from "../platform/keys";
+import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 
 type FixedLimitId = {
@@ -15,7 +16,7 @@ type LimitSubject =
 
 export type LimitRefusal = { readonly limitId: LimitId; readonly retryAtMs: number | null };
 
-type LimitCheck = readonly [FixedLimitId, LimitSubject];
+export type LimitCheck = readonly [FixedLimitId, LimitSubject];
 const windowOf = (limitId: FixedLimitId) => LIMITS[limitId].window as "minute" | "clockHour" | "wibDay";
 
 // Subject keys are HMACs, so a counter row never holds a number, a device id or an address.
@@ -39,6 +40,20 @@ export async function checkLimits(
     if (isOverLimit(limitId, count)) return { limitId, retryAtMs: retryAt(window, nowMs) };
   }
   return null;
+}
+
+// Opening a draft or a sent report counts against the phone and the address.
+export function checkReadLimits(
+  bindings: ServiceBindings,
+  principal: Principal,
+  address: string,
+): Promise<LimitRefusal | null> {
+  return checkLimits(bindings, [
+    ...(principal.kind === "device"
+      ? ([["device.draftReads", { kind: "device", deviceId: principal.deviceId }]] as const)
+      : []),
+    ["address.draftReads", { kind: "address", bucket: address }],
+  ]);
 }
 
 // Takes a request's count back off the window it was counted in at that moment: for a request that

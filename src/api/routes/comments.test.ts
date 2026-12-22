@@ -3,7 +3,7 @@ import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { commentsSchema } from "../../contract/comments";
 import { type DeskReport, deskReportSchema } from "../../contract/desk";
 import { feedSchema } from "../../contract/publicFeed";
-import { windowStart } from "../../domain/limits";
+import { LIMITS, windowStart } from "../../domain/limits";
 import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
 import type { ModelPort } from "../../ports/model";
@@ -158,7 +158,7 @@ describe("a comment on a card", () => {
     expect([tenth.status, tenth.error.error.code]).toEqual([429, "limit.comment.hour"]);
     const crowded = await reporter();
     await query`insert into rate_counter (limit_id, subject_key, window_start, count)
-      values ('address.comments', ${await limitKey(crowded)}, ${new Date(windowStart("clockHour", clock.now()))}, 30)`;
+      values ('address.comments', ${await limitKey(crowded)}, ${new Date(windowStart("clockHour", clock.now()))}, ${LIMITS["address.comments"].max})`;
     const refused = await comment(crowded, card, "halo");
     expect([refused.status, refused.error.error.code]).toEqual([429, "limit.address.comments"]);
   });
@@ -195,7 +195,7 @@ describe("a comment reported", () => {
     expect([many.status, many.error.error.code]).toEqual([429, "limit.comment.reports"]);
     const crowded = await reporter();
     await query`insert into rate_counter (limit_id, subject_key, window_start, count)
-      values ('address.commentReports', ${await limitKey(crowded)}, ${new Date(windowStart("clockHour", clock.now()))}, 30)`;
+      values ('address.commentReports', ${await limitKey(crowded)}, ${new Date(windowStart("clockHour", clock.now()))}, ${LIMITS["address.commentReports"].max})`;
     const refused = await report(crowded, id);
     expect([refused.status, refused.error.error.code]).toEqual([429, "limit.address.commentReports"]);
   });
@@ -336,7 +336,7 @@ describe("the desk", () => {
   test("lets anyone read a card's comments only within the network's limit", async () => {
     const phone = browser(fetchApi);
     await query`insert into rate_counter (limit_id, subject_key, window_start, count)
-      values ('address.feed', ${await limitKey(phone)}, ${new Date(windowStart("clockHour", clock.now()))}, 600)`;
+      values ('address.feed', ${await limitKey(phone)}, ${new Date(windowStart("clockHour", clock.now()))}, ${LIMITS["address.feed"].max})`;
     expect((await phone.call("GET", "/feed/cards/0123456789abcdef/comments")).status).toBe(429);
   });
 

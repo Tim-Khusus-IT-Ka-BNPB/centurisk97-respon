@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { deskReportSchema } from "../../contract/desk";
 import { type Feed, feedSchema, watchSchema } from "../../contract/publicFeed";
-import { windowStart } from "../../domain/limits";
+import { LIMITS, windowStart } from "../../domain/limits";
 import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
 import {
@@ -226,11 +226,11 @@ describe("the public feed", () => {
     expect(await query`select 1 from proof_publication where proof_id = ${proofId}`).toEqual([]);
   });
 
-  test("the 600th open in an hour from one address is the last", async () => {
+  test("the last open an hour allows from one address passes, the next is refused", async () => {
     const phone = browser(fetchApi, freshAddress());
     const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(phone.address) as string);
     await query`insert into rate_counter (limit_id, subject_key, window_start, count)
-      values ('address.feed', ${key}, ${new Date(windowStart("clockHour", clock.now()))}, 599)`;
+      values ('address.feed', ${key}, ${new Date(windowStart("clockHour", clock.now()))}, ${LIMITS["address.feed"].max - 1})`;
     expect((await feed("", phone)).status).toBe(200);
     const refused = await feed("", phone);
     expect(refused.status).toBe(429);
@@ -277,8 +277,9 @@ describe("what is on watch", () => {
     expect(watch.volcanoes?.source).toMatch(/^MAGMA Indonesia/);
     const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(phone.address) as string);
     const window = new Date(windowStart("clockHour", clock.now())).toISOString();
-    await query`insert into rate_counter (limit_id, subject_key, window_start, count) values ('address.feed', ${key}, ${window}, 600)
-      on conflict (limit_id, subject_key, window_start) do update set count = 600`;
+    const most = LIMITS["address.feed"].max;
+    await query`insert into rate_counter (limit_id, subject_key, window_start, count) values ('address.feed', ${key}, ${window}, ${most})
+      on conflict (limit_id, subject_key, window_start) do update set count = ${most}`;
     expect((await phone.call("GET", "/feed/watch")).status).toBe(429);
   });
 

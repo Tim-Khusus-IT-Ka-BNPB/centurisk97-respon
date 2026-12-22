@@ -21,7 +21,7 @@ export function addOwnReportRoutes(api: Api): void {
       request: { params },
       responses: {
         200: jsonResponse("The report, to the phone or session that sent it", ownReportDetailSchema),
-        429: refusal("Too many opens from this address"),
+        429: refusal("Too many opens from this phone or address"),
       },
     }),
     async (c) => {

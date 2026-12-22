@@ -9,7 +9,7 @@ import { draftKind } from "../domain/turn/steps";
 import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { at, draftZone } from "./draftView";
-import { checkLimits, type LimitRefusal } from "./limits";
+import { checkLimits, checkReadLimits, type LimitRefusal } from "./limits";
 import { ownedReport, trackingOf, trackingToken } from "./tracking";
 import { versionsOf } from "./versions";
 
@@ -25,7 +25,7 @@ export async function readOwnReport(
   address: string,
   ticketNumber: string,
 ): Promise<OwnReportAnswer> {
-  const refusal = await checkLimits(bindings, [["address.draftReads", { kind: "address", bucket: address }]]);
+  const refusal = await checkReadLimits(bindings, principal, address);
   if (refusal) return { kind: "limit", refusal };
   const report = await ownedReport(bindings, principal, ticketNumber);
   if (report === null) return { kind: "notFound" };

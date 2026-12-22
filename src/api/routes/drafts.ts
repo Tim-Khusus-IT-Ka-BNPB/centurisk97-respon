@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { draftBodySchema, sentResponseSchema } from "../../contract/draft";
 import { GROUP_IDS } from "../../domain/fields/catalogue";
-import { checkLimits } from "../../services/limits";
+import { checkReadLimits } from "../../services/limits";
 import { sendDraft } from "../../services/send";
 import { readDraft, type TurnRequest, takeTurn } from "../../services/turn";
 import { refuse } from "../envelope";
@@ -42,7 +42,7 @@ export function addDraftRoutes(api: Api): void {
       responses: { 200: draft("The draft"), 410: refusal("Expired, to its owner"), 429: refusal("A limit is reached") },
     }),
     async (c) => {
-      const limited = await checkLimits(c.env, [["address.draftReads", { kind: "address", bucket: c.var.address }]]);
+      const limited = await checkReadLimits(c.env, c.var.principal, c.var.address);
       if (limited) return limitRefused(c, limited, null);
       return answered(c, await readDraft(c.env, c.var.principal, c.req.valid("param").draftId));
     },

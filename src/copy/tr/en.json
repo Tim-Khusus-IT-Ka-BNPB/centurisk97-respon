@@ -2091,6 +2091,7 @@
   "limit.address.bindings": "The internet network you are using is being used by many reporters, so new reporters from this network are limited to {limit} per hour. Your report is still saved. Continue from {retryTime}, or use another network.",
   "limit.address.messages": "The internet network you are using is being used by many reporters, so messages from this network are limited to {limit} per hour. Your report is still saved. Continue from {retryTime}, or use another network.",
   "limit.address.searches": "The internet network you are using is being used by many reporters, so place searches from this network are limited to {limit} per hour. Your report is still saved. Continue from {retryTime}, or use another network.",
+  "limit.device.draftReads": "The limit for opening reports on this device has been reached: at most {limit} times an hour. Your report is still saved. Open it again from {retryTime}.",
   "limit.address.draftReads": "The internet network you are using is being used by many reporters, so opening reports from this network is limited to {limit} per hour. Your report is still saved. Continue from {retryTime}, or use another network.",
   "limit.address.tracking": "The tracking page has been opened {limit} times in one hour from this network. Open it again from {retryTime}.",
   "limit.address.feed": "Current situation has been opened {limit} times in one hour from this network. Open it again from {retryTime}.",

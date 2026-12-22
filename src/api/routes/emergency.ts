@@ -104,7 +104,7 @@ export function addEmergencyRoutes(api: Api): void {
         ),
         404: refusal("No report sent from this phone under this id"),
         422: refusal("The photo is refused, on field photo; the report stays as it is"),
-        429: refusal("Too many from this address"),
+        429: refusal("Too many from this number, phone or address"),
       },
     }),
     async (c) => {

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import { LIMITS, windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
+import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
 import { browser, freshAddress, freshNumber, query, testBindings } from "../../testing/api";
 import { api } from "../app";
@@ -192,17 +194,24 @@ describe("consent", () => {
     expect(device?.count).toBe(5);
   });
 
-  test("new bindings from one address stop at 60 an hour", async () => {
+  test("new bindings from one address hold a carrier's crowd and stop at the address's ceiling", async () => {
     const address = freshAddress();
-    for (let index = 0; index < 60; index += 1) {
-      const answer = await browser(fetchApi, address).call("POST", "/consent", citizen(freshNumber().typed));
-      expect(answer.status).toBe(201);
-    }
-    const refused = await browser(fetchApi, address).call("POST", "/consent", citizen(freshNumber().typed));
+    const consent = () => browser(fetchApi, address).call("POST", "/consent", citizen(freshNumber().typed));
+    const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(address) as string);
+    const counted = (count: number) =>
+      query`insert into rate_counter (limit_id, subject_key, window_start, count)
+        values ('address.bindings', ${key}, ${new Date(windowStart("clockHour", bindings.clock.now()))}, ${count})
+        on conflict (limit_id, subject_key, window_start) do update set count = ${count}`;
+    // Sixty new reporters behind one address in an hour, as behind a mobile carrier's, stop nobody.
+    await counted(60);
+    expect((await consent()).status).toBe(201);
+    await counted(LIMITS["address.bindings"].max - 1);
+    expect((await consent()).status).toBe(201);
+    const refused = await consent();
     expect(refused.status).toBe(429);
     expect(refused.error.error.code).toBe("limit.address.bindings");
     expect(refused.error.retryAt?.zone).toBe("WIB");
-  }, 60_000);
+  });
 
   test("a session consents with no number and its draft opens from a second browser with that session", async () => {
     const token = SEEDED_SESSIONS[1].token;

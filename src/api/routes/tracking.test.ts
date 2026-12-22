@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 import type { Card } from "../../contract/card";
 import type { DraftBody } from "../../contract/draft";
 import { trackingSchema } from "../../contract/tracking";
-import { windowStart } from "../../domain/limits";
+import { LIMITS, windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
 import { addressBucket } from "../../platform/address";
 import { type Database, run, sql } from "../../platform/database";
@@ -134,12 +134,18 @@ describe("ticket and tracking", () => {
     }
   });
 
-  test("the 300th open in an hour from one address shows the page, the 301st names when it opens again", async () => {
+  test("an address holds many open pages; one over its ceiling names when it opens again", async () => {
     const card = await sendReport(browser(fetchApi), villages.ownNumber as string);
     const phone = browser(fetchApi, freshAddress());
     const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(phone.address) as string);
-    await query`insert into rate_counter (limit_id, subject_key, window_start, count)
-      values ('address.tracking', ${key}, ${new Date(windowStart("clockHour", clock.now()))}, 298)`;
+    const counted = (count: number) =>
+      query`insert into rate_counter (limit_id, subject_key, window_start, count)
+        values ('address.tracking', ${key}, ${new Date(windowStart("clockHour", clock.now()))}, ${count})
+        on conflict (limit_id, subject_key, window_start) do update set count = ${count}`;
+    // Ten tracking pages left open behind one address read 1,200 times an hour.
+    await counted(1200);
+    expect((await track(phone, card.trackingToken)).status).toBe(200);
+    await counted(LIMITS["address.tracking"].max - 2);
     expect((await track(phone, card.trackingToken)).status).toBe(200);
     expect((await track(phone, card.trackingToken)).status).toBe(200);
     const refused = await track(phone, card.trackingToken);

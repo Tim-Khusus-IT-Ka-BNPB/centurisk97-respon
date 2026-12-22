@@ -22,7 +22,7 @@ const PROVINCE_CODE = "seeded-session-bpbd-province-local-only";
 const HERE = { latitude: 5.14705, longitude: 97.0482, accuracy: 15 };
 
 // A request the service worker sends carries no test address, so every such one tap counts against the
-// machine's own address: its hourly limit of 3 is cleared for each test, as a fresh hour would.
+// machine's own address: its hourly limit is cleared for each test, as a fresh hour would.
 test.beforeEach(async ({ context }) => {
   await ownAddress(context);
   const client = new pg.Client({

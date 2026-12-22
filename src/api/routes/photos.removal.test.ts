@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { DraftBody } from "../../contract/draft";
+import { LIMITS } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
 import type { Database } from "../../platform/database";
 import { runSweep } from "../../services/sweep";
@@ -204,10 +205,11 @@ describe("photos", () => {
     // The hourly limit of one address, reached by photos.
     const crowded = browser(fetchApi, freshAddress());
     const { draft: other } = await atPhotos(freshNumber().typed, crowded);
+    const most = LIMITS["address.messages"].max;
     await query`insert into rate_counter (limit_id, subject_key, window_start, count)
-      select limit_id, subject_key, window_start, 10000 from rate_counter
+      select limit_id, subject_key, window_start, ${most}::int from rate_counter
       where limit_id = 'address.messages' and window_start = (select max(window_start) from rate_counter where limit_id = 'address.messages')
-      on conflict (limit_id, subject_key, window_start) do update set count = 10000`;
+      on conflict (limit_id, subject_key, window_start) do update set count = ${most}`;
     const limited = await crowded.upload(`/drafts/${other.draftId}/photos`, photoForm(other, cameraJpeg(camera)));
     expect(limited.status).toBe(429);
   });

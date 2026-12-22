@@ -245,6 +245,13 @@ describe("who may download", () => {
     expect((await own(phone, ticket)).status).toBe(200);
   });
 
+  test("past the phone's limit the report page is refused", async () => {
+    const { phone, ticket } = await sentReport();
+    expect((await phone.call("GET", `/reports/${ticket}`)).status).toBe(200);
+    await spend("device.draftReads");
+    expect((await phone.call("GET", `/reports/${ticket}`)).error.error.code).toBe("limit.device.draftReads");
+  });
+
   test("past the address limit the report page is refused with its time", async () => {
     const { phone, ticket } = await sentReport();
     expect((await phone.call("GET", `/reports/${ticket}`)).status).toBe(200);

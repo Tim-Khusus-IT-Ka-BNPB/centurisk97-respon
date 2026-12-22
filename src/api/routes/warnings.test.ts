@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { windowStart } from "../../domain/limits";
+import { LIMITS, windowStart } from "../../domain/limits";
 import { MAX_SUBSCRIBERS } from "../../domain/warnings";
 import { addressBucket } from "../../platform/address";
 import { run, sql } from "../../platform/database";
@@ -140,11 +140,11 @@ describe("warnings of a phone", () => {
     }
   });
 
-  test("30 changes an hour from one address, then 429; a stop counts too", async () => {
+  test("changes from one address stop at its ceiling an hour, then 429; a stop counts too", async () => {
     const phone = browser(fetchWith(open), freshAddress());
     const key = await hmacKey(open.settings.keyHmacSecret, "address", addressBucket(phone.address) as string);
     await query`insert into rate_counter (limit_id, subject_key, window_start, count)
-      values ('address.warnings', ${key}, ${new Date(windowStart("clockHour", Date.now()))}, 30)`;
+      values ('address.warnings', ${key}, ${new Date(windowStart("clockHour", Date.now()))}, ${LIMITS["address.warnings"].max})`;
     const refused = await phone.call("PUT", "/warnings", choice(endpoint()));
     expect(refused.status).toBe(429);
     expect(refused.error.error.code).toBe("limit.address.warnings");

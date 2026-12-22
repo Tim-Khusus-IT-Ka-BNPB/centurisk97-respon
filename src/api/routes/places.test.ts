@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { placeResultsSchema } from "../../contract/card";
-import { windowStart } from "../../domain/limits";
+import { LIMITS, windowStart } from "../../domain/limits";
 import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
 import { browser, failingDatabase, manualClock, query, testBindings } from "../../testing/api";
@@ -243,11 +243,11 @@ describe("when place data cannot be read", () => {
 });
 
 describe("the search limit per address", () => {
-  test("the 1000th search in an hour passes and the 1001st is refused with its retry time", async () => {
+  test("the last search an hour allows passes and the next is refused with its retry time", async () => {
     const phone = phoneWith(bindings);
     const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(phone.address) as string);
     await query`insert into rate_counter (limit_id, subject_key, window_start, count)
-      values ('address.searches', ${key}, ${new Date(windowStart("clockHour", clock.now()))}, 999)`;
+      values ('address.searches', ${key}, ${new Date(windowStart("clockHour", clock.now()))}, ${LIMITS["address.searches"].max - 1})`;
     expect((await phone.call("GET", "/places/search?q=sukamaju")).status).toBe(200);
     const refused = await phone.call("GET", "/places/regencies/11.08/villages");
     expect(refused.status).toBe(429);
@@ -281,7 +281,7 @@ describe("a phone's reading as a place", () => {
     const phone = phoneWith(bindings);
     const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(phone.address) as string);
     await query`insert into rate_counter (limit_id, subject_key, window_start, count)
-      values ('address.searches', ${key}, ${new Date(windowStart("clockHour", clock.now()))}, 1000)`;
+      values ('address.searches', ${key}, ${new Date(windowStart("clockHour", clock.now()))}, ${LIMITS["address.searches"].max})`;
     const refused = await phone.call("POST", "/places/at", HERE);
     expect(refused.status).toBe(429);
     expect(refused.error.error.code).toBe("limit.address.searches");

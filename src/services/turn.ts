@@ -58,7 +58,7 @@ import type { ServiceBindings } from "./bindings";
 import { cardFor } from "./cards";
 import { draftView, draftZone, LIFE_LINE, type Notice, noticesOnRead, type SentTicket } from "./draftView";
 import { answerLine, extractFrom } from "./extract";
-import { checkLimits, type LimitRefusal } from "./limits";
+import { checkLimits, type LimitCheck, type LimitRefusal } from "./limits";
 import { type ModelBudget, turnBudget } from "./modelCall";
 import { locatePlace, searchPlaces } from "./places";
 import { withQuakes } from "./quakes";
@@ -173,14 +173,13 @@ export async function readDraft(bindings: ServiceBindings, principal: Principal,
 }
 
 // Every message counts against the number, the device and the address; a photo is a message.
-export function checkMessageLimits(
-  bindings: ServiceBindings,
+export function messageLimits(
   principal: Principal,
   address: string,
-  draft: DraftRecord,
-): Promise<LimitRefusal | null> {
+  draft: Pick<DraftRecord, "numberKey" | "ownerSlot">,
+): readonly LimitCheck[] {
   const numberSlot = { kind: "numberSlot", numberKey: draft.numberKey, ownerSlot: draft.ownerSlot } as const;
-  return checkLimits(bindings, [
+  return [
     ["message.minute", numberSlot],
     ["message.hour", numberSlot],
     ["message.day", numberSlot],
@@ -188,8 +187,15 @@ export function checkMessageLimits(
       ? ([["device.messageHour", { kind: "device", deviceId: principal.deviceId }]] as const)
       : []),
     ["address.messages", { kind: "address", bucket: address }],
-  ]);
+  ];
 }
+
+export const checkMessageLimits = (
+  bindings: ServiceBindings,
+  principal: Principal,
+  address: string,
+  draft: Pick<DraftRecord, "numberKey" | "ownerSlot">,
+): Promise<LimitRefusal | null> => checkLimits(bindings, messageLimits(principal, address, draft));
 
 // A turn key seen before: the stored reply for the same request. Another request under it is told the
 // first one stands, with the draft as it is now, so the page moves on to the newest question.

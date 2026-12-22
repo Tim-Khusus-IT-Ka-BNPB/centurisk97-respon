@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import { LIMITS, windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
+import { addressBucket } from "../../platform/address";
+import { hmacKey } from "../../platform/keys";
 import { browser, freshAddress, freshNumber, manualClock, query, testBindings } from "../../testing/api";
 import { turn } from "../../testing/walk";
 import { api } from "../app";
@@ -191,12 +194,9 @@ describe("limits", () => {
     const refused = await fetchApi(new Request("http://localhost/api/consent", { method: "POST", headers, body }));
     expect(refused.status).toBe(400);
     const address = freshAddress();
-    for (let binding = 0; binding < 60; binding += 1)
-      await browser(fetchApi, address).call(
-        "POST",
-        "/consent",
-        JSON.parse(body.replace(/0800\d+/, freshNumber().typed)),
-      );
+    const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(address) as string);
+    await query`insert into rate_counter (limit_id, subject_key, window_start, count) values ('address.bindings', ${key},
+      ${new Date(windowStart("clockHour", clock.now()))}, ${LIMITS["address.bindings"].max})`;
     const spoofed = await fetchApi(
       new Request("http://localhost/api/consent", {
         method: "POST",
