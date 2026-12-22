@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { draft, floodSummary, next, placed, run, story, tapped } from "../../testing/turn";
 import type { FieldStates } from "../fieldState";
+import { currentQuestion } from "./engine";
 import { classifyFreeText } from "./freeText";
 
 describe("typed words before anything else", () => {
@@ -141,6 +142,16 @@ describe("a turn", () => {
     );
     expect(stepped.notices).toEqual([{ kind: "danger", copyKey: "chronology.flood.step2.warning" }]);
     expect(stepped.draft.content.danger).toBeNull();
+  });
+
+  test("a tap that tells of a life at risk brings the 112 line at once; one that does not, none", () => {
+    const { urgentNeeds: _, ...asked } = floodSummary().content.states;
+    const trapped = draft({ ...asked, victims: tapped("yes") });
+    const tap = (id: string) =>
+      next(trapped, { kind: "answer", answer: { optionIds: [id], values: {} }, village: null });
+    expect(currentQuestion(trapped)).toEqual({ kind: "choice", fieldId: "trapped" });
+    expect(tap("seen").notices).toEqual([{ kind: "lifeLine" }]);
+    expect(tap("noneKnown").notices).toEqual([]);
   });
 
   test("a refused message counts; the third turns the draft to templates once, with its own line", () => {

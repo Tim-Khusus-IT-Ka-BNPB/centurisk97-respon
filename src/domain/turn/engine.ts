@@ -6,6 +6,7 @@ import type { FieldError } from "../identityForm";
 import { BACK_STEPS } from "../limits";
 import type { MaskedText } from "../masking";
 import { OFF_TOPIC_LIMIT, type TopicVerdict } from "../topicGate";
+import { riskTold } from "../triage";
 import { type AnswerContext, applyAnswer, type CardAnswer } from "./answer";
 import type { AskedCounts, DraftContent, PlaceReading, Question } from "./content";
 import { applyStory } from "./freeText";
@@ -152,7 +153,9 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
     default: {
       const result = applyAnswer(question, input.answer, draft.content, context, input.village);
       if (result.kind !== "applied") return result;
-      return settle(remembered(draft, result.content), []);
+      // A tap that tells of a life at risk brings 112 at once, as words do. The guided steps carry warnings of their own.
+      const risk = riskTold(draft.content.states, result.content.states);
+      return settle(remembered(draft, result.content), risk ? [{ kind: "lifeLine" }] : []);
     }
   }
 }
