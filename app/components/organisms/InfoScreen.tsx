@@ -163,8 +163,15 @@ function Calls({ contact }: { readonly contact: OutlookView["contact"] | null })
   );
 }
 
+// Each threat of the three days once, at its highest level, highest first.
+function threatsOf(outlook: OutlookView) {
+  const byLevel = outlook.days.flatMap((day) => day.threats).sort((a, b) => b.level - a.level);
+  return byLevel.filter((threat, index) => byLevel.findIndex((one) => one.code === threat.code) === index);
+}
+
 function Outlook({ outlook }: { readonly outlook: OutlookView }) {
   const t = useText();
+  const threats = threatsOf(outlook);
   return (
     <>
       <section aria-labelledby="info-outlook" className="flex flex-col gap-4">
@@ -188,13 +195,17 @@ function Outlook({ outlook }: { readonly outlook: OutlookView }) {
             <DayCard key={day.date} day={day} />
           ))}
         </ul>
-        {outlook.advice.length > 0 ? (
+        {threats.length > 0 ? (
           <div className="flex flex-col gap-2">
             <h3 className="font-bold">{t("info.advice.title")}</h3>
-            <ul className="flex flex-col gap-1">
-              {outlook.advice.map((one) => (
-                <li key={`${one.date}${one.text}`}>
-                  <span className="font-semibold">{weekdayText(t, one.date)}</span>: {one.text}
+            <ul className="flex flex-col divide-y divide-line card-surface px-4">
+              {threats.map((threat) => (
+                <li key={threat.code} className="flex flex-col gap-1 py-3">
+                  <span className="flex items-center justify-between gap-2 font-semibold">
+                    {t(`info.threat.${threat.code}`)}
+                    <LevelTag level={threat.level} />
+                  </span>
+                  <span>{t(`info.advice.${threat.code}`)}</span>
                 </li>
               ))}
             </ul>

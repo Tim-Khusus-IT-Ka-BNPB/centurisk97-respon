@@ -1,6 +1,6 @@
 import type { OutlookView } from "../../src/contract/outlook";
 
-// A regency's outlook as the API sends it: every level once, a day with no rain figure, a threat on two days, one advice.
+// A regency's outlook as the API sends it: every level once, a day with no rain figure, a threat on two days.
 export const OUTLOOK: OutlookView = {
   regencyName: "Kab. Aceh Utara",
   provinceName: "Aceh",

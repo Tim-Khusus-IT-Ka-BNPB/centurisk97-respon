@@ -74,5 +74,12 @@
   "info.threat.ASP": "Asap (PM2,5)",
   "info.threat.GEL": "Gelombang tinggi",
   "info.threat.ROB": "Rob",
-  "info.threat.CEX": "Angin kencang"
+  "info.threat.CEX": "Angin kencang",
+  "info.advice.BNJ": "Bersihkan selokan, naikkan barang penting ke tempat tinggi, dan siapkan tas siaga.",
+  "info.advice.LSR": "Jauhi lereng saat hujan deras. Bila tampak retakan tanah atau air merembes dari lereng, segera menjauh.",
+  "info.advice.API": "Jangan membakar lahan atau sampah. Laporkan api sejak masih kecil.",
+  "info.advice.ASP": "Pakai masker di luar rumah dan kurangi kegiatan di luar ruangan.",
+  "info.advice.GEL": "Tunda melaut dan jauhi pantai selama gelombang masih tinggi.",
+  "info.advice.ROB": "Naikkan barang dari lantai dan jangan lewati jalan yang terendam air laut.",
+  "info.advice.CEX": "Jauhi pohon besar dan papan reklame. Masukkan barang yang mudah terbang."
 }
