@@ -9,8 +9,11 @@ const warnings = copy.keys.filter(isWarning);
 const regional = LANGUAGES.map(([id]) => id).filter((id) => id !== "id" && id !== "en");
 
 // A machine can turn a safety instruction around: "keep away" became "go near" in one language.
-test("the warnings of a report stay Indonesian in every regional language, the questions do not", () => {
-  expect(warnings).toHaveLength(48);
+test("the warnings stay Indonesian in every regional language, a report's questions do not", () => {
+  // A report's 48, and the volcano's two on Pantauan.
+  expect(warnings).toHaveLength(50);
+  expect(warnings).toContain("watch.volcano.radius");
+  expect(warnings).toContain("sigap.watch.text");
   expect(warnings).toContain("safety.tsunami");
   expect(warnings).toContain("chronology.tsunami.step6.warning");
   const question = "chronology.tsunami.step6.question";

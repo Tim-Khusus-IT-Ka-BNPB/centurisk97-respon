@@ -15,9 +15,11 @@ export const isTranslated = (key: string) =>
 // siaga, are shown in it only once a speaker has checked them; until then they stay Indonesian.
 export const SPEAKER_CHECKED: readonly string[] = ["en"];
 
-// The warnings of a report: the safety line of its hazard, and the one a dangerous answer brings.
+// The warnings: a report's, being the safety line of its hazard and the one a dangerous answer brings,
+// and the two lines of Pantauan that keep people out of a volcano's danger radius.
+const VOLCANO: readonly string[] = ["watch.volcano.radius", "sigap.watch.text"];
 export const isWarning = (key: string) =>
-  key.startsWith("safety.") || (key.startsWith("chronology.") && key.endsWith(".warning"));
+  key.startsWith("safety.") || (key.startsWith("chronology.") && key.endsWith(".warning")) || VOLCANO.includes(key);
 
 const placeholders = (text: string) => [...text.matchAll(/\{[a-zA-Z]+\}/g)].map((found) => found[0]).sort();
 const digits = (text: string) => [...text.matchAll(/\d+(?:[.,]\d+)*/g)].map((found) => found[0]).sort();
