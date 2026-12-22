@@ -68,6 +68,7 @@ export const PAGE_TEXTS = {
     "emergency.startLead",
     "emergency.step.",
     "home.report",
+    "missing.title",
     "identity.",
     "consent.",
     "known.",

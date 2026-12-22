@@ -10,7 +10,11 @@ import type { Route } from "./+types/start";
 export const headers = () => ({ "cache-control": "private, no-store" });
 
 export const meta = (args: Route.MetaArgs) =>
-  pageMeta(args, { title: "page.report.title", description: "meta.report.description", path: "/report" });
+  pageMeta(args, {
+    title: new URLSearchParams(args.location.search).has("missing") ? "page.missing.title" : "page.report.title",
+    description: "meta.report.description",
+    path: "/report",
+  });
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   return loadStartPage(new URL(request.url), context.api, languageFrom(request.headers.get("cookie")));

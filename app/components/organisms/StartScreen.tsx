@@ -220,11 +220,16 @@ function StaffSession() {
   );
 }
 
+// Who reports is asked here for the missing person page too, which then takes over: its name stands on the page, and
+// the six steps of a disaster report, which it has not, do not.
+const useForMissing = () => useSearchParams()[0].has("missing");
+
 // Beside the start on a wide screen: the steps of a report with this one marked, and the life line.
 export function StartAside() {
+  const missing = useForMissing();
   return (
     <div className="flex flex-col gap-4">
-      <StepList flow="report" n={1} heading="about.steps.title" />
+      {missing ? null : <StepList flow="report" n={1} heading="about.steps.title" />}
       <LifeLine />
     </div>
   );
@@ -234,13 +239,14 @@ export function StartAside() {
 // beside the page, so it shows which of them this is above it.
 export function StartHeading() {
   const t = useText();
+  const missing = useForMissing();
   return (
     <>
-      <h1 className="sr-only">{t("home.report")}</h1>
+      <h1 className={missing ? "text-page font-bold" : "sr-only"}>{t(missing ? "missing.title" : "home.report")}</h1>
       <div className="flex flex-col gap-2 lg:hidden">
         {/* A phone has no room for the aside, so its 112 line comes first, before the form. */}
         <LifeLine />
-        <StepBar flow="report" n={1} />
+        {missing ? null : <StepBar flow="report" n={1} />}
       </div>
     </>
   );

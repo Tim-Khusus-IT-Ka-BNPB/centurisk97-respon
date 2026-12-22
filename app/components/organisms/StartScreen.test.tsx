@@ -4,7 +4,7 @@ import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../../src/testing/samples";
 import type { StartActionData, StartPageData } from "../../lib/startTypes";
 import { ALL_TEXTS, never, renderPage } from "../../testing/render";
-import { StartHeading, StartScreen } from "./StartScreen";
+import { StartAside, StartHeading, StartScreen } from "./StartScreen";
 
 const profile = SAMPLE_ME.knownReporters[0] as (typeof SAMPLE_ME.knownReporters)[number];
 const withDraft = {
@@ -339,6 +339,23 @@ describe("the start's heading", () => {
     expect(screen.getByRole("link", { name: "Telepon 112" }).getAttribute("href")).toBe("tel:112");
     const bars = [...view.container.querySelectorAll("ol[aria-hidden] li")];
     expect(bars.map((bar) => bar.className.includes("bg-primary"))).toEqual([true, false, false, false, false, false]);
+    view.unmount();
+    renderPage(<StartAside />, { path: "/report" });
+    expect(await screen.findByRole("heading", { name: "Cara melapor" })).toBeTruthy();
+  });
+
+  test("for the missing person page it is that page's name in sight, with no steps of a disaster report", async () => {
+    const start = (
+      <>
+        <StartHeading />
+        <StartAside />
+      </>
+    );
+    renderPage(start, { path: "/report", entry: "/report?missing=1" });
+    const title = await screen.findByRole("heading", { level: 1, name: "Lapor orang hilang" });
+    expect(title.className).not.toContain("sr-only");
+    expect(screen.queryByText(/Langkah|Cara melapor/)).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Telepon 112" })).toHaveLength(2);
   });
 });
 

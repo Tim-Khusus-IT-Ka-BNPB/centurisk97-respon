@@ -38,7 +38,13 @@ describe("route modules", () => {
     expect(meta(privacy, privacy.loader({ request: visit() } as Args))).toEqual({
       title: "Kebijakan privasi, Respon Bencana BNPB",
     });
-    for (const route of [draft, start, home]) expect(route.meta({ data: undefined, matches: [] } as Args)).toEqual([]);
+    // Who reports is asked on /report for the missing person page too, under that page's name.
+    const startTitle = (search: string) =>
+      start.meta({ data: { texts: pickTexts(PAGE_TEXTS.start) }, matches: [], location: { search } } as Args)[0];
+    expect(startTitle("?missing=1")).toEqual({ title: "Lapor orang hilang, Respon Bencana BNPB" });
+    expect(startTitle("")).toEqual({ title: "Lapor bencana, Respon Bencana BNPB" });
+    for (const route of [draft, start, home])
+      expect(route.meta({ data: undefined, matches: [], location: { search: "" } } as Args)).toEqual([]);
   });
 
   test("the root hands the site's address to every page's links", () => {
