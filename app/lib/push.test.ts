@@ -162,6 +162,8 @@ describe("the iOS app's push", () => {
     tap({ notification: { data: { url: "/info?regency=32.01" } } });
     tap({ notification: { data: { url: "//evil.test/x" } } });
     tap({ notification: { data: { url: "/\\evil.test/x" } } });
+    tap({ notification: { data: { url: "/\t/evil.test/x" } } });
+    tap({ notification: { data: { url: "/\n/evil.test/x" } } });
     tap({ notification: { data: { url: "https://evil.test/" } } });
     tap({ notification: { data: { url: 5 } } });
     tap({ notification: {} });
@@ -175,7 +177,7 @@ describe("the iOS app's push", () => {
   test("a tap opens the page in this window", async () => {
     const { plugin, listeners } = nativeWith({});
     const assign = vi.fn();
-    vi.stubGlobal("location", { assign });
+    vi.stubGlobal("location", { assign, href: "https://respon.example.test/" });
     openTappedWarnings(inApp(plugin));
     await vi.waitFor(() => expect(listeners.has("pushNotificationActionPerformed")).toBe(true));
     (listeners.get("pushNotificationActionPerformed") as (action: unknown) => void)({

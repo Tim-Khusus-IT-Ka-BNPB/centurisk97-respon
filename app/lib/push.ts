@@ -1,5 +1,7 @@
 // The browser's push, behind one seam: the panel is tested without a real push service.
 
+import { isOwnAddress } from "../../src/domain/ownAddress";
+
 // The phone as the API knows it: the push service's address and the phone's own keys.
 export type PushPhone = {
   readonly endpoint: string;
@@ -132,7 +134,7 @@ export function openTappedWarnings(
   if (plugin === null) return () => {};
   const listening = plugin.addListener("pushNotificationActionPerformed", ({ notification }) => {
     const url = notification.data?.url;
-    if (typeof url === "string" && /^\/(?![/\\])/.test(url)) open(url);
+    if (isOwnAddress(url, globalThis.location.href)) open(url);
   });
   return () => void Promise.resolve(listening).then((one) => one.remove());
 }

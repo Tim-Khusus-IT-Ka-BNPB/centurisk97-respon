@@ -273,6 +273,9 @@ test.each([
   ["/info?regency=11.08", "/info?regency=11.08"],
   ["//example.test/info", "/info"],
   ["/\\example.test/info", "/info"],
+  ["/\t/example.test/info", "/info"],
+  ["/\n/example.test/info", "/info"],
+  ["//", "/info"],
   ["https://example.test/", "/info"],
   [undefined, "/info"],
 ])("a warning that names %s opens %s, only ever a page of this site", async (url, opened) => {

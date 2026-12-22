@@ -3,7 +3,7 @@
 // Built files (hashed names): the kept copy first. The API is never kept. Raise VERSION on any change.
 // Its parts are in public/sw/, loaded below; the page registers it past the HTTP cache, so a change to
 // a part updates the worker too. Rule ids in brackets (I1, M4, ...) are those of its design of record.
-const VERSION = "lapor-19";
+const VERSION = "lapor-20";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home, the emergency page (a known reporter's only; a page led on from it is never
 // kept in its place) and the page that says there is no signal, each with its files.
@@ -54,6 +54,16 @@ self.addEventListener("install", (event) => event.waitUntil(install()));
 self.addEventListener("activate", (event) => event.waitUntil(activate()));
 self.addEventListener("fetch", answer);
 
+// Whether an address is a page of this site, as in src/domain/ownAddress.ts: the worker loads no module.
+function isOwn(address) {
+  if (typeof address !== "string" || !address.startsWith("/")) return false;
+  try {
+    return new URL(address, self.location.origin).origin === self.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 // A warning of the outlook (M07): shown as sent; a tap opens its Info daerah page, only ever this site's.
 self.addEventListener("push", (event) => {
   const message = (() => {
@@ -64,7 +74,7 @@ self.addEventListener("push", (event) => {
     }
   })();
   if (!message || typeof message.title !== "string") return;
-  const url = typeof message.url === "string" && /^\/(?![/\\])/.test(message.url) ? message.url : "/info";
+  const url = isOwn(message.url) ? message.url : "/info";
   event.waitUntil(
     self.registration.showNotification(message.title, {
       body: typeof message.body === "string" ? message.body : "",
