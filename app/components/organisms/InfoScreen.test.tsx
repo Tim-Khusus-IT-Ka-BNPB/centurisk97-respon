@@ -37,7 +37,17 @@ describe("the regional outlook", () => {
     expect(within(days[1] as HTMLElement).getByText("Normal")).toBeTruthy();
     expect(within(days[1] as HTMLElement).getByText("Tidak ada peringatan di atas Normal.")).toBeTruthy();
     expect(within(days[2] as HTMLElement).getByText("Curah hujan belum diketahui")).toBeTruthy();
-    expect(screen.getByText(": Siapkan tas siaga", { exact: false })).toBeTruthy();
+    // Each threat once, the highest first, at its highest level with what to do about it.
+    const advice = screen.getByRole("heading", { name: "Yang perlu disiapkan" }).parentElement as HTMLElement;
+    expect(
+      within(advice)
+        .getAllByRole("listitem")
+        .map((one) => one.textContent),
+    ).toEqual([
+      expect.stringMatching(/^BanjirAwasBersihkan selokan/),
+      expect.stringMatching(/^Gelombang tinggiSiagaTunda melaut/),
+      expect.stringMatching(/^LongsorWaspadaJauhi lereng/),
+    ]);
     expect(phones()).toEqual(["tel:112", "tel:117", "tel:080011080001"]);
     expect(screen.getByRole("link", { name: "Ganti wilayah" }).getAttribute("href")).toBe("/info");
     expect(screen.queryByRole("searchbox")).toBeNull();
@@ -48,7 +58,7 @@ describe("the regional outlook", () => {
     expect(await screen.findByText("Status 3 hari ke depan: Awas")).toBeTruthy();
     expect(screen.getByText("Paling tinggi: Banjir")).toBeTruthy();
     const figures = [...document.querySelectorAll("dl > div")].map((one) => one.textContent);
-    expect(figures).toEqual(["Ancaman2", "Hari Waspada ke atas1 dari 3 hari", "Hujan terbesarHujan 62 mm"]);
+    expect(figures).toEqual(["Ancaman3", "Hari Waspada ke atas2 dari 3 hari", "Hujan terbesarHujan 62 mm"]);
     expect(
       analysisOf({ ...OUTLOOK, days: [{ date: "2026-11-27", rainMm: null, rainLevel: null, threats: [] }] }),
     ).toEqual({
@@ -71,8 +81,9 @@ describe("the regional outlook", () => {
     expect(screen.getByText("-")).toBeTruthy();
   });
 
-  test("with no BPBD of its own and no advice: 112 and 117 alone", async () => {
-    draw({ kind: "outlook", query: "", outlook: { ...OUTLOOK, advice: [], contact: { level: "national" } } });
+  test("with no BPBD of its own and no threat: 112 and 117 alone, and nothing to prepare for", async () => {
+    const days = OUTLOOK.days.map((day) => ({ ...day, threats: [] }));
+    draw({ kind: "outlook", query: "", outlook: { ...OUTLOOK, days, contact: { level: "national" } } });
     expect(await screen.findByRole("heading", { name: "Nomor yang bisa ditelepon" })).toBeTruthy();
     expect(phones()).toEqual(["tel:112", "tel:117"]);
     expect(screen.queryByText("Yang perlu disiapkan")).toBeNull();

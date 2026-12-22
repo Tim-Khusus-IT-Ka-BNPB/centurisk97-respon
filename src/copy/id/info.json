@@ -65,5 +65,19 @@
   "info.analysis.threatCount": "Ancaman",
   "info.locate.none": "Lokasi Anda belum cocok dengan desa mana pun di data wilayah. Cari nama kabupaten, kota, kecamatan, atau desa di bawah.",
   "info.search.unreachable": "Pencarian wilayah belum bisa dijangkau sekarang. Periksa sinyal, lalu coba lagi.",
-  "info.search.retry": "Coba lagi"
+  "info.search.retry": "Coba lagi",
+  "info.threat.BNJ": "Banjir",
+  "info.threat.LSR": "Longsor",
+  "info.threat.API": "Titik panas",
+  "info.threat.ASP": "Asap (PM2,5)",
+  "info.threat.GEL": "Gelombang tinggi",
+  "info.threat.ROB": "Rob",
+  "info.threat.CEX": "Angin kencang",
+  "info.advice.BNJ": "Bersihkan selokan, naikkan barang penting ke tempat tinggi, dan siapkan tas siaga.",
+  "info.advice.LSR": "Jauhi lereng saat hujan deras. Bila tampak retakan tanah atau air keruh dari lereng, segera menjauh.",
+  "info.advice.API": "Jangan membakar lahan atau sampah. Laporkan api sejak masih kecil.",
+  "info.advice.ASP": "Pakai masker di luar rumah dan kurangi kegiatan di luar ruangan.",
+  "info.advice.GEL": "Tunda melaut dan jauhi pantai selama gelombang masih tinggi.",
+  "info.advice.ROB": "Naikkan barang dari lantai dan jangan lewati jalan yang terendam air laut.",
+  "info.advice.CEX": "Jauhi pohon besar dan papan reklame. Masukkan barang yang mudah terbang."
 }
