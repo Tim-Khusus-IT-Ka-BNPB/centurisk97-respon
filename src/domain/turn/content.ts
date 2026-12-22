@@ -44,6 +44,15 @@ export type SameEventOffer = {
 };
 
 // Offered once, after the place: the report it joins, or none.
+// One of those as the card tells it, its time in the place's zone.
+export type NearbyEvent = {
+  readonly hazardType: HazardTypeId;
+  readonly date: string;
+  readonly time: string;
+  readonly zone: string;
+  readonly reporters: number;
+};
+
 export type SameEvent = {
   readonly districtName: string;
   readonly offers: readonly SameEventOffer[];

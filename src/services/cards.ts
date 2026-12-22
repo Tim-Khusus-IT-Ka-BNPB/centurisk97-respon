@@ -1,7 +1,6 @@
 import type { Card } from "../contract/card";
 import { copy } from "../copy";
-import { hazardKey } from "../copy/hazardKey";
-import { localClockText, localDateText } from "../copy/time";
+import { localClockText } from "../copy/time";
 import { type ChronologyStep, chronologySteps, coreSteps, isExclusive } from "../domain/chronology";
 import { VICTIM_ANSWERS } from "../domain/emergency";
 import { localClock, localDate, type Zone } from "../domain/eventTime";
@@ -17,6 +16,7 @@ import {
   type AskedCounts,
   type DraftContent,
   type FollowUpOf,
+  type NearbyEvent,
   type PlaceReading,
   photoMax,
   type QuakePick,
@@ -312,16 +312,18 @@ function followUpCard(base: CardBase, content: DraftContent, followUp: FollowUpO
 // What is already reported in the district, each as its kind, since when and from how many people:
 // no name, number, ticket or words of another reporter (D104).
 function sameEventCard(base: CardBase, sameEvent: SameEvent, zone: Zone): Card {
-  const offers = sameEvent.offers.map((offer) =>
-    copy.format("card.sameEvent.offer", {
-      hazard: copy.text(hazardKey(offer.hazardType)).toLowerCase(),
-      since: `${localDateText(localDate(offer.sinceMs, zone))}, ${localClockText(localClock(offer.sinceMs, zone))} ${zone}`,
-      reporters: offer.reporters,
+  const offers = sameEvent.offers.map(
+    ({ hazardType, sinceMs, reporters }): NearbyEvent => ({
+      hazardType,
+      date: localDate(sinceMs, zone),
+      time: localClock(sinceMs, zone),
+      zone,
+      reporters,
     }),
   );
   return {
     ...base,
-    params: { district: sameEvent.districtName, offers: offers.join("; ") },
+    params: { district: sameEvent.districtName, offers: JSON.stringify(offers) },
     kind: "choice",
     titleKey: "card.sameEvent.title",
     promptKey: "card.sameEvent.prompt",
@@ -350,7 +352,7 @@ function quakeCard(base: CardBase, quakes: QuakePick, content: DraftContent, zon
         option(String(index), "card.quake.option", null, {
           labelParams: {
             magnitude: Number(quake.value.magnitude).toFixed(1).replace(".", ","),
-            date: localDateText(localDate(quake.startsAtMs, zone)),
+            date: localDate(quake.startsAtMs, zone),
             time: localClockText(localClock(quake.startsAtMs, zone)),
             zone,
             km: Math.round(km),

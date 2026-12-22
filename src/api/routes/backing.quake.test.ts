@@ -135,7 +135,9 @@ describe("the quake a report tells of", () => {
     const { ticket, draft: after } = await answered(["1"]);
     // Its own line of the conversation says which.
     const line = after.transcript.findLast((one) => one.speaker === "reporter");
-    expect(line).toMatchObject({ textMasked: expect.stringMatching(/^Magnitudo 4,4, .* WIB, 22 km dari sini$/) });
+    expect(line).toMatchObject({
+      textMasked: expect.stringMatching(/^Magnitudo 4,4, \d+ \p{L}+ \d{4} pukul \d{2}\.\d{2} WIB, 22 km dari sini$/u),
+    });
     expect((await read(ticket)).quake?.tie).toMatchObject({
       madeBy: "reporter",
       sure: true,

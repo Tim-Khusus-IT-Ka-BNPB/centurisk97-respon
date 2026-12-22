@@ -3,6 +3,7 @@ import type { DraftBody } from "../../../src/contract/draft";
 import type { Text } from "../../../src/copy/text";
 import { cn } from "../../lib/cn";
 import { factText, parseFacts } from "../../lib/noted";
+import { questionText } from "../../lib/questionText";
 import { useText } from "../../lib/text";
 import { SigapAvatar } from "./SigapAvatar";
 
@@ -21,8 +22,8 @@ export function lineKeys(transcript: readonly Entry[]): readonly string[] {
 
 // A question line: its question when it has one (a guided step's line is stored by its progress
 // heading), else its heading, both with the line's params.
-function questionText(t: Text, entry: Extract<Entry, { speaker: "assistant" }>) {
-  return t(entry.promptKey ?? entry.copyKey, entry.params);
+function lineText(t: Text, entry: Extract<Entry, { speaker: "assistant" }>) {
+  return questionText(t, entry.promptKey ?? entry.copyKey, entry.params);
 }
 
 // What Sigap read from a message, listed so the reporter can check it and correct it.
@@ -81,7 +82,7 @@ function Lines({ entries, keys }: { readonly entries: readonly Entry[]; readonly
               ) : entry.copyKey === "reply.noted" ? (
                 <Noted facts={entry.params.facts} />
               ) : (
-                breakAfterSlash(questionText(t, entry))
+                breakAfterSlash(lineText(t, entry))
               )}
             </div>
           </li>

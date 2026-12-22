@@ -57,7 +57,10 @@ export function answerLine(
     const picked = options.find((option) => option.id === id);
     const label =
       picked && "labelParams" in picked && picked.labelParams
-        ? copy.format(picked.labelKey, picked.labelParams)
+        ? copy.format(picked.labelKey, {
+            ...picked.labelParams,
+            date: localDateText(String(picked.labelParams.date)),
+          })
         : textOf(picked?.labelKey ?? `common.${id}`);
     if (label) parts.push(label);
   }

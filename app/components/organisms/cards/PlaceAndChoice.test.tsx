@@ -223,7 +223,7 @@ describe("choice cards", () => {
         {
           id: "0",
           labelKey: "card.quake.option",
-          labelParams: { magnitude: "5,0", date: "2 Desember 2026", time: "15.04", zone: "WIB", km: 22 },
+          labelParams: { magnitude: "5,0", date: "2026-12-02", time: "15.04", zone: "WIB", km: 22 },
           noteKey: null,
           exclusive: false,
           danger: false,

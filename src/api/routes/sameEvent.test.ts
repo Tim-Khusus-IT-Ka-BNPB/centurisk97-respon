@@ -64,7 +64,15 @@ describe("the same event", () => {
     expect(draft.card).toMatchObject({ kind: "choice", fieldId: "sameEvent", titleKey: "card.sameEvent.title" });
     const card = draft.card as { options: { id: string }[]; params: Record<string, string> };
     expect(card.options.map((option) => option.id)).toEqual(["flood", "none"]);
-    expect(card.params.offers).toMatch(/^banjir sejak \d+ November 2026, \d{2}\.\d{2} WIB dari 1 warga$/);
+    expect(JSON.parse(card.params.offers as string)).toEqual([
+      {
+        hazardType: "flood",
+        date: expect.stringMatching(/^2026-11-\d{2}$/),
+        time: expect.stringMatching(/^\d{2}:\d{2}$/),
+        zone: "WIB",
+        reporters: 1,
+      },
+    ]);
     expect(JSON.stringify(draft)).not.toContain(first);
     expect(JSON.stringify(draft)).not.toContain("Uji Rahasia");
 

@@ -18,6 +18,7 @@ import { problemOf, problemText } from "../../../lib/envelope";
 import { settleExclusive } from "../../../lib/exclusive";
 import { HAZARD_ICONS } from "../../../lib/hazardIcons";
 import { useBusy } from "../../../lib/hooks";
+import { optionText, questionText } from "../../../lib/questionText";
 import { useText } from "../../../lib/text";
 import { CardShell, TurnForm, useDraftView, useFocusField, usePostedOptions, usePostedValue } from "./CardShell";
 import { SaveAction } from "./FormCards";
@@ -50,7 +51,7 @@ function OptionButton({
       id={`option-${option.id}`}
       name="optionIds"
       value={option.id}
-      label={t(option.labelKey, option.labelParams)}
+      label={optionText(t, option)}
       note={noteOf(option, t)}
       extra={option.guess ? t("card.choice.hazardType.guess") : null}
       icon={icon}
@@ -67,7 +68,7 @@ function OtherText({ option, focus }: { readonly option: Option; readonly focus:
   return (
     <Field
       id="other"
-      label={t(option.labelKey, option.labelParams)}
+      label={optionText(t, option)}
       hint={t("chronology.otherHint", { max: Number(option.freeTextMaxLength) })}
       error={problemText(t, problemOf(envelope, "other"))}
       focus={focus}
@@ -116,7 +117,7 @@ function CheckedTiles({
               checked={posted ? posted.includes(option.id) : option.guess === true}
               autoFocus={focus === "options" && index === 0}
               describedBy={refused}
-              label={t(option.labelKey, option.labelParams)}
+              label={optionText(t, option)}
               note={noteOf(option, t)}
               extra={option.guess ? t("card.choice.hazardType.guess") : null}
               onChange={multiple ? change : undefined}
@@ -185,7 +186,7 @@ function ChoiceList({ card }: { readonly card: ChoiceLike }) {
     <CardShell
       card={card}
       title={title}
-      prompt={stepped || card.promptKey === null ? null : t(card.promptKey, card.params)}
+      prompt={stepped || card.promptKey === null ? null : questionText(t, card.promptKey, card.params)}
       progress={stepped ? t("card.chronologyStep.progress", card.params) : null}
       focusId={focus === "options" ? `option-${guessesFirst(card.options)[0]?.id}` : focus}
     >
