@@ -59,7 +59,7 @@ export function FolderHead({ folder }: { readonly folder: Folder }) {
         <Notice kind="error">
           <p>
             {t("desk.doubt.stopped", {
-              date: longDate(stopped.at),
+              date: longDate(t, stopped.at),
               released: stopped.released,
               real: stopped.real,
             })}

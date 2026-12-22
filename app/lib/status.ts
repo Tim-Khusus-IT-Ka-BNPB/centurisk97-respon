@@ -7,7 +7,7 @@ import { searchStatus } from "./place";
 
 // A limit's words with its retry time filled in.
 export function limitText(t: Text, envelope: ErrorEnvelope, nowMs: number): string {
-  const retry = envelope.retryAt ? retryText(envelope.retryAt, nowMs) : null;
+  const retry = envelope.retryAt ? retryText(t, envelope.retryAt, nowMs) : null;
   const retryTime = retry ? t(retry.key, retry.params) : "";
   return t(envelope.error.copyKey, { ...envelope.error.params, retryTime });
 }

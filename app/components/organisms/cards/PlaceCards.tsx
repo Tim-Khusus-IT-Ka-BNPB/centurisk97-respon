@@ -11,7 +11,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { Form, Link, useNavigation, useSubmit } from "react-router";
 import type { Card } from "../../../../src/contract/card";
-import { localDateText } from "../../../../src/copy/time";
+import { dateText } from "../../../../src/copy/time";
 import { precisionText } from "../../../../src/copy/values";
 import { readPosition } from "../../../lib/device";
 import { problemOf, problemText } from "../../../lib/envelope";
@@ -314,7 +314,7 @@ function Results({ card }: { readonly card: SearchCard }) {
         </TurnForm>
       ) : null}
       <p className="text-meta text-muted">
-        {t("card.placeSearch.dataDate", { dataDate: localDateText(card.places.dataDate) })}
+        {t("card.placeSearch.dataDate", { dataDate: dateText(t, card.places.dataDate) })}
       </p>
     </div>
   );

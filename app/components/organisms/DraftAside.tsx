@@ -57,7 +57,7 @@ export function DraftAside({ draft }: { readonly draft: DraftBody }) {
           {t(draft.followUpOf === null ? "resume.keptUntil" : "card.followUp.keptUntil", {
             time: clockTime(kept),
             zone: kept.zone,
-            date: longDate(kept),
+            date: longDate(t, kept),
           })}
         </p>
       </section>

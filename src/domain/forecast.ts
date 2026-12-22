@@ -146,7 +146,7 @@ export type RegencyWarning = {
   readonly regencyCode: string;
   readonly regencyName: string;
   readonly provinceName: string;
-  // The highest level of its threats over the days, and the threats at that level.
+  // The highest level of its threats over the days, and the codes of the threats at that level.
   readonly level: Exclude<Level, 0>;
   readonly threats: readonly string[];
 };
@@ -160,7 +160,7 @@ export function warningsOf(file: ForecastFile): readonly RegencyWarning[] {
       const threats = (outlookOf(file, code) as Outlook).days.flatMap((day) => day.threats);
       const level = Math.max(0, ...threats.map((one) => one.level));
       if (level === 0) return [];
-      const top = [...new Set(threats.filter((one) => one.level === level).map((one) => one.label))];
+      const top = [...new Set(threats.filter((one) => one.level === level).map((one) => one.code))];
       return [
         {
           regencyCode: code,

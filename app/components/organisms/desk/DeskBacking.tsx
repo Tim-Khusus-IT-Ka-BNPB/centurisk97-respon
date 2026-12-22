@@ -235,7 +235,7 @@ function QuakeLine({ quake }: { readonly quake: DeskQuake }) {
       <p className="font-semibold tabular-nums">
         {t("desk.quake.line", {
           magnitude: strength(magnitude),
-          date: longDate(at),
+          date: longDate(t, at),
           time: clockTime(at),
           zone: at.zone,
         })}

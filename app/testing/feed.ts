@@ -39,7 +39,7 @@ export const WATCH: Watch = {
         regencyName: "Kab. Aceh Utara",
         provinceName: "Aceh",
         level: 2,
-        threats: ["Banjir", "Longsor"],
+        threats: ["BNJ", "Longsor"],
       },
     ],
   },

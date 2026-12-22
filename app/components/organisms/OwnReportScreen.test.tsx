@@ -44,10 +44,10 @@ describe("the reporter's own report", () => {
     draw();
     const documents = within(await screen.findByRole("region", { name: "Dokumen laporan" }));
     const [second, first] = documents.getAllByRole("listitem").filter((item) => item.textContent?.startsWith("Versi"));
-    expect(second?.textContent).toContain("Versi 2TerbaruKoreksi petugas di lapangan, 23 Nov 2026, 12.00 WIB");
+    expect(second?.textContent).toContain("Versi 2TerbaruKoreksi petugas di lapangan, 23 November 2026, 12.00 WIB");
     expect(second?.textContent).toContain("Meninggal: belum didata menjadi 2 orang");
     expect(second?.textContent).toContain("Hilang: belum didata menjadi tidak ada");
-    expect(first?.textContent).toContain("Versi 1Laporan awal Anda, 23 Nov 2026, 09.00 WIB");
+    expect(first?.textContent).toContain("Versi 1Laporan awal Anda, 23 November 2026, 09.00 WIB");
     expect(first?.textContent).not.toContain("Terbaru");
     for (const [name, file] of [
       ["Unduh PDF versi 2", "v2.pdf"],

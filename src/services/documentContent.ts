@@ -65,7 +65,7 @@ const EMBLEM = pictureOf(bytesOf(emblemFile)) as Picture;
 
 const list = new Intl.ListFormat("id-ID", { style: "long", type: "conjunction" });
 const at = (instant: Instant) =>
-  t("stage.reachedAt", { date: longDate(instant), time: clockTime(instant), zone: instant.zone });
+  t("stage.reachedAt", { date: longDate(t, instant), time: clockTime(instant), zone: instant.zone });
 
 const placeOf = (states: FieldStates) => (states.place as { readonly value: PlaceValue }).value;
 

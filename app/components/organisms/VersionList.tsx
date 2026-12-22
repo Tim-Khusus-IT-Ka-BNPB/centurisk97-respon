@@ -2,7 +2,7 @@ import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import type { ReportVersion } from "../../../src/contract/ownReport";
 import type { Text } from "../../../src/copy/text";
-import { clockTime, shortDate } from "../../../src/copy/time";
+import { clockTime, longDate } from "../../../src/copy/time";
 import { rowParts } from "../../../src/copy/values";
 import { useText } from "../../lib/text";
 
@@ -119,7 +119,7 @@ export function VersionList({
                   <p className="text-meta text-muted tabular-nums">
                     {t(`version.maker.${voice}.${maker}`)}
                     {", "}
-                    {t("version.at", { date: shortDate(one.at), time: clockTime(one.at), zone: one.at.zone })}
+                    {t("version.at", { date: longDate(t, one.at), time: clockTime(one.at), zone: one.at.zone })}
                   </p>
                 </div>
               </div>

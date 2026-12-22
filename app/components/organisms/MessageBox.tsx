@@ -27,7 +27,7 @@ function ChatClosed({
   until: NonNullable<DraftBody["chatClosedUntil"]>;
 }) {
   const t = useText();
-  const retry = retryText(until, Date.now());
+  const retry = retryText(t, until, Date.now());
   return (
     <div className="mt-auto flex flex-col gap-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:mb-6">
       <Notice kind="limit">

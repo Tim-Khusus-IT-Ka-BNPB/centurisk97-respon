@@ -19,12 +19,12 @@ describe("the regional outlook", () => {
   test("three days, each level in words, the advice, and the regency's BPBD after 112 and 117", async () => {
     draw({ kind: "outlook", query: "", outlook: OUTLOOK });
     expect(await screen.findByRole("heading", { name: "Tiga hari ke depan di Kab. Aceh Utara" })).toBeTruthy();
-    expect(screen.getByText(/^Provinsi Aceh\. Prakiraan dibuat 26 November 2026/)).toBeTruthy();
+    expect(screen.getByText(/^Provinsi Aceh\. Prakiraan dibuat 26 November 2026, 06\.00 WIB/)).toBeTruthy();
     const days = screen.getAllByRole("listitem").filter((item) => item.querySelector("h3"));
     expect(days.map((day) => day.querySelector("h3")?.textContent)).toEqual([
-      "Kamis, 26 November",
-      "Jumat, 27 November",
-      "Sabtu, 28 November",
+      "Kamis, 26 November 2026",
+      "Jumat, 27 November 2026",
+      "Sabtu, 28 November 2026",
     ]);
     const first = within(days[0] as HTMLElement);
     expect(first.getByText("Hujan 62 mm")).toBeTruthy();

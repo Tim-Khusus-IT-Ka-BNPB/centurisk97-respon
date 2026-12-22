@@ -19,7 +19,7 @@ export type Status = (typeof STATUSES)[number];
 export type Item = DeskQueue["items"][number];
 
 export const when = (t: Text, key: string, instant: Instant) =>
-  t(key, { date: longDate(instant), time: clockTime(instant), zone: instant.zone });
+  t(key, { date: longDate(t, instant), time: clockTime(instant), zone: instant.zone });
 
 // The same in a dense list: "25 Nov 2026, 06.29 WIB".
 export const whenShort = (t: Text, instant: Instant) =>

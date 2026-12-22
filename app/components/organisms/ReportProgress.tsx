@@ -2,7 +2,7 @@ import { Icon } from "@centurisk97/platform/kit";
 import { Fragment, type ReactNode } from "react";
 import type { Tracking } from "../../../src/contract/tracking";
 import { hazardKey } from "../../../src/copy/hazardKey";
-import { clockTime, type Instant, localClockText, localDateText, longDate } from "../../../src/copy/time";
+import { clockTime, dateText, type Instant, localClockText, longDate } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
 
@@ -11,7 +11,7 @@ import { useText } from "../../lib/text";
 const useAt = () => {
   const t = useText();
   return (instant: Instant) =>
-    t("stage.reachedAt", { date: longDate(instant), time: clockTime(instant), zone: instant.zone });
+    t("stage.reachedAt", { date: longDate(t, instant), time: clockTime(instant), zone: instant.zone });
 };
 
 function Row({ label, value }: { readonly label: string; readonly value: string }) {
@@ -148,10 +148,10 @@ export function ReportEvent({ tracking }: { readonly tracking: Tracking }) {
   let eventTime: string | null = null;
   if (event?.kind === "olderThan30Days") eventTime = t("value.eventTime.olderThan30Days");
   else if (event?.kind === "dateOnly")
-    eventTime = t("value.eventTime.dateOnly", { date: localDateText(event.localDate) });
+    eventTime = t("value.eventTime.dateOnly", { date: dateText(t, event.localDate) });
   else if (event)
     eventTime = t("value.eventTime.dateTime", {
-      date: localDateText(event.localDate),
+      date: dateText(t, event.localDate),
       time: localClockText(event.localTime),
       zone: event.zone,
     });

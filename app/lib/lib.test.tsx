@@ -4,11 +4,13 @@ import { makeText } from "../../src/copy/text";
 import {
   clockTime,
   dateText,
+  dateTimeText,
   localClockText,
   localDateOf,
   localDateText,
   longDate,
   retryText,
+  weekdayText,
 } from "../../src/copy/time";
 import { unitKeyOf } from "../../src/copy/units";
 import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_STALE_TURN } from "../../src/testing/samples";
@@ -109,29 +111,35 @@ describe("times in the place's zone", () => {
 
   test("a clock time and date are shown in the zone, not the phone's", () => {
     expect(clockTime(instant)).toBe("00.05");
-    expect(longDate(instant)).toBe("24 November 2026");
+    expect(longDate(t, instant)).toBe("24 November 2026");
     expect(clockTime({ ...instant, zone: "WIT" })).toBe("02.05");
     expect(clockTime({ ...instant, zone: "WITA" })).toBe("01.05");
     expect(localDateText("2026-11-23")).toBe("23 November 2026");
     expect(localClockText("14:30")).toBe("14.30");
-    // The same date in the catalogue's words: Indonesian reads as Intl does, and another language
-    // names its own month; the year's digits are never grouped.
+    // In the page's words: Indonesian reads as Intl does, and another language names its own month and weekday;
+    // the year's digits are never grouped.
     expect(localDateOf(instant)).toBe("2026-11-24");
-    expect(dateText(t, localDateOf(instant))).toBe(longDate(instant));
+    expect(dateTimeText(t, instant)).toBe("24 November 2026, 00.05");
+    expect(weekdayText(t, "2026-11-24")).toBe("Selasa, 24 November 2026");
     expect(dateText(t, "2026-01-05")).toBe("5 Januari 2026");
-    const english = makeText({ "common.date": "{month} {day}, {year}", "common.month.11": "November" });
+    const english = makeText({
+      "common.date": "{month} {day}, {year}",
+      "common.month.11": "November",
+      "common.weekday.4": "Thursday",
+    });
     expect(dateText(english, "2026-11-19")).toBe("November 19, 2026");
+    expect(weekdayText(english, "2026-11-19")).toBe("Thursday, November 19, 2026");
   });
 
   test("a retry time names the day only when it is not today there", () => {
     const now = Date.parse("2026-11-23T18:00:00.000Z");
-    expect(retryText(instant, now)).toEqual({
+    expect(retryText(t, instant, now)).toEqual({
       key: "common.retryTime.today",
-      params: { time: "00.05", zone: "WIB", date: "24 November" },
+      params: { time: "00.05", zone: "WIB", date: "24 November 2026" },
     });
-    expect(retryText(instant, Date.parse("2026-11-23T10:00:00.000Z"))).toEqual({
+    expect(retryText(t, instant, Date.parse("2026-11-23T10:00:00.000Z"))).toEqual({
       key: "common.retryTime.otherDay",
-      params: { time: "00.05", zone: "WIB", date: "24 November" },
+      params: { time: "00.05", zone: "WIB", date: "24 November 2026" },
     });
   });
 });

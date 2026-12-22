@@ -93,7 +93,7 @@ function ReportSummary({ card }: { readonly card: SummaryCard }) {
         <p className="font-semibold tabular-nums">{t("card.summary.complete", { percent: draft.completePercent })}</p>
       )}
       <p className="text-meta text-muted tabular-nums">
-        {t("resume.keptUntil", { time: clockTime(kept), zone: kept.zone, date: longDate(kept) })}
+        {t("resume.keptUntil", { time: clockTime(kept), zone: kept.zone, date: longDate(t, kept) })}
       </p>
       <LifeLine />
       <p>{t("card.summary.reporter", { name: card.reporter.name, role })}</p>

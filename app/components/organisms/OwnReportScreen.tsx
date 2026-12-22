@@ -154,7 +154,7 @@ function FollowUp({ report, envelope }: { readonly report: OwnReportDetail; read
       <p className={open ? "tabular-nums" : "text-muted"}>
         {open
           ? t("followUp.lead", {
-              date: longDate(followUp.until),
+              date: longDate(t, followUp.until),
               time: clockTime(followUp.until),
               zone: followUp.until.zone,
             })

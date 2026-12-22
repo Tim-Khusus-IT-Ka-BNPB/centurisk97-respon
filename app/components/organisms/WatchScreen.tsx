@@ -2,7 +2,8 @@ import { Icon, Notice, StepNumber } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Watch } from "../../../src/contract/publicFeed";
-import type { Instant } from "../../../src/copy/time";
+import type { Text } from "../../../src/copy/text";
+import { dateTimeText, type Instant } from "../../../src/copy/time";
 import { advicePoints, reachesFarther } from "../../../src/domain/volcano";
 import { cn } from "../../lib/cn";
 import { isLimit } from "../../lib/envelope";
@@ -16,9 +17,6 @@ export type WatchLoad =
   | { readonly kind: "watch"; readonly watch: Watch }
   | { readonly kind: "unavailable"; readonly envelope: ErrorEnvelope | null };
 
-const madeTime = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" });
-const made = (iso: string) => madeTime.format(new Date(iso));
-
 // MAGMA's four levels, Normal to Awas, in the colours of the outlook's.
 const VOLCANO_STYLE = [
   "bg-sunken text-ink",
@@ -26,6 +24,9 @@ const VOLCANO_STYLE = [
   "bg-siaga text-on-siaga",
   "bg-signal text-on-signal",
 ];
+
+// A page kept on the phone from before the codes holds the names themselves.
+const threatName = (t: Text, code: string) => (t.has(`info.threat.${code}`) ? t(`info.threat.${code}`) : code);
 
 function Forecast({ forecast }: { readonly forecast: Watch["forecast"] }) {
   const t = useText();
@@ -41,7 +42,7 @@ function Forecast({ forecast }: { readonly forecast: Watch["forecast"] }) {
       ) : (
         <>
           <p className="max-w-[65ch] text-meta text-muted">
-            {t("watch.forecast.lead", { time: made(forecast.madeAt) })}
+            {t("watch.forecast.lead", { time: dateTimeText(t, { utc: forecast.madeAt, zone: "WIB" }) })}
           </p>
           {forecast.regencies.length === 0 ? (
             <p className="card-surface p-4">{t("watch.forecast.none")}</p>
@@ -60,7 +61,7 @@ function Forecast({ forecast }: { readonly forecast: Watch["forecast"] }) {
                       </span>
                       <LevelTag level={one.level} />
                     </span>
-                    <span className="text-meta">{one.threats.join(", ")}</span>
+                    <span className="text-meta">{one.threats.map((code) => threatName(t, code)).join(", ")}</span>
                   </Link>
                 </li>
               ))}
@@ -133,7 +134,10 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
       ) : (
         <>
           <p className="text-meta text-muted">
-            {t("watch.volcano.source", { source: volcanoes.source, time: made(volcanoes.madeAt) })}
+            {t("watch.volcano.source", {
+              source: volcanoes.source,
+              time: dateTimeText(t, { utc: volcanoes.madeAt, zone: "WIB" }),
+            })}
           </p>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {([1, 2, 3, 4] as const).map((level) => (

@@ -69,7 +69,7 @@ function Item({ item, hazardType }: { readonly item: NewsItem; readonly hazardTy
           ) : null}
         </p>
         <p className="text-meta text-muted tabular-nums">
-          {t("stage.reachedAt", { date: longDate(item.at), time: clockTime(item.at), zone: item.at.zone })}
+          {t("stage.reachedAt", { date: longDate(t, item.at), time: clockTime(item.at), zone: item.at.zone })}
         </p>
         <Told item={item} hazardType={hazardType} />
       </div>

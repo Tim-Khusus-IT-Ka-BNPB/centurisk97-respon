@@ -50,7 +50,7 @@ function DraftBodyView({ view, quiet }: { readonly view: DraftView; readonly qui
             {t(draft.followUpOf === null ? "resume.keptUntil" : "card.followUp.keptUntil", {
               time: clockTime(kept),
               zone: kept.zone,
-              date: longDate(kept),
+              date: longDate(t, kept),
             })}
           </p>
         </Notice>

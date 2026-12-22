@@ -210,7 +210,7 @@ describe("the one polite status", () => {
   test("a limit names its retry time with the zone", () => {
     expect(limitText(t, limit, now)).toContain("Lanjutkan mulai pukul 10.01 WIB.");
     expect(limitText(t, { ...limit, retryAt: { utc: "2026-11-24T03:01:00.000Z", zone: "WIB" } }, now)).toContain(
-      "Lanjutkan mulai pukul 10.01 WIB, 24 November.",
+      "Lanjutkan mulai pukul 10.01 WIB, 24 November 2026.",
     );
     expect(limitText(t, { ...limit, retryAt: null }, now)).toContain("Lanjutkan mulai .");
     expect(statusText(t, SAMPLE_DRAFTS.numberForm, limit, now)).toContain("20 pesan per menit");

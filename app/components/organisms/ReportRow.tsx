@@ -89,7 +89,11 @@ function Shell({
 // no page of its own, so it is a row and not a link.
 export function ReportRow({ entry }: { readonly entry: OwnEntry }) {
   const t = useText();
-  const sent = t("home.reports.sentAt", { date: longDate(entry.at), time: clockTime(entry.at), zone: entry.at.zone });
+  const sent = t("home.reports.sentAt", {
+    date: longDate(t, entry.at),
+    time: clockTime(entry.at),
+    zone: entry.at.zone,
+  });
   if (entry.kind === "missing") {
     const { missing } = entry;
     return (

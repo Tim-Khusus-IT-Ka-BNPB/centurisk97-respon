@@ -124,7 +124,7 @@ export function FollowUpCardView({ card, followUp }: { readonly card: SummaryCar
         </ul>
       </section>
       <p className="text-meta text-muted tabular-nums lg:hidden">
-        {t("card.followUp.keptUntil", { time: clockTime(kept), zone: kept.zone, date: longDate(kept) })}
+        {t("card.followUp.keptUntil", { time: clockTime(kept), zone: kept.zone, date: longDate(t, kept) })}
       </p>
       <TurnForm kind="cancel" className="flex flex-col">
         <Button variant="quietDanger">{t("card.followUp.cancel")}</Button>

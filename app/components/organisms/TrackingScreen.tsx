@@ -111,7 +111,7 @@ function Replies({ replies }: { readonly replies: Tracked["replies"] }) {
           // biome-ignore lint/suspicious/noArrayIndexKey: the list is read whole each time and never reordered
           <li key={index} className="flex flex-col gap-1">
             <span className="text-meta text-muted tabular-nums">
-              {t("stage.reachedAt", { date: longDate(one.at), time: clockTime(one.at), zone: one.at.zone })}
+              {t("stage.reachedAt", { date: longDate(t, one.at), time: clockTime(one.at), zone: one.at.zone })}
             </span>
             <p className="rounded-control bg-selected px-3 py-2 break-words whitespace-pre-line">{one.text}</p>
           </li>

@@ -15,7 +15,6 @@ const dayMonthYear = new Intl.DateTimeFormat("id-ID", {
   timeZone: "UTC",
 });
 const monthYear = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
-const dayMonth = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", timeZone: "UTC" });
 const shortDayMonthYear = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "short",
@@ -32,9 +31,6 @@ export function clockTime(instant: Instant): string {
   return `${two(local.getUTCHours())}.${two(local.getUTCMinutes())}`;
 }
 
-// "23 November 2026" in the instant's zone.
-export const longDate = (instant: Instant) => dayMonthYear.format(shifted(instant));
-
 // "2026-11-23", the instant's local date in its zone.
 export const localDateOf = (instant: Instant) => shifted(instant).toISOString().slice(0, 10);
 
@@ -43,6 +39,17 @@ export const localDateOf = (instant: Instant) => shifted(instant).toISOString().
 export function dateText(t: Text, localDate: string): string {
   const [year, month, day] = localDate.split("-");
   return t("common.date", { day: String(Number(day)), month: `common.month.${Number(month)}`, year: year as string });
+}
+
+// The same for an instant, in its zone.
+export const longDate = (t: Text, instant: Instant) => dateText(t, localDateOf(instant));
+
+// "19 November 2026, 14.05", for a time told beside its zone.
+export const dateTimeText = (t: Text, instant: Instant) => `${longDate(t, instant)}, ${clockTime(instant)}`;
+
+// "Kamis, 19 November 2026" for a local date.
+export function weekdayText(t: Text, localDate: string): string {
+  return `${t(`common.weekday.${new Date(`${localDate}T00:00:00Z`).getUTCDay()}`)}, ${dateText(t, localDate)}`;
 }
 
 // "23 Nov 2026" in the instant's zone, for dense lists.
@@ -59,13 +66,11 @@ export const localClockText = (localTime: string) => localTime.replace(":", ".")
 
 // When a refused step may be tried again: the clock time, and the date when it is not today there,
 // as the catalogue key that words it and its params.
-export function retryText(instant: Instant, nowMs: number) {
-  const local = shifted(instant);
-  const today = shifted({ utc: new Date(nowMs).toISOString(), zone: instant.zone });
-  const sameDay = local.toISOString().slice(0, 10) === today.toISOString().slice(0, 10);
+export function retryText(t: Text, instant: Instant, nowMs: number) {
+  const sameDay = localDateOf(instant) === localDateOf({ utc: new Date(nowMs).toISOString(), zone: instant.zone });
   return {
     key: sameDay ? "common.retryTime.today" : "common.retryTime.otherDay",
-    params: { time: clockTime(instant), zone: instant.zone, date: dayMonth.format(local) },
+    params: { time: clockTime(instant), zone: instant.zone, date: longDate(t, instant) },
   };
 }
 

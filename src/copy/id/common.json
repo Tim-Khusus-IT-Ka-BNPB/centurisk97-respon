@@ -20,5 +20,12 @@
   "common.month.10": "Oktober",
   "common.month.11": "November",
   "common.month.12": "Desember",
+  "common.weekday.0": "Minggu",
+  "common.weekday.1": "Senin",
+  "common.weekday.2": "Selasa",
+  "common.weekday.3": "Rabu",
+  "common.weekday.4": "Kamis",
+  "common.weekday.5": "Jumat",
+  "common.weekday.6": "Sabtu",
   "common.date": "{day} {month} {year}"
 }

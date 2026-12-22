@@ -1,4 +1,4 @@
-import { localDateText } from "../../../src/copy/time";
+import { dateText } from "../../../src/copy/time";
 import { PRIVACY } from "../../../src/domain/privacy";
 import { PRIVACY_META, PRIVACY_SECTIONS, privacySectionId } from "../../lib/docs";
 import { useText } from "../../lib/text";
@@ -19,7 +19,7 @@ export function PrivacyText({ headingLevel }: { readonly headingLevel: 2 | 3 }) 
           <div key={part} className="contents">
             <dt className="text-muted">{t(`privacy.meta.${part}Label`)}</dt>
             <dd className="tabular-nums">
-              {t(`privacy.meta.${part}`, { effectiveDate: localDateText(PRIVACY.effectiveDate) })}
+              {t(`privacy.meta.${part}`, { effectiveDate: dateText(t, PRIVACY.effectiveDate) })}
             </dd>
           </div>
         ))}

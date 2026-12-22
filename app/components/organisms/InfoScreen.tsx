@@ -4,6 +4,7 @@ import { Link, useNavigation, useSubmit } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { OutlookView } from "../../../src/contract/outlook";
 import type { Instant } from "../../../src/copy/time";
+import { dateTimeText, weekdayText } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { readPosition } from "../../lib/device";
 import { limitText } from "../../lib/status";
@@ -30,9 +31,6 @@ const LEVEL_STYLE: Record<Level, string> = {
   2: "bg-siaga text-on-siaga",
   3: "bg-signal text-on-signal",
 };
-
-const dayName = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-const madeTime = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" });
 
 export function LevelTag({ level }: { readonly level: Level }) {
   const t = useText();
@@ -119,7 +117,7 @@ function DayCard({ day }: { readonly day: Day }) {
   const t = useText();
   return (
     <li className={cn("flex flex-col gap-3 card-surface border-t-4 p-4", EDGE[dayLevel(day)])}>
-      <h3 className="font-bold">{dayName.format(Date.parse(day.date))}</h3>
+      <h3 className="font-bold">{weekdayText(t, day.date)}</h3>
       <p className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2">
           <Icon name="droplets" className="size-5 text-muted" />
@@ -178,7 +176,7 @@ function Outlook({ outlook }: { readonly outlook: OutlookView }) {
             </h2>
             <p className="text-meta text-muted">
               {t("info.outlook.area", { province: outlook.provinceName })}.{" "}
-              {t("info.outlook.madeAt", { time: madeTime.format(Date.parse(outlook.madeAt)) })}
+              {t("info.outlook.madeAt", { time: dateTimeText(t, { utc: outlook.madeAt, zone: "WIB" }) })}
             </p>
           </div>
           <Link to="/info" className={buttonStyles({ variant: "secondary", size: "min" })}>

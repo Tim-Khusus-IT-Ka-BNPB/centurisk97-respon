@@ -1,5 +1,5 @@
 import { Icon, SectionNav } from "@centurisk97/platform/kit";
-import { localDateText } from "../../../src/copy/time";
+import { dateText } from "../../../src/copy/time";
 import { PRIVACY } from "../../../src/domain/privacy";
 import { PRIVACY_SECTIONS, PRIVACY_SUMMARY_ID, privacySectionId } from "../../lib/docs";
 import { useText } from "../../lib/text";
@@ -15,7 +15,7 @@ export function PrivacyScreen() {
       <p className="text-meta text-muted tabular-nums">
         {t("privacy.status.version", {
           version: t("privacy.version"),
-          effectiveDate: localDateText(PRIVACY.effectiveDate),
+          effectiveDate: dateText(t, PRIVACY.effectiveDate),
         })}
       </p>
       <SectionNav

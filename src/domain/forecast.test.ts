@@ -173,11 +173,11 @@ describe("the regencies on watch", () => {
         ),
       ),
     ).toEqual([
-      { regencyCode: "11.04", regencyName: "Kab. Zeta", provinceName: "Uji", level: 3, threats: ["Banjir", "Longsor"] },
+      { regencyCode: "11.04", regencyName: "Kab. Zeta", provinceName: "Uji", level: 3, threats: ["BNJ", "LSR"] },
       // A threat below the highest is not named.
-      { regencyCode: "11.05", regencyName: "Kab. Eta", provinceName: "Uji", level: 2, threats: ["Banjir"] },
-      { regencyCode: "11.03", regencyName: "Kab. Alfa", provinceName: "Uji", level: 1, threats: ["Banjir"] },
-      { regencyCode: "11.02", regencyName: "Kab. Beta", provinceName: "Uji", level: 1, threats: ["Banjir", "Longsor"] },
+      { regencyCode: "11.05", regencyName: "Kab. Eta", provinceName: "Uji", level: 2, threats: ["BNJ"] },
+      { regencyCode: "11.03", regencyName: "Kab. Alfa", provinceName: "Uji", level: 1, threats: ["BNJ"] },
+      { regencyCode: "11.02", regencyName: "Kab. Beta", provinceName: "Uji", level: 1, threats: ["BNJ", "LSR"] },
     ]);
   });
 });

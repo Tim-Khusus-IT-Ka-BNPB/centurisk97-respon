@@ -150,6 +150,7 @@ export const PAGE_TEXTS = {
     "feed.",
     "watch.",
     "info.level.",
+    "info.threat.",
     "hazard.",
     "hazardSubtype.",
     "desk.impact.",

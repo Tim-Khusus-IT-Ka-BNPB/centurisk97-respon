@@ -1,6 +1,6 @@
 import type { Card } from "../contract/card";
 import type { Text } from "./text";
-import { localClockText, localDateText } from "./time";
+import { dateText, localClockText } from "./time";
 import { unitKeyOf } from "./units";
 
 type Group = Extract<Card, { kind: "summary" }>["groups"][number];
@@ -47,7 +47,7 @@ export function valueLines(t: Text, fieldId: string, value: RowValue): readonly 
     case "eventTime": {
       const time = value.time;
       if (time.kind === "olderThan30Days") return [t("value.eventTime.olderThan30Days")];
-      const date = localDateText(time.localDate);
+      const date = dateText(t, time.localDate);
       if (time.kind === "dateOnly") return [t("value.eventTime.dateOnly", { date })];
       return [t("value.eventTime.dateTime", { date, time: localClockText(time.localTime), zone: time.zone })];
     }
