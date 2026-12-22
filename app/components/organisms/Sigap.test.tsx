@@ -51,6 +51,30 @@ describe("Sigap", () => {
     expect(drawn()).toBe("/sigap/pikir.webp");
   });
 
+  test("a frame out of reach is passed over, until it can be had", async () => {
+    motion(false);
+    const images: HTMLImageElement[] = [];
+    vi.stubGlobal(
+      "Image",
+      class {
+        constructor() {
+          images.push(this as unknown as HTMLImageElement);
+        }
+      },
+    );
+    draw(<Sigap scene="think" />);
+    await wait(0);
+    const idea = images.find((image) => image.src === "/sigap/ide.webp") as HTMLImageElement;
+    idea.onerror?.(new Event("error"));
+    const [[, think], [, shown]] = SIGAP_SCENES.think;
+    await wait(think);
+    expect(drawn()).toBe("/sigap/pikir.webp");
+    await wait(shown);
+    idea.onload?.(new Event("load"));
+    await wait(think);
+    expect(drawn()).toBe("/sigap/ide.webp");
+  });
+
   test("with motion reduced, or a scene of one frame, it stays still", async () => {
     motion(true);
     draw(<Sigap scene="greet" />);

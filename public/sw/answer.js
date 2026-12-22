@@ -99,7 +99,7 @@ function answerPage(event, request, url) {
 }
 
 // A built file: the kept copy first, kept as it arrives. Out of reach and not kept, a stylesheet answers
-// empty, so a page kept plain opens plain with its scripts running, and anything else fails plainly: a
+// empty, so a page kept plain opens plain with its scripts running; a photo, its small size; and anything else fails plainly: a
 // refused answer reaches the page as an uncaught error in WebKit (I3).
 const EMPTY_SHEET = () => new Response("", { headers: { "content-type": "text/css" } });
 function answerBuilt(event, request) {
@@ -108,7 +108,10 @@ function answerBuilt(event, request) {
       const kept = await caches.match(request);
       if (kept) return kept;
       const response = await fetch(request).catch(() => null);
-      if (response === null) return request.destination === "style" ? EMPTY_SHEET() : Response.error();
+      if (response === null) {
+        const small = await caches.match(request.url.replace("-960.webp", "-480.webp"));
+        return small ?? (request.destination === "style" ? EMPTY_SHEET() : Response.error());
+      }
       if (response.ok) {
         const copy = response.clone();
         event.waitUntil(caches.open(KEPT).then((cache) => cache.put(request, copy)));
@@ -123,6 +126,7 @@ function answer(event) {
   const url = new URL(request.url);
   if (request.method === "POST" && (url.pathname === "/report" || url.pathname === "/report.data"))
     event.waitUntil(forgetRemoved(request.clone()));
+  if (request.method === "POST" && /^\/(?:language|theme)(?:\.data)?$/.test(url.pathname)) keptAt.clear();
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate" && !KEEPABLE.has(url.pathname)) {
     event.respondWith(fetch(request).then((response) => (noPage(response) ? unreached() : response), unreached));

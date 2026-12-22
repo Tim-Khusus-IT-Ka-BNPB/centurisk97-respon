@@ -40,9 +40,17 @@ export function Sigap({ scene, className }: { readonly scene: SigapScene; readon
   const [moving, setMoving] = useState(false);
   useEffect(() => setMoving(!still()), []);
   const resting = !moving || play.loops >= SIGAP_LOOPS || play.frames.length < 2;
-  const [file, ms] = (resting ? play.frames[0] : play.frames[play.at]) as SigapFrame;
+  const [asked, ms] = (resting ? play.frames[0] : play.frames[play.at]) as SigapFrame;
+  // A frame out of reach (no signal, and never kept) is passed over: Sigap stays on the one it shows.
+  const missing = useRef(new Set<string>());
+  const file = missing.current.has(asked) ? shown.current : asked;
   useEffect(() => {
-    for (const [one] of [...play.frames, ...SIGAP_TAPPED]) new Image().src = sigapSrc(one);
+    for (const [one] of [...play.frames, ...SIGAP_TAPPED]) {
+      const image = new Image();
+      image.onload = () => missing.current.delete(one);
+      image.onerror = () => missing.current.add(one);
+      image.src = sigapSrc(one);
+    }
   }, [play.frames]);
   // Each frame its own timer, even one as long as the frame before.
   useEffect(() => {

@@ -7,7 +7,7 @@ import { beforeEach } from "vitest";
 // the network stood in. A test file that imports this gets a fresh worker, cache and network per test.
 const ORIGIN = "http://localhost";
 const read = (path: string) => readFileSync(join(process.cwd(), "public", path), "utf8");
-export const source = read("sw.js");
+const source = read("sw.js");
 // The cache this version keeps its pages in.
 export const PAGES = `${/const VERSION = "([^"]+)"/.exec(source)?.[1]}-pages`;
 

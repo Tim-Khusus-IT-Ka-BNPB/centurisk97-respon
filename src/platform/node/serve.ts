@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { getRequestListener, type HttpBindings } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
+import { etag } from "hono/etag";
 import { edgeCache } from "../../adapters/cache/edgeCache";
 import type { EdgeCache } from "../../ports/edgeCache";
 import { forgottenIn } from "../../services/kept";
@@ -129,7 +130,18 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
         onFound: (_path, c) => c.header("cache-control", "public, max-age=31536000, immutable"),
       }),
     );
-    web.use("*", serveStatic({ root: "./build/client" }));
+    // Browsers ask for the service worker's files again at each page they open: unchanged, they are not sent again.
+    for (const path of ["/sw.js", "/sw/*"]) web.use(path, etag());
+    // Pictures keep their name when they change: browsers ask again after an hour.
+    web.use(
+      "*",
+      serveStatic({
+        root: "./build/client",
+        onFound: (path, c) => {
+          if (/\.(?:png|svg|webp)$/.test(path)) c.header("cache-control", "public, max-age=3600");
+        },
+      }),
+    );
   }
   web.all("*", (c) => {
     const { headers, socket } = c.env.incoming;

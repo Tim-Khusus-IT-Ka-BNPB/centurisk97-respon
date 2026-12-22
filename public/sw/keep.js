@@ -18,6 +18,11 @@ async function fetchWhole(path, signal) {
   return body === null ? null : new Response(body, { headers: file.headers });
 }
 
+// A page asked for as itself: one led on elsewhere is never followed, so a phone with no known reporter costs the
+// service no drawing of the report each time its home is opened.
+const fetchOwn = (path, signal) =>
+  fetch(path, { credentials: "same-origin", redirect: "manual", signal }).catch(() => null);
+
 // A kept page brings every built file it loads, its stylesheets' fonts too, or it is not kept: it cannot
 // run. Built files sit flat in /assets/; a path under it in a page's words (a topic's media) is not one.
 // A file any version kept is taken from there into this version's cache (I5).
@@ -56,8 +61,8 @@ async function keepPage(cache, path, response, signal, since) {
 
 // An advice page and its files, in the caller's time: true once kept.
 async function keepAdvice(cache, path, signal) {
-  const response = await fetch(path, { credentials: "same-origin", signal }).catch(() => null);
-  if (!response?.ok || response.redirected) return false;
+  const response = await fetchOwn(path, signal);
+  if (!response?.ok) return false;
   if (!(await keepAssets(cache, response, signal).catch(() => false))) return false;
   await cache.put(path, response);
   return true;
@@ -92,9 +97,9 @@ async function keepEmergency() {
   const cache = await caches.open(KEPT);
   await inTime(async (signal) => {
     const since = Date.now();
-    const response = await fetch(EMERGENCY, { credentials: "same-origin", signal }).catch(() => null);
+    const response = await fetchOwn(EMERGENCY, signal);
     if (response === null) return;
-    if (response.redirected) await cache.delete(EMERGENCY);
+    if (response.type === "opaqueredirect") await cache.delete(EMERGENCY);
     else if (response.ok) await keepPage(cache, EMERGENCY, response, signal, since);
   }).catch(() => undefined);
 }
@@ -109,6 +114,10 @@ const BY_ADDRESS = new Set(["/info", "/feed"]);
 const keptKey = (url) => (BY_ADDRESS.has(url.pathname) ? `${url.pathname}${url.search}` : url.pathname);
 // At most this many addresses with a query are kept per page; a new one drops the oldest.
 const VIEWS_KEPT = 5;
+// When each copy was kept, for as long as this worker runs: read this lately, a page is not read whole again
+// beside a tap's data. A new language or theme (answer.js) makes every copy an old one.
+const RECENT_MS = 10 * 60_000;
+const keptAt = new Map();
 async function keepCopy(url, response, since) {
   // The whole page first: a line dropped mid-page leaves the copy kept before in place.
   const body = await response
@@ -120,6 +129,7 @@ async function keepCopy(url, response, since) {
   // WebKit lists a copy kept again in its first place: dropped and put anew, it is the newest.
   await cache.delete(keptKey(url));
   await keepAt(cache, keptKey(url), response, since);
+  keptAt.set(keptKey(url), Date.now());
   if (BY_ADDRESS.has(url.pathname) && url.search !== "") {
     const views = (await cache.keys()).filter((request) => {
       const kept = new URL(request.url);
@@ -133,8 +143,11 @@ async function keepCopy(url, response, since) {
 }
 
 // Reached by a tap, the page is fetched whole beside its data and kept as a page loaded whole is, with
-// every built file it loads: the same rules, the same copy, in its own time (R9).
+// every built file it loads: the same rules, the same copy, in its own time (R9). Not when its copy is recent,
+// but for the pages that name this phone's reporters: what they say changes with each report.
 async function keepWhole(page) {
+  const key = keptKey(page);
+  if (!PERSONAL.includes(key) && Date.now() - keptAt.get(key) < RECENT_MS && (await caches.match(key))) return;
   await inTime(async (signal) => {
     const since = Date.now();
     const response = await fetch(page.href, { credentials: "same-origin", signal }).catch(() => null);
@@ -144,5 +157,5 @@ async function keepWhole(page) {
 }
 
 // The worker's parts share its one scope: what this part offers the others.
-Object.assign(self, { inTime, fetchWhole, keepAssets, REMOVED, keepAt, keepPage, keepAdvice, keptBefore, keepMissing });
-Object.assign(self, { keepEmergency, keepable, keptKey, keepCopy, keepWhole });
+Object.assign(self, { inTime, fetchWhole, fetchOwn, keepAssets, REMOVED, keepAt, keepPage, keepAdvice, keptBefore });
+Object.assign(self, { keepMissing, keepEmergency, keepable, keptKey, keptAt, keepCopy, keepWhole });

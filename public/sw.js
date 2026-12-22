@@ -3,7 +3,7 @@
 // Built files (hashed names): the kept copy first. The API is never kept. Raise VERSION on any change.
 // Its parts are in public/sw/, loaded below; the page registers it past the HTTP cache, so a change to
 // a part updates the worker too. Rule ids in brackets (I1, M4, ...) are those of its design of record.
-const VERSION = "lapor-20";
+const VERSION = "lapor-21";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home, the emergency page (a known reporter's only; a page led on from it is never
 // kept in its place) and the page that says there is no signal, each with its files.
@@ -35,16 +35,12 @@ const SHELL = [
   "/stores/app-store.svg",
   "/stores/google-play.png",
 ];
-// Sigap's figures, as in public/sigap (a test holds the two equal); the pages pick one by script.
-const FIGURES =
-  "cari hp ht ht2 ht3 ide jempol jempol2 lambai lambai2 pikir sapa sedih semangat senang status stop tablet tegas teropong tunjuk tunjukkiri"
-    .split(" ")
-    .map((name) => `/sigap/${name}.webp`);
-// The home's photos at both sizes, as in app/lib/photos.ts (a test holds the two equal): the browser picks
-// a size by the screen's width and density, so the worker cannot know which and keeps both (IM3).
-const PHOTOS = "cyclone-seroja flooded-houses peat-firefighter"
-  .split(" ")
-  .flatMap((name) => [`/photos/${name}-480.webp`, `/photos/${name}-960.webp`]);
+// The figures the pages above rest on: the home's Sigap and its greeting, and the numbers' first. Every other
+// figure is kept as the page that draws it asks for it, so a first visit never pays for all of them.
+const FIGURES = ["sapa", "lambai", "ht3"].map((name) => `/sigap/${name}.webp`);
+// The home's photos, as in app/lib/photos.ts (a test holds the two equal), each at its small size: it stands in
+// for the large one with no signal, which is kept once a screen asks for it (IM3).
+const PHOTOS = ["cyclone-seroja", "flooded-houses", "peat-firefighter"].map((name) => `/photos/${name}-480.webp`);
 
 // The parts share this one scope: what they read from here.
 Object.assign(self, { KEPT, SLOW_MS, AT_INSTALL, PUBLIC, PERSONAL, SHELL, FIGURES, PHOTOS });

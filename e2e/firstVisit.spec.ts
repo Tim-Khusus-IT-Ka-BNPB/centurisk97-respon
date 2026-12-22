@@ -7,7 +7,7 @@ test.beforeEach(async ({ context }, info) => {
 });
 
 // A fresh phone that saw only the home: the worker's install keeps the home whole (its files and the map
-// of every public page), the advice, the numbers and Sigap's figures.
+// of every public page), the advice, the numbers and the pictures they draw.
 async function homeOnly(page: Page): Promise<void> {
   await page.goto("/");
   await page.evaluate(async () => void (await navigator.serviceWorker.ready));

@@ -81,6 +81,41 @@ test("a tap to a page with signal keeps that page whole, with the map of every p
   expect(await kept("/__manifest?version=abc123")).toContain("routes/help");
 });
 
+test("tapped again soon, a page is not read whole again; one that names a reporter always is", async () => {
+  const read: string[] = [];
+  sw.network = async (url) => {
+    const { pathname, search } = new URL(url);
+    if (pathname.endsWith(".data")) return new Response("data");
+    read.push(pathname + search);
+    return page(`<p>${pathname}</p>`);
+  };
+  const tapped = async (path: string) => {
+    read.length = 0;
+    await ask(path);
+    return read;
+  };
+  expect(await tapped("/help.data")).toEqual(["/help"]);
+  expect(await tapped("/help.data")).toEqual([]);
+  expect(await tapped("/reports.data")).toEqual(["/reports"]);
+  expect(await tapped("/reports.data")).toEqual(["/reports"]);
+  // Another place's days are another page.
+  expect(await tapped("/info.data?regency=11.08")).toEqual(["/info?regency=11.08"]);
+  expect(await tapped("/info.data?regency=11.09")).toEqual(["/info?regency=11.09"]);
+  expect(await tapped("/info.data?regency=11.08")).toEqual([]);
+  // Read whole in another language or theme from now on.
+  for (const path of ["/language", "/theme.data"]) {
+    await post(path, { back: "/help" });
+    expect(await tapped("/help.data"), path).toEqual(["/help"]);
+    expect(await tapped("/help.data"), path).toEqual([]);
+  }
+  // A copy no longer kept, or ten minutes old, is read again.
+  await (await caches.open(PAGES)).delete("/help");
+  expect(await tapped("/help.data")).toEqual(["/help"]);
+  const { keptAt } = sw.scope.self as { keptAt: Map<string, number> };
+  keptAt.set("/help", (keptAt.get("/help") as number) - 10 * 60_000);
+  expect(await tapped("/help.data")).toEqual(["/help"]);
+});
+
 test("a part of the map the router asked for first never stops the whole map and its files", async () => {
   const part = { "routes/info": { module: "/assets/info.js" } };
   const whole = { ...part, "routes/numbers": { module: "/assets/numbers.js" } };

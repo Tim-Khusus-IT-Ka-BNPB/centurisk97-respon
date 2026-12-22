@@ -15,11 +15,11 @@ import {
   kept,
   PAGES,
   page,
-  source,
   sw,
   withUrl,
 } from "../testing/serviceWorker";
-import { PHOTOS, photoSrcSet } from "./photos";
+import { PHOTOS, type Photo, photoSrcSet } from "./photos";
+import { SIGAP_SCENES, sigapSrc } from "./sigap";
 
 // The service worker's install and update, run in its sandbox.
 test("install keeps the advice and the numbers beside the home, with their files, never visited", async () => {
@@ -85,13 +85,61 @@ test("install keeps the home whole: its files, its stylesheet's font, the map of
   expect(await kept("/sigap/sapa.webp")).toBe("file");
 });
 
-test("the worker names every figure of public/sigap", () => {
-  const figures = /const FIGURES =\s*"([^"]+)"/.exec(source)?.[1]?.split(" ").sort();
-  const files = readdirSync(join(process.cwd(), "public/sigap"))
-    .filter((file) => file.endsWith(".webp"))
-    .map((file) => file.replace(/\.webp$/, ""))
-    .sort();
-  expect(figures).toEqual(files);
+test("install asks for the pictures the pages it keeps draw at rest, and for no other", async () => {
+  const asked: string[] = [];
+  sw.network = async (url) => {
+    const path = new URL(url).pathname;
+    asked.push(path);
+    if (path.includes(".")) return new Response("file");
+    return advicePage(path.slice(1) || "home");
+  };
+  await install();
+  const resting = ["sapa", ...[SIGAP_SCENES.greet, SIGAP_SCENES.numbers].map(([[file]]) => file)];
+  expect(asked.filter((path) => /^\/(sigap|photos)\//.test(path)).sort()).toEqual(
+    [...resting.map(sigapSrc), ...PHOTOS.map((photo) => `/photos/${photo.file}-480.webp`)].sort(),
+  );
+  // Each is a file there is.
+  const files = readdirSync(join(process.cwd(), "public"), { recursive: true });
+  for (const path of asked.filter((one) => /\.(webp|png|svg)$/.test(one))) expect(files).toContain(path.slice(1));
+});
+
+test("a home photo asked for at its large size and out of reach is its small one", async () => {
+  sw.network = async (url) => {
+    const path = new URL(url).pathname;
+    return path.includes(".") ? new Response(path) : advicePage(path.slice(1) || "home");
+  };
+  await install();
+  const [photo] = PHOTOS as [Photo];
+  const [small, large] = [480, 960].map((size) => `/photos/${photo.file}-${size}.webp`) as [string, string];
+  const network = sw.network;
+  sw.network = async () => {
+    throw new TypeError("Failed to fetch");
+  };
+  expect(photoSrcSet(photo)).toContain(large);
+  expect(await (await ask(large, "no-cors", "image"))?.text()).toBe(small);
+  // With signal the screen that asks for the large one gets it, and it is kept.
+  sw.network = network;
+  expect(await (await ask(large, "no-cors", "image"))?.text()).toBe(large);
+  expect(await kept(large)).toBe(large);
+});
+
+test("a phone with no known reporter is not led on to the report to keep the one-tap page", async () => {
+  const asked: [string, string | undefined][] = [];
+  sw.network = async (url, init) => {
+    const path = new URL(url).pathname;
+    asked.push([path, init?.redirect]);
+    if (path === "/emergency")
+      return Object.defineProperty(Response.error(), "type", { value: "opaqueredirect" }) as Response;
+    return path.includes(".") ? new Response("file") : advicePage(path.slice(1) || "home");
+  };
+  await install();
+  expect(asked).toContainEqual(["/emergency", "manual"]);
+  expect(await kept("/emergency")).toBeUndefined();
+  // Known here before and no more: the page kept for it goes at the next home visit.
+  await (await caches.open(PAGES)).put("/emergency", advicePage("one-tap"));
+  await ask("/", "navigate");
+  expect(await kept("/emergency")).toBeUndefined();
+  expect(asked.filter(([path]) => path === "/report")).toEqual([]);
 });
 
 test("install ends in its own time whatever breaks, and keeps the home (I1, I2)", async () => {
@@ -109,7 +157,7 @@ test("install ends in its own time whatever breaks, and keeps the home (I1, I2)"
   expect(await kept("/")).toContain("broken.js");
   expect(await kept("/assets/broken.js")).toBeUndefined();
   expect(await kept("/sigap/sapa.webp")).toBeUndefined();
-  expect(await kept("/sigap/cari.webp")).toBe("file");
+  expect(await kept("/sigap/ht3.webp")).toBe("file");
   expect(await kept("/offline")).toContain("<p>offline</p>");
 });
 
@@ -154,25 +202,6 @@ test("an update on a bad line keeps the build's map, its mark and its route file
   expect(await kept("/assets/info.js")).toBe("export {}");
 });
 
-test("install keeps the home's photos at every size app/lib/photos.ts names, and no other (IM3)", async () => {
-  sw.network = async (url) => {
-    const path = new URL(url).pathname;
-    if (path.startsWith("/photos/")) return new Response("photo");
-    if (path.includes(".")) return new Response("file");
-    return advicePage(path.slice(1) || "home");
-  };
-  await install();
-  const sizes = PHOTOS.flatMap((photo) =>
-    photoSrcSet(photo)
-      .split(", ")
-      .map((size) => size.split(" ")[0] as string),
-  );
-  expect(sizes).toHaveLength(6);
-  for (const size of sizes) expect(await kept(size), size).toBe("photo");
-  const named = /const PHOTOS =\s*"([^"]+)"/.exec(source)?.[1]?.split(" ").sort();
-  expect(named).toEqual(PHOTOS.map((photo) => photo.file).sort());
-});
-
 test("the offline page is kept plain when its stylesheet fails, so a page never reached still gets it (I3)", async () => {
   sw.network = async (url) => {
     const path = new URL(url).pathname;
@@ -193,7 +222,7 @@ test("an update on a bad line carries over the one-tap page short of a file, and
   const before = await caches.open("lapor-1-pages");
   await before.put("/emergency", withUrl(advicePage("one-tap"), at("/emergency")));
   await before.put("/assets/one-tap.js", new Response("export {}"));
-  const pictures = ["/kris-logo.webp", "/bnpb-emblem.png", "/sigap/sapa.webp", "/photos/flooded-houses-960.webp"];
+  const pictures = ["/kris-logo.webp", "/bnpb-emblem.png", "/sigap/sapa.webp", "/photos/flooded-houses-480.webp"];
   for (const path of pictures) await before.put(path, new Response("kept before"));
   sw.network = async (url) => {
     const path = new URL(url).pathname;
@@ -232,7 +261,7 @@ test("a home visit with signal keeps the pictures install could not get in its t
   const cache = await caches.open(PAGES);
   await cache.put("/kris-logo.webp", new Response("kept"));
   await ask("/", "navigate");
-  expect(await kept("/photos/flooded-houses-960.webp")).toBe("picture");
+  expect(await kept("/photos/flooded-houses-480.webp")).toBe("picture");
   expect(await kept("/sigap/sapa.webp")).toBe("picture");
   expect(await kept("/kris-logo.webp")).toBe("kept");
   expect(asked).not.toContain("/kris-logo.webp");

@@ -249,9 +249,10 @@ export async function tapLands(link: Locator): Promise<void> {
   ).toBe(true);
 }
 
-// The phone's own files a page asked for and could not get: built files, Sigap's figures, the home's photos
-// and the marks every page draws. A page kept whole asks for none it cannot get.
-const OWN_FILES = /^\/(?:assets|sigap|photos)\/|^\/(?:bnpb-emblem\.png|kris-swirl\.webp|kris-logo\.webp)$/;
+// The phone's own files a page asked for and could not get: built files, the home's photos and the marks every
+// page draws. A page kept whole asks for none it cannot get, but for the frames Sigap moves to, asked for ahead
+// and passed over when out of reach; those it draws, drawnFromPhone checks.
+const OWN_FILES = /^\/(?:assets|photos)\/|^\/(?:bnpb-emblem\.png|kris-swirl\.webp|kris-logo\.webp)$/;
 export function missingFiles(page: Page): string[] {
   const missing: string[] = [];
   page.on("requestfailed", (request) => {
@@ -284,7 +285,10 @@ export async function drawnFromPhone(page: Page): Promise<string[]> {
       const source = image.currentSrc || image.src;
       const path = new URL(source).pathname;
       if (!drawn) problems.push(`${path} not drawn`);
-      if ((await caches.match(source)) === undefined) problems.push(`${path} not on the phone`);
+      // A home photo's small size stands in for its large one.
+      const small = source.replace("-960.webp", "-480.webp");
+      if (((await caches.match(source)) ?? (await caches.match(small))) === undefined)
+        problems.push(`${path} not on the phone`);
     }
     return problems;
   });

@@ -6,8 +6,8 @@ async function install() {
   const cache = await caches.open(KEPT);
   const job = (work) => inTime(work).catch(() => undefined);
   await Promise.all([
-    // The marks every page draws, Sigap's figures and the home's photos: pages drawn with no signal need
-    // them. One not answered now is carried over from the version before (I4).
+    // The marks every page draws, and the figures and photos of the pages kept here: drawn with no signal, they
+    // need them. One not answered now is carried over from the version before (I4).
     ...[...SHELL, ...FIGURES, ...PHOTOS].map((path) =>
       job(async (signal) => {
         const file = (await fetchWhole(path, signal)) ?? (await caches.match(path));
@@ -41,8 +41,8 @@ async function keepFirst(cache, path, signal) {
     await Promise.allSettled([keepAssets(cache, response, signal), path === "/" ? keepMap(html, signal) : null]);
     await keepAt(cache, path, response, since);
   };
-  const response = await fetch(path, { credentials: "same-origin", signal }).catch(() => null);
-  if (response?.redirected) return;
+  const response = await fetchOwn(path, signal);
+  if (response?.type === "opaqueredirect") return;
   if (response?.ok) await keep(response).catch(() => undefined);
   if (await cache.match(path)) return;
   const before = await keptBefore(path);
