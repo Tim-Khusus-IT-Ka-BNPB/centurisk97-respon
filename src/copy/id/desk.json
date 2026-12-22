@@ -506,7 +506,7 @@
   "desk.level.corrections": "Untuk dicek petugas",
   "desk.level.quoted": "Tulisan pelapor",
   "desk.level.note": "SI (Super Intelligence) hanya memperkirakan. Petugas yang memutuskan.",
-  "desk.level.life.lifeAtRisk": "Pelapor menyebut nyawa terancam: ada yang terjebak, tertimbun, hilang, luka, atau meninggal, atau lereng masih bergerak atau menutup sungai. Langsung ke BPBD.",
+  "desk.level.life.lifeAtRisk": "Pelapor menyebut nyawa terancam: ada yang terjebak, tertimbun, hilang, luka dan belum tertangani, atau meninggal, atau lereng masih bergerak atau menutup sungai. Langsung ke BPBD.",
   "desk.level.life.lifeHeard": "SI mendengar ada orang dalam bahaya dari cerita pelapor. Laporan ini tidak pernah masuk Sampah.",
   "desk.level.reason.otherPhones": "Pelapor lain, dari perangkat atau akun lain, melaporkan bencana yang sama di kecamatan ini dalam 24 jam.",
   "desk.level.reason.freshPhoto": "Ada foto yang diambil di tempat kejadian, di sekitar waktu laporan dikirim.",

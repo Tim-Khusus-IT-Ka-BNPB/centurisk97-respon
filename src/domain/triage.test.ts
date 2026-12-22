@@ -186,6 +186,17 @@ describe("signals read from the report", () => {
     expect(lifeAtRiskOf({ victims: value("yes"), dead: value(2), injured: value(5) }, false)).toBe(true);
     expect(lifeAtRiskOf({ injured: value(1) }, false)).toBe(true);
     expect(lifeAtRiskOf({ dead: value(1) }, false)).toBe(true);
+    // Hurt and already treated is not urgent; anyone missing or dead still is, and so is hurt with help not known.
+    const treated: Record<string, FieldState> = {
+      medicalHelp: { state: "none", origin: "tappedOption" },
+      injured: value(5),
+    };
+    expect(lifeAtRiskOf(treated, false)).toBe(false);
+    expect(lifeAtRiskOf({ ...treated, missing: value(1) }, false)).toBe(true);
+    expect(lifeAtRiskOf({ ...treated, dead: value(1) }, false)).toBe(true);
+    expect(
+      lifeAtRiskOf({ ...treated, medicalHelp: { state: "confirmedUnknown", origin: "tappedOption" } }, false),
+    ).toBe(true);
     const chronology = (...steps: string[][]) =>
       ({ state: "value", value: { steps, otherText: {}, note: null, text: "" }, origin: "tappedOption" }) as FieldState;
     for (const id of ["peopleBuried", "residentsTrapped", "peopleTrapped", "peopleSweptAway"]) {

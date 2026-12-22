@@ -186,9 +186,14 @@ const RISKS: readonly ((states: FieldStates) => boolean)[] = [
 const RISK_COUNTS = ["missing", "dead", "injured"] as const;
 
 // The later values tell of a life at risk that the earlier ones did not, or of more people missing, dead or hurt.
+// Those hurt do not count once they are told to need no more help: "Tidak ada, sudah tertangani".
 export const riskTold = (before: FieldStates, after: FieldStates): boolean =>
   RISKS.some((risk) => risk(after) && !risk(before)) ||
-  RISK_COUNTS.some((id) => (countOf(after[id]) ?? 0) > (countOf(before[id]) ?? 0));
+  RISK_COUNTS.some(
+    (id) =>
+      !(id === "injured" && after.medicalHelp?.state === "none") &&
+      (countOf(after[id]) ?? 0) > (countOf(before[id]) ?? 0),
+  );
 
 // A life at risk, as the report tells it: the emergency path, or any of the above. Victims told with no number
 // count when the AI also heard someone in danger now: "hanyut, belum ketemu".
