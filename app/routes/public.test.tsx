@@ -102,10 +102,21 @@ describe("public pages read on the server", () => {
     expect(await load("?q=aceh", json(found))).toEqual({
       kind: "results",
       query: "aceh",
+      regencies: [{ code: "11.08", name: "Kab. Aceh Utara", provinceName: "Aceh", via: null }],
+    });
+    // No regency of that name: each says which district or village matched, once.
+    const within = { ...found, items: [...found.items.slice(1), place("village", "11.08.01.2001", "Uji")] };
+    expect(await load("?q=uji", json(within))).toMatchObject({
       regencies: [
-        { code: "11.08", name: "Aceh Utara", provinceName: "Aceh" },
-        { code: "11.06", name: "Aceh Utara", provinceName: "Aceh" },
+        { code: "11.08", via: { level: "district", name: "Baktiya" } },
+        { code: "11.06", via: { level: "village", name: "Uji" } },
       ],
+    });
+    // A city keeps its name, a regency whose name begins with "Kota" is still one, and none says "Kab." twice.
+    const regency = (code: string, regencyName: string) => ({ ...place("regency", code, regencyName), regencyName });
+    const cities = [regency("32.71", "Kota Bogor"), regency("63.02", "Kotabaru"), regency("32.01", "Kab. Bogor")];
+    expect(await load("?q=kota", json({ ...found, items: cities }))).toMatchObject({
+      regencies: [{ name: "Kota Bogor" }, { name: "Kab. Kotabaru" }, { name: "Kab. Bogor" }],
     });
     expect(await load("?q=aceh", json({}, 503))).toEqual({ kind: "unreachable", query: "aceh" });
     const busy = apiEnvelope("limit.address.searches", { params: { limit: 60 } });
@@ -125,6 +136,8 @@ describe("public pages read on the server", () => {
     ]);
     expect(asked).toEqual([
       "/places/search?q=aceh",
+      "/places/search?q=uji",
+      "/places/search?q=kota",
       "/places/search?q=aceh",
       "/places/search?q=aceh",
       "/outlook?regency=11.08",
@@ -161,9 +174,9 @@ describe("public pages read on the server", () => {
       } as Args);
       return { outcome: await run.catch((thrown: unknown) => thrown), posted };
     };
-    const regency = await located(json({ regency: { code: "11.08" } }));
-    expect((regency.outcome as Response).headers.get("location")).toBe("/info?regency=11.08");
-    expect(regency.posted).toEqual([["/places/at", { lat: 5.14705, lon: 97.0482, accuracyM: 12 }]]);
+    const at = await located(json({ regency: { code: "11.08" } }));
+    expect((at.outcome as Response).headers.get("location")).toBe("/info?regency=11.08");
+    expect(at.posted).toEqual([["/places/at", { lat: 5.14705, lon: 97.0482, accuracyM: 12 }]]);
     expect((await located(json({}, 404))).outcome).toEqual({ located: "none" });
     expect((await located(json({}, 400))).outcome).toEqual({ located: "none" });
     expect((await located(json({}, 503))).outcome).toEqual({ located: "unavailable" });

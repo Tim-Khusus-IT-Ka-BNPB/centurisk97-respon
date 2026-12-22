@@ -14,7 +14,13 @@ import { SavedNotice } from "./SavedNotice";
 import { SigapSays } from "./Sigap";
 import { WarningPanel } from "./WarningPanel";
 
-type Regency = { readonly code: string; readonly name: string; readonly provinceName: string };
+export type Regency = {
+  readonly code: string;
+  readonly name: string;
+  readonly provinceName: string;
+  // The district or village of the searched name in it; null when the regency itself bears the name.
+  readonly via: { readonly level: "district" | "village"; readonly name: string } | null;
+};
 type Day = OutlookView["days"][number];
 type Level = Day["threats"][number]["level"];
 
@@ -227,7 +233,14 @@ function Results({ regencies, query }: { readonly regencies: readonly Regency[];
               to={`/info?regency=${regency.code}`}
               className="flex min-h-target items-center justify-between gap-3 rounded-control border border-line bg-surface px-4 py-2 text-ink no-underline hover:border-control"
             >
-              {t("info.search.regency", { name: regency.name, province: regency.provinceName })}
+              <span className="flex min-w-0 flex-col">
+                {t("info.search.regency", { name: regency.name, province: regency.provinceName })}
+                {regency.via === null ? null : (
+                  <span className="text-meta text-muted">
+                    {t(`info.search.via.${regency.via.level}`, { name: regency.via.name })}
+                  </span>
+                )}
+              </span>
               <Icon name="chevronRight" className="size-5 shrink-0 text-muted" />
             </Link>
           </li>

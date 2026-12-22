@@ -8,10 +8,7 @@ test("a resident finds their regency and reads its three days and the numbers to
   await page.goto("/info");
   await page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" }).fill("Aceh Utara");
   await page.getByRole("button", { name: "Cari", exact: true }).click();
-  await page
-    .getByRole("link", { name: /^Aceh Utara, Aceh$|^Kab\. Aceh Utara, Aceh$/ })
-    .first()
-    .click();
+  await page.getByRole("link", { name: "Kab. Aceh Utara, Aceh" }).first().click();
   await expect(page).toHaveURL(/\/info\?regency=11\.08$/);
   await expect(page.getByRole("heading", { name: "Tiga hari ke depan di Kab. Aceh Utara" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: /^Kamis, 26 November$/ })).toBeVisible();

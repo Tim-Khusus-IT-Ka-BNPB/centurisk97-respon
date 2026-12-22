@@ -94,11 +94,19 @@ describe("the regional outlook", () => {
       kind: "results",
       query: "aceh",
       regencies: [
-        { code: "11.08", name: "Aceh Utara", provinceName: "Aceh" },
-        { code: "11.06", name: "Aceh Besar", provinceName: "Aceh" },
+        { code: "11.08", name: "Kab. Aceh Utara", provinceName: "Aceh", via: null },
+        {
+          code: "11.06",
+          name: "Kab. Aceh Besar",
+          provinceName: "Aceh",
+          via: { level: "district", name: "Baitussalam" },
+        },
+        { code: "11.01", name: "Kab. Aceh Selatan", provinceName: "Aceh", via: { level: "village", name: "Lhok" } },
       ],
     });
-    const found = await screen.findByRole("link", { name: "Aceh Utara, Aceh" });
+    const found = await screen.findByRole("link", { name: "Kab. Aceh Utara, Aceh" });
+    expect(screen.getByRole("link", { name: /^Kab\. Aceh Besar, Aceh ?Kecamatan Baitussalam$/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Kab\. Aceh Selatan, Aceh ?Desa atau kelurahan Lhok$/ })).toBeTruthy();
     expect(found.getAttribute("href")).toBe("/info?regency=11.08");
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("aceh");
     expect(phones()).toEqual(["tel:112", "tel:117"]);

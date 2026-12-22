@@ -2,7 +2,7 @@ import { data, redirect } from "react-router";
 import type { PlaceResults } from "../../src/contract/card";
 import type { ErrorEnvelope } from "../../src/contract/errors";
 import type { OutlookView } from "../../src/contract/outlook";
-import { type InfoLoad, InfoScreen, type Located } from "../components/organisms/InfoScreen";
+import { type InfoLoad, InfoScreen, type Located, type Regency } from "../components/organisms/InfoScreen";
 import { Page } from "../components/organisms/Page";
 import { drawnNow } from "../components/organisms/SavedNotice";
 import { pageMeta, typedSearchHeaders } from "../lib/meta";
@@ -16,16 +16,23 @@ const REGENCY = /^\d{2}\.\d{2}$/;
 
 export const headers = ({ loaderHeaders }: Route.HeadersArgs) => loaderHeaders;
 
-// Each place found stands for its regency, once.
-const regenciesOf = (items: PlaceResults["items"]) => [
-  ...new Map(
-    items.map((item) => {
-      const code = item.code.slice(0, 5);
-      const name = item.level === "regency" ? item.name : item.regencyName;
-      return [code, { code, name, provinceName: item.provinceName }] as const;
-    }),
-  ).values(),
-];
+// "Kab. Bogor" beside "Kota Bogor": a city's code ends in 71 or more. Kotabaru and Kotawaringin are regencies.
+const nameOf = (code: string, name: string) =>
+  code.slice(3) >= "71" || name.startsWith("Kab. ") ? name : `Kab. ${name}`;
+
+// Each place found stands for its regency, once. When regencies bear the name, only those; else each with the
+// district or village that matched, as the search lists them: districts first.
+const regenciesOf = (items: PlaceResults["items"]): Regency[] => {
+  const named = items.filter((item) => item.level === "regency");
+  const regencies = new Map<string, Regency>();
+  for (const { level, code: placeCode, name, regencyName, provinceName } of named.length > 0 ? named : items) {
+    const code = placeCode.slice(0, 5);
+    if (regencies.has(code)) continue;
+    const via = level === "regency" ? null : { level, name };
+    regencies.set(code, { code, name: nameOf(code, regencyName), provinceName, via });
+  }
+  return [...regencies.values()];
+};
 
 // Read on the server, so it opens with no script: a search, or a regency's outlook.
 export async function loader({ request, context }: Route.LoaderArgs) {

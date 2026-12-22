@@ -7,6 +7,8 @@
   "info.search.none": "Tidak ada wilayah yang cocok dengan \"{query}\". Coba nama yang lebih pendek, atau nama kabupaten atau kota.",
   "info.search.results": "Pilih kabupaten atau kota",
   "info.search.regency": "{name}, {province}",
+  "info.search.via.district": "Kecamatan {name}",
+  "info.search.via.village": "Desa atau kelurahan {name}",
   "info.unavailable": "Prakiraan belum bisa dibuka sekarang. Coba lagi beberapa saat lagi. Bila nyawa terancam, telepon 112.",
   "info.none": "Belum ada prakiraan untuk kabupaten atau kota ini. Nomor darurat tetap bisa ditelepon.",
   "info.outlook.title": "Tiga hari ke depan di {regency}",
