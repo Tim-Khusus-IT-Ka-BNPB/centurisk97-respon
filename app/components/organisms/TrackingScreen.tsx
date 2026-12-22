@@ -126,8 +126,11 @@ function TrackingView({ tracking }: { readonly tracking: Tracked }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
       <div className="flex flex-col gap-6">
-        <ReportStatus tracking={tracking} photo={(proofId, alt) => <Proof proofId={proofId} alt={alt} />}>
-          <p>{t("tracking.contactPromise")}</p>
+        <ReportStatus
+          tracking={tracking}
+          photo={(proofId, alt) => <Proof proofId={proofId} alt={alt} />}
+          promise={t("tracking.contactPromise")}
+        >
           <p className="text-meta text-muted">{t("tracking.updated")}</p>
         </ReportStatus>
         <Replies replies={tracking.replies} />

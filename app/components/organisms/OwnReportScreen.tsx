@@ -282,9 +282,8 @@ export function OwnReportScreen({
                 className="aspect-[4/3] w-full rounded-control bg-sunken object-cover"
               />
             )}
-          >
-            <p>{t("card.sent.contactPromise")}</p>
-          </ReportStatus>
+            promise={t("card.sent.contactPromise")}
+          />
           <OwnNews report={report} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">

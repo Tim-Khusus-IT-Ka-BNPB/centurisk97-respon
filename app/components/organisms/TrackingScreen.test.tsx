@@ -98,6 +98,15 @@ describe("tracking page", () => {
       "Laporan diterima23 November 2026, pukul 09.00 WIB",
       "Tidak dapat ditindaklanjuti23 November 2026, pukul 11.00 WIBAlasan petugas: Laporan ganda",
     ]);
+    expect(status.queryByText(/akan menghubungi/)).toBeNull();
+  });
+
+  test("a closed report promises no call", async () => {
+    const reachedAt = { utc: "2026-11-23T04:00:00.000Z", zone: "WIB" };
+    answer(200, { ...tracking, stages: tracking.stages.map((stage) => ({ ...stage, reachedAt })) });
+    draw();
+    expect(await screen.findByText("Selesai ditangani")).toBeTruthy();
+    expect(screen.queryByText(/akan menghubungi/)).toBeNull();
   });
 
   test("what was done is listed, and a closed report shows the photos of it, read with the link's secret", async () => {

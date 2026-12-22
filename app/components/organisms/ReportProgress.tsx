@@ -80,15 +80,21 @@ function Waiting() {
 export function ReportStatus({
   tracking,
   photo,
+  promise,
   children,
 }: {
   readonly tracking: Tracking;
   // How a photo of the work is drawn here.
   readonly photo: (proofId: string, alt: string) => ReactNode;
+  // That an officer may still call: said until the report is closed or set aside.
+  readonly promise: string;
   readonly children?: ReactNode;
 }) {
   const t = useText();
   const at = useAt();
+  const ended =
+    tracking.rejected !== null ||
+    tracking.stages.some((stage) => stage.status === "closed" && stage.reachedAt !== null);
   return (
     <section aria-labelledby="tracking-status" className="@container flex flex-col gap-3 card-surface p-4 md:p-5">
       <h2 id="tracking-status" className="text-card font-bold">
@@ -135,6 +141,7 @@ export function ReportStatus({
         )}
       </ol>
       <Handling tracking={tracking} photo={photo} />
+      {ended ? null : <p>{promise}</p>}
       {children}
     </section>
   );
