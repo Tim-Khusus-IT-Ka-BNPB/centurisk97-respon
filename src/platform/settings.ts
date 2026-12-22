@@ -43,6 +43,9 @@ export type Settings = {
     readonly secretAccessKey: string;
   } | null;
   readonly databaseUrl: string;
+  // How many processes answer on the port, and how many database connections each may hold.
+  readonly workers: number;
+  readonly databasePool: number;
   readonly logLevel: LogLevel;
 };
 
@@ -115,6 +118,8 @@ const raw = z.object({
   APNS_TEAM_ID: z.union([z.literal(""), z.string().regex(/^[A-Z0-9]{10}$/)]).default(""),
   // The module's own database and role (decision 0014 in centurisk97-platform).
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\/\S+$/),
+  WORKERS: z.coerce.number().int().min(1).max(64).default(1),
+  DATABASE_POOL: z.coerce.number().int().min(1).max(200).default(10),
   S3_ENDPOINT: z.union([z.literal(""), z.url()]).default(""),
   S3_REGION: z.string().min(1).default("garage"),
   S3_BUCKET: z
@@ -248,6 +253,8 @@ export function parseSettings(source: Readonly<Record<string, unknown>>): Settin
             secretAccessKey: values.S3_SECRET_ACCESS_KEY,
           },
     databaseUrl: values.DATABASE_URL,
+    workers: values.WORKERS,
+    databasePool: values.DATABASE_POOL,
     logLevel: values.LOG_LEVEL,
   };
 }

@@ -40,6 +40,21 @@ function refusal(source: Record<string, unknown>) {
 }
 
 describe("settings read at start", () => {
+  test("one process with ten connections, unless told otherwise in whole numbers", () => {
+    expect(parseSettings({ ...local, WORKERS: "8", DATABASE_POOL: "20" })).toMatchObject({
+      workers: 8,
+      databasePool: 20,
+    });
+    for (const [setting, most] of [
+      ["WORKERS", 64],
+      ["DATABASE_POOL", 200],
+    ] as const) {
+      expect(() => parseSettings({ ...local, [setting]: String(most) })).not.toThrow();
+      for (const value of ["0", String(most + 1), "1.5", "banyak"])
+        expect(refusal({ ...local, [setting]: value }).problems, value).toEqual([{ setting, reason: "invalid" }]);
+    }
+  });
+
   test("the local sample starts", () => {
     expect(parseSettings(local)).toEqual({
       appEnv: "local",
@@ -59,6 +74,8 @@ describe("settings read at start", () => {
       apns: null,
       s3: null,
       databaseUrl: "postgres://localhost:5432/respon",
+      workers: 1,
+      databasePool: 10,
       logLevel: "info",
     });
   });

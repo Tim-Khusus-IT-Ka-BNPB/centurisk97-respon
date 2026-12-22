@@ -96,8 +96,11 @@ export function postgresPool(url: string, { max = 10, turnMs = 0, statementMs = 
   return pool;
 }
 
-// Held while migrations run, so of several servers starting at once one runs them and the others wait for it.
+// Locks in the database, each held by one connection and freed when it ends, however it ends. While migrations run,
+// of several servers starting at once one runs them and the others wait; the timed work is one process's at a time.
 const MIGRATING = 7_001;
+const TIMED_WORK = 7_002;
+const ASKED_WITHIN = { connectionTimeoutMillis: 10_000, query_timeout: 10_000 };
 
 // Every migration this database has not had. On a connection of its own, whose end lets the next one in.
 export async function migrateDatabase(url: string): Promise<void> {
@@ -122,6 +125,42 @@ export function openDatabase(url: string, limits?: PoolLimits): Connected {
 export async function connect(url: string): Promise<Connected> {
   await migrateDatabase(url);
   return openDatabase(url);
+}
+
+// Which of the processes on this database does the timed work: the first to ask, until its connection ends.
+export function timedWork(url: string): { mine(): Promise<boolean>; close(): Promise<void> } {
+  let holder: pg.Client | null = null;
+  let asking: Promise<boolean> | null = null;
+  const opened = async () => {
+    const client = new pg.Client({ connectionString: url, keepAlive: true, ...ASKED_WITHIN });
+    client.on("error", ignored);
+    await client.connect();
+    return client;
+  };
+  const ask = async (): Promise<boolean> => {
+    let client = holder;
+    let held = false;
+    try {
+      client ??= await opened();
+      // Its holder may take the lock again, and a connection that died says so here.
+      held = (await client.query("select pg_try_advisory_lock($1) as held", [TIMED_WORK])).rows[0].held;
+    } catch {}
+    holder = held ? client : null;
+    if (!held) await client?.end().catch(ignored);
+    return held;
+  };
+  return {
+    // Two runs due at one moment ask together: the lock would refuse the second its own connection.
+    mine() {
+      asking ??= ask().finally(() => {
+        asking = null;
+      });
+      return asking;
+    },
+    async close() {
+      await holder?.end().catch(ignored);
+    },
+  };
 }
 
 // How long a lost connection waits to be opened again, at first and at most, and how often a silent one is asked.

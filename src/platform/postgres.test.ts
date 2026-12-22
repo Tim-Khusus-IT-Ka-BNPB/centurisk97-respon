@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { onServer, urlOf } from "../../db/testServer.ts";
 import { testDatabase } from "../testing/api";
 import { atomically, inTurn, rows, run, sql } from "./database";
-import { connect, migrateDatabase, openDatabase, postgresDatabase, postgresPool } from "./postgres";
+import { connect, migrateDatabase, openDatabase, postgresDatabase, postgresPool, timedWork } from "./postgres";
 
 // Any database will do for a connection of its own; the server always has this one.
 const TEMPLATE_PEER = "postgres";
@@ -40,6 +40,39 @@ describe("the Postgres database", () => {
     } finally {
       await onServer((client) => client.query(`drop database if exists ${name} with (force)`));
     }
+  });
+
+  test("the timed work is one process's, until it ends or its connection does", async () => {
+    const [first, second] = [timedWork(urlOf(TEMPLATE_PEER)), timedWork(urlOf(TEMPLATE_PEER))];
+    const holders = () =>
+      onServer(async (client) => {
+        const { rows: found } = await client.query(
+          "select pid from pg_locks where locktype = 'advisory' and objid = 7002 and database = (select oid from pg_database where datname = current_database())",
+        );
+        return found.map((one) => one.pid as number);
+      });
+    try {
+      // Two runs due at one moment are both this process's.
+      expect(await Promise.all([first.mine(), first.mine()])).toEqual([true, true]);
+      expect([await second.mine(), await first.mine(), await second.mine()]).toEqual([false, true, false]);
+      const [held, ...others] = await holders();
+      expect(others).toEqual([]);
+      await onServer((client) => client.query("select pg_terminate_backend($1)", [held]));
+      expect(await first.mine()).toBe(false);
+      expect([await second.mine(), await first.mine()]).toEqual([true, false]);
+      await second.close();
+      expect(await first.mine()).toBe(true);
+    } finally {
+      await first.close();
+      await second.close();
+    }
+    expect(await holders()).toEqual([]);
+  });
+
+  test("with the database out of reach, the timed work is nobody's", async () => {
+    const lost = timedWork("postgres://127.0.0.1:1/tiada");
+    expect(await lost.mine()).toBe(false);
+    await lost.close();
   });
 
   test("a query waits its time for a connection and for an answer, no longer; with no limits it waits on", async () => {

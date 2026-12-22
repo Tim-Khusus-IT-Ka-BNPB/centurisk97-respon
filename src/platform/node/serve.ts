@@ -1,3 +1,4 @@
+import cluster from "node:cluster";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { getRequestListener, type HttpBindings } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -10,11 +11,12 @@ import { ANSWER_HEADERS } from "../answerHeaders";
 import { createApp, type PageHandler, readSettings } from "../app";
 import { crowd } from "../crowd";
 import { deskHub } from "../deskHub";
-import { listen, migrateDatabase, openDatabase } from "../postgres";
+import { listen, migrateDatabase, openDatabase, timedWork } from "../postgres";
 import { photoStoreOf } from "../services";
 import { siteIndex, sitesOf } from "../sites";
 import { withWhereabouts } from "../whereabouts";
 import { openWhereabouts } from "./whereabouts";
+import { runWorkers } from "./workers";
 
 const MINUTE_MS = 60 * 1000;
 const QUARTER_HOUR_MS = 15 * MINUTE_MS;
@@ -41,8 +43,11 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
   const started = readSettings(process.env);
   if (started === null) process.exit(1);
   const { settings, log } = started;
-  await migrateDatabase(settings.databaseUrl);
-  const database = openDatabase(settings.databaseUrl, WAITS);
+  if (cluster.isPrimary) {
+    await migrateDatabase(settings.databaseUrl);
+    if (settings.workers > 1 && middleware === null) return runWorkers(settings.workers, log);
+  }
+  const database = openDatabase(settings.databaseUrl, { ...WAITS, max: settings.databasePool });
   const photos = photoStoreOf(settings);
   const sites = sitesOf(settings);
   // The open desks of every address, told of what the database says changed. What the server keeps a short while
@@ -145,12 +150,15 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
     log.info({ event: "server.started" }),
   );
 
+  // The timed work is one process's, of all that share the database: this one's, once it holds the lock for it.
+  const timed = timedWork(settings.databaseUrl);
+
   // Each minute, unless the last one is still going. Once for the server, however many addresses it has.
   let reading = false;
   const minutely = setInterval(async () => {
     if (reading) return;
     reading = true;
-    await apps[0]?.minutely();
+    if (await timed.mine()) await apps[0]?.minutely();
     reading = false;
   }, MINUTE_MS);
 
@@ -160,7 +168,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
     if (running) return;
     running = true;
     // Once for the server, however many addresses it has.
-    await apps[0]?.scheduled().catch(() => undefined);
+    if (await timed.mine()) await apps[0]?.scheduled().catch(() => undefined);
     running = false;
   };
   let every: NodeJS.Timeout | undefined;
@@ -183,7 +191,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
     setTimeout(() => server.closeAllConnections(), GRACE_MS).unref();
     server.close(() => {
       clearInterval(idle);
-      void Promise.all([changes.close(), database.close(), onStop?.()]).then(() => process.exit(0));
+      void Promise.all([changes.close(), timed.close(), database.close(), onStop?.()]).then(() => process.exit(0));
     });
   };
   process.once("SIGTERM", stop);
