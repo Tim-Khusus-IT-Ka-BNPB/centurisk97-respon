@@ -7,6 +7,7 @@ import type { DraftPageData } from "../../lib/draftTypes";
 import { hasFinePointer, sendsOnEnter } from "../../lib/enterSends";
 import { OWN_REPORT } from "../../testing/ownReport";
 import { ALL_TEXTS, never, renderPage } from "../../testing/render";
+import { DraftAside } from "./DraftAside";
 import { DraftScreen } from "./DraftScreen";
 import { OwnReportScreen } from "./OwnReportScreen";
 import { Page } from "./Page";
@@ -66,6 +67,29 @@ describe("112 on every report step", () => {
     await screen.findByRole("banner");
     expect(header().getByRole("link", { name: "Nomor penting" }).getAttribute("href")).toBe("/numbers");
     expect(screen.getByRole("banner").querySelector("details")).toBeNull();
+  });
+});
+
+describe("Sigap beside the conversation", () => {
+  const lifeLine = { kind: "lifeLine", copyKey: "notice.lifeLine", params: {}, retryAt: null } as const;
+  const resumed = { ...lifeLine, kind: "resumed", copyKey: "notice.resumed" } as const;
+  const danger = { ...lifeLine, kind: "danger", copyKey: "chronology.landslide.step5.danger" } as const;
+  const told = SAMPLE_DRAFTS.choice.transcript.concat({
+    speaker: "reporter",
+    textMasked: "Ada yang terjebak",
+    at: SAMPLE_DRAFTS.choice.keptUntil,
+  });
+
+  test.each([
+    ["the first card, before anything is told", { transcript: [], notices: [lifeLine] }, false],
+    ["a life at risk told", { transcript: told, notices: [lifeLine] }, true],
+    ["a danger the steps found", { transcript: told, notices: [danger] }, true],
+    ["a report opened again", { transcript: told, notices: [lifeLine, resumed] }, false],
+    ["the summary", { transcript: told, notices: [lifeLine], card: SAMPLE_DRAFTS.summary.card }, false],
+  ])("is sorry only for a danger told: %s", async (_when, over, sorry) => {
+    renderPage(<DraftAside draft={{ ...SAMPLE_DRAFTS.choice, ...over }} />);
+    await screen.findByRole("heading", { name: "Langkah melapor" });
+    expect(screen.queryByText("Turut prihatin") !== null).toBe(sorry);
   });
 });
 

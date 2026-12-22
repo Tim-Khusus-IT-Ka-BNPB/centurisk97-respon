@@ -9,11 +9,20 @@ import { SigapSays } from "./Sigap";
 
 const heading = "text-meta font-semibold text-muted";
 
+// The 112 line also stands on a first card, on a draft opened again and on the summary: only after words or a tap
+// that told of it does it mean someone may be hurt.
+function toldOfDanger({ notices, transcript, card }: DraftBody): boolean {
+  const has = (kind: DraftBody["notices"][number]["kind"]) => notices.some((notice) => notice.kind === kind);
+  if (has("danger")) return true;
+  const told = transcript.some((entry) => entry.speaker === "reporter");
+  return has("lifeLine") && told && !has("resumed") && card.kind !== "summary";
+}
+
 // Sigap beside the conversation: concerned once someone may be hurt or in danger (the page's own
 // 112 panel is the way to call), else helping the report along.
 function DraftSigap({ draft }: { readonly draft: DraftBody }) {
   const t = useText();
-  const sorry = draft.notices.some((notice) => notice.kind === "lifeLine" || notice.kind === "danger");
+  const sorry = toldOfDanger(draft);
   return sorry ? (
     <SigapSays scene="sorry" title={t("sigap.sorry.title")} text={t("sigap.sorry.text")} />
   ) : (
