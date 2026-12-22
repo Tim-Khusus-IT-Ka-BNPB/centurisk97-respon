@@ -98,7 +98,7 @@ export function addAuthRoutes(api: Api): void {
       }
       const account = staffAccountOf(finished.claims);
       if (account === null) {
-        // Someone who lost the desk in auth is no longer an officer to call.
+        // Someone who lost the desk in auth is no longer an officer to call; claims that cannot be read forget no one.
         const subject = subjectOf(finished.claims);
         if (subject !== null) await forgetStaff(c.env.db, subject);
         return c.redirect("/desk?signIn=noAccess", 302);

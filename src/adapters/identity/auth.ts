@@ -1,5 +1,5 @@
 import { parse } from "hono/utils/cookie";
-import { type StaffAccount, staffAccountOf } from "../../domain/staffClaims";
+import { type StaffAccount, staffAccountOf, subjectOf } from "../../domain/staffClaims";
 import { type Database, row, rows, run, sql } from "../../platform/database";
 import { sha256Hex } from "../../platform/keys";
 import type { Clock } from "../../ports/clock";
@@ -96,7 +96,11 @@ async function checkSession(
     return;
   }
   const account = staffAccountOf(answer.claims);
-  if (account === null) return forgetStaff(db, due.staff_id);
+  if (account === null) {
+    // Claims respon cannot read say nothing of the desk, so they are no answer either.
+    if (subjectOf(answer.claims) !== null) await forgetStaff(db, due.staff_id);
+    return;
+  }
   await run(
     db,
     sql`update staff_member set name = ${account.name}, position = ${account.position}, agency = ${account.agency},

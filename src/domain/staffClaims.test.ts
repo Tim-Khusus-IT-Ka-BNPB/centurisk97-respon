@@ -104,10 +104,12 @@ describe("the desk account claims make", () => {
 describe("who claims are about", () => {
   test("anyone the claims name, with or without a desk", () => {
     expect(subjectOf(claimsWith())).toBe("5f0c2b1e-7d4a-4c1e-9a53-0d6f1e2a3b4c");
-    expect(subjectOf({ sub: "a".repeat(64) })).toBe("a".repeat(64));
+    expect(subjectOf({ ...claimsWith(), sub: "a".repeat(64) })).toBe("a".repeat(64));
   });
 
   test("no one, when the claims name no one or not as auth does", () => {
-    for (const raw of [{ sub: "" }, { sub: "a".repeat(65) }, { sub: 7 }, {}, null]) expect(subjectOf(raw)).toBeNull();
+    for (const raw of [{ sub: "" }, { sub: "a".repeat(65) }, { sub: 7 }, { claims_version: 2 }])
+      expect(subjectOf({ ...claimsWith(), ...raw })).toBeNull();
+    expect(subjectOf(null)).toBeNull();
   });
 });

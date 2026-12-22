@@ -157,6 +157,13 @@ describe("asking auth about a session in use", () => {
     expect(await query`select 1 from staff_member where id = ${officer.id}`).toEqual([]);
   });
 
+  test("claims it cannot read are no answer", async () => {
+    const { officer, who } = await signedIn();
+    answer = { claims: { sub: officer.id, name: officer.name, claims_version: 2 } };
+    clock.advance(STAFF_CHECK_MS);
+    expect(await who()).toMatchObject({ kind: "staff", label: officer.name });
+  });
+
   test("gives them the region and the name they have now, and no newer sign-in", async () => {
     const { officer, who } = await signedIn();
     const [before] = await query`select signed_in_at from staff_member where id = ${officer.id}`;

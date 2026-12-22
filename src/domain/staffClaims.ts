@@ -14,9 +14,8 @@ const membership = z.object({
   position: z.string().nullable(),
 });
 
-const subject = z.object({ sub: z.string().min(1).max(64) });
-
-const claims = subject.extend({
+const claims = z.object({
+  sub: z.string().min(1).max(64),
   name: z.string().min(1),
   phone_number: z.string().optional(),
   memberships: z.array(membership).default([]),
@@ -36,9 +35,10 @@ export type StaffAccount = {
 const DESK_ROLES = new Set(["pusdalops", "koordalops"]);
 const REGION = { province: /^\d{2}$/, regency: /^\d{2}\.\d{2}$/ } as const;
 
-// Who the claims are about, whether or not they open the desk.
+// Who the claims are about, whether or not they open the desk; null for claims not written as this version is, which
+// say nothing about a desk.
 export function subjectOf(raw: unknown): string | null {
-  const parsed = subject.safeParse(raw);
+  const parsed = claims.safeParse(raw);
   return parsed.success ? parsed.data.sub : null;
 }
 
