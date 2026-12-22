@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto seng ada, atau seng tampil lai di Situasi terkini.",
   "error.outlook.regencyNotFound": "Balom ada prakiraan par kabupaten atau kota ini.",
   "error.warnings.closed": "Peringatan balom dibuka di layanan ini.",
-  "error.warnings.full": "Kuota peringatan sedang penuh. Coba lai nanti.",
   "error.report.notFound": "Laporan seng ketemu di perangkat ini. Buka dari perangkat yang Anda pake par lapor, atau lihat statusnya lewat tautan lacak.",
   "error.followUp.closed": "Kabar ini balom terkirim. {reason}",
   "error.followUp.nothingNew": "Balom ada yang barubah, jadi kabar balom dikirim. Ubah satu bagian, tulis kabarnya di kotak pesan, atau tambah foto.",

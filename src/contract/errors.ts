@@ -41,7 +41,6 @@ const ERROR_CODES = [
   "cases.linkUsed",
   "outlook.regencyNotFound",
   "warnings.closed",
-  "warnings.full",
   "missing.placeUnknown",
   "missing.tooMany",
   "missing.moveRefused",

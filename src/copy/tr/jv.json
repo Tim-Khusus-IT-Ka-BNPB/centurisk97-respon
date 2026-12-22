@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto mboten kapanggih, utawi mboten ditampilake maneh ing Kahanan pungkasan.",
   "error.outlook.regencyNotFound": "Dereng wonten prakiraan kangge kabupatèn utawi kitha menika.",
   "error.warnings.closed": "Pèngetan dereng dibikak ing layanan menika.",
-  "error.warnings.full": "Kuota pèngetan lagi pinuh. Cobi malih benjing.",
   "error.report.notFound": "Laporan boten kapanggih ing piranti menika. Bikak saking piranti ingkang Panjenengan angge nglapor, utawi mirsani statusipun lumantar tautan lacak.",
   "error.followUp.closed": "Kabar menika dereng kakirim. {reason}",
   "error.followUp.nothingNew": "Dereng wonten ingkang owah, dados kabar dereng kakirim. Owahi setunggal bagian, tulisa kabaripun ing kothak pesen, utawi tambah foto.",

@@ -1310,11 +1310,37 @@ export const warningDaily = pgTable(
     regency_code: text().notNull(),
     hazard: text().notNull(),
     wib_date: day("wib_date").notNull(),
+    // The day and the level it was told of, so the same rise is never told twice.
+    date: day("date"),
+    level: integer(),
   },
   (t) => [
     primaryKey({ columns: [t.device, t.regency_code, t.hazard, t.wib_date] }),
     check("warning_daily_device", sql`length(${t.device}) = 16`),
     check("warning_daily_hazard", oneOf("hazard", WARNING_HAZARDS)),
+  ],
+);
+
+// The warnings on their way, one a phone and regency's hazard, as it is told of each once a day: taken by whichever process is free, gone once told.
+export const warningQueue = pgTable(
+  "warning_queue",
+  {
+    device: text().notNull(),
+    regency_code: text().notNull(),
+    hazard: text().notNull(),
+    date: day("date").notNull(),
+    level: integer().notNull(),
+    regency_name: text().notNull(),
+    endpoint: text().notNull(),
+    queued_at: at("queued_at").notNull(),
+    // When it may be taken: at once, or later for one being sent now or one that failed.
+    due_at: at("due_at").notNull(),
+    tries: integer().notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.device, t.regency_code, t.hazard] }),
+    index("warning_queue_due").on(t.level, t.due_at),
+    check("warning_queue_level", sql`${t.level} between 1 and 3`),
   ],
 );
 

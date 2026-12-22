@@ -80,12 +80,24 @@ export async function vapidToken(keys: PushKeys, endpoint: string, nowMs: number
   return `${unsigned}.${toBase64Url(signature)}`;
 }
 
+// One token serves every phone of a push service for an hour, so many phones cost one signature, not one each.
+const TOKEN_KEPT_MS = 3_600_000;
+const tokens = new Map<string, { readonly token: Promise<string>; readonly madeMs: number }>();
+function tokenFor(keys: PushKeys, endpoint: string, nowMs: number): Promise<string> {
+  const service = `${keys.publicKey} ${new URL(endpoint).origin}`;
+  const kept = tokens.get(service);
+  if (kept && nowMs >= kept.madeMs && nowMs < kept.madeMs + TOKEN_KEPT_MS) return kept.token;
+  const token = vapidToken(keys, endpoint, nowMs);
+  tokens.set(service, { token, madeMs: nowMs });
+  return token;
+}
+
 // The request that hands one message to one phone's push service.
 export async function pushRequest(keys: PushKeys, target: PushTarget, payload: string, nowMs: number) {
   return new Request(target.endpoint, {
     method: "POST",
     headers: {
-      authorization: `vapid t=${await vapidToken(keys, target.endpoint, nowMs)}, k=${keys.publicKey}`,
+      authorization: `vapid t=${await tokenFor(keys, target.endpoint, nowMs)}, k=${keys.publicKey}`,
       "content-encoding": "aes128gcm",
       "content-type": "application/octet-stream",
       ttl: String(TTL_SECONDS),

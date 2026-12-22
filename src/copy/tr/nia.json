@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto lö tefuli, ma lö tefaduhu ösa ba Situasi si bohou.",
   "error.outlook.regencyNotFound": "Lö so be prakiraan ba kabupaten ma kota da'ei.",
   "error.warnings.closed": "Peringatan lö be tebuka ba layanan da'ei.",
-  "error.warnings.full": "Kuota peringatan no fa'ö. Fuli me'e ba ma'ökhö.",
   "error.report.notFound": "Lö tefuli laporan ba perangkat da'ei. Buka moroi ba perangkat si no ni'ogunagö ba wamaigi laporan, ma ila statusnia ba tautan lacak.",
   "error.followUp.closed": "Kabar da'ei lö be terkirim. {reason}",
   "error.followUp.nothingNew": "Lö so be si no mofökhö, ba andrö kabar lö be terkirim. Fökhö ha sambua, tulisi kabar ba kotak pesan, ma ha'ö foto.",

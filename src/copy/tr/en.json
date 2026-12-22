@@ -1309,7 +1309,6 @@
   "error.feed.photoNotFound": "The photo was not found, or is no longer shown in Current situation.",
   "error.outlook.regencyNotFound": "There is no forecast yet for this regency or city.",
   "error.warnings.closed": "Warnings are not yet open in this service.",
-  "error.warnings.full": "The warning quota is full at the moment. Please try again later.",
   "error.report.notFound": "Report not found on this device. Open it from the device you used to make the report, or check its status through the tracking link.",
   "error.followUp.closed": "This update has not been sent. {reason}",
   "error.followUp.nothingNew": "Nothing has changed yet, so the update was not sent. Change one part, write the update in the message box, or add a photo.",

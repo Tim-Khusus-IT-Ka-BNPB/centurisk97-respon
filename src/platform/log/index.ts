@@ -20,6 +20,7 @@ type TextField = keyof typeof SHAPES;
 type LogRecord = { readonly event: string } & Partial<Record<Exclude<TextField, "event">, string>> & {
     readonly status?: number;
     readonly durationMs?: number;
+    readonly count?: number;
     readonly inputTokens?: number;
     readonly outputTokens?: number;
     readonly cacheReadTokens?: number;
@@ -30,7 +31,15 @@ type LogRecord = { readonly event: string } & Partial<Record<Exclude<TextField, 
 export type LogLine = Record<string, string | number | readonly string[]>;
 export type LogSink = (level: LogLevel, line: LogLine) => void;
 
-const NUMBERS = new Set(["status", "durationMs", "inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens"]);
+const NUMBERS = new Set([
+  "status",
+  "durationMs",
+  "count",
+  "inputTokens",
+  "outputTokens",
+  "cacheReadTokens",
+  "cacheWriteTokens",
+]);
 
 const RANK: Readonly<Record<LogLevel, number>> = { debug: 0, info: 1, warn: 2, error: 3 };
 

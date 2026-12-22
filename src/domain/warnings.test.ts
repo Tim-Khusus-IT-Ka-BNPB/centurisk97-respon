@@ -8,7 +8,6 @@ import {
   pushEndpointOk,
   pushKeysOk,
   type Rise,
-  riseFor,
   risenWarnings,
   sentKey,
   statusRises,
@@ -149,21 +148,6 @@ describe("when a warning goes out", () => {
       rise("BNJ", "2026-11-26", 2),
       rise("ASP", "2026-11-27", 3),
     ]);
-  });
-
-  test("a phone hears of one rise: of its hazards, at or past its level, the highest, then the soonest", () => {
-    const rises = [
-      rise("BNJ", "2026-11-27", 2),
-      rise("BNJ", "2026-11-26", 2),
-      rise("ASP", "2026-11-27", 3),
-      rise("LSR", "2026-11-26", 1),
-    ];
-    expect(riseFor(rises, ALL_HAZARDS, 1)).toEqual(rise("ASP", "2026-11-27", 3));
-    expect(riseFor(rises, 1, 1)).toEqual(rise("BNJ", "2026-11-26", 2));
-    expect(riseFor(rises, 2, 1)).toEqual(rise("LSR", "2026-11-26", 1));
-    expect(riseFor(rises, 2, 2)).toBeNull();
-    expect(riseFor(rises, 8, 1)).toBeNull();
-    expect(riseFor([], ALL_HAZARDS, 1)).toBeNull();
   });
 });
 

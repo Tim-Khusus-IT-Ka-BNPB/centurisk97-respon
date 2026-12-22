@@ -1,10 +1,10 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { edgeCache } from "../adapters/cache/edgeCache";
 import { MEMORY_S3, memoryBucket } from "../adapters/s3/memoryBucket";
 import { s3PhotoStore } from "../adapters/s3/store";
 import type { EdgeCache } from "../ports/edgeCache";
-import { failingDatabase, testDatabase } from "../testing/api";
-import { vapidKeys } from "../testing/push";
+import { failingDatabase, query, testDatabase } from "../testing/api";
+import { phone, vapidKeys } from "../testing/push";
 import { pagePolicy } from "./answerHeaders";
 import { createApp, readSettings } from "./app";
 import type { Database } from "./database";
@@ -251,6 +251,40 @@ describe("the run every 15 minutes", () => {
     // The table of readings is the backing's alone.
     expect(await minute("report_reading")).toEqual([failed("backing")]);
     expect(await minute("report_version")).toEqual([failed("backing"), failed("estimates")]);
+  });
+
+  test("telling the queued warnings is logged when some were told, and when it failed", async () => {
+    const keys = await vapidKeys();
+    const source = {
+      ...SETTINGS,
+      PUSH_PUBLIC_KEY: keys.publicKey,
+      PUSH_PRIVATE_KEY: keys.privateKey,
+      PUSH_SUBJECT: "mailto:uji@example.test",
+    };
+    const quiet = app(source);
+    await quiet.running.deliver();
+    expect(quiet.lines).toEqual([]);
+    const { target } = await phone();
+    await query`insert into warning_subscription (endpoint, p256dh, auth, district_code, regency_code, district_name,
+        hazards, threshold, created_at)
+      values (${target.endpoint}, ${target.p256dh}, ${target.auth}, '32.01.01', '32.01', 'Uji', 15, 1, now())`;
+    await query`insert into warning_queue (device, regency_code, hazard, date, level, regency_name, endpoint, queued_at, due_at)
+      values ('0123456789abcdef', '32.01', 'BNJ', '2000-01-02', 3, 'Kab. Bogor', ${target.endpoint}, '2000-01-01', '2000-01-01')`;
+    const sent = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 201 }));
+    try {
+      const told = app(source);
+      await told.running.deliver();
+      expect(sent).toHaveBeenCalledTimes(1);
+      expect(told.lines).toEqual([{ event: "warnings.told", count: 1, durationMs: expect.any(Number) }]);
+    } finally {
+      sent.mockRestore();
+      await query`delete from warning_subscription where endpoint = ${target.endpoint}`;
+    }
+    const broken = app(source, failingDatabase("no table", "42P01"));
+    await broken.running.deliver();
+    expect(broken.lines).toEqual([
+      { event: "warnings.telling.failed", errorCode: "warnings.telling.failed", sqlState: "42P01" },
+    ]);
   });
 
   test("a failed warnings send is logged as its own step, after the sweep", async () => {

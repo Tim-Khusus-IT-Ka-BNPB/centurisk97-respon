@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto dia ditemuka, atawa dia hindai tampil hong Kahanan jetoh.",
   "error.outlook.regencyNotFound": "Dia hindai ada prakiraan untuk kabupaten atawa kota tuh.",
   "error.warnings.closed": "Peringatan dia hindai inuka hung layanan tuh.",
-  "error.warnings.full": "Kuota peringatan sedang pinuh. Cuba pindai kejaya.",
   "error.report.notFound": "Laporan dia injumpa hung perangkat tuh. Buka bara perangkat je kam pake untuk malapor, atawa tuju status nya liwat tautan lacak.",
   "error.followUp.closed": "Kabar tuh dia hindai inikirim. {reason}",
   "error.followUp.nothingNew": "Dia hindai ada je baubah, jadi kabar dia hindai inikirim. Ubah ije bagian, tulis kabar nya hung kotak pesan, atawa tambah foto.",

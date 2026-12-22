@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto kada ditemukan, atawa kada lagi ditampilakan di Kaadaan wayah ini.",
   "error.outlook.regencyNotFound": "Balum ada prakiraan gasan kabupaten atawa kota ini.",
   "error.warnings.closed": "Paringatan balum dibuka di layanan ini.",
-  "error.warnings.full": "Kuota paringatan sedang panuh. Coba pulang kaina.",
   "error.report.notFound": "Laporan kada ditemukan di parangkat ini. Buka dari parangkat nang pian pakai gasan malapor, atawa lihat statusnya lewat tautan lacak.",
   "error.followUp.closed": "Kabar ini balum tarkirim. {reason}",
   "error.followUp.nothingNew": "Balum ada nang baubah, jadi kabar balum dikirim. Ubah satu bagian, tulis kabarnya di kutak pesan, atawa tambahi foto.",

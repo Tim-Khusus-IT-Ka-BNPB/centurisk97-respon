@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto la idah, atawa lanai itampilken i Situasi si baru.",
   "error.outlook.regencyNotFound": "La lit denga prakiraan guna kabupaten atau kota enda.",
   "error.warnings.closed": "Peringatan la dung ibuka i layanan enda.",
-  "error.warnings.full": "Kuota peringatan lagi penuh. Cuba ka kenca.",
   "error.report.notFound": "Laporan la idat i perangkat enda. Buka i bas perangkat si ipakéi kam ngelapor, atau idah statusna alu tautan lacak.",
   "error.followUp.closed": "Kabar enda la dung terkirim. {reason}",
   "error.followUp.nothingNew": "La lit denga si berubah, maka kabar la dung ikirim. Ubah sada bagian, tulis kabarna i kotak pesan, atau tambah foto.",

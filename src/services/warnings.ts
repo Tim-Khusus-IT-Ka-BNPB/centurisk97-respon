@@ -9,7 +9,6 @@ import {
   type WarningChoice,
 } from "../adapters/postgres/warnings";
 import type { WarningControl } from "../contract/warnings";
-import { MAX_SUBSCRIBERS } from "../domain/warnings";
 import type { StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { admitted, type DeskAnswer } from "./desk";
@@ -26,7 +25,6 @@ export type WarningAnswer =
   | { readonly kind: "limit"; readonly refusal: LimitRefusal }
   // No push keys, or no places to read the districts from.
   | { readonly kind: "closed" }
-  | { readonly kind: "full" }
   | { readonly kind: "unknownDistrict" };
 
 type Choice = Omit<WarningChoice, "districts"> & { readonly districts: readonly string[] };
@@ -60,8 +58,6 @@ export async function chooseWarnings(
     if (area === null) return { kind: "unknownDistrict" };
     districts.push({ code, name: area.name });
   }
-  const before = await subscriptionsOf(bindings.db, choice.endpoint);
-  if (before.length === 0 && (await subscriberCount(bindings.db)) >= MAX_SUBSCRIBERS) return { kind: "full" };
   await keepChoice(bindings.db, { ...choice, districts }, new Date(bindings.clock.now()));
   return { kind: "kept", view: { districts, hazards: choice.hazards, threshold: choice.threshold } };
 }
@@ -76,7 +72,10 @@ export async function stopChoice(
   return refusal;
 }
 
-// The desk's pause (M07 gate): with a change, the newest row from now on; the sender reads it each run.
+// Counting millions of phones takes the database a while, and the desk asks at each load.
+const COUNTED_S = 60;
+
+// The desk's pause (M07 gate): with a change, the newest row from now on; the sender reads it before each batch.
 export async function warningControl(
   bindings: ServiceBindings,
   staff: StaffPrincipal,
@@ -93,7 +92,7 @@ export async function warningControl(
       paused: latest?.paused === true,
       by: latest?.staff_label ?? null,
       at: latest?.at ?? null,
-      phones: await subscriberCount(bindings.db),
+      phones: await bindings.edge.keep("warning phones", COUNTED_S, () => subscriberCount(bindings.db)),
     },
   };
 }

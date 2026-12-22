@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto ta' ètemmu, otabâ la ta' katon pole è Kaadaan paleng anyar.",
   "error.outlook.regencyNotFound": "Balun bada prakiraan kaangguy kabupaten otabe kota reya.",
   "error.warnings.closed": "Peringatan balun ebukak e layanan reya.",
-  "error.warnings.full": "Kuota peringatan lagi pennoh. Cobaan pole saellana.",
   "error.report.notFound": "Laporan tak etemmu e parangkat reya. Bukak dhari parangkat se epakay ngalapor, otabe pareksa statusna lebat tautan lacak.",
   "error.followUp.closed": "Kabar reya balun ekerem. {reason}",
   "error.followUp.nothingNew": "Ghi' tadha' se barubah, daddi kabar balun ekerem. Obah settong bagiyan, tolès kabarra e kotak pesen, otabe tambah foto.",

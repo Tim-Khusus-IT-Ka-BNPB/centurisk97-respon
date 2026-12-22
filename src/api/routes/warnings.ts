@@ -67,7 +67,7 @@ export function addWarningRoutes(api: Api): void {
         200: jsonResponse("Kept: what this phone is now warned of", warningViewSchema),
         400: refusal("Not a push service, no districts or more than three, or a district not known"),
         429: refusal("Too many changes from this address"),
-        503: refusal("Warnings are shut, or full"),
+        503: refusal("Warnings are shut"),
       },
     }),
     async (c) => {
@@ -83,7 +83,6 @@ export function addWarningRoutes(api: Api): void {
       if (answer.kind === "limit") return limitRefused(c, answer.refusal, null);
       if (answer.kind === "unknownDistrict") return refuse(c, 400, "request.refused");
       if (answer.kind === "closed") return refuse(c, 503, "warnings.closed");
-      if (answer.kind === "full") return refuse(c, 503, "warnings.full");
       return c.json(answer.view, 200);
     },
   );

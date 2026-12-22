@@ -91,6 +91,23 @@ describe("web push", () => {
     expect((await decrypt(new Uint8Array(await request.arrayBuffer()), own)).text).toBe("hi");
   });
 
+  test("one token serves a push service's phones for an hour; another service or server key has its own", async () => {
+    const [keys, others] = [await vapidKeys(), await vapidKeys()];
+    const { target } = await phone();
+    const elsewhere = { ...target, endpoint: "https://updates.push.services.mozilla.com/wpush/v2/x" };
+    const at = Date.UTC(2026, 10, 26, 3);
+    const token = async (...[own, to, nowMs]: [typeof keys, typeof target, number]) =>
+      (await pushRequest(own, to, "hi", nowMs)).headers.get("authorization");
+    const first = await token(keys, target, at);
+    expect(await token(keys, { ...target, endpoint: `${target.endpoint}-2` }, at + 3_599_999)).toBe(first);
+    expect(await token(keys, elsewhere, at)).not.toBe(first);
+    expect(await token(others, target, at)).not.toBe(first);
+    const later = await token(keys, target, at + 3_600_000);
+    expect(later).not.toBe(first);
+    // A clock set back never uses a token from ahead of it.
+    expect(await token(keys, target, at)).not.toBe(later);
+  });
+
   test("base64url both ways, with no padding", () => {
     const bytes = new Uint8Array([251, 255, 0, 1]);
     expect(toBase64Url(bytes)).toBe("-_8AAQ");

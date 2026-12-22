@@ -21,6 +21,8 @@ export function apnsRequest(endpoint: string, message: { title: string; body: st
       "apns-topic": "id.go.bnpb.respon",
       "apns-push-type": "alert",
       "apns-priority": "10",
+      // A later one that opens the same page takes its place, as in the browsers.
+      "apns-collapse-id": message.url,
       "apns-expiration": String(Math.floor(nowMs / 1000) + TTL_SECONDS),
       "content-type": "application/json",
     },
@@ -36,9 +38,9 @@ export function apnsRequest(endpoint: string, message: { title: string; body: st
 const TOKEN_LIFE_MS = 40 * 60_000;
 
 export function apnsSigner(keys: ApnsKeys) {
-  let held: { readonly madeAt: number; readonly token: string } | null = null;
-  return async (nowMs: number): Promise<string> => {
-    if (held !== null && nowMs - held.madeAt < TOKEN_LIFE_MS) return held.token;
+  // Held from the moment it is asked for, so many messages at once wait for one token and never make their own.
+  let held: { readonly madeAt: number; readonly token: Promise<string> } | null = null;
+  const sign = async (nowMs: number): Promise<string> => {
     const signer = await crypto.subtle.importKey(
       "pkcs8",
       fromBase64Url(keys.key),
@@ -53,7 +55,10 @@ export function apnsSigner(keys: ApnsKeys) {
       signer,
       new TextEncoder().encode(unsigned),
     );
-    held = { madeAt: nowMs, token: `${unsigned}.${toBase64Url(signature)}` };
+    return `${unsigned}.${toBase64Url(signature)}`;
+  };
+  return (nowMs: number): Promise<string> => {
+    if (held === null || nowMs - held.madeAt >= TOKEN_LIFE_MS) held = { madeAt: nowMs, token: sign(nowMs) };
     return held.token;
   };
 }
@@ -77,12 +82,14 @@ export function pushSend(
 }
 
 export const h2Send = (): Send => {
-  const dispatcher = new Agent({ allowH2: true });
+  // A few connections carry many messages each: a hundred at once never opens a hundred.
+  const dispatcher = new Agent({ allowH2: true, connections: 4 });
   return async (request) =>
     (await fetchOverH2(request.url, {
       method: request.method,
       headers: Object.fromEntries(request.headers),
       body: await request.text(),
+      signal: request.signal,
       dispatcher,
     })) as unknown as Response;
 };

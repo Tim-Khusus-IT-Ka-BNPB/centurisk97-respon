@@ -1,8 +1,6 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { LIMITS, windowStart } from "../../domain/limits";
-import { MAX_SUBSCRIBERS } from "../../domain/warnings";
 import { addressBucket } from "../../platform/address";
-import { run, sql } from "../../platform/database";
 import { hmacKey } from "../../platform/keys";
 import { browser, freshAddress, query, testBindings, testDatabase } from "../../testing/api";
 import { api } from "../app";
@@ -107,37 +105,10 @@ describe("warnings of a phone", () => {
     expect(answer.status).toBe(400);
   });
 
-  test("shut with no push keys; full past the number of phones, though a phone in may still change", async () => {
+  test("shut with no push keys", async () => {
     expect((await browser(fetchWith(shut)).call("PUT", "/warnings", choice(endpoint()))).error.error.code).toBe(
       "warnings.closed",
     );
-    const inside = endpoint();
-    expect((await browser(fetchWith(open)).call("PUT", "/warnings", choice(inside))).status).toBe(200);
-    const [{ count } = { count: 0 }] = await query<{ count: number }>`
-      select count(distinct endpoint) as count from warning_subscription`;
-    const filler = MAX_SUBSCRIBERS - count;
-    const db = testDatabase();
-    await run(
-      db,
-      sql`with recursive k(i) as (select 1 union all select i + 1 from k where i < ${filler})
-        insert into warning_subscription (endpoint, p256dh, auth, district_code, regency_code, district_name, hazards,
-          threshold, created_at)
-        select 'https://fcm.googleapis.com/fcm/send/isi-' || i, ${keys.p256dh}, ${keys.auth}, '99.98.01', '99.98',
-          'Isi', 15, 1, '2026-11-26T00:00:00.000Z' from k`,
-    );
-    try {
-      const full = await browser(fetchWith(open)).call("PUT", "/warnings", choice(endpoint()));
-      expect(full.status).toBe(503);
-      expect(full.error.error.code).toBe("warnings.full");
-      expect((await browser(fetchWith(open)).call("PUT", "/warnings", choice(inside, { hazards: 1 }))).status).toBe(
-        200,
-      );
-    } finally {
-      await run(
-        db,
-        sql`delete from warning_subscription where endpoint like 'https://fcm.googleapis.com/fcm/send/isi-%'`,
-      );
-    }
   });
 
   test("changes from one address stop at its ceiling an hour, then 429; a stop counts too", async () => {

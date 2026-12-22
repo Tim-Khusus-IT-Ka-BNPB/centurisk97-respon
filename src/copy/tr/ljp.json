@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto ndang ketemu, atau ndang tampil lagi di Situasi terkini.",
   "error.outlook.regencyNotFound": "Haguk wat prakiraan gawoh kabupaten atau kota ngeni.",
   "error.warnings.closed": "Peringatan haguk dibuka di layanan ngeni.",
-  "error.warnings.full": "Kuota peringatan sedang penuh. Cuba lagi nanti.",
   "error.report.notFound": "Laporan mak ditemukan di perangkat ngeni. Buka jak perangkat sai kham pakai gawoh lapor, atau lihat statusnyo lewat tautan lacak.",
   "error.followUp.closed": "Kabar ngeni haguk terkirim. {reason}",
   "error.followUp.nothingNew": "Haguk wat sai berubah, jadi kabar haguk dikirim. Ubah satu bagian, tulis kabarnyo di kotak pesan, atau tambah foto.",

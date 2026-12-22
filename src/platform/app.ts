@@ -9,7 +9,7 @@ import { runBacking } from "../services/backing";
 import { runEstimates } from "../services/estimating";
 import { syncSignals } from "../services/signals";
 import { runSweep } from "../services/sweep";
-import { sendWarnings } from "../services/warningSend";
+import { deliverWarnings, queueWarnings } from "../services/warningSend";
 import { pagePolicy } from "./answerHeaders";
 import { pushSend } from "./apns";
 import { createClock } from "./clock";
@@ -157,14 +157,24 @@ export function createApp({
         logFailed("estimates", error);
       }
     },
-    // The sweep, then the warnings. A failure is logged by its step and SQL state, and fails the run.
+    // The warnings queued, told to their phones. Every process of the server does its share, until it is to stop.
+    async deliver(stopping?: AbortSignal): Promise<void> {
+      try {
+        const started = Date.now();
+        const told = await deliverWarnings({ db, settings, clock }, send, stopping);
+        if (told > 0) log.info({ event: "warnings.told", count: told, durationMs: Date.now() - started });
+      } catch (error) {
+        logFailed("warnings.telling", error);
+      }
+    },
+    // The sweep, then the warnings queued. A failure is logged by its step and SQL state, and fails the run.
     async scheduled(): Promise<void> {
       let step = "sweep";
       try {
         await runSweep(db, photos, clock, log);
         step = "warnings";
         const started = Date.now();
-        await sendWarnings({ db, settings, clock }, send);
+        await queueWarnings({ db, settings, clock });
         log.info({ event: "warnings.done", durationMs: Date.now() - started });
       } catch (error) {
         logFailed(step, error);

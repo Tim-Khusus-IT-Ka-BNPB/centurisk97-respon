@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto tang dikita, ya'to tae'mo dipatiro lan Situasi terkini.",
   "error.outlook.regencyNotFound": "Tae' pa' den prakiraan lan kabupaten ba'tu kota iate.",
   "error.warnings.closed": "Peringatan tae' pa' dibuka dio layanan iate.",
-  "error.warnings.full": "Kuota peringatan penuhmo. Cobai pa'duanna sule.",
   "error.report.notFound": "Laporan tae' ditemukan dio perangkat iate. Buka dio perangkat tipake ma'laporanki', ba'tu tiro status liu'ni tautan lacak.",
   "error.followUp.closed": "Kabar iate tae' pa' terkirim. {reason}",
   "error.followUp.nothingNew": "Tae' pa' den ma'ubah, jadi kabar tae' pa' dikirim. Ubah misa' bagian, tulis kabarna dio kotak pesan, ba'tu tambah foto.",

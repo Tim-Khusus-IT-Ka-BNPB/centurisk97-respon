@@ -722,8 +722,23 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
     columns: { regency_code: I, hazard: I, date: I, level: I },
   },
   warning_daily: {
-    retention: "the day it is for, swept by the sender",
-    columns: { device: I, regency_code: I, hazard: I, wib_date: I },
+    retention: "until the day it told of has passed, swept by the sender",
+    columns: { device: I, regency_code: I, hazard: I, wib_date: I, date: I, level: I },
+  },
+  warning_queue: {
+    retention: "until told, or six hours at most",
+    columns: {
+      device: I,
+      regency_code: I,
+      hazard: I,
+      date: I,
+      level: I,
+      regency_name: I,
+      endpoint: P,
+      queued_at: I,
+      due_at: I,
+      tries: I,
+    },
   },
   warning_pause: {
     retention: "kept; append-only",

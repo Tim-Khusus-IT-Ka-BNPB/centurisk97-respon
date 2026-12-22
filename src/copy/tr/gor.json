@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto dila ditemukan, atau dila lagi tampil delomo Situasi terkini.",
   "error.outlook.regencyNotFound": "Dila ada prakiraan ode kabupaten bolo kota ito.",
   "error.warnings.closed": "Peringatan dila dibuka to layanan ito.",
-  "error.warnings.full": "Kuota peringatan sedang penuh. Coba lagi nanti.",
   "error.report.notFound": "Laporan dila ditemukan to perangkat ito. Buka wolo perangkat lo Anda pakai molapor, bolo lihat statusnya lewat tautan lacak.",
   "error.followUp.closed": "Kabar ito dila terkirim. {reason}",
   "error.followUp.nothingNew": "Dila ada lo berubah, jadi kabar dila dikirim. Ubah satu bagian, tulis kabarnya to kotak pesan, bolo tambah foto.",

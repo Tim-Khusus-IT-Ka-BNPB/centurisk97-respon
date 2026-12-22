@@ -14,8 +14,6 @@ export const WARNING_HAZARDS = [
 ] as const;
 export const ALL_HAZARDS = 15;
 export const MAX_DISTRICTS = 3;
-// Phones in all: past it a new phone is refused, one already in may still change.
-export const MAX_SUBSCRIBERS = 5000;
 
 // Only the browsers' own push services, so the sender is never pointed at any other address.
 const PUSH_HOSTS = [
@@ -76,13 +74,6 @@ export function risenWarnings(file: ForecastFile, sent: ReadonlyMap<string, numb
       });
     }),
   );
-}
-
-// The one rise a phone is told of: of its hazards, at or past its level, the highest and soonest.
-export function riseFor(rises: readonly Rise[], hazards: number, threshold: number): Rise | null {
-  const bit = new Map<string, number>(WARNING_HAZARDS);
-  const mine = rises.filter((rise) => ((bit.get(rise.hazard) as number) & hazards) !== 0 && rise.level >= threshold);
-  return mine.toSorted((a, b) => b.level - a.level || a.date.localeCompare(b.date))[0] ?? null;
 }
 
 // Upstream's second trigger (DP-13): the hourly status file of its impact model (R2

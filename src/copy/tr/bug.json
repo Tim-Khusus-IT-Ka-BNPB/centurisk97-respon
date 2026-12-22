@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto dé' ritemmu, iyaréga dé'na ripakita mani ri Kaadaan wettu iyaé.",
   "error.outlook.regencyNotFound": "Dé' pa engka prakiraan untuk kabupaten aga kota iyé.",
   "error.warnings.closed": "Peringatan dé' pa nibuka ri layanan iyé.",
-  "error.warnings.full": "Kuota peringatan engka pennung. Cobai paimeng wettu laing.",
   "error.report.notFound": "Laporan dé' nasalai ri perangkat iyé. Bukai polé ri perangkat iya napakéta mellapor, aga ita statusna lalo ri tautan lacak.",
   "error.followUp.closed": "Kabar iyé dé' pa narisuro. {reason}",
   "error.followUp.nothingNew": "Dé' pa engka iya nawelai, jaji kabar dé' pa narisuro. Welai séddi bagian, tulisi kabarna ri kotak pesan, aga tambai foto.",

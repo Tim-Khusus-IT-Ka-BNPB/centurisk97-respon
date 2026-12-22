@@ -150,6 +150,15 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
     log.info({ event: "server.started" }),
   );
 
+  // Warnings on their way are every process's: each takes its own, for as long as there are any.
+  let telling: Promise<void> | undefined;
+  const stopping = new AbortController();
+  const tell = setInterval(() => {
+    telling ??= apps[0]?.deliver(stopping.signal).finally(() => {
+      telling = undefined;
+    });
+  }, MINUTE_MS);
+
   // The timed work is one process's, of all that share the database: this one's, once it holds the lock for it.
   const timed = timedWork(settings.databaseUrl);
 
@@ -181,7 +190,9 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
   );
 
   const stop = () => {
+    stopping.abort();
     clearInterval(minutely);
+    clearInterval(tell);
     clearTimeout(first);
     clearInterval(every);
     // A desk's connection stays open until it is ended, and the server closes only once none is: an idle one, kept
@@ -191,7 +202,10 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
     setTimeout(() => server.closeAllConnections(), GRACE_MS).unref();
     server.close(() => {
       clearInterval(idle);
-      void Promise.all([changes.close(), timed.close(), database.close(), onStop?.()]).then(() => process.exit(0));
+      // The phones told so far are written down first, or another process would tell them again.
+      void Promise.resolve(telling)
+        .then(() => Promise.all([changes.close(), timed.close(), database.close(), onStop?.()]))
+        .then(() => process.exit(0));
     });
   };
   process.once("SIGTERM", stop);

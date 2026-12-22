@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto so dapotan, manang ndada be ditampilkon di Situasi terkini.",
   "error.outlook.regencyNotFound": "Ndada dope prakiraan untuk kabupaten manang kota on.",
   "error.warnings.closed": "Peringatan ndada dope dibuka di layanan on.",
-  "error.warnings.full": "Kuota peringatan sedang penuh. Cobo muse nanti.",
   "error.report.notFound": "Laporan ndada tarjumpa di perangkat on. Buka sian perangkat na dipakke muna mangalapor, manang ida statusna marhite tautan lacak.",
   "error.followUp.closed": "Kabar on ndada dope tarkirim. {reason}",
   "error.followUp.nothingNew": "Ndada dope na marubah, ido kabar ndada dope dikirim. Ubah sada bagian, tulis kabarna di kotak pesan, manang tambah foto.",

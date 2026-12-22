@@ -45,6 +45,7 @@ describe("the iOS app's phones at Apple", () => {
     expect(Object.fromEntries(request.headers)).toEqual({
       "apns-topic": "id.go.bnpb.respon",
       "apns-push-type": "alert",
+      "apns-collapse-id": "/info?regency=32.01",
       "apns-priority": "10",
       "apns-expiration": String(1000 + 86_400),
       "content-type": "application/json",
@@ -70,7 +71,12 @@ describe("the iOS app's phones at Apple", () => {
     );
     expect(verified).toBe(true);
     expect(await sign(1_700_000_000_000 + 40 * 60_000 - 1)).toBe(token);
-    const next = await sign(1_700_000_000_000 + 40 * 60_000);
+    // Many messages at once share the next one: Apple refuses tokens made too often.
+    const [next, same] = await Promise.all([
+      sign(1_700_000_000_000 + 40 * 60_000),
+      sign(1_700_000_000_000 + 40 * 60_000),
+    ]);
+    expect(same).toBe(next);
     expect(next).not.toBe(token);
     expect(decoded(next.split(".")[1] as string).iat).toBe(1_700_000_000 + 2400);
     expect(toBase64Url(new Uint8Array([251, 255]))).toBe("-_8");

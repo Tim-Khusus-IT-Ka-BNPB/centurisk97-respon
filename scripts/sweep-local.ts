@@ -20,6 +20,7 @@ try {
     runtime: "script",
   });
   await app.scheduled();
+  await app.deliver();
   console.log("sweep:local: done");
 } catch {
   console.error("sweep:local failed; the log line above says which step");

@@ -1,4 +1,10 @@
-import { atomically, type Database, row, rows, run, sql } from "../../platform/database";
+import type { Level } from "../../domain/forecast";
+import { type Rise, WARNING_HAZARDS } from "../../domain/warnings";
+import { atomically, type Database, inTurn, row, rows, run, sql } from "../../platform/database";
+
+// A regency may have a million phones: its steps run one after another, each for as long as it takes.
+const QUEUEING = "warnings queueing";
+const UNHURRIED = [inTurn(QUEUEING), sql`select set_config('statement_timeout', '0', true)`];
 
 export type SubscriptionRow = {
   readonly district_code: string;
@@ -47,22 +53,6 @@ export async function keepChoice(db: Database, choice: WarningChoice, at: Date):
 export const stopWarnings = (db: Database, endpoint: string) =>
   run(db, sql`delete from warning_subscription where endpoint = ${endpoint}`);
 
-export type TargetRow = {
-  readonly endpoint: string;
-  readonly p256dh: string;
-  readonly auth: string;
-  readonly hazards: number;
-  readonly threshold: number;
-};
-
-// Each phone warned of a regency, once, however many of its districts it picked.
-export const phonesOf = (db: Database, regencyCode: string) =>
-  rows<TargetRow>(
-    db,
-    sql`select endpoint, max(p256dh) as p256dh, max(auth) as auth, max(hazards) as hazards, min(threshold) as threshold
-      from warning_subscription where regency_code = ${regencyCode} group by endpoint`,
-  );
-
 export async function sentLevels(db: Database): Promise<Map<string, number>> {
   const found = await rows<{ regency_code: string; hazard: string; date: string; level: number }>(
     db,
@@ -71,38 +61,125 @@ export async function sentLevels(db: Database): Promise<Map<string, number>> {
   return new Map(found.map((one) => [`${one.regency_code}|${one.hazard}|${one.date}`, one.level]));
 }
 
-// Kept as sent, the higher level winning; days past are dropped.
-export async function keepSent(
-  db: Database,
-  sent: readonly { regencyCode: string; hazard: string; date: string; level: number }[],
-  today: string,
-): Promise<void> {
-  await atomically(db, [
+// What the sender no longer needs goes: days past, and warnings queued before this and still not told, or all of
+// them while paused. A rise some phones were still waiting to hear of is no longer kept as sent, so the outlook of
+// the moment decides anew who hears of it; the phones already told are not told again.
+export const sweepWarnings = (db: Database, today: string, queuedBefore: Date) =>
+  atomically(db, [
+    ...UNHURRIED,
     sql`delete from warning_sent where date < ${today}`,
-    sql`delete from warning_daily where wib_date < ${today}`,
-    ...sent.map(
-      (one) => sql`insert into warning_sent (regency_code, hazard, date, level)
-        values (${one.regencyCode}, ${one.hazard}, ${one.date}, ${one.level})
-        on conflict (regency_code, hazard, date) do update set level = greatest(warning_sent.level, excluded.level)`,
-    ),
+    sql`delete from warning_daily where wib_date < ${today} and coalesce(date, wib_date) < ${today}`,
+    sql`with dropped as (
+        delete from warning_queue where date < ${today} or queued_at <= ${queuedBefore}
+        returning regency_code, hazard, date
+      )
+      delete from warning_sent where (regency_code, hazard, date) in (select distinct regency_code, hazard, date from dropped)`,
+  ]);
+
+const APPLE_PHONES = "https://api.push.apple.com/3/device/%";
+
+// A regency's rises, queued for its phones and kept as sent, together or not at all. A phone hears of one: of its
+// hazards, at or past its level, the highest and soonest, and none it was told of today or of that day before.
+// However many of its districts it picked, it is one phone. One still waiting to hear of the same hazard hears of the
+// higher of the two.
+export async function queueRises(db: Database, rises: readonly Rise[], today: string, at: Date, apple: boolean) {
+  const [first] = rises as readonly [Rise, ...Rise[]];
+  const bits = new Map<string, number>(WARNING_HAZARDS);
+  const told = JSON.stringify(
+    rises.map(({ hazard, date, level }, place) => ({ hazard, date, level, place, bit: bits.get(hazard) })),
+  );
+  const RISES = sql`jsonb_to_recordset(${told}::jsonb) as r(hazard text, date date, level int, place int, bit int)`;
+  await atomically(db, [
+    ...UNHURRIED,
+    sql`insert into warning_queue (device, regency_code, hazard, date, level, regency_name, endpoint, queued_at, due_at)
+      select distinct on (p.device) p.device, ${first.regencyCode}, r.hazard, r.date, r.level, ${first.regencyName},
+        p.endpoint, ${at}, ${at}
+      from (
+        select left(encode(sha256(convert_to(endpoint, 'UTF8')), 'hex'), 16) as device, endpoint,
+          max(hazards) as hazards, min(threshold) as threshold
+        from warning_subscription
+        where regency_code = ${first.regencyCode} and (${apple} or endpoint not like ${APPLE_PHONES})
+        group by endpoint
+      ) p join ${RISES} on r.bit & p.hazards <> 0 and r.level >= p.threshold
+      where not exists (
+        select from warning_daily d
+        where d.device = p.device and d.regency_code = ${first.regencyCode} and d.hazard = r.hazard
+          and (d.wib_date = ${today} or (d.date = r.date and d.level >= r.level))
+      )
+      order by p.device, r.level desc, r.date, r.place
+      on conflict (device, regency_code, hazard) do update set date = excluded.date, level = excluded.level,
+        queued_at = excluded.queued_at, due_at = excluded.due_at, tries = 0
+        where excluded.level > warning_queue.level`,
+    sql`insert into warning_sent (regency_code, hazard, date, level)
+      select ${first.regencyCode}, r.hazard, r.date, r.level from ${RISES}
+      on conflict (regency_code, hazard, date) do update set level = greatest(warning_sent.level, excluded.level)`,
   ]);
 }
 
-// The phones told today of a regency, as "device|hazard": one warning a day each (DP-13, D30).
-export async function toldToday(db: Database, regencyCode: string, today: string): Promise<Set<string>> {
-  const found = await rows<{ device: string; hazard: string }>(
-    db,
-    sql`select device, hazard from warning_daily where regency_code = ${regencyCode} and wib_date = ${today}`,
-  );
-  return new Set(found.map((one) => `${one.device}|${one.hazard}`));
-}
+export type QueuedRow = {
+  readonly device: string;
+  readonly regency_code: string;
+  readonly regency_name: string;
+  readonly hazard: string;
+  readonly date: string;
+  readonly level: Level;
+  readonly endpoint: string;
+  readonly tries: number;
+  // Null once the phone no longer asks for this regency.
+  readonly p256dh: string | null;
+  readonly auth: string | null;
+};
 
-export const toldDaily = (db: Database, told: { device: string; regencyCode: string; hazard: string }, today: string) =>
-  run(
+// The next warnings of this level, this process's alone until the time given: another takes others, and these too
+// once it has passed, should this process end before it says what came of them.
+export const takeQueued = (db: Database, level: Level, most: number, today: string, now: Date, until: Date) =>
+  rows<QueuedRow>(
     db,
-    sql`insert into warning_daily (device, regency_code, hazard, wib_date)
-      values (${told.device}, ${told.regencyCode}, ${told.hazard}, ${today}) on conflict do nothing`,
+    sql`with picked as (
+        select device, regency_code, hazard from warning_queue
+        where level = ${level} and due_at <= ${now} and date >= ${today}
+        order by due_at limit ${most} for update skip locked
+      ), taken as (
+        update warning_queue q set due_at = ${until}, tries = q.tries + 1 from picked p
+        where (q.device, q.regency_code, q.hazard) = (p.device, p.regency_code, p.hazard)
+        returning q.*
+      )
+      select t.device, t.regency_code, t.regency_name, t.hazard, t.date, t.level, t.endpoint, t.tries, s.p256dh, s.auth
+      from taken t left join lateral (
+        select p256dh, auth from warning_subscription
+        where endpoint = t.endpoint and regency_code = t.regency_code limit 1
+      ) s on true`,
   );
+
+// What came of the warnings taken: told, given up, the phone gone for good, or to be tried again at a time.
+export type Outcome = QueuedRow & { readonly kind: "told" | "dropped" | "gone" | "again"; readonly dueAt?: Date };
+
+export async function settleQueued(db: Database, outcomes: readonly Outcome[], today: string): Promise<void> {
+  const done = JSON.stringify(
+    outcomes.map(({ device, regency_code, hazard, date, level, kind, dueAt }) => ({
+      device,
+      regency_code,
+      hazard,
+      date,
+      level,
+      kind,
+      due_at: dueAt ?? null,
+    })),
+  );
+  const gone = JSON.stringify(outcomes.filter((one) => one.kind === "gone").map((one) => one.endpoint));
+  const OF = sql`jsonb_to_recordset(${done}::jsonb)
+    as o(device text, regency_code text, hazard text, date date, level int, kind text, due_at timestamptz)`;
+  const SAME = sql`(q.device, q.regency_code, q.hazard, q.date, q.level) = (o.device, o.regency_code, o.hazard, o.date, o.level)`;
+  await atomically(db, [
+    inTurn(`warnings told ${outcomes[0]?.device}`),
+    sql`insert into warning_daily (device, regency_code, hazard, wib_date, date, level)
+      select o.device, o.regency_code, o.hazard, ${today}, o.date, o.level from ${OF} where o.kind = 'told'
+      on conflict (device, regency_code, hazard, wib_date) do update set date = excluded.date, level = excluded.level`,
+    sql`delete from warning_subscription where endpoint in (select jsonb_array_elements_text(${gone}::jsonb))`,
+    sql`delete from warning_queue q using ${OF} where ${SAME} and o.kind <> 'again'`,
+    sql`update warning_queue q set due_at = o.due_at from ${OF} where ${SAME} and o.kind = 'again'`,
+  ]);
+}
 
 export type PauseRow = { readonly paused: boolean; readonly staff_label: string; readonly at: string };
 

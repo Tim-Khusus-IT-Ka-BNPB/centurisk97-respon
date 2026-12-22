@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto ndek tepasang, atawa ndek tampil malik ring Situasi terkini.",
   "error.outlook.regencyNotFound": "Ndekman araq prakiraan kanggo kabupaten atau kota ne.",
   "error.warnings.closed": "Peringatan ndekman terbuka lek layanan ne.",
-  "error.warnings.full": "Kuota peringatan sedek penuh. Cobak malik ntan.",
   "error.report.notFound": "Laporan ndek tetemuan lek perangkat ne. Buka uleq perangkat sak side pake ngelapor, atau lihat statuse lewat tautan lacak.",
   "error.followUp.closed": "Kabar ne ndekman tekirim. {reason}",
   "error.followUp.nothingNew": "Ndekman araq sak berubah, jari kabar ndekman tekirim. Ubah sebagian, tulis kabare lek kotak pesan, atau tambah foto.",

@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto idak jumpa, atau lagi idak ditampilkan di Situasi terkini.",
   "error.outlook.regencyNotFound": "Belum ada ramalan untuk kabupaten atau kota ini.",
   "error.warnings.closed": "Amaran belum dibuka di perkhidmatan ini.",
-  "error.warnings.full": "Kuota amaran sedang penuh. Cuba lagi nanti.",
   "error.report.notFound": "Laporan tidak ditemukan di peranti ini. Buka dari peranti yang Anda pakai untuk melapor, atau lihat statusnya melalui pautan jejak.",
   "error.followUp.closed": "Khabar ini belum terhantar. {reason}",
   "error.followUp.nothingNew": "Belum ada yang berubah, jadi khabar belum dihantar. Ubah satu bahagian, tulis khabarnya di kotak mesej, atau tambah foto.",

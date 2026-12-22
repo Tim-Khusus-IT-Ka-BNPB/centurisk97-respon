@@ -1305,7 +1305,6 @@
   "error.feed.photoNotFound": "Foto hana ditemèe, atawa ka hana le tampil bak Situasi paléng barô.",
   "error.outlook.regencyNotFound": "Mantong hana prakiraan keu kabupaten atawa kota nyoe.",
   "error.warnings.closed": "Peringatan mantong hana geubuka lam layanan nyoe.",
-  "error.warnings.full": "Kuota peringatan teungoh peunoh. Cuba lom bak teuma.",
   "error.report.notFound": "Laporan hana teutemèe bak perangkat nyoe. Buka dari perangkat nyang droneuh pakek keu lapor, atawa eu status laporan nyan meulalui tautan lacak.",
   "error.followUp.closed": "Kabar nyoe mantong hana teukirim. {reason}",
   "error.followUp.nothingNew": "Mantong hana nyang meuubah, jadi kabar hana teukirim. Ubah sa bagian, tuleh kabar lam kotak peusan, atawa tamah foto.",
