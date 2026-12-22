@@ -50,6 +50,10 @@ test("a new reporter starts as Warga, opens at the top, and types the number aft
   await expect(page.getByLabel("Warga")).toBeChecked();
   await page.getByLabel("Nama").fill("Uji Satu");
   await page.getByLabel("Nomor HP").fill("800 0000 0001");
+  // Enter neither refuses nor consents: that is a tap on one of the two.
+  await page.getByLabel("Nomor HP").press("Enter");
+  await expect(page.getByRole("heading", { name: "Tidak setuju?" })).toHaveCount(0);
+  await expect(page.getByLabel("Nomor HP")).toHaveValue("800 0000 0001");
   await page.getByRole("button", { name: "Setuju", exact: true }).click();
   await expect(page.getByText("+62 800 0000 0001", { exact: true })).toBeVisible();
   await noSidewaysScroll(page);

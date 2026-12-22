@@ -165,6 +165,9 @@ describe("identity and consent", () => {
     expect(screen.getByLabelText("Nama").getAttribute("placeholder")).toBe("Nama lengkap");
     expect(screen.getByRole("button", { name: "Setuju" }).getAttribute("value")).toBe("readBack");
     expect(screen.getByRole("button", { name: "Tidak setuju" }).getAttribute("value")).toBe("decline");
+    // Enter in a box presses the form's first button: a dead one, so it neither refuses nor consents.
+    const first = number.closest("form")?.querySelector("button");
+    expect([first?.disabled, first?.hidden]).toEqual([true, true]);
     fireEvent.click(screen.getByText("Baca kebijakan privasi lengkap"));
     const close = await screen.findByRole("button", { name: "Tutup kebijakan privasi" });
     const details = close.closest("details") as HTMLDetailsElement;
@@ -289,6 +292,7 @@ describe("identity and consent", () => {
     expect(screen.queryByText("Halo, saya Sigap")).toBeNull();
     expect(screen.queryByRole("button", { name: "Tidak setuju" })).toBeNull();
     expect(screen.getByRole("button", { name: "Setuju" }).getAttribute("value")).toBe("useProfile");
+    expect(screen.getByLabelText("Nama").closest("form")?.querySelector("button")?.textContent).toBe("Setuju");
     expect((document.querySelector('input[name="editProfile"]') as HTMLInputElement).value).toBe("1");
   });
 

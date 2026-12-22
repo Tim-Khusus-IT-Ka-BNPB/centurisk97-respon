@@ -134,6 +134,8 @@ export function IdentityForm({ values, envelope, askNumber, profileId, editing, 
         {problem ? <Notice kind="error">{t(problem.copyKey, problem.params)}</Notice> : null}
         {limit ? <Notice kind="limit">{limit}</Notice> : null}
         <Form method="post" className="flex min-w-0 flex-col gap-5">
+          {/* Enter presses a form's first button: a dead one, so consent is given or refused by a tap alone. */}
+          {editing ? null : <button type="submit" disabled hidden />}
           {profileId ? <input type="hidden" name="profileId" value={profileId} /> : null}
           {editing ? <input type="hidden" name="editProfile" value="1" /> : null}
           <fieldset className="flex min-w-0 flex-col gap-2">
