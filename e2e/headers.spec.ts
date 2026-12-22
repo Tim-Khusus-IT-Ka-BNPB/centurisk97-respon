@@ -36,7 +36,9 @@ test("another site's page cannot show the site in a frame, and the browser knows
     await expect(page.frameLocator("iframe").getByRole("heading", { name: "Bantuan" })).toHaveCount(0);
     said.length = 0;
     await page.goto("/help");
-    expect(said).toEqual([]);
+    // Chrome on Linux has no Bluetooth to switch off, and Safari knows no interactive-widget in the page's viewport.
+    const harmless = /Unrecognized feature: 'bluetooth'|Viewport argument key "interactive-widget"/;
+    expect(said.filter((line) => !harmless.test(line))).toEqual([]);
   } finally {
     other.close();
   }
