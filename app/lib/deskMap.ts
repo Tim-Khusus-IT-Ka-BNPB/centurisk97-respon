@@ -4,6 +4,7 @@ import type { DeskMap } from "../../src/contract/desk";
 import type { FeedEntry } from "../../src/contract/publicFeed";
 import { hazardKey } from "../../src/copy/hazardKey";
 import type { Text } from "../../src/copy/text";
+import { TILES } from "../../src/platform/answerHeaders";
 import { hazardIcon } from "./hazardIcons";
 
 export type MapPoint = DeskMap["points"][number];
@@ -11,7 +12,7 @@ export type MapPoint = DeskMap["points"][number];
 // The base map: OpenFreeMap's light style, as upstream's desk uses, and its dark one in the dark
 // theme. No report data goes to it.
 const dark = () => document.documentElement.dataset.theme === "dark";
-export const tileStyle = () => `https://tiles.openfreemap.org/styles/${dark() ? "fiord" : "positron"}`;
+export const tileStyle = () => `${TILES}/styles/${dark() ? "fiord" : "positron"}`;
 
 type TileLayer = {
   readonly id: string;

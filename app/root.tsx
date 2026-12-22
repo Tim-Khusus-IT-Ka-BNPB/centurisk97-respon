@@ -27,6 +27,10 @@ import { followLinksOffline } from "./lib/offlineLinks";
 import { openTappedWarnings } from "./lib/push";
 import { drawnTheme, type Theme, themeFromCookie } from "./lib/theme";
 
+// zod, on the desk's pages, tries to make code from text for speed, which a page's policy refuses. Told here, before it
+// loads, not to: its own z.config says the same, but would bring all of zod to every page.
+if (typeof document !== "undefined") Object.assign(globalThis, { __zod_globalConfig: { jitless: true } });
+
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
   { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },

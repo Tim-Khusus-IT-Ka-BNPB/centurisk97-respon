@@ -3,10 +3,11 @@ import { MEMORY_S3, memoryBucket } from "../adapters/s3/memoryBucket";
 import { s3PhotoStore } from "../adapters/s3/store";
 import { failingDatabase, testDatabase } from "../testing/api";
 import { vapidKeys } from "../testing/push";
+import { pagePolicy } from "./answerHeaders";
 import { createApp, readSettings } from "./app";
 import type { Database } from "./database";
 import type { LogLine } from "./log";
-import type { AppEnv } from "./settings";
+import type { AppEnv, Settings } from "./settings";
 
 const ORIGIN = "http://localhost:5173";
 const SETTINGS = {
@@ -22,7 +23,12 @@ const SETTINGS = {
 };
 
 // Where the server runs and which of its addresses is the main one, for what a search engine may list.
-type Place = { readonly appEnv?: AppEnv; readonly mainOrigin?: string };
+type Place = {
+  readonly appEnv?: AppEnv;
+  readonly mainOrigin?: string;
+  readonly auth?: Settings["auth"];
+  readonly development?: boolean;
+};
 
 function app(source: Record<string, string> = SETTINGS, db: Database = testDatabase(), place: Place = {}) {
   const lines: LogLine[] = [];
@@ -30,11 +36,12 @@ function app(source: Record<string, string> = SETTINGS, db: Database = testDatab
   if (started === null) throw new Error("settings refused");
   const running = createApp({
     ...started,
-    settings: { ...started.settings, appEnv: place.appEnv ?? started.settings.appEnv },
+    settings: { ...started.settings, appEnv: place.appEnv ?? started.settings.appEnv, auth: place.auth ?? null },
     db,
     photos: s3PhotoStore(MEMORY_S3, memoryBucket().fetcher),
     pages: async (pageRequest, context) => {
       const { pathname } = new URL(pageRequest.url);
+      if (pathname === "/nonce") return new Response(context.nonce);
       if (pathname === "/read") return context.api("GET", "/health");
       if (pathname === "/own")
         return new Response("own", {
@@ -46,6 +53,7 @@ function app(source: Record<string, string> = SETTINGS, db: Database = testDatab
     },
     runtime: "test-runtime",
     ...(place.mainOrigin === undefined ? {} : { mainOrigin: place.mainOrigin }),
+    ...(place.development === undefined ? {} : { development: place.development }),
   });
   return { running, lines };
 }
@@ -72,6 +80,30 @@ describe("one fetch for every request", () => {
       new Request("http://localhost/read", { headers: { "x-client-address": "::1" } }),
     );
     expect(await response.text()).toBe("ok");
+  });
+});
+
+describe("where a page may load from", () => {
+  const drawn = async (place: Place = {}) => {
+    const response = await app(SETTINGS, testDatabase(), place).running.fetch(new Request("http://localhost/nonce"));
+    return { nonce: await response.text(), policy: response.headers.get("content-security-policy") };
+  };
+
+  test("each page is drawn with a nonce of its own, the one its policy names", async () => {
+    const [first, second] = [await drawn(), await drawn()];
+    expect(first.nonce).not.toBe("");
+    expect(first.policy).toBe(pagePolicy(first.nonce, null));
+    expect(second.nonce).not.toBe(first.nonce);
+  });
+
+  test("a form may lead on to the auth of the address opened", async () => {
+    const issuer = "https://auth.example.test";
+    const { nonce, policy } = await drawn({ auth: { issuer, clientId: "respon", clientSecret: "uji" } });
+    expect(policy).toBe(pagePolicy(nonce, issuer));
+  });
+
+  test("in development, with Vite's own scripts, a page has neither", async () => {
+    expect(await drawn({ development: true })).toEqual({ nonce: "", policy: null });
   });
 });
 

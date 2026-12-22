@@ -49,6 +49,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
       deskEvents: desks.events,
       // The first address is the main one: pages name it as canonical, and only there may they be listed.
       mainOrigin: settings.appOrigin,
+      development: middleware !== null,
     }),
   );
   const whereabouts = await openWhereabouts(process.env.GEOIP_DIR, log);

@@ -9,6 +9,7 @@ import { runEstimates } from "../services/estimating";
 import { syncSignals } from "../services/signals";
 import { runSweep } from "../services/sweep";
 import { sendWarnings } from "../services/warningSend";
+import { pagePolicy } from "./answerHeaders";
 import { pushSend } from "./apns";
 import { createClock } from "./clock";
 import { type Database, sqlState } from "./database";
@@ -25,6 +26,8 @@ declare module "react-router" {
     mainOrigin: string;
     // Whether a search engine may list pages here: only production at its main address.
     indexable: boolean;
+    // What the page's inline scripts carry, as its policy names it; none where Vite adds scripts of its own.
+    nonce: string | undefined;
     // Hands a page loader or form action's call to the Hono route in the same process.
     api: ApiCall;
   }
@@ -50,8 +53,9 @@ export function readSettings(
   }
 }
 
-function withPageHeaders(response: Response, indexable: boolean): Response {
+function withPageHeaders(response: Response, indexable: boolean, policy: string | null): Response {
   const headers = new Headers(response.headers);
+  if (policy !== null) headers.set("content-security-policy", policy);
   // Same origin: nothing leaves the site, and the bridge can still check a page post's Origin. A page of a
   // typed search keeps its stricter rule, so the term rides in no referrer.
   if (!headers.has("referrer-policy")) headers.set("referrer-policy", "same-origin");
@@ -79,10 +83,23 @@ export type AppParts = {
   readonly deskEvents?: DeskEvents;
   // The server's main address, where this app answers on another of its addresses.
   readonly mainOrigin?: string;
+  // Vite draws the pages and adds scripts and styles of its own, so they carry no policy of their own.
+  readonly development?: boolean;
 };
 
 // respon as one fetch for every request, and the run every 15 minutes.
-export function createApp({ settings, log, clock, db, photos, pages, runtime, deskEvents, mainOrigin }: AppParts) {
+export function createApp({
+  settings,
+  log,
+  clock,
+  db,
+  photos,
+  pages,
+  runtime,
+  deskEvents,
+  mainOrigin,
+  development = false,
+}: AppParts) {
   const bindings = createServices(settings, log, db, photos, clock, fetch, deskEvents);
   const fetchApi = async (apiRequest: Request) => api.app.fetch(apiRequest, bindings);
   const main = mainOrigin ?? settings.appOrigin;
@@ -96,14 +113,17 @@ export function createApp({ settings, log, clock, db, photos, pages, runtime, de
   return {
     async fetch(request: Request): Promise<Response> {
       if (new URL(request.url).pathname.startsWith("/api/")) return fetchApi(request);
+      const nonce = development ? undefined : crypto.randomUUID();
       const context = {
         runtime,
         origin: settings.appOrigin,
         mainOrigin: main,
         indexable,
+        nonce,
         api: createBridge(fetchApi, settings.appOrigin, request),
       };
-      return withPageHeaders(await pages(request, context), indexable);
+      const policy = nonce === undefined ? null : pagePolicy(nonce, settings.auth?.issuer ?? null);
+      return withPageHeaders(await pages(request, context), indexable, policy);
     },
     // Outside data, what it says of the reports of late, the level that gives each, and which of them are set
     // aside or come back for it; then the SI's estimates. Away or failing, each is tried again next minute, and

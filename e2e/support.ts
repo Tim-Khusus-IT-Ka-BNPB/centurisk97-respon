@@ -1,5 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { type Browser, type BrowserContext, test as base, expect, type Locator, type Page } from "@playwright/test";
+import {
+  type Browser,
+  type BrowserContext,
+  test as base,
+  type ConsoleMessage,
+  expect,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 // A page loaded whole is used once its script has taken it over, which the page marks on its root: a tap or
 // a letter before that lands while the page draws itself for script, and on a slow machine it goes astray.
@@ -30,20 +38,41 @@ function waitsForScript(page: Page): void {
   page.goForward = (options) => settled(goForward(options), options?.waitUntil);
 }
 
-// The tests' own test: each page any context of a test opens waits for its script after a whole load.
+// The tests' own test: each page any context of a test opens waits for its script after a whole load, and none may
+// ask for what its policy refuses: the browser's own line in the console, or its event, for what a script catches.
+// Another site's page that frames ours may (headers.spec.ts).
 export const test = base.extend<{ waitsForScript: undefined }>({
   waitsForScript: [
     async ({ browser, context }, use) => {
+      const refused: string[] = [];
+      const heard = (message: ConsoleMessage) => {
+        const text = message.text();
+        if (text.includes("Content Security Policy") && !text.includes("frame-ancestors")) refused.push(text);
+      };
+      const watched = async (one: BrowserContext) => {
+        one.on("console", heard);
+        await one.exposeFunction("policyRefused", (what: string) => refused.push(what));
+        await one.addInitScript(() =>
+          addEventListener("securitypolicyviolation", (event) =>
+            (globalThis as unknown as { policyRefused(what: string): void }).policyRefused(
+              `${event.effectiveDirective} refused ${event.blockedURI}`,
+            ),
+          ),
+        );
+      };
+      await watched(context);
       context.on("page", waitsForScript);
       for (const page of context.pages()) waitsForScript(page);
       const newContext = browser.newContext.bind(browser);
       browser.newContext = async (options) => {
         const made = await newContext(options);
+        await watched(made);
         made.on("page", waitsForScript);
         return made;
       };
       await use(undefined);
       browser.newContext = newContext;
+      expect(refused).toEqual([]);
     },
     { auto: true },
   ],

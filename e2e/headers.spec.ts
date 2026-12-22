@@ -12,10 +12,13 @@ test("every answer carries the site's headers, whoever writes it", async ({ requ
   const asset = /\/assets\/[^"]+\.js/.exec(page)?.[0] as string;
   // A page, its data, a page that is not there, the API, a refusal of it, the service worker, a built file and a picture.
   const paths = ["/", "/_root.data", "/nowhere", "/api/health", "/api/nowhere", "/sw.js", asset, "/bnpb-emblem.png"];
-  for (const path of paths)
-    expect((await request.get(path, { headers: { "x-client-address": "10.0.0.1" } })).headers(), path).toMatchObject(
-      ANSWER_HEADERS,
-    );
+  for (const path of paths) {
+    const headers = (await request.get(path, { headers: { "x-client-address": "10.0.0.1" } })).headers();
+    const policy = headers["content-security-policy"] ?? "";
+    // A page's own policy goes on from what every answer says.
+    const whole = { ...headers, "content-security-policy": policy.split("; default-src")[0] };
+    expect(whole, path).toMatchObject(ANSWER_HEADERS);
+  }
 });
 
 test("another site's page cannot show the site in a frame, and the browser knows every rule sent", async ({ page }) => {
