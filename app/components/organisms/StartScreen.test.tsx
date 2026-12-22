@@ -292,7 +292,9 @@ describe("identity and consent", () => {
     expect(screen.queryByText("Halo, saya Sigap")).toBeNull();
     expect(screen.queryByRole("button", { name: "Tidak setuju" })).toBeNull();
     expect(screen.getByRole("button", { name: "Setuju" }).getAttribute("value")).toBe("useProfile");
-    expect(screen.getByLabelText("Nama").closest("form")?.querySelector("button")?.textContent).toBe("Setuju");
+    expect(
+      screen.getByLabelText("Nama").closest("form")?.querySelector('button:not([type="button"])')?.textContent,
+    ).toBe("Setuju");
     expect((document.querySelector('input[name="editProfile"]') as HTMLInputElement).value).toBe("1");
   });
 
