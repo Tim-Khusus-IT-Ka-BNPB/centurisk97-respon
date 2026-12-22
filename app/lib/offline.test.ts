@@ -148,6 +148,16 @@ describe("reports kept on the phone", () => {
     expect(sent).toEqual(["0:AQ==", "1:Ag==", "2:Aw=="]);
   });
 
+  test("photos that wait never hold back the next report", async () => {
+    keepReport({ ...report("a"), photos: [{ jpeg: "AQ==", fix: null }] });
+    keepReport(report("b"));
+    const post = vi.fn(async (_one: OfflineReport) => ({ kind: "ok" as const, body: SENT }));
+    const run = await sendKept(post, async () => refusedWith(429));
+    expect(post.mock.calls.map(([one]) => one.clientId)).toEqual(["a", "b"]);
+    expect(run).toEqual({ sent: [SENT, SENT], refused: [], photosRefused: 0, left: 1 });
+    expect(keptReports().map((one) => one.clientId)).toEqual(["a"]);
+  });
+
   test("two pages asking at once share one run", async () => {
     keepReport(report("a"));
     const post = vi.fn(async () => ({ kind: "ok" as const, body: SENT }));
@@ -260,6 +270,30 @@ describe("while a page is open", () => {
     dispatchEvent(new Event("online"));
     expect(send).toHaveBeenCalledTimes(2);
     leave();
+  });
+});
+
+describe("a photo the service asks to wait with", () => {
+  test("waits by itself: reports still go, and it goes again once its time has passed", async () => {
+    vi.useFakeTimers();
+    // Past any wait the tests before this one were asked for.
+    vi.setSystemTime(Date.now() + 86_400_000);
+    const photo = { jpeg: "AQ==", fix: null };
+    const fetched = vi.fn(async () =>
+      Response.json(envelope("limit.message.hour"), { status: 429, headers: { "retry-after": "600" } }),
+    );
+    vi.stubGlobal("fetch", fetched);
+    expect((await postKeptPhoto("a", 0, photo)).kind).toBe("refused");
+    keepReport(report("b"));
+    const send = vi.fn(async () => undefined);
+    sendWhileOpen(send)();
+    expect(send).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(599_999);
+    expect(await postKeptPhoto("a", 0, photo)).toEqual({ kind: "unreachable" });
+    expect(fetched).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    fetched.mockImplementation(async () => Response.json({ photos: 1 }));
+    expect((await postKeptPhoto("a", 0, photo)).kind).toBe("ok");
   });
 });
 

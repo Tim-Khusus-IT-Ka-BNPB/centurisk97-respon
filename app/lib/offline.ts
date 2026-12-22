@@ -135,6 +135,7 @@ type Run = {
 // Sends what is kept, oldest first, each report with its photos. A refused report is dropped; one
 // the network did not carry, or one sent too soon after the last, stays for the next time, and so
 // does one that arrived without all its photos: sent again, it is the same ticket and each photo is kept once.
+// Photos that wait never hold back the reports after theirs.
 async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
   const sent: OneTapSent[] = [];
   const refused: { clientId: string; envelope: ErrorEnvelope }[] = [];
@@ -144,7 +145,7 @@ async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
     if (answer.kind === "ok") {
       sent.push(answer.body);
       const photos = await sendPhotos(report.clientId, postPhoto);
-      if (photos === null) break;
+      if (photos === null) continue;
       photosRefused += photos;
     } else if (answer.kind === "refused" && !waits(answer))
       refused.push({ clientId: report.clientId, envelope: answer.envelope });
@@ -163,8 +164,10 @@ export function sendKept(post: Post, postPhoto: PostPhoto): Promise<Run> {
   return running;
 }
 
-// Until then the service asked this phone to wait (Retry-After). Only a press of the button sends sooner.
+// Until then the service asked this phone to wait with its reports (Retry-After). Only a press of the button sends
+// sooner. Photos have a wait of their own, so one refused never keeps an emergency here.
 let quietUntilMs = 0;
+let photosQuietUntilMs = 0;
 
 // How long a send may take before the phone keeps what it sent and tries again later: a photo is far larger than a
 // point, and one that did arrive is kept once.
@@ -172,12 +175,14 @@ const PHOTO_TIMEOUT_MS = 60_000;
 
 async function answered<T>(work: Promise<Answer<T>>, timeoutMs?: number): Promise<Answer<T>> {
   const answer = await withinTimeout(work, timeoutMs);
-  if (isLost(answer)) return { kind: "unreachable" };
+  return isLost(answer) ? { kind: "unreachable" } : answer;
+}
+
+async function postEmergency(body: object): Promise<Answer<OneTapSent>> {
+  const answer = await answered(postJson<OneTapSent>("/emergencies", body));
   if (answer.kind === "refused") quietUntilMs = Date.now() + answer.retryAfterMs;
   return answer;
 }
-
-const postEmergency = (body: object) => answered(postJson<OneTapSent>("/emergencies", body));
 
 // Sent at once it is no kept report: only its id goes with the point, so a repeat gives one ticket.
 export const postLive = ({ takenAtMs: _saved, ...point }: OfflineReport) => postEmergency(point);
@@ -191,11 +196,15 @@ export const keepsTap = ({ status, envelope }: Extract<Answer<unknown>, { kind: 
 // clock: the desk marks one more than 2 hours late and does not ring for it (LR-09).
 export const postKept = ({ photos: _photos, ...report }: OfflineReport) =>
   postEmergency({ ...report, sentAtMs: Date.now() });
-export const postKeptPhoto = (clientId: string, index: number, photo: KeptPhoto) =>
-  answered(
+export async function postKeptPhoto(clientId: string, index: number, photo: KeptPhoto): Promise<Answer<unknown>> {
+  if (Date.now() < photosQuietUntilMs) return { kind: "unreachable" };
+  const answer = await answered(
     postForm(`/emergencies/${clientId}/photos`, keptPhotoForm(index, photo, -new Date().getTimezoneOffset())),
     PHOTO_TIMEOUT_MS,
   );
+  if (answer.kind === "refused") photosQuietUntilMs = Date.now() + answer.retryAfterMs;
+  return answer;
+}
 
 const RETRY_MS = 30_000;
 
