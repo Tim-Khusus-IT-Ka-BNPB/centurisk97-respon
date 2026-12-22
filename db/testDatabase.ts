@@ -9,7 +9,7 @@ import { onServer, TEMPLATE, urlOf } from "./testServer.ts";
 // (db/testTemplate.ts), so test files never share rows.
 const name = `respon_test_${randomBytes(6).toString("hex")}`;
 await onServer((client) => client.query(`create database ${name} template ${TEMPLATE}`));
-const pool = postgresPool(urlOf(name), 4);
+const pool = postgresPool(urlOf(name), { max: 4 });
 (globalThis as { testDb?: unknown }).testDb = postgresDatabase(pool);
 
 // The file store beside it: a bucket in memory of its own (src/testing/api.ts).

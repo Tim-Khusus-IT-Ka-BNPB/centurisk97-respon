@@ -13,6 +13,7 @@ import { sendWarnings } from "../services/warningSend";
 import { pagePolicy } from "./answerHeaders";
 import { pushSend } from "./apns";
 import { createClock } from "./clock";
+import { type Crowd, crowd } from "./crowd";
 import { type Database, sqlState } from "./database";
 import { keptPage } from "./keptPages";
 import { createLogger, type Logger, type LogSink } from "./log";
@@ -91,6 +92,8 @@ export type AppParts = {
   readonly edge?: EdgeCache;
   // Where public pages are kept a short while; none where every page is drawn anew, as in development.
   readonly pagesKept?: EdgeCache;
+  // Who is let in when many come at once: the server's, counted over all its addresses.
+  readonly letIn?: Crowd;
 };
 
 // respon as one fetch for every request, and the run every 15 minutes.
@@ -107,6 +110,7 @@ export function createApp({
   development = false,
   edge,
   pagesKept,
+  letIn = crowd(log),
 }: AppParts) {
   const bindings = createServices(settings, log, db, photos, clock, fetch, deskEvents, edge);
   const fetchApi = async (apiRequest: Request) => api.app.fetch(apiRequest, bindings);
@@ -120,20 +124,21 @@ export function createApp({
   };
   return {
     async fetch(request: Request): Promise<Response> {
-      if (new URL(request.url).pathname.startsWith("/api/")) return fetchApi(request);
-      const draw = async (asked: Request) => {
-        const nonce = development ? undefined : crypto.randomUUID();
-        const context = {
-          runtime,
-          origin: settings.appOrigin,
-          mainOrigin: main,
-          indexable,
-          nonce,
-          api: createBridge(fetchApi, settings.appOrigin, asked),
-        };
-        const policy = nonce === undefined ? null : pagePolicy(nonce, settings.auth?.issuer ?? null);
-        return withPageHeaders(await pages(asked, context), indexable, policy);
-      };
+      if (new URL(request.url).pathname.startsWith("/api/")) return letIn(request, fetchApi);
+      const draw = (asked: Request) =>
+        letIn(asked, async (whole) => {
+          const nonce = development ? undefined : crypto.randomUUID();
+          const context = {
+            runtime,
+            origin: settings.appOrigin,
+            mainOrigin: main,
+            indexable,
+            nonce,
+            api: createBridge(fetchApi, settings.appOrigin, whole),
+          };
+          const policy = nonce === undefined ? null : pagePolicy(nonce, settings.auth?.issuer ?? null);
+          return withPageHeaders(await pages(whole, context), indexable, policy);
+        });
       return pagesKept === undefined ? draw(request) : keptPage(pagesKept, settings.appOrigin, request, draw);
     },
     // Outside data, what it says of the reports of late, the level that gives each, and which of them are set

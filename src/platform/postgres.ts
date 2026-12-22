@@ -73,19 +73,55 @@ export function postgresDatabase(pool: pg.Pool): Database {
   }
 }
 
-export function postgresPool(url: string, max = 10): pg.Pool {
-  const pool = new pg.Pool({ connectionString: url, max, types, options: "-c TimeZone=UTC" });
+export type PoolLimits = {
+  // Connections at most.
+  readonly max?: number;
+  // How long, in ms, a query waits for its turn on one, and a statement for its answer; 0 or none, for ever.
+  readonly turnMs?: number;
+  readonly statementMs?: number;
+};
+
+export function postgresPool(url: string, { max = 10, turnMs = 0, statementMs = 0 }: PoolLimits = {}): pg.Pool {
+  const pool = new pg.Pool({
+    connectionString: url,
+    max,
+    types,
+    keepAlive: true,
+    connectionTimeoutMillis: turnMs,
+    options: `-c TimeZone=UTC -c statement_timeout=${statementMs}`,
+  });
   // An idle connection the server closed (a restart, a dropped database) is let go; the next query
   // opens another. Unhandled, the pool's error would end the process.
   pool.on("error", ignored);
   return pool;
 }
 
-// The database at this address with every migration applied.
-export async function connect(url: string): Promise<{ db: Database; close(): Promise<void> }> {
-  const pool = postgresPool(url);
-  await migrate(drizzle({ client: pool }), { migrationsFolder: MIGRATIONS });
+// Held while migrations run, so of several servers starting at once one runs them and the others wait for it.
+const MIGRATING = 7_001;
+
+// Every migration this database has not had. On a connection of its own, whose end lets the next one in.
+export async function migrateDatabase(url: string): Promise<void> {
+  const client = new pg.Client({ connectionString: url, options: "-c TimeZone=UTC" });
+  await client.connect();
+  try {
+    await client.query("select pg_advisory_lock($1)", [MIGRATING]);
+    await migrate(drizzle({ client }), { migrationsFolder: MIGRATIONS });
+  } finally {
+    await client.end();
+  }
+}
+
+type Connected = { readonly db: Database; close(): Promise<void> };
+
+export function openDatabase(url: string, limits?: PoolLimits): Connected {
+  const pool = postgresPool(url, limits);
   return { db: postgresDatabase(pool), close: () => pool.end() };
+}
+
+// The database at this address with every migration applied.
+export async function connect(url: string): Promise<Connected> {
+  await migrateDatabase(url);
+  return openDatabase(url);
 }
 
 // How long a lost connection waits to be opened again, at first and at most, and how often a silent one is asked.

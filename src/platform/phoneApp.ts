@@ -2,6 +2,7 @@ import { colors } from "@centurisk97/platform/colors";
 import app from "../copy/id/app.json" with { type: "json" };
 import install from "../copy/id/install.json" with { type: "json" };
 import offline from "../copy/id/offline.json" with { type: "json" };
+import { plainPage } from "./plainPage.ts";
 
 // The phone apps, Android and iOS: both open respon's own site on its go.id address, and nothing else.
 export const APP_ID = "id.go.bnpb.respon";
@@ -62,31 +63,10 @@ export function twaManifest(versionCode: number) {
 
 // What the iOS app shows when the site cannot load and the phone has kept nothing of it yet: the site's own
 // words for that, in the kit's colours, and the way back. A call to 112 needs no signal.
-export function offlinePage(): string {
-  const { hero, "on-hero": onHero, signal, "on-signal": onSignal } = colors;
-  return `<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${offline["offline.title"]}</title>
-<style>
-  body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 24px; padding: 32px;
-    box-sizing: border-box; background: ${hero.light}; color: ${onHero.light}; font: 18px/1.5 system-ui, sans-serif; }
-  h1 { margin: 0; font-size: 28px; }
-  p { margin: 0; }
-  a { display: block; min-height: 44px; padding: 12px 20px; border-radius: 12px; text-align: center;
-    font-weight: 700; text-decoration: none; box-sizing: border-box; }
-  .call { background: ${signal.light}; color: ${onSignal.light}; }
-  .home { border: 2px solid ${onHero.light}; color: ${onHero.light}; }
-</style>
-</head>
-<body>
-<h1>${offline["offline.title"]}</h1>
-<p>${offline["offline.body"]}</p>
-<a class="call" href="tel:112">112</a>
-<a class="home" href="https://${SITE}/">${offline["offline.home"]}</a>
-</body>
-</html>
-`;
-}
+export const offlinePage = (): string =>
+  plainPage({
+    language: "id",
+    title: offline["offline.title"],
+    body: offline["offline.body"],
+    way: { href: `https://${SITE}/`, text: offline["offline.home"] },
+  });

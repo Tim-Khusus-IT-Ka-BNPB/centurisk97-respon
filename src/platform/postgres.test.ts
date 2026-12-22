@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { onServer, urlOf } from "../../db/testServer.ts";
 import { testDatabase } from "../testing/api";
 import { atomically, inTurn, rows, run, sql } from "./database";
-import { connect, postgresDatabase, postgresPool } from "./postgres";
+import { connect, migrateDatabase, openDatabase, postgresDatabase, postgresPool } from "./postgres";
 
 // Any database will do for a connection of its own; the server always has this one.
 const TEMPLATE_PEER = "postgres";
@@ -25,8 +25,44 @@ describe("the Postgres database", () => {
     }
   });
 
+  test("servers starting at one moment on a new database: one migrates, the others wait for it", async () => {
+    const name = `respon_empty_${randomBytes(6).toString("hex")}`;
+    await onServer((client) => client.query(`create database ${name}`));
+    try {
+      await Promise.all(Array.from({ length: 4 }, () => migrateDatabase(urlOf(name))));
+      const { db, close } = openDatabase(urlOf(name));
+      const [applied] = await rows<{ times: number }>(
+        db,
+        sql`select max(n)::int as times from (select count(*) as n from drizzle.__drizzle_migrations group by hash) h`,
+      );
+      expect(applied?.times).toBe(1);
+      await close();
+    } finally {
+      await onServer((client) => client.query(`drop database if exists ${name} with (force)`));
+    }
+  });
+
+  test("a query waits its time for a connection and for an answer, no longer; with no limits it waits on", async () => {
+    const limited = openDatabase(urlOf(TEMPLATE_PEER), { max: 1, turnMs: 100, statementMs: 300 });
+    const patient = openDatabase(urlOf(TEMPLATE_PEER), { max: 1 });
+    try {
+      const slow = expect(limited.db.query("select pg_sleep(5)", [])).rejects.toMatchObject({ code: "57014" });
+      await expect(limited.db.query("select 1", [])).rejects.toThrow("timeout");
+      await slow;
+      expect((await limited.db.query("select 1 as one", [])).rows).toEqual([{ one: 1 }]);
+      const [, second] = await Promise.all([
+        patient.db.query("select pg_sleep(0.5)", []),
+        patient.db.query("select 1 as one", []),
+      ]);
+      expect(second.rows).toEqual([{ one: 1 }]);
+    } finally {
+      await limited.close();
+      await patient.close();
+    }
+  });
+
   test("an idle connection the server closes is let go, and the next query opens another", async () => {
-    const pool = postgresPool(urlOf(TEMPLATE_PEER), 1);
+    const pool = postgresPool(urlOf(TEMPLATE_PEER), { max: 1 });
     const db = postgresDatabase(pool);
     try {
       const [{ pid }] = (await db.query("select pg_backend_pid() as pid", [])).rows as [{ pid: number }];

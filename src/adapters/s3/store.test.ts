@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { MEMORY_S3, memoryBucket } from "./memoryBucket";
 import { s3PhotoStore } from "./store";
 
@@ -20,6 +20,26 @@ describe("files over S3", () => {
     await store.delete([]);
     expect(await store.get("photos/a b/1.jpg")).toBeNull();
     expect(await store.range("photos/a b/1.jpg", 0, 1)).toBeNull();
+  });
+
+  test("a store that does not answer is given up: soon, but for putting a video's parts together", async () => {
+    const waits: number[] = [];
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      waits.push(ms);
+      return AbortSignal.abort(new DOMException("late", "TimeoutError"));
+    });
+    const store = s3PhotoStore(MEMORY_S3, async (_request, init) => {
+      init?.signal?.throwIfAborted();
+      return new Response();
+    });
+    try {
+      await expect(store.put("photos/1.jpg", bytes("a"))).rejects.toThrow("late");
+      await expect(store.get("photos/1.jpg")).rejects.toThrow("late");
+      await expect(store.completeUpload("videos/v.mp4", "1", [])).rejects.toThrow("late");
+    } finally {
+      timeout.mockRestore();
+    }
+    expect(waits).toEqual([10_000, 10_000, 60_000]);
   });
 
   test("a file sent in parts is whole once completed, and given up leaves nothing", async () => {

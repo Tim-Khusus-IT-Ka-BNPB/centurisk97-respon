@@ -18,6 +18,11 @@ async function ok(response: Response, what: string): Promise<Response> {
   throw new Error(`s3.${what}: ${response.status}`);
 }
 
+// The store stands beside the server: a call that takes longer than this is not coming back, and would hold its
+// photo in memory. Putting a video's parts together is the store's own work, and may take it a while.
+const CALL_MS = 10_000;
+const COMPLETE_MS = 60_000;
+
 export function s3PhotoStore(settings: S3Settings, fetcher: typeof fetch = fetch): PhotoStore {
   const client = new AwsClient({
     accessKeyId: settings.accessKeyId,
@@ -31,7 +36,8 @@ export function s3PhotoStore(settings: S3Settings, fetcher: typeof fetch = fetch
     for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
     return url.href;
   };
-  const send = async (url: string, init: RequestInit = {}) => fetcher(await client.sign(url, init));
+  const send = async (url: string, init: RequestInit = {}, withinMs = CALL_MS) =>
+    fetcher(await client.sign(url, init), { signal: AbortSignal.timeout(withinMs) });
 
   return {
     async put(key, bytes) {
@@ -81,11 +87,11 @@ export function s3PhotoStore(settings: S3Settings, fetcher: typeof fetch = fetch
         .map((part) => `<Part><PartNumber>${part.partNumber}</PartNumber><ETag>${escaped(part.etag)}</ETag></Part>`)
         .join("")}</CompleteMultipartUpload>`;
       const response = await ok(
-        await send(urlOf(key, { uploadId }), {
-          method: "POST",
-          body,
-          headers: { "content-type": "application/xml" },
-        }),
+        await send(
+          urlOf(key, { uploadId }),
+          { method: "POST", body, headers: { "content-type": "application/xml" } },
+          COMPLETE_MS,
+        ),
         "completeUpload",
       );
       // S3 may answer 200 and still name an error in the body.

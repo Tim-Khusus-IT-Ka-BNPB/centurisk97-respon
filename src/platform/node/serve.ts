@@ -8,8 +8,9 @@ import { forgottenIn } from "../../services/kept";
 import { ownMachineAddress } from "../address";
 import { ANSWER_HEADERS } from "../answerHeaders";
 import { createApp, type PageHandler, readSettings } from "../app";
+import { crowd } from "../crowd";
 import { deskHub } from "../deskHub";
-import { connect, listen } from "../postgres";
+import { listen, migrateDatabase, openDatabase } from "../postgres";
 import { photoStoreOf } from "../services";
 import { siteIndex, sitesOf } from "../sites";
 import { withWhereabouts } from "../whereabouts";
@@ -19,6 +20,9 @@ const MINUTE_MS = 60 * 1000;
 const QUARTER_HOUR_MS = 15 * MINUTE_MS;
 // A stopping server finishes what it is doing for this long; Docker ends it at ten seconds.
 const GRACE_MS = 8000;
+// How long, in ms, a request waits for its turn at the database and a statement for its answer: past it the visitor is
+// told to try again, rather than kept waiting with all who come after. A phone waits 15 s for a one-tap report.
+const WAITS = { turnMs: 10_000, statementMs: 30_000 };
 // Drawn pages kept at most, about 100 kB each.
 const PAGES_KEPT_MOST = 200;
 
@@ -37,7 +41,8 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
   const started = readSettings(process.env);
   if (started === null) process.exit(1);
   const { settings, log } = started;
-  const database = await connect(settings.databaseUrl);
+  await migrateDatabase(settings.databaseUrl);
+  const database = openDatabase(settings.databaseUrl, WAITS);
   const photos = photoStoreOf(settings);
   const sites = sitesOf(settings);
   // The open desks of every address, told of what the database says changed. What the server keeps a short while
@@ -65,6 +70,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
       desks.missed();
     },
   );
+  const letIn = crowd(log);
   const apps = sites.map((site) =>
     createApp({
       ...started,
@@ -75,6 +81,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
       runtime: "node",
       deskEvents: desks.events,
       edge: kept,
+      letIn,
       ...(middleware === null ? { pagesKept } : {}),
       // The first address is the main one: pages name it as canonical, and only there may they be listed.
       mainOrigin: settings.appOrigin,

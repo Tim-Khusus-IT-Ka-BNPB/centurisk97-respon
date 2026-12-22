@@ -26,6 +26,7 @@
     "src/domain/facilities.ts",
     "src/platform/webPush.ts",
     "src/platform/phoneApp.ts",
+    "src/platform/plainPage.ts",
     "src/copy/translated.ts",
     "src/copy/topicCheck.ts",
     "src/testing/jpegs.ts",

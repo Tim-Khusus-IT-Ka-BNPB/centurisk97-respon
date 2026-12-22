@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { SignInTokens } from "../../ports/signIn";
 import { oidcSignIn } from "./client";
 
@@ -91,6 +91,19 @@ async function fakeAuth(
 }
 
 describe("signing in through auth", () => {
+  test("auth that does not answer in five seconds is given up", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => AbortSignal.abort(new Error(`${ms}`)));
+    try {
+      const silent = oidcSignIn(CLIENT, async (_input, init) => {
+        init?.signal?.throwIfAborted();
+        return new Response();
+      });
+      await expect(silent.start(CALLBACK)).rejects.toThrow("5000");
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
   test("start asks auth for a code with PKCE, and discovery is fetched once", async () => {
     const auth = await fakeAuth();
     const signIn = oidcSignIn(CLIENT, auth.fetcher);
