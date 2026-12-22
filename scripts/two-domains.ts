@@ -1,5 +1,5 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { createECDH, randomBytes, randomInt, randomUUID } from "node:crypto";
+import { createECDH, createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
@@ -137,13 +137,43 @@ const write = (origin: string, method = "POST") => ({
   headers: { origin, "x-respon-client": "1", "content-type": "application/json" },
 });
 
+const form = (fields: Record<string, string>): Ask => {
+  const body = new URLSearchParams(fields).toString();
+  const headers = { "content-type": "application/x-www-form-urlencoded", "content-length": String(body.length) };
+  return { method: "POST", body, headers };
+};
+
+// The officer's authenticator app: what auth's page gave it to keep, and the code of the next thirty seconds not used
+// yet (RFC 6238), waited for until auth takes it.
+const app = { secret: Buffer.alloc(0), step: 0 };
+async function nextCode(): Promise<string> {
+  const now = () => Math.floor(Date.now() / 30_000);
+  app.step = Math.max(app.step + 1, now());
+  while (app.step > now() + 1) await new Promise((wait) => setTimeout(wait, 500));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(app.step));
+  const mac = createHmac("sha1", app.secret).update(counter).digest();
+  const number = mac.readUInt32BE((mac.at(-1) as number) & 15) & 0x7fffffff;
+  return String(number % 1_000_000).padStart(6, "0");
+}
+
+// Auth may ask for a code after the password: set up the first time, given the next.
+async function giveCode(browser: Browser, asked: Answer): Promise<Answer> {
+  if (!asked.url.endsWith("/code")) return asked;
+  const secret = /secret=([A-Z2-7]+)/.exec(asked.text)?.[1];
+  if (secret !== undefined) {
+    const bits = [...secret].map((one) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(one).toString(2).padStart(5, "0"));
+    app.secret = Buffer.from((bits.join("").match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)));
+  }
+  const next = await browser.follow(asked.url, form({ code: await nextCode() }));
+  return next.url.endsWith("/new-codes") ? browser.follow(next.url, form({})) : next;
+}
+
 async function signIn(site: string, password: string): Promise<{ browser: Browser; page: Answer; end: Answer }> {
   const browser = new Browser();
   const page = await browser.follow(`${site}/api/auth/sign-in?back=/desk`);
-  const body = new URLSearchParams({ email: EMAIL, password }).toString();
-  const headers = { "content-type": "application/x-www-form-urlencoded", "content-length": String(body.length) };
-  const end = await browser.follow(`${page.url}/login`, { method: "POST", body, headers });
-  return { browser, page, end };
+  const asked = await browser.follow(`${page.url}/login`, form({ email: EMAIL, password }));
+  return { browser, page, end: await giveCode(browser, asked) };
 }
 
 async function walk(one: typeof OWN, other: typeof OWN, password: string, files: Map<string, Buffer>): Promise<void> {
@@ -205,10 +235,10 @@ async function walk(one: typeof OWN, other: typeof OWN, password: string, files:
   told("a report is sent", report.status === 201, report.text);
   const camera = { make: "Uji", model: "Kamera", dateTime: exifDateTime(taken, 420) };
   const picture = withExif(new Uint8Array(readFileSync("db/synthetic/photo-base.jpg")), camera);
-  const form = new FormData();
-  form.set("photo", new Blob([picture as Uint8Array<ArrayBuffer>], { type: "image/jpeg" }), "photo.jpg");
-  form.set("index", "0");
-  const sent = new Request(site, { method: "POST", body: form });
+  const fields = new FormData();
+  fields.set("photo", new Blob([picture as Uint8Array<ArrayBuffer>], { type: "image/jpeg" }), "photo.jpg");
+  fields.set("index", "0");
+  const sent = new Request(site, { method: "POST", body: fields });
   const kept = files.size;
   const photo = await phone.ask(`${site}/api/emergencies/${clientId}/photos`, {
     method: "POST",
@@ -373,6 +403,18 @@ try {
 
   await walk(OWN, SHARED, password, files);
   await walk(SHARED, OWN, password, files);
+
+  // Someone auth no longer lets in leaves the desk at the next minute's check.
+  const { browser } = await signIn(OWN.site, password);
+  const summary = async () => (await browser.ask(`${OWN.site}/api/desk/summary`)).status;
+  const minuteLater = () => query(appUrl, "update staff_session set checked_at = checked_at - interval '1 minute'");
+  await minuteLater();
+  check("an officer auth still knows stays in the desk", (await summary()) === 200, await summary());
+  await query(authUrl, "update person set disabled_at = now()");
+  check("nobody is asked about twice in a minute", (await summary()) === 200, await summary());
+  await minuteLater();
+  check("an officer disabled in auth leaves the desk", (await summary()) === 401, await summary());
+
   const unlisted = await new Browser().ask(`${UNLISTED}/`);
   check("an unlisted host is refused", unlisted.status === 421, unlisted.status);
 } catch (error: unknown) {
