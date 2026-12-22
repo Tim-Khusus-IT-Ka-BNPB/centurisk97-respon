@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import type { SignInTokens } from "../../ports/signIn";
 import { oidcSignIn } from "./client";
 
 const ISSUER = "http://127.0.0.1:3100";
@@ -18,7 +19,9 @@ const sha256 = async (text: string) =>
 
 // Auth as far as respon talks to it: discovery, the keys, and a token endpoint that checks the
 // client, the code and the PKCE verifier before it signs an ID token for the nonce it was given.
-async function fakeAuth(options: { readonly nonce?: string; readonly endSession?: boolean } = {}) {
+async function fakeAuth(
+  options: { readonly nonce?: string; readonly endSession?: boolean; readonly me?: () => Response } = {},
+) {
   const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
   const jwk = { ...(await crypto.subtle.exportKey("jwk", keys.publicKey)), kid: "k1", alg: "ES256", use: "sig" };
   const calls: string[] = [];
@@ -44,10 +47,15 @@ async function fakeAuth(options: { readonly nonce?: string; readonly endSession?
         authorization_endpoint: `${ISSUER}/auth`,
         token_endpoint: `${ISSUER}/token`,
         jwks_uri: `${ISSUER}/jwks`,
+        userinfo_endpoint: `${ISSUER}/me`,
         id_token_signing_alg_values_supported: ["ES256"],
         ...(options.endSession === false ? {} : { end_session_endpoint: `${ISSUER}/session/end` }),
       });
     if (url.pathname === "/jwks") return Response.json({ keys: [jwk] });
+    if (url.pathname === "/me" && options.me) {
+      expect(request.headers.get("authorization")).toBe("Bearer an-access-token");
+      return options.me();
+    }
     const form = new URLSearchParams(await request.text());
     // Basic credentials are form-encoded first (RFC 6749, 2.3.1).
     const basic = atob((request.headers.get("authorization") ?? "").replace(/^Basic /, ""))
@@ -118,7 +126,9 @@ describe("signing in through auth", () => {
       ok: true,
       claims: { sub: "5f0c2b1e-7d4a-4c1e-9a53-0d6f1e2a3b4c", name: "Petugas Uji" },
     });
-    expect((finished as { idToken: string }).idToken.split(".")).toHaveLength(3);
+    const { tokens } = finished as { tokens: SignInTokens };
+    expect(tokens.idToken.split(".")).toHaveLength(3);
+    expect(tokens.accessToken).toBe("an-access-token");
   });
 
   test("a callback for another state, a token for another nonce or a wrong verifier is refused", async () => {
@@ -162,6 +172,43 @@ describe("signing in through auth", () => {
       ...started,
     });
     expect(finished).toEqual({ ok: false, reason: "connection refused" });
+  });
+});
+
+describe("asking auth about someone signed in", () => {
+  const CLAIMS = { sub: "someone", name: "Petugas Uji", claims_version: 1 };
+  const answerTo = async (me: () => Response) =>
+    oidcSignIn(CLIENT, (await fakeAuth({ me })).fetcher).claimsNow("someone", "an-access-token");
+
+  test("gives the claims as they are now, or says the sign-in is over", async () => {
+    expect(await answerTo(() => Response.json(CLAIMS))).toEqual({ claims: CLAIMS });
+    const refused = { status: 401, headers: { "www-authenticate": 'Bearer error="invalid_token"' } };
+    expect(await answerTo(() => Response.json({ error: "invalid_token" }, refused))).toBe("over");
+    expect(await answerTo(() => new Response(null, { status: 401 }))).toBe("over");
+  });
+
+  test("anything else is no answer: someone else's claims, an error, a page, or nothing at all", async () => {
+    for (const me of [
+      () => Response.json({ ...CLAIMS, sub: "someone-else" }),
+      () => Response.json({ error: "server_error" }, { status: 500 }),
+      () => new Response("<h1>Bad Gateway</h1>", { status: 502 }),
+      () => new Response("<h1>Hello</h1>", { headers: { "content-type": "text/html" } }),
+      () => {
+        throw new Error("connection refused");
+      },
+    ])
+      expect(await answerTo(me)).toBeNull();
+  });
+
+  test("a slow auth is not waited for", async () => {
+    const signals: (AbortSignal | null | undefined)[] = [];
+    const auth = await fakeAuth({ me: () => Response.json(CLAIMS) });
+    const watched = ((input: RequestInfo | URL, init?: RequestInit) => {
+      signals.push(init?.signal);
+      return auth.fetcher(input, init);
+    }) as typeof fetch;
+    await oidcSignIn(CLIENT, watched).claimsNow("someone", "an-access-token");
+    expect(signals).toEqual([expect.any(AbortSignal), expect.any(AbortSignal)]);
   });
 });
 

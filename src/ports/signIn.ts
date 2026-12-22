@@ -9,9 +9,11 @@ type SignInStart = {
   readonly nonce: string;
 };
 
-// The claims, and the ID token they came in, kept to sign out of auth with.
+// The tokens a sign-in came with: the ID token to sign out of auth with, the access token to ask auth about the person.
+export type SignInTokens = { readonly idToken: string; readonly accessToken: string };
+
 type SignInFinish =
-  | { readonly ok: true; readonly claims: unknown; readonly idToken: string }
+  | { readonly ok: true; readonly claims: unknown; readonly tokens: SignInTokens }
   | { readonly ok: false; readonly reason: string };
 
 // Signing in through auth (centurisk97-auth), an OpenID Connect provider: authorization code with PKCE.
@@ -27,6 +29,9 @@ export type SignInPort = {
     readonly state: string;
     readonly nonce: string;
   }): Promise<SignInFinish>;
+  // What auth says about the person now: their claims, "over" when it no longer lets this sign-in in, or null when it
+  // did not answer.
+  claimsNow(staffId: string, accessToken: string): Promise<{ readonly claims: unknown } | "over" | null>;
   // Auth's end-session page for this sign-in, back to the address given; null when auth names none
   // or is out of reach, and the person is signed out of respon alone.
   endUrl(idToken: string | null, postLogoutRedirectUri: string): Promise<string | null>;

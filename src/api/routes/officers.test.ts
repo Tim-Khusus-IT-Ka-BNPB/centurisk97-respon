@@ -96,7 +96,11 @@ describe("the BPBD officers on a report (PF-09)", () => {
     const ticket = await reportIn(villages.aceh as string);
     const db = testDatabase();
     const viaAuth = (request: Request) =>
-      api.app.fetch(request, { ...bindings, db, identity: authIdentity(db, clock, false) } satisfies ApiBindings);
+      api.app.fetch(request, {
+        ...bindings,
+        db,
+        identity: authIdentity(db, clock, false, { claimsNow: async () => null }),
+      } satisfies ApiBindings);
     const signedInAt = new Date(clock.now()).toISOString();
     await signInStaff(
       db,
@@ -110,7 +114,7 @@ describe("the BPBD officers on a report (PF-09)", () => {
         role: "regionalOfficer",
         scope: { level: "regency", code: "11.08" },
       },
-      "an-id-token",
+      { idToken: "an-id-token", accessToken: "an-access-token" },
     );
     const token = await signInStaff(
       db,
@@ -124,7 +128,7 @@ describe("the BPBD officers on a report (PF-09)", () => {
         role: "deskOfficer",
         scope: { level: "national" },
       },
-      "an-id-token",
+      { idToken: "an-id-token", accessToken: "an-access-token" },
     );
     const phone = browser(viaAuth);
     phone.cookies.set(staffCookieName(false), token);

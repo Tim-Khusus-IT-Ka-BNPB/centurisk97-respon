@@ -3,10 +3,17 @@ import type { AuthSettings, SignInPort } from "../../ports/signIn";
 
 const SCOPE = "openid profile email phone memberships";
 
+// A page may wait for auth's answer, so a slow one is none.
+const ANSWER_WITHIN_MS = 5000;
+
 export function oidcSignIn(settings: AuthSettings, fetcher: typeof fetch = fetch): SignInPort {
   const issuer = new URL(settings.issuer);
   // Local development runs auth over plain http on loopback; everywhere else it is https.
-  const options = { [oauth.customFetch]: fetcher, [oauth.allowInsecureRequests]: issuer.protocol === "http:" };
+  const options = {
+    [oauth.customFetch]: fetcher,
+    [oauth.allowInsecureRequests]: issuer.protocol === "http:",
+    signal: () => AbortSignal.timeout(ANSWER_WITHIN_MS),
+  };
   const client: oauth.Client = { client_id: settings.clientId, id_token_signed_response_alg: "ES256" };
   const authentication = oauth.ClientSecretBasic(settings.clientSecret);
   let discovered: Promise<oauth.AuthorizationServer> | null = null;
@@ -58,9 +65,21 @@ export function oidcSignIn(settings: AuthSettings, fetcher: typeof fetch = fetch
           expectedNonce: nonce,
           requireIdToken: true,
         });
-        return { ok: true, claims: oauth.getValidatedIdTokenClaims(result), idToken: result.id_token as string };
+        const tokens = { idToken: result.id_token as string, accessToken: result.access_token };
+        return { ok: true, claims: oauth.getValidatedIdTokenClaims(result), tokens };
       } catch (error) {
         return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+      }
+    },
+    async claimsNow(staffId, accessToken) {
+      try {
+        const as = await server();
+        const response = await oauth.userInfoRequest(as, client, accessToken, options);
+        return response.status === 401
+          ? "over"
+          : { claims: await oauth.processUserInfoResponse(as, client, staffId, response) };
+      } catch {
+        return null;
       }
     },
     async endUrl(idToken, postLogoutRedirectUri) {

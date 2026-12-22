@@ -9,6 +9,7 @@ const clock = manualClock("2026-11-28T03:00:00.000Z");
 const { bindings: seeded, lines } = testBindings({}, { clock });
 
 const ID_TOKEN = "an-id-token-from-auth";
+const tokens = { idToken: ID_TOKEN, accessToken: "an-access-token-from-auth" };
 const END_SESSION = "http://127.0.0.1:3100/session/end";
 
 const claims = (memberships: unknown[]) => ({
@@ -39,6 +40,7 @@ function fakeSignIn(answer: () => Awaited<ReturnType<SignInPort["finish"]>>, end
       asked.push(input);
       return answer();
     },
+    claimsNow: async () => null,
     endUrl: async (idToken, back) =>
       ends ? `${END_SESSION}?${new URLSearchParams({ hint: String(idToken), back })}` : null,
   };
@@ -70,13 +72,17 @@ function browserOn(bindings: ApiBindings) {
 
 const withAuth = (answer: () => Awaited<ReturnType<SignInPort["finish"]>>, ends = true) => {
   const signIn = fakeSignIn(answer, ends);
-  const bindings: ApiBindings = { ...seeded, identity: authIdentity(seeded.db, clock, false), signIn: signIn.port };
+  const bindings: ApiBindings = {
+    ...seeded,
+    identity: authIdentity(seeded.db, clock, false, signIn.port),
+    signIn: signIn.port,
+  };
   return { bindings, asked: signIn.asked, started: signIn.started, browser: browserOn(bindings) };
 };
 
 describe("signing staff in through auth", () => {
   test("sign-in sends the browser to auth, and the callback lets it into the desk page it asked for", async () => {
-    const { browser, asked } = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: PUSDALOPS }));
+    const { browser, asked } = withAuth(() => ({ ok: true, tokens, claims: PUSDALOPS }));
     const leaving = await browser.get("/auth/sign-in?back=%2Fdesk%2Fresponse");
     expect(leaving.status).toBe(302);
     expect(leaving.headers.get("location")).toBe("http://127.0.0.1:3100/auth?client_id=respon");
@@ -95,8 +101,8 @@ describe("signing staff in through auth", () => {
     ]);
     expect(browser.cookies.has("respon_sign_in")).toBe(false);
     expect((await browser.get("/desk/summary")).status).toBe(200);
-    expect(await query`select id_token from staff_session where staff_id = ${PUSDALOPS.sub}`).toEqual([
-      { id_token: ID_TOKEN },
+    expect(await query`select id_token, access_token from staff_session where staff_id = ${PUSDALOPS.sub}`).toEqual([
+      { id_token: ID_TOKEN, access_token: tokens.accessToken },
     ]);
 
     const out = await browser.get("/desk/session", "DELETE");
@@ -109,12 +115,12 @@ describe("signing staff in through auth", () => {
   });
 
   test("signing out with no session left still ends auth's; with auth naming no end page, here alone", async () => {
-    const { browser } = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: PUSDALOPS }));
+    const { browser } = withAuth(() => ({ ok: true, tokens, claims: PUSDALOPS }));
     const out = await browser.get("/desk/session", "DELETE");
     expect(await out.json()).toEqual({
       next: `${END_SESSION}?${new URLSearchParams({ hint: "null", back: "http://localhost:5173/" })}`,
     });
-    const local = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: PUSDALOPS }), false).browser;
+    const local = withAuth(() => ({ ok: true, tokens, claims: PUSDALOPS }), false).browser;
     await local.get("/auth/sign-in");
     await local.get("/auth/callback?code=c&state=s");
     expect((await local.get("/desk/session", "DELETE")).status).toBe(204);
@@ -123,8 +129,12 @@ describe("signing staff in through auth", () => {
 
   test("over HTTPS both cookies carry the __Host- prefix and are secure", async () => {
     const { bindings: https } = testBindings({ APP_ORIGIN: "https://localhost:5173" }, { clock });
-    const signIn = fakeSignIn(() => ({ ok: true, idToken: ID_TOKEN, claims: PUSDALOPS }));
-    const browser = browserOn({ ...https, identity: authIdentity(https.db, clock, true), signIn: signIn.port });
+    const signIn = fakeSignIn(() => ({ ok: true, tokens, claims: PUSDALOPS }));
+    const browser = browserOn({
+      ...https,
+      identity: authIdentity(https.db, clock, true, signIn.port),
+      signIn: signIn.port,
+    });
     await browser.get("/auth/sign-in");
     expect(browser.cookies.has("__Host-respon_sign_in")).toBe(true);
     const back = await browser.get("/auth/callback?code=c&state=s");
@@ -142,14 +152,14 @@ describe("signing staff in through auth", () => {
       "?back=%2F%09%2Fevil.example%2Fdesk",
       "?back=%2F%0A%2Fevil.example%2Fdesk",
     ]) {
-      const { browser } = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: PUSDALOPS }));
+      const { browser } = withAuth(() => ({ ok: true, tokens, claims: PUSDALOPS }));
       await browser.get(`/auth/sign-in${back}`);
       expect((await browser.get("/auth/callback?code=c&state=s")).headers.get("location")).toBe("/desk");
     }
   });
 
   test("a callback without the browser's own pending sign-in, or with a forged one, fails", async () => {
-    const { browser, asked } = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: PUSDALOPS }));
+    const { browser, asked } = withAuth(() => ({ ok: true, tokens, claims: PUSDALOPS }));
     expect((await browser.get("/auth/callback?code=c&state=s")).headers.get("location")).toBe("/desk?signIn=failed");
     await browser.get("/auth/sign-in");
     const [text] = (browser.cookies.get("respon_sign_in") as string).split(".");
@@ -169,7 +179,7 @@ describe("signing staff in through auth", () => {
   });
 
   test("a person whose memberships open no desk is told so", async () => {
-    const { browser } = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: claims([]) }));
+    const { browser } = withAuth(() => ({ ok: true, tokens, claims: claims([]) }));
     await browser.get("/auth/sign-in");
     expect((await browser.get("/auth/callback?code=c&state=s")).headers.get("location")).toBe("/desk?signIn=noAccess");
     expect(browser.cookies.has("respon_staff")).toBe(false);
@@ -188,7 +198,7 @@ describe("signing staff in through auth", () => {
       phone_number: "+6281200000099",
     };
     let answer: unknown = officer;
-    const { browser, bindings } = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: answer }));
+    const { browser, bindings } = withAuth(() => ({ ok: true, tokens, claims: answer }));
     await browser.get("/auth/sign-in");
     await browser.get("/auth/callback?code=c&state=s");
     expect((await bindings.identity.officers("11.08.01.2001")).map((one) => one.id)).toContain("officer-who-left");
@@ -205,7 +215,7 @@ describe("signing staff in through auth", () => {
   });
 
   test("signing in with another account asks auth for the password again; anything else is refused", async () => {
-    const { browser, started } = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: PUSDALOPS }));
+    const { browser, started } = withAuth(() => ({ ok: true, tokens, claims: PUSDALOPS }));
     expect((await browser.get("/auth/sign-in?account=another&back=%2Fdesk")).status).toBe(302);
     expect((await browser.get("/auth/sign-in")).status).toBe(302);
     expect(started).toEqual([{ anotherAccount: true }, { anotherAccount: false }]);
@@ -213,7 +223,7 @@ describe("signing staff in through auth", () => {
   });
 
   test("a staff route tells the page where to sign in, only where auth does it", async () => {
-    const { browser } = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: PUSDALOPS }));
+    const { browser } = withAuth(() => ({ ok: true, tokens, claims: PUSDALOPS }));
     expect((await browser.get("/desk/summary")).headers.get("x-sign-in")).toBe("/api/auth/sign-in");
     // A follow-up file tells staff the same, beside its members' links.
     const file = await browser.get("/cases/0000000000000000");

@@ -41,17 +41,18 @@ export function createServices(
   deskEvents: DeskEvents = deskHub().events,
 ): ServiceBindings {
   const secure = settings.appOrigin.startsWith("https://");
+  const signIn = settings.auth === null ? null : oidcSignIn(settings.auth, fetcher);
   const identity =
-    settings.auth === null
+    signIn === null
       ? seededIdentity(db, clock)
-      : authIdentity(db, clock, secure, ownCookieName(DEVICE_COOKIE, settings.appOrigin));
+      : authIdentity(db, clock, secure, signIn, ownCookieName(DEVICE_COOKIE, settings.appOrigin));
   return {
     settings,
     log,
     db,
     clock,
     identity,
-    signIn: settings.auth === null ? null : oidcSignIn(settings.auth, fetcher),
+    signIn,
     model: modelFor(settings, log),
     signals: settings.signals === null ? signalsOff : httpSignals(settings.signals, log),
     photos,

@@ -52,8 +52,9 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
     },
   },
   staff_session: {
-    retention: "8 hours, removed by the sweep or the first sign-in after it expires, or on signing out",
-    columns: { token_hash: I, staff_id: I, expires_at: I, id_token: P },
+    retention:
+      "8 hours, removed by the sweep or the first sign-in after it expires, on signing out, or once auth lets the person in no longer",
+    columns: { token_hash: I, staff_id: I, expires_at: I, id_token: P, access_token: P, checked_at: I },
   },
   seeded_session: {
     retention: "seed data, local, test and staging only",

@@ -147,9 +147,9 @@ describe("the scheduled sweep", () => {
       role: "deskOfficer" as const,
       scope: { level: "national" as const },
     };
-    await signInStaff(db, clock, account, "an-old-id-token");
+    await signInStaff(db, clock, account, { idToken: "an-old-id-token", accessToken: "t" });
     clock.set(T0 + STAFF_SESSION_MS - MINUTE);
-    await signInStaff(db, clock, account, "a-live-id-token");
+    await signInStaff(db, clock, account, { idToken: "a-live-id-token", accessToken: "t" });
     clock.set(T0 + STAFF_SESSION_MS);
     expect((await runSweep(db, bindings.photos, clock, bindings.log)).staffSessionsEnded).toBe(1);
     expect(await query`select id_token from staff_session where staff_id = ${account.id}`).toEqual([

@@ -1679,6 +1679,10 @@ export const staffSession = pgTable(
     expires_at: at("expires_at").notNull(),
     // Auth's ID token for this sign-in, sent back as the hint when the person signs out there too.
     id_token: text(),
+    // Auth's access token for this sign-in, to ask auth now and then whether the person may still come in; and when
+    // that was last asked. Null for a session older than these columns, which runs out by itself.
+    access_token: text(),
+    checked_at: at("checked_at"),
   },
   (t) => [index("staff_session_expiry").on(t.expires_at), index("staff_session_staff").on(t.staff_id)],
 );
