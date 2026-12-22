@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling godang 10 foto penanganan di sada laporan. Foto on ndada disimpan.",
   "fieldError.emergency.outside": "Titik on di luar Indonesia. Telepon 112, manang laporkon lewat Laporkon darurat laos pillit lokasina.",
   "fieldError.emergency.notFound": "Titik on ndada dope cocok dohot desa manang kelurahan. Laporkon lewat Laporkon darurat laos pillit lokasina.",
-  "fieldError.emergency.unavailable": "Lokasi ndada dope tarbaca ayo. Laporkon lewat Laporkon darurat laos pillit lokasina. Molo nyawa terancam, telepon 112.",
   "fieldError.video.notNow": "Video dikirim tarida dipangido foto manang video kejadian.",
   "fieldError.video.tooBig": "Video paling godang 30 MB. Rekam na lobi pendek, laos kirim muse.",
   "fieldError.video.tooLong": "Video paling lambat 60 detik. Potong jolo, laos kirim muse.",

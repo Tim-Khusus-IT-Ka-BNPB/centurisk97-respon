@@ -5,7 +5,13 @@ import type { ErrorEnvelope } from "../../src/contract/errors";
 // same deploy, so they are not parsed a second time on the reporter's phone.
 export type Answer<T> =
   | { readonly kind: "ok"; readonly body: T }
-  | { readonly kind: "refused"; readonly status: number; readonly envelope: ErrorEnvelope }
+  | {
+      readonly kind: "refused";
+      readonly status: number;
+      readonly envelope: ErrorEnvelope;
+      // How long the service asks to wait before another try; 0 when it does not say.
+      readonly retryAfterMs: number;
+    }
   // No connection, or an answer that is not the API's.
   | { readonly kind: "unreachable" };
 
@@ -19,9 +25,13 @@ async function answerOf<T>(
 ): Promise<Answer<T>> {
   try {
     const response = await fetch(`${BASE}${path}`, init);
-    return response.ok
-      ? { kind: "ok", body: await read(response) }
-      : { kind: "refused", status: response.status, envelope: (await response.json()) as ErrorEnvelope };
+    if (response.ok) return { kind: "ok", body: await read(response) };
+    return {
+      kind: "refused",
+      status: response.status,
+      envelope: (await response.json()) as ErrorEnvelope,
+      retryAfterMs: Number(response.headers.get("retry-after")) * 1000 || 0,
+    };
   } catch {
     return { kind: "unreachable" };
   }

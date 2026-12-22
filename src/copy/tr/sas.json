@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling lueq 10 foto penanganan tiap laporan. Foto ni ndeq te-simpen.",
   "fieldError.emergency.outside": "Titik ni lek luar Indonesia. Telepon 112, atawa laporang lewat Lapor darurat terus pilih lokasine.",
   "fieldError.emergency.notFound": "Titik ni ndeq cocok gen desa atawa kelurahan mane-mane. Laporang lewat Lapor darurat terus pilih lokasine.",
-  "fieldError.emergency.unavailable": "Lokasi ndeq bau te-bace wayah ni. Laporang lewat Lapor darurat terus pilih lokasine. Lamun nyawe te-ancam, telepon 112.",
   "fieldError.video.notNow": "Video te-kirim wayah te-minta foto atawa video kejadian.",
   "fieldError.video.tooBig": "Video paling gede 30 MB. Rekam lebih kodeq, terus kirim buin.",
   "fieldError.video.tooLong": "Video paling lalo 60 detik. Potong dulu, terus kirim buin.",

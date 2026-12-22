@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Maksimal 10 foto penanganan ring sapunika laporan. Foto puniki nenten kasimpen.",
   "fieldError.emergency.outside": "Titik puniki ring jaba Indonesia. Telepon 112, utawi laporang nganggén Lapor darurat raris pilih genahé.",
   "fieldError.emergency.notFound": "Titik puniki durung cocok sareng desa utawi kelurahan napi pun. Laporang nganggén Lapor darurat raris pilih genahé.",
-  "fieldError.emergency.unavailable": "Genah durung dados baca mangkin. Laporang nganggén Lapor darurat raris pilih genahé. Yéning jiwa kaancam, telepon 112.",
   "fieldError.video.notNow": "Video katur nalika kapinunas foto utawi video kadadian.",
   "fieldError.video.tooBig": "Video maksimal 30 MB. Rekam sané langkung cutet, raris kirim malih.",
   "fieldError.video.tooLong": "Video maksimal 60 detik. Potong riinan, raris kirim malih.",

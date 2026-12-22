@@ -2,7 +2,7 @@ import { lastOneTap, offlineTicket, oneTapsOfDay, openEmergencies, sendOneTap } 
 import { draftPhotos, insertPhoto } from "../adapters/postgres/photos";
 import { knownProfiles, latestConsent, type ProfileRow } from "../adapters/postgres/reporters";
 import { ownReports, reportByTicket } from "../adapters/postgres/reports";
-import { ticketNumberOf } from "../adapters/postgres/send";
+import { takeSequence } from "../adapters/postgres/send";
 import type { DeskEmergency } from "../contract/desk";
 import type { OneTapSent, OneTapStart } from "../contract/emergency";
 import { emergencyStates, oneTapDayOpensAt, oneTapOpensAt, type VictimAnswer } from "../domain/emergency";
@@ -19,7 +19,7 @@ import { formatTicketNumber, ticketDay } from "../domain/ticketNumber";
 import { MINUTE_MS } from "../domain/time";
 import { triage } from "../domain/triage";
 import { EMPTY_CONTENT } from "../domain/turn/content";
-import { run, sql } from "../platform/database";
+import { decide, run, sql } from "../platform/database";
 import { sha256Hex } from "../platform/keys";
 import type { Principal, StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
@@ -52,7 +52,7 @@ export async function oneTapStart(bindings: ServiceBindings, principal: Reporter
 export type OneTapAnswer =
   | ({ readonly kind: "sent" } & OneTapSent)
   | { readonly kind: "unknownReporter" }
-  | { readonly kind: "place"; readonly rule: "outside" | "notFound" | "unavailable" }
+  | { readonly kind: "place"; readonly rule: "outside" | "notFound" }
   | { readonly kind: "limit"; readonly refusal: LimitRefusal }
   // Its id from the phone is another reporter's report: refused for good, so the phone's queue drops it.
   | { readonly kind: "taken" };
@@ -128,7 +128,15 @@ export async function oneTapEmergency(
     return (await twin(false)) ?? { kind: "limit", refusal: { limitId: "oneTap.number", retryAtMs: tooMany } };
   const refusal = await checkLimits(bindings, [counted], nowMs);
   if (refusal) return (await twin(true)) ?? { kind: "limit", refusal };
+  // A tap the service failed is none: the phone sends it again by itself, and its network keeps that count for the
+  // others behind it.
+  const failed = async (error: unknown): Promise<never> => {
+    await giveBack(bindings, counted, nowMs);
+    throw error;
+  };
   const located = await locatePlace(bindings, reading);
+  // The point may be a good one, so it is not refused.
+  if (located.kind === "unavailable") return failed(new Error("place.unavailable"));
   if (located.kind !== "found") return (await twin(true)) ?? { kind: "place", rule: located.kind };
   const place = located.reading.village;
   const states: FieldStates = emergencyStates(
@@ -159,46 +167,45 @@ export async function oneTapEmergency(
   );
   // It has no words for an AI to read, and nothing stands behind it yet.
   const nothingYet = { otherPhones: 0, freshPhoto: false, data: null };
-  const ticketNumber = await sendOneTap(
-    db,
-    {
-      reportId,
-      trackingHash: await sha256Hex(token),
-      ticketNumber: ticketNumberOf(formatTicketNumber(day, 1).slice(0, -3), day),
-      draftId: crypto.randomUUID(),
-      reporterId: profile.reporter_id,
-      numberKey: profile.number_key,
-      ownerSlot: profile.owner_slot,
-      numberUnverified: principal.kind !== "session",
-      // With no kind told, "other", which is never offered, stands for that alone.
-      hazardType: reading.hazardType ?? "other",
-      villageCode: place.villageCode,
-      sentAt: new Date(nowMs),
-      content: { ...EMPTY_CONTENT, states },
-      reporter: {
-        name: profile.name,
-        number: profile.number,
-        role: profile.role,
-        officerRegency: profile.officer_regency,
-        officerPosition: profile.officer_position,
-      },
-      consent,
-      completePercent: completePercent(states),
-      emergency: { kind: "oneTap", victims: reading.victims ?? "unknown" },
-      triage: sent,
-      alarm: null,
-      level: leveled(evidenceOf(sent.reasons, states, settle(null, null, false), nothingYet)),
-      reading: null,
+  const report = {
+    reportId,
+    trackingHash: await sha256Hex(token),
+    draftId: crypto.randomUUID(),
+    reporterId: profile.reporter_id,
+    numberKey: profile.number_key,
+    ownerSlot: profile.owner_slot,
+    numberUnverified: principal.kind !== "session",
+    // With no kind told, "other", which is never offered, stands for that alone.
+    hazardType: reading.hazardType ?? "other",
+    villageCode: place.villageCode,
+    sentAt: new Date(nowMs),
+    content: { ...EMPTY_CONTENT, states },
+    reporter: {
+      name: profile.name,
+      number: profile.number,
+      role: profile.role,
+      officerRegency: profile.officer_regency,
+      officerPosition: profile.officer_position,
     },
-    profile.id,
-    day,
-    reading.clientId ? { clientId: reading.clientId, mark } : null,
-  );
-  if (ticketNumber === null)
-    return (
-      (await twin(true)) ?? { kind: "limit", refusal: { limitId: "oneTap.device", retryAtMs: await deviceOpens() } }
-    );
-  return { kind: "sent", ticketNumber, trackingToken: token, contact: await contactOf(bindings, place) };
+    consent,
+    completePercent: completePercent(states),
+    emergency: { kind: "oneTap", victims: reading.victims ?? "unknown" },
+    triage: sent,
+    alarm: null,
+    level: leveled(evidenceOf(sent.reasons, states, settle(null, null, false), nothingYet)),
+    reading: null,
+  } as const;
+  const offline = reading.clientId ? { clientId: reading.clientId, mark } : null;
+  return decide(async (): Promise<OneTapAnswer | null> => {
+    const ticketNumber = formatTicketNumber(day, await takeSequence(db, day));
+    if (await sendOneTap(db, { ...report, ticketNumber }, profile.id, offline))
+      return { kind: "sent", ticketNumber, trackingToken: token, contact: await contactOf(bindings, place) };
+    const first = await twin(true);
+    if (first !== null) return first;
+    // Only a tap that is there says "already sent": a race lost to none is run again.
+    const retryAtMs = await deviceOpens();
+    return retryAtMs === null ? null : { kind: "limit", refusal: { limitId: "oneTap.device", retryAtMs } };
+  }).catch(failed);
 }
 
 export type OfflinePhoto = {

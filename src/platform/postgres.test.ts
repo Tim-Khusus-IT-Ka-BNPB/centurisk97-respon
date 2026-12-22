@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { onServer, urlOf } from "../../db/testServer.ts";
 import { testDatabase } from "../testing/api";
-import { atomically, rows, run, sql } from "./database";
+import { atomically, inTurn, rows, run, sql } from "./database";
 import { connect, postgresDatabase, postgresPool } from "./postgres";
 
 // Any database will do for a connection of its own; the server always has this one.
@@ -39,7 +39,7 @@ describe("the Postgres database", () => {
     }
   });
 
-  test("a batch another transaction overtook waits and runs again; one overtaken every time is a lost race", async () => {
+  test("a batch another transaction overtook waits and runs again; one overtaken every time says so", async () => {
     const db = testDatabase();
     const raw = (text: string) => run(db, { text, values: [] });
     // A sequence counts outside any transaction, so it survives each rolled back attempt.
@@ -53,7 +53,7 @@ describe("the Postgres database", () => {
       expect(await atomically(db, [sql`select overtaken(${2}) as ok`])).toEqual([[{ ok: true }]]);
       await raw("select setval('overtaken_attempts', 1, false)");
       const from = performance.now();
-      expect(await atomically(db, [sql`select overtaken(${100}) as ok`])).toBeNull();
+      await expect(atomically(db, [sql`select overtaken(${100}) as ok`])).rejects.toMatchObject({ code: "40001" });
       // Between the five tries lie four waits of at least 20, 40, 80 and 160 ms. A timer may ring a moment early.
       expect(performance.now() - from).toBeGreaterThanOrEqual(280);
       expect(await rows(db, sql`select last_value from overtaken_attempts`)).toEqual([{ last_value: 5 }]);
@@ -61,5 +61,20 @@ describe("the Postgres database", () => {
       await raw("drop function overtaken(bigint)");
       await raw("drop sequence overtaken_attempts");
     }
+  });
+
+  test("a batch is serializable; one in turn on a key waits for the one before it there and sees what it wrote", async () => {
+    const isolation = sql`select current_setting('transaction_isolation') as level`;
+    const db = testDatabase();
+    expect(await atomically(db, [isolation])).toEqual([[{ level: "serializable" }]]);
+    const write = sql`insert into rate_counter (limit_id, subject_key, window_start, count) values ('turn', 'a', now(), 1)`;
+    const seen = sql`select count(*) as n from rate_counter where limit_id = 'turn'`;
+    const first = atomically(db, [inTurn("a"), write, sql`select pg_sleep(0.3)`]);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const same = atomically(db, [inTurn("a"), isolation, seen]);
+    // Another key waits for nobody.
+    expect((await atomically(db, [inTurn("b"), seen]))?.[1]).toEqual([{ n: 0 }]);
+    expect((await same)?.slice(1)).toEqual([[{ level: "read committed" }], [{ n: 1 }]]);
+    await first;
   });
 });

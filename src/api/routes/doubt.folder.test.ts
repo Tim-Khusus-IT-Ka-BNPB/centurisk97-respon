@@ -1,8 +1,12 @@
+import pg from "pg";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { urlOf } from "../../../db/testServer.ts";
+import { freshFromOthers } from "../../adapters/postgres/doubt";
 import { deskEmergenciesSchema, deskGallerySchema } from "../../contract/desk";
 import type { DraftBody } from "../../contract/draft";
 import { copy } from "../../copy";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../domain/time";
+import { atomically, inTurn, sql } from "../../platform/database";
 import { losesOnce, query, testDatabase } from "../../testing/api";
 import {
   addNews,
@@ -278,6 +282,58 @@ describe("what comes to a report in the folder", () => {
     expect((await doubt(ticket))?.fresh_kinds).toEqual(["otherPhone"]);
     expect((await stored(ticket))?.doubted).toBe(true);
     expect(other).not.toBe(ticket);
+  });
+
+  test("phones telling of the same in one moment take the folder's reports in one order, each told once", async () => {
+    const [first, second] = [(await inFolder()).ticket, (await inFolder()).ticket].sort() as [string, string];
+    const district = "00.99.99";
+    await query`update report set district_code = ${district} where ticket_number in (${first}, ${second})`;
+    // Written last, the first now lies behind the second.
+    await query`update report_doubt set note = note where ticket_number = ${first}`;
+    const [{ hazard, name }] = (await query`
+      select hazard_type as hazard, current_database() as name from report where ticket_number = ${first}`) as [
+      { hazard: string; name: string },
+    ];
+    const tell = (key: string, waitMs = 0) => {
+      const report = { hazardType: hazard, districtCode: district, sender: { subject: "device", key } as const };
+      const at = new Date(clock.now());
+      return atomically(testDatabase(), [
+        inTurn(key),
+        // Read as they lie on the disk, which is the order a big table would give them in.
+        sql`select set_config('lock_timeout', ${String(waitMs)}, true), set_config('enable_indexscan', 'off', true),
+          set_config('enable_bitmapscan', 'off', true)`,
+        freshFromOthers(report, new Date(at.getTime() - DAY_MS), at),
+      ]);
+    };
+    const versions = () => query`select ticket_number, xmin::text as written from report_doubt order by ticket_number`;
+    const other = new pg.Client({ connectionString: urlOf(name) });
+    await other.connect();
+    try {
+      await other.query("begin");
+      await other.query(`update report_doubt set fresh_kinds = '["data"]' where ticket_number = $1`, [first]);
+      const waiting = tell("one");
+      await vi.waitFor(async () => {
+        const blocked = await query`select 1 from pg_stat_activity
+          where datname = ${name} and wait_event_type = 'Lock'`;
+        expect(blocked).not.toEqual([]);
+      });
+      // While it waits for the first it holds nothing of the second, so nobody waits for it in a circle.
+      expect(await query`select 1 from report_doubt where ticket_number = ${second} for update nowait`).toHaveLength(1);
+      await other.query("commit");
+      expect(await waiting).not.toBeNull();
+      // Beside what came to it while this waited.
+      expect((await doubt(first))?.fresh_kinds).toEqual(["data", "otherPhone"]);
+      expect((await doubt(second))?.fresh_kinds).toEqual(["otherPhone"]);
+      // Told once, neither is written again, nor waited for.
+      const before = await versions();
+      await other.query("begin");
+      await other.query("select 1 from report_doubt for update");
+      expect(await tell("two", 2000)).not.toBeNull();
+      await other.query("rollback");
+      expect(await versions()).toEqual(before);
+    } finally {
+      await other.end();
+    }
   });
 
   test("a life told at risk takes it out at once and rings, until an officer opens it", async () => {

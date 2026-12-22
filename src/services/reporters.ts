@@ -27,7 +27,7 @@ import { PRIVACY } from "../domain/privacy";
 import { type DraftContent, EMERGENCY_CONTENT, EMPTY_CONTENT } from "../domain/turn/content";
 import { nextQuestion, stateFor } from "../domain/turn/next";
 import { draftKind } from "../domain/turn/steps";
-import { atomically, changedOne, decide, holds, type Query, row, sql } from "../platform/database";
+import { atomically, changedOne, decide, holds, inTurn, type Query, row, sql } from "../platform/database";
 import { hmacKey, sha256Hex } from "../platform/keys";
 import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
@@ -186,15 +186,17 @@ export async function giveConsent(
       if ((counted as { count: number }).count >= max) return { kind: "deviceFull" };
     }
     const profileIdOf = profileOf(key, slot);
+    const turn = inTurn(deviceId ?? key);
     writes.push(saveProfile(crypto.randomUUID(), key, slot, deviceId, identity, at));
     // A second number on the same device in the same moment cannot pass the cap either.
     if (deviceId !== null) writes.push(holds(sql`${profileCount(deviceId)} <= ${max}`));
     writes.push(addConsent(crypto.randomUUID(), profileIdOf, PRIVACY.version, at));
-    if (!startDraft) return (await atomically(db, writes)) === null ? null : { kind: "known", deviceKey };
+    if (!startDraft) return (await atomically(db, [turn, ...writes])) === null ? null : { kind: "known", deviceKey };
     const open = reporterId === null ? null : await openDraftOf(db, reporterId, slot);
     const live = open !== null && isLive(open, at);
     if (open && live && !open.followUp) {
       const kept = await atomically(db, [
+        turn,
         ...writes,
         STILL_OPEN(open.id),
         ...(emergency ? [makeEmergency(open.id)] : []),
@@ -204,7 +206,7 @@ export async function giveConsent(
     // News not sent yet never stands in for the report being started, least of all an emergency.
     const dropped = open !== null && live ? endDraft(open.id, "cancelled", at) : [];
     const created = newDraft(key, profileIdOf, slot, live ? null : open, at, emergency, village);
-    const done = await atomically(db, [...dropped, ...writes, ...created.writes]);
+    const done = await atomically(db, [turn, ...dropped, ...writes, ...created.writes]);
     return done === null ? null : { kind: "draft", draftId: created.draftId, deviceKey };
   });
 }
@@ -244,6 +246,7 @@ export async function startDraft(
       village,
     );
     const done = await atomically(bindings.db, [
+      inTurn(profile.id),
       ...replaced,
       updateProfile(profile.id, edit, at),
       changedOne,

@@ -23,6 +23,7 @@
   "emergency.start": "Lapor darurat",
   "emergency.startLead": "Jalur singkat: nama dan nomor Anda, lokasi, kejadian, korban, lalu kirim. Bila nyawa terancam, telepon 112 sekarang.",
   "emergency.offline.kept": "Tidak ada sinyal. Laporan tersimpan di ponsel ini dan terkirim otomatis begitu ada sinyal. Bila nyawa terancam, telepon 112.",
+  "emergency.offline.waiting": "Laporan belum terkirim karena jaringan atau layanan sedang padat. Laporan tersimpan di ponsel ini dan dikirim ulang otomatis selama halaman ini terbuka. Bila nyawa terancam, telepon 112.",
   "emergency.offline.hazard": "Kejadian apa? Boleh dilewati",
   "emergency.offline.hazardUnknown": "Belum dipilih",
   "emergency.offline.sendNow": "Kirim sekarang",

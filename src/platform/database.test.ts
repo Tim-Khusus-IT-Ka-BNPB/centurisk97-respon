@@ -1,6 +1,18 @@
 import { describe, expect, test } from "vitest";
-import { racing, testDatabase } from "../testing/api";
-import { atomically, changedOne, holds, joined, LostRace, previousChangedOne, row, rows, run, sql } from "./database";
+import { failingDatabase, overtaken, racing, testDatabase } from "../testing/api";
+import {
+  atomically,
+  changedOne,
+  decide,
+  holds,
+  joined,
+  LostRace,
+  previousChangedOne,
+  row,
+  rows,
+  run,
+  sql,
+} from "./database";
 
 describe("values bound to a statement", () => {
   test("each value says its own type; an instant reads back as ISO text, nothing missing as null", async () => {
@@ -89,6 +101,27 @@ describe("a batch", () => {
     await expect(atomically(testDatabase(), [sql`select * from no_such_table`])).rejects.toMatchObject({
       code: "42P01",
     });
+  });
+
+  test("a batch overtaken each time, or in a deadlock, is no rule's no: it is thrown, and decided again", async () => {
+    for (const code of ["40001", "40P01"]) {
+      await expect(atomically(failingDatabase("overtaken", code), [sql`select 1`])).rejects.toMatchObject({ code });
+      await expect(decide(() => Promise.reject(overtaken(code)))).rejects.toThrow("database.contended");
+    }
+    let tries = 0;
+    const lostFirst = async () => {
+      tries += 1;
+      if (tries < 3) throw overtaken();
+      return "decided";
+    };
+    expect(await decide(lostFirst)).toBe("decided");
+    tries = 0;
+    const broken = () => {
+      tries += 1;
+      return Promise.reject(new Error("broken"));
+    };
+    await expect(decide(broken)).rejects.toThrow("broken");
+    expect(tries).toBe(1);
   });
 
   test("a race lost in a hook is the same lost race", async () => {

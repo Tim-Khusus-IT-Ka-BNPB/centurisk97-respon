@@ -7,7 +7,16 @@ import { windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
 import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
-import { browser, freshNumber, manualClock, query, racing, testBindings, testDatabase } from "../../testing/api";
+import {
+  browser,
+  freshNumber,
+  manualClock,
+  overtaken,
+  query,
+  racing,
+  testBindings,
+  testDatabase,
+} from "../../testing/api";
 import { exifDateTime } from "../../testing/jpegs";
 import { cameraJpeg } from "../../testing/photoBase";
 import { startDraft } from "../../testing/walk";
@@ -333,6 +342,7 @@ describe("one tap", () => {
     expect(soon.status).toBe(429);
     expect(soon.error.error.code).toBe("limit.oneTap.device");
     expect(soon.error.retryAt?.utc).toBe(new Date(at + 30 * 60_000).toISOString());
+    expect(soon.headers.get("retry-after")).toBe(String(20 * 60));
     clock.advance(20 * 60_000);
     expect((await tap(phone)).status).toBe(201);
   });
@@ -351,10 +361,47 @@ describe("one tap", () => {
     expect((await tap(shared)).error.error.code).toBe("limit.address.oneTap");
   });
 
-  test("a point outside Indonesia, or with no village near, is refused on the place; a failing place service too", async () => {
+  test("people who tap in the same moment all reach the desk, each with a ticket of its own", async () => {
+    const phones = await Promise.all(Array.from({ length: 30 }, () => boundPhone()));
+    const sent = await Promise.all(phones.map((phone) => tap(phone)));
+    expect(sent.map((one) => one.status)).toEqual(phones.map(() => 201));
+    expect(new Set(sent.map((one) => (one.json as { ticketNumber: string }).ticketNumber)).size).toBe(phones.length);
+  });
+
+  test("a tap that lost to no other tap of its phone is run again, and never told as already sent", async () => {
+    const isTap = (texts: readonly string[]) => texts.some((text) => text.includes("insert into report ("));
+    let lost = 0;
+    const losing = (times: number) =>
+      racing(async (texts) => {
+        if (!isTap(texts) || lost === times) return "pass";
+        lost += 1;
+        return "lose";
+      });
     const phone = await boundPhone();
-    const refused = async (point: object, target = phone) => {
-      const answer = await tap(target, point);
+    expect((await tap(sameOn(phone, losing(2)))).status).toBe(201);
+    expect(lost).toBe(2);
+
+    // Lost every time, or overtaken by a crowd: the service's failure, so the phone keeps the report. It is no tap
+    // of its network either, and sent again under the same id it is taken.
+    const crowd = racing(async (texts) => {
+      if (isTap(texts)) throw overtaken();
+      return "pass";
+    });
+    for (const db of [losing(99), crowd]) {
+      const own = await boundPhone();
+      const kept = { ...HERE, clientId: crypto.randomUUID() };
+      const failed = await tap(sameOn(own, db), kept);
+      expect([failed.status, failed.error.error.code]).toEqual([503, "request.unavailable"]);
+      expect(await oneTapCount(own)).toEqual([{ count: 0 }]);
+      expect((await tap(own, kept)).status).toBe(201);
+      expect(await oneTapCount(own)).toEqual([{ count: 1 }]);
+    }
+  });
+
+  test("a point outside Indonesia is refused on the place; a failing place service refuses nothing, so the phone keeps it", async () => {
+    const phone = await boundPhone();
+    const refused = async (point: object) => {
+      const answer = await tap(phone, point);
       expect(answer.status).toBe(422);
       return answer.error.fields[0];
     };
@@ -365,7 +412,9 @@ describe("one tap", () => {
     expect((await tap(phone, { lat: 500, lon: 2, accuracyM: 1 })).status).toBe(400);
     const faulty = browser(fetchWith({ settings: { ...bindings.settings, faultPlace: true } }), phone.address);
     for (const [name, value] of phone.cookies) faulty.cookies.set(name, value);
-    expect(await refused(HERE, faulty)).toMatchObject({ copyKey: "fieldError.emergency.unavailable" });
+    const before = await oneTapCount(phone);
+    expect((await tap(faulty)).status).toBe(503);
+    expect(await oneTapCount(phone)).toEqual(before);
   });
 
   test("a phone nobody has agreed on sends nothing and is kept nowhere", async () => {

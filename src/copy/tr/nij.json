@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling banyak 10 foto penanganan sambil laporan. Foto toh dia disimpan.",
   "fieldError.emergency.outside": "Titik toh dia luar Indonesia. Telepon 112, atawa laporkan lewat Lapor darurat tuntang pilih lokasie.",
   "fieldError.emergency.notFound": "Titik toh hindai cocok dengan desa atawa kelurahan awi. Laporkan lewat Lapor darurat tuntang pilih lokasie.",
-  "fieldError.emergency.unavailable": "Lokasi hindai dapat dibaca sapine. Laporkan lewat Lapor darurat tuntang pilih lokasie. Amun nyawa terancam, telepon 112.",
   "fieldError.video.notNow": "Video dikirim amun diminta foto atawa video kejadian.",
   "fieldError.video.tooBig": "Video paling basar 30 MB. Rekam je labih pendek, tuntang kirim kea.",
   "fieldError.video.tooLong": "Video paling lama 60 detik. Potong dahulu, tuntang kirim kea.",

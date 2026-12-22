@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling godang 10 foto penanganan sian sada laporan. Foto on ndang disimpan.",
   "fieldError.emergency.outside": "Titik on di luar Indonesia. Telepon 112, manang laporhon marhite Lapor darurat jala pillit lokasina.",
   "fieldError.emergency.notFound": "Titik on ndang cocok dope tu desa manang kelurahan. Laporhon marhite Lapor darurat jala pillit lokasina.",
-  "fieldError.emergency.unavailable": "Lokasi ndang tarbaca dope saonari. Laporhon marhite Lapor darurat jala pillit lokasina. Molo tarancam nyawa, telepon 112.",
   "fieldError.video.notNow": "Video dikirim di tingki dipangido foto manang video ni na masa.",
   "fieldError.video.tooBig": "Video paling godang 30 MB. Rekam na lobi pendek, dung i kirim muse.",
   "fieldError.video.tooLong": "Video paling leleng 60 detik. Potong jolo, dung i kirim muse.",

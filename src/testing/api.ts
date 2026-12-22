@@ -79,6 +79,9 @@ export function racing(
   };
 }
 
+// The error a driver gives for a transaction another one overtook, or for a deadlock (40P01).
+export const overtaken = (code = "40001") => Object.assign(new Error("could not serialize access"), { code });
+
 // Until undone, an insert into this table that meets the condition fails as a race lost to another
 // request that took the row first. The condition is trusted SQL of the test's own.
 export async function loseInserts(name: string, table: string, condition: string): Promise<() => Promise<void>> {
@@ -226,7 +229,8 @@ export function browser(fetchApi: Fetch, address = freshAddress(), sent: Readonl
     }
     const text = await response.text();
     const json: unknown = text === "" ? null : JSON.parse(text);
-    return { status: response.status, json, draft: json as DraftBody, error: json as ErrorEnvelope };
+    const { status, headers: answered } = response;
+    return { status, headers: answered, json, draft: json as DraftBody, error: json as ErrorEnvelope };
   };
   // A multipart post, as the page's photo form sends it.
   const upload = async (path: string, form: FormData) => {

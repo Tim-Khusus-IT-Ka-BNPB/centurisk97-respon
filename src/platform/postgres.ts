@@ -3,11 +3,9 @@ import { setTimeout as pause } from "node:timers/promises";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
-import { type Database, type Query, type Result, runBatch, sqlState } from "./database.ts";
+import { type Database, isOvertaken, type Query, type Result, runBatch } from "./database.ts";
 
-// Overtaken by another transaction, or caught in a deadlock with one.
-const RETRIED = new Set(["40001", "40P01"]);
-const SERIALIZE_ATTEMPTS = 5;
+const BATCH_ATTEMPTS = 5;
 // The shortest wait before a second try, in ms. Each later try waits twice as long, and up to as much again is
 // left to chance, so batches that lost to the same one do not all come back in the same moment.
 const WAIT_MS = 20;
@@ -39,16 +37,16 @@ const resultOf = (result: pg.QueryResult): Result => ({ rows: result.rows, rowCo
 export function postgresDatabase(pool: pg.Pool): Database {
   return {
     query: async (text, values) => resultOf(await pool.query(text, values as unknown[])),
-    // Serializable, so a batch decides as if alone. Postgres refuses one that another overtook;
-    // the whole batch runs again, a few times, before that counts as a lost race. The one that overtook it may
-    // still be writing its commit to disk, and until that is done every try loses to it again, so each try
+    // Serializable, so a batch decides as if alone, unless it waits for its turn on a key. Postgres refuses one
+    // that another overtook; the whole batch runs again, a few times, before it is given up. The one that overtook
+    // it may still be writing its commit to disk, and until that is done every try loses to it again, so each try
     // waits a little longer than the one before.
     async batch(queries) {
       for (let attempt = 1; ; attempt += 1) {
         try {
           return await once(queries);
         } catch (error) {
-          if (attempt >= SERIALIZE_ATTEMPTS || !RETRIED.has(sqlState(error) ?? "")) throw error;
+          if (attempt >= BATCH_ATTEMPTS || !isOvertaken(error)) throw error;
           await pause(waitBefore(attempt));
         }
       }
@@ -58,7 +56,8 @@ export function postgresDatabase(pool: pg.Pool): Database {
   async function once(queries: readonly Query[]): Promise<Result[]> {
     const client = await pool.connect();
     try {
-      await client.query("begin isolation level serializable");
+      const isolation = queries[0]?.guard === "inTurn" ? "read committed" : "serializable";
+      await client.query(`begin isolation level ${isolation}`);
       const results = await runBatch(
         async (text, values) => resultOf(await client.query(text, values as unknown[])),
         queries,

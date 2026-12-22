@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling banyak 10 foto penanganan untuk satu laporan. Foto ini tra disimpan.",
   "fieldError.emergency.outside": "Titik ini di luar Indonesia. Telepon 112, atau lapor lewat Lapor darurat dan pilih lokasinya.",
   "fieldError.emergency.notFound": "Titik ini belum cocok dengan desa atau kelurahan mana pun. Lapor lewat Lapor darurat dan pilih lokasinya.",
-  "fieldError.emergency.unavailable": "Lokasi belum bisa dibaca sekarang. Lapor lewat Lapor darurat dan pilih lokasinya. Kalau nyawa terancam, telepon 112.",
   "fieldError.video.notNow": "Video dikirim waktu diminta foto atau video kejadian.",
   "fieldError.video.tooBig": "Video paling besar 30 MB. Rekam lebih pendek, baru kirim lagi.",
   "fieldError.video.tooLong": "Video paling lama 60 detik. Potong dulu, baru kirim lagi.",

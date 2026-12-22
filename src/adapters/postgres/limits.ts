@@ -1,4 +1,4 @@
-import { atomically, changedOne, type Database, holds, row, run, sql } from "../../platform/database";
+import { atomically, changedOne, type Database, holds, inTurn, row, run, sql } from "../../platform/database";
 
 // Reads and raises one counter in one statement; the count returned includes this request.
 export async function hitCounter(
@@ -36,6 +36,7 @@ export async function claimModelCall(
   caps: { readonly draft: number; readonly day: number },
 ): Promise<boolean> {
   const claimed = await atomically(db, [
+    inTurn(numberKey),
     sql`update report_draft set model_calls = model_calls + 1 where id = ${draftId} and model_calls < ${caps.draft}`,
     changedOne,
     sql`insert into model_usage (number_key, wib_date, calls) values (${numberKey}, ${wibDate}, 1)

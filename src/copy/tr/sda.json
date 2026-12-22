@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Kaminang buda'na 10 foto penanganan tiap laporan. Foto aya' tae' disimpan.",
   "fieldError.emergency.outside": "Titik aya' dio sa'bu Indonesia. Telepon 112, ba'tu laporkan umbaen Lapor darurat anna pilih lokasina.",
   "fieldError.emergency.notFound": "Titik aya' tae' pa' cocok sola desa ba'tu kelurahan. Laporkan umbaen Lapor darurat anna pilih lokasina.",
-  "fieldError.emergency.unavailable": "Lokasi tae' pa' dadi dibaca ma'dak. Laporkan umbaen Lapor darurat anna pilih lokasina. Ke nyawa terancam, telepon 112.",
   "fieldError.video.notNow": "Video dikirim tonna dipalaku foto ba'tu video kejadian.",
   "fieldError.video.tooBig": "Video kaminang kapua 30 MB. Rekam kapendek, anna kirim lisu'.",
   "fieldError.video.tooLong": "Video kaminang lama 60 detik. Potong pa'dolo, anna kirim lisu'.",

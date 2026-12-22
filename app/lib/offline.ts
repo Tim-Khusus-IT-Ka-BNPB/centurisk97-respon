@@ -1,10 +1,12 @@
 import type { OneTapSent } from "../../src/contract/emergency";
+import type { ErrorEnvelope } from "../../src/contract/errors";
 import { type Answer, postForm, postJson } from "./clientApi";
 import type { Position } from "./device";
+import { isLost, withinTimeout } from "./network";
 
-// Reports made on this phone with no signal (LR-03 to LR-05): kept here, on this phone alone, until
-// they reach the desk. Each has its id from the moment it was made, so a send repeated after a lost
-// answer gives the same ticket.
+// Reports made on this phone that did not get through (LR-03 to LR-05), for want of signal or in a crowd: kept
+// here, on this phone alone, until they reach the desk. Each has its id from the moment it was made, so a send
+// repeated after a lost answer gives the same ticket.
 // A camera photo kept with the report (LR-06): the prepared JPEG as text, and the phone's fix read
 // when it was taken.
 export type KeptPhoto = { readonly jpeg: string; readonly fix: Position | null };
@@ -22,7 +24,10 @@ export type OfflineReport = {
 
 const KEY = "respon-offline-reports";
 
-export function keptReports(): OfflineReport[] {
+// Those a phone would not store (a private window, or no room left): kept for as long as this page is open.
+let unstored: readonly OfflineReport[] = [];
+
+function storedReports(): OfflineReport[] {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     return Array.isArray(stored) ? (stored as OfflineReport[]) : [];
@@ -31,7 +36,9 @@ export function keptReports(): OfflineReport[] {
   }
 }
 
-// Whether the phone kept them: storage refused (a private window) or full keeps nothing new.
+export const keptReports = (): OfflineReport[] => [...storedReports(), ...unstored];
+
+// Whether the phone stored them: storage refused or full stores nothing new.
 function store(reports: readonly OfflineReport[]): boolean {
   try {
     if (reports.length === 0) localStorage.removeItem(KEY);
@@ -42,8 +49,20 @@ function store(reports: readonly OfflineReport[]): boolean {
   }
 }
 
-export const keepReport = (report: OfflineReport): boolean =>
-  store([...keptReports().filter((one) => one.clientId !== report.clientId), report]);
+const without = (reports: readonly OfflineReport[], clientId: string) =>
+  reports.filter((one) => one.clientId !== clientId);
+
+// False when the phone has no room for what the report has now: it stays as it was stored before.
+export function keepReport(report: OfflineReport): boolean {
+  const stored = storedReports();
+  if (store([...without(stored, report.clientId), report])) {
+    unstored = without(unstored, report.clientId);
+    return true;
+  }
+  if (stored.some((one) => one.clientId === report.clientId)) return false;
+  unstored = [...without(unstored, report.clientId), report];
+  return true;
+}
 
 // Photos are kept as text, as the phone's storage holds only text.
 export function photoText(bytes: Uint8Array): string {
@@ -68,7 +87,8 @@ export function keptPhotoForm(index: number, photo: KeptPhoto, offsetMinutes: nu
 }
 
 export function dropReport(clientId: string): void {
-  store(keptReports().filter((one) => one.clientId !== clientId));
+  unstored = without(unstored, clientId);
+  store(without(storedReports(), clientId));
 }
 
 type Post = (body: OfflineReport) => Promise<Answer<OneTapSent>>;
@@ -79,49 +99,127 @@ type PostPhoto = (clientId: string, index: number, photo: KeptPhoto) => Promise<
 const waits = (answer: Answer<unknown>) =>
   answer.kind === "unreachable" || (answer.kind === "refused" && (answer.status === 429 || answer.status >= 500));
 
-// A sent report's photos, one at a time: how many were refused, or null when one has to wait.
-async function sendPhotos(report: OfflineReport, postPhoto: PostPhoto): Promise<number | null> {
+// The first of a report's photos that has not gone yet; the same picture taken twice is two.
+function nextPhoto(photos: readonly KeptPhoto[], gone: readonly string[]): KeptPhoto | undefined {
+  const left = [...gone];
+  return photos.find((one) => {
+    const at = left.indexOf(one.jpeg);
+    if (at === -1) return true;
+    left.splice(at, 1);
+    return false;
+  });
+}
+
+// A sent report's photos, one at a time: how many were refused, or null when one has to wait. The next is looked up
+// as its turn comes, as one may be taken, or taken off, while the report is on its way; each keeps the place it went in.
+async function sendPhotos(clientId: string, postPhoto: PostPhoto): Promise<number | null> {
+  const gone: string[] = [];
   let refused = 0;
-  for (const [index, photo] of (report.photos ?? []).entries()) {
-    const answer = await postPhoto(report.clientId, index, photo);
+  for (;;) {
+    const photo = nextPhoto(keptReports().find((one) => one.clientId === clientId)?.photos ?? [], gone);
+    if (photo === undefined) return refused;
+    const answer = await postPhoto(clientId, gone.length, photo);
     if (waits(answer)) return null;
+    gone.push(photo.jpeg);
     if (answer.kind === "refused") refused += 1;
   }
-  return refused;
 }
+
+type Run = {
+  readonly sent: readonly OneTapSent[];
+  readonly refused: readonly { readonly clientId: string; readonly envelope: ErrorEnvelope }[];
+  readonly photosRefused: number;
+  readonly left: number;
+};
 
 // Sends what is kept, oldest first, each report with its photos. A refused report is dropped; one
 // the network did not carry, or one sent too soon after the last, stays for the next time, and so
-// does one whose photos did not all go: sent again, it is the same ticket and each photo is kept once.
-export async function sendKept(
-  post: Post,
-  postPhoto: PostPhoto,
-): Promise<{
-  readonly sent: readonly OneTapSent[];
-  readonly refused: number;
-  readonly photosRefused: number;
-  readonly left: number;
-}> {
+// does one that arrived without all its photos: sent again, it is the same ticket and each photo is kept once.
+async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
   const sent: OneTapSent[] = [];
-  let refused = 0;
+  const refused: { clientId: string; envelope: ErrorEnvelope }[] = [];
   let photosRefused = 0;
   for (const report of keptReports()) {
     const answer = await post(report);
-    if (waits(answer)) break;
     if (answer.kind === "ok") {
-      const photos = await sendPhotos(report, postPhoto);
+      sent.push(answer.body);
+      const photos = await sendPhotos(report.clientId, postPhoto);
       if (photos === null) break;
       photosRefused += photos;
-      sent.push(answer.body);
-    } else refused += 1;
+    } else if (answer.kind === "refused" && !waits(answer))
+      refused.push({ clientId: report.clientId, envelope: answer.envelope });
+    else break;
     dropReport(report.clientId);
   }
   return { sent, refused, photosRefused, left: keptReports().length };
 }
 
+// One run at a time: a page that asks while one is on its way is told how that one ends.
+let running: Promise<Run> | null = null;
+export function sendKept(post: Post, postPhoto: PostPhoto): Promise<Run> {
+  running ??= sendAll(post, postPhoto).finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+// Until then the service asked this phone to wait (Retry-After). Only a press of the button sends sooner.
+let quietUntilMs = 0;
+
+// How long a send may take before the phone keeps what it sent and tries again later: a photo is far larger than a
+// point, and one that did arrive is kept once.
+const PHOTO_TIMEOUT_MS = 60_000;
+
+async function answered<T>(work: Promise<Answer<T>>, timeoutMs?: number): Promise<Answer<T>> {
+  const answer = await withinTimeout(work, timeoutMs);
+  if (isLost(answer)) return { kind: "unreachable" };
+  if (answer.kind === "refused") quietUntilMs = Date.now() + answer.retryAfterMs;
+  return answer;
+}
+
+const postEmergency = (body: object) => answered(postJson<OneTapSent>("/emergencies", body));
+
+// Sent at once it is no kept report: only its id goes with the point, so a repeat gives one ticket.
+export const postLive = ({ takenAtMs: _saved, ...point }: OfflineReport) => postEmergency(point);
+
+// Whether a tap refused now is kept and sent again by itself: the service failed, or the network this phone shares
+// with others sent too many. A limit of the phone or the number itself is told instead.
+export const keepsTap = ({ status, envelope }: Extract<Answer<unknown>, { kind: "refused" }>) =>
+  status >= 500 || envelope.error.code === "limit.address.oneTap";
+
 // A report kept on the phone goes with when it was saved and when it is sent, both by the phone's
 // clock: the desk marks one more than 2 hours late and does not ring for it (LR-09).
 export const postKept = ({ photos: _photos, ...report }: OfflineReport) =>
-  postJson<OneTapSent>("/emergencies", { ...report, sentAtMs: Date.now() });
+  postEmergency({ ...report, sentAtMs: Date.now() });
 export const postKeptPhoto = (clientId: string, index: number, photo: KeptPhoto) =>
-  postForm(`/emergencies/${clientId}/photos`, keptPhotoForm(index, photo, -new Date().getTimezoneOffset()));
+  answered(
+    postForm(`/emergencies/${clientId}/photos`, keptPhotoForm(index, photo, -new Date().getTimezoneOffset())),
+    PHOTO_TIMEOUT_MS,
+  );
+
+const RETRY_MS = 30_000;
+
+// Sends what waits on this phone by itself while a page is open: at once, when signal comes back, and every 30 to
+// 60 s, by chance, so phones that failed in the same moment do not all come back in the same one.
+export function sendWhileOpen(send: () => Promise<void>): () => void {
+  let timer: ReturnType<typeof setTimeout>;
+  const attempt = () => {
+    if (keptReports().length > 0 && Date.now() >= quietUntilMs) void send();
+  };
+  const next = () => {
+    timer = setTimeout(
+      () => {
+        attempt();
+        next();
+      },
+      RETRY_MS * (1 + Math.random()),
+    );
+  };
+  attempt();
+  next();
+  addEventListener("online", attempt);
+  return () => {
+    clearTimeout(timer);
+    removeEventListener("online", attempt);
+  };
+}

@@ -6,15 +6,25 @@ import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { SELECTABLE_HAZARD_TYPES } from "../../../src/domain/hazards";
 import { OFFLINE_PHOTOS } from "../../../src/domain/offline";
-import { postJson } from "../../lib/clientApi";
 import { isRecentFile, photoFix, preparePhoto, readPosition } from "../../lib/device";
-import { keepReport, type OfflineReport, photoText, postKept, postKeptPhoto, sendKept } from "../../lib/offline";
+import { useOnline } from "../../lib/hooks";
+import {
+  keepReport,
+  keepsTap,
+  type OfflineReport,
+  photoText,
+  postKept,
+  postKeptPhoto,
+  postLive,
+  sendKept,
+  sendWhileOpen,
+} from "../../lib/offline";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 
 type Step =
   | { readonly kind: "ready" | "reading" | "sending" }
-  // No signal: the report waits on this phone and goes when signal returns.
+  // It did not get through: the report waits on this phone and goes again by itself.
   | { readonly kind: "kept"; readonly report: OfflineReport }
   | { readonly kind: "noPosition"; readonly reason: "denied" | "unavailable" | "timeout" | "unsupported" }
   | { readonly kind: "refused"; readonly envelope: ErrorEnvelope }
@@ -22,8 +32,8 @@ type Step =
 
 const BUSY: readonly Step["kind"][] = ["reading", "sending"];
 
-// The phone's point to the desk. Nothing is sent without one. With no signal it is kept on the
-// phone, with the moment it was made and an id of its own, and sent when signal returns.
+// The phone's point to the desk. Nothing is sent without one. With no signal, or a service that does not take it
+// now, it is kept on the phone, with the moment it was made and an id of its own, and sent again until it is taken.
 async function sendPoint(onSending: () => void): Promise<Step> {
   const read = await readPosition();
   if (read.kind !== "read") return { kind: "noPosition", reason: read.kind };
@@ -35,13 +45,10 @@ async function sendPoint(onSending: () => void): Promise<Step> {
   };
   if (navigator.onLine === false) return kept();
   onSending();
-  // Sent at once it is no kept report: only its id goes with the point, so a repeat gives one ticket.
-  const { takenAtMs: _saved, ...live } = report;
-  const answer = await postJson<OneTapSent>("/emergencies", live);
+  const answer = await postLive(report);
   if (answer.kind === "ok") return { kind: "sent", sent: answer.body };
-  // Not carried, or the service failing: kept, and sent when it answers again.
-  if (answer.kind === "unreachable" || answer.status >= 500) return kept();
-  return { kind: "refused", envelope: answer.envelope };
+  if (answer.kind === "refused" && !keepsTap(answer)) return { kind: "refused", envelope: answer.envelope };
+  return kept();
 }
 
 // Up to 3 photos straight from the camera, kept with the report and sent after it (LR-06). A file
@@ -164,6 +171,7 @@ function KeptDetails({
 export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   const t = useText();
   const hydrated = useHydrated();
+  const online = useOnline();
   const [search, setSearch] = useSearchParams();
   const tapped = search.has("ketuk");
   const [step, setStep] = useState<Step>({ kind: "ready" });
@@ -174,16 +182,16 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   }, []);
   const [photosRefused, setPhotosRefused] = useState(0);
   const flush = useCallback(async () => {
-    const { sent, photosRefused: refused } = await sendKept(postKept, postKeptPhoto);
-    if (sent[0]) setStep({ kind: "sent", sent: sent[0] });
-    setPhotosRefused(refused);
+    const { sent, refused, photosRefused: lost } = await sendKept(postKept, postKeptPhoto);
+    setPhotosRefused(lost);
+    setStep((now) => {
+      if (sent[0]) return { kind: "sent", sent: sent[0] };
+      // Turned down by the desk, it waits no more, and the page says why.
+      const turnedDown = refused.find((one) => now.kind === "kept" && one.clientId === now.report.clientId);
+      return turnedDown ? { kind: "refused", envelope: turnedDown.envelope } : now;
+    });
   }, []);
-  // What waits on this phone goes as soon as there is signal: on arrival, and when it comes back.
-  useEffect(() => {
-    void flush();
-    addEventListener("online", flush);
-    return () => removeEventListener("online", flush);
-  }, [flush]);
+  useEffect(() => sendWhileOpen(flush), [flush]);
   // What the phone could not keep is not shown as kept.
   const details = (report: OfflineReport) => {
     const kept = keepReport(report);
@@ -225,7 +233,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
           {step.kind === "kept" ? (
             <p className="flex items-start gap-2 font-semibold">
               <Icon name="clock" className="mt-0.5 size-5 text-primary" />
-              {t("emergency.offline.kept")}
+              {t(online ? "emergency.offline.waiting" : "emergency.offline.kept")}
             </p>
           ) : null}
           {step.kind === "sent" ? (

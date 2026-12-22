@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paléng jai 10 foto peunanganan tiep laporan. Foto nyoe hana geusimpan.",
   "fieldError.emergency.outside": "Titik nyoe di lua Indonesia. Telepon 112, atawa laporkan lewat Lapor darurat laju piléh lokasinyan.",
   "fieldError.emergency.notFound": "Titik nyoe goh cocok ngon gampong atawa kelurahan mana-mana. Laporkan lewat Lapor darurat laju piléh lokasinyan.",
-  "fieldError.emergency.unavailable": "Lokasi goh jeut dibaca watèe nyoe. Laporkan lewat Lapor darurat laju piléh lokasinyan. Meunyo nyawöng teuancam, telepon 112.",
   "fieldError.video.notNow": "Video geupeukirém watèë geuminta foto atawa video kejadian.",
   "fieldError.video.tooBig": "Video paleng rayek 30 MB. Rekam nyang leubèh pendek, laju peukirém lom.",
   "fieldError.video.tooLong": "Video paleng leupie 60 detik. Potong dilèe, laju peukirém lom.",

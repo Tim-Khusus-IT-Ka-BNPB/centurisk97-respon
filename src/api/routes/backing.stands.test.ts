@@ -4,9 +4,10 @@ import { backingOfReport } from "../../adapters/postgres/backing";
 import { deskReportSchema } from "../../contract/desk";
 import type { Backing, BackingState } from "../../domain/backing";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../domain/time";
+import type { Database } from "../../platform/database";
 import type { SignalFeed, SignalPort } from "../../ports/signals";
 import { runBacking } from "../../services/backing";
-import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
+import { browser, freshNumber, manualClock, overtaken, query, testBindings, testDatabase } from "../../testing/api";
 import { fakeDataProcessor } from "../../testing/dataProcessor";
 import { healthySources } from "../../testing/signals";
 import { sendDraft, startDraft } from "../../testing/walk";
@@ -213,6 +214,28 @@ describe("what stands behind a report", () => {
     await runBacking(bindings);
     expect(data.questions).toHaveLength(1);
     expect((await read(ticket)).backing).toEqual(before);
+  });
+
+  test("one that others keep writing to is left for the next look, and holds up none of the rest", async () => {
+    const [first, second] = [await sent("flood"), await sent("flood")];
+    const [{ id: crowded }] = (await query`select id from report where ticket_number = ${first}`) as [{ id: string }];
+    const db = testDatabase();
+    const busy: Database = {
+      query: (text, values) => db.query(text, values),
+      batch: async (queries) => {
+        if (queries.some((one) => one.values.includes(crowded))) throw overtaken();
+        return db.batch(queries);
+      },
+    };
+    await runBacking({ ...bindings, db: busy });
+    expect((await read(first)).backing).toBeNull();
+    expect((await read(second)).backing).not.toBeNull();
+    // Anything else wrong still fails the run.
+    await expect(
+      runBacking({ ...bindings, db: { ...busy, batch: () => Promise.reject(new Error("broken")) } }),
+    ).rejects.toThrow("broken");
+    await runBacking(bindings);
+    expect((await read(first)).backing).not.toBeNull();
   });
 
   test("another phone telling the same is kept beside it, and a source away is named", async () => {

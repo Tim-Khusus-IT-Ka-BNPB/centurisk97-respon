@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling godang 10 foto penanganan bani sada laporan. Foto on lang isimpan.",
   "fieldError.emergency.outside": "Titik on i luar Indonesia. Telepon 112, atap laporkan marhitei Lapor darurat dob pilih lokasi ni.",
   "fieldError.emergency.notFound": "Titik on lape cocok hubani desa atap kelurahan na dia pe. Laporkan marhitei Lapor darurat dob pilih lokasi ni.",
-  "fieldError.emergency.unavailable": "Lokasi lape boi ibaca sonari. Laporkan marhitei Lapor darurat dob pilih lokasi ni. Anggo nyawa terancam, telepon 112.",
   "fieldError.video.notNow": "Video ikirim anggo iminta foto atap video kejadian.",
   "fieldError.video.tooBig": "Video paling basar 30 MB. Rekam na lobih pendek, dob kirim muse.",
   "fieldError.video.tooLong": "Video paling dokah 60 detik. Potong dei, dob kirim muse.",

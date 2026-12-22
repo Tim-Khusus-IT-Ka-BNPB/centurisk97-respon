@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paliang banyak 10 foto panangananan tiok laporan. Foto ko indak disimpan.",
   "fieldError.emergency.outside": "Titik ko di luar Indonesia. Telepon 112, atau laporkan lewat Lapor darurat dan pilih lokasinyo.",
   "fieldError.emergency.notFound": "Titik ko alun cocok jo desa atau kelurahan mano pun. Laporkan lewat Lapor darurat dan pilih lokasinyo.",
-  "fieldError.emergency.unavailable": "Lokasi alun bisa dibaco kini. Laporkan lewat Lapor darurat dan pilih lokasinyo. Kalau nyawo tacancam, telepon 112.",
   "fieldError.video.notNow": "Video dikirim kalau alah diminta foto atau video kejadian.",
   "fieldError.video.tooBig": "Video paliang gadang 30 MB. Rakam nan labiah pendek, lalu kirim baliak.",
   "fieldError.video.tooLong": "Video paliang lamo 60 detik. Potong dulu, lalu kirim baliak.",

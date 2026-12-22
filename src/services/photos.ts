@@ -9,7 +9,7 @@ import { readExif, stripJpeg } from "../domain/jpeg";
 import { checkPhoto, type DeviceFix } from "../domain/photoChecks";
 import { MINUTE_MS } from "../domain/time";
 import { type DraftContent, photoMax } from "../domain/turn/content";
-import { atomically, changedOne } from "../platform/database";
+import { atomically, changedOne, inTurn } from "../platform/database";
 import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { draftZone } from "./draftView";
@@ -105,6 +105,7 @@ export async function addPhoto(
   ];
   const body = await viewOf(bindings, after, [], upload.turnKey, photos);
   const done = await atomically(bindings.db, [
+    inTurn(draft.id),
     photosChanged(draft.id, draft.revision, at),
     changedOne,
     insertPhoto(draft.id, { ...checked, id, storeKey, bytes: clean.length, doubts }, at),
@@ -156,6 +157,7 @@ export async function removePhoto(
   const at = new Date(bindings.clock.now());
   const body = await viewOf(bindings, { ...draft, revision: revision + 1, lastActedAt: at }, [], turnKey, left);
   const done = await atomically(bindings.db, [
+    inTurn(draft.id),
     photosChanged(draft.id, revision, at),
     changedOne,
     deletePhoto(draft.id, photoId),

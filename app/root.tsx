@@ -22,7 +22,7 @@ import { FailedScreen } from "./components/organisms/FailedScreen";
 import { NavProgress } from "./components/organisms/NavProgress";
 import { FAILED_TEXTS } from "./lib/failedTexts";
 import { useKept } from "./lib/kept";
-import { keptReports, postKept, postKeptPhoto, sendKept } from "./lib/offline";
+import { postKept, postKeptPhoto, sendKept, sendWhileOpen } from "./lib/offline";
 import { followLinksOffline } from "./lib/offlineLinks";
 import { openTappedWarnings } from "./lib/push";
 import { drawnTheme, type Theme, themeFromCookie } from "./lib/theme";
@@ -120,7 +120,7 @@ function useOfflinePages() {
   }, []);
 }
 
-// A report kept with no signal goes as soon as there is signal, on whatever page this phone opens
+// A report kept on this phone goes as soon as it gets through, on whatever page this phone opens
 // (LR-05), and the page is read again so Laporan saya shows it. The one-tap page sends its own and
 // shows the ticket.
 function useKeptReportsSent() {
@@ -128,13 +128,9 @@ function useKeptReportsSent() {
   const { revalidate } = useRevalidator();
   useEffect(() => {
     if (pathname === "/emergency") return;
-    const flush = async () => {
-      if (keptReports().length === 0) return;
+    return sendWhileOpen(async () => {
       if ((await sendKept(postKept, postKeptPhoto)).sent.length > 0) void revalidate();
-    };
-    void flush();
-    addEventListener("online", flush);
-    return () => removeEventListener("online", flush);
+    });
   }, [pathname, revalidate]);
 }
 

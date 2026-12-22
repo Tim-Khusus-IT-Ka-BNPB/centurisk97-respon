@@ -1,12 +1,39 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { dropReport, keepReport, keptPhotoForm, keptReports, type OfflineReport, photoText, sendKept } from "./offline";
+import { envelope } from "../../src/api/envelope";
+import {
+  dropReport,
+  type KeptPhoto,
+  keepReport,
+  keepsTap,
+  keptPhotoForm,
+  keptReports,
+  type OfflineReport,
+  photoText,
+  postKept,
+  postKeptPhoto,
+  postLive,
+  sendKept,
+  sendWhileOpen,
+} from "./offline";
 
 const report = (clientId: string): OfflineReport => ({ clientId, lat: 5.1, lon: 97, accuracyM: 12, takenAtMs: 1 });
 const SENT = { ticketNumber: "LA-241126-01", trackingToken: "t", contact: { level: "national" as const } };
+const refusedWith = (status: number) => ({
+  kind: "refused" as const,
+  status,
+  envelope: envelope("request.refused"),
+  retryAfterMs: 0,
+});
+const storageFull = () =>
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("full");
+  });
 
 afterEach(() => {
-  localStorage.clear();
+  for (const one of keptReports()) dropReport(one.clientId);
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("reports kept on the phone", () => {
@@ -23,39 +50,56 @@ describe("reports kept on the phone", () => {
     expect(localStorage.getItem("respon-offline-reports")).toBeNull();
   });
 
-  test("storage that cannot be read or written keeps nothing and breaks nothing", () => {
+  test("storage that cannot be read breaks nothing", () => {
     localStorage.setItem("respon-offline-reports", "{not json");
     expect(keptReports()).toEqual([]);
     localStorage.setItem("respon-offline-reports", '{"a":1}');
     expect(keptReports()).toEqual([]);
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("refused");
-    });
-    expect(keepReport(report("a"))).toBe(false);
+  });
+
+  test("a phone that will not store a report keeps it while the page is open, and stores it when it can", () => {
+    keepReport(report("stored"));
+    const full = storageFull();
+    expect(keepReport(report("a"))).toBe(true);
+    expect(keepReport(report("b"))).toBe(true);
+    expect(keepReport({ ...report("a"), hazardType: "flood" })).toBe(true);
+    // One that is stored stays as it was, and the caller is told.
+    expect(keepReport({ ...report("stored"), hazardType: "flood" })).toBe(false);
+    expect(keptReports().map((one) => [one.clientId, one.hazardType])).toEqual([
+      ["stored", undefined],
+      ["b", undefined],
+      ["a", "flood"],
+    ]);
+    dropReport("b");
+    full.mockRestore();
+    expect(keepReport({ ...report("a"), victims: "yes" })).toBe(true);
+    expect(keptReports().map((one) => one.clientId)).toEqual(["stored", "a"]);
+    expect(JSON.parse(localStorage.getItem("respon-offline-reports") as string)).toHaveLength(2);
   });
 
   test("sent oldest first: sent and refused go, the network's failure and too soon stay", async () => {
     for (const id of ["a", "b", "taken", "c", "d"]) keepReport(report(id));
     const answers = {
       a: { kind: "ok", body: SENT },
-      b: { kind: "refused", status: 422, envelope: {} },
+      b: refusedWith(422),
       // Its id is another reporter's report: refused for good, it never holds up the ones behind it.
-      taken: { kind: "refused", status: 409, envelope: {} },
-      c: { kind: "refused", status: 429, envelope: {} },
+      taken: refusedWith(409),
+      c: refusedWith(429),
     } as const;
     const post = vi.fn(async (one: OfflineReport) => answers[one.clientId as "a"] ?? { kind: "unreachable" as const });
     const none = vi.fn();
-    expect(await sendKept(post as never, none)).toEqual({ sent: [SENT], refused: 2, photosRefused: 0, left: 2 });
+    const refused = ["b", "taken"].map((clientId) => ({ clientId, envelope: envelope("request.refused") }));
+    expect(await sendKept(post as never, none)).toEqual({ sent: [SENT], refused, photosRefused: 0, left: 2 });
     expect(keptReports().map((one) => one.clientId)).toEqual(["c", "d"]);
     dropReport("c");
-    expect(await sendKept(post as never, none)).toEqual({ sent: [], refused: 0, photosRefused: 0, left: 1 });
+    expect(await sendKept(post as never, none)).toEqual({ sent: [], refused: [], photosRefused: 0, left: 1 });
     expect(none).not.toHaveBeenCalled();
   });
 
   test("a report the service could not take for its own fault stays for next time", async () => {
     keepReport(report("down"));
-    const post = vi.fn(async () => ({ kind: "refused" as const, status: 503, envelope: {} as never }));
-    expect(await sendKept(post, vi.fn())).toEqual({ sent: [], refused: 0, photosRefused: 0, left: 1 });
+    const post = vi.fn(async () => refusedWith(503));
+    expect(await sendKept(post, vi.fn())).toEqual({ sent: [], refused: [], photosRefused: 0, left: 1 });
     expect(keptReports().map((one) => one.clientId)).toEqual(["down"]);
     dropReport("down");
   });
@@ -68,13 +112,154 @@ describe("reports kept on the phone", () => {
     let line = false;
     const postPhoto = vi.fn(async (clientId: string, index: number) => {
       sent.push(`${clientId}:${index}`);
-      if (index === 1) return { kind: "refused" as const, status: 422, envelope: {} as never };
+      if (index === 1) return refusedWith(422);
       return index === 2 && !line ? { kind: "unreachable" as const } : { kind: "ok" as const, body: { photos: 1 } };
     });
-    expect(await sendKept(post, postPhoto)).toEqual({ sent: [], refused: 0, photosRefused: 0, left: 1 });
+    // The report is with the desk, and is told so, while its photos still wait here.
+    expect(await sendKept(post, postPhoto)).toEqual({ sent: [SENT], refused: [], photosRefused: 0, left: 1 });
     line = true;
-    expect(await sendKept(post, postPhoto)).toEqual({ sent: [SENT], refused: 0, photosRefused: 1, left: 0 });
+    expect(await sendKept(post, postPhoto)).toEqual({ sent: [SENT], refused: [], photosRefused: 1, left: 0 });
     expect(sent).toEqual(["a:0", "a:1", "a:2", "a:0", "a:1", "a:2"]);
+  });
+
+  test("a photo taken while its report is on its way goes with it", async () => {
+    keepReport(report("a"));
+    const post = vi.fn(async (one: OfflineReport) => {
+      keepReport({ ...one, photos: [{ jpeg: "AQ==", fix: null }] });
+      return { kind: "ok" as const, body: SENT };
+    });
+    const postPhoto = vi.fn(async () => ({ kind: "ok" as const, body: { photos: 1 } }));
+    expect((await sendKept(post, postPhoto)).left).toBe(0);
+    expect(postPhoto).toHaveBeenCalledWith("a", 0, { jpeg: "AQ==", fix: null });
+  });
+
+  test("a photo taken off while the ones before it go leaves the rest to go, each in its own place", async () => {
+    const photo = (jpeg: string) => ({ jpeg, fix: null });
+    keepReport({ ...report("a"), photos: [photo("AQ=="), photo("Ag=="), photo("Aw==")] });
+    const post = vi.fn(async () => ({ kind: "ok" as const, body: SENT }));
+    const sent: string[] = [];
+    const postPhoto = vi.fn(async (_clientId: string, index: number, { jpeg }: KeptPhoto) => {
+      sent.push(`${index}:${jpeg}`);
+      // While the second goes, the first is taken off the page: it is with the desk already.
+      if (index === 1) keepReport({ ...report("a"), photos: [photo("Ag=="), photo("Aw==")] });
+      return { kind: "ok" as const, body: { photos: index + 1 } };
+    });
+    expect((await sendKept(post, postPhoto)).left).toBe(0);
+    expect(sent).toEqual(["0:AQ==", "1:Ag==", "2:Aw=="]);
+  });
+
+  test("two pages asking at once share one run", async () => {
+    keepReport(report("a"));
+    const post = vi.fn(async () => ({ kind: "ok" as const, body: SENT }));
+    const [first, second] = await Promise.all([sendKept(post, vi.fn()), sendKept(post, vi.fn())]);
+    expect(first).toBe(second);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect((await sendKept(post, vi.fn())).sent).toEqual([]);
+  });
+});
+
+describe("what a tap that was not taken becomes", () => {
+  const refusal = (status: number, code: Parameters<typeof envelope>[0]) => ({
+    kind: "refused" as const,
+    status,
+    envelope: envelope(code),
+    retryAfterMs: 0,
+  });
+  test.each([
+    [503, "request.unavailable", true],
+    [500, "request.unavailable", true],
+    [429, "limit.address.oneTap", true],
+    [429, "limit.oneTap.device", false],
+    [429, "limit.oneTap.number", false],
+    [422, "request.invalidFields", false],
+  ] as const)("%i %s is kept: %s", (status, code, kept) => {
+    expect(keepsTap(refusal(status, code))).toBe(kept);
+  });
+
+  test("an answer that takes over 15 s is not waited for, a photo's over 60 s", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", () => new Promise(() => undefined));
+    let answered: unknown = null;
+    void postLive(report("a")).then((answer) => (answered = answer));
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(answered).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answered).toEqual({ kind: "unreachable" });
+    answered = null;
+    void postKeptPhoto("a", 0, { jpeg: "AQ==", fix: null }).then((answer) => (answered = answer));
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(answered).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answered).toEqual({ kind: "unreachable" });
+  });
+});
+
+describe("while a page is open", () => {
+  // Chance at its lowest: 30 s between two tries.
+  const open = (send: () => Promise<void>, chance = 0) => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(chance);
+    return sendWhileOpen(send);
+  };
+
+  test("what waits here goes at once, on signal, and every 30 to 60 s, until the page is left", async () => {
+    const send = vi.fn(async () => undefined);
+    keepReport(report("a"));
+    let leave = open(send);
+    expect(send).toHaveBeenCalledTimes(1);
+    dispatchEvent(new Event("online"));
+    expect(send).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(29_999);
+    expect(send).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(1);
+    expect(send).toHaveBeenCalledTimes(3);
+    vi.advanceTimersByTime(30_000);
+    expect(send).toHaveBeenCalledTimes(4);
+    leave();
+    vi.advanceTimersByTime(120_000);
+    dispatchEvent(new Event("online"));
+    expect(send).toHaveBeenCalledTimes(4);
+    leave = open(send, 0.99);
+    expect(send).toHaveBeenCalledTimes(5);
+    vi.advanceTimersByTime(59_699);
+    expect(send).toHaveBeenCalledTimes(5);
+    vi.advanceTimersByTime(1);
+    expect(send).toHaveBeenCalledTimes(6);
+    leave();
+  });
+
+  test("nothing kept, nothing sent; a report kept later goes at the next try", () => {
+    const send = vi.fn(async () => undefined);
+    const leave = open(send);
+    vi.advanceTimersByTime(30_000);
+    expect(send).not.toHaveBeenCalled();
+    keepReport(report("a"));
+    vi.advanceTimersByTime(30_000);
+    expect(send).toHaveBeenCalledTimes(1);
+    leave();
+  });
+
+  test("a service that asks to wait longer is left alone until then", async () => {
+    const send = vi.fn(async () => undefined);
+    const fetched = vi.fn(async () =>
+      Response.json(envelope("limit.address.oneTap"), { status: 429, headers: { "retry-after": "600" } }),
+    );
+    vi.stubGlobal("fetch", fetched);
+    vi.useFakeTimers();
+    keepReport(report("a"));
+    await postKept(report("a"));
+    const leave = open(send);
+    dispatchEvent(new Event("online"));
+    vi.advanceTimersByTime(599_999);
+    expect(send).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(30_000);
+    expect(send).toHaveBeenCalledTimes(1);
+    // The next answer that asks for nothing lets it go again.
+    fetched.mockImplementation(async () => Response.json(envelope("request.unavailable"), { status: 503 }));
+    await postKept(report("a"));
+    dispatchEvent(new Event("online"));
+    expect(send).toHaveBeenCalledTimes(2);
+    leave();
   });
 });
 

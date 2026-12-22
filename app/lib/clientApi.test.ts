@@ -35,7 +35,16 @@ describe("calls from the browser", () => {
   test("a refusal carries the API's envelope", async () => {
     const refused = envelope("tracking.notFound");
     answer(() => Response.json(refused, { status: 404 }));
-    expect(await postJson("/tracking", {})).toEqual({ kind: "refused", status: 404, envelope: refused });
+    const plain = { kind: "refused", status: 404, envelope: refused, retryAfterMs: 0 };
+    expect(await postJson("/tracking", {})).toEqual(plain);
+    // How long to wait, when it says so in seconds; a date is not read.
+    for (const [header, retryAfterMs] of [
+      ["90", 90_000],
+      ["Tue, 22 Dec 2026 03:00:00 GMT", 0],
+    ] as const) {
+      answer(() => Response.json(refused, { status: 404, headers: { "retry-after": header } }));
+      expect(await postJson("/tracking", {})).toEqual({ ...plain, retryAfterMs });
+    }
   });
 
   test("no connection, or an answer that is not the API's, is unreachable", async () => {

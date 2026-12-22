@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paleng bânnya' 10 foto penanganan saběddhâ laporan. Foto reya ta' èsimpen.",
   "fieldError.emergency.outside": "Tetek reya è bâl-lâr Indonesia. Telpon 112, otabâ laporaghi lebât Lapor darurat laju pelih lokasina.",
   "fieldError.emergency.notFound": "Tetek reya ghi' ta' cocok bân dhisa otabâ kelurahan se mana pon. Laporaghi lebât Lapor darurat laju pelih lokasina.",
-  "fieldError.emergency.unavailable": "Lokasi ghi' ta' bisa èbâca sateya. Laporaghi lebât Lapor darurat laju pelih lokasina. Mon nyaba kaancam, telpon 112.",
   "fieldError.video.notNow": "Video èkerem bâkto èmènta foto otabâ video kadhâddhiyân.",
   "fieldError.video.tooBig": "Video paleng rajâ 30 MB. Rekam se lebbi cè', laju kerem pole.",
   "fieldError.video.tooLong": "Video paleng lamba 60 detik. Potong dhu lu, laju kerem pole.",

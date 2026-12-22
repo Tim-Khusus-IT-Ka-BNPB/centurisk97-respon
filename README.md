@@ -81,7 +81,7 @@ Settings come from the environment, then `.env`; one set on the command line win
 
 - `CLOCK_FIXED=<UTC instant>`: the clock starts there and keeps running.
 - `FAULT_PLACE=on`: place search answers that place data cannot be read.
-- `FAULT_SEND=on`: every send fails after its inserts, before commit; nothing is stored.
+- `FAULT_SEND=on`: every send fails after its inserts, before commit; no report is stored, and its ticket number is skipped.
 - `MODEL_MODE=recorded`: the model is the local stub (`pnpm model-stub` first).
 
 ```bash

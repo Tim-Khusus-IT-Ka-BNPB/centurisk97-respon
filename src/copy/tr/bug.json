@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling lebbi 10 foto penanganan tungke' laporan. Foto iyyaé dé' nasimpan.",
   "fieldError.emergency.outside": "Titik iyyaé ri liwuʼ Indonesia. Telepon 112, iyaréʼga laporkan liwat Lapor darurat na pilléʼ lokasina.",
   "fieldError.emergency.notFound": "Titik iyyaé dé'pa sicocok sibawa desa iyaréʼga kelurahan. Laporkan liwat Lapor darurat na pilléʼ lokasina.",
-  "fieldError.emergency.unavailable": "Lokasi dé'pa naulléʼ ibaca wettu iyyaé. Laporkan liwat Lapor darurat na pilléʼ lokasina. Narekko nyawa riancami, telepon 112.",
   "fieldError.video.notNow": "Video ikirim wettu ipinta foto iyaréʼga video kejadian.",
   "fieldError.video.tooBig": "Video paling lebbi 30 MB. Rekam makkuraʼ malampéna, nainappa kirim tompa.",
   "fieldError.video.tooLong": "Video paling malampé 60 detik. Potong riolo, nainappa kirim tompa.",

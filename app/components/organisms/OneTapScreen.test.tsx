@@ -56,6 +56,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -163,6 +165,8 @@ function Served() {
   );
 }
 
+const WAITING = /^Laporan belum terkirim karena jaringan atau layanan sedang padat/;
+
 describe("with no signal", () => {
   test("the point is kept on the phone with what it tells, and goes when signal returns", async () => {
     vi.stubGlobal("navigator", { ...navigator, onLine: false });
@@ -192,19 +196,54 @@ describe("with no signal", () => {
     });
     draw();
     fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
-    expect(await screen.findByText(/^Tidak ada sinyal/)).toBeTruthy();
+    expect(await screen.findByText(WAITING)).toBeTruthy();
     answer(() => Response.json(SENT, { status: 201 }));
     fireEvent.click(screen.getByRole("button", { name: "Kirim sekarang" }));
     expect(await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
   });
 
-  test("a send the service fails is kept too, never told as refused", async () => {
-    answer(() => Response.json({ error: { code: "request.unavailable" } }, { status: 503 }));
+  test.each([
+    ["the service fails", 503, "request.unavailable"],
+    ["a crowd on its network used up", 429, "limit.address.oneTap"],
+  ] as const)("a send %s is kept too, never told as refused, and goes again by itself", async (_why, status, code) => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    answer(() => Response.json(envelope(code, { params: { limit: 300 } }), { status }));
+    draw();
+    fireEvent.click(await vi.waitFor(() => screen.getByRole("button", { name: "Kirim titik lokasi sekarang" })));
+    await vi.waitFor(() => screen.getByText(WAITING));
+    expect(JSON.parse(localStorage.getItem("respon-offline-reports") as string)).toHaveLength(1);
+    answer(() => Response.json(SENT, { status: 201 }));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(30_000)));
+    expect(screen.getByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+    expect(new Set(calls.map((one) => (one.body as { clientId: string }).clientId)).size).toBe(1);
+    expect(localStorage.getItem("respon-offline-reports")).toBeNull();
+  });
+
+  test("a kept report the desk turns down says why, and no longer that it waits", async () => {
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
     draw();
     fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
-    expect(await screen.findByText(/^Tidak ada sinyal/)).toBeTruthy();
-    expect(JSON.parse(localStorage.getItem("respon-offline-reports") as string)).toHaveLength(1);
-    localStorage.removeItem("respon-offline-reports");
+    await screen.findByText(/^Tidak ada sinyal/);
+    // Another report kept before it is turned down first: that says nothing of this one.
+    const [own] = JSON.parse(localStorage.getItem("respon-offline-reports") as string);
+    localStorage.setItem("respon-offline-reports", JSON.stringify([{ ...own, clientId: "older" }, own]));
+    vi.stubGlobal("navigator", { ...navigator, onLine: true });
+    const outside = {
+      ...envelope("request.invalidFields"),
+      fields: [{ fieldId: "place", copyKey: "fieldError.emergency.outside", params: {} }],
+    };
+    let signal = false;
+    answer(() => {
+      if (calls.length > 1 && !signal) throw new TypeError("offline");
+      return Response.json(outside, { status: 422 });
+    });
+    await act(async () => void dispatchEvent(new Event("online")));
+    expect(screen.getByText(WAITING)).toBeTruthy();
+    signal = true;
+    await act(async () => void dispatchEvent(new Event("online")));
+    expect(await screen.findByText(/Titik ini di luar Indonesia/)).toBeTruthy();
+    expect(screen.queryByText(WAITING)).toBeNull();
   });
 
   test("a report kept before goes as soon as the page opens with signal", async () => {

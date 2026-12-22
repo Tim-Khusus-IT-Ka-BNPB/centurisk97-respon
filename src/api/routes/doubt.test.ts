@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { deskEmergenciesSchema, deskMapSchema, deskQueueSchema, deskSummarySchema } from "../../contract/desk";
 import type { Reading } from "../../domain/level";
 import { DAY_MS } from "../../domain/time";
+import type { Database } from "../../platform/database";
 import { runBacking } from "../../services/backing";
-import { losesOnce, query, testBindings } from "../../testing/api";
+import { losesOnce, overtaken, query, testBindings, testDatabase } from "../../testing/api";
 import {
   addNews,
   CLEAR,
@@ -113,6 +114,25 @@ describe("a report whose words are no report", () => {
     expect(await doubt(ticket)).toBeUndefined();
     expect(await levelOf(ticket)).toBe("diragukan");
     expect(await tickets(regency())).toContain(ticket);
+  });
+
+  test("one that others keep writing to is read again at the next look, and holds up none of the rest", async () => {
+    data.says.readings = [JUNK];
+    const [first, second] = [(await reportFrom()).ticket, (await reportFrom()).ticket];
+    const [{ id: crowded }] = (await query`select id from report where ticket_number = ${first}`) as [{ id: string }];
+    const db = testDatabase();
+    const busy: Database = {
+      query: (text, values) => db.query(text, values),
+      batch: async (queries) => {
+        if (queries.some((one) => one.values.includes(crowded))) throw overtaken();
+        return db.batch(queries);
+      },
+    };
+    await run({ ...on, db: busy });
+    expect(await doubt(first)).toBeUndefined();
+    expect((await doubt(second))?.state).toBe("in");
+    await run();
+    expect((await doubt(first))?.state).toBe("in");
   });
 
   test("is read again a quarter of an hour on when the AI gave no reading", async () => {

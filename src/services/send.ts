@@ -1,24 +1,22 @@
 import { pickedTie } from "../adapters/postgres/backing";
-import { DRAFT_LIFE_MS, type DraftRecord, endDraft, loadDraft, storedReply } from "../adapters/postgres/drafts";
+import {
+  DRAFT_LIFE_MS,
+  type DraftRecord,
+  endDraft,
+  loadDraft,
+  storedReply,
+  storeReply,
+} from "../adapters/postgres/drafts";
 import { draftPhotos } from "../adapters/postgres/photos";
 import { latestConsent, profileById } from "../adapters/postgres/reporters";
-import {
-  insertReport,
-  linkReport,
-  nextSequence,
-  recentSends,
-  sendsBelow,
-  sentTicket,
-  storeTicketReply,
-  ticketNumberOf,
-} from "../adapters/postgres/send";
+import { insertReport, linkReport, recentSends, sendsBelow, sentTicket, takeSequence } from "../adapters/postgres/send";
 import { emergencyStates, type VictimAnswer } from "../domain/emergency";
 import { applicableFields, completePercent } from "../domain/fields/applicable";
 import type { FieldId } from "../domain/fields/catalogue";
 import { LIMITS, rollingRetryAt } from "../domain/limits";
 import { formatTicketNumber, ticketDay } from "../domain/ticketNumber";
 import type { DraftContent } from "../domain/turn/content";
-import { atomically, changedOne, decide, holds, row, sql } from "../platform/database";
+import { atomically, changedOne, decide, holds, inTurn, row, sql } from "../platform/database";
 import { sha256Hex } from "../platform/keys";
 import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
@@ -73,8 +71,6 @@ async function sendOnce(
   const max = LIMITS["send.rolling"].max;
   const sends = await recentSends(db, draft.numberKey, draft.ownerSlot, since);
   if (sends.count >= max) return { kind: "limit", retryAtMs: rollingRetryAt((sends.oldest as Date).getTime()) };
-  const day = ticketDay(nowMs);
-  const ticketNumber = ticketNumberOf(formatTicketNumber(day, 1).slice(0, -3), day);
   const content = draft.content as DraftContent;
   const emergency = content.emergency ?? null;
   const states =
@@ -99,17 +95,19 @@ async function sendOnce(
     joined === null
       ? null
       : await row<{ sent_at: string }>(db, sql`select sent_at from report where ticket_number = ${joined}`);
+  const day = ticketDay(nowMs);
+  const body = ticketBody({ ticketNumber: formatTicketNumber(day, await takeSequence(db, day)), sentAt: at });
   const done = await atomically(db, [
+    inTurn(`${draft.numberKey}:${draft.ownerSlot}`),
     // The draft is still the summary that was read, its binding is still there, and the limit still holds.
     sql`update report_draft set revision = revision where id = ${draft.id} and revision = ${revision}
       and state = 'summary' and profile_id = ${profile.id}`,
     changedOne,
     holds(sendsBelow(draft.numberKey, draft.ownerSlot, since, max)),
-    nextSequence(day),
     ...insertReport({
       reportId,
       trackingHash,
-      ticketNumber,
+      ticketNumber: body.ticketNumber,
       draftId: draft.id,
       reporterId: draft.reporterId,
       numberKey: draft.numberKey,
@@ -143,18 +141,14 @@ async function sendOnce(
       ? linkReport(reportId, joined, ticketDay(Date.parse(joinedAt.sent_at)), at)
       : []),
     ...(content.quakes && draft.hazardType === "earthquake" ? [pickedTie(reportId, content.quakes, at)] : []),
-    storeTicketReply(draft.id, turnKey, requestHash, ticketNumber, at),
+    storeReply(draft.id, turnKey, { requestHash, status: 201, body }, at),
     ...(bindings.settings.faultSend ? [ROLL_BACK] : []),
   ]);
   if (done === null) {
     if (bindings.settings.faultSend) throw new SendFault();
     return null;
   }
-  const [sentNumber] = done[4] as { ticket_number: string }[];
-  return {
-    kind: "sent",
-    body: ticketBody({ ticketNumber: (sentNumber as { ticket_number: string }).ticket_number, sentAt: at }),
-  };
+  return { kind: "sent", body };
 }
 
 // "Kirim": one ticket per draft however often it is tapped. A retry with the same turn key, or a

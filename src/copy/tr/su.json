@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Pang seueurna 10 foto penanganan unggal laporan. Foto ieu henteu disimpen.",
   "fieldError.emergency.outside": "Titik ieu di luar Indonésia. Telepon 112, atanapi laporkeun ngalangkungan Lapor darurat teras pilih lokasina.",
   "fieldError.emergency.notFound": "Titik ieu teu acan cocog sareng désa atanapi kalurahan mana waé. Laporkeun ngalangkungan Lapor darurat teras pilih lokasina.",
-  "fieldError.emergency.unavailable": "Lokasi teu acan tiasa dibaca ayeuna. Laporkeun ngalangkungan Lapor darurat teras pilih lokasina. Upami nyawa kaancam, telepon 112.",
   "fieldError.video.notNow": "Video dikirim nalika dipénta foto atanapi video kajadian.",
   "fieldError.video.tooBig": "Video pang ageungna 30 MB. Rékam anu langkung pondok, teras kirim deui.",
   "fieldError.video.tooLong": "Video pang lilana 60 detik. Potong heula, teras kirim deui.",

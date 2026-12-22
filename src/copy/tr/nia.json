@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Si lö ö'ila 10 foto penanganan ba tohare. Foto andre lö tesimpan.",
   "fieldError.emergency.outside": "Titik andre ba luar Indonesia. Telepon 112, ma tohare ba Lapor darurat ba fili lokasinia.",
   "fieldError.emergency.notFound": "Titik andre lö faoma desa ma kelurahan. Tohare ba Lapor darurat ba fili lokasinia.",
-  "fieldError.emergency.unavailable": "Lokasi lö tehaogö samösa andre. Tohare ba Lapor darurat ba fili lokasinia. Na so nyawa si te'ancam, telepon 112.",
   "fieldError.video.notNow": "Video tefa'ohe na tefarou foto ma video zi alua.",
   "fieldError.video.tooBig": "Video si lö ö'ila 30 MB. Rekam si lö ebua, ba fa'ohe manö.",
   "fieldError.video.tooLong": "Video si lö ö'ila 60 detik. Potong hulö, ba fa'ohe manö.",

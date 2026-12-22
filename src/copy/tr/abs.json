@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling banyak 10 foto penanganan par satu laporan. Foto ini seng disimpan.",
   "fieldError.emergency.outside": "Titik ini di luar Indonesia. Telepon 112, atau lapor lewat Lapor darurat dan pilih lokasinya.",
   "fieldError.emergency.notFound": "Titik ini balom cocok deng desa atau kelurahan mana saja. Lapor lewat Lapor darurat dan pilih lokasinya.",
-  "fieldError.emergency.unavailable": "Lokasi balom bisa dibaca sakarang. Lapor lewat Lapor darurat dan pilih lokasinya. Kalo nyawa terancam, telepon 112.",
   "fieldError.video.notNow": "Video dikirim waktu diminta foto atau video kejadian.",
   "fieldError.video.tooBig": "Video paling besar 30 MB. Rekam yang lebih pendek, abis tu kirim lai.",
   "fieldError.video.tooLong": "Video paling lama 60 detik. Potong dulu, abis tu kirim lai.",

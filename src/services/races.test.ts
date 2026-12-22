@@ -10,6 +10,7 @@ import {
   freshNumber,
   losesOnce,
   manualClock,
+  overtaken,
   query,
   racing,
   testBindings,
@@ -112,6 +113,44 @@ describe("a write that loses its race is decided again", () => {
     expect(answered.draft.revision).toBe(draft.revision + 1);
   });
 
+  test("a turn, a cancel or a send that only lost to a crowd is told to try again, never that the draft changed", async () => {
+    const { phone, draft } = await reporter();
+    const crowded = (text: string) =>
+      racing(async (texts) => {
+        if (texts.some((one) => one.includes(text))) throw overtaken();
+        return "pass";
+      });
+    const answer = turn(draft, { villageCode: village });
+    using(crowded("insert into turn_reply"));
+    const lost = await phone.call("POST", `/drafts/${draft.draftId}/turns`, answer);
+    expect([lost.status, lost.error.error.code]).toEqual([503, "request.unavailable"]);
+    // Sent again with the same key it is taken, at the revision it was made on.
+    using(testDatabase());
+    const again = await phone.call("POST", `/drafts/${draft.draftId}/turns`, answer);
+    expect([again.status, again.draft.revision]).toEqual([200, draft.revision + 1]);
+
+    const { draft: summary } = await walkTo(phone, again.draft, village, { tick });
+    const send = { revision: summary.revision, turnKey: crypto.randomUUID() };
+    using(crowded("insert into report ("));
+    expect((await phone.call("POST", `/drafts/${draft.draftId}/send`, send)).status).toBe(503);
+    using(testDatabase());
+    expect((await phone.call("POST", `/drafts/${draft.draftId}/send`, send)).status).toBe(201);
+
+    const other = await reporter();
+    const confirm = await other.phone.call(
+      "POST",
+      `/drafts/${other.draft.draftId}/turns`,
+      turn(other.draft, { kind: "cancel" }),
+    );
+    using(crowded("end_reason"));
+    const cancelled = await other.phone.call(
+      "POST",
+      `/drafts/${other.draft.draftId}/turns`,
+      turn(confirm.draft, { kind: "confirm" }),
+    );
+    expect(cancelled.status).toBe(503);
+  });
+
   test("a cancel that another turn beat is told the draft changed", async () => {
     const { phone, draft } = await reporter();
     const confirm = await phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(draft, { kind: "cancel" }));
@@ -129,7 +168,7 @@ describe("a write that loses its race is decided again", () => {
     const { phone, draft } = await reporter();
     const { draft: summary } = await walkTo(phone, draft, village, { tick });
     using(
-      losesOnce("insert into ticket_day_counter", async () => {
+      losesOnce("insert into report (", async () => {
         await query`delete from report_draft where id = ${draft.draftId}`;
       }),
     );

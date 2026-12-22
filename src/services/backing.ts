@@ -18,6 +18,7 @@ import { confirmed, evidenceOf, leveled, settle, withReading } from "../domain/l
 import { type Tie, tieOf } from "../domain/quakeTie";
 import { DAY_MS, MINUTE_MS } from "../domain/time";
 import { type TriageInput, triageInput } from "../domain/triageRequest";
+import { isOvertaken } from "../platform/database";
 import type { ReportAnswer } from "../ports/signals";
 import type { ServiceBindings } from "./bindings";
 import { folderTakes } from "./doubt";
@@ -140,6 +141,12 @@ async function readAgain(bindings: Runs, report: BackedReport, takes: boolean): 
   return (await backReport(bindings, report, takes)) !== null;
 }
 
+// A report others kept writing to while it was saved is left for the next look, and holds up none of the rest.
+const leftForLater = (error: unknown): true => {
+  if (isOvertaken(error)) return true;
+  throw error;
+};
+
 // Each minute: every report that is due, until data-processor no longer answers.
 export async function runBacking(bindings: Runs): Promise<void> {
   const now = bindings.clock.now();
@@ -151,13 +158,13 @@ export async function runBacking(bindings: Runs): Promise<void> {
     limit: READ_AGAIN_PER_RUN,
     unasked: false,
   });
-  for (const report of unsettled) if (!(await readAgain(bindings, report, takes))) return;
+  for (const report of unsettled) if (!(await readAgain(bindings, report, takes).catch(leftForLater))) return;
   const due = await reportsToBack(bindings.db, {
     sentAfter: new Date(now - CHECKED_FOR_MS),
     checkedBefore: new Date(now - AGAIN_MS),
     limit: PER_RUN,
   });
-  for (const report of due) if ((await backReport(bindings, report, takes)) === null) return;
+  for (const report of due) if ((await backReport(bindings, report, takes).catch(leftForLater)) === null) return;
 }
 
 // From the command line: every report the AI was never asked about although its sender wrote something, however

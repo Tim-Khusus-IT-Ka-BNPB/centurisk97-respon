@@ -44,20 +44,24 @@ export const sendsBelow = (numberKey: string, ownerSlot: string, since: Date, ma
 // A sequence number at least two digits long: 01, 99, 100, 1000.
 const twoDigits = (n: Query): Query => sql`lpad(${n}::text, greatest(2, length(${n}::text)), '0')`;
 
-// The day's next ticket sequence, raised inside the send batch so a rolled back send uses none.
-export const nextSequence = (wibDate: string): Query =>
-  sql`insert into ticket_day_counter (wib_date, last_n) values (${wibDate}, 1)
-    on conflict (wib_date) do update set last_n = ticket_day_counter.last_n + 1`;
-
-// The ticket number the counter just gave: the day's prefix and the sequence, at least two digits.
-export const ticketNumberOf = (prefix: string, wibDate: string): Query =>
-  sql`(${prefix} || '-' || ${twoDigits(sql`(select last_n from ticket_day_counter where wib_date = ${wibDate}::date)`)})`;
+// The day's next ticket sequence, taken on its own before the send: inside it, every send of the country would wait
+// for the one before it to end. A send that fails after this leaves a gap. Nor does the next one wait until this one
+// is on disk, as it is there before any report that carries it.
+export async function takeSequence(db: Database, wibDate: string): Promise<number> {
+  const taken = await row<{ last_n: number }>(
+    db,
+    sql`with unhurried as materialized (select set_config('synchronous_commit', 'off', true))
+      insert into ticket_day_counter (wib_date, last_n) select ${wibDate}::date, 1 from unhurried
+      on conflict (wib_date) do update set last_n = ticket_day_counter.last_n + 1 returning last_n`,
+  );
+  return (taken as { last_n: number }).last_n;
+}
 
 export type NewReport = {
   readonly reportId: string;
   // SHA-256 of the tracking link's secret, made from the report id.
   readonly trackingHash: string;
-  readonly ticketNumber: Query;
+  readonly ticketNumber: string;
   readonly draftId: string;
   readonly reporterId: string;
   readonly numberKey: string;
@@ -90,18 +94,16 @@ export type NewReport = {
 // batch. A report of the same hazard near it that waits in the folder is told so.
 export function insertReport(report: NewReport): Query[] {
   const code = report.villageCode;
-  const { reportId } = report;
-  const ticket = sql`(select ticket_number from report where id = ${reportId})`;
+  const { reportId, ticketNumber } = report;
   const who = report.reporter;
   return [
     sql`insert into report (id, ticket_number, draft_id, reporter_id, number_key, owner_slot, number_unverified, hazard_type,
         village_code, district_code, regency_code, province_code, sent_at, tracking_hash, emergency, emergency_victims,
         alarm)
-      values (${reportId}, ${report.ticketNumber}, ${report.draftId}, ${report.reporterId}, ${report.numberKey},
+      values (${reportId}, ${ticketNumber}, ${report.draftId}, ${report.reporterId}, ${report.numberKey},
         ${report.ownerSlot}, ${report.numberUnverified}, ${report.hazardType}, ${code}, ${code.slice(0, 8)},
         ${code.slice(0, 5)}, ${code.slice(0, 2)}, ${report.sentAt}, ${report.trackingHash},
-        ${report.emergency?.kind ?? null}, ${report.emergency?.victims ?? null}, ${report.alarm})
-      returning ticket_number`,
+        ${report.emergency?.kind ?? null}, ${report.emergency?.victims ?? null}, ${report.alarm})`,
     sql`insert into report_version (report_id, version, fields, reporter_name, reporter_number, reporter_role,
         officer_regency, officer_position, privacy_version, consent_agreed_at, complete_percent, created_at)
       values (${reportId}, 1, ${report.content.states}, ${who.name}, ${who.number}, ${who.role},
@@ -109,14 +111,14 @@ export function insertReport(report: NewReport): Query[] {
         ${report.completePercent}, ${report.sentAt})`,
     sql`insert into ticket (ticket_number, report_id, status, updated_at, assigned_area, triage_tier, triage_score,
         triage_base, triage_reasons, level, level_reasons, level_order)
-      values (${ticket}, ${reportId}, 'new', ${report.sentAt}, ${code.slice(0, 5)}, ${report.triage.tier},
+      values (${ticketNumber}, ${reportId}, 'new', ${report.sentAt}, ${code.slice(0, 5)}, ${report.triage.tier},
         ${report.triage.score}, ${report.triage.base}, ${JSON.stringify(report.triage.reasons)}, ${report.level.level},
         ${report.level.reasons}, ${report.level.order})`,
     ...(report.reading === null
       ? []
       : [keepReading(reportId, report.reading.model, report.reading.reading, report.sentAt)]),
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, at)
-      values (${ticket}, null, 'new', 'system', ${report.sentAt})`,
+      values (${ticketNumber}, null, 'new', 'system', ${report.sentAt})`,
     freshFromOthers(
       { hazardType: report.hazardType, districtCode: code.slice(0, 8), sender: strikeSubject(report) },
       new Date(report.sentAt.getTime() - DAY_MS),
@@ -124,18 +126,6 @@ export function insertReport(report: NewReport): Query[] {
     ),
   ];
 }
-
-// The reply a retried send answers with, made from the ticket number the batch gave.
-export const storeTicketReply = (
-  draftId: string,
-  turnKey: string,
-  requestHash: string,
-  ticketNumber: Query,
-  sentAt: Date,
-): Query =>
-  sql`insert into turn_reply (draft_id, turn_key, request_hash, status, body, created_at)
-    values (${draftId}, ${turnKey}, ${requestHash}, 201,
-      jsonb_build_object('ticketNumber', ${ticketNumber}, 'sentAt', jsonb_build_object('utc', ${sentAt.toISOString()}::text, 'zone', 'WIB')), ${sentAt})`;
 
 // The report just sent is of the same event as one sent before, when that one is still there. The
 // event takes a code when it first holds two reports: KJ-, the first report's WIB date as ddmmyy,

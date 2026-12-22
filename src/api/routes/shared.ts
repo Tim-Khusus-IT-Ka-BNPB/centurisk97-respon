@@ -29,9 +29,12 @@ export const seenOf = (c: ApiContext): Seen => ({
   network: fromHeader(c.req.header(NETWORK_HEADER)),
 });
 
-// A limit refusal names the limit, its number, the time to try again with its zone, and keeps the draft.
+// A limit refusal names the limit, its number, the time to try again with its zone, and keeps the draft. How long to
+// wait goes as Retry-After too, for a phone that tries again by itself and whose clock may be off.
 export function limitRefused(c: ApiContext, refusal: LimitRefusal, draft: DraftBody | null): Response {
   const zone = draft?.keptUntil.zone ?? "WIB";
+  if (refusal.retryAtMs !== null)
+    c.header("retry-after", String(Math.ceil((refusal.retryAtMs - c.env.clock.now()) / 1000)));
   return refuse(c, 429, `limit.${refusal.limitId}`, {
     params: { limit: LIMITS[refusal.limitId].max },
     retryAt: refusal.retryAtMs === null ? null : { utc: new Date(refusal.retryAtMs).toISOString(), zone },

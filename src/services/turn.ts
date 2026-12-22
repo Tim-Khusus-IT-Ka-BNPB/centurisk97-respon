@@ -52,7 +52,7 @@ import {
 } from "../domain/turn/engine";
 import { classifyFreeText } from "../domain/turn/freeText";
 import { nextQuestion } from "../domain/turn/next";
-import { atomically, changedOne, type Query, sql } from "../platform/database";
+import { atomically, changedOne, inTurn, type Query, sql } from "../platform/database";
 import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { cardFor } from "./cards";
@@ -589,7 +589,10 @@ async function commit(
   const at = new Date(bindings.clock.now());
   // A retry with the same key that landed while this one was decided loses the race below and replays.
   if (outcome.kind === "cancelled") {
-    const ended = await atomically(db, endDraft(draft.id, "cancelled", at, sql`revision = ${draft.revision}`));
+    const ended = await atomically(db, [
+      inTurn(draft.id),
+      ...endDraft(draft.id, "cancelled", at, sql`revision = ${draft.revision}`),
+    ]);
     if (ended === null) return lostRace(bindings, draft.id, request, requestHash);
     const fresh = (await loadDraft(db, draft.id)) as DraftRecord;
     return { kind: "ok", status: 200, body: await viewOf(bindings, fresh, [], request.turnKey) };
@@ -635,6 +638,7 @@ async function commit(
     chatClosedUntilMs: chat.chatClosedUntilMs,
   });
   const done = await atomically(db, [
+    inTurn(draft.id),
     updateDraft(draft.id, draft.revision, write, at),
     changedOne,
     ...(undoneAfter === null ? addMessages(draft.id, lines, at) : [truncateTranscript(draft.id, undoneAfter)]),

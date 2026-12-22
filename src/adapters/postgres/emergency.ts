@@ -4,9 +4,9 @@ import type { EmergencyKind, VictimAnswer } from "../../domain/emergency";
 import { ONE_TAP } from "../../domain/emergency";
 import type { OfflineMark } from "../../domain/offline";
 import { DAY_MS } from "../../domain/time";
-import { atomically, type Database, holds, row, rows, sql } from "../../platform/database";
+import { atomically, type Database, holds, inTurn, row, rows, sql } from "../../platform/database";
 import { regionCondition } from "./deskShared";
-import { insertReport, type NewReport, nextSequence } from "./send";
+import { insertReport, type NewReport } from "./send";
 
 // When this number on this phone last raised an alarm by one tap.
 export async function lastOneTap(db: Database, numberKey: string, ownerSlot: string): Promise<number | null> {
@@ -28,39 +28,35 @@ export async function oneTapsOfDay(db: Database, numberKey: string, nowMs: numbe
   return found.map((one) => Date.parse(one.sent_at));
 }
 
-// The report, with a draft row that is already ended: one tap has no conversation to keep. Null
-// when another tap of this number on this phone got in first.
+// The report, with a draft row that is already ended: one tap has no conversation to keep. False
+// when another tap of this number on this phone got in first, or its id from the phone is taken.
 export async function sendOneTap(
   db: Database,
   report: NewReport,
   profileId: string,
-  wibDate: string,
   // Its id from the phone, so a send repeated gives the same ticket; with what the desk is told of a
   // report kept there with no signal.
   offline: { readonly clientId: string; readonly mark: OfflineMark | null } | null = null,
-): Promise<string | null> {
+): Promise<boolean> {
   const since = new Date(report.sentAt.getTime() - ONE_TAP.deviceEveryMs);
   const done = await atomically(db, [
+    inTurn(`${report.numberKey}:${report.ownerSlot}`),
     holds(sql`not exists (select 1 from report where number_key = ${report.numberKey}
       and owner_slot = ${report.ownerSlot} and emergency = 'oneTap' and sent_at > ${since})`),
     sql`insert into report_draft (id, reporter_id, profile_id, owner_slot, state, village_code, created_at,
         last_acted_at, ended_at, end_reason)
       values (${report.draftId}, ${report.reporterId}, ${profileId}, ${report.ownerSlot}, 'sent',
         ${report.villageCode}, ${report.sentAt}, ${report.sentAt}, ${report.sentAt}, 'sent')`,
-    nextSequence(wibDate),
     ...insertReport(report),
     ...(offline === null
       ? []
       : [
           sql`insert into offline_send (client_id, ticket_number, at, kept, saved_at, late)
-            select ${offline.clientId}, ticket_number, ${report.sentAt}, ${offline.mark !== null},
-              ${offline.mark?.savedAt == null ? null : new Date(offline.mark.savedAt)}, ${offline.mark?.late ?? false}
-            from report where id = ${report.reportId}`,
+            values (${offline.clientId}, ${report.ticketNumber}, ${report.sentAt}, ${offline.mark !== null},
+              ${offline.mark?.savedAt == null ? null : new Date(offline.mark.savedAt)}, ${offline.mark?.late ?? false})`,
         ]),
   ]);
-  if (done === null) return null;
-  const [sent] = done[3] as { ticket_number: string }[];
-  return (sent as { ticket_number: string }).ticket_number;
+  return done !== null;
 }
 
 export type OpenEmergency = {

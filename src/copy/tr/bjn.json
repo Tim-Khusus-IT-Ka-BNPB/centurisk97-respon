@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling banyak 10 foto pananganan saban laporan. Foto ngini kada disimpan.",
   "fieldError.emergency.outside": "Titik ngini di luar Indonesia. Talipun 112, atawa laporakan lewat Lapor darurat wan pilih lokasinya.",
   "fieldError.emergency.notFound": "Titik ngini balum cocok lawan desa atawa kelurahan mana haja. Laporakan lewat Lapor darurat wan pilih lokasinya.",
-  "fieldError.emergency.unavailable": "Lokasi balum kawa dibaca wayah ngini. Laporakan lewat Lapor darurat wan pilih lokasinya. Kalau nyawa tarancam, talipun 112.",
   "fieldError.video.notNow": "Video dikirim wayah diminta foto atawa video kajadian.",
   "fieldError.video.tooBig": "Video paling gadang 30 MB. Rakam nang labih pandak, lalu kirim pulang.",
   "fieldError.video.tooLong": "Video paling lawas 60 detik. Potong dulu, lalu kirim pulang.",

@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling bannya' 10 foto penanganan ri sikontu laporang. Foto ini tena nisimpang.",
   "fieldError.emergency.outside": "Titik ini ri luar Indonesia. Telepon 112, atau laporkanki' lewa' Lapor darurat nampa pilei lokasina.",
   "fieldError.emergency.notFound": "Titik ini tenapa cocok siagang desa atau kelurahan apa-apa. Laporkanki' lewa' Lapor darurat nampa pilei lokasina.",
-  "fieldError.emergency.unavailable": "Lokasi tenapa akkulle nibaca ri wattu ini. Laporkanki' lewa' Lapor darurat nampa pilei lokasina. Punna nyawa' nia' ri bahaya, telepon 112.",
   "fieldError.video.notNow": "Video nikirim ri wattu nipinta foto atau video kejadian.",
   "fieldError.video.tooBig": "Video paling lompo 30 MB. Rekamki' pole labbi pendek, nampa kirim pole.",
   "fieldError.video.tooLong": "Video paling lama 60 detik. Potongki' rolo, nampa kirim pole.",

@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling kathah 10 foto penanganan saben laporan. Foto menika boten kasimpen.",
   "fieldError.emergency.outside": "Titik menika wonten njawi Indonesia. Telpun 112, utawi laporaken lumantar Nglapor darurat lan pilih lokasinipun.",
   "fieldError.emergency.notFound": "Titik menika dereng cocog kaliyan desa utawi kelurahan menapa kemawon. Laporaken lumantar Nglapor darurat lan pilih lokasinipun.",
-  "fieldError.emergency.unavailable": "Lokasi dereng saged diwaos samenika. Laporaken lumantar Nglapor darurat lan pilih lokasinipun. Menawi nyawa kaancam, telpun 112.",
   "fieldError.video.notNow": "Video dipunkirim nalika dipuntedha foto utawi video kedadosan.",
   "fieldError.video.tooBig": "Video paling ageng 30 MB. Rekam langkung cekak, lajeng kirim malih.",
   "fieldError.video.tooLong": "Video paling dangu 60 detik. Potong rumiyin, lajeng kirim malih.",

@@ -5,7 +5,8 @@ export type Result = { readonly rows: Record<string, unknown>[]; readonly rowCou
 
 export type Database = {
   query(text: string, values: readonly unknown[]): Promise<Result>;
-  // In one serializable transaction, in order. A guard that fails throws LostRace and rolls it back.
+  // In one transaction, in order: serializable, or read committed when it starts with inTurn. A guard that fails
+  // throws LostRace and rolls it back.
   batch(queries: readonly Query[]): Promise<Result[]>;
 };
 
@@ -16,8 +17,8 @@ export type Query = {
   readonly text: string;
   readonly values: readonly unknown[];
   // A step of a batch that checks instead of writing: its condition holds, or the statement
-  // before it changed exactly one row.
-  readonly guard?: "holds" | "changedOne";
+  // before it changed exactly one row; or the step that waits for its turn on a key.
+  readonly guard?: "holds" | "changedOne" | "inTurn";
 };
 
 const BOUND = "\u0000";
@@ -112,6 +113,14 @@ export const holds = (condition: Query): Query => ({ ...sql`select (${condition}
 // The statement before this one changed exactly one row.
 export const changedOne: Query = { text: "", values: [], guard: "changedOne" };
 
+// The first step of a batch whose rules all hang on this one key (a draft, a number on a phone): it waits for the
+// batch before it on that key to end, and then each statement sees what that one wrote. Batches on other keys never
+// overtake it, however many run at once, where serializable ones do for only touching the same page of an index.
+export const inTurn = (key: string): Query => ({
+  ...sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
+  guard: "inTurn",
+});
+
 export class LostRace extends Error {
   constructor() {
     super("database.lostRace");
@@ -139,17 +148,20 @@ export async function runBatch(
   return results;
 }
 
-// A broken condition, a unique key another request took first, or a transaction another one
-// overtook: the batch lost a race.
-const LOST_RACE_CODES = new Set(["23505", "40001", "40P01"]);
+// A unique key another request took first.
+const TAKEN = "23505";
+// Overtaken by another transaction, or caught in a deadlock with one.
+const OVERTAKEN = new Set(["40001", "40P01"]);
+export const isOvertaken = (error: unknown): boolean => OVERTAKEN.has(sqlState(error) ?? "");
 
-// Every statement or none. Answers each statement's rows, or null when a condition did not hold
-// or another request wrote first.
+// Every statement or none. Answers each statement's rows, or null when a rule said no: a condition did not hold,
+// or another request took a unique key first. A batch overtaken each time it was tried decided nothing, so that is
+// thrown and never told as a rule's no.
 export async function atomically(db: Database, queries: readonly Query[]): Promise<unknown[][] | null> {
   try {
     return (await db.batch(queries)).map((result) => result.rows);
   } catch (error) {
-    if (error instanceof LostRace || LOST_RACE_CODES.has(sqlState(error) ?? "")) return null;
+    if (error instanceof LostRace || sqlState(error) === TAKEN) return null;
     throw error;
   }
 }
@@ -158,7 +170,10 @@ export async function atomically(db: Database, queries: readonly Query[]): Promi
 // null when its batch lost. Three losses in a row is a fault, not a race.
 export async function decide<T>(attempt: () => Promise<T | null>): Promise<T> {
   for (let tries = 0; tries < 3; tries += 1) {
-    const decided = await attempt();
+    const decided = await attempt().catch((error: unknown) => {
+      if (isOvertaken(error)) return null;
+      throw error;
+    });
     if (decided !== null) return decided;
   }
   throw new Error("database.contended");

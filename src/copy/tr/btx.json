@@ -1577,7 +1577,6 @@
   "fieldError.photo.proofTooMany": "Paling mbue 10 foto penanganan tiap laporan. Foto enda la isimpan.",
   "fieldError.emergency.outside": "Titik enda i luar Indonesia. Telepon 112, atau laporken i bas Lapor darurat janah pilih lokasina.",
   "fieldError.emergency.notFound": "Titik enda lang cocok ras desa atau kelurahan ndigan pe. Laporken i bas Lapor darurat janah pilih lokasina.",
-  "fieldError.emergency.unavailable": "Lokasi la banci ibaca saat enda. Laporken i bas Lapor darurat janah pilih lokasina. Adi nyawa terancam, telepon 112.",
   "fieldError.video.notNow": "Video isuruh adi ipindo foto atau video kejadin.",
   "fieldError.video.tooBig": "Video paling besar 30 MB. Rekam si lebih pendek, jenari suruh ka.",
   "fieldError.video.tooLong": "Video paling lama 60 detik. Potong dingen, jenari suruh ka.",

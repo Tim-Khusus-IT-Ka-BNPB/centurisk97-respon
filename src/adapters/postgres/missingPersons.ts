@@ -1,6 +1,6 @@
 import type { StaffScope } from "../../domain/deskRights";
 import type { MissingPerson, MissingStatus } from "../../domain/missingPerson";
-import { atomically, changedOne, type Database, empty, holds, row, rows, sql } from "../../platform/database";
+import { atomically, changedOne, type Database, empty, holds, inTurn, row, rows, sql } from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
 
 export type MissingRow = {
@@ -53,6 +53,7 @@ export async function addMissing(db: Database, report: NewMissing, perDay: numbe
   const { person } = report;
   const since = new Date(report.at.getTime() - 86_400_000);
   const done = await atomically(db, [
+    inTurn(report.numberKey),
     holds(
       sql`(select count(*) from missing_person where number_key = ${report.numberKey} and created_at > ${since}) < ${perDay}`,
     ),

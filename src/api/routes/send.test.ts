@@ -99,6 +99,18 @@ describe("send", () => {
     expect(await counts(draft.draftId)).toEqual({ reports: 1, versions: 1, tickets: 1, history: 1 });
   });
 
+  test("people who send in the same moment are all taken, each with a ticket of its own", async () => {
+    const w = world(await unusedDay(0));
+    const people = [];
+    for (let n = 0; n < 12; n += 1) people.push(await atSummary(w));
+    const answers = await Promise.all(people.map(({ phone, draft }) => send(phone, draft)));
+    expect(answers.map((answer) => answer.status)).toEqual(people.map(() => 201));
+    const last = answers.map((answer) =>
+      Number(/-(\d+)$/.exec((answer.json as { ticketNumber: string }).ticketNumber)?.[1]),
+    );
+    expect(last.sort((a, b) => a - b)).toEqual(people.map((_, n) => n + 1));
+  }, 60_000);
+
   test("a retry with the same key after a lost answer shows the same ticket", async () => {
     const w = world(await unusedDay(0));
     const { phone, draft } = await atSummary(w);
@@ -118,7 +130,7 @@ describe("send", () => {
     ]);
   });
 
-  test("with the fault switch on, nothing is written, it says so, and the draft stays at the summary", async () => {
+  test("with the fault switch on, no report is written, it says so, and the draft stays at the summary", async () => {
     const day = await unusedDay(0);
     const w = world(day, { FAULT_SEND: "on" });
     const { phone, draft } = await atSummary(w);
@@ -127,8 +139,10 @@ describe("send", () => {
     expect(failed.error.error.code).toBe("send.failed");
     expect(failed.error.draft?.card.kind).toBe("summary");
     expect(await counts(draft.draftId)).toEqual({ reports: 0, versions: 0, tickets: 0, history: 0 });
-    expect(await query`select 1 from ticket_day_counter where wib_date = ${day}`).toHaveLength(0);
     expect((await phone.call("GET", `/drafts/${draft.draftId}`)).draft.state).toBe("summary");
+    // Its number is spent: the next send of the day has the one after it.
+    const { phone: other, draft: next } = await atSummary(world(day));
+    expect(((await send(other, next)).json as { ticketNumber: string }).ticketNumber).toMatch(/-02$/);
   });
 
   test("a stale revision or a draft not at the summary is told the draft changed", async () => {

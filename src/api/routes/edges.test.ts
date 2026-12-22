@@ -267,11 +267,11 @@ describe("dependencies down", () => {
   test("a database error in a send answers 503, logs its SQL state only, and writes nothing", async () => {
     const own = manualClock("2026-11-25T03:00:00.000Z");
     const { bindings: dayBindings, lines: dayLines } = testBindings({}, { clock: own });
-    // The send's ticket counter fails as a driver error would; every other statement runs.
+    // The send's report row fails as a driver error would; every other statement runs.
     const sendFails: Database = {
       query: (text, values) => db.query(text, values),
       batch: async (queries) => {
-        if (queries.some((query) => query.text.includes("insert into ticket_day_counter")))
+        if (queries.some((query) => query.text.includes("insert into report (")))
           throw Object.assign(new Error("could not write block near sukamaju"), { code: "58030" });
         return db.batch(queries);
       },
