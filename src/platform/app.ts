@@ -14,6 +14,7 @@ import { pagePolicy } from "./answerHeaders";
 import { pushSend } from "./apns";
 import { createClock } from "./clock";
 import { type Database, sqlState } from "./database";
+import { keptPage } from "./keptPages";
 import { createLogger, type Logger, type LogSink } from "./log";
 import { createServices } from "./services";
 import { parseSettings, type Settings, SettingsError } from "./settings";
@@ -88,6 +89,8 @@ export type AppParts = {
   readonly development?: boolean;
   // What the server keeps a short while; this app's own where none is handed in.
   readonly edge?: EdgeCache;
+  // Where public pages are kept a short while; none where every page is drawn anew, as in development.
+  readonly pagesKept?: EdgeCache;
 };
 
 // respon as one fetch for every request, and the run every 15 minutes.
@@ -103,6 +106,7 @@ export function createApp({
   mainOrigin,
   development = false,
   edge,
+  pagesKept,
 }: AppParts) {
   const bindings = createServices(settings, log, db, photos, clock, fetch, deskEvents, edge);
   const fetchApi = async (apiRequest: Request) => api.app.fetch(apiRequest, bindings);
@@ -117,17 +121,20 @@ export function createApp({
   return {
     async fetch(request: Request): Promise<Response> {
       if (new URL(request.url).pathname.startsWith("/api/")) return fetchApi(request);
-      const nonce = development ? undefined : crypto.randomUUID();
-      const context = {
-        runtime,
-        origin: settings.appOrigin,
-        mainOrigin: main,
-        indexable,
-        nonce,
-        api: createBridge(fetchApi, settings.appOrigin, request),
+      const draw = async (asked: Request) => {
+        const nonce = development ? undefined : crypto.randomUUID();
+        const context = {
+          runtime,
+          origin: settings.appOrigin,
+          mainOrigin: main,
+          indexable,
+          nonce,
+          api: createBridge(fetchApi, settings.appOrigin, asked),
+        };
+        const policy = nonce === undefined ? null : pagePolicy(nonce, settings.auth?.issuer ?? null);
+        return withPageHeaders(await pages(asked, context), indexable, policy);
       };
-      const policy = nonce === undefined ? null : pagePolicy(nonce, settings.auth?.issuer ?? null);
-      return withPageHeaders(await pages(request, context), indexable, policy);
+      return pagesKept === undefined ? draw(request) : keptPage(pagesKept, settings.appOrigin, request, draw);
     },
     // Outside data, what it says of the reports of late, the level that gives each, and which of them are set
     // aside or come back for it; then the SI's estimates. Away or failing, each is tried again next minute, and

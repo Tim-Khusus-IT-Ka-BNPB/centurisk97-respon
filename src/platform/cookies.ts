@@ -1,3 +1,6 @@
+// The colour theme this browser picked, read before a page is drawn.
+export const THEME_COOKIE = "theme";
+
 // The parent this project owns alone: ksbnpb.io, for respon.ksbnpb.io, so auth reads the same theme.
 // bnpb.go.id is shared with BNPB's other sites, so a host under it shares nothing.
 export function sharedDomainOf(origin: string): string | undefined {

@@ -1,10 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { deleteCookie, setCookie } from "hono/cookie";
 import { LANGUAGE_COOKIE, OFFERED } from "../../copy/languages";
-import { sharedDomainOf } from "../../platform/cookies";
+import { sharedDomainOf, THEME_COOKIE } from "../../platform/cookies";
 import { type Api, addRoute, jsonBody } from "../route";
 
-const THEME_COOKIE = "theme";
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 export function addPreferenceRoutes(api: Api): void {

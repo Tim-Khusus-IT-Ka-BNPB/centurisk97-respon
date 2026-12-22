@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
+import { edgeCache } from "../adapters/cache/edgeCache";
 import { MEMORY_S3, memoryBucket } from "../adapters/s3/memoryBucket";
 import { s3PhotoStore } from "../adapters/s3/store";
+import type { EdgeCache } from "../ports/edgeCache";
 import { failingDatabase, testDatabase } from "../testing/api";
 import { vapidKeys } from "../testing/push";
 import { pagePolicy } from "./answerHeaders";
@@ -28,6 +30,7 @@ type Place = {
   readonly mainOrigin?: string;
   readonly auth?: Settings["auth"];
   readonly development?: boolean;
+  readonly pagesKept?: EdgeCache;
 };
 
 function app(source: Record<string, string> = SETTINGS, db: Database = testDatabase(), place: Place = {}) {
@@ -41,8 +44,9 @@ function app(source: Record<string, string> = SETTINGS, db: Database = testDatab
     photos: s3PhotoStore(MEMORY_S3, memoryBucket().fetcher),
     pages: async (pageRequest, context) => {
       const { pathname } = new URL(pageRequest.url);
-      if (pathname === "/nonce") return new Response(context.nonce);
+      if (pathname === "/nonce" || pathname === "/numbers") return new Response(context.nonce);
       if (pathname === "/read") return context.api("GET", "/health");
+      if (pathname === "/help") return new Response(`asked by ${pageRequest.headers.get("x-client-address")}`);
       if (pathname === "/own")
         return new Response("own", {
           headers: { "cache-control": "private, no-store", "referrer-policy": "strict-origin" },
@@ -54,6 +58,7 @@ function app(source: Record<string, string> = SETTINGS, db: Database = testDatab
     runtime: "test-runtime",
     ...(place.mainOrigin === undefined ? {} : { mainOrigin: place.mainOrigin }),
     ...(place.development === undefined ? {} : { development: place.development }),
+    ...(place.pagesKept === undefined ? {} : { pagesKept: place.pagesKept }),
   });
   return { running, lines };
 }
@@ -104,6 +109,36 @@ describe("where a page may load from", () => {
 
   test("in development, with Vite's own scripts, a page has neither", async () => {
     expect(await drawn({ development: true })).toEqual({ nonce: "", policy: null });
+  });
+});
+
+describe("a public page many ask for", () => {
+  const asked = async (place: Place) => {
+    const { running } = app(SETTINGS, testDatabase(), place);
+    const answers = [];
+    for (const name of ["203.0.113.1", "203.0.113.2"])
+      answers.push(
+        await running.fetch(new Request("http://localhost/help", { headers: { "x-client-address": name } })),
+      );
+    return Promise.all(answers.map(async (one) => [one.headers.get("cache-control"), await one.text()]));
+  };
+
+  test("is drawn once where pages are kept, with what a browser is told unchanged, and anew where none are", async () => {
+    const drawn = ["private, no-cache", "asked by 203.0.113.1"];
+    expect(await asked({ pagesKept: edgeCache({ now: () => 0 }) })).toEqual([drawn, drawn]);
+    expect(await asked({})).toEqual([drawn, ["private, no-cache", "asked by 203.0.113.2"]]);
+  });
+
+  test("carries a nonce of its own for each who asks, the one its policy names", async () => {
+    const { running } = app(SETTINGS, testDatabase(), { pagesKept: edgeCache({ now: () => 0 }) });
+    const nonces = [];
+    for (let asked = 0; asked < 3; asked++) {
+      const response = await running.fetch(new Request("http://localhost/numbers"));
+      const nonce = await response.text();
+      expect(response.headers.get("content-security-policy")).toBe(pagePolicy(nonce, null));
+      nonces.push(nonce);
+    }
+    expect(new Set(nonces).size).toBe(3);
   });
 });
 

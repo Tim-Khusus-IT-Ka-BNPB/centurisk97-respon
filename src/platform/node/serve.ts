@@ -3,6 +3,7 @@ import { getRequestListener, type HttpBindings } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { edgeCache } from "../../adapters/cache/edgeCache";
+import type { EdgeCache } from "../../ports/edgeCache";
 import { forgottenIn } from "../../services/kept";
 import { ownMachineAddress } from "../address";
 import { ANSWER_HEADERS } from "../answerHeaders";
@@ -18,6 +19,8 @@ const MINUTE_MS = 60 * 1000;
 const QUARTER_HOUR_MS = 15 * MINUTE_MS;
 // A stopping server finishes what it is doing for this long; Docker ends it at ten seconds.
 const GRACE_MS = 8000;
+// Drawn pages kept at most, about 100 kB each.
+const PAGES_KEPT_MOST = 200;
 
 type Middleware = (request: IncomingMessage, response: ServerResponse, next: () => void) => void;
 
@@ -40,7 +43,15 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
   // The open desks of every address, told of what the database says changed. What the server keeps a short while
   // forgets what an officer changed through another process, and everything when words may have passed unheard.
   const desks = deskHub();
-  const kept = edgeCache(started.clock);
+  const answers = edgeCache(started.clock);
+  const pagesKept = edgeCache({ now: Date.now }, PAGES_KEPT_MOST);
+  const kept: EdgeCache = {
+    keep: answers.keep,
+    forget(prefix) {
+      answers.forget(prefix);
+      pagesKept.forget(prefix);
+    },
+  };
   const changes = listen(
     settings.databaseUrl,
     "desk",
@@ -64,6 +75,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
       runtime: "node",
       deskEvents: desks.events,
       edge: kept,
+      ...(middleware === null ? { pagesKept } : {}),
       // The first address is the main one: pages name it as canonical, and only there may they be listed.
       mainOrigin: settings.appOrigin,
       development: middleware !== null,
