@@ -1,4 +1,4 @@
-import { createServer } from "node:http";
+import { createServer, get } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect } from "@playwright/test";
 import { ANSWER_HEADERS } from "../src/platform/answerHeaders.ts";
@@ -37,4 +37,17 @@ test("another site's page cannot show the site in a frame, and the browser knows
   } finally {
     other.close();
   }
+});
+
+test("a path that names no address once it is read is refused, and one that starts with two slashes is answered", async () => {
+  test.skip(test.info().project.name !== "chromium", "asked with no browser, which would tidy the path first");
+  const status = (path: string) =>
+    new Promise<number | undefined>((answered, failed) => {
+      get({ host: "localhost", port: Number(process.env.E2E_PORT), path }, (answer) => {
+        answer.resume();
+        answered(answer.statusCode);
+      }).on("error", failed);
+    });
+  for (const path of ["//a/%2e%2e", "//a/..", "//"]) expect(await status(path), path).toBe(400);
+  for (const path of ["//a", "//help", "/%2e%2e"]) expect(await status(path), path).toBe(200);
 });

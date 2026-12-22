@@ -55,10 +55,12 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
 
   // Each request as the site's own address names it, behind Caddy's TLS. The client's address is
   // the header Caddy sets on the server; on one's own machine the socket's, or in the browser tests the
-  // one each test names.
+  // one each test names. Null for a path that names no address once it is read, such as //a/..
   const fromSocket = settings.appEnv === "local" || settings.appEnv === "test";
-  const addressed = (request: Request, socketAddress: string | undefined, origin: string): Request => {
-    const url = new URL(request.url);
+  const addressed = (request: Request, socketAddress: string | undefined, origin: string): Request | null => {
+    const asked = new URL(request.url);
+    const url = URL.parse(`${asked.pathname}${asked.search}`, origin);
+    if (url === null) return null;
     const headers = new Headers(request.headers);
     if (fromSocket)
       headers.set(
@@ -71,7 +73,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
       init.body = request.body;
       init.duplex = "half";
     }
-    return new Request(new URL(`${url.pathname}${url.search}`, origin), init);
+    return new Request(url, init);
   };
 
   const web = new Hono<{ Bindings: HttpBindings }>();
@@ -91,7 +93,8 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
     const index = siteIndex(sites, headers.host);
     const [site, app] = [sites[index], apps[index]];
     if (!site || !app) return c.body(null, 421);
-    return app.fetch(addressed(c.req.raw, socket.remoteAddress, site.appOrigin));
+    const request = addressed(c.req.raw, socket.remoteAddress, site.appOrigin);
+    return request === null ? c.body(null, 400) : app.fetch(request);
   });
 
   const listener = getRequestListener(web.fetch);
