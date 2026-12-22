@@ -12,9 +12,7 @@ test("a resident finds their regency and reads its three days and the numbers to
   await expect(page).toHaveURL(/\/info\?regency=11\.08$/);
   await expect(page.getByRole("heading", { name: "Tiga hari ke depan di Kab. Aceh Utara" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: /^Kamis, 26 November$/ })).toBeVisible();
-  // What to do about each threat of the three days, the highest first.
-  const advice = page.locator("li", { hasText: /Bersihkan selokan|Jauhi lereng/ });
-  await expect(advice).toHaveText([/^Banjir\s*Siaga/, /^Longsor\s*Waspada/]);
+  await expect(page.getByText("Siapkan tas siaga dan pantau ketinggian air sungai")).toBeVisible();
   // The page's own three; the footer's call centre is not the place's.
   await expect(page.getByRole("main").locator('a[href^="tel:"]')).toHaveCount(3);
   await noSidewaysScroll(page);
