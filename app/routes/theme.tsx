@@ -9,5 +9,5 @@ export async function action({ request, context }: Route.ActionArgs) {
   const response = await context.api("POST", "/preferences/theme", { theme: form.get("theme") });
   const headers = new Headers();
   for (const cookie of response.headers.getSetCookie()) headers.append("set-cookie", cookie);
-  return redirect(safeReturn(form.get("back")), { status: 303, headers });
+  return redirect(safeReturn(form.get("back"), request.url), { status: 303, headers });
 }

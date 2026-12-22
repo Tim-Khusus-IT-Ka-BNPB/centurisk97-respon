@@ -192,7 +192,8 @@ describe("language route", () => {
       request: new Request("http://x/language?back=%2Freport%3Fvillage%3D1"),
     } as Args);
     expect(loaded.back).toBe("/report?village=1");
-    expect(language.loader({ request: new Request("http://x/language?back=https://x.test") } as Args).back).toBe("/");
+    for (const away of ["https://x.test", "%2F%09%2Fx.test", "%2F%0A%2Fx.test"])
+      expect(language.loader({ request: new Request(`http://x/language?back=${away}`) } as Args).back).toBe("/");
     renderPage(routeElement(LanguageRoute, { loaderData: loaded }), { path: "/language" });
     expect(await screen.findByRole("heading", { name: "Pilih bahasa Anda" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Tutup" }).getAttribute("href")).toBe("/report?village=1");

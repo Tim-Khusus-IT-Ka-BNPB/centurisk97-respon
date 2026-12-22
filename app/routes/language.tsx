@@ -22,7 +22,7 @@ export const meta = (args: Route.MetaArgs) =>
 // came from is where it goes back to.
 export function loader({ request }: Route.LoaderArgs) {
   return {
-    back: safeReturn(new URL(request.url).searchParams.get("back")),
+    back: safeReturn(new URL(request.url).searchParams.get("back"), request.url),
     texts: pickTexts(PAGE_TEXTS.language, null, languageOf(request)),
   };
 }
@@ -34,7 +34,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const response = await context.api("POST", "/preferences/language", { language: form.get("language") });
   const headers = new Headers();
   for (const cookie of response.headers.getSetCookie()) headers.append("set-cookie", cookie);
-  return redirect(safeReturn(form.get("back")), { status: 303, headers });
+  return redirect(safeReturn(form.get("back"), request.url), { status: 303, headers });
 }
 
 function Back({ to }: { readonly to: string }) {

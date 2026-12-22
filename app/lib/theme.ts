@@ -1,3 +1,5 @@
+import { isOwnAddress } from "../../src/domain/ownAddress";
+
 // The colour theme a person picked for this browser: light, the default, or dark. Kept in a cookie
 // so the server draws the page in that theme from the first paint.
 export type Theme = "light" | "dark";
@@ -12,8 +14,5 @@ export const drawnTheme = (): Theme =>
 // One button flips between the two.
 export const nextTheme = (current: Theme): Theme => (current === "light" ? "dark" : "light");
 
-// Where to return after a switch: a page of this site, never another host. "//host" and "/\\host"
-// are read by browsers as another host, so a second slash or backslash is refused.
-export function safeReturn(path: unknown): string {
-  return typeof path === "string" && /^\/(?![/\\])/.test(path) ? path : "/";
-}
+// Where to return after a switch: a page of the site `here` names, never another host.
+export const safeReturn = (path: unknown, here: string): string => (isOwnAddress(path, here) ? path : "/");

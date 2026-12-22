@@ -27,12 +27,14 @@ describe("theme", () => {
   });
 
   test("returns only to a page of this site", () => {
-    expect(safeReturn("/desk?view=map")).toBe("/desk?view=map");
-    expect(safeReturn("/")).toBe("/");
-    expect(safeReturn("//evil.example")).toBe("/");
-    expect(safeReturn("/\\evil.example")).toBe("/");
-    expect(safeReturn("/reports/LA-241126-01")).toBe("/reports/LA-241126-01");
-    expect(safeReturn("https://evil.example/")).toBe("/");
-    expect(safeReturn(null)).toBe("/");
+    const HERE = "https://respon.example/theme";
+    expect(safeReturn("/desk?view=map", HERE)).toBe("/desk?view=map");
+    expect(safeReturn("/", HERE)).toBe("/");
+    expect(safeReturn("//evil.example", HERE)).toBe("/");
+    expect(safeReturn("/\\evil.example", HERE)).toBe("/");
+    expect(safeReturn("/\t/evil.example", HERE)).toBe("/");
+    expect(safeReturn("/reports/LA-241126-01", HERE)).toBe("/reports/LA-241126-01");
+    expect(safeReturn("https://evil.example/", HERE)).toBe("/");
+    expect(safeReturn(null, HERE)).toBe("/");
   });
 });
