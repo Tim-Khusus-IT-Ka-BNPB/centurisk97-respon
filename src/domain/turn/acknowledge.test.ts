@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
-import type { FieldStates } from "../fieldState";
-import { changedNothing, newlyChosenHazard, notedFacts, typedWords, withTranslation } from "./acknowledge";
+import type { FieldState, FieldStates } from "../fieldState";
+import { changedNothing, leftOpen, newlyChosenHazard, notedFacts, typedWords, withTranslation } from "./acknowledge";
+import type { Question } from "./content";
 
 const tapped = (value: string) => ({ state: "value", value, origin: "tappedOption" }) as const;
 const quote = { origin: "quote", quote: "kata pelapor" } as const;
@@ -85,6 +86,28 @@ describe("words typed on a card", () => {
     expect(withTranslation({}, "shelters", "x")).toEqual({});
     const unknown: FieldStates = { shelters: { state: "confirmedUnknown", origin: "boxEntry" } };
     expect(withTranslation(unknown, "shelters", "x")).toBe(unknown);
+  });
+});
+
+describe("a question the words left open", () => {
+  const depth: Question = { kind: "choice", fieldId: "waterDepth" };
+  const needs: Question = { kind: "multiChoice", fieldId: "urgentNeeds" };
+  const people: Question = { kind: "numberForm", groupId: "affected", fieldIds: ["dead", "missing"] };
+  const count = (value: number): FieldState => ({ state: "value", value, ...quote });
+
+  test("is the same options or boxes again, none of them answered by the words", () => {
+    for (const question of [depth, needs, people])
+      expect(leftOpen({ question, states: {} }, { question, states: { injured: count(2) } })).toBe(true);
+  });
+
+  test("is not one that moved on, was put right by the words, or takes words of its own", () => {
+    expect(leftOpen({ question: depth, states: {} }, { question: needs, states: {} })).toBe(false);
+    expect(leftOpen({ question: depth, states: {} }, { question: depth, states: { waterDepth: tapped("knee") } })).toBe(
+      false,
+    );
+    expect(leftOpen({ question: people, states: {} }, { question: people, states: { missing: count(1) } })).toBe(false);
+    for (const question of [{ kind: "eventTime" }, { kind: "place" }, { kind: "summary" }] as const)
+      expect(leftOpen({ question, states: {} }, { question, states: {} })).toBe(false);
   });
 });
 

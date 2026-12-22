@@ -42,6 +42,22 @@ export function changedNothing(before: FieldStates, after: FieldStates): boolean
   return JSON.stringify(before) === JSON.stringify(after);
 }
 
+// The boxes or options shown are asked again after words that answered something else: Sigap says so, or the same
+// card would look as if nothing had been read.
+export function leftOpen(
+  before: { readonly question: Question; readonly states: FieldStates },
+  after: { readonly question: Question; readonly states: FieldStates },
+): boolean {
+  const { question } = after;
+  if (JSON.stringify(before.question) !== JSON.stringify(question)) return false;
+  if (question.kind === "choice" || question.kind === "multiChoice")
+    return JSON.stringify(before.states[question.fieldId]) === JSON.stringify(after.states[question.fieldId]);
+  return (
+    question.kind === "numberForm" &&
+    question.fieldIds.every((id) => JSON.stringify(before.states[id]) === JSON.stringify(after.states[id]))
+  );
+}
+
 // The hazard type this turn chose, when none was chosen before: its safety line is said once.
 export function newlyChosenHazard(before: FieldStates, after: FieldStates): HazardTypeId | null {
   return chosenHazardType(before) === null ? chosenHazardType(after) : null;

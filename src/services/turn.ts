@@ -33,7 +33,14 @@ import { placeTries } from "../domain/placeText";
 import { strikeReason } from "../domain/strikes";
 import { visible } from "../domain/text";
 import { topicGate } from "../domain/topicGate";
-import { changedNothing, newlyChosenHazard, notedFacts, typedWords, withTranslation } from "../domain/turn/acknowledge";
+import {
+  changedNothing,
+  leftOpen,
+  newlyChosenHazard,
+  notedFacts,
+  typedWords,
+  withTranslation,
+} from "../domain/turn/acknowledge";
 import type { DraftContent, PlaceReading, Question } from "../domain/turn/content";
 import {
   currentQuestion,
@@ -44,6 +51,7 @@ import {
   type TurnOutcome,
 } from "../domain/turn/engine";
 import { classifyFreeText } from "../domain/turn/freeText";
+import { nextQuestion } from "../domain/turn/next";
 import { atomically, changedOne, type Query, sql } from "../platform/database";
 import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
@@ -533,10 +541,10 @@ async function namedPlace(
 
 // What Sigap says back before the next question: what it read from the reporter's words, the place
 // they named, and the safety line of a hazard type chosen this turn; for words that changed nothing,
-// that they go to the desk with the report.
+// that they go to the desk with the report; and for words that answered something else, that the question stays.
 function acknowledgement(
   before: TurnDraft,
-  { draft: after, notices }: Pick<Extract<TurnOutcome, { kind: "next" }>, "draft" | "notices">,
+  { draft: after, notices, question }: Pick<Extract<TurnOutcome, { kind: "next" }>, "draft" | "notices" | "question">,
   input: TurnInput,
   place: Named | null,
 ): NewMessage[] {
@@ -561,6 +569,9 @@ function acknowledgement(
     changedNothing(before.content.states, after.content.states)
   )
     lines.push({ speaker: "assistant", copyKey: "reply.kept", params: {}, cardKind: null });
+  const asked = { question: nextQuestion(before.content), states: before.content.states };
+  if (facts.length > 0 && leftOpen(asked, { question, states: after.content.states }))
+    lines.push({ speaker: "assistant", copyKey: "reply.stillOpen", params: {}, cardKind: null });
   return lines;
 }
 

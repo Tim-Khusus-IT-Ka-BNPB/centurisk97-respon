@@ -124,6 +124,29 @@ describe("the model only extracts, code keeps what the words hold", () => {
     expect(read.draft.notices.map((notice) => notice.kind)).toEqual(["lifeLine"]);
   });
 
+  test("words that answer something else on a card of options say the question is still open", async () => {
+    const other = "ada tiga rumah rusak berat";
+    const model = recorded({
+      [other]: {
+        topic: "disaster",
+        reply: "thanks",
+        lifeAtRisk: false,
+        hazardGuesses: [],
+        fields: [{ field: "housesHeavy", value: "3", quote: "tiga rumah rusak berat" }],
+      },
+    });
+    const w = world(model.port);
+    const { phone, draft } = await start(w);
+    const { draft: asked } = await walkTo(phone, draft, village, {
+      tick: () => w.clock.advance(4000),
+      stopAt: (current) => current.card.kind === "multiChoice",
+    });
+    const told = await say(phone, asked, other);
+    expect(told.draft.card).toMatchObject({ kind: "multiChoice", titleKey: asked.card.titleKey });
+    const said = told.draft.transcript.slice(-3).map((line) => (line.speaker === "assistant" ? line.copyKey : null));
+    expect(said).toEqual(["reply.noted", "reply.stillOpen", asked.card.titleKey]);
+  });
+
   test("the model input holds no name, number or NIK, and stored words are masked", async () => {
     const model = recorded({});
     const w = world(model.port);
