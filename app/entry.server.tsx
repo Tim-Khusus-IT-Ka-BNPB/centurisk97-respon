@@ -9,18 +9,18 @@ export default async function handleRequest(
   routerContext: EntryContext,
   { nonce }: AppLoadContext,
 ) {
-  let status = responseStatusCode;
+  let failed: { readonly error: unknown } | null = null;
   const body = await renderToReadableStream(<ServerRouter context={routerContext} url={request.url} nonce={nonce} />, {
     nonce,
     signal: request.signal,
     onError(error: unknown) {
-      status = 500;
-      if (error instanceof Error && error.name === "AbortError") return;
-      throw error;
+      // Kept, and given to React Router once the page is whole.
+      if (!(error instanceof Error && error.name === "AbortError")) failed ??= { error };
     },
   });
   // Wait for the whole document: a phone with no script must get the complete first question.
   await body.allReady;
+  if (failed) throw (failed as { readonly error: unknown }).error;
   responseHeaders.set("Content-Type", "text/html; charset=utf-8");
-  return new Response(body, { headers: responseHeaders, status });
+  return new Response(body, { headers: responseHeaders, status: responseStatusCode });
 }
