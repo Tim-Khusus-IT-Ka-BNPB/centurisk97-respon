@@ -287,6 +287,16 @@ export const cardSchema = z.discriminatedUnion("kind", [
       .nullable()
       .optional(),
     groups: z.array(summaryGroupSchema),
+    // Answers that name victims after "Tidak ada korban": a chronology answer by its key, any other as its row.
+    conflicts: z
+      .array(
+        z.object({
+          groupId: z.string(),
+          copyKey: copyKeySchema.nullable(),
+          row: summaryGroupSchema.shape.rows.element.nullable(),
+        }),
+      )
+      .optional(),
     photos: z.object({ count: z.number().int().nonnegative(), withPlace: z.number().int().nonnegative() }),
     // News for a sent report: which one, what it would change, and whether it may add photos.
     followUp: z

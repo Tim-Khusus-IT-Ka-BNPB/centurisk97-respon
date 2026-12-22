@@ -9,6 +9,7 @@ import { useBusy } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
 import { LifeLine } from "../LifeLine";
 import { CardShell, headingIdOf, TurnForm, useDraftView } from "./CardShell";
+import { ConflictNote } from "./ConflictNote";
 import { FollowUpCardView } from "./FollowUpCards";
 
 type SummaryCard = Extract<Card, { kind: "summary" }>;
@@ -96,6 +97,7 @@ function ReportSummary({ card }: { readonly card: SummaryCard }) {
         {t("resume.keptUntil", { time: clockTime(kept), zone: kept.zone, date: longDate(t, kept) })}
       </p>
       <LifeLine />
+      <ConflictNote card={card} />
       <p>{t("card.summary.reporter", { name: card.reporter.name, role })}</p>
       {card.groups.map((group) => {
         const label = t(`group.${group.groupId}.label`);

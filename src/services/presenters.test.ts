@@ -4,9 +4,10 @@ import { httpModel } from "../adapters/model/http";
 import { modelOff } from "../adapters/model/off";
 import type { Card } from "../contract/card";
 import type { FieldState, FieldStates } from "../domain/fieldState";
+import { fieldById } from "../domain/fields/catalogue";
 import { maskText } from "../domain/masking";
 import { modelRequest } from "../domain/modelRequest";
-import { EMPTY_CONTENT } from "../domain/turn/content";
+import { type DraftContent, EMPTY_CONTENT, type FollowUpOf } from "../domain/turn/content";
 import { createClock } from "../platform/clock";
 import { sqlState } from "../platform/database";
 import { createLogger, type LogLine } from "../platform/log";
@@ -103,6 +104,46 @@ describe("summary rows", () => {
       waterDepth: { kind: "options", optionIds: ["knee"], otherText: null },
       urgentNeeds: { kind: "options", optionIds: ["other"], otherText: "selimut" },
     });
+  });
+});
+
+describe("what speaks against Tidak ada korban", () => {
+  const none: FieldState = { state: "none", origin: "tappedOption" };
+  const buried: FieldState = {
+    state: "value",
+    value: { steps: [[], [], [], ["peopleBuried"], []], otherText: [], note: null, text: "" },
+    origin: "tappedOption",
+  };
+  const told: FieldStates = { hazardType: tapped("landslide"), victims: none, chronology: buried };
+  const conflicts = (content: Partial<DraftContent>) => {
+    const card = cardFor({ kind: "summary" }, { ...EMPTY_CONTENT, ...content }, context);
+    return card.kind === "summary" ? card.conflicts : null;
+  };
+  const hurt = { copyKey: null, row: { fieldId: "medicalHelp", value: { optionIds: ["seriousInjuries"] } } };
+
+  test("each is given with its part; badly hurt and ill together as badly hurt", () => {
+    expect(conflicts({ states: { ...told, medicalHelp: tapped("both") } })).toMatchObject([
+      {
+        groupId: "event",
+        copyKey: "chronology.landslide.step4.option.peopleBuried.label",
+        row: null,
+      },
+      { groupId: fieldById("medicalHelp").group, ...hurt },
+    ]);
+    expect(conflicts({ states: { ...told, victims: tapped("yes") } })).toEqual([]);
+  });
+
+  test("none on an emergency, which goes out as it is", () => {
+    expect(conflicts({ states: told, emergency: { victims: null } })).toEqual([]);
+  });
+
+  test("on news, only what the news brought: never how it began, nor what the report already said", () => {
+    const followUp = { base: told, ticketNumber: "LA-231126-01", photosLeft: 20 } as FollowUpOf;
+    expect(conflicts({ states: told, followUp })).toEqual([]);
+    expect(conflicts({ states: { ...told, medicalHelp: tapped("seriousInjuries") }, followUp })).toMatchObject([hurt]);
+    const before = { ...told, victims: tapped("yes"), medicalHelp: tapped("seriousInjuries") };
+    const later = { ...before, victims: none };
+    expect(conflicts({ states: later, followUp: { ...followUp, base: before } })).toMatchObject([hurt]);
   });
 });
 

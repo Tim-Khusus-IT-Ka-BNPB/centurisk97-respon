@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { Card } from "../../../../src/contract/card";
 import type { DraftBody } from "../../../../src/contract/draft";
@@ -230,6 +230,39 @@ describe("summary and the end of a draft", () => {
     expect(await screen.findByText("Laporan darurat, sedang berlangsung")).toBeTruthy();
     expect(screen.getByText("Orang terluka, hilang, atau terjebak: Ya, ada")).toBeTruthy();
     expect(screen.queryByText(/^Lengkap/)).toBeNull();
+  });
+
+  test("answers that disagree with no victims are named by part, and Kirim stays", async () => {
+    const card = SAMPLE_DRAFTS.summary.card as Extract<Card, { kind: "summary" }>;
+    const row = (fieldId: string, optionId: string) => ({
+      fieldId,
+      state: "value" as const,
+      value: { kind: "options" as const, optionIds: [optionId], otherText: null },
+      origin: "tappedOption" as const,
+    });
+    const conflicts = [
+      { groupId: "event", copyKey: "chronology.landslide.step4.option.peopleBuried.label", row: null },
+      { groupId: "rescue", copyKey: null, row: row("trapped", "seen") },
+      { groupId: "rescue", copyKey: null, row: row("medicalHelp", "seriousInjuries") },
+    ];
+    draw({ ...SAMPLE_DRAFTS.summary, card: { ...card, conflicts } });
+    const title = await screen.findByRole("heading", { name: "Ada jawaban yang belum cocok" });
+    const parts = within(title.parentElement as HTMLElement).getAllByRole("listitem");
+    expect(parts.map((part) => [...part.children].map((line) => line.textContent))).toEqual([
+      ["Kejadian", "Ada orang tertimbun"],
+      [
+        "Penyelamatan dan medis",
+        "Orang terjebak: Ya, ada yang terlihat atau terdengar",
+        "Butuh pertolongan medis: Ada luka berat, belum dibawa berobat",
+      ],
+    ]);
+    expect(screen.getByRole("button", { name: "Kirim" })).toBeTruthy();
+  });
+
+  test("a summary whose answers agree has no such note", async () => {
+    draw(SAMPLE_DRAFTS.summary);
+    expect(await screen.findByRole("button", { name: "Kirim" })).toBeTruthy();
+    expect(screen.queryByText("Ada jawaban yang belum cocok")).toBeNull();
   });
 
   test("a summary with no photos says so", async () => {

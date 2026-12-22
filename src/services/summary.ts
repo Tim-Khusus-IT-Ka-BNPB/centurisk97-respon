@@ -14,6 +14,7 @@ import { applicableFields, chosenHazardType, reporterFields } from "../domain/fi
 import { type FieldDefinition, type FieldId, fieldById, GROUP_IDS } from "../domain/fields/catalogue";
 import type { HazardTypeId } from "../domain/hazards";
 import { versionChanges } from "../domain/versions";
+import { type VictimConflict, victimConflicts } from "../domain/victimConflicts";
 
 type SummaryGroup = Extract<Card, { kind: "summary" }>["groups"][number];
 type RowValue = NonNullable<SummaryGroup["rows"][number]["value"]>;
@@ -130,3 +131,19 @@ export function summaryGroups(states: FieldStates): SummaryGroup[] {
   }
   return groups;
 }
+
+// What speaks against "Tidak ada korban", each with the part of the report to put right. Badly hurt and ill
+// together is told as badly hurt, the half that speaks against it.
+export const conflictRows = (states: FieldStates, conflicts: readonly VictimConflict[] = victimConflicts(states)) =>
+  conflicts.map((one) => {
+    const field = fieldById(one.fieldId);
+    if (one.fieldId === "chronology")
+      return {
+        groupId: field.group,
+        copyKey: `chronology.${chosenHazardType(states)}.step${one.step}.option.${one.optionId}.label`,
+        row: null,
+      };
+    const hurt: FieldState = { state: "value", value: "seriousInjuries", origin: "system" };
+    const told = one.fieldId === "medicalHelp" ? { ...states, medicalHelp: hurt } : states;
+    return { groupId: field.group, copyKey: null, row: summaryRow(told, field) };
+  });

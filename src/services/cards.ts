@@ -26,7 +26,8 @@ import {
 } from "../domain/turn/content";
 import { reviewedChronology } from "../domain/turn/forms";
 import { choiceOptions, isExclusiveOption } from "../domain/turn/options";
-import { allGroups, changeRows, chronologyRow, summaryGroups, summaryRow } from "./summary";
+import { victimConflicts } from "../domain/victimConflicts";
+import { allGroups, changeRows, chronologyRow, conflictRows, summaryGroups, summaryRow } from "./summary";
 
 type CardField = Extract<Card, { kind: "numberForm" }>["fields"][number];
 type CardOption = Extract<Card, { kind: "choice" }>["options"][number];
@@ -275,6 +276,7 @@ function photosCard(base: CardBase, content: DraftContent, context: CardContext)
 // The review of news for a sent report: what it would change, and what the report holds.
 function followUpCard(base: CardBase, content: DraftContent, followUp: FollowUpOf, context: CardContext): Card {
   const news = newsOf(followUp.base, content.states);
+  const after = withNews(followUp.base, news);
   return {
     ...base,
     kind: "summary",
@@ -287,6 +289,11 @@ function followUpCard(base: CardBase, content: DraftContent, followUp: FollowUpO
       ...group,
       rows: group.rows.filter((row) => !isLocked(followUp.base, row.fieldId as FieldId)),
     })),
+    // Only what the news itself brought: the chronology tells how it began, which later news may outgrow.
+    conflicts: conflictRows(
+      after,
+      victimConflicts(after).filter(({ fieldId }) => fieldId !== "chronology" && (news.victims || news[fieldId])),
+    ),
     emergency: null,
     photos: {
       count: context.photos.length,
@@ -295,7 +302,7 @@ function followUpCard(base: CardBase, content: DraftContent, followUp: FollowUpO
     followUp: {
       ticketNumber: followUp.ticketNumber,
       hazardType: chosenHazardType(content.states),
-      changes: changeRows(followUp.base, withNews(followUp.base, news)),
+      changes: changeRows(followUp.base, after),
       mayAddPhotos: context.photos.length < followUp.photosLeft,
     },
   };
@@ -470,6 +477,8 @@ export function cardFor(question: Question, content: DraftContent, context: Card
         params: { percent: context.completePercent },
         reporter: context.reporter,
         groups: summaryGroups(content.states),
+        // An emergency goes out as it is: there "Ubah" opens the kind of disaster alone.
+        conflicts: content.emergency ? [] : conflictRows(content.states),
         emergency: content.emergency ?? null,
         photos: {
           count: context.photos.length,

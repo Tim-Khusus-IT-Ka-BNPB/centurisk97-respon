@@ -159,17 +159,10 @@ const told = (states: FieldStates, id: FieldId): unknown => {
 const toldOneOf = (states: FieldStates, id: FieldId, options: readonly string[]): boolean =>
   options.includes(told(states, id) as string);
 
-// Steps of the guided chronology that tell of people trapped, buried or swept away, of a slope still moving, or
-// of a river a landslide has closed.
-const RISK_STEPS = [
-  "peopleBuried",
-  "residentsTrapped",
-  "peopleTrapped",
-  "peopleSweptAway",
-  "stillMoving",
-  "riverBlocked",
-  "riverDammed",
-] as const;
+// Steps of the guided chronology that tell of people trapped, buried or swept away.
+export const PEOPLE_STEPS = ["peopleBuried", "residentsTrapped", "peopleTrapped", "peopleSweptAway"] as const;
+// And of a slope still moving, or of a river a landslide has closed.
+const RISK_STEPS = [...PEOPLE_STEPS, "stillMoving", "riverBlocked", "riverDammed"] as const;
 
 // What tells of a life at risk: someone trapped, someone needing medical help now, a landslide told still
 // growing, or one of the steps above.

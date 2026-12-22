@@ -257,5 +257,8 @@
   "card.sent.nearest.km": "{km} km",
   "card.sent.nearest.call": "Telepon {name}, {phone}",
   "card.sent.nearest.route": "Rute ke {name}, buka di peta",
-  "card.sent.nearest.source": "Nomor dari OpenStreetMap dan Overture Maps, jarak garis lurus. Nomor bisa saja sudah berubah."
+  "card.sent.nearest.source": "Nomor dari OpenStreetMap dan Overture Maps, jarak garis lurus. Nomor bisa saja sudah berubah.",
+  "card.conflict.title": "Ada jawaban yang belum cocok",
+  "card.conflict.lead": "Di bagian Korban Anda menjawab tidak ada korban, tetapi jawaban ini menyebut ada:",
+  "card.conflict.act": "Tekan Ubah pada bagian yang perlu diperbaiki. Laporan tetap bisa dikirim."
 }

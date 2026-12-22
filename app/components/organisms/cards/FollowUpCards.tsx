@@ -10,6 +10,7 @@ import { useText } from "../../../lib/text";
 import { LifeLine } from "../LifeLine";
 import { ChangeList } from "../VersionList";
 import { CardShell, headingIdOf, TurnForm, useDraftView } from "./CardShell";
+import { ConflictNote } from "./ConflictNote";
 
 type SummaryCard = Extract<Card, { kind: "summary" }>;
 type FollowUp = NonNullable<SummaryCard["followUp"]>;
@@ -82,6 +83,7 @@ export function FollowUpCardView({ card, followUp }: { readonly card: SummaryCar
       ownProblem
     >
       <LifeLine />
+      <ConflictNote card={card} />
       <News card={card} followUp={followUp} />
       <section aria-labelledby="follow-up-parts" className="flex flex-col">
         <h3 id="follow-up-parts" className="pb-2 font-bold">
