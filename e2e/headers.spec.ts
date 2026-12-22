@@ -51,6 +51,6 @@ test("a path that names no address once it is read is refused, and one that star
         answered(answer.statusCode);
       }).on("error", failed);
     });
-  for (const path of ["//a/%2e%2e", "//a/..", "//"]) expect(await status(path), path).toBe(400);
+  for (const path of ["//a/%2e%2e", "//a/..", "//", "//a@b/", "//:a@b/"]) expect(await status(path), path).toBe(400);
   for (const path of ["//a", "//help", "/%2e%2e"]) expect(await status(path), path).toBe(200);
 });
