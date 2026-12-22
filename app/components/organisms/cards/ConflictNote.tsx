@@ -20,14 +20,14 @@ export function ConflictNote({ card }: { readonly card: Extract<Card, { kind: "s
             <span className="font-semibold">{t(`group.${groupId}.label`)}</span>
             {conflicts
               .filter((one) => one.groupId === groupId)
-              .map(({ copyKey, row }) => {
-                const view = row && rowView(t, row, hazardType);
-                return (
-                  <span key={copyKey ?? row?.fieldId}>
-                    {copyKey ? t(copyKey) : view?.kind === "value" ? view.text : null}
-                  </span>
-                );
-              })}
+              .map(({ copyKey, row }) => (
+                <span key={copyKey ?? row?.fieldId}>
+                  {/* Such a row always holds a value, so it always has its words. */}
+                  {copyKey
+                    ? t(copyKey)
+                    : (rowView(t, row as NonNullable<typeof row>, hazardType) as { readonly text: string }).text}
+                </span>
+              ))}
           </li>
         ))}
       </ul>
