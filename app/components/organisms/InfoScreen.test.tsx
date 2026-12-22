@@ -22,9 +22,9 @@ describe("the regional outlook", () => {
     expect(screen.getByText(/^Provinsi Aceh\. Prakiraan dibuat 26 November 2026, 06\.00 WIB/)).toBeTruthy();
     const days = screen.getAllByRole("listitem").filter((item) => item.querySelector("h3"));
     expect(days.map((day) => day.querySelector("h3")?.textContent)).toEqual([
-      "Kamis, 26 November 2026",
-      "Jumat, 27 November 2026",
-      "Sabtu, 28 November 2026",
+      "Kamis, 26 November",
+      "Jumat, 27 November",
+      "Sabtu, 28 November",
     ]);
     const first = within(days[0] as HTMLElement);
     expect(first.getByText("Hujan 62 mm")).toBeTruthy();

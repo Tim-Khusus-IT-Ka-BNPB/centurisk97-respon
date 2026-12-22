@@ -47,9 +47,10 @@ export const longDate = (t: Text, instant: Instant) => dateText(t, localDateOf(i
 // "19 November 2026, 14.05", for a time told beside its zone.
 export const dateTimeText = (t: Text, instant: Instant) => `${longDate(t, instant)}, ${clockTime(instant)}`;
 
-// "Kamis, 19 November 2026" for a local date.
+// "Kamis, 19 November" for a local date close by, which needs no year: every language writes the year last.
 export function weekdayText(t: Text, localDate: string): string {
-  return `${t(`common.weekday.${new Date(`${localDate}T00:00:00Z`).getUTCDay()}`)}, ${dateText(t, localDate)}`;
+  const year = new RegExp(`,? ${localDate.slice(0, 4)}$`);
+  return `${t(`common.weekday.${new Date(`${localDate}T00:00:00Z`).getUTCDay()}`)}, ${dateText(t, localDate).replace(year, "")}`;
 }
 
 // "23 Nov 2026" in the instant's zone, for dense lists.

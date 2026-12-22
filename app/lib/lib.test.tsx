@@ -120,7 +120,7 @@ describe("times in the place's zone", () => {
     // the year's digits are never grouped.
     expect(localDateOf(instant)).toBe("2026-11-24");
     expect(dateTimeText(t, instant)).toBe("24 November 2026, 00.05");
-    expect(weekdayText(t, "2026-11-24")).toBe("Selasa, 24 November 2026");
+    expect(weekdayText(t, "2026-11-24")).toBe("Selasa, 24 November");
     expect(dateText(t, "2026-01-05")).toBe("5 Januari 2026");
     const english = makeText({
       "common.date": "{month} {day}, {year}",
@@ -128,7 +128,7 @@ describe("times in the place's zone", () => {
       "common.weekday.4": "Thursday",
     });
     expect(dateText(english, "2026-11-19")).toBe("November 19, 2026");
-    expect(weekdayText(english, "2026-11-19")).toBe("Thursday, November 19, 2026");
+    expect(weekdayText(english, "2026-11-19")).toBe("Thursday, November 19");
   });
 
   test("a retry time names the day only when it is not today there", () => {
