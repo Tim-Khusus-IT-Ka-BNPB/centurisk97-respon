@@ -2,6 +2,7 @@ import type { Card } from "../../src/contract/card";
 import { copy } from "../../src/copy";
 import { type LanguageId, languageFrom } from "../../src/copy/languages";
 import type { Texts } from "../../src/copy/text";
+import { isWarning, SPEAKER_CHECKED } from "../../src/copy/translated";
 import { TRANSLATIONS } from "../../src/copy/translations";
 import { chronologyText, type PhraseOf } from "../../src/domain/chronology/sentence";
 import type { HazardTypeId } from "../../src/domain/hazards";
@@ -270,10 +271,12 @@ function keysIn(value: unknown, found: Set<string>): Set<string> {
   return found;
 }
 
-// A key's words in the reporter's language where its file has them; Indonesian otherwise.
+// A key's words in the reporter's language where its file has them; Indonesian otherwise, and for a
+// warning no speaker has checked.
 function textIn(language: LanguageId): PhraseOf {
   const words = TRANSLATIONS.get(language) ?? {};
-  return (key) => words[key] ?? copy.text(key);
+  const checked = SPEAKER_CHECKED.includes(language);
+  return (key) => (checked || !isWarning(key) ? words[key] : undefined) ?? copy.text(key);
 }
 
 // The page's words, in the reporter's language.

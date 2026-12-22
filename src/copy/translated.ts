@@ -11,6 +11,14 @@ const NEVER = ["app.lang", "app.krisLogo"];
 export const isTranslated = (key: string) =>
   !NEVER.includes(key) && !STAFF_ONLY.some((prefix) => key.startsWith(prefix));
 
+// A machine can turn a safety instruction around. A language's warnings, and its advice on Edukasi
+// siaga, are shown in it only once a speaker has checked them; until then they stay Indonesian.
+export const SPEAKER_CHECKED: readonly string[] = ["en"];
+
+// The warnings of a report: the safety line of its hazard, and the one a dangerous answer brings.
+export const isWarning = (key: string) =>
+  key.startsWith("safety.") || (key.startsWith("chronology.") && key.endsWith(".warning"));
+
 const placeholders = (text: string) => [...text.matchAll(/\{[a-zA-Z]+\}/g)].map((found) => found[0]).sort();
 const digits = (text: string) => [...text.matchAll(/\d+(?:[.,]\d+)*/g)].map((found) => found[0]).sort();
 const SAFE = /(?<![\p{L}\p{N}])aman(?![\p{L}\p{N}])/iu;

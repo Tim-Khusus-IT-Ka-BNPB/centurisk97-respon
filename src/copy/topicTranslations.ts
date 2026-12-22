@@ -1,4 +1,5 @@
 import type { TopicTranslations } from "./topicCheck.ts";
+import { SPEAKER_CHECKED } from "./translated.ts";
 
 const FILES = import.meta.glob<TopicTranslations>("./education/*.json", { eager: true, import: "default" });
 
@@ -8,11 +9,7 @@ export const TOPIC_TRANSLATIONS: ReadonlyMap<string, TopicTranslations> = new Ma
   Object.entries(FILES).map(([path, topics]) => [path.slice("./education/".length, -".json".length), topics]),
 );
 
-// The languages whose topics are shown in it. The regional ones wait: a machine can turn a safety
-// instruction around, so each joins only once a speaker has checked its file. Until then its page
-// shows the Indonesian and says so.
-const CHECKED: readonly string[] = ["en"];
-
+// The ones shown: a language no speaker has checked shows the Indonesian, and its page says so.
 export const SHOWN_TRANSLATIONS: ReadonlyMap<string, TopicTranslations> = new Map(
-  [...TOPIC_TRANSLATIONS].filter(([language]) => CHECKED.includes(language)),
+  [...TOPIC_TRANSLATIONS].filter(([language]) => SPEAKER_CHECKED.includes(language)),
 );
