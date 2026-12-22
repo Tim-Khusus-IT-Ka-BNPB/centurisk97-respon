@@ -3,6 +3,7 @@ import { getRequestListener, type HttpBindings } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { ownMachineAddress } from "../address";
+import { ANSWER_HEADERS } from "../answerHeaders";
 import { createApp, type PageHandler, readSettings } from "../app";
 import { deskHub } from "../deskHub";
 import { connect, listen } from "../postgres";
@@ -95,6 +96,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
 
   const listener = getRequestListener(web.fetch);
   const server = createServer((request, response) => {
+    for (const [name, value] of Object.entries(ANSWER_HEADERS)) response.setHeader(name, value);
     if (middleware === null) void listener(request, response);
     else middleware(request, response, () => void listener(request, response));
   });
