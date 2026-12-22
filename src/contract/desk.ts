@@ -350,7 +350,14 @@ export const deskReportSchema = queueItemSchema.extend({
     })
     .nullable(),
   // Slopes to watch after it, and until when: a flood, or a quake that shook its place hard.
-  slideNote: z.object({ kind: z.enum(["flood", "quake"]), until: timeSchema }).nullable(),
+  slideNote: z
+    .object({
+      kind: z.enum(["flood", "quake"]),
+      until: timeSchema,
+      // Landslides on BNPB's list there, 2015 to 2025; null when the list is too thin to say.
+      recorded: z.number().int().nonnegative().nullable(),
+    })
+    .nullable(),
   // For an earthquake: the one it tells of, how that is known, and those felt there to pick from.
   quake: z
     .object({

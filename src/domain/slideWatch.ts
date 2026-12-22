@@ -1,4 +1,5 @@
 import seasons from "../../db/reference/landslide-history.json" with { type: "json" };
+import record from "../../db/reference/landslide-record.json" with { type: "json" };
 import type { Signal } from "./backing";
 import { feltAt, toldSpan } from "./backing";
 import { localDate } from "./eventTime";
@@ -19,6 +20,10 @@ export const STRONG_MAGNITUDE = 4.5;
 // For each month, the tenth of the regencies with the most landslides in it, the month before and the month
 // after, 2015 to 2025, and how many (BNPB's list).
 const SEASONS: Readonly<Record<string, readonly (readonly [string, number])[]>> = seasons as never;
+
+// How many landslides each regency has on BNPB's list, 2015 to 2025. A 0 is written only where the same list holds 25
+// floods or more; a regency with little of anything recorded is left out, so nothing is said of its slopes.
+const RECORD: Readonly<Record<string, number>> = record;
 
 const seasonOf = (nowMs: number): ReadonlyMap<string, number> =>
   new Map(SEASONS[Number(localDate(nowMs, "WIB").slice(5, 7))]);
@@ -77,20 +82,31 @@ export function slideWatch({ nowMs, levels, floods, quakes, centres }: WatchInpu
     );
 }
 
-export type SlideNote = { readonly kind: "flood" | "quake"; readonly untilMs: number };
+export type SlideNote = {
+  readonly kind: "flood" | "quake";
+  readonly untilMs: number;
+  // The landslides on record there, or null when the record is too thin to say.
+  readonly recorded: number | null;
+};
 
 // The note on a flood's report, and on a quake's it is tied to and shook its place hard: watch the slopes there
-// for three days. Null when it is none of these, or over.
+// for three days. Null when it is none of these, or over, or for a flood where many are on record and no landslide.
 export function slideNote(
-  report: { readonly hazardType: string; readonly states: FieldStates; readonly sentMs: number },
+  report: {
+    readonly hazardType: string;
+    readonly states: FieldStates;
+    readonly sentMs: number;
+    readonly districtCode: string;
+  },
   tied: { readonly quake: Signal | null; readonly point: Point | null },
   nowMs: number,
 ): SlideNote | null {
+  const recorded = RECORD[report.districtCode.slice(0, 5)] ?? null;
   const note = (kind: SlideNote["kind"], fromMs: number): SlideNote | null =>
-    nowMs < fromMs + WATCH_MS ? { kind, untilMs: fromMs + WATCH_MS } : null;
+    nowMs < fromMs + WATCH_MS ? { kind, untilMs: fromMs + WATCH_MS, recorded } : null;
   if (report.hazardType === "flood") {
     const span = toldSpan(report.states, report.sentMs);
-    return span === null ? null : note("flood", span.toMs);
+    return span === null || recorded === 0 ? null : note("flood", span.toMs);
   }
   const { quake, point } = tied;
   return quake !== null && shookHard(quake, point) ? note("quake", quake.startsAtMs) : null;

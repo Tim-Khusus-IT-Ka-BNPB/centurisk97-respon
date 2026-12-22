@@ -258,6 +258,7 @@
   "desk.slides.flood": "Ada banjir yang ditangani. Awasi lereng sampai {until}.",
   "desk.slides.quake": "Gempa magnitudo {magnitude} terasa kuat di sini. Awasi lereng sampai {until}.",
   "desk.slides.note.flood": "Sesudah banjir, longsor di kabupaten yang sama tercatat dua kali lebih sering selama 3 hari. Awasi lereng sampai {until}.",
+  "desk.slides.note.recorded": "BNPB mencatat {count} kejadian longsor di kabupaten atau kota ini pada 2015 sampai 2025.",
   "desk.slides.note.quake": "Gempa ini terasa kuat di sini, jadi lereng bisa longsor. Awasi lereng sampai {until}.",
   "desk.alarm.title": "{count} laporan mendesak belum dibuka",
   "desk.slide.chip": "Tanda longsor",

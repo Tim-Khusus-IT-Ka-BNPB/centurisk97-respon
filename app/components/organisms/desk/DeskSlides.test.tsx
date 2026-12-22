@@ -105,8 +105,11 @@ describe("a landslide on the desk", () => {
       view.unmount();
       return said;
     };
-    expect(await note({ kind: "flood", until: SENT })).toMatch(/^Sesudah banjir, longsor di kabupaten yang sama/);
-    expect(await note({ kind: "quake", until: SENT })).toMatch(/^Gempa ini terasa kuat di sini/);
+    const flood = await note({ kind: "flood", until: SENT, recorded: 13 });
+    expect(flood).toMatch(/^Sesudah banjir, longsor di kabupaten yang sama/);
+    expect(flood).toMatch(/ BNPB mencatat 13 kejadian longsor di kabupaten atau kota ini pada 2015 sampai 2025\.$/);
+    expect(await note({ kind: "flood", until: SENT, recorded: null })).toMatch(/WIB\.$/);
+    expect(await note({ kind: "quake", until: SENT, recorded: 0 })).toMatch(/^Gempa ini terasa kuat di sini.+WIB\.$/);
     expect(await note(null)).toBeNull();
   });
 });

@@ -109,22 +109,34 @@ describe("the note on a report", () => {
     } as FieldState,
   });
   const none = { quake: null, point: null };
-  const flood = (states: FieldStates, sentMs = NOW - HOUR_MS) =>
-    slideNote({ hazardType: "flood", states, sentMs }, none, NOW);
+  const flood = (states: FieldStates, sentMs = NOW - HOUR_MS, districtCode = "31.75.01") =>
+    slideNote({ hazardType: "flood", states, sentMs, districtCode }, none, NOW);
 
   test("a flood's is for three days from when it was", () => {
-    expect(flood(told("2026-12-03", "10:00"))).toEqual({ kind: "flood", untilMs: NOW - 2 * HOUR_MS + 3 * DAY_MS });
-    expect(flood({})).toEqual({ kind: "flood", untilMs: NOW - HOUR_MS + 3 * DAY_MS });
+    expect(flood(told("2026-12-03", "10:00"))).toMatchObject({
+      kind: "flood",
+      untilMs: NOW - 2 * HOUR_MS + 3 * DAY_MS,
+    });
+    expect(flood({})).toEqual({ kind: "flood", untilMs: NOW - HOUR_MS + 3 * DAY_MS, recorded: 13 });
     expect(flood({}, NOW - 3 * DAY_MS + 1)).not.toBeNull();
     expect(flood({}, NOW - 3 * DAY_MS)).toBeNull();
     const old = { eventTime: { state: "value", value: { kind: "olderThan30Days" }, origin: "tappedOption" } };
     expect(flood(old as FieldStates)).toBeNull();
   });
 
+  test("a flood's is not there where many floods and no landslide are on record, but is where little is recorded", () => {
+    expect(flood({}, undefined, "33.21.01")).toBeNull();
+    expect(flood({}, undefined, "94.02.01")).toMatchObject({ kind: "flood", recorded: null });
+  });
+
   test("a quake's is there when the one it is tied to shook its place hard", () => {
     const note = (tied: Parameters<typeof slideNote>[1]) =>
-      slideNote({ hazardType: "earthquake", states: {}, sentMs: NOW }, tied, NOW);
-    expect(note({ quake: quake(), point: HERE })).toEqual({ kind: "quake", untilMs: NOW - HOUR_MS + 3 * DAY_MS });
+      slideNote({ hazardType: "earthquake", states: {}, sentMs: NOW, districtCode: "33.21.01" }, tied, NOW);
+    expect(note({ quake: quake(), point: HERE })).toEqual({
+      kind: "quake",
+      untilMs: NOW - HOUR_MS + 3 * DAY_MS,
+      recorded: 0,
+    });
     expect(note({ quake: quake({}, 4), point: HERE })).toBeNull();
     expect(note({ quake: quake(), point: null })).toBeNull();
     expect(note({ quake: null, point: HERE })).toBeNull();

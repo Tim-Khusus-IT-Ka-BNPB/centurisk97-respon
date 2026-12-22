@@ -91,5 +91,5 @@ export async function slideNoteView(
   const report = await backedReport(bindings.db, found.ticketNumber);
   const tie = await quakeOfReport(bindings.db, report.reportId);
   const note = slideNote(report, { quake: tie?.quake ?? null, point: report.point }, bindings.clock.now());
-  return note && { kind: note.kind, until: at(note.untilMs, zone) };
+  return note && { kind: note.kind, until: at(note.untilMs, zone), recorded: note.recorded };
 }

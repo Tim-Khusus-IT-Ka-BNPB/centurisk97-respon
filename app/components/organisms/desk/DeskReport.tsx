@@ -536,6 +536,9 @@ export function DeskReportView({
             {t(`desk.slides.note.${report.slideNote.kind}`, {
               until: when(t, "desk.backing.at", report.slideNote.until),
             })}
+            {report.slideNote.recorded
+              ? ` ${t("desk.slides.note.recorded", { count: report.slideNote.recorded })}`
+              : null}
           </p>
         </Notice>
       )}
