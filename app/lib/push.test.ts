@@ -161,6 +161,7 @@ describe("the iOS app's push", () => {
     const tap = listeners.get("pushNotificationActionPerformed") as (action: unknown) => void;
     tap({ notification: { data: { url: "/info?regency=32.01" } } });
     tap({ notification: { data: { url: "//evil.test/x" } } });
+    tap({ notification: { data: { url: "/\\evil.test/x" } } });
     tap({ notification: { data: { url: "https://evil.test/" } } });
     tap({ notification: { data: { url: 5 } } });
     tap({ notification: {} });

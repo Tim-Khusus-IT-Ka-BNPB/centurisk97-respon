@@ -15,6 +15,7 @@ type Listener = (event: unknown) => void;
 type Network = (url: string, init?: RequestInit) => Promise<Response>;
 let listeners = new Map<string, Listener>();
 let stores = new Map<string, Map<string, Response>>();
+let shown: { readonly title: string; readonly url: string }[] = [];
 const nothing: Network = async () => {
   throw new TypeError("Failed to fetch");
 };
@@ -62,12 +63,18 @@ export const cacheNames = () => [...stores.keys()];
 beforeEach(() => {
   listeners = new Map();
   stores = new Map();
+  shown = [];
   sw.network = nothing;
   const self = {
     location: { origin: ORIGIN },
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
     skipWaiting: async () => undefined,
     clients: { claim: async () => undefined },
+    registration: {
+      showNotification: async (title: string, { data }: { data: { url: string } }) => {
+        shown.push({ title, url: data.url });
+      },
+    },
   };
   const worker = createContext({
     self,
@@ -126,6 +133,17 @@ export async function post(path: string, fields: Record<string, string>) {
     waitUntil: (promise: Promise<unknown>) => waits.push(promise),
   });
   await Promise.allSettled(waits);
+}
+
+// A warning pushed to the worker: what it shows, and the page a tap on it opens.
+export async function push(message: unknown) {
+  const waits: Promise<unknown>[] = [];
+  listeners.get("push")?.({
+    data: { json: () => message },
+    waitUntil: (promise: Promise<unknown>) => waits.push(promise),
+  });
+  await Promise.all(waits);
+  return shown;
 }
 
 // Install, then activate, as the browser runs them: each done once what it waits on has settled.

@@ -3,7 +3,7 @@
 // Built files (hashed names): the kept copy first. The API is never kept. Raise VERSION on any change.
 // Its parts are in public/sw/, loaded below; the page registers it past the HTTP cache, so a change to
 // a part updates the worker too. Rule ids in brackets (I1, M4, ...) are those of its design of record.
-const VERSION = "lapor-17";
+const VERSION = "lapor-19";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home, the emergency page (a known reporter's only; a page led on from it is never
 // kept in its place) and the page that says there is no signal, each with its files.
@@ -64,7 +64,7 @@ self.addEventListener("push", (event) => {
     }
   })();
   if (!message || typeof message.title !== "string") return;
-  const url = typeof message.url === "string" && message.url.startsWith("/") ? message.url : "/info";
+  const url = typeof message.url === "string" && /^\/(?![/\\])/.test(message.url) ? message.url : "/info";
   event.waitUntil(
     self.registration.showNotification(message.title, {
       body: typeof message.body === "string" ? message.body : "",

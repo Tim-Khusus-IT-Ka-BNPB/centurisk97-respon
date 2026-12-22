@@ -132,7 +132,7 @@ export function openTappedWarnings(
   if (plugin === null) return () => {};
   const listening = plugin.addListener("pushNotificationActionPerformed", ({ notification }) => {
     const url = notification.data?.url;
-    if (typeof url === "string" && url.startsWith("/") && !url.startsWith("//")) open(url);
+    if (typeof url === "string" && /^\/(?![/\\])/.test(url)) open(url);
   });
   return () => void Promise.resolve(listening).then((one) => one.remove());
 }

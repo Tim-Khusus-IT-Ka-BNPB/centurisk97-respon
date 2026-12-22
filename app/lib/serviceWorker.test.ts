@@ -11,6 +11,7 @@ import {
   PAGES,
   page,
   post,
+  push,
   sw,
 } from "../testing/serviceWorker";
 
@@ -266,4 +267,14 @@ test("a copy of a page that names a reporter, kept with no fetch time, goes whil
   // A page that names no one is kept whatever the mark says.
   await keepAt(cache, "/about", page("<p>about</p>"));
   expect(await kept("/about")).toBe("<p>about</p>");
+});
+
+test.each([
+  ["/info?regency=11.08", "/info?regency=11.08"],
+  ["//example.test/info", "/info"],
+  ["/\\example.test/info", "/info"],
+  ["https://example.test/", "/info"],
+  [undefined, "/info"],
+])("a warning that names %s opens %s, only ever a page of this site", async (url, opened) => {
+  expect(await push({ title: "Uji", url })).toEqual([{ title: "Uji", url: opened }]);
 });
