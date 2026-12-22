@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Goar ndang boi marisi angka. Surat goar dohot hurup hamion.",
   "fieldError.name.tooLong": "Goar ganjang disi: {length} hurup, sahat 80 hamion. Paporsik goar, ndang adong na tarpotong otomatis.",
   "fieldError.name.tooShort": "Goar porsik disi. Surat sotikna 2 hurup.",
-  "fieldError.number.format": "Nomor HP dang tarbaca dope. Tulis nomor na mamungka 08, 62 manang +62, dohot 9 sahat 13 angka dung +62.",
+  "fieldError.number.format": "Nomor HP ndang lengkap dope. Tulis 9 sahat 13 angka dung +62, songon 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Surat goar kabupaten manang kota ni BPBD, sotikna 3 hurup.",
   "fieldError.officerPosition.tooShort": "Surat jabatan ni hamu, sotikna 2 hurup.",
   "fieldError.query.tooShort": "Hata pangalului porsik disi. Surat sotikna 3 hurup.",

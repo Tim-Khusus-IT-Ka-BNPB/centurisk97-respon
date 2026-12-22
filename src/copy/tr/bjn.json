@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Ngaran kada boleh barisi angka. Tulis ngaran lawan huruf haja.",
   "fieldError.name.tooLong": "Ngaran talalu panjang: {length} huruf, paling banyak 80. Pandakakan Ngaran, kada ada nang dipotong otomatis.",
   "fieldError.name.tooShort": "Ngaran talalu pandak. Tulis paling sadikit 2 huruf.",
-  "fieldError.number.format": "Nomor HP balum tabaca. Tulis nomor nang dimulai 08, 62 atawa +62, lawan 9 sampai 13 angka sasudah +62.",
+  "fieldError.number.format": "Nomor HP balum langkap. Tulis 9 sampai 13 angka sasudah +62, umpamanya 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tulis ngaran kabupatén atawa kota BPBD, paling sadikit 3 huruf.",
   "fieldError.officerPosition.tooShort": "Tulis jabatan pian, paling sadikit 2 huruf.",
   "fieldError.query.tooShort": "Kata pancarian talalu pandak. Ketik paling sadikit 3 huruf.",

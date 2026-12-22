@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Aran tae' na ma'isi angka. Tulis aran sola huruf mesa'.",
   "fieldError.name.tooLong": "Aran masero' tama: {length} huruf, paling to'doran 80. Papendek Aran, tae' den na dipotong otomatis.",
   "fieldError.name.tooShort": "Aran masero' tama pendek. Tulis paling sikamma 2 huruf.",
-  "fieldError.number.format": "Nomor HP tae' dipa nabaca. Tulisan nomor tu dipamulai 08, 62 ba'tu +62, sia 9 sampai 13 angka sesudah +62.",
+  "fieldError.number.format": "Nomor HP tae'pa na lengkap. Tulisan 9 sampai 13 angka sesudah +62, susi 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tulis aran kabupaten eaka kota BPBD, paling sikamma 3 huruf.",
   "fieldError.officerPosition.tooShort": "Tulis jabatanmu, paling sikamma 2 huruf.",
   "fieldError.query.tooShort": "Kata pencarian masero' pendek. Ketik paling sikamma 3 huruf.",

@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Wasta nenten dados madaging angka. Tulis wasta antuk aksara kemanten.",
   "fieldError.name.tooLong": "Wasta sampun pisan dawa: {length} aksara, pinih akeh 80. Cutetang Wasta, nenten wenten sane kapotong otomatis.",
   "fieldError.name.tooShort": "Wasta sampun pisan cenik. Tulis minimal 2 aksara.",
-  "fieldError.number.format": "Nomor HP durung prasida kawaca. Tulisang nomor sane kawitin antuk 08, 62 utawi +62, sarengin 9 kantos 13 angka sasampun +62.",
+  "fieldError.number.format": "Nomor HP durung jangkep. Tulisang 9 kantos 13 angka sasampun +62, minakadi 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tulis wasta kabupaten utawi kota BPBD, minimal 3 aksara.",
   "fieldError.officerPosition.tooShort": "Tulis jabatan Ragane, minimal 2 aksara.",
   "fieldError.query.tooShort": "Kruna pencarian sampun pisan cenik. Ketik minimal 3 aksara.",

@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Töi lö tola so angka. Sura töi yaŵa huruf ha.",
   "fieldError.name.tooLong": "Töi tobali sebua: {length} huruf, paling banyak 80. Safuli töi, lö so zi tebuaya otomatis.",
   "fieldError.name.tooShort": "Töi tobali tö'ö. Sura paling sedikit 2 huruf.",
-  "fieldError.number.format": "Nomor HP lö na'ö terbaca. Sura nomor zi mosambua awö 08, 62 ma +62, awö 9 irege 13 angka mu'ila +62.",
+  "fieldError.number.format": "Nomor HP lö na'ö lengkap. Sura 9 irege 13 angka mu'ila +62, contohnya 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Sura töi kabupaten ma kota BPBD, paling sedikit 3 huruf.",
   "fieldError.officerPosition.tooShort": "Sura jabatan ndra'ugö, paling sedikit 2 huruf.",
   "fieldError.query.tooShort": "Kata pencarian tobali tö'ö. Sura paling sedikit 3 huruf.",

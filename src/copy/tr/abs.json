@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Nama seng boleh ada angka. Tulis nama deng huruf sa.",
   "fieldError.name.tooLong": "Nama talalu panjang: {length} huruf, paling banyak 80. Pendekkan Nama, seng ada yang dipotong otomatis.",
   "fieldError.name.tooShort": "Nama talalu pendek. Tulis paling sadiki 2 huruf.",
-  "fieldError.number.format": "Nomor HP belum terbaca. Tulis nomor yang mulai deng 08, 62 atau +62, deng 9 sampe 13 angka sasudah +62.",
+  "fieldError.number.format": "Nomor HP balong lengkap. Tulis 9 sampe 13 angka sasudah +62, contohnya 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tulis nama kabupaten atau kota BPBD, paling sadiki 3 huruf.",
   "fieldError.officerPosition.tooShort": "Tulis jabatan Anda, paling sadiki 2 huruf.",
   "fieldError.query.tooShort": "Kata pancarian talalu pendek. Ketik paling sadiki 3 huruf.",

@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Ngaran inda boi marisi angka. Tulis ngaran dohot hurup sajo.",
   "fieldError.name.tooLong": "Ngaran takkas panjang: {length} hurup, paling godang 80. Pandekkon Ngaran, inda adong na dipotong otomatis.",
   "fieldError.name.tooShort": "Ngaran takkas pendek. Tulis paling sitik 2 hurup.",
-  "fieldError.number.format": "Nomor HP inda dope tarbaca. Tulis nomor na dimulai 08, 62 manang +62, dohot 9 sampe 13 angka dung +62.",
+  "fieldError.number.format": "Nomor HP inda dope lengkap. Tulis 9 sampe 13 angka dung +62, songon 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tulis ngaran kabupaten manang kota BPBD, paling sitik 3 hurup.",
   "fieldError.officerPosition.tooShort": "Tulis jabatan ni hamu, paling sitik 2 hurup.",
   "fieldError.query.tooShort": "Kata pencarian takkas pendek. Ketik paling sitik 3 hurup.",

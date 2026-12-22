@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Nama boten pareng ngemot angka. Serat nama mawi aksara kemawon.",
   "fieldError.name.tooLong": "Nama kedawan: {length} aksara, paling kathah 80. Cekak-aken Nama, boten wonten ingkang dipun potong piyambak.",
   "fieldError.name.tooShort": "Nama kependhekan. Serat paling sekedhik 2 aksara.",
-  "fieldError.number.format": "Nomer HP durung kebaca. Tulisen nomer sing diwiwiti 08, 62 utawa +62, kanthi 9 nganti 13 angka sawise +62.",
+  "fieldError.number.format": "Nomer HP dereng jangkep. Serat 9 dumugi 13 angka sasampunipun +62, upaminipun 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Serat nama kabupaten utawi kitha BPBD, paling sekedhik 3 aksara.",
   "fieldError.officerPosition.tooShort": "Serat jabatan Panjenengan, paling sekedhik 2 aksara.",
   "fieldError.query.tooShort": "Tembung pados kependhekan. Ketik paling sekedhik 3 aksara.",

@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Aseng dé' naulle engka angkana. Sure'i aseng sibawa huruf bawang.",
   "fieldError.name.tooLong": "Aseng lebbi malampe': {length} huruf, paling maega 80. Pacekke'i aseng, dé' engka ripotong otomatis.",
   "fieldError.name.tooShort": "Aseng lebbi macekke'. Sure'i paling cedde' 2 huruf.",
-  "fieldError.number.format": "Nomoro HP dé'pa nabaca. Sure'i nomoro iya mammulai 08, 62 iyaré +62, sibawa angka 9 lettu' 13 ri munri'na +62.",
+  "fieldError.number.format": "Nomoro HP dé'pa nalengka'. Sure'i 9 lettu' 13 angka ri munri'na +62, contona 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Sure'i aseng kabupaten yaréga kota BPBD, paling cedde' 3 huruf.",
   "fieldError.officerPosition.tooShort": "Sure'i jabatanta, paling cedde' 2 huruf.",
   "fieldError.query.tooShort": "Kada pappasappa lebbi macekke'. Sure'i paling cedde' 3 huruf.",

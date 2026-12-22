@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Aran dia tahiu aton angka. Tulis aran hapan huruf buhen.",
   "fieldError.name.tooLong": "Aran te panjang: {length} huruf, paling akeh 80. Pandak aran te, dia aton je dipotong otomatis.",
   "fieldError.name.tooShort": "Aran te pandak. Tulis paling sadikit 2 huruf.",
-  "fieldError.number.format": "Nomor HP dia hapan tabaca. Tulis nomor je dimulai 08, 62 atawa +62, dengan 9 hingga 13 angka kajamah +62.",
+  "fieldError.number.format": "Nomor HP hindai lengkap. Tulis 9 hingga 13 angka kajamah +62, misalte 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tulis aran kabupaten atawa kota BPBD, paling sadikit 3 huruf.",
   "fieldError.officerPosition.tooShort": "Tulis jabatan Pean, paling sadikit 2 huruf.",
   "fieldError.query.tooShort": "Kata pencarian te pandak. Ketik paling sadikit 3 huruf.",

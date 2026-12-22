@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Nama la banci lit angka. Tulis nama ras huruf saja.",
   "fieldError.name.tooLong": "Nama terlalu panjang: {length} huruf, paling banyak 80. Pendekken Nama, la lit si ipotong otomatis.",
   "fieldError.name.tooShort": "Nama terlalu pendek. Tulis paling sitik 2 huruf.",
-  "fieldError.number.format": "Nomor HP lenga banci ibaca. Tulis nomor si mulai ras 08, 62 atawa +62, ras 9 seh 13 angka kenca +62.",
+  "fieldError.number.format": "Nomor HP lenga lengkap. Tulis 9 seh 13 angka kenca +62, contohna 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tulis nama kabupaten atawa kota BPBD, paling sitik 3 huruf.",
   "fieldError.officerPosition.tooShort": "Tulis jabatan kam, paling sitik 2 huruf.",
   "fieldError.query.tooShort": "Kata pencarian terlalu pendek. Ketik paling sitik 3 huruf.",

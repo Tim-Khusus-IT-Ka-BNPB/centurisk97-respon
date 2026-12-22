@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Areng tena akkulle niisi angka. Sura' areng battu huruf ji.",
   "fieldError.name.tooLong": "Areng talalo panjang: {length} huruf, paling banyak 80. Pendeki areng, tena ni'tappa' otomatis.",
   "fieldError.name.tooShort": "Areng talalo pendek. Sura' paling sedikit 2 huruf.",
-  "fieldError.number.format": "Nomor HP tenapa nibaca. Tulisi nomor niawali 08, 62 atau +62, siagang 9 sampai 13 angka ri boko'na +62.",
+  "fieldError.number.format": "Nomor HP tenapa nalengkap. Tulisi 9 sampai 13 angka ri boko'na +62, contona 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Sura' areng kabupaten atau kota BPBD, paling sedikit 3 huruf.",
   "fieldError.officerPosition.tooShort": "Sura' jabatanta, paling sedikit 2 huruf.",
   "fieldError.query.tooShort": "Kata pa'cini'ang talalo pendek. Ketik paling sedikit 3 huruf.",

@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Nami teu kenging ngandung angka. Tulis nami nganggo hurup wungkul.",
   "fieldError.name.tooLong": "Nami panjang teuing: {length} hurup, paling seueur 80. Pondokkeun Nami, teu aya anu dipotong sacara otomatis.",
   "fieldError.name.tooShort": "Nami pondok teuing. Tulis sahenteuna 2 hurup.",
-  "fieldError.number.format": "Nomer HP acan kabaca. Tulis nomer anu dimimitian ku 08, 62 atanapi +62, kalayan 9 dugi ka 13 angka saatos +62.",
+  "fieldError.number.format": "Nomer HP teu acan lengkep. Tulis 9 dugi ka 13 angka saatos +62, upamina 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tulis nami kabupatén atanapi kota BPBD, sahenteuna 3 hurup.",
   "fieldError.officerPosition.tooShort": "Tulis jabatan Bapa/Ibu, sahenteuna 2 hurup.",
   "fieldError.query.tooShort": "Kecap pamilarian pondok teuing. Ketik sahenteuna 3 hurup.",

@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Nan hana jeut na angka. Tuléh nan deungon huruf mantong.",
   "fieldError.name.tooLong": "Nan teulalu panyang: {length} huruf, paleng le 80. Peupendek Nan, hana nyang geupotong sigeuh.",
   "fieldError.name.tooShort": "Nan teulalu pendek. Tuléh paleng kureueng 2 huruf.",
-  "fieldError.number.format": "Nomor HP goh teubaca. Neutuléh nomor nyang geumulai ngon 08, 62 atawa +62, ngon 9 sampoe 13 angka lheuh +62.",
+  "fieldError.number.format": "Nomor HP goh lengkap. Neutuléh 9 sampoe 13 angka lheuh +62, contoh 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tuléh nan kabupaten atawa kota BPBD, paléng ubit 3 huruf.",
   "fieldError.officerPosition.tooShort": "Tuléh jabatan droeneuh, paléng ubit 2 huruf.",
   "fieldError.query.tooShort": "Kata peumita teuleubèh paneuk. Ketik paléng ubit 3 huruf.",

@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "The name cannot contain numbers. Write the name using letters only.",
   "fieldError.name.tooLong": "The name is too long: {length} letters, the maximum is 80. Please shorten the name; nothing is cut off automatically.",
   "fieldError.name.tooShort": "The name is too short. Write at least 2 letters.",
-  "fieldError.number.format": "Your phone number could not be read. Enter a number starting with 08, 62 or +62, with 9 to 13 digits after +62.",
+  "fieldError.number.format": "Your phone number is not complete. Enter 9 to 13 digits after +62, for example 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Write the name of the BPBD's regency or city, at least 3 letters.",
   "fieldError.officerPosition.tooShort": "Write your position, at least 2 letters.",
   "fieldError.query.tooShort": "The search word is too short. Type at least 3 letters.",

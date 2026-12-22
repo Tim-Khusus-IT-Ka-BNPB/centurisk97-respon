@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Namo indak buliah bisi angka. Tulis namo jo huruf se.",
   "fieldError.name.tooLong": "Namo talampau panjang: {length} huruf, paliang banyak 80. Pandekkan Namo, indak ado nan dipotong sacaro otomatis.",
   "fieldError.name.tooShort": "Namo talampau pandek. Tulis paliang saketek 2 huruf.",
-  "fieldError.number.format": "Nomor HP alun tabaco. Tulis nomor nan diawali 08, 62 atau +62, jo 9 sampai 13 angka sasudah +62.",
+  "fieldError.number.format": "Nomor HP alun langkok. Tulis 9 sampai 13 angka sasudah +62, misalnyo 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tulis namo kabupaten atau kota BPBD, paliang saketek 3 huruf.",
   "fieldError.officerPosition.tooShort": "Tulis jabatan Sanak, paliang saketek 2 huruf.",
   "fieldError.query.tooShort": "Kato pancarian talampau pandek. Ketik paliang saketek 3 huruf.",

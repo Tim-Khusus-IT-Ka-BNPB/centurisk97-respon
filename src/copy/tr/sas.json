@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Aran ndeq bise isi angka. Tulis aran gen huruf doang.",
   "fieldError.name.tooLong": "Aran terlalu panjang: {length} huruf, paling akeh 80. Pendekang Aran, ndeq araq sak dipotong otomatis.",
   "fieldError.name.tooShort": "Aran terlalu pendek. Tulis paling sedikit 2 huruf.",
-  "fieldError.number.format": "Nomor HP ndeq man terbace. Tulis nomor sak diawali 08, 62 atau +62, gen 9 sampai 13 angka mantan +62.",
+  "fieldError.number.format": "Nomor HP ndeqman lengkap. Tulis 9 sampai 13 angka mantan +62, contohne 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tulis aran kabupaten atau kota BPBD, paling sedikit 3 huruf.",
   "fieldError.officerPosition.tooShort": "Tulis jabatan side, paling sedikit 2 huruf.",
   "fieldError.query.tooShort": "Kata pencarian terlalu pendek. Ketik paling sedikit 3 huruf.",

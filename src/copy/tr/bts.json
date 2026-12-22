@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Goran seng boi marisi angka. Tulis goran ganup huruf ma.",
   "fieldError.name.tooLong": "Goran labih ganjang: {length} huruf, pinakabanyak 80. Pendekkon goran, seng dong na itampok otomatis.",
   "fieldError.name.tooShort": "Goran labih pendek. Tulis sadikitni 2 huruf.",
-  "fieldError.number.format": "Nomor HP seng dob tarbaca. Tulis nomor na mulai 08, 62 atap +62, pakon 9 sampe 13 angka suhap +62.",
+  "fieldError.number.format": "Nomor HP lang ope lengkap. Tulis 9 sampe 13 angka suhap +62, songon 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tulis goran kabupaten atap kota BPBD, sadikitni 3 huruf.",
   "fieldError.officerPosition.tooShort": "Tulis jabatan ni hamu, sadikitni 2 huruf.",
   "fieldError.query.tooShort": "Hata pencarian labih pendek. Tulis sadikitni 3 huruf.",

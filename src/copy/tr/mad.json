@@ -1535,7 +1535,7 @@
   "fieldError.name.digits": "Nama ta' oleh isi angka. Tolès nama bi' hurup bhâi.",
   "fieldError.name.tooLong": "Nama ghâbây panjhâng: {length} hurup, paleng bânnya' 80. Pandhâ'âghi Nama, ta' bâ'na sè èpotong otomatis.",
   "fieldError.name.tooShort": "Nama ghâbây pandhâ'. Tolès paleng ca'èpon 2 hurup.",
-  "fieldError.number.format": "Nomor HP ta' kabâca. Tolès nomor se eawali 08, 62 otabâ +62, kalabân 9 sampè 13 angka sasodhâ +62.",
+  "fieldError.number.format": "Nomor HP ghi' ta' lengkap. Tolès 9 sampè 13 angka sasodhâ +62, contona 812 3456 7890.",
   "fieldError.officerRegency.tooShort": "Tolès nama kabupatèn otabâ kota BPBD, paleng ca'èpon 3 hurup.",
   "fieldError.officerPosition.tooShort": "Tolès jabatan dhika, paleng ca'èpon 2 hurup.",
   "fieldError.query.tooShort": "Kata pancarèyan ghâbây pandhâ'. Ketik paleng ca'èpon 3 hurup.",
