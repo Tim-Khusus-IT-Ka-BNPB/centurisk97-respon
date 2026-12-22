@@ -1,6 +1,6 @@
 import { colors } from "@centurisk97/platform/colors";
 import { screen } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
 import { SAMPLE_FIELD_ERROR } from "../../src/testing/samples";
 import { PAGE_TEXTS, pickTexts } from "../lib/texts.server";
@@ -15,6 +15,7 @@ import LanguageRoute, * as language from "./language";
 import * as manifest from "./manifest";
 import NotFoundRoute, * as notFound from "./notFound";
 import * as privacy from "./privacy";
+import * as security from "./security";
 import * as start from "./start";
 import * as theme from "./theme";
 
@@ -111,6 +112,23 @@ describe("route modules", () => {
       purpose: "monochrome",
     });
     expect(body.shortcuts.map((one) => one.url)).toEqual(["/report", "/report?emergency=1", "/feed"]);
+  });
+
+  test("security.txt names BNPB's own address, the site it stands on and a day months ahead", async () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-22T00:00:00.000Z") });
+    try {
+      const answer = security.loader({ context: { origin: "https://respon.example.test" } } as Args);
+      expect(answer.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+      expect((await answer.text()).split("\n")).toEqual([
+        "Contact: mailto:persuratan@bnpb.go.id",
+        "Expires: 2027-06-22T00:00:00.000Z",
+        "Preferred-Languages: id, en",
+        "Canonical: https://respon.example.test/.well-known/security.txt",
+        "",
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

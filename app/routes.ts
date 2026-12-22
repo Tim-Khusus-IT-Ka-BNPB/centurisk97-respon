@@ -19,6 +19,7 @@ export default [
   route("theme", "routes/theme.tsx"),
   route("language", "routes/language.tsx"),
   route("manifest.webmanifest", "routes/manifest.ts"),
+  route(".well-known/security.txt", "routes/security.ts"),
   route("desk", "routes/desk.tsx"),
   route("desk/response", "routes/deskResponse.tsx"),
   route("desk/response/aggregates", "routes/deskAggregates.tsx"),
