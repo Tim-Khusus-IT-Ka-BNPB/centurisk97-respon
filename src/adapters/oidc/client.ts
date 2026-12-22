@@ -3,8 +3,10 @@ import type { AuthSettings, SignInPort } from "../../ports/signIn";
 
 const SCOPE = "openid profile email phone memberships";
 
-// A page may wait for auth's answer, so a slow one is none.
+// A slow answer from auth is none: signing in waits this long for each, and a page of the desk, which only asks whether
+// its officer may still be there, this long for all of it.
 const ANSWER_WITHIN_MS = 5000;
+const CHECK_WITHIN_MS = 2000;
 
 export function oidcSignIn(settings: AuthSettings, fetcher: typeof fetch = fetch): SignInPort {
   const issuer = new URL(settings.issuer);
@@ -71,16 +73,18 @@ export function oidcSignIn(settings: AuthSettings, fetcher: typeof fetch = fetch
         return { ok: false, reason: error instanceof Error ? error.message : String(error) };
       }
     },
-    async claimsNow(staffId, accessToken) {
-      try {
+    claimsNow(staffId, accessToken) {
+      const ask = async () => {
         const as = await server();
         const response = await oauth.userInfoRequest(as, client, accessToken, options);
         return response.status === 401
           ? "over"
           : { claims: await oauth.processUserInfoResponse(as, client, staffId, response) };
-      } catch {
-        return null;
-      }
+      };
+      const late = new Promise<null>((resolve) => {
+        AbortSignal.timeout(CHECK_WITHIN_MS).addEventListener("abort", () => resolve(null));
+      });
+      return Promise.race([ask().catch(() => null), late]);
     },
     async endUrl(idToken, postLogoutRedirectUri) {
       const endpoint = (await server().catch(() => null))?.end_session_endpoint;

@@ -209,6 +209,11 @@ describe("asking auth about someone signed in", () => {
     }) as typeof fetch;
     await oidcSignIn(CLIENT, watched).claimsNow("someone", "an-access-token");
     expect(signals).toEqual([expect.any(AbortSignal), expect.any(AbortSignal)]);
+    // Discovery and the answer share one wait, shorter than the one for signing in.
+    const never = (() => new Promise(() => {})) as unknown as typeof fetch;
+    const started = Date.now();
+    expect(await oidcSignIn(CLIENT, never).claimsNow("someone", "an-access-token")).toBeNull();
+    expect(Date.now() - started).toBeLessThan(4000);
   });
 });
 
