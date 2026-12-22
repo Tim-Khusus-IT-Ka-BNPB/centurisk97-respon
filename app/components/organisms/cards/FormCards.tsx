@@ -30,6 +30,12 @@ export function OptionAction({
   );
 }
 
+// Enter presses a form's first button: an unseen Save, so typed numbers are never answered "Tidak tahu". The seen
+// buttons keep their places.
+function EnterSaves() {
+  return <button type="submit" name="intent" value="save" tabIndex={-1} aria-hidden="true" className="sr-only" />;
+}
+
 export function SaveAction({ labelKey = "common.save" }: { readonly labelKey?: string }) {
   const t = useText();
   const busy = useBusy("save");
@@ -89,6 +95,7 @@ export function NumberFormCard({ card }: { readonly card: Extract<Card, { kind: 
     >
       <p className="text-meta text-muted">{t("card.numberForm.prompt")}</p>
       <TurnForm>
+        <EnterSaves />
         <div className="flex flex-col divide-y divide-line">
           {card.fields.map((box) => (
             <NumberBox key={box.id} box={box} focus={focus === box.id} />
@@ -116,6 +123,7 @@ export function NeighbourhoodCard({ card }: { readonly card: Extract<Card, { kin
       focusId={focus}
     >
       <TurnForm>
+        <EnterSaves />
         <div className="flex flex-wrap gap-4">
           {card.fields.map((box) => (
             <Field

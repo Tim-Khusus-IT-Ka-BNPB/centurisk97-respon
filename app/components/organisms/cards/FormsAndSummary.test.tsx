@@ -47,6 +47,18 @@ describe("number forms", () => {
     expect(document.activeElement).toBe(injured);
   });
 
+  test("Enter saves the boxes: the first button of the form is an unseen save, never Tidak ada or Tidak tahu", async () => {
+    for (const sample of [SAMPLE_DRAFTS.numberForm, SAMPLE_DRAFTS.neighbourhood]) {
+      const { container, unmount } = draw(sample);
+      await screen.findByRole("button", { name: "Simpan jawaban" });
+      const box = container.querySelector<HTMLInputElement>("input[inputmode=numeric]");
+      const first = box?.form?.querySelector("button");
+      expect([first?.name, first?.value, first?.tabIndex]).toEqual(["intent", "save", -1]);
+      expect(first?.getAttribute("aria-hidden")).toBe("true");
+      unmount();
+    }
+  });
+
   test("a form with neither form action offers only the save", async () => {
     const card = { ...SAMPLE_DRAFTS.numberForm.card, formActions: [] } as Card;
     draw({ ...SAMPLE_DRAFTS.numberForm, card });
