@@ -53,9 +53,12 @@ describe("the resume offer with no signal", () => {
     kept = true;
     drawReports();
     expect(await screen.findByText("Perlu sinyal untuk melanjutkan")).toBeTruthy();
-    await act(async () => void dispatchEvent(new Event("online")));
     // Back with signal, without a reload: the ways are links again, looking as usual, and the line is gone.
-    const resume = screen.getByRole("link", { name: "Lanjutkan laporan" });
+    // The page listens only after its first drawing, so an early event is sent again.
+    const resume = await waitFor(() => {
+      dispatchEvent(new Event("online"));
+      return screen.getByRole("link", { name: "Lanjutkan laporan" });
+    });
     expect(resume.closest("div")?.className).not.toMatch(/kept:/);
     expect(screen.queryByText("Perlu sinyal untuk melanjutkan")).toBeNull();
   });

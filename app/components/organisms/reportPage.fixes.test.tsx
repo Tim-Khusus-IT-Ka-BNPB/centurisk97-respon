@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { DraftBody } from "../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
@@ -40,9 +40,12 @@ describe("112 on every report step", () => {
     expect(header().getByRole("button", { name: /tema/ }).closest(".hidden")?.className).toContain("sm:block");
     expect(header().getByRole("link", { name: /Ganti bahasa/ }).className).toContain("min-w-target-min");
     // Escape, a number called and the cover each close it, focus back on the icon.
-    sheet.open = true;
-    fireEvent.keyDown(sheet, { key: "Escape" });
-    expect([sheet.open, document.activeElement]).toEqual([false, icon]);
+    // The sheet listens only after its first drawing, so an early key is pressed again.
+    await waitFor(() => {
+      sheet.open = true;
+      fireEvent.keyDown(sheet, { key: "Escape" });
+      expect([sheet.open, document.activeElement]).toEqual([false, icon]);
+    });
     sheet.open = true;
     fireEvent.click(within(sheet).getAllByRole("link")[0] as HTMLElement);
     expect(sheet.open).toBe(false);
