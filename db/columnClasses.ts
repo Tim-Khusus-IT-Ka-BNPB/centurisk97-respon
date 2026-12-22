@@ -158,6 +158,11 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
       consent_agreed_at: I,
       complete_percent: I,
       created_at: I,
+      victims: I,
+      displaced: I,
+      houses: I,
+      point: P,
+      event_time: I,
     },
   },
   ticket: {

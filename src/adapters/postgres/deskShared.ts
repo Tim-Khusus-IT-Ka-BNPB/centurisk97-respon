@@ -17,6 +17,10 @@ export function regionParts(scope: StaffScope): Query[] {
 export const regionCondition = (scope: StaffScope): Query =>
   regionParts(scope).reduce((joined, part) => sql`${joined} and ${part}`, empty);
 
+// The newest version of a report (v), said as a join, which Postgres does in one pass over many thousands of them.
+export const NO_NEWER = sql`not exists (
+  select 1 from report_version n where n.report_id = v.report_id and n.version > v.version)`;
+
 type LoggedAction =
   | "view"
   | "identityView"

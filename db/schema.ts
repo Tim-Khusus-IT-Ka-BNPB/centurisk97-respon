@@ -314,6 +314,12 @@ export const report = pgTable(
   ],
 );
 
+// Whether a version holds one of these figures above zero: not known and none are both left out (HF2). A value that
+// is no number is none.
+const figureOf = (...fields: readonly string[]) =>
+  fields.map((field) => `fields @? '$.${field}.value ? (@ > 0)'`).join(" or ");
+const known = (field: string) => `coalesce(fields #>> '{${field},state}', '') in ('value', 'none')`;
+
 export const reportVersion = pgTable(
   "report_version",
   {
@@ -331,9 +337,32 @@ export const reportVersion = pgTable(
     consent_agreed_at: at("consent_agreed_at").notNull(),
     complete_percent: integer().notNull(),
     created_at: at("created_at").notNull(),
+    // Kept beside the values, so the desk's lists and counts read thousands of reports without opening each one's
+    // answers. A reporter's Ya to victims counts until a figure is known: then the figures tell.
+    victims: boolean()
+      .notNull()
+      .generatedAlwaysAs(
+        sql.raw(
+          `coalesce(fields #>> '{victims,value}' = 'yes', false) and not (${["dead", "missing", "injured"].map(known).join(" or ")}) or ${figureOf("dead", "missing", "injured")}`,
+        ),
+      ),
+    displaced: boolean()
+      .notNull()
+      .generatedAlwaysAs(sql.raw(figureOf("displacedPeople"))),
+    houses: boolean()
+      .notNull()
+      .generatedAlwaysAs(sql.raw(figureOf("housesHeavy", "housesModerate", "housesLight"))),
+    // Where by GPS and when, for the map and for finding the reports of one event.
+    point: jsonb().generatedAlwaysAs(
+      sql.raw(`case when fields #>> '{place,state}' = 'value' then fields #> '{place,value,point}' end`),
+    ),
+    event_time: jsonb().generatedAlwaysAs(
+      sql.raw(`case when fields #>> '{eventTime,state}' = 'value' then fields #> '{eventTime,value}' end`),
+    ),
   },
   (t) => [
     primaryKey({ columns: [t.report_id, t.version] }),
+    index("report_version_told").on(t.report_id, t.version, t.victims, t.displaced, t.houses),
     check("report_version_version", sql`${t.version} >= 1`),
     check("report_version_reporter_role", oneOf("reporter_role", REPORTER_ROLES)),
     check("report_version_complete_percent", sql`${t.complete_percent} between 0 and 100`),
@@ -376,6 +405,7 @@ export const ticket = pgTable(
   (t) => [
     index("ticket_status").on(t.status),
     index("ticket_assigned").on(t.assigned_area),
+    index("ticket_province").on(sql`left(${t.assigned_area}, 2)`),
     index("ticket_doubted").on(t.ticket_number).where(sql`${t.doubted}`),
     check(
       "ticket_status",
@@ -414,6 +444,7 @@ export const ticketHistory = pgTable(
   },
   (t) => [
     index("ticket_history_ticket").on(t.ticket_number, t.at),
+    index("ticket_history_follow_up").on(t.ticket_number, t.at).where(sql`${t.event} = 'followUp'`),
     check("ticket_history_actor", oneOf("actor", ["system", "staff", "reporter"])),
     check(
       "ticket_history_event",
@@ -1200,16 +1231,20 @@ export const draftVideo = pgTable(
   ],
 );
 
-export const offlineSend = pgTable("offline_send", {
-  client_id: text().primaryKey(),
-  ticket_number: text()
-    .notNull()
-    .references(() => ticket.ticket_number),
-  at: at("at").notNull(),
-  kept: boolean().notNull().default(false),
-  saved_at: at("saved_at"),
-  late: boolean().notNull().default(false),
-});
+export const offlineSend = pgTable(
+  "offline_send",
+  {
+    client_id: text().primaryKey(),
+    ticket_number: text()
+      .notNull()
+      .references(() => ticket.ticket_number),
+    at: at("at").notNull(),
+    kept: boolean().notNull().default(false),
+    saved_at: at("saved_at"),
+    late: boolean().notNull().default(false),
+  },
+  (t) => [index("offline_send_ticket").on(t.ticket_number)],
+);
 
 // Warnings sent to subscribed browsers
 

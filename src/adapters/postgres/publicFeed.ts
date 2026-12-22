@@ -4,7 +4,7 @@ import type { Point } from "../../domain/geo";
 import type { TicketStatus } from "../../domain/stages";
 import { type Database, row, rows, run, sql } from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
-import { regionCondition } from "./deskShared";
+import { NO_NEWER, regionCondition } from "./deskShared";
 
 // What the public feed reads (K59, D84 to D86). Never a name, a number, a ticket, a text the
 // reporter wrote, or the reporter's own point: the feed is built from the rows below alone.
@@ -13,8 +13,6 @@ import { regionCondition } from "./deskShared";
 const SHOWN_SQL = sql`t.status in ('in_handling', 'closed')`;
 
 const LATEST = sql`(select max(m.version) from report_version m where m.report_id = r.id)`;
-// The same said as a join, which Postgres does in one pass over many thousands of reports.
-const NO_NEWER = sql`not exists (select 1 from report_version n where n.report_id = v.report_id and n.version > v.version)`;
 
 export type ShownRow = {
   readonly report_id: string;
@@ -78,20 +76,20 @@ export type ClusterRow = {
 };
 
 // Every report sent since a time, of a region or of all, to find the clusters among them; none in
-// the folder. Of each only what the clusters read, as they may be many thousands.
+// the folder. Of each only what the clusters read, as they may be many thousands. Two sent at one instant keep one
+// order, as a cluster's first report names its card.
 export const recentReports = (db: Database, since: Date, scope: StaffScope = { level: "national" }) =>
   rows<ClusterRow>(
     db,
     sql`select r.ticket_number, r.hazard_type, r.village_code, r.regency_code, r.number_key, t.status, r.sent_at,
-        case when v.fields #>> '{place,state}' = 'value' then v.fields #> '{place,value,point}' end as point,
-        case when v.fields #>> '{eventTime,state}' = 'value' then v.fields #> '{eventTime,value}' end as event_time,
+        v.point, v.event_time,
         exists (select 1 from draft_photo p where p.draft_id = r.draft_id and p.badge in ('deviceGps', 'photoData'))
           as placed_photo
       from report r
       join ticket t on t.report_id = r.id
       join report_version v on v.report_id = r.id and ${NO_NEWER}
       where r.sent_at > ${since} and not t.doubted${regionCondition(scope)}
-      order by r.sent_at desc`,
+      order by r.sent_at desc, r.ticket_number`,
   );
 
 // What reporters confirmed as the same event, among reports sent since a time.

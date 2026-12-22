@@ -24,7 +24,7 @@ import {
   sql,
 } from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
-import { actionRow, regionParts } from "./deskShared";
+import { actionRow, NO_NEWER, regionParts } from "./deskShared";
 import { CHATTER, NOT_REFUSED } from "./drafts";
 import { actionRows, type Handling, handlingOf, historyEvent } from "./handling";
 import { historyNotice, IF_WRITTEN, newsState, replyNotice } from "./news";
@@ -112,20 +112,25 @@ const OFFLINE = sql`(select o.kept from offline_send o where o.ticket_number = r
 // The values shown are the newest version's: a field check's corrections make one.
 const LATEST = sql`(select max(m.version) from report_version m where m.report_id = r.id)`;
 
-// News from the reporter that nothing was done about since: reading a report, or taking a copy of
+// News from the reporter that nothing was done about since (n): reading a report, or taking a copy of
 // it, is not acting on it.
-const NEWS = sql`exists (select 1 from ticket_history n where n.ticket_number = r.ticket_number and n.event = 'followUp'
+const UNDONE = sql`n.event = 'followUp'
     and not exists (select 1 from staff_action a where a.ticket_number = n.ticket_number and a.at > n.at
-      and a.action not in ('view', 'identityView', 'document')))`;
+      and a.action not in ('view', 'identityView', 'document'))`;
+const NEWS = sql`exists (select 1 from ticket_history n where n.ticket_number = r.ticket_number and ${UNDONE})`;
 
 // When a ticket came into its status: the newest history row that moved it, not one telling work. Out of
 // the folder it starts again.
 const STATUS_SINCE = sql`(select max(h.at) from ticket_history h where h.ticket_number = r.ticket_number
     and (h.event is null or h.event = 'undoubted')) as status_since`;
 
+// Every read of many reports starts from these: a report, its ticket, and what the folder knows of it (d).
+const FROM = sql`from report r
+  join ticket t on t.report_id = r.id
+  left join report_doubt d on d.ticket_number = r.ticket_number`;
+
 // When a report came into its list: sent, or out of the folder.
-const LISTED_AT = sql`coalesce((select d.decided_at from report_doubt d where d.ticket_number = r.ticket_number
-    and d.state in ('released', 'left')), r.sent_at)`;
+const LISTED_AT = sql`case when d.state in ('released', 'left') then coalesce(d.decided_at, r.sent_at) else r.sent_at end`;
 
 // The assigned BPBD's area by its name: a regency's, else a province's, from the places in use.
 const AREA_NAME = sql`coalesce(
@@ -136,10 +141,10 @@ const AREA_NAME = sql`coalesce(
     t.assigned_area) as assigned_name`;
 
 // An officer took it out of the folder as a real report.
-const CONFIRMED = sql`exists (select 1 from report_doubt d where d.ticket_number = r.ticket_number and d.state = 'released')`;
+const CONFIRMED = sql`coalesce(d.state = 'released', false)`;
 
-const DOUBT = sql`(select jsonb_build_object('enteredAt', d.entered_at, 'fresh', d.fresh_kinds)
-    from report_doubt d where d.ticket_number = r.ticket_number and d.state = 'in') as doubt`;
+const DOUBT = sql`case when d.state = 'in' then jsonb_build_object('enteredAt', d.entered_at, 'fresh', d.fresh_kinds)
+    end as doubt`;
 
 // The level a report shows (decision 0021). Sampah is what sits in the folder. One an officer made a report again
 // goes by what else is known of it, since the AI's reading of its words no longer counts: what confirms a report
@@ -158,33 +163,17 @@ const SELECT = sql`select r.ticket_number, t.status, r.hazard_type, r.village_co
     v.complete_percent, v.reporter_name, v.reporter_role, r.number_unverified, r.emergency, r.emergency_victims, r.alarm, ${OFFLINE},
     (select k.label from report_taker k where k.ticket_number = r.ticket_number and k.area = t.assigned_area) as taker, ${NEWS} as news,
     (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photo_count, ${STATUS_SINCE}, ${ASSIGNMENT}
-  from report r
-  join ticket t on t.report_id = r.id
+  ${FROM}
   join report_version v on v.report_id = r.id and v.version = ${LATEST}`;
 
-// A count above zero in the newest version's values: not known and none are both left out (HF2).
-const anyAbove = (...paths: Query[]): Query =>
-  sql`exists (select 1 from report_version h where h.report_id = r.id and h.version = ${LATEST} and (${paths.reduce(
-    (joined, path) => sql`${joined} or ${path}`,
-  )}))`;
+// What the newest version's figures tell, as kept beside them (db/schema.ts).
+const told = (figure: Query): Query =>
+  sql`exists (select 1 from report_version v where v.report_id = r.id and v.${figure} and ${NO_NEWER})`;
 
 const HAS: Readonly<Record<Exclude<DeskHas, "doubted">, Query>> = {
-  victims: anyAbove(
-    // A reporter's Ya counts until a figure is known: then the figures tell.
-    sql`h.fields #>> '{victims,value}' = 'yes' and not (
-      coalesce(h.fields #>> '{dead,state}', '') in ('value', 'none') or
-      coalesce(h.fields #>> '{missing,state}', '') in ('value', 'none') or
-      coalesce(h.fields #>> '{injured,state}', '') in ('value', 'none'))`,
-    sql`(h.fields #>> '{dead,value}')::numeric > 0`,
-    sql`(h.fields #>> '{missing,value}')::numeric > 0`,
-    sql`(h.fields #>> '{injured,value}')::numeric > 0`,
-  ),
-  displaced: anyAbove(sql`(h.fields #>> '{displacedPeople,value}')::numeric > 0`),
-  houses: anyAbove(
-    sql`(h.fields #>> '{housesHeavy,value}')::numeric > 0`,
-    sql`(h.fields #>> '{housesModerate,value}')::numeric > 0`,
-    sql`(h.fields #>> '{housesLight,value}')::numeric > 0`,
-  ),
+  victims: told(sql`victims`),
+  displaced: told(sql`displaced`),
+  houses: told(sql`houses`),
   photos: sql`exists (select 1 from draft_photo h where h.draft_id = r.draft_id)`,
   news: NEWS,
 };
@@ -192,18 +181,23 @@ const HAS: Readonly<Record<Exclude<DeskHas, "doubted">, Query>> = {
 const whereAll = (parts: readonly Query[]): Query =>
   parts.reduce((joined, part, index) => (index === 0 ? sql` where ${part}` : sql`${joined} and ${part}`), empty);
 
+// The region, the time and the number searched for: what every count on the page stays within.
+const within = ({ scope, sentFromMs, ticketNumber }: QueueFilters): Query[] => [
+  ...regionParts(scope),
+  ...(sentFromMs === null ? [] : [sql`${LISTED_AT} >= ${new Date(sentFromMs)}`]),
+  ...(ticketNumber === null ? [] : [sql`r.ticket_number = ${ticketNumber}`]),
+];
+
 // The filters as a where clause, with any further conditions a query needs. A report in the folder is in
 // that folder alone; a search by its number finds it wherever it is.
 function where(filters: QueueFilters, ...more: Query[]): Query {
-  const parts: Query[] = [...regionParts(filters.scope), ...more];
+  const parts: Query[] = [...within(filters), ...more];
   if (filters.status !== null) parts.push(sql`t.status = ${filters.status}`);
   if (filters.hazardType !== null) parts.push(sql`r.hazard_type = ${filters.hazardType}`);
-  if (filters.sentFromMs !== null) parts.push(sql`${LISTED_AT} >= ${new Date(filters.sentFromMs)}`);
   if (filters.level !== null) parts.push(sql`${LEVEL} = ${filters.level}`);
   if (filters.has === "doubted") parts.push(sql`t.doubted`);
   else if (filters.has !== null) parts.push(HAS[filters.has]);
-  if (filters.ticketNumber !== null) parts.push(sql`r.ticket_number = ${filters.ticketNumber}`);
-  else if (filters.has !== "doubted") parts.push(sql`not t.doubted`);
+  if (filters.has !== "doubted" && filters.ticketNumber === null) parts.push(sql`not t.doubted`);
   return whereAll(parts);
 }
 
@@ -240,9 +234,7 @@ const queueRow = (found: QueueRecord): QueueRow => ({
 });
 
 // The folder: what something new came to first, then the longest waiting.
-const FOLDER_ORDER = sql`(select d.fresh_at is null from report_doubt d where d.ticket_number = r.ticket_number),
-    (select coalesce(d.entered_at, d.checked_at) from report_doubt d where d.ticket_number = r.ticket_number),
-    r.ticket_number`;
+const FOLDER_ORDER = sql`d.fresh_at is null, coalesce(d.entered_at, d.checked_at), r.ticket_number`;
 // Newest first; among new reports, the ones the desk can be least sure of come last, but for those an
 // officer made real ones.
 const LIST_ORDER = sql`${LISTED_AT} desc, r.ticket_number desc`;
@@ -253,20 +245,23 @@ const orderOf = ({ has, status }: QueueFilters): Query => {
   return status === "new" ? NEW_ORDER : LIST_ORDER;
 };
 
-// One page of sent reports, in their order, and how many match in all.
+// One page of sent reports, in their order, and how many match in all. The page is found first, so what a row
+// shows is read for its reports only.
 export async function queuePage(
   db: Database,
   filters: QueueFilters,
   offset: number,
   limit: number,
 ): Promise<{ rows: QueueRow[]; total: number }> {
-  const filter = where(filters);
+  const matching = sql`${FROM}${where(filters)}`;
+  const order = orderOf(filters);
   const [found, counted] = await Promise.all([
-    rows<QueueRecord>(db, sql`${SELECT}${filter} order by ${orderOf(filters)} limit ${limit} offset ${offset}`),
-    row<{ total: number }>(
+    rows<QueueRecord>(
       db,
-      sql`select count(*) as total from report r join ticket t on t.report_id = r.id${filter}`,
+      sql`${SELECT} where r.id in (select r.id ${matching} order by ${order} limit ${limit} offset ${offset})
+        order by ${order}`,
     ),
+    row<{ total: number }>(db, sql`select count(*) as total ${matching}`),
   ]);
   return { rows: found.map(queueRow), total: (counted as { total: number }).total };
 }
@@ -360,8 +355,7 @@ export async function deskReport(
         (select f.fields from report_version f where f.report_id = r.id and f.version = 1) as first_fields,
         v.reporter_number, v.officer_regency, v.officer_position, t.level_reasons,
         (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photo_count, ${STATUS_SINCE}
-      from report r
-      join ticket t on t.report_id = r.id
+      ${FROM}
       join report_version v on v.report_id = r.id and v.version = ${LATEST}
       ${whereAll([sql`r.ticket_number = ${ticketNumber}`, ...regionParts(scope)])}`,
   );
@@ -553,6 +547,11 @@ export type MapPoint = {
 // search the centre of that village's outline in the active place snapshot. A report whose
 // village has no outline there has no point to draw and is left out.
 export async function mapPoints(db: Database, filters: QueueFilters, limit: number): Promise<MapPoint[]> {
+  const placed = sql`${FROM}
+      join report_version v on v.report_id = r.id and ${NO_NEWER}
+      left join place_village_shape s on s.code = r.village_code
+        and s.snapshot_id = (select id from place_snapshot where active)`;
+  const newest = sql`r.sent_at desc, r.ticket_number desc`;
   const found = await rows<{
     ticket_number: string;
     status: TicketStatus;
@@ -567,15 +566,12 @@ export async function mapPoints(db: Database, filters: QueueFilters, limit: numb
     sql`select r.ticket_number, t.status, r.hazard_type, r.emergency,
         (v.fields #>> '{place,value,villageName}') as village_name,
         (v.fields #>> '{place,value,precision}') as precision,
-        coalesce((v.fields #>> '{place,value,point,lat}')::double precision, s.centre_lat) as lat,
-        coalesce((v.fields #>> '{place,value,point,lon}')::double precision, s.centre_lon) as lon
-      from report r
-      join ticket t on t.report_id = r.id
-      join report_version v on v.report_id = r.id and v.version = ${LATEST}
-      left join place_snapshot p on p.active
-      left join place_village_shape s on s.snapshot_id = p.id and s.code = r.village_code
-      ${where(filters, sql`coalesce((v.fields #>> '{place,value,point,lat}')::double precision, s.centre_lat) is not null`)}
-      order by r.sent_at desc, r.ticket_number desc limit ${limit}`,
+        coalesce((v.point ->> 'lat')::double precision, s.centre_lat) as lat,
+        coalesce((v.point ->> 'lon')::double precision, s.centre_lon) as lon
+      ${placed} where r.id in (
+        select r.id ${placed}${where(filters, sql`(s.centre_lat is not null or v.point ->> 'lat' is not null)`)}
+        order by ${newest} limit ${limit})
+      order by ${newest}`,
   );
   return found.map((one) => ({
     ticketNumber: one.ticket_number,
@@ -615,9 +611,8 @@ type PhotoRow = {
 
 const PHOTO_SELECT = sql`select p.id, r.ticket_number, p.store_key, r.village_code, p.badge, p.far, p.taken_at, p.received_at,
     p.gps_doubts
-  from draft_photo p
-  join report r on r.draft_id = p.draft_id
-  join ticket t on t.report_id = r.id`;
+  ${FROM}
+  join draft_photo p on p.draft_id = r.draft_id`;
 
 const deskPhoto = (one: PhotoRow): DeskPhoto => ({
   id: one.id,
@@ -658,44 +653,60 @@ export async function sentPhoto(db: Database, scope: StaffScope, photoId: string
   return found === null ? null : deskPhoto(found);
 }
 
+type Facet = Record<DeskHas, boolean> & {
+  readonly status: string;
+  readonly hazard_type: string;
+  readonly level: string;
+  readonly total: number;
+};
+
+type Facets = {
+  readonly total: number;
+  readonly byStatus: Record<string, number>;
+  readonly byLevel: Record<string, number>;
+  readonly byHazard: Record<string, number>;
+  readonly byHas: Record<DeskHas, number>;
+};
+
+// The same filters as `where`, over reports counted by what a filter can ask of them.
+const matches = (one: Facet, { status, hazardType, level, has, ticketNumber }: QueueFilters): boolean =>
+  (status === null || one.status === status) &&
+  (hazardType === null || one.hazard_type === hazardType) &&
+  (level === null || one.level === level) &&
+  (has === null || one[has]) &&
+  (has === "doubted" || ticketNumber !== null || !one.doubted);
+
+function counted(facets: readonly Facet[], by: "status" | "level" | "hazard_type"): Record<string, number> {
+  const totals: Record<string, number> = {};
+  for (const one of facets) totals[one[by]] = (totals[one[by]] ?? 0) + one.total;
+  return totals;
+}
+
+const sumOf = (facets: readonly Facet[]) => facets.reduce((sum, one) => sum + one.total, 0);
+
 // How many reports the filters show, and how many each status, level, hazard type and holding would: each under
 // every filter but its own, so a count says what picking it shows. The menu's lists are one at a time, so picking
-// a status or a level leaves the other, and the folder.
-export async function facetCounts(
-  db: Database,
-  filters: QueueFilters,
-): Promise<{
-  total: number;
-  byStatus: Record<string, number>;
-  byLevel: Record<string, number>;
-  byHazard: Record<string, number>;
-  byHas: Record<DeskHas, number>;
-}> {
-  const holding = async (has: DeskHas) => {
-    const counted = await row<{ total: number }>(
-      db,
-      sql`select count(*) as total from report r join ticket t on t.report_id = r.id${where({ ...filters, has })}`,
-    );
-    return [has, (counted as { total: number }).total] as const;
-  };
-  const lists = where({ ...filters, status: null, level: null, has: filters.has === "doubted" ? null : filters.has });
-  const counted = sql`count(*) as total from report r join ticket t on t.report_id = r.id`;
-  const [shown, statuses, levels, hazards, ...holdings] = await Promise.all([
-    row<{ total: number }>(db, sql`select ${counted}${where(filters)}`),
-    rows<{ status: string; total: number }>(db, sql`select t.status, ${counted}${lists} group by t.status`),
-    rows<{ level: string; total: number }>(db, sql`select ${LEVEL} as level, ${counted}${lists} group by 1`),
-    rows<{ hazard_type: string; total: number }>(
-      db,
-      sql`select r.hazard_type, count(*) as total from report r join ticket t on t.report_id = r.id${where({ ...filters, hazardType: null })}
-        group by r.hazard_type`,
-    ),
-    ...DESK_HAS.map(holding),
-  ]);
+// a status or a level leaves the other, and the folder. The reports are read once, counted by all of it together.
+export async function facetCounts(db: Database, filters: QueueFilters): Promise<Facets> {
+  // News and photos are joined, each once: asked report by report they cost more than all the rest.
+  const facets = await rows<Facet>(
+    db,
+    sql`select t.status, r.hazard_type, ${LEVEL} as level, t.doubted, w.ticket_number is not null as news, v.victims,
+        v.displaced, v.houses, p.draft_id is not null as photos, count(*) as total
+      ${FROM}
+      join report_version v on v.report_id = r.id and ${NO_NEWER}
+      left join (select distinct n.ticket_number from ticket_history n where ${UNDONE}) w
+        on w.ticket_number = r.ticket_number
+      left join (select distinct draft_id from draft_photo) p on p.draft_id = r.draft_id
+      ${whereAll(within(filters))} group by 1, 2, 3, 4, 5, 6, 7, 8, 9`,
+  );
+  const under = (own: Partial<QueueFilters>) => facets.filter((one) => matches(one, { ...filters, ...own }));
+  const lists = under({ status: null, level: null, has: filters.has === "doubted" ? null : filters.has });
   return {
-    total: (shown as { total: number }).total,
-    byStatus: Object.fromEntries(statuses.map((one) => [one.status, one.total])),
-    byLevel: Object.fromEntries(levels.map((one) => [one.level, one.total])),
-    byHazard: Object.fromEntries(hazards.map((one) => [one.hazard_type, one.total])),
-    byHas: Object.fromEntries(holdings) as Record<DeskHas, number>,
+    total: sumOf(under({})),
+    byStatus: counted(lists, "status"),
+    byLevel: counted(lists, "level"),
+    byHazard: counted(under({ hazardType: null }), "hazard_type"),
+    byHas: Object.fromEntries(DESK_HAS.map((has) => [has, sumOf(under({ has }))])) as Record<DeskHas, number>,
   };
 }

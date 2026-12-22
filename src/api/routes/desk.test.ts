@@ -219,6 +219,49 @@ describe("counts for the queues and the chips", () => {
     expect((await deskOfficer().call("GET", "/desk/reports?has=everything")).status).toBe(400);
   });
 
+  test("every count is what the list it opens holds, whatever else is picked", async () => {
+    const [aside, judged] = [await typedReport(), await typedReport()];
+    await query`update ticket set doubted = true where ticket_number = ${aside}`;
+    await query`insert into report_doubt (ticket_number, state, kind, hazard_group, first_ai, second_ai, ai_model,
+        checked_at, entered_at) values (${aside}, 'in', 'misuse', 'A', '{}', '{}', 'uji', now(), now())`;
+    await query`update ticket set level = 'diragukan', status = 'seen' where ticket_number = ${judged}`;
+    await query`update report set hazard_type = 'drought' where ticket_number = ${judged}`;
+    const desk = deskOfficer();
+    const total = async (filters: Record<string, string>) =>
+      deskQueueSchema.parse((await desk.call("GET", `/desk/reports?${new URLSearchParams(filters)}`)).json).total;
+    const without = (filters: Record<string, string>, ...names: string[]) =>
+      Object.fromEntries(Object.entries(filters).filter(([name]) => !names.includes(name)));
+    const picked: Record<string, string>[] = [
+      {},
+      { status: "seen" },
+      { has: "doubted" },
+      { has: "victims", hazardType: "flood" },
+      { level: "diragukan", period: "week" },
+      { hazardType: "drought" },
+      { ticket: aside, status: "new" },
+    ];
+    for (const filters of picked) {
+      const answer = await desk.call("GET", `/desk/summary?${new URLSearchParams(filters)}`);
+      const summary = deskSummarySchema.parse(answer.json);
+      expect(summary.total).toBe(await total(filters));
+      // Another list of the menu leaves the status and the level picked, and the folder.
+      const lists = without(filters, "status", "level", ...(filters.has === "doubted" ? ["has"] : []));
+      expect(summary.byStatus.seen).toBe(await total({ ...lists, status: "seen" }));
+      expect(summary.byLevel.diragukan).toBe(await total({ ...lists, level: "diragukan" }));
+      for (const hazardType of ["flood", "drought"] as const)
+        expect(summary.byHazard[hazardType] ?? 0).toBe(await total({ ...filters, hazardType }));
+      for (const has of ["victims", "news", "photos", "doubted"] as const)
+        expect(summary.byHas[has]).toBe(await total({ ...filters, has }));
+    }
+    const everything = deskSummarySchema.parse((await desk.call("GET", "/desk/summary")).json);
+    expect(everything.byHas.doubted).toBeGreaterThan(0);
+    expect(everything.byLevel.diragukan).toBeGreaterThan(0);
+    expect(everything.byHazard.drought).toBeGreaterThan(0);
+    expect(everything.byHazard.drought).toBeLessThan(everything.total);
+    await query`delete from report_doubt where ticket_number = ${aside}`;
+    await query`update ticket set doubted = false where ticket_number = ${aside}`;
+  });
+
   test("a wrong ticket number is refused", async () => {
     expect((await deskOfficer().call("GET", "/desk/summary?ticket=0800")).status).toBe(422);
   });
