@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Education } from "../../contract/education";
+import { LANGUAGES } from "../../copy/languages";
 import { type Database, run, sql } from "../../platform/database";
 import { browser, failingDatabase, freshAddress, testBindings, testDatabase } from "../../testing/api";
 import { api } from "../app";
@@ -37,6 +38,19 @@ describe("preparedness topics", () => {
     expect(translated.every((topic) => topic.original !== null)).toBe(true);
     const unknown = await read("?language=xx");
     expect([unknown.status, unknown.error.error.code]).toEqual([400, "request.refused"]);
+  });
+
+  // A machine can turn a safety instruction around: a regional language waits for a speaker's check.
+  test("are answered in Indonesian for every regional language", async () => {
+    for (const [language] of LANGUAGES.filter(([id]) => id !== "id" && id !== "en")) {
+      const { status, education } = await read(`?language=${language}`);
+      expect([status, education.language], language).toEqual([200, language]);
+      expect(education.topics, language).toHaveLength(17);
+      expect(
+        education.topics.every((topic) => topic.language === "id" && topic.original === null),
+        language,
+      ).toBe(true);
+    }
   });
 
   test("answer 503 when no file is stored or the database cannot be read", async () => {

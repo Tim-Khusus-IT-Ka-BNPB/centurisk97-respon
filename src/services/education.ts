@@ -2,7 +2,7 @@ import { referenceFile } from "../adapters/postgres/reports";
 import type { Education } from "../contract/education";
 import type { LanguageId } from "../copy/languages";
 import type { TopicTranslations } from "../copy/topicCheck";
-import { TOPIC_TRANSLATIONS } from "../copy/topicTranslations";
+import { SHOWN_TRANSLATIONS } from "../copy/topicTranslations";
 import {
   awaitingReview,
   checkEducationFile,
@@ -79,7 +79,7 @@ async function topicIn(topic: EducationTopic, language: LanguageId, made: TopicT
 export async function educationIn(
   db: Database,
   language: LanguageId,
-  translations: ReadonlyMap<string, TopicTranslations> = TOPIC_TRANSLATIONS,
+  translations: ReadonlyMap<string, TopicTranslations> = SHOWN_TRANSLATIONS,
 ): Promise<Education | null> {
   const file = checkEducationFile(await referenceFile(db, "education"));
   if (file === null) return null;

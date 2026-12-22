@@ -69,3 +69,12 @@ test("in English the advice says it is machine translated and keeps the Indonesi
   await original.locator("summary").click();
   await expect(original.locator('[lang="id"]').getByText("Gempa bumi")).toBeVisible();
 });
+
+// No speaker has checked the regional languages yet, so their pages give the advice in Indonesian.
+test("in Toraja the advice is in Indonesian, and says why", async ({ page, context }) => {
+  await speak(context, "sda");
+  await page.goto("/prepare");
+  await expect(page.locator('main h3[lang="id"]')).toHaveCount(17);
+  await expect(page.locator("#prepare-cuaca-ekstrem")).toContainText("jauhi tiang listrik, papan reklame");
+  await noSidewaysScroll(page);
+});
