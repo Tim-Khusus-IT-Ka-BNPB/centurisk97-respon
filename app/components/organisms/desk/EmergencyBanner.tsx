@@ -58,7 +58,7 @@ function Rows({ emergencies }: { readonly emergencies: readonly DeskEmergency[] 
             to={`/desk/${one.ticketNumber}`}
             className="flex min-h-target-min min-w-0 flex-col justify-center rounded-control bg-signal-deep px-3 py-1.5 text-meta leading-snug text-on-signal no-underline hover:bg-[color-mix(in_oklab,var(--signal-deep),var(--on-signal)_14%)]"
           >
-            <span className="truncate font-bold">
+            <span className="font-bold break-words lg:truncate">
               {t(hazardKey(one.hazardType))}
               {", "}
               {t("desk.emergency.place", { village: one.villageName, regency: one.regencyName })}

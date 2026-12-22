@@ -1,5 +1,6 @@
 import { buttonStyles, DocSection, Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
+import { cn } from "../../lib/cn";
 import {
   contactHref,
   PRIVACY_SUMMARY,
@@ -61,7 +62,7 @@ export function PrivacySummary() {
                   <Icon name="headset" />
                   {t("nav.call117")}
                 </a>
-                <a href={contactHref("mail", email)} className={CONTROL}>
+                <a href={contactHref("mail", email)} className={cn(CONTROL, "max-[22rem]:px-2")}>
                   <Icon name="mail" />
                   {email}
                 </a>

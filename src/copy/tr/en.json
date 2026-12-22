@@ -1875,7 +1875,7 @@
   "help.q.link": "Copy the link to this question",
   "help.q.copied": "Link copied",
   "help.search.label": "Search questions",
-  "help.search.placeholder": "For example photo, ticket, or number",
+  "help.search.placeholder": "E.g. photo",
   "help.search.submit": "Search",
   "help.search.count": "{count} results for \"{query}\"",
   "help.search.in": "Topic: {topic}",

@@ -28,7 +28,7 @@ export function monthStep(month: string, step: -1 | 1): string {
 function Figure({ spread, missing }: { readonly spread: Spread; readonly missing: number }) {
   const t = useText();
   return (
-    <span className="flex flex-col gap-0.5">
+    <span className="flex min-w-32 flex-col gap-0.5">
       {spread === null ? (
         <span className="text-muted">{t("desk.response.none")}</span>
       ) : (

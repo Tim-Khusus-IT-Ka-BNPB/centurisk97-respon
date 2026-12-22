@@ -158,7 +158,7 @@ function SigapDemo() {
     >
       <figcaption className="flex flex-wrap items-center gap-3 border-b border-line pb-3 wrap-anywhere">
         <SigapAvatar className="size-11" />
-        <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 grow basis-[7rem] flex-col">
           <span className="font-bold">Sigap</span>
           <span className="text-meta text-muted">{t("home.demo.role")}</span>
         </span>

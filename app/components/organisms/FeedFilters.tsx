@@ -124,21 +124,21 @@ const MODES = [
 ] as const;
 
 // The Alun-alun's two views (upstream DP-11), what is happening and what is on watch, as one
-// segmented switch; the picked half carries a check, weight and the raised thumb. Where large text leaves
-// a half no room for its word (a screen under 18rem of that text), the halves stack.
+// segmented switch; the picked half carries a check, weight and the raised thumb. A longer word takes more than
+// its half; where large text leaves the two no room side by side (a screen under 20rem of that text), they stack.
 export function FeedModes({ mode }: { readonly mode: "events" | "watch" }) {
   const t = useText();
   return (
     <nav
       aria-label={t("feed.mode.label")}
-      className="grid w-full grid-cols-2 gap-1 rounded-control border border-control bg-sunken p-1 max-[18rem]:grid-cols-1 md:inline-grid md:w-auto md:self-start"
+      className="grid w-full grid-cols-[repeat(2,minmax(auto,1fr))] gap-1 rounded-control border border-control bg-sunken p-1 max-[20rem]:grid-cols-1 md:inline-grid md:w-auto md:self-start"
     >
       {MODES.map(({ id, to, icon }) => (
         <Link
           key={id}
           to={to}
           aria-current={id === mode ? "true" : undefined}
-          className="inline-flex min-h-target-min items-center justify-center gap-2 rounded-chip px-4 font-medium text-muted no-underline transition-colors duration-100 hover:text-ink motion-reduce:transition-none aria-[current=true]:bg-thumb aria-[current=true]:font-bold aria-[current=true]:text-ink aria-[current=true]:shadow-card"
+          className="inline-flex min-h-target-min items-center justify-center gap-2 rounded-chip px-2 font-medium text-muted no-underline transition-colors duration-100 hover:text-ink motion-reduce:transition-none md:px-4 aria-[current=true]:bg-thumb aria-[current=true]:font-bold aria-[current=true]:text-ink aria-[current=true]:shadow-card"
         >
           <Icon name={id === mode ? "check" : icon} className="size-4" />
           {t(`feed.mode.${id}`)}

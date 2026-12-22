@@ -358,7 +358,7 @@ export function PlaceCard({ card }: { readonly card: SearchCard }) {
                 autoComplete="off"
                 defaultValue={card.query ?? ""}
                 placeholder={area ? undefined : t("card.placeSearch.placeholder")}
-                className="min-w-[min(100%,9rem)] flex-1"
+                className="min-w-[min(100%,11rem)] flex-1"
               />
               <Button variant={area ? "primary" : "secondary"}>
                 {t(area ? "card.regencyVillages.submit" : "card.placeSearch.submit")}

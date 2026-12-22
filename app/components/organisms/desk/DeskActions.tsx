@@ -300,7 +300,7 @@ function CheckForm({ report, envelope, typed }: FormProps) {
       </fieldset>
       <fieldset hidden={hydrated && picked !== "partly"} className="min-w-0">
         <legend className="pb-2 font-semibold">{t("desk.check.figures")}</legend>
-        <div className="grid grid-cols-2 items-end gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-end gap-3">
           {report.revisable.map(({ fieldId, unit, count }) => (
             <Field
               key={fieldId}

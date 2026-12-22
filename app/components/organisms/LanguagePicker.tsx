@@ -46,7 +46,7 @@ export function LanguageChooser({ back, onClose }: { readonly back: string; read
                 {t(`app.language.group.${group}`)}
                 <span aria-hidden="true" className="h-px flex-1 bg-line" />
               </legend>
-              <div className={cn("grid grid-cols-2 gap-2.5", columnsFor(ids.length))}>
+              <div className={cn("grid gap-2.5 min-[22rem]:grid-cols-2", columnsFor(ids.length))}>
                 {ids.map((id) => (
                   <button
                     key={id}

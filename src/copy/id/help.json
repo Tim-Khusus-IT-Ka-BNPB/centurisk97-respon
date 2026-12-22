@@ -96,7 +96,7 @@
   "help.q.link": "Salin tautan pertanyaan ini",
   "help.q.copied": "Tautan disalin",
   "help.search.label": "Cari pertanyaan",
-  "help.search.placeholder": "Misalnya foto, tiket, atau nomor",
+  "help.search.placeholder": "Misalnya foto",
   "help.search.submit": "Cari",
   "help.search.count": "{count} hasil untuk \"{query}\"",
   "help.search.in": "Topik: {topic}",

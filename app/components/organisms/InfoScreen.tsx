@@ -101,7 +101,8 @@ function Analysis({ outlook }: { readonly outlook: OutlookView }) {
             : t("info.analysis.threats", { threats: summary.atTop.map((code) => t(`info.threat.${code}`)).join(", ") })}
         </p>
       </div>
-      <dl className="grid grid-cols-3 gap-3">
+      {/* On a phone a third of the screen is too narrow for these words: a line each, its value at the end. */}
+      <dl className="grid gap-3 sm:grid-cols-3">
         {(
           [
             ["threatCount", summary.threats.toLocaleString("id-ID")],
@@ -109,9 +110,12 @@ function Analysis({ outlook }: { readonly outlook: OutlookView }) {
             ["peakRain", summary.peakRain === null ? "-" : t("info.day.rain", { mm: summary.peakRain })],
           ] as const
         ).map(([key, value]) => (
-          <div key={key} className="flex flex-col gap-0.5 card-surface px-4 py-3">
+          <div
+            key={key}
+            className="flex flex-wrap items-baseline justify-between gap-x-3 card-surface px-4 py-3 sm:flex-col sm:justify-start sm:gap-0.5"
+          >
             <dt className="text-meta text-muted">{t(`info.analysis.${key}`)}</dt>
-            <dd className="font-extrabold tabular-nums">{value}</dd>
+            <dd className="text-end font-extrabold tabular-nums sm:text-start">{value}</dd>
           </div>
         ))}
       </dl>
@@ -136,7 +140,7 @@ function DayCard({ day }: { readonly day: Day }) {
       ) : (
         <ul aria-label={t("info.day.threats")} className="flex flex-col gap-2 border-t border-line pt-3">
           {day.threats.map((threat) => (
-            <li key={threat.code} className="flex items-center justify-between gap-2">
+            <li key={threat.code} className="flex flex-wrap items-center justify-between gap-2">
               {t(`info.threat.${threat.code}`)}
               <LevelTag level={threat.level} />
             </li>
@@ -201,7 +205,7 @@ function Outlook({ outlook }: { readonly outlook: OutlookView }) {
             <ul className="flex flex-col divide-y divide-line card-surface px-4">
               {threats.map((threat) => (
                 <li key={threat.code} className="flex flex-col gap-1 py-3">
-                  <span className="flex items-center justify-between gap-2 font-semibold">
+                  <span className="flex flex-wrap items-center justify-between gap-2 font-semibold">
                     {t(`info.threat.${threat.code}`)}
                     <LevelTag level={threat.level} />
                   </span>

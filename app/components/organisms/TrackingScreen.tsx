@@ -159,7 +159,7 @@ function NotFound() {
           <Icon name="inbox" />
           {t("tracking.openReports")}
         </Link>
-        <Link to="/" className={buttonStyles({ variant: "secondary", className: "w-full md:w-auto" })}>
+        <Link to="/" className={buttonStyles({ variant: "secondary", className: "w-full wrap-anywhere md:w-auto" })}>
           {t("tracking.back")}
         </Link>
       </div>
@@ -217,11 +217,11 @@ export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
         </Notice>
       ) : null}
       {state.kind === "ok" ? <TrackingView tracking={state.tracking} /> : null}
-      <section aria-labelledby="tracking-help" className="flex flex-col gap-3 card-surface p-4 md:p-5">
+      <section aria-labelledby="tracking-help" className="flex flex-col gap-3 card-surface p-3 min-[22rem]:p-4 md:p-5">
         <h2 id="tracking-help" className="text-card font-bold">
           {t("tracking.help")}
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-3">
+        <ul className="grid gap-3 lg:grid-cols-3">
           {(["112", "117", "113"] as const).map((number) => (
             <li key={number} className="flex min-w-0">
               <CallRow number={number} label={t(`tracking.call${number}`)} first={number === "112"} />
@@ -231,7 +231,7 @@ export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
       </section>
       <p className="text-meta text-muted">{t("tracking.footer")}</p>
       {state.kind === "notFound" ? null : (
-        <Link to="/" className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}>
+        <Link to="/" className={buttonStyles({ variant: "link", className: "-ms-2 self-start wrap-anywhere" })}>
           {t("tracking.back")}
         </Link>
       )}

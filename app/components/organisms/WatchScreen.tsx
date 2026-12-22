@@ -75,9 +75,10 @@ function Forecast({ forecast }: { readonly forecast: Watch["forecast"] }) {
 
 const DISTANCE = /(\d+(?:[.,]\d+)?\s?(?:km|kilometer|meter)\b)/i;
 
-// PVMBG's words as they are, with each distance standing out.
+// PVMBG's words as they are, with each distance standing out. A line may end after a slash, which a browser does not
+// do by itself: "pengunjung/wisatawan/pendaki" is wider than a small phone.
 function Distances({ text }: { readonly text: string }) {
-  const parts = text.split(DISTANCE);
+  const parts = text.replaceAll("/", "/\u200b").split(DISTANCE);
   return parts.map((part, at) =>
     at % 2 === 0 ? (
       part

@@ -172,7 +172,7 @@ export function HelpClosing() {
   return (
     <section
       aria-labelledby="help-more"
-      className="grid grid-cols-1 items-start gap-6 rounded-card bg-selected p-6 text-ink wrap-anywhere md:p-8 lg:grid-cols-2"
+      className="grid grid-cols-1 items-start gap-6 rounded-card bg-selected p-3 text-ink wrap-anywhere min-[22rem]:p-4 sm:p-6 md:p-8 lg:grid-cols-2"
     >
       <div className="flex flex-col gap-2">
         <h2 id="help-more" className="text-section font-extrabold tracking-[-0.01em]">
@@ -183,7 +183,8 @@ export function HelpClosing() {
       <div className="flex flex-col gap-3">
         <CallRow number="112" label={t("about.emergency.112Label")} first />
         <CallRow number="117" label={t("about.emergency.117Label")} />
-        <dl className="grid">
+        {/* The address stays on one line on the smallest phones. */}
+        <dl className="grid max-[22rem]:text-meta">
           <ContactItem icon="mail" label={t("help.more.emailLabel")} value={email} href={contactHref("mail", email)} />
         </dl>
         <div className="flex flex-wrap items-center gap-3">
