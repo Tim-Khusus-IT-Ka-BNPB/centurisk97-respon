@@ -17,6 +17,13 @@ describe("what Sigap read, as the reporter reads it back", () => {
     expect(factText(text, { field: "shelters", value: "balai desa" })).toBe("Titik pengungsian: balai desa");
   });
 
+  test("a time as a date, with its hour when told", () => {
+    expect(factText(text, { field: "eventTime", value: "2026-12-22 08:05" })).toBe(
+      "Waktu kejadian: 22 Desember 2026, 08.05",
+    );
+    expect(factText(text, { field: "eventTime", value: "2026-12-22" })).toBe("Waktu kejadian: 22 Desember 2026");
+  });
+
   test("the stored line is read back; anything broken or unknown is left out", () => {
     expect(parseFacts('[{"field":"dead","value":2},{"field":"rahasia","value":1},null]')).toEqual([
       { field: "dead", value: 2 },

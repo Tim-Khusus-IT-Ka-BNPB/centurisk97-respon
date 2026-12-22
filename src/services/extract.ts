@@ -27,7 +27,7 @@ export async function extractFrom(
   const hazardType = chosenHazardType(content.states);
   const output =
     bindings.settings.model.mode !== "off" && !templatesOnly
-      ? await askModel(bindings, draft, modelRequest(message, answeredFor(content)), budget)
+      ? await askModel(bindings, draft, modelRequest(message, answeredFor(content, message)), budget)
       : null;
   const read =
     output === DECLINED ? declinedParse(message) : output ? withWordGuesses(output, message) : templateParse(message);

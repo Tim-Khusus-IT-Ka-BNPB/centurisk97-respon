@@ -94,18 +94,25 @@ describe("news for a sent report", () => {
 
   test("the AI is asked again for what was answered, where words correct it; else for what is empty", () => {
     const hazardType = tapped("flood");
+    const more = "air naik lagi";
     const held: FieldStates = { ...base, victims: { state: "none", origin: "tappedOption" } };
     const news = followUpContent({ ticketNumber: "LA-251126-01", base: held, photosLeft: 4 });
-    expect(answeredFor(news)).toEqual({ hazardType });
+    expect(answeredFor(news, more)).toEqual({ hazardType });
     // In a group of it reopened too, and in the review of a report not sent yet.
-    expect(answeredFor({ ...news, overlay: { kind: "edit", groupId: "victims", done: [] } })).toEqual({ hazardType });
-    expect(answeredFor(floodSummary().content)).toEqual({ hazardType });
-    expect(answeredFor(followUpContent({ ticketNumber: "LA-251126-01", base: placed, photosLeft: 4 }))).toEqual({});
+    expect(answeredFor({ ...news, overlay: { kind: "edit", groupId: "victims", done: [] } }, more)).toEqual({
+      hazardType,
+    });
+    expect(answeredFor(floodSummary().content, more)).toEqual({ hazardType });
+    expect(answeredFor(followUpContent({ ticketNumber: "LA-251126-01", base: placed, photosLeft: 4 }), more)).toEqual(
+      {},
+    );
     // On the way to the review, and in a question the news opened, it is not.
     const asking = { ...EMPTY_CONTENT, states: held };
-    expect(answeredFor(asking)).toBe(held);
+    expect(answeredFor(asking, more)).toBe(held);
+    // Unless the words say they put something right.
+    expect(answeredFor(asking, "koreksi: dua orang meninggal")).toEqual({ hazardType });
     const opened = { ...news, states: { ...held, victims: tapped("yes") } };
-    expect(answeredFor(opened)).toBe(opened.states);
+    expect(answeredFor(opened, more)).toBe(opened.states);
   });
 
   describe("words of a danger", () => {

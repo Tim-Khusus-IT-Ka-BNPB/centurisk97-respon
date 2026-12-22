@@ -1,6 +1,14 @@
-import { namesATime, parseEventTimeText } from "../eventTime";
+import { checkEventTime, namesATime, parseEventTimeText } from "../eventTime";
 import type { Extraction, QuotedValue } from "../extraction";
-import { countOf, countState, type FieldState, type FieldStates, isSettled, quoted } from "../fieldState";
+import {
+  countOf,
+  countState,
+  type EventTimeValue,
+  type FieldState,
+  type FieldStates,
+  isSettled,
+  quoted,
+} from "../fieldState";
 import { chosenHazardType, keepableFields } from "../fields/applicable";
 import { type FieldId, fieldById } from "../fields/catalogue";
 import type { HazardTypeId } from "../hazards";
@@ -122,13 +130,46 @@ function victimsTold(states: Partial<Record<FieldId, FieldState>>): FieldState |
   return { state: "value", value: "yes", ...quoted(state.quote, state.translation ?? null) };
 }
 
+// "Koreksi: ...", "maksud saya ...", "bukan 3 tapi 5": words that put right what was told before, on any card.
+// "Salah satu rumah" and "bukan cuma rumah" do not.
+const CORRECTION =
+  /\b(?:koreksi(?:nya)?|ralat(?:nya)?|maksud(?:nya| saya|ku)|(?:se)?harusnya|salah(?! (?:satu|seorang))|bukan(?! (?:cuma|hanya|sekadar|main|saja)))\b/i;
+export const isCorrection = (message: string): boolean => CORRECTION.test(message);
+
+// The half of a correction that is not so: "bukan jam 6".
+const NOT_SO = /\bbukan\b.*?(?=\b(?:tapi|tetapi|melainkan)\b|[,;]|\.(?!\d)|$)/gi;
+// Words that say when it happened, not merely "tadi pagi saya salah tulis".
+const SAYS_HOUR = /\b(?:jam|pukul|pkl)\s*\d/i;
+const SAYS_WHEN = /\b(?:tanggal|tgl)\s*\d|\b(?:waktu|kejadian)(?:nya)?\b/i;
+
+const timeIn = (words: string, context: AnswerContext): EventTimeValue | null => {
+  const read = parseEventTimeText(words, context.nowMs, context.zone);
+  return "value" in read ? read.value : null;
+};
+
+// The time as corrected, or null when the words correct something else. "Jam 8, bukan jam 6" keeps the day
+// already told, and "kejadiannya kemarin" its hour.
+function correctedTime(told: FieldState, message: MaskedText, context: AnswerContext): EventTimeValue | null {
+  const words = String(message.split(NOT_SO));
+  const hour = SAYS_HOUR.test(words);
+  if (!hour && !SAYS_WHEN.test(words) && !message.match(NOT_SO)?.some(namesATime)) return null;
+  const read = timeIn(words, context);
+  const before = told.state === "value" ? (told.value as EventTimeValue) : null;
+  if (before === null || before.kind === "olderThan30Days") return read;
+  if (read === null)
+    return hour ? timeIn(`${before.localDate.split("-").reverse().join("/")} ${words}`, context) : null;
+  if (read.kind !== "dateOnly") return read;
+  const sameHour = { ...before, localDate: read.localDate };
+  return checkEventTime(sameHour, context.nowMs) === null ? sameHour : read;
+}
+
 // On the summary and in a reopened group, words put right what was answered before.
 const wordsCorrect = (question: Question, content: DraftContent): boolean =>
   question.kind === "summary" || content.overlay?.kind === "edit";
 
 // What the AI takes as answered and need not look for; where words correct answers, the kind of disaster alone.
-export function answeredFor(content: DraftContent): FieldStates {
-  if (!wordsCorrect(nextQuestion(content), content)) return content.states;
+export function answeredFor(content: DraftContent, message: string): FieldStates {
+  if (!wordsCorrect(nextQuestion(content), content) && !isCorrection(message)) return content.states;
   const { hazardType } = content.states;
   return { hazardType };
 }
@@ -146,7 +187,9 @@ export function applyStory(
   const direct = directAnswer(question, message, context);
   if ("rule" in direct) return { kind: "invalid", errors: [direct as FieldError] };
   const isDirect = Object.keys(direct).length > 0;
-  const correcting = wordsCorrect(question, content);
+  const correction = isCorrection(message);
+  const onReview = wordsCorrect(question, content);
+  const correcting = correction || onReview;
   const offered: Partial<Record<FieldId, FieldState>> = {};
   for (const [id, value] of Object.entries(extraction.fields)) {
     const fieldId = id as FieldId;
@@ -158,16 +201,17 @@ export function applyStory(
   const known = content.states.victims?.state === "value" || (!correcting && isSettled(content.states.victims));
   const victims = known || offered.victims ? null : victimsTold(offered);
   if (victims) offered.victims = victims;
-  // A story that says when ("tadi malam jam 10") answers the time card too.
-  if (!isDirect && !isSettled(content.states.eventTime)) {
-    const time = parseEventTimeText(message, context.nowMs, context.zone);
-    if ("value" in time) offered.eventTime = { state: "value", value: time.value, origin: "quote", quote: message };
-  }
-  // More of the story after the chronology is settled joins it, unless it corrects the summary. In news, words of
+  // A story that says when ("tadi malam jam 10") answers the time card too, and a correction the time told.
+  const { eventTime, chronology } = content.states;
+  let time: EventTimeValue | null = null;
+  if (!isDirect && !isSettled(eventTime)) time = timeIn(message, context);
+  else if (!isDirect && correction) time = correctedTime(eventTime as FieldState, message, context);
+  if (time) offered.eventTime = { state: "value", value: time, origin: "quote", quote: message };
+  // More of the story after the chronology is settled joins it, unless it puts an answer right. In news, words of
   // a danger join it always: they may change no answer, and then could not be sent.
-  const chronology = content.states.chronology;
   const cry = content.followUp != null && extraction.lifeAtRisk;
-  if (!isDirect && (cry || (!correcting && chronology?.state === "value")))
+  const corrected = onReview || (correction && Object.keys(offered).length > 0);
+  if (!isDirect && (cry || (!corrected && chronology?.state === "value")))
     offered.chronology = chronologyWithWords(
       chronology,
       message,

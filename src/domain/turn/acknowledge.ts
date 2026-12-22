@@ -1,4 +1,4 @@
-import type { FieldState, FieldStates, OptionsValue } from "../fieldState";
+import type { FieldState, FieldStates } from "../fieldState";
 import { chosenHazardType } from "../fields/applicable";
 import { FIELDS, type FieldId } from "../fields/catalogue";
 import type { HazardTypeId } from "../hazards";
@@ -6,7 +6,7 @@ import type { Question } from "./content";
 
 // What Sigap says back after a story: each value it read from the reporter's words and kept, so the
 // reporter sees what was understood and can correct it. A none is null; a choice is its option id,
-// several are a list; a count is its number; a text is the reporter's words.
+// several are a list; a count is its number; a text is the reporter's words; a time is its local date, and hour.
 export type NotedFact = {
   readonly field: FieldId;
   readonly value: number | string | readonly string[] | null;
@@ -17,7 +17,10 @@ function factValue(state: FieldState): NotedFact["value"] | undefined {
   if (state.state !== "value") return undefined;
   const { value } = state;
   if (typeof value === "number" || typeof value === "string") return value;
-  return (value as OptionsValue).optionIds;
+  if ("optionIds" in value) return value.optionIds;
+  // None for a time long ago, nor for a chronology, which is told back in its own card.
+  const { localDate, localTime } = value as { readonly localDate?: string; readonly localTime?: string };
+  return localTime ? `${localDate} ${localTime}` : localDate;
 }
 
 // The values this turn read from the reporter's words: new or changed, in the catalogue's order.

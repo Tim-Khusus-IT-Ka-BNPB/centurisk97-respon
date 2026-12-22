@@ -25,6 +25,18 @@ describe("what Sigap says it noted", () => {
     ]);
   });
 
+  test("a time as its date, with its hour when told; none for one long ago, nor for the story itself", () => {
+    const at = (value: object) => notedFacts({}, { eventTime: { state: "value", value, ...quote } } as FieldStates);
+    const time = { kind: "dateTime", localDate: "2026-11-23", localTime: "08:00", zone: "WIB" };
+    expect(at(time)).toEqual([{ field: "eventTime", value: "2026-11-23 08:00" }]);
+    expect(at({ kind: "dateOnly", localDate: "2026-11-23", zone: "WIB" })).toEqual([
+      { field: "eventTime", value: "2026-11-23" },
+    ]);
+    expect(at({ kind: "olderThan30Days" })).toEqual([]);
+    const chronology = { steps: [], otherText: {}, note: "Air naik.", text: "Air naik." };
+    expect(notedFacts({}, { chronology: { state: "value", value: chronology, ...quote } })).toEqual([]);
+  });
+
   test("a value changed by words is noted again; tapped, typed or unknown ones are not", () => {
     const before: FieldStates = { dead: { state: "value", value: 1, ...quote } };
     expect(notedFacts(before, { dead: { state: "value", value: 2, ...quote } })).toEqual([{ field: "dead", value: 2 }]);

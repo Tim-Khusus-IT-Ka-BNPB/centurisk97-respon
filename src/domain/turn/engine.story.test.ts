@@ -3,7 +3,7 @@ import { context, nothing, said, tapped } from "../../testing/turn";
 import { type Extraction, validateExtraction } from "../extraction";
 import type { FieldStates } from "../fieldState";
 import { type DraftContent, EMPTY_CONTENT } from "./content";
-import { applyStory } from "./freeText";
+import { applyStory, isCorrection } from "./freeText";
 
 describe("a story applied", () => {
   const question = { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "missing"] } as const;
@@ -284,5 +284,130 @@ describe("a story applied", () => {
     );
     const result = applyStory({ kind: "place" }, EMPTY_CONTENT, message, kept, context);
     expect(result.kind === "applied" && Object.keys(result.content.states)).toEqual(["housesHeavy"]);
+  });
+
+  describe("a correction on any card", () => {
+    const count = (value: number, quote: string) =>
+      ({ kind: "count", count: value, quote, translation: null }) as const;
+    const at = { kind: "choice", fieldId: "urgentNeeds" } as const;
+
+    test("replaces the answer it puts right, and only words that say so do", () => {
+      const settled = {
+        dead: { state: "value", value: 3, origin: "quote", quote: "3 meninggal" },
+        victims: { state: "value", value: "yes", origin: "tappedOption" },
+      } as FieldStates;
+      for (const text of ["koreksi, 5 meninggal", "bukan 3 tapi 5 meninggal", "Maksud saya 5 meninggal"])
+        expect(apply(settled, text, { dead: count(5, "5 meninggal") }, {}, at), text).toMatchObject({
+          changed: ["dead"],
+          content: { states: { dead: { value: 5 } } },
+        });
+      expect(apply(settled, "5 meninggal", { dead: count(5, "5 meninggal") }, {}, at)).toMatchObject({ changed: [] });
+    });
+
+    test.each([
+      ["koreksi: 5 rumah", true],
+      ["Ralat, jam 8", true],
+      ["koreksinya: jam 8", true],
+      ["ralatnya jam 8", true],
+      ["maksudnya 5", true],
+      ["maksud saya 5", true],
+      ["maksudku 5", true],
+      ["seharusnya 5", true],
+      ["harusnya 5", true],
+      ["yang tadi salah, 5 orang", true],
+      ["bukan jam 6", true],
+      ["salah satu rumah roboh", false],
+      ["salah seorang warga hilang", false],
+      ["bukan cuma rumah yang roboh", false],
+      ["bukan hanya rumah", false],
+      ["bukan sekadar genangan", false],
+      ["bukan main derasnya", false],
+      ["bukan saja rumah", false],
+      ["bukannya surut", false],
+      ["air naik lagi", false],
+    ])("%s puts right: %s", (text, yes) => {
+      expect(isCorrection(text)).toBe(yes);
+    });
+
+    const time = (value: object) => ({ eventTime: { state: "value", value, origin: "tappedOption" } }) as FieldStates;
+    const hour = (localDate: string, localTime: string) => ({ kind: "dateTime", localDate, localTime, zone: "WIB" });
+    const day = (localDate: string) => ({ kind: "dateOnly", localDate, zone: "WIB" });
+    // It is 23 November 2026, 10.00 WIB.
+    test.each([
+      ["another hour keeps the day", hour("2026-11-22", "06:00"), "Jam 8, bukan jam 6", hour("2026-11-22", "08:00")],
+      ["the hour refused first", hour("2026-11-22", "06:00"), "bukan jam 6.30 tapi jam 8", hour("2026-11-22", "08:00")],
+      [
+        "the hour refused in a sentence of its own",
+        hour("2026-11-22", "06:00"),
+        "bukan jam 6. Jam8",
+        hour("2026-11-22", "08:00"),
+      ],
+      ["with tetapi", hour("2026-11-22", "06:00"), "bukan jam 6 tetapi jam 8", hour("2026-11-22", "08:00")],
+      ["with melainkan", hour("2026-11-22", "06:00"), "bukan jam 6 melainkan pukul 8", hour("2026-11-22", "08:00")],
+      ["an hour for a day alone", day("2026-11-22"), "koreksi, pkl 8 pagi", hour("2026-11-22", "08:00")],
+      [
+        "another day keeps the hour",
+        hour("2026-11-23", "06:00"),
+        "ralat: kejadiannya kemarin",
+        hour("2026-11-22", "06:00"),
+      ],
+      ["the day refused", hour("2026-11-23", "06:00"), "kemarin, bukan hari ini", hour("2026-11-22", "06:00")],
+      [
+        "the day and something else refused",
+        hour("2026-11-23", "06:00"),
+        "5 rumah bukan 3, kemarin bukan hari ini",
+        hour("2026-11-22", "06:00"),
+      ],
+      ["a date", hour("2026-11-23", "06:00"), "ralat, tanggal 20 november", hour("2026-11-20", "06:00")],
+      ["a short date", day("2026-11-23"), "ralat, tgl20/11", day("2026-11-20")],
+      ["day and hour", hour("2026-11-23", "06:00"), "ralat, waktunya kemarin jam 9", hour("2026-11-22", "09:00")],
+      [
+        "an hour not reached yet on the day",
+        hour("2026-11-22", "15:00"),
+        "ralat: kejadian hari ini",
+        day("2026-11-23"),
+      ],
+      ["a time long ago", { kind: "olderThan30Days" }, "ralat: kejadian kemarin", day("2026-11-22")],
+    ])("%s", (_, before, text, after) => {
+      expect(apply(time(before), text, {}, {}, at)).toMatchObject({
+        changed: ["eventTime"],
+        content: { states: { eventTime: { value: after, origin: "quote", quote: text } } },
+      });
+    });
+
+    test.each([
+      ["when something else is put right", hour("2026-11-22", "06:00"), "koreksi, tadi pagi saya salah tulis: 5 rumah"],
+      ["when something else is refused", hour("2026-11-22", "06:00"), "5 rumah, bukan 3 rumah, sejak tadi pagi"],
+      ["when hours are counted", hour("2026-11-22", "06:00"), "koreksi, beberapa jam sejak tadi pagi: 5 rumah"],
+      ["when no date is told", hour("2026-11-22", "06:00"), "koreksi, tanggal lupa, tadi pagi 5 rumah"],
+      ["when no time can be read", hour("2026-11-22", "06:00"), "ralat waktunya"],
+      ["when the hour told is still to come", hour("2026-11-23", "06:00"), "ralat, jam 11 siang"],
+      ["when an hour alone meets a time long ago", { kind: "olderThan30Days" }, "ralat, jam 8"],
+      ["without words that put right", hour("2026-11-22", "06:00"), "kejadian hari ini jam 8"],
+    ])("the time stays %s", (_, before, text) => {
+      expect(apply(time(before), text, {}, {}, at)).toMatchObject({ changed: [], content: { states: time(before) } });
+    });
+
+    test("a time told unknown takes the time corrected", () => {
+      const unknown = { eventTime: { state: "confirmedUnknown", origin: "tappedOption" } } as FieldStates;
+      expect(apply(unknown, "ralat: kejadiannya kemarin", {}, {}, at)).toMatchObject({
+        content: { states: { eventTime: { value: day("2026-11-22") } } },
+      });
+      expect(apply(unknown, "ralat: 5 rumah sejak kemarin", {}, {}, at)).toMatchObject({ changed: [] });
+    });
+
+    test("joins the story only when it changes no answer, so nothing told is lost", () => {
+      const value = { steps: [[], ["slowRise"]], otherText: {}, note: "Air naik.", text: "x" };
+      const settled = {
+        hazardType: { state: "value", value: "flood", origin: "tappedOption" },
+        chronology: { state: "value", value, origin: "tappedOption" },
+        dead: { state: "value", value: 3, origin: "quote", quote: "3" },
+      } as FieldStates;
+      expect(apply(settled, "koreksi, airnya coklat", {}, {}, at)).toMatchObject({
+        content: { states: { chronology: { value: { note: "Air naik. koreksi, airnya coklat." } } } },
+      });
+      const changed = apply(settled, "koreksi, 5 meninggal", { dead: count(5, "5 meninggal") }, {}, at);
+      expect(changed.kind === "applied" && changed.content.states.chronology).toEqual(settled.chronology);
+    });
   });
 });
