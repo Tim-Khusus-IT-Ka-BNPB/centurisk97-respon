@@ -71,6 +71,7 @@ import { sourcesStopped } from "./dataHealth";
 import { doubtSummary, doubtView } from "./doubtDesk";
 import { at, draftZone } from "./draftView";
 import { emergencyList } from "./emergency";
+import { forgetChanged } from "./kept";
 import { checkLimits, type LimitRefusal } from "./limits";
 import { officersOf } from "./officers";
 import { summaryGroups } from "./summary";
@@ -587,7 +588,9 @@ export async function changeTicket(
   if (found === null) return { kind: "notFound" };
   if (found.doubt !== null && capability !== "decideDoubt") return { kind: "doubted" };
   const outcome = await change(found, new Date(bindings.clock.now()));
-  return outcome ?? { kind: "ok", body: (await reportBody(bindings, staff, ticketNumber)) as DeskReport };
+  if (outcome !== null) return outcome;
+  await forgetChanged(bindings, staff.scope);
+  return { kind: "ok", body: (await reportBody(bindings, staff, ticketNumber)) as DeskReport };
 }
 
 export async function moveDeskTicket(

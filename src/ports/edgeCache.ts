@@ -1,7 +1,9 @@
-// Answers that are the same for every reader, kept a short while at the data centre a reader
-// reached, so a busy public page does not read the database for each of them.
+// Answers that are the same for many readers, kept a short while in this process, so a busy page does not
+// read the database and work them out again for each of them.
 export type EdgeCache = {
-  // The kept text, or null when none is kept or it has run out.
-  get(key: string): Promise<string | null>;
-  put(key: string, text: string, seconds: number): Promise<void>;
+  // What is kept under the key, or else what make answers, kept for its seconds. While one make of a key is
+  // under way, every other reader of the key waits for its answer.
+  keep<T>(key: string, seconds: number, make: () => Promise<T>): Promise<T>;
+  // Drops what is kept under every key that starts so, and keeps nothing a make of them under way answers.
+  forget(prefix: string): void;
 };

@@ -2,10 +2,11 @@ import { type AddressInfo, createServer } from "node:net";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { onServer, urlOf } from "../../../db/testServer";
+import { edgeCache } from "../../adapters/cache/edgeCache";
 import { deskHub } from "../../platform/deskHub";
 import { listen } from "../../platform/postgres";
 import type { Principal, StaffPrincipal } from "../../ports/identity";
-import { browser, freshNumber, query, testBindings, testDatabase } from "../../testing/api";
+import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
 import { sendDraft, startDraft } from "../../testing/walk";
 import { api } from "../app";
 import type { ApiBindings } from "../context";
@@ -222,6 +223,66 @@ describe("what the database tells", () => {
       await until(() => heard.length >= 1);
       expect(heard).toEqual([{ ticket, revision: 1, areas: ["11.08", "31"] }]);
       expect(missed).toBe(0);
+    } finally {
+      await changes.close();
+    }
+  }, 60_000);
+
+  test("an officer's change: the feed and their region's clusters forgotten here at once, and told to the others", async () => {
+    const heard: string[] = [];
+    const changes = listen(
+      urlOf(await here()),
+      "desk",
+      (payload) => heard.push(payload),
+      () => undefined,
+    );
+    try {
+      await listening();
+      // A process that keeps what it reads.
+      const clock = manualClock(Date.now());
+      const keeping = testBindings({}, { clock, edge: edgeCache(clock) }).bindings;
+      const keepingApi = (request: Request) =>
+        api.app.fetch(request, { ...keeping, db: testDatabase() } satisfies ApiBindings);
+      const officer = (session: number) => {
+        const phone = browser(keepingApi);
+        phone.cookies.set("seeded_session", (SEEDED_SESSIONS[session] as { token: string }).token);
+        return phone;
+      };
+      // Two reports of one event in one village, from two numbers.
+      const report = async () => {
+        const phone = browser(keepingApi);
+        return sendDraft(phone, await startDraft(phone, freshNumber().typed), "11.08.03.2032", {
+          tick: () => undefined,
+        });
+      };
+      const [first, other] = [await report(), await report()];
+      // The second report's walk read the clusters before it was sent.
+      clock.advance(10_000);
+      const cluster = async (session: number, ticket: string) =>
+        (
+          (await officer(session).call("GET", `/desk/reports/${ticket}`)).json as {
+            cluster: { tickets: string[] } | null;
+          }
+        ).cluster?.tickets ?? null;
+      expect([await cluster(NATIONAL, first), await cluster(REGIONAL, first)]).toEqual([
+        [first, other],
+        [first, other],
+      ]);
+      const bpbd = officer(REGIONAL);
+      await bpbd.call("POST", `/desk/reports/${other}/view`);
+      const { revision } = (await bpbd.call("GET", `/desk/reports/${other}`)).json as { revision: number };
+      const moved = await bpbd.call("POST", `/desk/reports/${other}/status`, {
+        to: "invalid",
+        revision,
+        note: "Laporan uji coba saja",
+      });
+      expect(moved.status).toBe(200);
+      // The BPBD's own desk at once; Pusdalops' within the seconds its clusters are kept.
+      expect([await cluster(REGIONAL, first), await cluster(NATIONAL, first)]).toEqual([null, [first, other]]);
+      await until(() => heard.some((one) => one.includes("forget")));
+      expect(heard.filter((one) => one.includes("forget")).map((one) => JSON.parse(one))).toEqual([
+        { forget: ["feed", "clusters regency 11.08"] },
+      ]);
     } finally {
       await changes.close();
     }

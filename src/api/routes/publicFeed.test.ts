@@ -1,20 +1,13 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import { edgeCache } from "../../adapters/cache/edgeCache";
 import { deskReportSchema } from "../../contract/desk";
 import { type Feed, feedSchema, watchSchema } from "../../contract/publicFeed";
 import { LIMITS, windowStart } from "../../domain/limits";
 import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
-import {
-  browser,
-  freshAddress,
-  freshNumber,
-  manualClock,
-  query,
-  testBindings,
-  testDatabase,
-  testEdgeStore,
-} from "../../testing/api";
+import type { EdgeCache } from "../../ports/edgeCache";
+import { browser, freshAddress, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
 import { exifDateTime } from "../../testing/jpegs";
 import { cameraJpeg } from "../../testing/photoBase";
 import { sendDraft, startDraft, turn } from "../../testing/walk";
@@ -241,13 +234,29 @@ describe("the public feed", () => {
   });
 });
 
-describe("the public feed at the edge", () => {
-  test("is read once a minute for each filter at a data centre, every reader handed the kept one", async () => {
-    // The cache's own clock, as the walk below moves the test's by minutes.
-    const kept = manualClock("2026-11-24T03:00:00.000Z");
-    const cached = testBindings({}, { clock, edge: testEdgeStore(kept) }).bindings;
+describe("the public feed kept in the process", () => {
+  // A process of its own, with its own clock, as the walks move the test's by minutes.
+  // Each key whose answer it had to work out is told in made.
+  const keeping = () => {
+    const kept = manualClock(clock.now());
+    const store = edgeCache(kept);
+    const made: string[] = [];
+    const edge: EdgeCache = {
+      keep: (key, seconds, make) =>
+        store.keep(key, seconds, () => {
+          made.push(key);
+          return make();
+        }),
+      forget: store.forget,
+    };
+    const cached = testBindings({}, { clock: kept, edge }).bindings;
     const cachedApi = (request: Request) =>
       api.app.fetch(request, { ...cached, db: testDatabase() } satisfies ApiBindings);
+    return { kept, cachedApi, made };
+  };
+
+  test("is made once a minute for each filter, and an officer's change through it shows at once", async () => {
+    const { kept, cachedApi } = keeping();
     const read = async (query = "") => feedSchema.parse((await browser(cachedApi).call("GET", `/feed${query}`)).json);
     const first = await read();
     const flood = await read("?hazard=flood&period=7");
@@ -255,12 +264,55 @@ describe("the public feed at the edge", () => {
       select v.code from place_village v join place_snapshot s on s.id = v.snapshot_id and s.active
       where v.regency_code = '11.08' order by v.code limit 1 offset 9`;
     const { ticket } = await sentReport(far?.code);
+    // Handled through another process: this one still hands out what it keeps.
     await handled(ticket);
     expect(await read()).toEqual(first);
     expect(await read("?hazard=flood&period=7")).toEqual(flood);
     expect((await read("?hazard=flood")).entries[0]?.status).toBe("in_handling");
-    kept.advance(60_000);
+    kept.advance(59_999);
+    expect(await read()).toEqual(first);
+    kept.advance(1);
     expect((await read()).entries).toHaveLength(first.entries.length + 1);
+
+    const officer = browser(cachedApi);
+    officer.cookies.set("seeded_session", (SEEDED_SESSIONS[2] as { token: string }).token);
+    const { revision } = deskReportSchema.parse((await officer.call("GET", `/desk/reports/${ticket}`)).json);
+    const moved = await officer.call("POST", `/desk/reports/${ticket}/status`, {
+      to: "closed",
+      revision,
+      note: "Air sudah surut sepenuhnya",
+    });
+    expect(moved.status).toBe(200);
+    expect((await read("?hazard=flood")).entries[0]?.status).toBe("closed");
+    expect((await read()).entries[0]?.status).toBe("closed");
+  });
+
+  test("a card opened by its id is looked for among the cards kept as long as the feed", async () => {
+    const { kept, cachedApi, made } = keeping();
+    const card = async (id: string) => (await browser(cachedApi).call("GET", `/feed/cards/${id}`)).status;
+    const [alone] = await query<{ code: string }>`
+      select v.code from place_village v join place_snapshot s on s.id = v.snapshot_id and s.active
+      where v.regency_code = '11.08' order by v.code limit 1 offset 11`;
+    const { ticket } = await sentReport(alone?.code);
+    // Shown and taken off by writes no officer made.
+    const shown = (status: string) => query`update ticket set status = ${status} where ticket_number = ${ticket}`;
+    await shown("in_handling");
+    const id = (await feed()).feed.entries[0]?.id as string;
+    expect(await card(id)).toBe(200);
+    // Every card's id made once, and the cards a desk reads with a report kept with them.
+    expect(await card(id)).toBe(200);
+    const officer = browser(cachedApi);
+    officer.cookies.set("seeded_session", (SEEDED_SESSIONS[2] as { token: string }).token);
+    expect((await officer.call("GET", `/desk/reports/${ticket}`)).status).toBe(200);
+    expect(made.filter((key) => key.startsWith("feed card"))).toEqual(["feed card ids", "feed cards"]);
+    await shown("under_review");
+    expect(await card(id)).toBe(404);
+    kept.advance(60_000);
+    expect(await card(id)).toBe(404);
+    await shown("in_handling");
+    expect(await card(id)).toBe(404);
+    kept.advance(60_000);
+    expect(await card(id)).toBe(200);
   });
 });
 

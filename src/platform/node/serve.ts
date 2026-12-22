@@ -2,6 +2,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { getRequestListener, type HttpBindings } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
+import { edgeCache } from "../../adapters/cache/edgeCache";
+import { forgottenIn } from "../../services/kept";
 import { ownMachineAddress } from "../address";
 import { ANSWER_HEADERS } from "../answerHeaders";
 import { createApp, type PageHandler, readSettings } from "../app";
@@ -35,9 +37,23 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
   const database = await connect(settings.databaseUrl);
   const photos = photoStoreOf(settings);
   const sites = sitesOf(settings);
-  // The open desks of every address, told of what the database says changed.
+  // The open desks of every address, told of what the database says changed. What the server keeps a short while
+  // forgets what an officer changed through another process, and everything when words may have passed unheard.
   const desks = deskHub();
-  const changes = listen(settings.databaseUrl, "desk", desks.hear, desks.missed);
+  const kept = edgeCache(started.clock);
+  const changes = listen(
+    settings.databaseUrl,
+    "desk",
+    (payload) => {
+      const forgotten = forgottenIn(payload);
+      if (forgotten === null) desks.hear(payload);
+      else for (const key of forgotten) kept.forget(key);
+    },
+    () => {
+      kept.forget("");
+      desks.missed();
+    },
+  );
   const apps = sites.map((site) =>
     createApp({
       ...started,
@@ -47,6 +63,7 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
       pages,
       runtime: "node",
       deskEvents: desks.events,
+      edge: kept,
       // The first address is the main one: pages name it as canonical, and only there may they be listed.
       mainOrigin: settings.appOrigin,
       development: middleware !== null,

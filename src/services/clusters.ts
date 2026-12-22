@@ -4,9 +4,12 @@ import type { StaffScope } from "../domain/deskRights";
 import { eventInstantMs } from "../domain/eventTime";
 import { DAY_MS } from "../domain/time";
 import type { ServiceBindings } from "./bindings";
+import { clustersKept } from "./kept";
 
 // Clusters are found among the reports of the last 30 days.
 const CLUSTER_DAYS = 30;
+// A region's clusters are worked out once in this long, however many open the feed, a desk or a report then.
+const CLUSTER_SECONDS = 10;
 
 export function clusterInput(row: ClusterRow): ClusterInput {
   return {
@@ -24,11 +27,16 @@ export function clusterInput(row: ClusterRow): ClusterInput {
 }
 
 // Each ticket's cluster among the recent reports of a region, or of all.
-export async function clusterMap(bindings: ServiceBindings, scope?: StaffScope): Promise<ReadonlyMap<string, Cluster>> {
-  const since = new Date(bindings.clock.now() - CLUSTER_DAYS * DAY_MS);
-  const [reports, links] = await Promise.all([
-    recentReports(bindings.db, since, scope),
-    recentLinks(bindings.db, since),
-  ]);
-  return clusterOfTicket(clustersOf(reports.map(clusterInput), links));
+export function clusterMap(
+  bindings: ServiceBindings,
+  scope: StaffScope = { level: "national" },
+): Promise<ReadonlyMap<string, Cluster>> {
+  return bindings.edge.keep(clustersKept(scope), CLUSTER_SECONDS, async () => {
+    const since = new Date(bindings.clock.now() - CLUSTER_DAYS * DAY_MS);
+    const [reports, links] = await Promise.all([
+      recentReports(bindings.db, since, scope),
+      recentLinks(bindings.db, since),
+    ]);
+    return clusterOfTicket(clustersOf(reports.map(clusterInput), links));
+  });
 }

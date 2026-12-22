@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { edgeCache } from "../adapters/cache/edgeCache";
 import { DAY_MS, HOUR_MS } from "../domain/time";
 import { run, sql } from "../platform/database";
 import { manualClock, testBindings, testDatabase } from "../testing/api";
@@ -130,5 +131,28 @@ describe("the clusters of the last 30 days", () => {
     const clusters = await clusterMap(bindings);
     expect(clusters.get(a)?.tickets).toEqual([a, moved]);
     expect(clusters.has(away)).toBe(false);
+  });
+});
+
+describe("the clusters kept in the process", () => {
+  test("a region's are worked out once in ten seconds, each region's apart", async () => {
+    const own = manualClock(NOW);
+    const kept = testBindings({}, { clock: own, edge: edgeCache(own) }).bindings;
+    const village = "11.08.01.2009";
+    const sentAt = NOW - DAY_MS;
+    const a = await sent({ sentAt, versions: [byName], village });
+    const b = await sent({ sentAt: sentAt + 60_000, versions: [byName], village });
+    const regency = { level: "regency", code: "11.08" } as const;
+    expect((await clusterMap(kept)).get(a)?.tickets).toEqual([a, b]);
+    const c = await sent({ sentAt: sentAt + 120_000, versions: [byName], village });
+    own.advance(9999);
+    expect((await clusterMap(kept)).get(a)?.tickets).toEqual([a, b]);
+    expect((await clusterMap(kept, regency)).get(a)?.tickets).toEqual([a, b, c]);
+    expect((await clusterMap(kept, { level: "regency", code: "11.01" })).has(a)).toBe(false);
+    own.advance(1);
+    expect((await clusterMap(kept, { level: "national" })).get(a)?.tickets).toEqual([a, b, c]);
+    const d = await sent({ sentAt: sentAt + 180_000, versions: [byName], village });
+    expect((await clusterMap(kept, regency)).get(a)?.tickets).toEqual([a, b, c]);
+    expect((await clusterMap(kept, { level: "province", code: "11" })).get(a)?.tickets).toEqual([a, b, c, d]);
   });
 });

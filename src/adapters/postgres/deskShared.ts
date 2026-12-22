@@ -1,5 +1,5 @@
 import type { StaffScope } from "../../domain/deskRights";
-import { empty, type Query, sql } from "../../platform/database";
+import { type Database, empty, type Query, run, sql } from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
 
 // What every desk query and write shares: the region an account may read, and the log of its acts.
@@ -38,3 +38,8 @@ export const actionRow = (staff: StaffPrincipal, ticketNumber: string, action: L
       staff_scope_code)
     values (${ticketNumber}, ${staff.staffId}, ${staff.label}, ${staff.role}, ${action}, ${at}, ${staff.scope.level},
       ${staff.scope.level === "national" ? null : staff.scope.code})`;
+
+// A word on the desks' channel for every process that listens, sent at once.
+export const tellDesks = async (db: Database, payload: string): Promise<void> => {
+  await run(db, sql`select pg_notify('desk', ${payload})`);
+};

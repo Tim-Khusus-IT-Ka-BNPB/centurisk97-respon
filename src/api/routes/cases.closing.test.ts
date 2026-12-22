@@ -1,8 +1,11 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
+import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import { edgeCache } from "../../adapters/cache/edgeCache";
 import { caseListSchema } from "../../contract/cases";
 import { deskReportSchema } from "../../contract/desk";
+import { feedSchema } from "../../contract/publicFeed";
 import { ERASE_AFTER_MS, erasePersonalData } from "../../services/cases";
-import { browser, loseInserts, query, testBucket } from "../../testing/api";
+import { browser, loseInserts, query, testBucket, testDatabase } from "../../testing/api";
 import {
   bindings,
   clock,
@@ -23,6 +26,8 @@ import {
   tick,
   view,
 } from "../../testing/cases";
+import { api } from "../app";
+import type { ApiBindings } from "../context";
 
 vi.setConfig({ testTimeout: 90_000 });
 
@@ -181,6 +186,24 @@ describe("closing", () => {
     const report = deskReportSchema.parse((await desk.call("GET", `/desk/reports/${ticket}`)).json);
     expect(report.status).toBe("invalid");
     expect(report.history.filter((one) => one.status === "closed")).toEqual([]);
+  });
+
+  test("the report BNPB's accepting closes is on the feed at once", async () => {
+    const { fileId } = await opened();
+    expect((await close(fileId, clockDay())).status).toBe(200);
+    // A process that keeps the feed it reads.
+    const keeping = { ...bindings, edge: edgeCache(clock) };
+    const keepingApi = (request: Request) =>
+      api.app.fetch(request, { ...keeping, db: testDatabase() } satisfies ApiBindings);
+    const feed = async () => feedSchema.parse((await browser(keepingApi).call("GET", "/feed")).json);
+    const before = await feed();
+    const desk = browser(keepingApi);
+    desk.cookies.set("seeded_session", (SEEDED_SESSIONS[DESK] as { token: string }).token);
+    tick();
+    expect((await desk.call("POST", `/cases/${fileId}/accept`)).status).toBe(200);
+    const after = await feed();
+    expect(after).not.toEqual(before);
+    expect(after.entries[0]?.status).toBe("closed");
   });
 
   test("an accepted file opened again waits for a new closing, and its report stays closed", async () => {

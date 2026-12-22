@@ -3,6 +3,7 @@ import { api } from "../api/app";
 import { type ApiCall, createBridge } from "../api/bridge";
 import type { Clock } from "../ports/clock";
 import type { DeskEvents } from "../ports/deskEvents";
+import type { EdgeCache } from "../ports/edgeCache";
 import type { PhotoStore } from "../ports/photoStore";
 import { runBacking } from "../services/backing";
 import { runEstimates } from "../services/estimating";
@@ -85,6 +86,8 @@ export type AppParts = {
   readonly mainOrigin?: string;
   // Vite draws the pages and adds scripts and styles of its own, so they carry no policy of their own.
   readonly development?: boolean;
+  // What the server keeps a short while; this app's own where none is handed in.
+  readonly edge?: EdgeCache;
 };
 
 // respon as one fetch for every request, and the run every 15 minutes.
@@ -99,8 +102,9 @@ export function createApp({
   deskEvents,
   mainOrigin,
   development = false,
+  edge,
 }: AppParts) {
-  const bindings = createServices(settings, log, db, photos, clock, fetch, deskEvents);
+  const bindings = createServices(settings, log, db, photos, clock, fetch, deskEvents, edge);
   const fetchApi = async (apiRequest: Request) => api.app.fetch(apiRequest, bindings);
   const main = mainOrigin ?? settings.appOrigin;
   const indexable = settings.appEnv === "production" && settings.appOrigin === main;

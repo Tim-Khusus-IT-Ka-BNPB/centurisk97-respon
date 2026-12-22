@@ -66,6 +66,7 @@ import type { StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { admitted, type Refused } from "./desk";
 import { at } from "./draftView";
+import { forgetChanged } from "./kept";
 
 // The BPBD's follow-up files (upstream "Data lanjutan BPBD", M09), on the web only: the regency's
 // BPBD accounts keep a file and its team; members sign in by a one-time link; BNPB reads every
@@ -760,7 +761,9 @@ export async function acceptCaseFile(
     { fileId, ticketNumber: file.ticketNumber, status: final.status, staffId: staff.staffId, by: staff.label },
     new Date(bindings.clock.now()),
   );
-  return done ? { kind: "ok", body: { fileId } } : { kind: "changed" };
+  if (!done) return { kind: "changed" };
+  await forgetChanged(bindings, staff.scope);
+  return { kind: "ok", body: { fileId } };
 }
 
 // BNPB opens a proposed or closed file again, with its reason: a mistyped closing, or a person

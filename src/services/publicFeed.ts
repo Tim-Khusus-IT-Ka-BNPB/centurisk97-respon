@@ -20,11 +20,12 @@ import type { ServiceBindings } from "./bindings";
 import { clusterMap } from "./clusters";
 import { changeTicket, type DeskChange } from "./desk";
 import { at, draftZone } from "./draftView";
+import { FEED_KEPT } from "./kept";
 import { checkLimits, type LimitRefusal } from "./limits";
 
 // The feed shows the newest 100 entries.
 const ENTRIES = 100;
-// Everyone sees the same feed, so one read serves a data centre's readers for a minute.
+// Everyone sees the same feed, so one read serves a process's readers for a minute.
 const FEED_SECONDS = 60;
 const PROOFS = 4;
 
@@ -109,15 +110,16 @@ export type ShownCard = {
 };
 
 // Every card the Alun-alun shows now, of every kind and time, also those a filter reaches past the
-// newest the unfiltered feed reads: each by the key its id is made from.
-async function standingCards(bindings: ServiceBindings) {
-  const [shown, clusterOf] = await Promise.all([shownTickets(bindings.db), clusterMap(bindings)]);
-  return [...standingOf(shown, clusterOf).entries()].map(([key, row]) => ({
-    key,
-    tickets: clusterOf.get(row.ticket_number)?.tickets ?? [row.ticket_number],
-    ticketNumber: row.ticket_number,
-  }));
-}
+// newest the unfiltered feed reads: each by the key its id is made from. Kept as long as the feed.
+const standingCards = (bindings: ServiceBindings) =>
+  bindings.edge.keep(`${FEED_KEPT} cards`, FEED_SECONDS, async () => {
+    const [shown, clusterOf] = await Promise.all([shownTickets(bindings.db), clusterMap(bindings)]);
+    return [...standingOf(shown, clusterOf).entries()].map(([key, row]) => ({
+      key,
+      tickets: clusterOf.get(row.ticket_number)?.tickets ?? [row.ticket_number],
+      ticketNumber: row.ticket_number,
+    }));
+  });
 
 // The card a report shows on, with its id; null where the feed shows it on none. Only that card's id
 // is made: the desk reads this with every report.
@@ -127,12 +129,15 @@ export async function cardOfReport(bindings: ServiceBindings, ticketNumber: stri
   return { cardId: await cardIdOf(bindings, card.key), tickets: card.tickets, ticketNumber: card.ticketNumber };
 }
 
-// The card the feed shows under this id; null where it shows none.
+// The card the feed shows under this id; null where it shows none. Every card's id is made once for as
+// long as the feed is kept, so a card opened by a shared link costs no more than a look.
 export async function cardById(bindings: ServiceBindings, cardId: string): Promise<ShownCard | null> {
-  for (const card of await standingCards(bindings))
-    if ((await cardIdOf(bindings, card.key)) === cardId)
-      return { cardId, tickets: card.tickets, ticketNumber: card.ticketNumber };
-  return null;
+  const byId = await bindings.edge.keep(`${FEED_KEPT} card ids`, FEED_SECONDS, async () => {
+    const cards = await standingCards(bindings);
+    return new Map(await Promise.all(cards.map(async (card) => [await cardIdOf(bindings, card.key), card] as const)));
+  });
+  const card = byId.get(cardId);
+  return card === undefined ? null : { cardId, tickets: card.tickets, ticketNumber: card.ticketNumber };
 }
 
 export type FeedAnswer =
@@ -143,26 +148,25 @@ export type FeedAnswer =
 export async function publicFeed(bindings: ServiceBindings, address: string, filter: FeedFilter): Promise<FeedAnswer> {
   const refusal = await checkLimits(bindings, [["address.feed", { kind: "address", bucket: address }]]);
   if (refusal) return { kind: "limit", refusal };
-  const key = `feed?hazard=${filter.hazardType ?? ""}&province=${filter.provinceCode ?? ""}&period=${filter.period}`;
-  const kept = await bindings.edge.get(key);
-  if (kept !== null) return { kind: "ok", feed: JSON.parse(kept) as Feed };
-  const [shown, clusterOf, proofs] = await Promise.all([
-    shownReports(bindings.db, filter),
-    clusterMap(bindings),
-    publicProofs(bindings.db),
-  ]);
-  const since = feedSince(filter.period, bindings.clock.now(), shown[0] ? Date.parse(shown[0].sent_at) : null);
-  const standing = standingOf(
-    shown.filter((one) => since === null || Date.parse(one.sent_at) >= since),
-    clusterOf,
-  );
-  const entries = await Promise.all(
-    [...standing.entries()]
-      .slice(0, ENTRIES)
-      .map(async ([key, row]) => cardEntry(row, await cardIdOf(bindings, key), clusterOf, proofs)),
-  );
-  const feed = { entries };
-  await bindings.edge.put(key, JSON.stringify(feed), FEED_SECONDS);
+  const key = `${FEED_KEPT}?hazard=${filter.hazardType ?? ""}&province=${filter.provinceCode ?? ""}&period=${filter.period}`;
+  const feed = await bindings.edge.keep(key, FEED_SECONDS, async (): Promise<Feed> => {
+    const [shown, clusterOf, proofs] = await Promise.all([
+      shownReports(bindings.db, filter),
+      clusterMap(bindings),
+      publicProofs(bindings.db),
+    ]);
+    const since = feedSince(filter.period, bindings.clock.now(), shown[0] ? Date.parse(shown[0].sent_at) : null);
+    const standing = standingOf(
+      shown.filter((one) => since === null || Date.parse(one.sent_at) >= since),
+      clusterOf,
+    );
+    const entries = await Promise.all(
+      [...standing.entries()]
+        .slice(0, ENTRIES)
+        .map(async ([key, row]) => cardEntry(row, await cardIdOf(bindings, key), clusterOf, proofs)),
+    );
+    return { entries };
+  });
   return { kind: "ok", feed };
 }
 
@@ -182,7 +186,9 @@ export async function feedCard(bindings: ServiceBindings, address: string, cardI
     clusterMap(bindings),
     publicProofs(bindings.db),
   ]);
-  return { kind: "ok", entry: cardEntry(row as ShownRow, cardId, clusterOf, proofs) };
+  // The kept cards may still name a report that left the feed by a change no officer made.
+  if (row === undefined) return { kind: "notFound" };
+  return { kind: "ok", entry: cardEntry(row, cardId, clusterOf, proofs) };
 }
 
 export type FeedProofAnswer =

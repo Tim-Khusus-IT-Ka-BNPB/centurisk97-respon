@@ -1,4 +1,3 @@
-import { type EdgeStore, edgeCache } from "../adapters/cache/edgeCache";
 import { seededIdentity } from "../adapters/identity/seeded";
 import { modelOff } from "../adapters/model/off";
 import { signalsOff } from "../adapters/signals/http";
@@ -10,6 +9,7 @@ import { deskHub } from "../platform/deskHub";
 import { createLogger, type LogLine } from "../platform/log";
 import { parseSettings } from "../platform/settings";
 import type { DeskEvents } from "../ports/deskEvents";
+import type { EdgeCache } from "../ports/edgeCache";
 import type { ModelPort } from "../ports/model";
 import type { PhotoStore } from "../ports/photoStore";
 import type { SignalPort } from "../ports/signals";
@@ -125,24 +125,12 @@ type TestOptions = {
   readonly clock?: { now(): number };
   readonly model?: ModelPort;
   readonly signals?: SignalPort;
-  readonly edge?: EdgeStore;
+  readonly edge?: EdgeCache;
   readonly deskEvents?: DeskEvents;
 };
 
-// Cloudflare's cache as a map that honours max-age by the test's clock.
-export function testEdgeStore(clock: { now(): number }): EdgeStore {
-  const kept = new Map<string, { text: string; until: number }>();
-  return {
-    async match(key) {
-      const found = kept.get(key);
-      return found !== undefined && found.until > clock.now() ? new Response(found.text) : undefined;
-    },
-    async put(key, response) {
-      const seconds = Number(/max-age=(\d+)/.exec(response.headers.get("cache-control") ?? "")?.[1] ?? 0);
-      kept.set(key, { text: await response.text(), until: clock.now() + seconds * 1000 });
-    },
-  };
-}
+// Keeps nothing, so a change shows on the next read.
+const keepsNothing: EdgeCache = { keep: (_key, _seconds, make) => make(), forget: () => {} };
 
 // Settings, ports and a capturing logger for API tests, as the Worker would hand them in.
 export function testBindings(
@@ -174,8 +162,8 @@ export function testBindings(
       model: options.model ?? modelOff,
       signals: options.signals ?? signalsOff,
       photos: testBucket(),
-      // No cache unless a test hands one in, so a change shows on the next read.
-      edge: edgeCache(TEST_ORIGIN, options.edge ?? null),
+      // Nothing kept unless a test hands in a store.
+      edge: options.edge ?? keepsNothing,
       deskEvents: options.deskEvents ?? deskHub().events,
     },
     lines,
