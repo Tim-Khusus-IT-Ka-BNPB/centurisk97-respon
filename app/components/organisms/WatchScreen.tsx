@@ -1,8 +1,9 @@
-import { Icon, Notice } from "@centurisk97/platform/kit";
+import { Icon, Notice, StepNumber } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Watch } from "../../../src/contract/publicFeed";
 import type { Instant } from "../../../src/copy/time";
+import { advicePoints, reachesFarther } from "../../../src/domain/volcano";
 import { cn } from "../../lib/cn";
 import { isLimit } from "../../lib/envelope";
 import { limitText } from "../../lib/status";
@@ -71,6 +72,53 @@ function Forecast({ forecast }: { readonly forecast: Watch["forecast"] }) {
   );
 }
 
+const DISTANCE = /(\d+(?:[.,]\d+)?\s?(?:km|kilometer|meter)\b)/i;
+
+// PVMBG's words as they are, with each distance standing out.
+function Distances({ text }: { readonly text: string }) {
+  const parts = text.split(DISTANCE);
+  return parts.map((part, at) =>
+    at % 2 === 0 ? (
+      part
+    ) : (
+      <strong key={parts.slice(0, at).join("")} className="font-bold whitespace-nowrap">
+        {part}
+      </strong>
+    ),
+  );
+}
+
+// PVMBG's full advice, closed until asked for: its own points, one sentence to a line. It is always Indonesian.
+function Advice({ advice, name }: { readonly advice: string; readonly name: string }) {
+  const t = useText();
+  const points = advicePoints(advice);
+  return (
+    <details className="group basis-full">
+      <summary
+        aria-label={`${t("watch.volcano.advice")}, ${name}`}
+        className="flex min-h-target w-fit cursor-pointer list-none items-center gap-1.5 rounded-control font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden"
+      >
+        {t("watch.volcano.advice")}
+        <Icon name="chevronRight" className="size-4 rotate-90 group-open:-rotate-90" />
+      </summary>
+      <ol lang="id" className="flex max-w-[65ch] flex-col divide-y divide-line border-t border-line">
+        {points.map((sentences, index) => (
+          <li key={sentences.join(" ")} className="flex gap-3 py-4 last:pb-2">
+            {points.length > 1 ? <StepNumber value={index + 1} /> : null}
+            <div className="flex min-w-0 flex-col gap-2 pt-1.5 wrap-anywhere">
+              {sentences.map((sentence) => (
+                <p key={sentence}>
+                  <Distances text={sentence} />
+                </p>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
   const t = useText();
   return (
@@ -102,20 +150,28 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
               {volcanoes.raised.map((one) => (
                 <li
                   key={one.name}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-3 first:border-t-0"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line p-4 first:border-t-0"
                 >
                   <span className={cn("rounded-control px-2 text-meta font-semibold", VOLCANO_STYLE[one.level - 1])}>
                     {t(`watch.volcano.level.${one.level}`)}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-bold">{t("watch.volcano.name", { name: one.name })}</span>
-                    <span className="block text-meta text-muted">
-                      {one.province}.{" "}
+                  <span className="min-w-0 flex-1 text-card font-bold">
+                    {t("watch.volcano.name", { name: one.name })}
+                  </span>
+                  <div className="flex basis-full flex-col gap-1">
+                    <p className="text-meta text-muted">{one.province}</p>
+                    <p className="font-semibold">
                       {one.radiusKm === null
                         ? t("watch.volcano.noRadius")
                         : t("watch.volcano.radius", { km: one.radiusKm })}
-                    </span>
-                  </span>
+                    </p>
+                    {reachesFarther(one.radiusKm, one.advice) ? (
+                      <p className="flex gap-2">
+                        <Icon name="triangleAlert" className="mt-0.5 size-5 shrink-0 text-warn-icon" />
+                        {t("watch.volcano.farther")}
+                      </p>
+                    ) : null}
+                  </div>
                   {one.report === null ? null : (
                     <a
                       href={one.report}
@@ -127,6 +183,9 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
                       <Icon name="link" className="size-4" />
                     </a>
                   )}
+                  {one.advice ? (
+                    <Advice advice={one.advice} name={t("watch.volcano.name", { name: one.name })} />
+                  ) : null}
                 </li>
               ))}
             </ul>

@@ -48,8 +48,16 @@ export const WATCH: Watch = {
     madeAt: "2026-11-10T15:47:44+07:00",
     counts: [42, 24, 2, 1],
     raised: [
-      { name: "Uji", province: "Jawa Timur", level: 4, radiusKm: 7, report: "https://magma.esdm.go.id/v1/x" },
-      { name: "Dua", province: "Bali", level: 3, radiusKm: null, report: null },
+      {
+        name: "Uji",
+        province: "Jawa Timur",
+        level: 4,
+        radiusKm: 7,
+        report: "https://magma.esdm.go.id/v1/x",
+        advice: "1. Jauhi radius 7 km. Pada sektor selatan jauhi sejauh 13 km. 2. Waspada hujan abu.",
+      },
+      { name: "Dua", province: "Bali", level: 3, radiusKm: null, report: null, advice: "Ikuti arahan petugas." },
+      { name: "Tiga", province: "Bali", level: 3, radiusKm: 2, report: null, advice: null },
     ],
   },
 };

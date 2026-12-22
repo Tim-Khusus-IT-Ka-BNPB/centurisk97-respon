@@ -16,5 +16,7 @@
   "watch.volcano.noRadius": "Ikuti imbauan petugas setempat.",
   "watch.volcano.report": "Laporan MAGMA",
   "watch.volcano.none": "Tidak ada gunung api berstatus Siaga atau Awas.",
-  "watch.volcano.unavailable": "Status gunung api belum bisa dibaca."
+  "watch.volcano.unavailable": "Status gunung api belum bisa dibaca.",
+  "watch.volcano.farther": "Di beberapa sungai dan sektor jaraknya lebih jauh, baca anjurannya.",
+  "watch.volcano.advice": "Baca anjuran lengkap PVMBG"
 }

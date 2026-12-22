@@ -36,6 +36,26 @@ test("the regencies on watch with their level and threats, and volcanoes by leve
   expect(screen.getByRole("link", { name: "Kejadian" }).getAttribute("href")).toBe("/feed");
 });
 
+test("PVMBG's own advice opens as its points, one sentence to a line, and a farther reach than the radius is told", async () => {
+  draw({ kind: "watch", watch: WATCH });
+  const volcanoes = within(await screen.findByRole("region", { name: "Status gunung api" }));
+  const rows = volcanoes.getAllByRole("listitem").filter((one) => /^(?:Awas|Siaga)Gunung/.test(one.textContent ?? ""));
+  const [far, plain, none] = rows as [HTMLElement, HTMLElement, HTMLElement];
+  expect(within(far).getByText(/jaraknya lebih jauh/)).toBeTruthy();
+  expect(far.querySelector("summary")?.getAttribute("aria-label")).toBe("Baca anjuran lengkap PVMBG, Gunung Uji");
+  const points = far.querySelectorAll("ol > li");
+  expect([...points].map((point) => [...point.querySelectorAll("p")].map((line) => line.textContent))).toEqual([
+    ["Jauhi radius 7 km.", "Pada sektor selatan jauhi sejauh 13 km."],
+    ["Waspada hujan abu."],
+  ]);
+  expect([...far.querySelectorAll("strong")].map((one) => one.textContent)).toEqual(["7 km", "13 km"]);
+  expect(far.querySelector("ol")?.lang).toBe("id");
+  // One point needs no number.
+  expect(plain.querySelector("ol")?.textContent).toBe("Ikuti arahan petugas.");
+  expect(within(plain).queryByText(/jaraknya lebih jauh/)).toBeNull();
+  expect(none.querySelector("details")).toBeNull();
+});
+
 test("nothing on watch says so; a file not read says it cannot be known", async () => {
   draw({
     kind: "watch",

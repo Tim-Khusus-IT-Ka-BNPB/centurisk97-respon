@@ -11,6 +11,7 @@ type Volcano = {
   readonly level: VolcanoLevel;
   readonly radius_km?: number | null;
   readonly laporan?: string | null;
+  readonly rekomendasi?: string | null;
 };
 
 export type VolcanoFile = {
@@ -50,6 +51,7 @@ export type VolcanoSummary = {
     readonly level: 3 | 4;
     readonly radiusKm: number | null;
     readonly report: string | null;
+    readonly advice: string | null;
   }[];
 };
 
@@ -70,7 +72,39 @@ export function volcanoSummary(file: VolcanoFile): VolcanoSummary {
         province: one.prov,
         level: one.level as 3 | 4,
         radiusKm: one.radius_km ?? null,
+        advice: one.rekomendasi ?? null,
         report: one.laporan && MAGMA.test(one.laporan) ? one.laporan : null,
       })),
   };
 }
+
+// How PVMBG numbers its advice: "1. ...", "(1) ..." or "1) ...".
+const NUMBERING = [/\((\d+)\)/g, /(?<![\d.,])(\d+)\.(?=\s)/g, /(?<![\d(])(\d+)\)/g] as const;
+// Where a sentence ends: never after an initial or a title, as in "G. Merapi" and "Prof. Dr.".
+const SENTENCE = /(?<=\.)(?<!(?<!\p{L})\p{Lu}\p{L}{0,3}\.) (?=\p{Lu})/u;
+
+// PVMBG's advice as its own points, each cut into sentences. The words stay PVMBG's: only their numbers and spare
+// spaces go. A number opens a point only when it is the next one, so "(lihat poin 1)" stays inside its point.
+export function advicePoints(advice: string): readonly (readonly string[])[] {
+  const text = advice.replace(/\s+/g, " ").replace(/\[ /g, "[").replace(/ \]/g, "]").trim();
+  for (const numbering of NUMBERING) {
+    const marks: RegExpExecArray[] = [];
+    for (const found of text.matchAll(numbering)) if (Number(found[1]) === marks.length + 1) marks.push(found);
+    if (marks[0]?.index !== 0) continue;
+    return marks.map((mark, at) =>
+      text
+        .slice(mark.index + mark[0].length, marks[at + 1]?.index)
+        .trim()
+        .split(SENTENCE),
+    );
+  }
+  return text === "" ? [] : [text.split(SENTENCE)];
+}
+
+const KM = /(\d+(?:[.,]\d+)?) ?(?:km|kilometer)\b/gi;
+
+// PVMBG names a farther reach along some rivers or sectors than the plain radius.
+export const reachesFarther = (radiusKm: number | null, advice: string | null): boolean =>
+  radiusKm !== null &&
+  advice !== null &&
+  [...advice.matchAll(KM)].some((found) => Number((found[1] as string).replace(",", ".")) > radiusKm);

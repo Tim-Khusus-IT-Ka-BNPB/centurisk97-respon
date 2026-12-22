@@ -64,6 +64,7 @@ export const watchSchema = z.strictObject({
           level: z.union([z.literal(3), z.literal(4)]),
           radiusKm: z.number().nullable(),
           report: z.string().nullable(),
+          advice: z.string().nullable(),
         }),
       ),
     })

@@ -46,9 +46,9 @@ describe("the volcano file", () => {
       madeAt: "2026-11-10T15:47:44+07:00",
       counts: [1, 1, 2, 1],
       raised: [
-        { name: "Awas", province: "Jawa Timur", level: 4, radiusKm: null, report: one.laporan },
-        { name: "Agung", province: "Jawa Timur", level: 3, radiusKm: 5, report: one.laporan },
-        { name: "Bromo", province: "Jawa Timur", level: 3, radiusKm: 5, report: null },
+        { name: "Awas", province: "Jawa Timur", level: 4, radiusKm: null, report: one.laporan, advice: null },
+        { name: "Agung", province: "Jawa Timur", level: 3, radiusKm: 5, report: one.laporan, advice: null },
+        { name: "Bromo", province: "Jawa Timur", level: 3, radiusKm: 5, report: null, advice: null },
       ],
     });
     expect(volcanoSummary(SEED as unknown as VolcanoFile).counts).toEqual([42, 24, 3, 0]);
