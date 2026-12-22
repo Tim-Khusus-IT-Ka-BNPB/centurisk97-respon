@@ -130,10 +130,29 @@ function victimsTold(states: Partial<Record<FieldId, FieldState>>): FieldState |
   return { state: "value", value: "yes", ...quoted(state.quote, state.translation ?? null) };
 }
 
-// "Koreksi: ...", "maksud saya ...", "bukan 3 tapi 5": words that put right what was told before, on any card.
-// "Salah satu rumah" and "bukan cuma rumah" do not.
-const CORRECTION =
-  /\b(?:koreksi(?:nya)?|ralat(?:nya)?|maksud(?:nya| saya|ku)|(?:se)?harusnya|salah(?! (?:satu|seorang))|bukan(?! (?:cuma|hanya|sekadar|main|saja)))\b/i;
+// Words that put right what was told before, on any card. "Ini bukan banjir biasa", "saya bukan warga sini",
+// "harusnya ada perahu karet" and "jalannya salah arah" only tell more.
+const FIGURE =
+  "(?:\\d|(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\\b(?!-))";
+const CLAUSE_END = "\\s*(?:[,.;:!]|$)";
+const BUKAN = "bukan(?! (?:cuma|hanya|sekadar|sekedar|main|saja|hoaks|hoax|bohong|bercanda|becanda)\\b)";
+const CORRECTION = new RegExp(
+  [
+    "\\b(?:koreksi|ralat)(?:nya)?\\b",
+    "\\bmaksud(?:nya| saya|ku)\\b",
+    // "Harusnya 5", "harusnya yang meninggal dua orang", "5 orang harusnya".
+    `\\b(?:se)?harusnya(?= (?:\\p{L}+ ){0,2}${FIGURE}|${CLAUSE_END})`,
+    // "Yang tadi salah, 5 orang", "saya salah ketik".
+    `\\bsalah(?! (?:satu|seorang)\\b)(?= ${FIGURE}| (?:tulis|ketik|sebut|isi|pilih|pencet|tekan|hitung)|${CLAUSE_END})`,
+    // "Bukan jam 6", "bukan yang tiga".
+    `\\b${BUKAN} (?:\\p{L}+ )?${FIGURE}`,
+    // "Bukan meninggal tapi luka berat".
+    `(?<!\\b(?:saya|aku|kami|kita) )\\b${BUKAN}(?: (?!biasa\\b)[\\p{L}\\d.]+){1,5},? (?:tapi|tetapi|melainkan)\\b`,
+    // "Rusak berat, bukan ringan".
+    `(?<!(?:^|[.;] ?)(?:saya|aku|kami|kita)\\b[^.;]*), ?${BUKAN}(?: [\\p{L}\\d]+){1,3}${CLAUSE_END}`,
+  ].join("|"),
+  "iu",
+);
 export const isCorrection = (message: string): boolean => CORRECTION.test(message);
 
 // The half of a correction that is not so: "bukan jam 6".
@@ -210,7 +229,8 @@ export function applyStory(
   // More of the story after the chronology is settled joins it, unless it puts an answer right. In news, words of
   // a danger join it always: they may change no answer, and then could not be sent.
   const cry = content.followUp != null && extraction.lifeAtRisk;
-  const corrected = onReview || (correction && Object.keys(offered).length > 0);
+  const corrected =
+    onReview || (correction && Object.keys(offered).some((id) => isSettled(content.states[id as FieldId])));
   if (!isDirect && (cry || (!corrected && chronology?.state === "value")))
     offered.chronology = chronologyWithWords(
       chronology,

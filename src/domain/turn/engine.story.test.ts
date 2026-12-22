@@ -315,7 +315,37 @@ describe("a story applied", () => {
       ["seharusnya 5", true],
       ["harusnya 5", true],
       ["yang tadi salah, 5 orang", true],
+      ["seharusnya ada 5", true],
+      ["harusnya jam 8", true],
+      ["harusnya yang meninggal dua orang", true],
+      ["5 orang harusnya", true],
+      ["salah, 5 orang", true],
+      ["saya salah ketik, 5 orang", true],
+      ["jumlahnya salah 5 orang", true],
+      ["tulisan saya tadi salah", true],
       ["bukan jam 6", true],
+      ["bukan 3, 5 orang", true],
+      ["bukan yang tiga", true],
+      ["kemarin bukan hari ini", true],
+      ["bukan meninggal tapi luka berat", true],
+      ["bukan karena hujan, melainkan tanggul jebol", true],
+      ["rusak berat, bukan rusak ringan", true],
+      ["rusak berat, bukan ringan. Tolong", true],
+      ["ini bukan banjir biasa", false],
+      ["ini bukan banjir biasa, sudah 3 hari", false],
+      ["bukan banjir biasa tapi setinggi atap", false],
+      ["bukan gempa yang biasa tapi keras sekali", false],
+      ["airnya bukan dari sungai", false],
+      ["saya bukan warga sini", false],
+      ["saya bukan warga sini tapi lihat sendiri", false],
+      ["kami warga desa sebelah, bukan korban", false],
+      ["ini bukan hoaks tapi benar", false],
+      ["ini serius, bukan bercanda", false],
+      ["bukan satu-satunya jalan", false],
+      ["harusnya ada perahu karet", false],
+      ["seharusnya warga sudah mengungsi", false],
+      ["jalannya salah arah jadi macet", false],
+      ["warga salah paham", false],
       ["salah satu rumah roboh", false],
       ["salah seorang warga hilang", false],
       ["bukan cuma rumah yang roboh", false],
@@ -396,7 +426,7 @@ describe("a story applied", () => {
       expect(apply(unknown, "ralat: 5 rumah sejak kemarin", {}, {}, at)).toMatchObject({ changed: [] });
     });
 
-    test("joins the story only when it changes no answer, so nothing told is lost", () => {
+    test("joins the story unless it changes an answer, so nothing told is lost", () => {
       const value = { steps: [[], ["slowRise"]], otherText: {}, note: "Air naik.", text: "x" };
       const settled = {
         hazardType: { state: "value", value: "flood", origin: "tappedOption" },
@@ -408,6 +438,9 @@ describe("a story applied", () => {
       });
       const changed = apply(settled, "koreksi, 5 meninggal", { dead: count(5, "5 meninggal") }, {}, at);
       expect(changed.kind === "applied" && changed.content.states.chronology).toEqual(settled.chronology);
+      expect(apply(settled, "koreksi, 2 luka", { injured: count(2, "2 luka") }, {}, at)).toMatchObject({
+        content: { states: { injured: { value: 2 }, chronology: { value: { note: "Air naik. koreksi, 2 luka." } } } },
+      });
     });
   });
 });
