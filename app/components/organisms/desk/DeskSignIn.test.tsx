@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../../src/api/envelope";
 import { renderDesk } from "../../../testing/desk";
 import { never } from "../../../testing/render";
@@ -46,6 +46,22 @@ describe("signing in and refusals", () => {
     );
     expect(screen.queryByLabelText("Kode masuk")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("built without the code form, no form for a code is drawn", async () => {
+    vi.stubEnv("VITE_CODE_SIGN_IN", "off");
+    try {
+      const page = (
+        <main>
+          Meja laporan
+          <DeskSignIn envelope={null} />
+        </main>
+      );
+      await renderDesk(page, { path: "/desk" });
+      expect(screen.getByRole("main").children).toHaveLength(0);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   test("back from auth without the desk: why, and the button signs in with another account", async () => {

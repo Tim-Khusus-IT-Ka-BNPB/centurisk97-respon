@@ -22,7 +22,8 @@ COPY public ./public
 COPY tools/reference-import ./tools/reference-import
 COPY tools/read-unread ./tools/read-unread
 COPY scripts/db ./scripts/db
-RUN pnpm build
+# Staff sign in through auth here, so the form for the seeded codes stays out of the files.
+RUN VITE_CODE_SIGN_IN=off pnpm build
 
 # DB-IP's free city and ASN files, for the desk's rough place of a sender. Each build fetches the month's.
 FROM base AS geoip

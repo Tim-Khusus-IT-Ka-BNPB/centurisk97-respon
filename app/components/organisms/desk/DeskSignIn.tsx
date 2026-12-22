@@ -50,9 +50,11 @@ export function DeskSignIn({
   readonly signInUrl?: string | null;
 }) {
   if (signInUrl !== null) return <AccountSignIn signInUrl={signInUrl} />;
-  return <CodeSignIn envelope={envelope} />;
+  // The image is built without the code form (Dockerfile): auth signs its staff in.
+  return import.meta.env.VITE_CODE_SIGN_IN === "off" ? null : <CodeSignIn envelope={envelope} />;
 }
 
+// The seeded codes of one's own machine and the tests.
 function CodeSignIn({ envelope }: { readonly envelope: ErrorEnvelope | null }) {
   const t = useText();
   const busy = useNavigation().state === "submitting";
