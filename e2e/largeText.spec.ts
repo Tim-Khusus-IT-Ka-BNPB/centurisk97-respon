@@ -4,11 +4,13 @@ import { ownAddress, speak, test } from "./support.ts";
 
 test.beforeEach(async ({ context }) => ownAddress(context));
 
-// Every page the menu reaches.
+// Every page the menu reaches, and the views and pages one tap further.
 const PAGES = [
   "/",
   "/info",
+  "/info?regency=11.08",
   "/feed",
+  "/feed?mode=peringatan",
   "/missing",
   "/numbers",
   "/help",
@@ -18,6 +20,7 @@ const PAGES = [
   "/prepare",
   "/about",
   "/privacy",
+  "/track",
 ];
 
 // Indonesian and every language with words of its own.
@@ -83,10 +86,48 @@ const problemsOf = (page: Page) =>
     return found;
   }, page.viewportSize()?.width ?? 0);
 
+// At the size most people read, no word is broken over two lines: a label squeezed by what is beside it breaks to a
+// letter a line ("PDF" on Edukasi siaga did). A small phone, a common one and a tablet, closed parts opened too. A
+// line may end after a hyphen or a slash.
+async function brokenWords(page: Page): Promise<string[]> {
+  await page.evaluate(async () => {
+    for (const one of document.querySelectorAll("details")) one.open = true;
+    await document.fonts.ready;
+  });
+  const found: string[] = [];
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForFunction((wide) => document.documentElement.clientWidth === wide, width);
+    const broken = await page.evaluate(() => {
+      const words: string[] = [];
+      const range = document.createRange();
+      const lines = () => new Set([...range.getClientRects()].filter((line) => line.width > 0).map((line) => line.top));
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        range.selectNodeContents(node);
+        if (lines().size < 2) continue;
+        // Not drawn, or read out only.
+        const around = node.parentElement;
+        if (!around?.checkVisibility({ visibilityProperty: true }) || around.getBoundingClientRect().width <= 1)
+          continue;
+        for (const word of (node.textContent ?? "").matchAll(/[^\s\u200b/-]{2,}/g)) {
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          if (lines().size > 1) words.push(word[0]);
+        }
+      }
+      return words;
+    });
+    found.push(...broken.map((word) => `"${word}" at ${width}px`));
+  }
+  return found;
+}
+
 // At 200% text on a small phone (Chromium's text size, as a reader sets it), no page the menu reaches
-// scrolls sideways or cuts its words, in Indonesian, in the page's longest language and in every other.
+// scrolls sideways or cuts its words, in Indonesian, in the page's longest language and in every other; at the usual
+// size no word is broken.
 for (const path of PAGES)
-  test(`at 200% text on a 320 by 568 phone ${path} neither scrolls sideways nor cuts text`, async ({
+  test(`at 200% text on a 320 by 568 phone ${path} neither scrolls sideways nor cuts text, and at 100% breaks no word`, async ({
     page,
     context,
   }, info) => {
@@ -94,16 +135,19 @@ for (const path of PAGES)
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 320, height: 568 });
     await (await context.newCDPSession(page)).send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+    // The same page beside it, at the usual text size.
+    const usual = await context.newPage();
     let longest = { language: "id", length: 0 };
     for (const language of LANGUAGES) {
       await speak(context, language);
-      await page.goto(path, { waitUntil: "networkidle" });
+      await Promise.all([page.goto(path, { waitUntil: "networkidle" }), usual.goto(path)]);
       expect.soft(await problemsOf(page), `${path} in ${language}`).toEqual([]);
       const length = await lengthOf(page);
       if (length > longest.length) longest = { language, length };
+      expect.soft(await brokenWords(usual), `${path} in ${language}, at 100% text`).toEqual([]);
     }
     // Its first screen in Indonesian and in its longest language, to be looked at.
-    const slug = path === "/" ? "home" : path.slice(1);
+    const slug = path === "/" ? "home" : path.slice(1).replace(/\W+/g, "-");
     for (const language of new Set(["id", longest.language])) {
       await speak(context, language);
       await page.goto(path, { waitUntil: "networkidle" });
