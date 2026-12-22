@@ -139,6 +139,8 @@ describe("signing staff in through auth", () => {
       "?back=%2F%2Fevil.example%2Fdesk",
       "?back=https%3A%2F%2Fevil.example",
       "?back=%2F%5Cevil.example",
+      "?back=%2F%09%2Fevil.example%2Fdesk",
+      "?back=%2F%0A%2Fevil.example%2Fdesk",
     ]) {
       const { browser } = withAuth(() => ({ ok: true, idToken: ID_TOKEN, claims: PUSDALOPS }));
       await browser.get(`/auth/sign-in${back}`);

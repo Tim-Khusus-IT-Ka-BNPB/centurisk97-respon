@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { forgetStaff, STAFF_SESSION_MS, signInStaff, staffCookieName } from "../../adapters/identity/auth";
+import { isOwnAddress } from "../../domain/ownAddress";
 import { staffAccountOf, subjectOf } from "../../domain/staffClaims";
 import { isSignatureOf, signText } from "../../platform/keys";
 import type { ApiContext } from "../context";
@@ -15,7 +16,8 @@ const isSecure = (c: ApiContext) => c.env.settings.appOrigin.startsWith("https:/
 const callbackOf = (c: ApiContext) => `${c.env.settings.appOrigin}/api/auth/callback`;
 
 // Where to land after signing in: a page of this site, never another host.
-const landing = (back: string | undefined) => (back !== undefined && /^\/(?![/\\])/.test(back) ? back : "/desk");
+const landing = (c: ApiContext, back: string | undefined) =>
+  isOwnAddress(back, c.env.settings.appOrigin) ? back : "/desk";
 
 // What the browser keeps between leaving for auth and coming back, signed so it cannot be forged.
 type Pending = { readonly verifier: string; readonly state: string; readonly nonce: string; readonly back: string };
@@ -53,7 +55,7 @@ export function addAuthRoutes(api: Api): void {
         verifier: started.verifier,
         state: started.state,
         nonce: started.nonce,
-        back: landing(query.back),
+        back: landing(c, query.back),
       };
       setCookie(c, signInCookie(isSecure(c)), await seal(c.env.settings.keyHmacSecret, pending), {
         httpOnly: true,
