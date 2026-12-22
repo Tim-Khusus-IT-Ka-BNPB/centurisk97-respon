@@ -3,9 +3,10 @@ import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { type DeskReport, deskReportSchema } from "../../contract/desk";
 import { trackedSchema } from "../../contract/tracking";
 import { windowStart } from "../../domain/limits";
+import type { Database } from "../../platform/database";
 import { hmacKey } from "../../platform/keys";
 import { trackingToken } from "../../services/tracking";
-import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
+import { browser, freshNumber, manualClock, query, racing, testBindings, testDatabase } from "../../testing/api";
 import { sendDraft, startDraft } from "../../testing/walk";
 import { api } from "../app";
 import type { ApiBindings } from "../context";
@@ -14,13 +15,14 @@ vi.setConfig({ testTimeout: 90_000 });
 
 const clock = manualClock("2026-11-24T03:00:00.000Z");
 const { bindings } = testBindings({}, { clock });
-const fetchApi = (request: Request) =>
-  api.app.fetch(request, { ...bindings, db: testDatabase() } satisfies ApiBindings);
+const apiOn = (db?: Database) => (request: Request) =>
+  api.app.fetch(request, { ...bindings, db: db ?? testDatabase() } satisfies ApiBindings);
+const fetchApi = apiOn();
 const tick = () => clock.advance(4000);
 
 type Phone = ReturnType<typeof browser>;
-const signedIn = (index: number): Phone => {
-  const phone = browser(fetchApi);
+const signedIn = (index: number, db?: Database): Phone => {
+  const phone = browser(apiOn(db));
   phone.cookies.set("seeded_session", (SEEDED_SESSIONS[index] as { token: string }).token);
   return phone;
 };
@@ -112,8 +114,19 @@ describe("a ticket moved along", () => {
   test("two officers at once: one moves it, the other is told what it became and writes nothing", async () => {
     const ticket = await seenReport();
     const { revision } = await read(ticket);
+    // Neither writes until both have read the report, so the late one always loses at the write itself.
+    const bothRead = Promise.withResolvers<void>();
+    let ready = 0;
+    const db = racing(async (texts) => {
+      if (texts.some((text) => text.includes("update ticket set status"))) {
+        ready += 1;
+        if (ready === 2) bothRead.resolve();
+        await bothRead.promise;
+      }
+      return "pass";
+    });
     const post = () =>
-      deskOfficer().call("POST", `/desk/reports/${ticket}/status`, { to: "under_review", note: "", revision });
+      signedIn(2, db).call("POST", `/desk/reports/${ticket}/status`, { to: "under_review", note: "", revision });
     const answers = await Promise.all([post(), post()]);
     expect(answers.map((one) => one.status).sort()).toEqual([200, 409]);
     const late = answers.find((one) => one.status === 409);
