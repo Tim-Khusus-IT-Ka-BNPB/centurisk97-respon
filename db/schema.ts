@@ -1038,6 +1038,9 @@ export const placeVillage = pgTable(
       foreignColumns: [placeRegency.snapshot_id, placeRegency.code],
     }).onDelete("cascade"),
     index("place_village_regency").on(t.snapshot_id, t.regency_code, t.name),
+    // Search finds a typed word anywhere in a village's words through its three-letter pieces, not by reading
+    // every village.
+    index("place_village_search").using("gin", t.search_text.op("gin_trgm_ops")),
     check("place_village_code", sql.raw(`code ~ ${VILLAGE_CODE}`)),
   ],
 );

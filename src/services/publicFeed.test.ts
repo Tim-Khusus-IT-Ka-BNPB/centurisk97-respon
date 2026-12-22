@@ -17,7 +17,7 @@ const place = (point?: object) => ({
     provinceName: "Aceh",
   },
 });
-const clusterRow = (fields: object): ClusterRow => ({
+const clusterRow = (point: ClusterRow["point"], eventTime: ClusterRow["event_time"]): ClusterRow => ({
   ticket_number: "LA-241126-01",
   hazard_type: "flood",
   village_code: "11.08.01.2001",
@@ -25,7 +25,8 @@ const clusterRow = (fields: object): ClusterRow => ({
   number_key: "k",
   status: "in_handling",
   sent_at: SENT,
-  fields: fields,
+  point,
+  event_time: eventTime,
   placed_photo: true,
 });
 const shownRow = (fields: object, centre: [number | null, number | null] = [5.123456, 97.987654]): ShownRow => ({
@@ -42,30 +43,19 @@ const shownRow = (fields: object, centre: [number | null, number | null] = [5.12
 
 describe("a report read for the clusters", () => {
   test("a GPS point and an event time with its hour are used; else none and the send time", () => {
-    const timed = {
-      state: "value",
-      value: { kind: "dateTime", localDate: "2026-11-24", localTime: "08:00", zone: "WIB" },
-    };
-    expect(
-      clusterInput(clusterRow({ place: place({ lat: 5.1, lon: 97.1, accuracyM: 12 }), eventTime: timed })),
-    ).toMatchObject({
+    const timed = { kind: "dateTime", localDate: "2026-11-24", localTime: "08:00", zone: "WIB" } as const;
+    expect(clusterInput(clusterRow({ lat: 5.1, lon: 97.1 }, timed))).toMatchObject({
       point: { lat: 5.1, lon: 97.1 },
       atMs: Date.UTC(2026, 10, 24, 1),
       placedPhoto: true,
     });
-    const dateOnly = { state: "value", value: { kind: "dateOnly", localDate: "2026-11-24", zone: "WIB" } };
-    expect(clusterInput({ ...clusterRow({ place: place(), eventTime: dateOnly }), placed_photo: false })).toMatchObject(
-      {
-        point: null,
-        atMs: Date.parse(SENT),
-        placedPhoto: false,
-      },
-    );
-    expect(clusterInput(clusterRow({ place: place(), eventTime: { state: "notYetKnown" } })).atMs).toBe(
-      Date.parse(SENT),
-    );
-    // A row written by hand may hold no place at all.
-    expect(clusterInput(clusterRow({})).point).toBeNull();
+    const dateOnly = { kind: "dateOnly", localDate: "2026-11-24", zone: "WIB" } as const;
+    expect(clusterInput({ ...clusterRow(null, dateOnly), placed_photo: false })).toMatchObject({
+      point: null,
+      atMs: Date.parse(SENT),
+      placedPhoto: false,
+    });
+    expect(clusterInput(clusterRow(null, null)).atMs).toBe(Date.parse(SENT));
   });
 });
 

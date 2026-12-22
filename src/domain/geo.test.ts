@@ -1,5 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { distanceKm, inIndonesia, insideRings, nearestCentres, precisionOf, type Ring, resolveVillage } from "./geo";
+import {
+  distanceKm,
+  inIndonesia,
+  insideRings,
+  nearestCentres,
+  precisionOf,
+  type Ring,
+  reachDegrees,
+  resolveVillage,
+} from "./geo";
 
 // A 0.02 degree square with a 0.01 degree hole in its middle.
 const square: Ring = [
@@ -23,6 +32,21 @@ describe("geo", () => {
     expect(distanceKm({ lat: -6.2, lon: 106.8 }, { lat: -6.2, lon: 106.8 })).toBe(0);
     // Far from the equator the mean latitude shrinks the east-west part.
     expect(distanceKm({ lat: 60, lon: 0 }, { lat: 62, lon: 1 })).toBeCloseTo(228.83, 1);
+  });
+
+  test("two points within a distance differ by at most so many degrees, more east-west away from the equator", () => {
+    const north = reachDegrees(3, 0);
+    expect(north.lat).toBeCloseTo(0.02698, 5);
+    expect(north.lon).toBeCloseTo(north.lat, 12);
+    expect(distanceKm({ lat: 0, lon: 0 }, { lat: north.lat, lon: 0 })).toBeCloseTo(3, 9);
+    // At 60 degrees a degree of longitude is half as long.
+    const far = reachDegrees(3, 60);
+    expect(far.lon).toBeCloseTo(2 * far.lat, 12);
+    expect(distanceKm({ lat: 60, lon: 0 }, { lat: 60, lon: far.lon })).toBeCloseTo(3, 9);
+    // At a pole, past it or for a broken value, any longitude.
+    expect(reachDegrees(3, 90).lon).toBe(Number.POSITIVE_INFINITY);
+    expect(reachDegrees(3, 120).lon).toBe(Number.POSITIVE_INFINITY);
+    expect(reachDegrees(3, Number.NaN).lon).toBe(Number.POSITIVE_INFINITY);
   });
 
   test("Indonesia's box excludes its edges and anything not a number", () => {

@@ -1,4 +1,6 @@
 import type { StaffScope } from "../../domain/deskRights";
+import type { EventTimeValue } from "../../domain/fieldState";
+import type { Point } from "../../domain/geo";
 import type { TicketStatus } from "../../domain/stages";
 import { type Database, row, rows, run, sql } from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
@@ -11,6 +13,8 @@ import { regionCondition } from "./deskShared";
 const SHOWN_SQL = sql`t.status in ('in_handling', 'closed')`;
 
 const LATEST = sql`(select max(m.version) from report_version m where m.report_id = r.id)`;
+// The same said as a join, which Postgres does in one pass over many thousands of reports.
+const NO_NEWER = sql`not exists (select 1 from report_version n where n.report_id = v.report_id and n.version > v.version)`;
 
 export type ShownRow = {
   readonly report_id: string;
@@ -67,24 +71,27 @@ export type ClusterRow = {
   readonly number_key: string;
   readonly status: TicketStatus;
   readonly sent_at: string;
-  readonly fields: unknown;
+  // The GPS point of a place picked by one, and the event time when it is known.
+  readonly point: Point | null;
+  readonly event_time: EventTimeValue | null;
   readonly placed_photo: boolean;
 };
 
 // Every report sent since a time, of a region or of all, to find the clusters among them; none in
-// the folder.
+// the folder. Of each only what the clusters read, as they may be many thousands.
 export const recentReports = (db: Database, since: Date, scope: StaffScope = { level: "national" }) =>
   rows<ClusterRow>(
     db,
     sql`select r.ticket_number, r.hazard_type, r.village_code, r.regency_code, r.number_key, t.status, r.sent_at,
-        v.fields,
+        case when v.fields #>> '{place,state}' = 'value' then v.fields #> '{place,value,point}' end as point,
+        case when v.fields #>> '{eventTime,state}' = 'value' then v.fields #> '{eventTime,value}' end as event_time,
         exists (select 1 from draft_photo p where p.draft_id = r.draft_id and p.badge in ('deviceGps', 'photoData'))
           as placed_photo
       from report r
       join ticket t on t.report_id = r.id
-      join report_version v on v.report_id = r.id and v.version = ${LATEST}
+      join report_version v on v.report_id = r.id and ${NO_NEWER}
       where r.sent_at > ${since} and not t.doubted${regionCondition(scope)}
-      order by r.sent_at desc limit 3000`,
+      order by r.sent_at desc`,
   );
 
 // What reporters confirmed as the same event, among reports sent since a time.

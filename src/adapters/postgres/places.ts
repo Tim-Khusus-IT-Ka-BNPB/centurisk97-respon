@@ -2,7 +2,7 @@ import type { PlaceValue } from "../../domain/fieldState";
 import type { Centre, Outline, Point, Ring } from "../../domain/geo";
 import type { AreaLevel } from "../../domain/placeSearch";
 import type { PlaceWord } from "../../domain/placeSuggest";
-import { type Database, empty, type Query, row, rows, sql } from "../../platform/database";
+import { type Database, empty, joined, type Query, row, rows, sql } from "../../platform/database";
 
 type VillageRow = {
   snapshot_id: number;
@@ -147,25 +147,22 @@ const hits = (rows: readonly HitRow[]): PlaceHits => ({
   total: rows[0]?.total ?? 0,
 });
 
-// Every typed word must appear in the place's words, as it was typed: strpos, not like, so a "%"
-// or "_" in it means itself.
-function everyWord(words: readonly string[]): Query {
-  return words.reduce((fragment, word) => sql`${fragment} and strpos(search_text, ${word}) > 0`, empty);
-}
+// A word as LIKE finds it anywhere in a place's words, a "%", "_" or backslash in it meaning itself.
+const inside = (word: string) => `%${word.replace(/[\\%_]/g, "\\$&")}%`;
 
-const startsWith = (text: Query, word: string) => sql`starts_with(${text}, ${word})`;
-
-// Every typed word matched by one of its readings: a near spelling, or the full name a short one stands
-// for. Each word's readings go in as one JSON value; a reading with "_" stands for any one letter there.
-function everyNearWord(near: readonly (readonly string[])[]): Query {
-  return near.reduce(
-    (fragment, spellings) =>
-      sql`${fragment} and exists (select 1 from jsonb_array_elements_text(${JSON.stringify(spellings)}::jsonb) s (value)
-        where case when strpos(s.value, '_') > 0 then search_text like '%' || s.value || '%'
-          else strpos(search_text, s.value) > 0 end)`,
+// Every word must appear in the place's words by one of its patterns. LIKE, so the villages' trigram index
+// finds them rather than every village being read.
+function everyWord(patterns: readonly (readonly string[])[]): Query {
+  return patterns.reduce(
+    (fragment, any) => sql`${fragment} and search_text like any (array[${joined(any.map((one) => sql`${one}`))}])`,
     empty,
   );
 }
+
+// Every typed word as it was typed.
+const asTyped = (words: readonly string[]) => everyWord(words.map((word) => [inside(word)]));
+
+const startsWith = (text: Query, word: string) => sql`starts_with(${text}, ${word})`;
 
 // A regency's words without the kind of regency in front, so "kota" alone does not rank first.
 const REGENCY_NAME = sql`case
@@ -184,9 +181,12 @@ export async function searchCountry(
   limit: number,
 ): Promise<PlaceHits> {
   const first = query.words[0]?.[0] ?? "";
-  const match = query.words.every((readings) => readings.length === 1)
-    ? everyWord(query.words.map((readings) => readings[0] as string))
-    : everyNearWord(query.words);
+  // Each word by one of its readings: a near spelling, or the full name a short one stands for. Once a word
+  // has more than one, a reading with "_" stands for any one letter there.
+  const near = query.words.some((readings) => readings.length > 1);
+  const match = everyWord(
+    query.words.map((readings) => readings.map((one) => (near && one.includes("_") ? `%${one}%` : inside(one)))),
+  );
   const inProvince = query.province === null ? empty : sql` and province_name = ${query.province}`;
   const found = await rows<HitRow>(
     db,
@@ -268,7 +268,7 @@ export async function searchArea(
     db,
     sql`select 'village' as level, code, name, district_name, regency_name, province_name, count(*) over () as total
     from place_village
-    where snapshot_id = ${snapshotId} and regency_code = ${regencyCode} ${inDistrict} ${everyWord(words)}
+    where snapshot_id = ${snapshotId} and regency_code = ${regencyCode} ${inDistrict} ${asTyped(words)}
     order by case when ${startsWith(sql`search_text`, first)} then 0 else 1 end, name, code
     limit ${limit}`,
   );
@@ -287,7 +287,7 @@ export async function regencyDistricts(
     db,
     sql`select 'district' as level, code, name, null as district_name, regency_name, province_name,
       count(*) over () as total
-    from place_district where snapshot_id = ${snapshotId} and regency_code = ${regencyCode} ${everyWord(words)}
+    from place_district where snapshot_id = ${snapshotId} and regency_code = ${regencyCode} ${asTyped(words)}
     order by name, code`,
   );
   return hits(found);

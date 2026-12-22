@@ -29,6 +29,14 @@ export function distanceKm(a: Point, b: Point): number {
   return EARTH_KM * Math.hypot((b.lon - a.lon) * RAD * Math.cos(meanLat), (b.lat - a.lat) * RAD);
 }
 
+// How many degrees of latitude, and of longitude, two points within km of each other by distanceKm can
+// differ by when neither is further than maxLat from the equator; any longitude at a pole, past it, or for
+// a value not a number.
+export function reachDegrees(km: number, maxLat: number): Point {
+  const lat = km / (EARTH_KM * RAD);
+  return { lat, lon: maxLat < 90 ? lat / Math.cos(maxLat * RAD) : Number.POSITIVE_INFINITY };
+}
+
 // The box around the country that upstream refuses a point outside of, edges excluded. NaN fails
 // every comparison.
 export const inIndonesia = (point: Point): boolean =>
