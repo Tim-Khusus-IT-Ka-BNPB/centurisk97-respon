@@ -17,7 +17,7 @@ test("the events near a report are told in the page's language", () => {
     "Di Kec. Tebet sudah ada laporan banjir sejak 2 Desember 2026, 15.04 WIB dari 3 warga; tanah longsor sejak 2 Desember 2026, 15.04 WIB dari 1 warga. Apakah yang Anda laporkan kejadian yang sama?",
   );
   expect(questionText(english, key, { district: "Tebet", offers })).toMatch(
-    /^In Kec\. Tebet there is already a report of flood since .*December.*15\.04 WIB from 3 residents; landslide since /,
+    /^In Kec\. Tebet there is already a report of flood since .*December.*15\.04 WIB \(residents who reported it: 3\); landslide since /,
   );
 });
 

@@ -284,7 +284,7 @@
   "card.quake.unsure": "Not sure",
   "card.sameEvent.title": "The same event?",
   "card.sameEvent.prompt": "In Kec. {district} there is already a report of {offers}. Is what you are reporting the same event?",
-  "card.sameEvent.offer": "{hazard} since {since} from {reporters} residents",
+  "card.sameEvent.offer": "{hazard} since {since} (residents who reported it: {reporters})",
   "card.sameEvent.yes.flood": "Yes, the same flood",
   "card.sameEvent.yes.landslide": "Yes, the same landslide",
   "card.sameEvent.yes.tidalWaveAbrasion": "Yes, the same tidal waves and abrasion",
