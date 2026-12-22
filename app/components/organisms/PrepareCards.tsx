@@ -80,14 +80,14 @@ function Sources({ sources }: { readonly sources: PrepareTopic["sources"] }) {
               ) : (
                 <a
                   href={source.url}
-                  className="inline-flex min-h-target-min items-start gap-2 py-2.5 text-meta text-primary underline underline-offset-4 [overflow-wrap:anywhere]"
+                  className="inline-flex min-h-target-min items-start gap-2 py-2.5 text-meta text-primary no-underline [overflow-wrap:anywhere]"
                 >
-                  {name}
+                  <span className="underline underline-offset-4">{name}</span>
                   {source.pdf ? (
                     <>
                       <span
                         aria-hidden="true"
-                        className="rounded-chip border border-line px-1.5 font-semibold text-muted no-underline"
+                        className="shrink-0 rounded-chip border border-line px-1.5 font-semibold text-muted"
                       >
                         {t("prepare.source.pdf")}
                       </span>
