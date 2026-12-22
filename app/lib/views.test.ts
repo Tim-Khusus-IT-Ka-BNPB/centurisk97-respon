@@ -106,6 +106,10 @@ describe("summary rows", () => {
     expect(
       valueLines(t, "roadPassable", { kind: "options", optionIds: ["cutOff", "unknown"], otherText: "jembatan" }),
     ).toEqual(["Putus, tidak bisa dilewati, Tidak tahu, dan jembatan"]);
+    // "Lainnya" is left out beside the person's own words, and stays when they wrote none.
+    const needs = (otherText: string | null) =>
+      valueLines(t, "urgentNeeds", { kind: "options", optionIds: ["other"], otherText });
+    expect([needs("selimut"), needs(null)]).toEqual([["selimut"], ["Lainnya"]]);
     expect(valueLines(t, "roadPassable", { kind: "options", optionIds: ["cutOff"], otherText: null })).toEqual([
       "Putus, tidak bisa dilewati",
     ]);

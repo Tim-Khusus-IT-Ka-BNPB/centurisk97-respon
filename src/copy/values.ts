@@ -35,7 +35,10 @@ export function valueLines(t: Text, fieldId: string, value: RowValue): readonly 
     case "options":
       return [
         list.format([
-          ...value.optionIds.map((id) => labelOf(t, `option.${fieldId}.${id}.label`, id)),
+          // "Lainnya" says nothing beside the person's own words.
+          ...value.optionIds
+            .filter((id) => id !== "other" || !value.otherText)
+            .map((id) => labelOf(t, `option.${fieldId}.${id}.label`, id)),
           ...(value.otherText ? [value.otherText] : []),
         ]),
       ];
