@@ -92,7 +92,11 @@ function tokenFor(keys: PushKeys, endpoint: string, nowMs: number): Promise<stri
   return token;
 }
 
-// The request that hands one message to one phone's push service.
+// This phone's keys are none: no message can be sealed for it.
+export class PhoneKeysError extends Error {}
+
+// The request that hands one message to one phone's push service. A server key that cannot sign fails as itself, as
+// it stands in the way of every phone.
 export async function pushRequest(keys: PushKeys, target: PushTarget, payload: string, nowMs: number) {
   return new Request(target.endpoint, {
     method: "POST",
@@ -103,6 +107,8 @@ export async function pushRequest(keys: PushKeys, target: PushTarget, payload: s
       ttl: String(TTL_SECONDS),
       urgency: "high",
     },
-    body: await encryptPush(target, payload),
+    body: await encryptPush(target, payload).catch(() => {
+      throw new PhoneKeysError();
+    }),
   });
 }

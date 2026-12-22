@@ -332,6 +332,54 @@ describe("many phones", () => {
   });
 });
 
+describe("while many are being told", () => {
+  const APNS = { key: "k", keyId: "K", teamId: "T" };
+
+  test("a graver one queued meanwhile goes before the milder ones left", async () => {
+    await reset();
+    await run(
+      testDatabase(),
+      sql`insert into warning_subscription (endpoint, p256dh, auth, district_code, regency_code, district_name, hazards,
+          threshold, created_at)
+        select ${PREFIX} || 'ringan-' || n || '-201', ${target.p256dh}, ${target.auth}, '32.01.01', '32.01', 'Uji', 2, 1,
+          '2026-11-26T00:00:00.000Z' from generate_series(1, 600) n`,
+    );
+    await addPhone("berat", 1, 1);
+    await queueWarnings(bindings);
+    const later = new Date(clock.now() + 3_600_000);
+    await run(testDatabase(), sql`update warning_queue set due_at = ${later} where endpoint = ${`${PREFIX}berat`}`);
+    let queuedNow = false;
+    await deliverWarnings(bindings, async (request) => {
+      if (!queuedNow) {
+        queuedNow = true;
+        await run(
+          testDatabase(),
+          sql`update warning_queue set due_at = ${new Date(clock.now())} where endpoint = ${`${PREFIX}berat`}`,
+        );
+      }
+      return service(request);
+    });
+    expect(mine()).toHaveLength(601);
+    expect(mine().indexOf(`${PREFIX}berat`)).toBe(500);
+  });
+
+  test("a server key that cannot sign drops nobody: Apple's phones are told, the rest wait, and it is said", async () => {
+    await reset();
+    await addPhone("tunggu", 15, 1);
+    await addApplePhone("0c".repeat(30));
+    await queueWarnings({ ...bindings, settings: { ...bindings.settings, apns: APNS } });
+    const other = await vapidKeys();
+    const push = {
+      ...(bindings.settings.push as NonNullable<typeof bindings.settings.push>),
+      publicKey: other.publicKey,
+    };
+    const wrong = { ...bindings, settings: { ...bindings.settings, apns: APNS, push } };
+    await expect(deliverWarnings(wrong, service)).rejects.toThrow();
+    expect(handed.map((request) => request.url)).toEqual([APPLE + "0c".repeat(30)]);
+    expect((await queued()).map((one) => one.due_at)).toEqual([new Date(clock.now() + 300_000).toISOString()]);
+  });
+});
+
 describe("a phone not told at once", () => {
   test("a passing failure is tried again, later each time, and given up after the sixth", async () => {
     await reset();

@@ -15,7 +15,7 @@ import { checkForecastFile } from "../domain/forecast";
 import { HOUR_MS, MINUTE_MS } from "../domain/time";
 import { heldAtNight, mergedRises, type Rise, risenWarnings, statusRises } from "../domain/warnings";
 import { apnsRequest, isApnsPhone } from "../platform/apns";
-import { type PushKeys, pushRequest } from "../platform/webPush";
+import { PhoneKeysError, type PushKeys, pushRequest } from "../platform/webPush";
 import type { ServiceBindings } from "./bindings";
 
 // Hands one request to a push service; the Worker's own fetch outside tests.
@@ -111,7 +111,12 @@ async function tell(bindings: Sender, send: PushSend, queued: QueuedRow): Promis
   const target = { endpoint, p256dh, auth };
   const request = apple
     ? apnsRequest(endpoint, message, clock.now())
-    : await pushRequest(settings.push as PushKeys, target, JSON.stringify(message), clock.now()).catch(() => null);
+    : await pushRequest(settings.push as PushKeys, target, JSON.stringify(message), clock.now()).catch(
+        (error: unknown) => {
+          if (error instanceof PhoneKeysError) return null;
+          throw error;
+        },
+      );
   // Keys of the right shape that are no keys: one phone's never stand in the way of the others'.
   if (request === null) return { ...queued, kind: "dropped" };
   const answer = await send(new Request(request, { signal: AbortSignal.timeout(SEND_MS) })).catch(() => null);
@@ -125,33 +130,41 @@ async function tell(bindings: Sender, send: PushSend, queued: QueuedRow): Promis
 
 // Tells the phones queued, the gravest first, until none is due or an officer pauses. Several processes may do this
 // at once: each takes its own. A process told to stop writes down who was told and leaves the rest of its batch to
-// the others. Answers how many were told.
+// the others. A fault of the server's own, as a key that cannot sign, drops nobody: those phones wait, the rest are
+// told, and then it is thrown. Answers how many were told.
 export async function deliverWarnings(bindings: Sender, send: PushSend, stopping?: AbortSignal): Promise<number> {
   const { db, settings, clock } = bindings;
   if (settings.push === null) return 0;
   let told = 0;
-  for (const level of LEVELS) {
-    while (!stopping?.aborted) {
-      const nowMs = clock.now();
-      if (heldAtNight(level, nowMs) || (await latestPause(db))?.paused === true) break;
-      const today = localDate(nowMs, "WIB");
-      const batch = await takeQueued(db, level, BATCH, today, new Date(nowMs), new Date(nowMs + TAKEN_MS));
-      if (batch.length === 0) break;
-      const outcomes: Outcome[] = [];
-      const left = batch.values();
-      await Promise.all(
-        Array.from({ length: AT_ONCE }, async () => {
-          for (const queued of left)
-            outcomes.push(
-              stopping?.aborted
-                ? { ...queued, kind: "again", dueAt: new Date(nowMs) }
-                : await tell(bindings, send, queued),
-            );
-        }),
-      );
-      await settleQueued(db, outcomes, today);
-      told += outcomes.filter((one) => one.kind === "told").length;
-    }
+  let fault: { readonly error: unknown } | null = null;
+  while (!stopping?.aborted) {
+    const nowMs = clock.now();
+    if ((await latestPause(db))?.paused === true) break;
+    const today = localDate(nowMs, "WIB");
+    // Looked for anew at each batch: a grave one queued meanwhile goes before the milder ones left.
+    let batch: QueuedRow[] = [];
+    for (const level of LEVELS)
+      if (batch.length === 0 && !heldAtNight(level, nowMs))
+        batch = await takeQueued(db, level, BATCH, today, new Date(nowMs), new Date(nowMs + TAKEN_MS));
+    if (batch.length === 0) break;
+    const outcomes: Outcome[] = [];
+    const left = batch.values();
+    await Promise.all(
+      Array.from({ length: AT_ONCE }, async () => {
+        for (const queued of left)
+          outcomes.push(
+            stopping?.aborted
+              ? { ...queued, kind: "again", dueAt: new Date(nowMs) }
+              : await tell(bindings, send, queued).catch((error: unknown): Outcome => {
+                  fault = { error };
+                  return { ...queued, kind: "again", dueAt: new Date(nowMs + TAKEN_MS) };
+                }),
+          );
+      }),
+    );
+    await settleQueued(db, outcomes, today);
+    told += outcomes.filter((one) => one.kind === "told").length;
   }
+  if (fault !== null) throw (fault as { readonly error: unknown }).error;
   return told;
 }
