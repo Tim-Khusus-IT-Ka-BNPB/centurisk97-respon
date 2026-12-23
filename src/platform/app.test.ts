@@ -3,6 +3,7 @@ import { edgeCache } from "../adapters/cache/edgeCache";
 import { MEMORY_S3, memoryBucket } from "../adapters/s3/memoryBucket";
 import { s3PhotoStore } from "../adapters/s3/store";
 import type { EdgeCache } from "../ports/edgeCache";
+import type { PhotoStore } from "../ports/photoStore";
 import { failingDatabase, query, testDatabase } from "../testing/api";
 import { phone, vapidKeys } from "../testing/push";
 import { pagePolicy } from "./answerHeaders";
@@ -31,6 +32,7 @@ type Place = {
   readonly auth?: Settings["auth"];
   readonly development?: boolean;
   readonly pagesKept?: EdgeCache;
+  readonly photos?: PhotoStore;
 };
 
 function app(source: Record<string, string> = SETTINGS, db: Database = testDatabase(), place: Place = {}) {
@@ -41,7 +43,7 @@ function app(source: Record<string, string> = SETTINGS, db: Database = testDatab
     ...started,
     settings: { ...started.settings, appEnv: place.appEnv ?? started.settings.appEnv, auth: place.auth ?? null },
     db,
-    photos: s3PhotoStore(MEMORY_S3, memoryBucket().fetcher),
+    photos: place.photos ?? s3PhotoStore(MEMORY_S3, memoryBucket().fetcher),
     pages: async (pageRequest, context) => {
       const { pathname } = new URL(pageRequest.url);
       if (pathname === "/nonce" || pathname === "/numbers") return new Response(context.nonce);
@@ -208,10 +210,10 @@ describe("settings at start", () => {
 });
 
 describe("the run every 15 minutes", () => {
-  test("runs the sweep, then the warnings, and logs both", async () => {
+  test("queues the warnings, then runs the sweep, and logs both", async () => {
     const { running, lines } = app();
     await expect(running.scheduled()).resolves.toBeUndefined();
-    expect(lines.map((line) => line.event)).toEqual(["sweep.done", "warnings.done"]);
+    expect(lines.map((line) => line.event)).toEqual(["warnings.done", "sweep.done"]);
   });
 
   test("each minute outside data is copied and reports are looked up; with data-processor away it goes on", async () => {
@@ -287,7 +289,7 @@ describe("the run every 15 minutes", () => {
     ]);
   });
 
-  test("a failed warnings send is logged as its own step, after the sweep", async () => {
+  test("warnings that could not be queued are logged as their own step, and the sweep still runs", async () => {
     const real = testDatabase();
     // The sweep reads and writes as usual; the warnings' first read breaks.
     const db: Database = {
@@ -304,17 +306,29 @@ describe("the run every 15 minutes", () => {
       db,
     );
     await expect(running.scheduled()).rejects.toThrow("Scheduled warnings failed");
-    expect(lines.map((line) => line.event)).toEqual(["sweep.done", "warnings.failed"]);
-    expect(lines.at(-1)).toEqual({ event: "warnings.failed", errorCode: "warnings.failed", sqlState: "42P01" });
+    expect(lines.map((line) => line.event)).toEqual(["warnings.failed", "sweep.done"]);
+    expect(lines[0]).toEqual({ event: "warnings.failed", errorCode: "warnings.failed", sqlState: "42P01" });
   });
 
-  test("a failed sweep is logged without the driver's message, by its SQL state when it has one", async () => {
+  test("a file store that does not answer fails the sweep, and the warnings were queued before it", async () => {
+    const photos = s3PhotoStore(MEMORY_S3, () => Promise.reject(new Error("no answer")));
+    await query`insert into photo_removal (store_key, queued_at) values ('left/behind.jpg', now())`;
+    const { running, lines } = app(SETTINGS, testDatabase(), { photos });
+    await expect(running.scheduled()).rejects.toThrow("Scheduled sweep failed");
+    expect(lines.map((line) => line.event)).toEqual(["warnings.done", "sweep.failed"]);
+    await query`delete from photo_removal`;
+  });
+
+  test("a failed run is logged without the driver's message, by its SQL state when it has one", async () => {
     const plain = app(SETTINGS, failingDatabase("network lost near a sukamaju row"));
-    await expect(plain.running.scheduled()).rejects.toThrow("Scheduled sweep failed");
-    expect(plain.lines).toEqual([{ event: "sweep.failed", errorCode: "sweep.failed" }]);
+    await expect(plain.running.scheduled()).rejects.toThrow("Scheduled warnings and sweep failed");
+    expect(plain.lines).toEqual([
+      { event: "warnings.failed", errorCode: "warnings.failed" },
+      { event: "sweep.failed", errorCode: "sweep.failed" },
+    ]);
     const coded = app(SETTINGS, failingDatabase('relation "report_draft" does not exist near sukamaju', "42P01"));
-    await expect(coded.running.scheduled()).rejects.toThrow("Scheduled sweep failed");
-    expect(coded.lines).toEqual([{ event: "sweep.failed", errorCode: "sweep.failed", sqlState: "42P01" }]);
+    await expect(coded.running.scheduled()).rejects.toThrow("Scheduled warnings and sweep failed");
+    expect(coded.lines.at(-1)).toEqual({ event: "sweep.failed", errorCode: "sweep.failed", sqlState: "42P01" });
     expect(JSON.stringify(coded.lines)).not.toContain("sukamaju");
   });
 });

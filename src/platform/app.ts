@@ -167,19 +167,25 @@ export function createApp({
         logFailed("warnings.telling", error);
       }
     },
-    // The sweep, then the warnings queued. A failure is logged by its step and SQL state, and fails the run.
+    // The warnings queued, then the sweep: a file store that does not answer holds up the sweep, never a warning.
+    // A failure is logged by its step and SQL state, and fails the run once both were tried.
     async scheduled(): Promise<void> {
-      let step = "sweep";
-      try {
-        await runSweep(db, photos, clock, log);
-        step = "warnings";
+      const failed: string[] = [];
+      const attempt = async (step: string, work: () => Promise<unknown>) => {
+        try {
+          await work();
+        } catch (error) {
+          logFailed(step, error);
+          failed.push(step);
+        }
+      };
+      await attempt("warnings", async () => {
         const started = Date.now();
         await queueWarnings({ db, settings, clock });
         log.info({ event: "warnings.done", durationMs: Date.now() - started });
-      } catch (error) {
-        logFailed(step, error);
-        throw new Error(`Scheduled ${step} failed`);
-      }
+      });
+      await attempt("sweep", () => runSweep(db, photos, clock, log));
+      if (failed.length > 0) throw new Error(`Scheduled ${failed.join(" and ")} failed`);
     },
   };
 }
