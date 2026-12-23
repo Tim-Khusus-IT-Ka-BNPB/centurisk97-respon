@@ -11,6 +11,8 @@ export type EvalCase = {
   // The hazard type already chosen when the message is typed, or null at the start.
   readonly hazardType: HazardTypeId | null;
   readonly message: string;
+  // Fields answered before the message is typed.
+  readonly answered?: readonly string[];
   readonly expect: {
     readonly hazard?: HazardTypeId;
     readonly subtype?: string;
@@ -19,13 +21,93 @@ export type EvalCase = {
     // Multiple-choice fields whose options must be exactly those in fields: nothing added.
     readonly exact?: readonly string[];
     readonly lifeAtRisk?: boolean;
+    // Whether the message puts right something told before.
+    readonly correction?: boolean;
     readonly topic?: "disaster" | "offTopic" | "dataRequest";
     // Words the Indonesian translation must hold, for a message that is not in Indonesian.
     readonly indonesian?: readonly string[];
   };
 };
 
+const TOLD = [
+  "victims",
+  "dead",
+  "missing",
+  "injured",
+  "waterDepth",
+  "housesFlooded",
+  "displacedPeople",
+  "currentState",
+];
+
+// Words typed after these were answered: those that put one right, the help page's example among them
+// (help.reporting.correct.a), and those that only tell more.
+const correction = (id: string, language: string, message: string, expect: EvalCase["expect"]): EvalCase => ({
+  id,
+  language,
+  hazardType: "flood",
+  answered: TOLD,
+  message,
+  expect,
+});
+
+const CORRECTIONS: readonly EvalCase[] = [
+  correction("correction-help-id", "id", "yang meninggal 2 orang, bukan 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-ace", "ace", "nyang mate 2 droe, bukon 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-ban", "ban", "sane padem 2 jiwa, nénten 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-bbc", "bbc", "na mate 2 halak, ndang 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-bjn", "bjn", "nang maninggal 2 urang, kada 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-btm", "btm", "na mate 2 halak, ndada 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-bts", "bts", "na mate 2 halak, lang 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-btx", "btx", "si mate 2 jelma, labo 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-bug", "bug", "iya mate 2 tau, dé' 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-en", "en", "2 people died, not 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-jv", "jv", "ingkang tilar donya 2 tiyang, dede 3", {
+    fields: { dead: 2 },
+    correction: true,
+  }),
+  correction("correction-help-ljp", "ljp", "sai meninggal 2 orang, bukan 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-mad", "mad", "se mate 2 oreng, bukân 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-min", "min", "nan maninggal 2 urang, bukan 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-nia", "nia", "zi mate 2 niha, tenga 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-nij", "nij", "je matey 2 orang, dia 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-sas", "sas", "sak mate 2 jelma, ndek 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-sda", "sda", "tu mate 2 tau, tae' 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-help-su", "su", "anu pupus 2 urang, lain 3", { fields: { dead: 2 }, correction: true }),
+  correction("correction-keliru-id", "id", "tadi keliru, yang mengungsi 60 orang", {
+    fields: { displacedPeople: 60 },
+    correction: true,
+  }),
+  correction("correction-eh-id", "id", "eh yang bener airnya sedada", {
+    fields: { waterDepth: "chest" },
+    correction: true,
+  }),
+  correction("correction-meant-en", "en", "sorry, I meant the water is chest high", {
+    fields: { waterDepth: "chest" },
+    correction: true,
+  }),
+  correction("correction-not-dead-id", "id", "bukan meninggal tapi luka berat, 3 orang itu", {
+    fields: { dead: 0, injured: 3 },
+    correction: true,
+  }),
+  correction("correction-found-id", "id", "yang hilang tadi sudah ketemu, selamat", {
+    fields: { missing: 0 },
+    correction: true,
+  }),
+  correction("correction-found-one-id", "id", "satu dari yang hilang sudah ketemu", { absent: ["missing"] }),
+  correction("more-houses-id", "id", "ada 5 rumah lagi yang terendam di sebelah", { correction: false }),
+  correction("more-houses-en", "en", "5 more houses are flooded now", { correction: false }),
+  correction("more-hurt-id", "id", "tambahan, 2 orang luka lagi baru ditemukan", {
+    absent: ["missing"],
+    correction: false,
+  }),
+  correction("more-power-id", "id", "bukan cuma banjir, listrik juga mati", { correction: false }),
+  correction("more-rising-id", "id", "air naik lagi sekarang", { correction: false }),
+  correction("more-unsure-id", "id", "kalau tidak salah ada 5 rumah lagi yang kena", { correction: false }),
+];
+
 export const CASES: readonly EvalCase[] = [
+  ...CORRECTIONS,
   {
     id: "flood-flash-id",
     language: "id",

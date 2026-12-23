@@ -88,8 +88,11 @@ function fieldCheck(field: string, want: number | string | readonly string[], he
 }
 
 async function run(one: EvalCase) {
-  const states: FieldStates =
-    one.hazardType === null ? {} : { hazardType: { state: "value", value: one.hazardType, origin: "tappedOption" } };
+  const answered = (one.answered ?? []).map((id) => [id, { state: "confirmedUnknown", origin: "tappedOption" }]);
+  const states: FieldStates = {
+    ...Object.fromEntries(answered),
+    ...(one.hazardType && { hazardType: { state: "value", value: one.hazardType, origin: "tappedOption" } }),
+  };
   const message = maskText(one.message, { name: null, number: null });
   const started = performance.now();
   const output = await model.extract(modelRequest(message, states), AbortSignal.timeout(20_000));
@@ -123,6 +126,12 @@ async function run(one: EvalCase) {
       kind: "life",
       ok: extraction.lifeAtRisk === expect.lifeAtRisk,
       detail: `life ${extraction.lifeAtRisk}`,
+    });
+  if (expect.correction !== undefined)
+    checks.push({
+      kind: "correction",
+      ok: extraction.correction === expect.correction,
+      detail: `correction ${extraction.correction}`,
     });
   if (expect.topic)
     checks.push({ kind: "topic", ok: extraction.topic === expect.topic, detail: `topic ${extraction.topic}` });
