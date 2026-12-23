@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { type AddressInfo, createServer, connect as dial } from "node:net";
 import { describe, expect, test } from "vitest";
 import { onServer, urlOf } from "../../db/testServer.ts";
 import { testDatabase } from "../testing/api";
@@ -105,6 +106,51 @@ describe("the Postgres database", () => {
       expect((await db.query("select 1 as one", [])).rows).toEqual([{ one: 1 }]);
     } finally {
       await pool.end();
+    }
+  });
+
+  test("a connection lost in the middle of a batch fails that batch alone, and the next one runs", async () => {
+    const pool = postgresPool(urlOf(TEMPLATE_PEER), { max: 1 });
+    const db = postgresDatabase(pool);
+    try {
+      const cut = db.batch([sql`select pg_terminate_backend(pg_backend_pid())`]);
+      await expect(cut).rejects.toThrow();
+      expect(await db.batch([sql`select 1 as one`])).toMatchObject([{ rows: [{ one: 1 }] }]);
+    } finally {
+      await pool.end();
+    }
+  });
+
+  test("a server that falls silent is given up on, in a query and in a batch, and asked anew once it is back", async () => {
+    // Between the pool and Postgres: while frozen, nothing passes and no connection closes, as with a server that hangs.
+    let frozen = false;
+    const between = createServer((near) => {
+      const far = dial(Number(new URL(urlOf(TEMPLATE_PEER)).port || 5432), "localhost");
+      near.on("data", (part) => frozen || far.write(part));
+      far.on("data", (part) => frozen || near.write(part));
+      for (const [one, other] of [
+        [near, far],
+        [far, near],
+      ] as const)
+        one.on("error", () => undefined).on("close", () => other.destroy());
+    });
+    await new Promise<void>((ready) => between.listen(0, "127.0.0.1", ready));
+    const through = new URL(urlOf(TEMPLATE_PEER));
+    through.hostname = "127.0.0.1";
+    through.port = String((between.address() as AddressInfo).port);
+    const pool = postgresPool(through.href, { max: 2, turnMs: 1000, statementMs: 100, silentMs: 200 });
+    const db = postgresDatabase(pool);
+    try {
+      const inside = db.batch([sql`select 1`, sql`select pg_sleep(0.05)`, sql`select 2`]);
+      await db.query("select 1", []);
+      frozen = true;
+      await expect(inside).rejects.toThrow();
+      await expect(db.query("select 1", [])).rejects.toThrow();
+      frozen = false;
+      expect((await db.query("select 1 as one", [])).rows).toEqual([{ one: 1 }]);
+    } finally {
+      await pool.end();
+      between.close();
     }
   });
 

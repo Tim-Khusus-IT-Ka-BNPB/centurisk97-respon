@@ -25,7 +25,7 @@ const QUARTER_HOUR_MS = 15 * MINUTE_MS;
 const GRACE_MS = 8000;
 // How long, in ms, a request waits for its turn at the database and a statement for its answer: past it the visitor is
 // told to try again, rather than kept waiting with all who come after. A phone waits 15 s for a one-tap report.
-const WAITS = { turnMs: 10_000, statementMs: 30_000 };
+const WAITS = { turnMs: 10_000, statementMs: 30_000, silentMs: 35_000 };
 // Drawn pages kept at most, about 100 kB each.
 const PAGES_KEPT_MOST = 200;
 

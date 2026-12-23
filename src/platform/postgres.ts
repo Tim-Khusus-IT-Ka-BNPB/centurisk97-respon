@@ -1,3 +1,4 @@
+import { Socket } from "node:net";
 import { resolve } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -79,9 +80,21 @@ export type PoolLimits = {
   // How long, in ms, a query waits for its turn on one, and a statement for its answer; 0 or none, for ever.
   readonly turnMs?: number;
   readonly statementMs?: number;
+  // How long, in ms, a connection may stay silent before it is cut; none, for ever.
+  readonly silentMs?: number;
 };
 
-export function postgresPool(url: string, { max = 10, turnMs = 0, statementMs = 0 }: PoolLimits = {}): pg.Pool {
+// The server ends a statement at its own limit. One still silent some time after has stopped answering, frozen or gone:
+// its connection is cut, so whatever it was in the middle of fails, and the next query opens another.
+const cutWhenSilent = (ms: number) => () => {
+  const socket = new Socket();
+  return socket.setTimeout(ms, () => socket.destroy(new Error("The database gave no answer")));
+};
+
+export function postgresPool(
+  url: string,
+  { max = 10, turnMs = 0, statementMs = 0, silentMs = 0 }: PoolLimits = {},
+): pg.Pool {
   const pool = new pg.Pool({
     connectionString: url,
     max,
@@ -89,10 +102,13 @@ export function postgresPool(url: string, { max = 10, turnMs = 0, statementMs = 
     keepAlive: true,
     connectionTimeoutMillis: turnMs,
     options: `-c TimeZone=UTC -c statement_timeout=${statementMs}`,
+    stream: cutWhenSilent(silentMs),
   });
   // An idle connection the server closed (a restart, a dropped database) is let go; the next query
   // opens another. Unhandled, the pool's error would end the process.
   pool.on("error", ignored);
+  // One lost in the middle of a batch fails that batch, and no more.
+  pool.on("connect", (client) => client.on("error", ignored));
   return pool;
 }
 
@@ -104,7 +120,12 @@ const ASKED_WITHIN = { connectionTimeoutMillis: 10_000, query_timeout: 10_000 };
 
 // Every migration this database has not had. On a connection of its own, whose end lets the next one in.
 export async function migrateDatabase(url: string): Promise<void> {
-  const client = new pg.Client({ connectionString: url, options: "-c TimeZone=UTC" });
+  const client = new pg.Client({
+    connectionString: url,
+    options: "-c TimeZone=UTC",
+    keepAlive: true,
+    connectionTimeoutMillis: ASKED_WITHIN.connectionTimeoutMillis,
+  });
   await client.connect();
   try {
     await client.query("select pg_advisory_lock($1)", [MIGRATING]);
