@@ -130,20 +130,24 @@ function victimsTold(states: Partial<Record<FieldId, FieldState>>): FieldState |
   return { state: "value", value: "yes", ...quoted(state.quote, state.translation ?? null) };
 }
 
-// Words that put right what was told before, on any card. "Ini bukan banjir biasa", "saya bukan warga sini",
+// Words that put right what was told before, on any card; the AI says so too, in any language and for more ways to say
+// it, and these stand when it is not asked or does not answer. "Ini bukan banjir biasa", "saya bukan warga sini",
 // "harusnya ada perahu karet" and "jalannya salah arah" only tell more.
 const FIGURE =
   "(?:\\d|(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\\b(?!-))";
 const CLAUSE_END = "\\s*(?:[,.;:!]|$)";
 const BUKAN = "bukan(?! (?:cuma|hanya|sekadar|sekedar|main|saja|hoaks|hoax|bohong|bercanda|becanda)\\b)";
+const SURE = "(?<!\\b(?:tidak|tak|gak?|ngg?ak?|engg?ak?|kagak|tdk|gk) )";
 const CORRECTION = new RegExp(
   [
     "\\b(?:koreksi|ralat)(?:nya)?\\b",
+    // "Kalau tidak keliru" and "kalau tidak salah" are only unsure.
+    `${SURE}\\bkeliru\\b`,
     "\\bmaksud(?:nya| saya|ku)\\b",
     // "Harusnya 5", "harusnya yang meninggal dua orang", "5 orang harusnya".
     `\\b(?:se)?harusnya(?= (?:\\p{L}+ ){0,2}${FIGURE}|${CLAUSE_END})`,
     // "Yang tadi salah, 5 orang", "saya salah ketik".
-    `\\bsalah(?! (?:satu|seorang)\\b)(?= ${FIGURE}| (?:tulis|ketik|sebut|isi|pilih|pencet|tekan|hitung)|${CLAUSE_END})`,
+    `${SURE}\\bsalah(?! (?:satu|seorang)\\b)(?= ${FIGURE}| (?:tulis|ketik|sebut|isi|pilih|pencet|tekan|hitung)|${CLAUSE_END})`,
     // "Bukan jam 6", "bukan yang tiga".
     `\\b${BUKAN} (?:\\p{L}+ )?${FIGURE}`,
     // "Bukan meninggal tapi luka berat".
@@ -206,7 +210,7 @@ export function applyStory(
   const direct = directAnswer(question, message, context);
   if ("rule" in direct) return { kind: "invalid", errors: [direct as FieldError] };
   const isDirect = Object.keys(direct).length > 0;
-  const correction = isCorrection(message);
+  const correction = isCorrection(message) || extraction.correction;
   const onReview = wordsCorrect(question, content);
   const correcting = correction || onReview;
   const offered: Partial<Record<FieldId, FieldState>> = {};

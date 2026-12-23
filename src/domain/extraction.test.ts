@@ -25,11 +25,34 @@ const EMPTY = {
   topic: "disaster",
   language: null,
   indonesian: null,
+  correction: false,
   place: null,
   placeSearch: null,
 };
 
 describe("model answer kept only where the reporter's words support it", () => {
+  test.each([
+    ["bukan meninggal", null, true],
+    ["yang hilang sudah ketemu", null, true],
+    ["the missing were found", "yang hilang telah ditemukan", true],
+    ["satu yang hilang sudah ketemu", null, false],
+    ["bukan 3 yang hilang", null, false],
+    ["yang hilang banyak", null, false],
+  ])("in a correction alone, %s (%s) leaves none: %s", (quote, quoteIndonesian, none) => {
+    const read = (correction: unknown) =>
+      validateExtraction(
+        { fields: [{ field: "missing", value: "0", quote, quoteIndonesian }], correction },
+        said(quote),
+        "flood",
+      );
+    expect(read(true).correction).toBe(true);
+    expect(read(true).fields).toEqual(none ? { missing: count(0, quote, quoteIndonesian) } : {});
+    for (const not of [false, "true", undefined]) {
+      expect(read(not).correction).toBe(false);
+      expect(read(not).fields).toEqual({});
+    }
+  });
+
   test("ported vector: a number needs its own quote, a zero needs a negation", () => {
     const result = validateExtraction(
       {

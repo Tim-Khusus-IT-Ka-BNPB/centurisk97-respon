@@ -53,6 +53,7 @@ export const nothing: Extraction = {
   topic: "disaster",
   language: null,
   indonesian: null,
+  correction: false,
   place: null,
   placeSearch: null,
 };

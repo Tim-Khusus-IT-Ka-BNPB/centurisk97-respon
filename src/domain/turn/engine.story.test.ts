@@ -315,6 +315,11 @@ describe("a story applied", () => {
       ["seharusnya 5", true],
       ["harusnya 5", true],
       ["yang tadi salah, 5 orang", true],
+      ["tadi keliru, 5 orang", true],
+      ["kalau tidak keliru 5 orang", false],
+      ["kalau tidak salah, 5 orang", false],
+      ["kalo gak salah 5 orang", false],
+      ["klo ngga salah, 5 orang", false],
       ["seharusnya ada 5", true],
       ["harusnya jam 8", true],
       ["harusnya yang meninggal dua orang", true],
@@ -416,6 +421,21 @@ describe("a story applied", () => {
       ["without words that put right", hour("2026-11-22", "06:00"), "kejadian hari ini jam 8"],
     ])("the time stays %s", (_, before, text) => {
       expect(apply(time(before), text, {}, {}, at)).toMatchObject({ changed: [], content: { states: time(before) } });
+    });
+
+    test("the AI says so where no word here does, and only then", () => {
+      const settled = {
+        dead: { state: "value", value: 3, origin: "quote", quote: "3" },
+        victims: { state: "value", value: "yes", origin: "tappedOption" },
+      } as FieldStates;
+      const text = "2 people died, not 3";
+      const read = { ...nothing, fields: { dead: count(2, "2 people died") } };
+      const draft = { ...EMPTY_CONTENT, states: settled };
+      expect(applyStory(at, draft, said(text), read, context)).toMatchObject({ changed: [] });
+      expect(applyStory(at, draft, said(text), { ...read, correction: true }, context)).toMatchObject({
+        changed: ["dead"],
+        content: { states: { dead: { value: 2 } } },
+      });
     });
 
     test("a time told unknown takes the time corrected", () => {

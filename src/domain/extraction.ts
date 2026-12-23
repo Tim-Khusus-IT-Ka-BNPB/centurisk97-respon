@@ -37,6 +37,8 @@ export type Extraction = {
   readonly language: MessageLanguage | "other" | null;
   // The message in Indonesian, for a message in another language; null otherwise.
   readonly indonesian: string | null;
+  // The message puts right something told before, as the model reads it in any language.
+  readonly correction: boolean;
   // The place the message names, in the reporter's own words, for the place search; null for none.
   readonly place: string | null;
   // That place's official name, when the reporter wrote it short, by a nickname or in another language
@@ -46,6 +48,10 @@ export type Extraction = {
 };
 
 const NEGATION = /(?<![\p{L}\p{N}])(?:tidak ada|tidak|nihil|tanpa|nol|belum ada)(?![\p{L}\p{N}])/u;
+// In a correction, words that take an earlier figure back leave none of it: "bukan meninggal", "yang hilang sudah
+// ketemu". A number among them may tell of only some.
+const TAKEN_BACK =
+  /(?<![\p{L}\p{N}])(?:bukan|(?:sudah|telah|udah) (?:ketemu|ditemukan|kembali|pulang))(?![\p{L}\p{N}])/u;
 const MAX_GUESSES = 4;
 // Short connecting words of a text value need not appear in the message.
 const MIN_CHECKED_WORD = 3;
@@ -61,18 +67,26 @@ type Item = {
 } | null;
 type Guess = { readonly hazardType?: unknown; readonly subtype?: unknown; readonly confidence?: unknown } | null;
 
-const states = (text: string, count: number) => findNumbers(text).has(count) || (count === 0 && NEGATION.test(text));
+const states = (text: string, count: number, correction: boolean) =>
+  findNumbers(text).has(count) ||
+  (count === 0 && (NEGATION.test(text) || (correction && findNumbers(text).size === 0 && TAKEN_BACK.test(text))));
 
 // A count is kept only when its words state it: the number, or a none said with a negation. Words
 // in another language are read through their Indonesian rendering, unless they hold a number of
 // their own, which must then be this one.
-function quotedCount(value: string, quote: string, translation: string | null, max: number): number | null {
+function quotedCount(
+  value: string,
+  quote: string,
+  translation: string | null,
+  max: number,
+  correction: boolean,
+): number | null {
   if (!/^\d+$/.test(value)) return null;
   const count = Number(value);
   if (count > max) return null;
-  if (states(quote, count)) return count;
+  if (states(quote, count, correction)) return count;
   if (/\d/.test(quote) || findNumbers(quote).size > 0 || translation === null) return null;
-  return states(folded(translation), count) ? count : null;
+  return states(folded(translation), count, correction) ? count : null;
 }
 
 // A text value is kept only when every word it holds is the reporter's own.
@@ -127,6 +141,7 @@ function extractedField(
   message: string,
   allowed: ReadonlyMap<string, Fillable>,
   hazardType: HazardTypeId | null,
+  correction: boolean,
 ): QuotedValue | null {
   const field = allowed.get(item?.field as string);
   if (!field) return null;
@@ -137,7 +152,7 @@ function extractedField(
   const rendered = typeof quoteIndonesian === "string" ? quoteIndonesian.trim() : "";
   const translation = rendered === "" || folded(rendered) === quote ? null : rendered;
   if (field.kind === "count") {
-    const count = quotedCount(folded(rawValue), quote, translation, field.max);
+    const count = quotedCount(folded(rawValue), quote, translation, field.max, correction);
     return count === null ? null : { kind: "count", count, quote, translation };
   }
   if (field.kind === "text") {
@@ -228,11 +243,12 @@ export function validateExtraction(output: unknown, message: MaskedText, hazardT
   }
   // Options offered for one hazard only are read against the type chosen, or the likeliest one.
   const optionsHazard = hazardType ?? hazardGuesses[0]?.hazardType ?? null;
+  const correction = answer.correction === true;
   const fields: Partial<Record<FieldId, QuotedValue>> = {};
   if (Array.isArray(answer.fields)) {
     for (const item of answer.fields as Item[]) {
       const named = namedField(item, allowed);
-      const kept = extractedField(named, said, allowed, optionsHazard);
+      const kept = extractedField(named, said, allowed, optionsHazard, correction);
       const id = named?.field as FieldId;
       if (kept) fields[id] = joined(allowed.get(id) as Fillable, fields[id], kept);
     }
@@ -252,6 +268,7 @@ export function validateExtraction(output: unknown, message: MaskedText, hazardT
     topic,
     language,
     indonesian,
+    correction,
     place,
     placeSearch,
   };
