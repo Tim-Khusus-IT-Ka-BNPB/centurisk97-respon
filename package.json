@@ -39,6 +39,7 @@
     "format": "biome check --write .",
     "scan": "git ls-files -z --cached --others --exclude-standard | xargs -0 secretlint --maskSecrets --secretlintrc node_modules/@centurisk97/platform/settings/secretlintrc.json",
     "bundle:check": "tsx scripts/bundle-check.ts",
+    "load": "tsx tools/load/main.ts",
     "test:domains": "tsx scripts/two-domains.ts"
   },
   "dependencies": {
