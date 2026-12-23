@@ -163,7 +163,12 @@ export const isCorrection = (message: string): boolean => CORRECTION.test(messag
 const NOT_SO = /\bbukan\b.*?(?=\b(?:tapi|tetapi|melainkan)\b|[,;]|\.(?!\d)|$)/gi;
 // Words that say when it happened, not merely "tadi pagi saya salah tulis".
 const SAYS_HOUR = /\b(?:jam|pukul|pkl)\s*\d/i;
+// Beside another answer put right, an hour in the middle of a clause tells of something else: "ambulans datang jam 8".
+const HOUR_FIRST = /(?:^|[,.;:!]|\b(?:koreksi|ralat|keliru|salah|harusnya)) *(?:jam|pukul|pkl)\s*\d/i;
 const SAYS_WHEN = /\b(?:tanggal|tgl)\s*\d|\b(?:waktu|kejadian)(?:nya)?\b/i;
+// On the summary, words that say when it happened change the time without calling it wrong.
+const HAPPENED =
+  /\b(?:(?:ke|ter)jadi(?:an)?(?:nya)?|waktunya) (?:\p{L}+ ){0,2}(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\b/iu;
 
 const timeIn = (words: string, context: AnswerContext): EventTimeValue | null => {
   const read = parseEventTimeText(words, context.nowMs, context.zone);
@@ -172,10 +177,16 @@ const timeIn = (words: string, context: AnswerContext): EventTimeValue | null =>
 
 // The time as corrected, or null when the words correct something else. "Jam 8, bukan jam 6" keeps the day
 // already told, and "kejadiannya kemarin" its hour.
-function correctedTime(told: FieldState, message: MaskedText, context: AnswerContext): EventTimeValue | null {
+function correctedTime(
+  told: FieldState,
+  message: string,
+  besideOthers: boolean,
+  context: AnswerContext,
+): EventTimeValue | null {
   const words = String(message.split(NOT_SO));
   const hour = SAYS_HOUR.test(words);
-  if (!hour && !SAYS_WHEN.test(words) && !message.match(NOT_SO)?.some(namesATime)) return null;
+  const saysHour = besideOthers ? HOUR_FIRST.test(words) : hour;
+  if (!saysHour && !SAYS_WHEN.test(words) && !message.match(NOT_SO)?.some(namesATime)) return null;
   const read = timeIn(words, context);
   const before = told.state === "value" ? (told.value as EventTimeValue) : null;
   if (before === null || before.kind === "olderThan30Days") return read;
@@ -228,7 +239,13 @@ export function applyStory(
   const { eventTime, chronology } = content.states;
   let time: EventTimeValue | null = null;
   if (!isDirect && !isSettled(eventTime)) time = timeIn(message, context);
-  else if (!isDirect && correction) time = correctedTime(eventTime as FieldState, message, context);
+  else if (!isDirect) {
+    // The time is read from Indonesian words, so words in another language are read as they were translated.
+    const words = extraction.indonesian ?? message;
+    const besideOthers = Object.keys(offered).some((id) => isSettled(content.states[id as FieldId]));
+    if (correction || (onReview && HAPPENED.test(words)))
+      time = correctedTime(eventTime as FieldState, words, besideOthers, context);
+  }
   if (time) offered.eventTime = { state: "value", value: time, origin: "quote", quote: message };
   // More of the story after the chronology is settled joins it, unless it puts an answer right. In news, words of
   // a danger join it always: they may change no answer, and then could not be sent.

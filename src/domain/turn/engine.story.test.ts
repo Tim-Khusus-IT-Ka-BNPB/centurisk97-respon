@@ -438,6 +438,54 @@ describe("a story applied", () => {
       });
     });
 
+    test("a time put right in another language is read as it was translated", () => {
+      const before = { ...EMPTY_CONTENT, states: time(hour("2026-11-22", "06:00")) };
+      const text = "sorry, it happened at 8, not 6";
+      const read = { ...nothing, correction: true, indonesian: "maaf, kejadiannya jam 8, bukan jam 6" };
+      expect(applyStory(at, before, said(text), read, context)).toMatchObject({
+        changed: ["eventTime"],
+        content: { states: { eventTime: { value: hour("2026-11-22", "08:00"), quote: text } } },
+      });
+    });
+
+    test.each([
+      ["of something else leaves the time", "keliru, 5 meninggal, ambulans datang jam 8", "06:00"],
+      ["after an hour that was not told leaves the time", "ralat, jam lupa, 5 meninggal, polisi datang jam 8", "06:00"],
+      ["on its own is the time", "ralat jam 8, 5 meninggal", "08:00"],
+      ["that comes first is the time", "jam 8, koreksi 5 meninggal", "08:00"],
+      ["written without spaces is the time", "ralat 5 meninggal,jam8", "08:00"],
+      ["said to be when it happened is the time", "ralat, 5 meninggal, kejadiannya jam 8", "08:00"],
+    ])("beside another answer put right, an hour %s", (_, text, localTime) => {
+      const states = {
+        ...time(hour("2026-11-22", "06:00")),
+        dead: { state: "value", value: 3, origin: "quote", quote: "3" },
+      } as FieldStates;
+      expect(apply(states, text, { dead: count(5, "5 meninggal") }, {}, at)).toMatchObject({
+        content: { states: { dead: { value: 5 }, eventTime: { value: hour("2026-11-22", localTime) } } },
+      });
+    });
+
+    test.each([
+      ["kejadiannya jam 9 pagi", "09:00"],
+      ["terjadinya sekitar pukul 9", "09:00"],
+      ["waktunya jam 9", "09:00"],
+      ["waktu kejadian jam 9", "09:00"],
+      ["bantuan datang jam 9", "06:00"],
+    ])("on the summary, %s makes the time %s without calling it wrong", (text, localTime) => {
+      const states = time(hour("2026-11-22", "06:00"));
+      expect(apply(states, text, {}, {}, { kind: "summary" })).toMatchObject({
+        content: { states: { eventTime: { value: hour("2026-11-22", localTime) } } },
+      });
+      expect(apply(states, text, {}, {}, at)).toMatchObject({ changed: [] });
+    });
+
+    test("words that are the card's own answer leave the time", () => {
+      const states = time(hour("2026-11-22", "06:00"));
+      const own = { kind: "textQuestion", fieldId: "schoolNames" } as const;
+      const applied = apply(states, "ralat, kejadiannya jam 8", {}, {}, own);
+      expect(applied.kind === "applied" && applied.content.states.eventTime).toEqual(states.eventTime);
+    });
+
     test("a time told unknown takes the time corrected", () => {
       const unknown = { eventTime: { state: "confirmedUnknown", origin: "tappedOption" } } as FieldStates;
       expect(apply(unknown, "ralat: kejadiannya kemarin", {}, {}, at)).toMatchObject({
