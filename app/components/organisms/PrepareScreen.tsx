@@ -3,7 +3,7 @@ import type { Education } from "../../../src/contract/education";
 import type { Instant } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { hasSign } from "../../lib/hazardSigns";
-import { READING } from "../../lib/look";
+import { READING, SECTION_TITLE } from "../../lib/look";
 import { type PrepareTopic, topicAnchor, topicGroups } from "../../lib/prepare";
 import { useText } from "../../lib/text";
 import { HazardSign, signStyles } from "./HazardSign";
@@ -78,7 +78,7 @@ function Topics({ education }: { readonly education: Education }) {
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-baseline gap-x-4">
-                  <h2 id={`prepare-group-${kind}`} className="text-display text-balance">
+                  <h2 id={`prepare-group-${kind}`} className={SECTION_TITLE}>
                     {t(GROUP_NAME[kind])}
                   </h2>
                   <span className="text-meta text-muted tabular-nums">

@@ -195,7 +195,7 @@ export function MissingAside() {
   return (
     <div className="flex flex-col gap-9">
       <section aria-labelledby="missing-after" className="flex flex-col gap-3">
-        <h2 id="missing-after" className="text-card font-bold">
+        <h2 id="missing-after" className="text-card font-semibold">
           {t("missing.aside.title")}
         </h2>
         <ol className="flex flex-col">
@@ -213,7 +213,7 @@ export function MissingAside() {
         </ol>
       </section>
       <section aria-labelledby="missing-call" className="flex flex-col gap-3">
-        <h2 id="missing-call" className="text-card font-bold">
+        <h2 id="missing-call" className="text-card font-semibold">
           {t("card.sent.numbers.title")}
         </h2>
         <NumberLines
