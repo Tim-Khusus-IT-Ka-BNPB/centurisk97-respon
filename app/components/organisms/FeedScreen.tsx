@@ -5,7 +5,7 @@ import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Nation } from "../../../src/contract/outlook";
 import type { Feed, FeedEntry } from "../../../src/contract/publicFeed";
 import { hazardKey } from "../../../src/copy/hazardKey";
-import type { Instant } from "../../../src/copy/time";
+import { dateTimeText, type Instant } from "../../../src/copy/time";
 import type { FeedPeriod } from "../../../src/domain/feedPeriod";
 import { NATION, onNation } from "../../../src/domain/nationProjection";
 import { provinceRings } from "../../../src/domain/provinceRings";
@@ -265,19 +265,27 @@ function WatchGate({ nation }: { readonly nation: Nation }) {
   return (
     <Link
       to="/feed?mode=peringatan"
-      className="navy group/gate relative flex min-h-32 flex-col justify-end overflow-hidden rounded-dock p-4 text-on-hero no-underline outline-offset-2 [--focus:var(--focus-page)]"
+      className="navy group/gate relative mt-2 flex min-h-36 flex-col justify-center overflow-hidden rounded-dock p-5 text-on-hero no-underline outline-offset-2 [--focus:var(--focus-page)]"
     >
-      <NationMap nation={{ ...nation, marks: [] }} className="absolute top-0 -right-[8%] w-[88%] opacity-80" />
-      <span className="relative flex flex-wrap items-center gap-x-1.5 text-card font-bold">
+      <NationMap nation={{ ...nation, marks: [] }} className="absolute -top-8 left-[52%] w-[min(150%,40rem)]" />
+      <span aria-hidden="true" className="absolute inset-0 bg-linear-to-r from-hero from-45% to-transparent to-75%" />
+      <span className="relative flex items-center gap-1 text-meta font-semibold text-map-text">
         {t("feed.mode.watch")}
         <Icon
           name="chevronRight"
-          className="size-5 group-hover/gate:translate-x-0.5 motion-safe:transition-transform"
+          className="size-4 group-hover/gate:translate-x-0.5 motion-safe:transition-transform"
         />
       </span>
-      <span className="relative text-meta text-map-text">
-        {nation.counts.awas} {t("map.regions", { level: "info.level.3" })}, {nation.counts.siaga}{" "}
-        {t("map.regions", { level: "info.level.2" })}
+      <span className="relative text-page leading-tight font-semibold tracking-[-0.02em]">
+        <span className="block">
+          {nation.counts.awas} {t("map.regions", { level: "info.level.3" })},
+        </span>{" "}
+        <span className="block">
+          {nation.counts.siaga} {t("map.regions", { level: "info.level.2" })}
+        </span>
+      </span>
+      <span className="relative mt-1.5 max-w-[24ch] text-pretty text-meta text-map-text">
+        {t("info.outlook.madeAt", { time: dateTimeText(t, { utc: nation.madeAt, zone: "WIB" }) })}
       </span>
     </Link>
   );
@@ -295,8 +303,8 @@ export function EntriesMap({
   const t = useText();
   const media = useMedia();
   return (
-    <div className="group/map relative h-[min(17rem,40svh)] lg:h-auto lg:flex-1">
-      <div className="flex size-full items-center px-2 pb-6 transition-opacity duration-500 group-has-data-ready/map:opacity-0 motion-reduce:transition-none lg:px-6">
+    <div className="group/map relative h-[min(17rem,40svh)] lg:h-auto lg:min-h-72 lg:flex-1">
+      <div className="absolute inset-0 flex items-center px-2 pb-6 transition-opacity duration-500 group-has-data-ready/map:opacity-0 motion-reduce:transition-none lg:px-6">
         <NationMap className="w-full">
           <div aria-hidden="true" className="absolute inset-0">
             {entries.flatMap(({ id, centre }) => {

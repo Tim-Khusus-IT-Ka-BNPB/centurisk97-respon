@@ -20,7 +20,7 @@ export function AtlasStage({
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:bg-hero">
         <section
           aria-labelledby="atlas-title"
-          className="navy flex flex-col lg:sticky lg:top-[calc(3.5rem+1px)] lg:h-[calc(100dvh-3.5rem-1px)] lg:min-h-[30rem]"
+          className="navy flex flex-col lg:sticky lg:top-[calc(3.5rem+1px)] lg:min-h-[max(30rem,calc(100dvh-3.5rem-1px))] lg:self-start"
         >
           <div className="flex flex-col gap-1 px-4 pt-4 pb-3 md:px-6 lg:gap-2 lg:pt-9 lg:pl-[max(1.5rem,calc(50cqw-34.5rem))]">
             <h1 id="atlas-title" className="text-display text-balance">

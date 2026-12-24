@@ -118,7 +118,7 @@ export function FeedModes({ mode }: { readonly mode: "events" | "watch" }) {
   return (
     <nav
       aria-label={t("feed.mode.label")}
-      className="grid w-full grid-cols-[repeat(2,minmax(auto,1fr))] gap-1 rounded-control bg-shoal p-1 max-[20rem]:grid-cols-1"
+      className="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-1 rounded-control bg-shoal p-1"
     >
       {MODES.map(({ id, to, icon }) => (
         <Link
