@@ -61,7 +61,7 @@ function SendAction() {
         id="send"
         name="intent"
         value="send"
-        variant="primary"
+        variant="accent"
         size="main"
         className="w-full"
         busyLabel={busy ? t("card.summary.sending") : null}
@@ -205,7 +205,7 @@ export function EndCard({ icon, headingId, title, level = 2, children, action, c
         {title}
       </Heading>
       {children}
-      <Link to="/report" className={buttonStyles({ variant: "primary", size: "main" })}>
+      <Link to="/report" className={buttonStyles({ variant: "accent", size: "main" })}>
         {t(action)}
       </Link>
     </section>

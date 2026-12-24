@@ -338,7 +338,7 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
         <ActionRow>
           <Link
             to={`/reports/${card.ticketNumber}`}
-            className={buttonStyles({ variant: "primary", size: "main", className: "@actions:flex-1" })}
+            className={buttonStyles({ variant: "accent", size: "main", className: "@actions:flex-1" })}
           >
             {t("card.sent.open")}
           </Link>

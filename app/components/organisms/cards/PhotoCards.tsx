@@ -162,9 +162,9 @@ function PhotoForm({ card }: { readonly card: PhotosCard }) {
             htmlFor="photo"
             aria-disabled={busy ? true : undefined}
             className={buttonStyles({
-              variant: "primary",
+              variant: "accent",
               size: "main",
-              className: "cursor-pointer @actions:self-start",
+              className: "cursor-pointer @actions:self-start @actions:px-6",
             })}
           >
             <Icon name="camera" />
@@ -228,7 +228,7 @@ export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
             name="optionIds"
             value={option.id}
             size="main"
-            variant={option.id === "continue" ? "primary" : "secondary"}
+            variant={option.id === "continue" ? "accent" : "secondary"}
           >
             {t(option.labelKey)}
           </Button>

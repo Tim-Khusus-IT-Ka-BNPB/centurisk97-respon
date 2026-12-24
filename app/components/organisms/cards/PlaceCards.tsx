@@ -69,9 +69,9 @@ function LocateButton({ label, hint }: { readonly label: string; readonly hint: 
       {locating.kind === "failed" ? <Notice kind="error">{t(`card.placeSearch.${locating.reason}`)}</Notice> : null}
       <Button
         type="button"
-        variant="primary"
+        variant="accent"
         size="main"
-        className="@actions:self-start"
+        className="@actions:self-start @actions:px-6"
         onClick={read}
         busyLabel={busy ? t("card.placeSearch.locating") : null}
       >
@@ -175,7 +175,7 @@ function OptionButton({
     <Button
       name="optionIds"
       value={id}
-      variant={primary ? "primary" : "secondary"}
+      variant={primary ? "accent" : "secondary"}
       size="main"
       busyLabel={busy ? t("common.saving") : null}
     >

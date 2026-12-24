@@ -57,7 +57,7 @@ function News({ card, followUp }: { readonly card: SummaryCard; readonly followU
           id="send"
           name="intent"
           value="send"
-          variant={nothing ? "secondary" : "primary"}
+          variant={nothing ? "secondary" : "accent"}
           size="main"
           className="w-full"
           busyLabel={busy ? t("card.followUp.sending") : null}
@@ -156,7 +156,7 @@ export function FollowUpEndedCard({ card }: { readonly card: Extract<Card, { kin
         {t(card.titleKey, card.params)}
       </h2>
       {card.promptKey === null ? null : <p>{t(card.promptKey, card.params)}</p>}
-      <Link to={`/reports/${card.ticketNumber}`} className={buttonStyles({ variant: "primary", size: "main" })}>
+      <Link to={`/reports/${card.ticketNumber}`} className={buttonStyles({ variant: "accent", size: "main" })}>
         {t("card.followUp.open")}
       </Link>
     </section>

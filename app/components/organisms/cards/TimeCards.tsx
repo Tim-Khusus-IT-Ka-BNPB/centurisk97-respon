@@ -161,7 +161,7 @@ export function ChronologyCheckCard({ card }: { readonly card: Extract<Card, { k
               key={option.id}
               id={option.id}
               labelKey={option.labelKey}
-              variant={option.id === "accept" ? "primary" : "secondary"}
+              variant={option.id === "accept" ? "accent" : "secondary"}
             />
           ))}
         </ActionRow>
@@ -216,7 +216,7 @@ export function ChronologyReviewCard({ card }: { readonly card: Extract<Card, { 
           </div>
         </details>
         <ActionRow>
-          <OptionAction id="done" labelKey="card.chronologyReview.done" variant="primary" />
+          <OptionAction id="done" labelKey="card.chronologyReview.done" variant="accent" />
         </ActionRow>
       </TurnForm>
     </CardShell>

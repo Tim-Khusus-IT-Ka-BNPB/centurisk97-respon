@@ -199,7 +199,7 @@ export function IdentityForm({ values, envelope, askNumber, profileId, editing, 
             <Button
               name="action"
               value={agree}
-              variant="primary"
+              variant="accent"
               size="main"
               className="@actions:flex-1"
               busyLabel={busy ? t("common.saving") : null}

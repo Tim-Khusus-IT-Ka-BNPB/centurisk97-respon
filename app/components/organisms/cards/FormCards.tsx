@@ -19,12 +19,12 @@ export function OptionAction({
 }: {
   readonly id: string;
   readonly labelKey: string;
-  readonly variant?: "primary" | "secondary";
+  readonly variant?: "accent" | "secondary";
 }) {
   const t = useText();
   const busy = useBusy(id, "optionIds");
   return (
-    <Button name="optionIds" value={id} variant={variant} busyLabel={busy ? t("common.saving") : null}>
+    <Button name="optionIds" value={id} variant={variant} size="main" busyLabel={busy ? t("common.saving") : null}>
       {t(labelKey)}
     </Button>
   );
@@ -40,7 +40,7 @@ export function SaveAction({ labelKey = "common.save" }: { readonly labelKey?: s
   const t = useText();
   const busy = useBusy("save");
   return (
-    <Button name="intent" value="save" variant="primary" busyLabel={busy ? t("common.saving") : null}>
+    <Button name="intent" value="save" variant="accent" size="main" busyLabel={busy ? t("common.saving") : null}>
       {t(labelKey)}
     </Button>
   );

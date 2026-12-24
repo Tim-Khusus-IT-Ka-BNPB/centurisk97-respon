@@ -263,7 +263,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
           </Notice>
         )}
         {step.kind === "sent" ? (
-          <a href={`/reports/${step.sent.ticketNumber}`} className={buttonStyles({ variant: "primary", size: "main" })}>
+          <a href={`/reports/${step.sent.ticketNumber}`} className={buttonStyles({ variant: "accent", size: "main" })}>
             {t("emergency.track")}
           </a>
         ) : (
