@@ -92,7 +92,7 @@ function OpenBox() {
   const waiting = useWaitingUntil(retryAt);
   const problem = problemOf(envelope, "text");
   return (
-    <div className="dock z-10 border-t border-line bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:border-t-0 lg:bg-shoal lg:pb-5 lg:shadow-none">
+    <div className="dock z-10 border-t border-line bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:border-t-0 lg:bg-shoal lg:pb-5 lg:in-data-[theme=dark]:bg-bg lg:shadow-none">
       <Form
         method="post"
         replace
