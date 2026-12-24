@@ -217,7 +217,7 @@ function Advice({ advice, name }: { readonly advice: string; readonly name: stri
 function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
   const t = useText();
   return (
-    <section aria-labelledby="watch-volcanoes" className="flex flex-col gap-3 border-t border-line pt-8">
+    <section aria-labelledby="watch-volcanoes" className="@container flex flex-col gap-3 border-t border-line pt-8">
       <h2 id="watch-volcanoes" className="text-heading">
         {t("watch.volcano.title")}
       </h2>
@@ -228,11 +228,11 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
         </Notice>
       ) : (
         <>
-          <ul className="grid grid-cols-[repeat(auto-fit,minmax(5.25rem,1fr))] gap-2">
+          <ul className="grid grid-cols-2 gap-2 @min-[21rem]:grid-cols-4">
             {([1, 2, 3, 4] as const).map((level) => (
               <li
                 key={level}
-                className={cn("flex flex-col rounded-control px-3 py-2", LEVEL_FILL[volcanoLevel(level)])}
+                className={cn("flex flex-col rounded-control px-2.5 py-2", LEVEL_FILL[volcanoLevel(level)])}
               >
                 <span className="text-page font-extrabold tabular-nums">{volcanoes.counts[level - 1]}</span>
                 <span className="text-meta font-semibold">{t(`watch.volcano.level.${level}`)}</span>
