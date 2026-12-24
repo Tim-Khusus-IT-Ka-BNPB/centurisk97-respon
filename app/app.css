@@ -128,6 +128,13 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
 
+  /* What the keyboard moves to stops clear of the bottom bar, not behind it. */
+  @media (width < 64rem) {
+    html:has([data-site-bar]) {
+      scroll-padding-bottom: calc(var(--spacing-dock) + 0.5rem);
+    }
+  }
+
   /* Scrolling glides once the script has taken the page over, and from the start on a page with no script.
      While a page starts, its router rewrites the history entry, and WebKit stops a gliding scroll to the
      address's section part way: on a slow phone an old link to a section left the reader short of it. */
