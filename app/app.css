@@ -101,7 +101,7 @@
   --container-steps: 34rem;
   /* The three display sizes, large and set tight: the home's question, a page's title or a section's, and the
      heading of a part of one. Each stops at a share of the screen's width, so at 200% text on a small phone the
-     longest word of any language still fits its line. */
+     longest word of any language still fits its line; a heading is never under the size of the text it heads. */
   --text-headline: min(12.5vw, 1.9rem + 4.6vw, 5.875rem);
   --text-headline--line-height: 1.02;
   --text-headline--letter-spacing: -0.045em;
@@ -110,7 +110,7 @@
   --text-display--line-height: 1.06;
   --text-display--letter-spacing: -0.037em;
   --text-display--font-weight: 600;
-  --text-heading: min(8.5vw, clamp(1.375rem, 1.1rem + 0.95vw, 1.75rem));
+  --text-heading: max(1rem, min(8.5vw, clamp(1.375rem, 1.1rem + 0.95vw, 1.75rem)));
   --text-heading--line-height: 1.2;
   --text-heading--letter-spacing: -0.022em;
   --text-heading--font-weight: 600;
