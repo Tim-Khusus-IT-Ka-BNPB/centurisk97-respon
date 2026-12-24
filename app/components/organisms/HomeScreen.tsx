@@ -36,7 +36,7 @@ function Summary({ me, missing }: { readonly me: MeResponse | null; readonly mis
       <ul>
         <ReportRow entry={latest} />
       </ul>
-      <Link to="/reports" className={buttonStyles({ variant: "link", className: "self-start" })}>
+      <Link to="/reports" className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}>
         {t("home.summary.all")}
         <Icon name="chevronRight" className="size-5" />
       </Link>
