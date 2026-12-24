@@ -130,7 +130,7 @@ function Pick({ example, first }: { readonly example: (typeof EXAMPLES)[number];
     <label
       className={cn(
         PLACED,
-        "flex min-h-target-min cursor-pointer items-center rounded-full border-[1.5px] border-control bg-surface px-3.5 text-[1.0625rem] font-bold tracking-[-0.01em] text-ink transition-colors duration-150 hover:bg-selected has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus) motion-reduce:transition-none sm:px-4.5 @min-[18rem]:-translate-1/2",
+        "flex min-h-target-min cursor-pointer items-center rounded-full border-[1.5px] border-control bg-surface px-3.5 text-[1.0625rem] font-bold tracking-[-0.01em] text-ink transition-colors duration-150 hover:bg-selected has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary forced-colors:has-checked:underline has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus) motion-reduce:transition-none sm:px-4.5 @min-[18rem]:-translate-1/2",
         "[--x:var(--near-x)] [--y:var(--near-y)] @min-[68rem]:[--x:var(--far-x)] @min-[68rem]:[--y:var(--far-y)]",
       )}
       // biome-ignore lint/style/noInlineStyles: where a language stands on the map comes from its place on the sheet
