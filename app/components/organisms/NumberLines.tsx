@@ -65,6 +65,7 @@ export function NumberLines({
               className={cn(
                 "min-w-[2.2em] font-semibold decoration-3 underline-offset-6 group-hover:underline",
                 SIZE[size],
+                size === "small" && number.length > LONG && "text-[min(8.4vw,2rem)] leading-none",
                 number === "112" && "text-signal-ink",
               )}
             >
