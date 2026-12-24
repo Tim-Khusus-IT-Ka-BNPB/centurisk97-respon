@@ -1,5 +1,5 @@
 import { Button, Icon, Notice } from "@centurisk97/platform/kit";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { PlaceResults } from "../../../src/contract/card";
 import { ALL_HAZARDS, MAX_DISTRICTS, WARNING_HAZARDS } from "../../../src/domain/warnings";
 import { getJson, postJson, postOnly, putJson } from "../../lib/clientApi";
@@ -107,10 +107,16 @@ function Picker({
     event.preventDefault();
     onSave(districts, hazards, threshold);
   };
+  // It opens in place of the button pressed, which held the focus.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => form.current?.focus(), []);
   return (
     <form
+      ref={form}
+      tabIndex={-1}
+      aria-labelledby="info-warn"
       onSubmit={submit}
-      className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 border-t border-line pt-5 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
+      className="grid scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 border-t border-line pt-5 outline-none md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
       noValidate
     >
       <fieldset className="flex min-w-0 flex-col gap-2 md:max-lg:col-span-2">
@@ -194,6 +200,9 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
   const [busy, setBusy] = useState(false);
   // A phone warned of nothing sees one button; its questions come once it is pressed.
   const [asking, setAsking] = useState(false);
+  // What was pressed goes away with the form or the state it closes, so the focus goes to the panel's title.
+  const title = useRef<HTMLHeadingElement>(null);
+  const toTitle = () => title.current?.focus();
 
   useEffect(() => {
     let live = true;
@@ -240,8 +249,9 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
       threshold,
     });
     setBusy(false);
-    if (kept.kind === "ok") setPanel({ kind: "on", view: kept.body });
-    else setSaid("failed");
+    if (kept.kind !== "ok") return setSaid("failed");
+    setPanel({ kind: "on", view: kept.body });
+    toTitle();
   };
 
   // A phone that lost its subscription some other way is warned of nothing already.
@@ -260,6 +270,7 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
     setSaid("stopped");
     setAsking(false);
     setPanel({ kind: "picking", before: null });
+    toTitle();
   };
 
   // Warnings this service cannot send are not offered at all (externally blocked features are removed).
@@ -270,7 +281,7 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
       <div className="mx-auto flex max-w-[72rem] flex-col gap-5 px-4 py-8 md:px-6 lg:py-10">
         <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
           <div className="flex flex-col gap-1.5">
-            <h2 id="info-warn" className="text-heading">
+            <h2 ref={title} id="info-warn" tabIndex={-1} className="text-heading">
               {t("info.warn.title")}
             </h2>
             <p className="max-w-[65ch] text-pretty text-muted">{t("info.warn.lead")}</p>
@@ -320,9 +331,11 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
             said={said}
             busy={busy}
             onSave={(districts, hazards, threshold) => void save(districts, hazards, threshold)}
-            onCancel={
-              panel.before ? () => setPanel({ kind: "on", view: panel.before as View }) : () => setAsking(false)
-            }
+            onCancel={() => {
+              if (panel.before) setPanel({ kind: "on", view: panel.before });
+              else setAsking(false);
+              toTitle();
+            }}
           />
         ) : null}
       </div>

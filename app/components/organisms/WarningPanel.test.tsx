@@ -81,8 +81,11 @@ describe("warnings to this phone", () => {
     draw(fakePush());
     // One button until it is pressed; its questions can be put away again.
     fireEvent.click(await screen.findByRole("button", { name: "Nyalakan peringatan" }));
+    // The button pressed is gone each time, so the focus is led on.
+    expect(document.activeElement).toBe(screen.getByRole("form", { name: "Peringatan ke ponsel ini" }));
     fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Peringatan ke ponsel ini" }));
     fireEvent.click(screen.getByRole("button", { name: "Nyalakan peringatan" }));
     fireEvent.click(screen.getByRole("button", { name: "Nyalakan peringatan" }));
     expect(await screen.findByText("Pilih paling sedikit satu kecamatan.")).toBeTruthy();
@@ -100,6 +103,7 @@ describe("warnings to this phone", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Siaga" }));
     fireEvent.click(screen.getByRole("button", { name: "Nyalakan peringatan" }));
     expect(await screen.findByText("Peringatan menyala untuk Baktiya, mulai tingkat Siaga.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Peringatan ke ponsel ini" }));
     expect(sentBody("PUT", "/api/warnings")).toEqual({
       ...PHONE,
       districts: ["11.08.02"],
@@ -138,6 +142,7 @@ describe("warnings to this phone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     fireEvent.click(await screen.findByRole("button", { name: "Matikan peringatan" }));
     expect(await screen.findByText("Peringatan dimatikan untuk ponsel ini.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Peringatan ke ponsel ini" }));
     expect(stop).toHaveBeenCalled();
     expect(sentBody("POST", "/api/warnings/stop")).toEqual({ endpoint: PHONE.endpoint });
     expect(screen.getByRole("button", { name: "Nyalakan peringatan" })).toBeTruthy();
