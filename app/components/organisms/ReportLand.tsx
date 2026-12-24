@@ -22,7 +22,7 @@ function Navy({ map, children }: { readonly map: ReactNode; readonly children?: 
       <div className="sticky top-0 flex h-[calc(100dvh-61px)] min-h-[34rem] flex-col justify-end p-4">
         {map}
         {children ? (
-          <div className="relative flex max-h-[54%] flex-col overflow-hidden rounded-dock bg-surface text-ink [--focus:var(--focus-page)]">
+          <div className="relative flex max-h-[54%] flex-col overflow-hidden rounded-dock bg-surface text-ink in-data-[theme=dark]:ring-1 in-data-[theme=dark]:ring-line [--focus:var(--focus-page)]">
             {children}
           </div>
         ) : null}
