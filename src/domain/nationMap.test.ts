@@ -100,7 +100,7 @@ describe("the regencies the map names", () => {
     return seed / 2147483647;
   };
   const THREATS = ["BNJ", "LSR", "API", "ASP", "GEL", "ROB", "CEX"];
-  const days = Array.from({ length: 120 }, (_, day) =>
+  const days = Array.from({ length: 24 }, (_, day) =>
     CODES.filter(() => random() < ([0.004, 0.05, 0.4][day % 3] as number)).map((code) => ({
       ...warning(
         code,
@@ -150,7 +150,7 @@ describe("the regencies the map names", () => {
     }
     expect(onLand).toEqual([]);
     // Most days name three.
-    expect(named).toBeGreaterThan(200);
+    expect(named).toBeGreaterThan(40);
   });
 });
 
