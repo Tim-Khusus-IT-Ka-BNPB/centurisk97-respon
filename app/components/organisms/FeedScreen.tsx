@@ -295,7 +295,7 @@ function WatchGate({ nation }: { readonly nation: Nation }) {
           {nation.counts.siaga} {t("map.regions", { level: "info.level.2" })}
         </span>
       </span>
-      <span className="relative mt-1.5 max-w-[34ch] text-pretty text-meta text-map-text">
+      <span className="relative mt-1.5 max-w-[24ch] text-pretty text-meta text-map-text">
         {t("info.outlook.madeAt", { time: dateTimeText(t, { utc: nation.madeAt, zone: "WIB" }) })}.{" "}
         {t("sigap.info.text")}
       </span>
