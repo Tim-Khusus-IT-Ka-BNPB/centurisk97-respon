@@ -59,6 +59,26 @@ test("the menus: a labelled sticky row on a wide screen, the bottom bar and Lain
   await expect(bar.locator("details")).not.toHaveAttribute("open");
 });
 
+test("below 1024px what the keyboard moves to stops above the bottom bar", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 1024, "a wide screen has no bottom bar");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const path of ["/info", "/numbers", "/feed?mode=peringatan"]) {
+    await page.goto(path);
+    const behind = await page.evaluate(() => {
+      const bar = document.querySelector("[data-site-bar]")?.getBoundingClientRect().top ?? 0;
+      const stops = [...document.querySelectorAll<HTMLElement>("main a, main button, main summary, footer a")];
+      return stops
+        .filter((stop) => stop.checkVisibility())
+        .filter((stop) => {
+          stop.focus();
+          return stop.getBoundingClientRect().bottom > bar;
+        })
+        .map((stop) => stop.textContent);
+    });
+    expect(behind, path).toEqual([]);
+  }
+});
+
 // Low on a public page, a report and the choice of a language, so they open high; the desk's own way in keeps the
 // kit's height.
 test("the header is lower on a public page, a report and the choice of a language than on the desk's sign-in", async ({
