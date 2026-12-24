@@ -122,10 +122,10 @@ export function OutlookStage({ code, outlook }: { readonly code: string; readonl
       className="navy group/stage lg:min-h-[min(calc(100dvh-7.375rem),52rem)] lg:content-stretch"
     >
       <div className="mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-x-12 pt-4 lg:min-h-[inherit] lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:grid-rows-[auto_1fr] lg:gap-y-4 lg:px-6 lg:pt-9 lg:pb-10">
-        <div className="px-4 lg:col-start-2 lg:px-0">
+        <div className="px-4 md:px-6 lg:col-start-2 lg:px-0">
           <InfoSearch query="" unreachable={false} change />
         </div>
-        <div className="flex min-w-0 flex-col gap-3 px-4 pt-5 pb-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:gap-5 lg:p-0">
+        <div className="flex min-w-0 flex-col gap-3 px-4 pt-5 pb-6 md:px-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:gap-5 lg:p-0">
           <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 lg:justify-start">
             <h1
               id="info-place"
@@ -160,7 +160,7 @@ export function OutlookStage({ code, outlook }: { readonly code: string; readonl
             </div>
           </div>
         </div>
-        <div className="@container flex flex-col rounded-t-dock border-line bg-surface p-4 text-ink [--focus:var(--focus-page)] max-lg:border-t lg:col-start-2 lg:rounded-dock lg:border lg:p-6">
+        <div className="@container flex flex-col rounded-t-dock border-line bg-surface p-4 text-ink [--focus:var(--focus-page)] max-lg:border-t md:p-6 lg:col-start-2 lg:rounded-dock lg:border">
           <fieldset className="flex flex-1 flex-col">
             <legend className="pb-3 text-heading text-balance">
               <h2>{t("info.outlook.title", { regency: outlook.regencyName })}</h2>
