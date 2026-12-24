@@ -73,7 +73,7 @@ export function ReportLand({ draft }: { readonly draft: DraftBody }) {
           <div className="absolute inset-x-0 -top-[calc(24%+61px)] h-[calc(124%+122px)]">
             <VillageMap code={villageCode} />
           </div>
-          <p className="absolute inset-x-4 bottom-[73%] text-center text-meta text-map-text [text-shadow:0_0_4px_var(--hero),0_0_8px_var(--hero)]">
+          <p className="absolute inset-x-4 bottom-[73%] text-center text-meta text-balance text-map-text [text-shadow:0_0_4px_var(--hero),0_0_8px_var(--hero)]">
             <b className="block text-card font-bold text-on-hero">{place.villageName}</b>
             {t("card.placeSearch.rowPlace", {
               district: place.districtName,
@@ -84,11 +84,12 @@ export function ReportLand({ draft }: { readonly draft: DraftBody }) {
         </>
       }
     >
-      <section aria-labelledby="noted-so-far" className="flex min-h-0 flex-col px-5 pt-4 pb-2">
+      <section aria-labelledby="noted-so-far" className="flex min-h-0 flex-col px-5 pt-4">
         <h2 id="noted-so-far" className="pb-2 text-card font-bold min-[75rem]:text-heading">
           {t("chat.aside.noted")}
         </h2>
-        <dl className="-mx-5 overflow-y-auto px-5">
+        {/* Its foot fades, so a list longer than its room is seen to go on. */}
+        <dl className="-mx-5 overflow-y-auto px-5 pb-6 [mask-image:linear-gradient(#000_calc(100%-2.25rem),transparent)]">
           {rows.map(({ id, label, value }) => (
             <div
               key={id}
