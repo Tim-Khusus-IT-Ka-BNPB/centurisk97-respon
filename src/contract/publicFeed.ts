@@ -35,6 +35,15 @@ export const feedSchema = z.strictObject({ entries: z.array(feedEntrySchema) });
 export type FeedEntry = z.infer<typeof feedEntrySchema>;
 export type Feed = z.infer<typeof feedSchema>;
 
+// The first few of them in short, for a page that only points to the feed.
+export const newestSchema = z.strictObject({
+  entries: z
+    .array(feedEntrySchema.pick({ id: true, hazardType: true, status: true, place: true, centre: true }))
+    .max(3),
+});
+
+export type Newest = z.infer<typeof newestSchema>;
+
 // The feed's Peringatan view (upstream DP-11): the regencies the three-day outlook puts at Waspada or
 // above, and the volcanoes at Siaga or Awas. Null where its file is missing or broken: cannot know.
 export const watchSchema = z.strictObject({

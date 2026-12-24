@@ -129,6 +129,7 @@ describe("response schemas and the OpenAPI document", () => {
       "/api/feed/cards/{cardId}",
       "/api/feed/cards/{cardId}/comments",
       "/api/feed/comments/{commentId}/report",
+      "/api/feed/newest",
       "/api/feed/proofs/{proofId}",
       "/api/feed/watch",
       "/api/health",

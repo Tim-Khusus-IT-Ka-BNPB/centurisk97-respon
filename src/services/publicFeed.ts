@@ -7,7 +7,7 @@ import {
   shownTickets,
 } from "../adapters/postgres/publicFeed";
 import { referenceFile } from "../adapters/postgres/reports";
-import type { Feed, FeedEntry, Watch } from "../contract/publicFeed";
+import type { Feed, FeedEntry, Newest, Watch } from "../contract/publicFeed";
 import type { Cluster } from "../domain/clusters";
 import { type FeedPeriod, feedSince } from "../domain/feedPeriod";
 import type { EventTimeValue, PlaceValue } from "../domain/fieldState";
@@ -27,6 +27,8 @@ import { checkLimits, type LimitRefusal } from "./limits";
 
 // The feed shows the newest 100 entries.
 const ENTRIES = 100;
+// The home points to it with the newest of them.
+const NEWEST = 3;
 // Everyone sees the same feed, so one read serves a process's readers for a minute.
 const FEED_SECONDS = 60;
 const PROOFS = 4;
@@ -146,12 +148,10 @@ export type FeedAnswer =
   | { readonly kind: "ok"; readonly feed: Feed }
   | { readonly kind: "limit"; readonly refusal: LimitRefusal };
 
-// What is being handled, for anyone. One entry per cluster, told by its newest handled report.
-export async function publicFeed(bindings: ServiceBindings, address: string, filter: FeedFilter): Promise<FeedAnswer> {
-  const refusal = await checkLimits(bindings, [["address.feed", { kind: "address", bucket: address }]]);
-  if (refusal) return { kind: "limit", refusal };
+// What is being handled. One entry per cluster, told by its newest handled report.
+function feedOf(bindings: ServiceBindings, filter: FeedFilter): Promise<Feed> {
   const key = `${FEED_KEPT}?hazard=${filter.hazardType ?? ""}&province=${filter.provinceCode ?? ""}&period=${filter.period}`;
-  const feed = await bindings.edge.keep(key, FEED_SECONDS, async (): Promise<Feed> => {
+  return bindings.edge.keep(key, FEED_SECONDS, async (): Promise<Feed> => {
     const [shown, clusterOf, proofs] = await Promise.all([
       shownReports(bindings.db, filter),
       clusterMap(bindings),
@@ -169,7 +169,22 @@ export async function publicFeed(bindings: ServiceBindings, address: string, fil
     );
     return { entries };
   });
-  return { kind: "ok", feed };
+}
+
+export async function publicFeed(bindings: ServiceBindings, address: string, filter: FeedFilter): Promise<FeedAnswer> {
+  const refusal = await checkLimits(bindings, [["address.feed", { kind: "address", bucket: address }]]);
+  if (refusal) return { kind: "limit", refusal };
+  return { kind: "ok", feed: await feedOf(bindings, filter) };
+}
+
+// The first few entries of that same kept feed, in short.
+export async function newestEvents(bindings: ServiceBindings): Promise<Newest> {
+  const { entries } = await feedOf(bindings, { hazardType: null, provinceCode: null, period: "all" });
+  return {
+    entries: entries
+      .slice(0, NEWEST)
+      .map(({ id, hazardType, status, place, centre }) => ({ id, hazardType, status, place, centre })),
+  };
 }
 
 export type FeedCardAnswer =

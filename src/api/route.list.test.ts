@@ -50,6 +50,7 @@ describe("route list", () => {
       { key: "GET /api/feed", policy: "public" },
       { key: "GET /api/feed/cards/:cardId", policy: "public" },
       { key: "GET /api/feed/cards/:cardId/comments", policy: "public" },
+      { key: "GET /api/feed/newest", policy: "public" },
       { key: "GET /api/feed/proofs/:proofId", policy: "public" },
       { key: "GET /api/feed/watch", policy: "public" },
       { key: "GET /api/health", policy: "public" },

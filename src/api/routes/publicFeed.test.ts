@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { edgeCache } from "../../adapters/cache/edgeCache";
 import { deskReportSchema } from "../../contract/desk";
-import { type Feed, feedSchema, watchSchema } from "../../contract/publicFeed";
+import { type Feed, feedSchema, newestSchema, watchSchema } from "../../contract/publicFeed";
 import { LIMITS, windowStart } from "../../domain/limits";
 import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
@@ -285,6 +285,36 @@ describe("the public feed kept in the process", () => {
     expect(moved.status).toBe(200);
     expect((await read("?hazard=flood")).entries[0]?.status).toBe("closed");
     expect((await read()).entries[0]?.status).toBe("closed");
+  });
+
+  test("the newest events are the first three of the same kept feed, in short, and counted against no visitor", async () => {
+    const { kept, cachedApi, made } = keeping();
+    const phone = browser(cachedApi);
+    const { entries } = feedSchema.parse((await phone.call("GET", "/feed")).json);
+    expect(entries.length).toBeGreaterThanOrEqual(3);
+    const answer = await phone.call("GET", "/feed/newest");
+    expect(answer.status).toBe(200);
+    expect(newestSchema.parse(answer.json).entries).toEqual(
+      entries.slice(0, 3).map(({ id, hazardType, status, place, centre }) => ({
+        id,
+        hazardType,
+        status,
+        place,
+        centre,
+      })),
+    );
+    // Read from what the feed keeps: nothing was made for it, until the minute is over.
+    const before = made.length;
+    await phone.call("GET", "/feed/newest");
+    expect(made).toHaveLength(before);
+    kept.advance(60_000);
+    await phone.call("GET", "/feed/newest");
+    expect(made.length).toBeGreaterThan(before);
+    const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(phone.address) as string);
+    const counted = await query<{ count: number }>`
+      select count from rate_counter where limit_id = 'address.feed' and subject_key = ${key}`;
+    // Its one open of the feed itself.
+    expect(counted.map((one) => Number(one.count))).toEqual([1]);
   });
 
   test("a card opened by its id is looked for among the cards kept as long as the feed", async () => {

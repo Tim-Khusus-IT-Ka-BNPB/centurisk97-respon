@@ -1,10 +1,10 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { deskReportSchema } from "../../contract/desk";
-import { feedEntrySchema, feedSchema, watchSchema } from "../../contract/publicFeed";
+import { feedEntrySchema, feedSchema, newestSchema, watchSchema } from "../../contract/publicFeed";
 import { FEED_PERIODS } from "../../domain/feedPeriod";
 import { SELECTABLE_HAZARD_TYPES } from "../../domain/hazards";
 import { releaseReport } from "../../services/events";
-import { feedCard, feedProof, markProofPublic, publicFeed, watchView } from "../../services/publicFeed";
+import { feedCard, feedProof, markProofPublic, newestEvents, publicFeed, watchView } from "../../services/publicFeed";
 import { refuse } from "../envelope";
 import { type Api, addRoute, jsonBody, jsonResponse, refusal } from "../route";
 import { changeAnswered, staffOf, ticketParams } from "./desk";
@@ -44,6 +44,18 @@ export function addPublicFeedRoutes(api: Api): void {
       if (answer.kind === "limit") return limitRefused(c, answer.refusal, null);
       return c.json(answer.feed, 200);
     },
+  );
+
+  // The same for everyone, so it is not counted against an address.
+  addRoute(
+    api,
+    "public",
+    createRoute({
+      method: "get",
+      path: "/feed/newest",
+      responses: { 200: jsonResponse("The newest events of the feed, three at most, in short", newestSchema) },
+    }),
+    async (c) => c.json(await newestEvents(c.env), 200),
   );
 
   addRoute(
