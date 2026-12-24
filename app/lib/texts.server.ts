@@ -126,6 +126,7 @@ export const PAGE_TEXTS = {
     // The steps of a report and of an emergency, as their start step names them.
     "start.step",
     ...[1, 2, 3, 4, 5, 6].map((n) => `about.step${n}.title`),
+    "emergency.start",
     "emergency.step.",
   ],
   // A draft that cannot be opened needs only its card's words.

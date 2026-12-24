@@ -133,6 +133,8 @@ describe("one progress language", () => {
     const view = renderPage(<DraftScreen page={page(emergency)} acted={null} />);
     await screen.findByRole("main");
     expect(stepLine()).toBe("Langkah 3 dari 5: Kejadian");
+    // It keeps the name its start gave it.
+    expect(screen.getByRole("heading", { level: 1, name: "Lapor darurat" })).toBeTruthy();
     view.unmount();
     const news = { ...SAMPLE_DRAFTS.numberForm, flow: "news" as const, step: null, followUpOf: "LA-231126-01" };
     renderPage(<DraftScreen page={page(news)} acted={null} />);
