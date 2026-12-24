@@ -30,6 +30,8 @@ const withTerm = (t: ReturnType<typeof useText>, key: string, query: string, cou
 const QUESTION = cn(
   "scroll-mt-20 rounded-none border-0 border-t border-line bg-transparent shadow-none open:border-line lg:scroll-mt-6",
   "[&>summary]:rounded-none [&>summary]:px-0 [&>summary]:py-4 [&>summary]:text-[1.0625rem] [&>summary]:leading-snug [&>summary:hover]:bg-transparent [&>summary:hover]:text-primary lg:[&>summary]:text-card",
+  // In the results a question names its topic above it, in the same quiet words as advice does.
+  "[&>summary>span>span:first-child:not(:only-child)]:bg-transparent [&>summary>span>span:first-child:not(:only-child)]:p-0 [&>summary>span>span:first-child:not(:only-child)]:font-normal",
   "[&>div]:px-0 [&>div]:pb-6 [&>div]:text-[1.0625rem] [&>div]:leading-relaxed",
 );
 
