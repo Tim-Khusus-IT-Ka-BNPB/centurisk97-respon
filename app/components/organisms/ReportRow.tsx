@@ -52,13 +52,13 @@ function Shell({
         aria-hidden="true"
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-control",
-          urgent ? "bg-signal-tint text-signal" : "bg-sunken text-primary",
+          urgent ? "bg-signal-tint text-signal" : "bg-shoal text-primary",
         )}
       >
         <Icon name={icon} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="self-start rounded-chip border border-line px-2 py-0.5 text-meta font-semibold">{kind}</span>
+        <span className="text-meta font-semibold text-muted">{kind}</span>
         <span className="text-card font-bold tabular-nums">{title}</span>
         <span className="flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted">{meta}</span>
       </span>
@@ -68,13 +68,13 @@ function Shell({
       </span>
     </>
   );
-  const look = "flex min-h-target-main flex-wrap items-start gap-4 card-surface p-4 text-ink no-underline";
+  const look = "flex min-h-target-main flex-wrap items-start gap-4 rounded-dock bg-surface p-4 text-ink no-underline";
   return (
     <li>
       {link ? (
         <Link
           to={link}
-          className={cn(look, "transition-colors duration-100 hover:border-control motion-reduce:transition-none")}
+          className={cn(look, "transition-colors duration-100 hover:bg-shoal motion-reduce:transition-none")}
         >
           {body}
         </Link>

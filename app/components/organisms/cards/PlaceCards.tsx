@@ -100,7 +100,7 @@ export function PlaceConfirmCard({ card }: { readonly card: ConfirmCard }) {
     >
       {card.nearby === null ? (
         <>
-          <div className="flex flex-col gap-1 rounded-control border border-line bg-sunken p-3">
+          <div className="flex flex-col gap-1 rounded-control bg-shoal p-3">
             <p className="flex items-start gap-2 font-semibold break-words">
               <Icon name="mapPin" className="mt-0.5" />
               {breakAfterSlash(t("card.placeSearch.rowVillage", { village: village.villageName }))}

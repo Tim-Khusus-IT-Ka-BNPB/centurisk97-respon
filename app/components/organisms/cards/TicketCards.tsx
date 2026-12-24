@@ -9,8 +9,10 @@ import { useBusy } from "../../../lib/hooks";
 import { sigapSrc } from "../../../lib/sigap";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
+import { AskCard } from "../AskCard";
 import { FileFrame, useFileTarget } from "../FileFrame";
 import { ImportantNumbers } from "../ImportantNumbers";
+import { NationMap } from "../NationMap";
 import { StageStepper } from "../StageStepper";
 import { headingIdOf, useDraftView } from "./CardShell";
 
@@ -25,16 +27,10 @@ export function ContactBlock({ contact }: { readonly contact: Tracking["contact"
   const phone = contact.level === "national" ? "117" : contact.phone;
   return (
     // The section is the container; its row inside follows the section's width.
-    <section aria-labelledby="bpbd-contact" className="@container rounded-card bg-sunken p-4">
+    <section aria-labelledby="bpbd-contact" className="@container rounded-dock bg-shoal p-4 md:p-5">
       <div className="flex flex-col gap-4 @tiles:flex-row @tiles:items-center">
-        <span
-          aria-hidden="true"
-          className="hidden size-12 shrink-0 items-center justify-center rounded-control bg-surface text-signal @tiles:flex"
-        >
-          <Icon name="phone" className="size-6" />
-        </span>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-          <h3 id="bpbd-contact" className="rounded-chip bg-surface px-2 py-0.5 text-meta font-semibold text-muted">
+          <h3 id="bpbd-contact" className="text-meta font-medium text-muted">
             {t("card.sent.contact.title")}
           </h3>
           <p className="font-bold break-words">
@@ -53,7 +49,7 @@ export function ContactBlock({ contact }: { readonly contact: Tracking["contact"
           href={`tel:${phone.replace(/[^\d+]/g, "")}`}
           aria-label={t("card.sent.contact.call", { phone })}
           className={buttonStyles({
-            variant: "signal",
+            variant: "primary",
             size: "main",
             className: "w-full shrink-0 @tiles:w-auto @tiles:px-6",
           })}
@@ -150,14 +146,15 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="thanks-title"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto contours p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-on-hero"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto navy p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-on-hero"
     >
+      <NationMap className="pointer-events-none absolute inset-x-0 bottom-[6%] opacity-50" />
       {rating ? (
         <Form
           method="post"
           replace
           preventScrollReset
-          className="flex w-full max-w-md flex-col items-center gap-5 text-center"
+          className="relative flex w-full max-w-md flex-col items-center gap-5 text-center"
         >
           <input type="hidden" name="action" value="rate" />
           <input type="hidden" name="ticketNumber" value={card.ticketNumber} />
@@ -189,18 +186,18 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
           to="?rate"
           replace
           preventScrollReset
-          className="flex min-h-full w-full max-w-md flex-col items-center justify-center gap-4 text-center no-underline"
+          className="relative flex min-h-full w-full max-w-md flex-col items-center justify-center gap-4 text-center no-underline"
         >
-          <span className="relative flex size-36 items-end justify-center">
+          <span className="relative flex size-44 items-end justify-center">
             <span aria-hidden="true" className="absolute inset-x-4 bottom-1 h-6 rounded-full bg-black/25 blur-md" />
             <img
               src={sigapSrc("jempol")}
               alt=""
               width={640}
               height={640}
-              className="relative size-36 motion-safe:animate-rise"
+              className="relative size-44 motion-safe:animate-rise"
             />
-            <span className="absolute end-1 top-3 flex size-10 items-center justify-center rounded-full bg-accent text-on-accent shadow-float">
+            <span className="absolute end-2 top-4 flex size-10 items-center justify-center rounded-full bg-accent text-on-accent shadow-float">
               <Icon name="check" className="size-6" />
             </span>
           </span>
@@ -208,12 +205,14 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
           <h2 id="thanks-title" ref={heading} tabIndex={-1} autoFocus className="text-display font-bold text-balance">
             {t("card.sent.thanks.title", { firstName: card.firstName })}
           </h2>
-          <span className="my-2 flex w-full max-w-xs flex-col gap-1 rounded-card border border-on-hero-muted/30 bg-on-hero/6 px-6 py-4">
+          <span className="my-1 flex flex-col gap-1">
             <span className="text-on-hero-muted">{t("card.sent.thanks.ticket")}</span>
             <span className="text-ticket font-bold tabular-nums">{card.ticketNumber}</span>
           </span>
           <span className="max-w-[34ch] text-balance text-on-hero-muted">{t("card.sent.contactPromise")}</span>
-          <span className={buttonStyles({ variant: "onHero", className: "mt-4" })}>{t("card.sent.thanks.next")}</span>
+          <span className={buttonStyles({ variant: "accent", size: "main", className: "mt-4 px-6" })}>
+            {t("card.sent.thanks.next")}
+          </span>
         </Link>
       )}
     </div>
@@ -247,7 +246,6 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
   const { origin } = useDraftView();
   const [search] = useSearchParams();
   const thanking = card.rating === null && !search.has("lewati");
-  const heading = useMountFocus<HTMLHeadingElement>(!thanking);
   const target = useFileTarget();
   const link = trackingPath(card.trackingToken);
   const url = `${origin}${link}`;
@@ -264,33 +262,19 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
   return (
     <>
       {thanking ? <ThankYou card={card} /> : null}
-      <section
-        aria-labelledby={headingIdOf(card)}
+      <AskCard
+        headingId={headingIdOf(card)}
+        title={t("card.sent.heading")}
+        lead={t("card.sent.contactPromise")}
+        pose="jempol"
+        focusHeading={!thanking}
         data-card-kind={card.kind}
         data-card-id={card.cardId}
-        className="@container flex animate-settle flex-col gap-6 card-surface p-4 md:p-6"
       >
-        <div className="flex flex-col gap-3 @tiles:flex-row @tiles:items-center @tiles:gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
-            <Icon name="check" className="size-6" />
-          </span>
-          <div className="flex min-w-0 flex-col gap-1">
-            <h2
-              id={headingIdOf(card)}
-              ref={heading}
-              tabIndex={-1}
-              autoFocus={!thanking}
-              className="text-page font-bold text-balance"
-            >
-              {t("card.sent.heading")}
-            </h2>
-            <p className="text-muted">{t("card.sent.contactPromise")}</p>
-          </div>
-        </div>
         {/* Wide: the ticket and its link on the left, the QR on the right. */}
-        <div className="grid gap-6 @split:grid-cols-[minmax(0,1fr)_14rem] @split:gap-8">
+        <div className="grid gap-5 @split:grid-cols-[minmax(0,1fr)_14rem] @split:gap-8">
           <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-col gap-1 rounded-control bg-sunken px-4 py-3">
+            <div className="flex flex-col gap-1">
               <span className="text-meta text-muted">{t("card.sent.number")}</span>
               <p className="flex flex-wrap items-center gap-3">
                 <span data-testid="ticket-number" className="text-ticket font-bold whitespace-nowrap tabular-nums">
@@ -304,10 +288,7 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
                 />
               </p>
             </div>
-            <section
-              aria-labelledby="sent-link"
-              className="flex flex-col items-start gap-2 rounded-control border-2 border-primary bg-selected px-4 py-3"
-            >
+            <section aria-labelledby="sent-link" className="flex flex-col items-start gap-2 rounded-dock bg-shoal p-4">
               <h3 id="sent-link" className="flex items-center gap-2 font-bold">
                 <Icon name="link" className="size-5 text-primary" />
                 {t("card.sent.link.title")}
@@ -356,7 +337,7 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
           <Icon name="plus" />
           {t("card.sent.new")}
         </Link>
-      </section>
+      </AskCard>
       <ImportantNumbers nearest={card.nearest} />
     </>
   );

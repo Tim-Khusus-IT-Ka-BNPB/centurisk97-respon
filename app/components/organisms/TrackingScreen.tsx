@@ -101,7 +101,7 @@ function Replies({ replies }: { readonly replies: Tracked["replies"] }) {
   const t = useText();
   if (replies.length === 0) return null;
   return (
-    <section aria-labelledby="tracking-replies" className="flex flex-col gap-3 card-surface p-4 md:p-5">
+    <section aria-labelledby="tracking-replies" className="flex flex-col gap-3 rounded-dock bg-surface p-4 md:p-5">
       <h2 id="tracking-replies" className="text-card font-bold">
         {t("tracking.replies")}
       </h2>
@@ -113,7 +113,7 @@ function Replies({ replies }: { readonly replies: Tracked["replies"] }) {
             <span className="text-meta text-muted tabular-nums">
               {t("stage.reachedAt", { date: longDate(t, one.at), time: clockTime(one.at), zone: one.at.zone })}
             </span>
-            <p className="rounded-control bg-selected px-3 py-2 break-words whitespace-pre-line">{one.text}</p>
+            <p className="rounded-control bg-shoal px-3 py-2 break-words whitespace-pre-line">{one.text}</p>
           </li>
         ))}
       </ol>
@@ -148,8 +148,8 @@ function TrackingView({ tracking }: { readonly tracking: Tracked }) {
 function NotFound() {
   const t = useText();
   return (
-    <section className="flex flex-col items-start gap-4 card-surface p-6 md:p-8">
-      <span className="grid size-12 place-items-center rounded-control bg-sunken text-ink">
+    <section className="flex flex-col items-start gap-4 rounded-dock bg-surface p-6 md:p-8">
+      <span className="grid size-12 place-items-center rounded-control bg-shoal text-primary">
         <Icon name="link" />
       </span>
       <h1 className="text-page font-bold">{t("tracking.notFound")}</h1>
@@ -217,7 +217,10 @@ export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
         </Notice>
       ) : null}
       {state.kind === "ok" ? <TrackingView tracking={state.tracking} /> : null}
-      <section aria-labelledby="tracking-help" className="flex flex-col gap-3 card-surface p-3 min-[22rem]:p-4 md:p-5">
+      <section
+        aria-labelledby="tracking-help"
+        className="flex flex-col gap-3 rounded-dock bg-surface p-3 min-[22rem]:p-4 md:p-5"
+      >
         <h2 id="tracking-help" className="text-card font-bold">
           {t("tracking.help")}
         </h2>

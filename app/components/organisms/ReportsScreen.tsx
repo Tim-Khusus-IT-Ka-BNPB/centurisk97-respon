@@ -37,7 +37,7 @@ function Resume({ profile }: { readonly profile: Profile }) {
   return (
     <section
       aria-labelledby={`resume-${draft.draftId}`}
-      className="@container flex flex-col gap-3 card-surface p-4 md:p-5"
+      className="@container flex flex-col gap-3 rounded-dock bg-surface p-4 md:p-5"
     >
       <h2 id={`resume-${draft.draftId}`} className="text-card font-bold">
         {t(`${words}.title`)}
@@ -53,7 +53,7 @@ function Resume({ profile }: { readonly profile: Profile }) {
             </Button>
             <Button
               type="button"
-              variant="primary"
+              variant="accent"
               aria-disabled
               aria-describedby={hint}
               className="cursor-not-allowed opacity-60"
@@ -77,7 +77,7 @@ function Resume({ profile }: { readonly profile: Profile }) {
             <Link
               to={`/report/${draft.draftId}`}
               {...wholeLoadProps(`/report/${draft.draftId}`)}
-              className={buttonStyles({ variant: "primary" })}
+              className={buttonStyles({ variant: "accent" })}
             >
               {t(`${words}.continue`)}
             </Link>
@@ -103,7 +103,7 @@ function Known({ profiles }: { readonly profiles: readonly Profile[] }) {
       <h2 id="known-heading" className="text-card font-bold">
         {t("known.lead")}
       </h2>
-      <ul className="overflow-hidden card-surface">
+      <ul className="overflow-hidden rounded-dock bg-surface">
         {profiles.map((profile) => (
           <li
             key={profile.profileId}
@@ -134,10 +134,13 @@ function Known({ profiles }: { readonly profiles: readonly Profile[] }) {
 function Empty() {
   const t = useText();
   return (
-    <section aria-labelledby="reports-empty" className="flex flex-col items-start gap-4 card-surface p-6 md:p-8">
+    <section
+      aria-labelledby="reports-empty"
+      className="flex flex-col items-start gap-4 rounded-dock bg-surface p-6 md:p-8"
+    >
       <span
         aria-hidden="true"
-        className="flex size-12 items-center justify-center rounded-control bg-selected text-primary"
+        className="flex size-12 items-center justify-center rounded-control bg-shoal text-primary"
       >
         <Icon name="inbox" className="size-6" />
       </span>
@@ -145,7 +148,7 @@ function Empty() {
         {t("reports.empty.title")}
       </h2>
       <p className="max-w-[60ch] text-muted">{t("reports.empty.body")}</p>
-      <Link to="/report" className={buttonStyles({ variant: "primary", size: "main" })}>
+      <Link to="/report" className={buttonStyles({ variant: "accent", size: "main" })}>
         <Icon name="send" className="size-5" />
         {t("reports.empty.report")}
       </Link>
@@ -160,7 +163,10 @@ function LinkField({ pasted }: { readonly pasted: string | null }) {
   // Each refused try, with script, brings the focus back to the field, as the page load does with none.
   useFocusOnChange(problem === null ? null : "link", useActionData());
   return (
-    <section aria-labelledby="reports-link" className="flex flex-col gap-3 card-surface p-5 lg:sticky lg:top-20">
+    <section
+      aria-labelledby="reports-link"
+      className="flex flex-col gap-3 rounded-dock bg-surface p-5 lg:sticky lg:top-20"
+    >
       <h2 id="reports-link" className="text-card font-bold">
         {t("reports.link.title")}
       </h2>

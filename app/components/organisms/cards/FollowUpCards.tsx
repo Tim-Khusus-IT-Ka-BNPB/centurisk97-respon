@@ -34,7 +34,7 @@ function News({ card, followUp }: { readonly card: SummaryCard; readonly followU
   const problem = cardProblem(envelope);
   const nothing = followUp.changes.length === 0 && card.photos.count === 0;
   return (
-    <section aria-labelledby="follow-up-news" className="flex flex-col gap-3 rounded-control bg-selected p-4">
+    <section aria-labelledby="follow-up-news" className="flex flex-col gap-3 rounded-control bg-shoal p-4">
       <h3 id="follow-up-news" className="font-bold">
         {t("card.followUp.news")}
       </h3>
@@ -144,7 +144,7 @@ export function FollowUpEndedCard({ card }: { readonly card: Extract<Card, { kin
       aria-labelledby={headingIdOf(card)}
       data-card-kind={card.kind}
       data-card-id={card.cardId}
-      className="flex animate-settle flex-col gap-4 card-surface p-4 md:p-5"
+      className="flex animate-settle flex-col gap-4 rounded-dock bg-surface p-4 md:p-5"
     >
       <span className="flex size-14 items-center justify-center rounded-full bg-selected text-primary">
         <Icon

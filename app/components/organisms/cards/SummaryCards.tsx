@@ -196,7 +196,7 @@ export function EndCard({ icon, headingId, title, level = 2, children, action, c
       aria-labelledby={headingId}
       data-card-kind={card?.kind}
       data-card-id={card?.cardId}
-      className="flex animate-settle flex-col gap-4 card-surface p-4 md:p-5"
+      className="flex animate-settle flex-col gap-4 rounded-dock bg-surface p-4 md:p-5"
     >
       <span className="flex size-14 items-center justify-center rounded-full bg-selected text-primary">
         <Icon name={icon} className="size-7" />

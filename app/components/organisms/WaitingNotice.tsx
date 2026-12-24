@@ -10,7 +10,7 @@ export function WaitingNotice() {
   return (
     <section
       aria-labelledby="own-waiting"
-      className="flex flex-col gap-4 rounded-card border-2 border-warn-icon bg-surface p-4 shadow-card md:p-5"
+      className="flex flex-col gap-4 rounded-dock border-2 border-warn-icon bg-surface p-4 md:p-5"
     >
       <div className="flex flex-col gap-2">
         <h2 id="own-waiting" className="flex items-start gap-2 text-card font-bold">

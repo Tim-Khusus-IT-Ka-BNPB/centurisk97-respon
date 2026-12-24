@@ -30,7 +30,7 @@ function Told({ item, hazardType }: { readonly item: NewsItem; readonly hazardTy
   const t = useText();
   switch (item.kind) {
     case "reply":
-      return <p className="rounded-control bg-selected px-3 py-2 break-words whitespace-pre-line">{item.text}</p>;
+      return <p className="rounded-control bg-shoal px-3 py-2 break-words whitespace-pre-line">{item.text}</p>;
     case "actions":
       return (
         <ul className="flex flex-col">
@@ -56,7 +56,7 @@ function Item({ item, hazardType }: { readonly item: NewsItem; readonly hazardTy
   const t = useText();
   return (
     <li className="flex gap-3 py-3.5 first:pt-0 last:pb-0">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-sunken text-primary">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-shoal text-primary">
         <Icon name={iconOf(item)} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -121,7 +121,7 @@ export function OwnNews({ report }: { readonly report: OwnReportDetail }) {
   const { items, stopped } = report.news;
   const unread = items.filter((item) => item.isNew).length;
   return (
-    <section aria-labelledby="own-news" className="flex flex-col gap-4 card-surface p-4 md:p-5">
+    <section aria-labelledby="own-news" className="flex flex-col gap-4 rounded-dock bg-surface p-4 md:p-5">
       <h2 id="own-news" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-card font-bold">
         {t("news.title")}
         {unread === 0 ? null : (
@@ -129,7 +129,7 @@ export function OwnNews({ report }: { readonly report: OwnReportDetail }) {
         )}
       </h2>
       {items.length === 0 ? (
-        <p className="flex items-center gap-3 rounded-control bg-sunken p-4 text-muted">
+        <p className="flex items-center gap-3 text-muted">
           <Icon name="inbox" className="shrink-0" />
           {t("news.empty")}
         </p>

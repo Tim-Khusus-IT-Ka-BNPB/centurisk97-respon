@@ -124,12 +124,12 @@ export function ChronologyCheckCard({ card }: { readonly card: Extract<Card, { k
       prompt={card.promptKey ? t(card.promptKey, card.params) : null}
       focusId={null}
     >
-      <figure className="flex flex-col gap-1 rounded-control bg-sunken px-4 py-3">
+      <figure className="flex flex-col gap-1 rounded-control bg-shoal px-4 py-3">
         <figcaption className="text-meta text-muted">{t("card.chronologyCheck.story")}</figcaption>
         <blockquote className="break-words">“{card.story}”</blockquote>
       </figure>
       {card.rows.length + card.told.length > 0 ? (
-        <ul className="flex flex-col divide-y divide-line rounded-control bg-sunken px-4">
+        <ul className="flex flex-col divide-y divide-line border-y border-line">
           {card.rows.map((row) => (
             <li key={`step-${row.step}`} className="flex flex-col gap-1 py-3">
               <span className="text-meta text-muted">{t(row.questionKey)}</span>
@@ -195,7 +195,7 @@ export function ChronologyReviewCard({ card }: { readonly card: Extract<Card, { 
       prompt={card.promptKey ? t(card.promptKey, card.params) : null}
       focusId={focus}
     >
-      <p className="rounded-control bg-sunken p-3 text-body">{text}</p>
+      <p className="rounded-control bg-shoal px-4 py-3">{text}</p>
       <TurnForm>
         <details open={focus === "note" || note !== ""} className="group flex flex-col gap-3">
           <summary className="flex min-h-target cursor-pointer items-center rounded-control border border-control bg-surface px-4 font-semibold">

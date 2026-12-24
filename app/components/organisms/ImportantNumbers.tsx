@@ -10,12 +10,11 @@ const NUMBERS = ["112", "117", "115", "119", "110", "113"] as const;
 type Nearest = Extract<Card, { kind: "sent" }>["nearest"];
 type Kind = Nearest[number]["kind"];
 
-// Each kind keeps one colour on its band, as upstream's columns do.
-const KIND: Readonly<Record<Kind, { readonly icon: IconName; readonly band: string }>> = {
-  rs: { icon: "hospital", band: "bg-signal text-on-signal" },
-  puskesmas: { icon: "stethoscope", band: "bg-care text-on-care" },
-  polisi: { icon: "shield", band: "bg-primary text-on-primary" },
-  damkar: { icon: "flame", band: "bg-accent text-on-accent" },
+const KIND: Readonly<Record<Kind, IconName>> = {
+  rs: "hospital",
+  puskesmas: "stethoscope",
+  polisi: "shield",
+  damkar: "flame",
 };
 
 const round = "flex size-11 shrink-0 items-center justify-center rounded-full";
@@ -45,14 +44,13 @@ const routeTo = (one: Nearest[number]) => `https://www.google.com/maps/dir/?api=
 // One kind's places, nearest first: name, distance and number, with a call and the way there.
 function KindColumn({ kind, places }: { readonly kind: Kind; readonly places: Nearest }) {
   const t = useText();
-  const look = KIND[kind];
   return (
     <section
       aria-labelledby={`nearest-${kind}`}
-      className="@container flex min-w-0 flex-col overflow-hidden card-surface"
+      className="@container flex min-w-0 flex-col rounded-dock bg-surface p-4 md:p-5"
     >
-      <h4 id={`nearest-${kind}`} className={cn("flex items-center gap-3 px-4 py-3 font-bold", look.band)}>
-        <Icon name={look.icon} className="size-5" />
+      <h4 id={`nearest-${kind}`} className="flex items-center gap-2.5 pb-1 text-card font-bold">
+        <Icon name={KIND[kind]} className="size-6 shrink-0 text-primary" />
         {t(`card.sent.nearest.group.${kind}`)}
       </h4>
       <ul className="flex flex-col">
@@ -61,12 +59,12 @@ function KindColumn({ kind, places }: { readonly kind: Kind; readonly places: Ne
           return (
             <li
               key={`${one.name}-${one.phone}`}
-              className="flex flex-col gap-2 border-t border-line px-4 py-3 first:border-t-0 @tiles:flex-row @tiles:items-center @tiles:gap-3"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3 first:border-t-0 last:pb-0"
             >
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="flex min-w-0 flex-1 basis-[10rem] flex-col gap-1">
                 <span className="font-semibold leading-snug">{one.name}</span>
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted">
-                  <span className="inline-flex items-center gap-1 rounded-chip bg-sunken px-1.5 py-0.5 whitespace-nowrap tabular-nums">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
                     <Icon name="mapPin" className="size-3.5" />
                     {t("card.sent.nearest.km", { km: one.km })}
                   </span>
@@ -77,7 +75,7 @@ function KindColumn({ kind, places }: { readonly kind: Kind; readonly places: Ne
                 <a
                   href={`tel:${phone}`}
                   aria-label={t("card.sent.nearest.call", { name: one.name, phone })}
-                  className={cn(round, "bg-signal text-on-signal hover:bg-signal-deep")}
+                  className={cn(round, "bg-primary text-on-primary hover:bg-primary-deep")}
                 >
                   <Icon name="phone" className="size-5" />
                 </a>
@@ -86,7 +84,7 @@ function KindColumn({ kind, places }: { readonly kind: Kind; readonly places: Ne
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t("card.sent.nearest.route", { name: one.name })}
-                  className={cn(round, "bg-primary text-on-primary hover:bg-primary-deep")}
+                  className={cn(round, "border border-control text-primary hover:bg-shoal")}
                 >
                   <Icon name="navigation" className="size-5" />
                 </a>
@@ -107,7 +105,7 @@ function NearestNumbers({ nearest }: { readonly nearest: Nearest }) {
   const kinds = (Object.keys(KIND) as Kind[]).filter((kind) => nearest.some((one) => one.kind === kind));
   return (
     <section aria-labelledby="nearest-numbers" className="flex flex-col gap-3">
-      <h3 id="nearest-numbers" className="font-bold">
+      <h3 id="nearest-numbers" className="pt-2 text-card font-bold">
         {t("card.sent.nearest.title")}
       </h3>
       <div className="grid grid-cols-1 items-start gap-3 @split:grid-cols-2">
@@ -126,13 +124,7 @@ export function ImportantNumbers({ nearest }: { readonly nearest: Nearest }) {
   const t = useText();
   return (
     <section aria-labelledby="important-numbers" className="@container flex flex-col gap-4">
-      <h2 id="important-numbers" className="flex items-center gap-3 text-page font-bold">
-        <span
-          aria-hidden="true"
-          className="flex size-9 items-center justify-center rounded-control bg-selected text-primary"
-        >
-          <Icon name="phone" className="size-5" />
-        </span>
+      <h2 id="important-numbers" className="pt-4 text-heading">
         {t("card.sent.numbers.title")}
       </h2>
       <NationalNumbers />

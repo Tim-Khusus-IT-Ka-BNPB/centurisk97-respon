@@ -34,7 +34,7 @@ function Documents({ report }: { readonly report: OwnReportDetail }) {
   const { ticketNumber, hazardType } = report.tracking;
   const target = useFileTarget();
   return (
-    <section aria-labelledby="own-documents" className="flex flex-col gap-4 card-surface p-4 md:p-5">
+    <section aria-labelledby="own-documents" className="flex flex-col gap-4 rounded-dock bg-surface p-4 md:p-5">
       <div className="flex flex-col gap-1">
         <h2 id="own-documents" className="text-card font-bold">
           {t("version.title")}
@@ -147,7 +147,10 @@ function FollowUp({ report, envelope }: { readonly report: OwnReportDetail; read
   const open = followUp.state === "open";
   const unfinished = envelope?.error.code === "followUp.finishFirst" ? envelope.error.params.draftId : null;
   return (
-    <section aria-labelledby="own-follow-up" className="flex flex-col items-start gap-3 card-surface p-4 md:p-5">
+    <section
+      aria-labelledby="own-follow-up"
+      className="flex flex-col items-start gap-3 rounded-dock bg-surface p-4 md:p-5"
+    >
       <h2 id="own-follow-up" className="text-card font-bold">
         {t(open ? "followUp.title" : "followUp.closed.title")}
       </h2>
@@ -201,10 +204,7 @@ function OwnLink({ report, origin }: { readonly report: OwnReportDetail; readonl
   const path = trackingPath(report.trackingToken);
   const url = `${origin}${path}`;
   return (
-    <section
-      aria-labelledby="own-link"
-      className="@container flex flex-col rounded-card border-2 border-primary bg-surface p-4 shadow-card md:p-5"
-    >
+    <section aria-labelledby="own-link" className="@container flex flex-col rounded-dock bg-surface p-4 md:p-6">
       <div className="flex flex-col gap-4 @split:flex-row @split:items-start @split:gap-8">
         <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
           <h2 id="own-link" className="flex items-center gap-2 text-card font-bold">

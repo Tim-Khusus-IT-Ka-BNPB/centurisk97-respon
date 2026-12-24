@@ -96,7 +96,10 @@ export function ReportStatus({
     tracking.rejected !== null ||
     tracking.stages.some((stage) => stage.status === "closed" && stage.reachedAt !== null);
   return (
-    <section aria-labelledby="tracking-status" className="@container flex flex-col gap-3 card-surface p-4 md:p-5">
+    <section
+      aria-labelledby="tracking-status"
+      className="@container flex flex-col gap-3 rounded-dock bg-surface p-4 md:p-5"
+    >
       <h2 id="tracking-status" className="text-card font-bold">
         {t("tracking.status")}
       </h2>
@@ -163,7 +166,10 @@ export function ReportEvent({ tracking }: { readonly tracking: Tracking }) {
       zone: event.zone,
     });
   return (
-    <section aria-labelledby="tracking-event" className="@container flex flex-col gap-3 card-surface p-4 md:p-5">
+    <section
+      aria-labelledby="tracking-event"
+      className="@container flex flex-col gap-3 rounded-dock bg-surface p-4 md:p-5"
+    >
       <h2 id="tracking-event" className="text-card font-bold">
         {t("tracking.event")}
       </h2>
