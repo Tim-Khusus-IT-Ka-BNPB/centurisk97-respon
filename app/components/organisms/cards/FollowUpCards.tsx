@@ -74,10 +74,18 @@ export function FollowUpCardView({ card, followUp }: { readonly card: SummaryCar
   const t = useText();
   const { draft, envelope } = useDraftView();
   const kept = draft.keptUntil;
+  const [before, after] = t(card.titleKey, card.params).split(followUp.ticketNumber);
   return (
     <CardShell
       card={card}
-      title={t(card.titleKey, card.params)}
+      title={
+        <>
+          {before}
+          {/* A ticket's number goes to the next line whole, not cut at its dash. */}
+          <span className="inline-block">{followUp.ticketNumber}</span>
+          {after}
+        </>
+      }
       prompt={card.promptKey && t(card.promptKey, card.params)}
       focusId={cardProblem(envelope) ? "send" : null}
       ownProblem

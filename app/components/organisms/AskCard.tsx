@@ -17,7 +17,7 @@ export function AskCard({
   ...section
 }: {
   readonly headingId: string;
-  readonly title: string;
+  readonly title: ReactNode;
   readonly lead?: ReactNode;
   readonly progress?: string | null;
   readonly pose: SigapPose;
@@ -41,7 +41,7 @@ export function AskCard({
         />
         <div className="min-w-0 @[26rem]:flex-1 @[26rem]:self-center">
           <h2 id={headingId} tabIndex={-1} ref={heading} autoFocus={focusHeading} className="text-heading">
-            {breakAfterSlash(title)}
+            {typeof title === "string" ? breakAfterSlash(title) : title}
           </h2>
           {progress ? <p className="mt-1.5 text-meta text-muted tabular-nums">{progress}</p> : null}
           {lead ? <p className="mt-1.5">{typeof lead === "string" ? breakAfterSlash(lead) : lead}</p> : null}
