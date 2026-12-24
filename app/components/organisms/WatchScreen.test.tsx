@@ -143,11 +143,16 @@ test("nothing on watch says so; a file not read says it cannot be known", async 
     kind: "watch",
     watch: {
       forecast: { madeAt: WATCH.forecast?.madeAt as string, regencies: [] },
-      volcanoes: { ...(WATCH.volcanoes as NonNullable<typeof WATCH.volcanoes>), raised: [] },
+      volcanoes: {
+        ...(WATCH.volcanoes as NonNullable<typeof WATCH.volcanoes>),
+        counts: [45, 24, 0, 0],
+        raised: [],
+      },
     },
   });
   expect(await screen.findByText(/Tidak ada kabupaten atau kota/)).toBeTruthy();
   expect(screen.getByText("Tidak ada gunung api berstatus Siaga atau Awas.")).toBeTruthy();
+  expect(screen.getAllByText("0").map((one) => one.parentElement?.textContent)).toEqual(["0Siaga", "0Awas"]);
 });
 
 test("files not read, a limit, or the service down: each said", async () => {
