@@ -94,7 +94,7 @@ describe("ticket card", () => {
     expect(await screen.findByText("BPBD Provinsi Aceh")).toBeTruthy();
     unmount();
     draw(withCard({ rating: 4, tracking: { ...tracking, contact: { level: "national" } } }));
-    expect(await screen.findByText("Call Center BNPB 117")).toBeTruthy();
+    expect(await screen.findByText("Call center BNPB 117")).toBeTruthy();
     expect(screen.getByText("Nomor BPBD daerah Anda belum tercatat.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Telepon 117" }).getAttribute("href")).toBe("tel:117");
     // Its name carries the number, so the number is not said twice.

@@ -193,7 +193,7 @@
   "card.sent.contact.title": "Hubungi BPBD setempat",
   "card.sent.contact.regency": "BPBD {name}",
   "card.sent.contact.province": "BPBD Provinsi {name}",
-  "card.sent.contact.national": "Call Center BNPB 117",
+  "card.sent.contact.national": "Call center BNPB 117",
   "card.sent.contact.missing": "Nomor BPBD daerah Anda belum tercatat.",
   "card.sent.contact.call": "Telepon {phone}",
   "card.sent.contact.dial": "Telepon",
