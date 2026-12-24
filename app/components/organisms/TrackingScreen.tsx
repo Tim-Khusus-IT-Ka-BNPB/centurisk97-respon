@@ -130,7 +130,8 @@ function TrackingView({ tracking }: { readonly tracking: Tracked }) {
   const t = useText();
   return (
     <div className="grid gap-8 md:gap-10 lg:grid-cols-2 lg:items-start lg:gap-x-12">
-      <div className="flex min-w-0 flex-col gap-8 md:gap-10">
+      {/* Nothing stands between the first part and the band, so it has no line at any width. */}
+      <div className="flex min-w-0 flex-col gap-8 *:first:border-t-0 *:first:pt-0 md:gap-10">
         <ReportStatus
           tracking={tracking}
           photo={(proofId, alt) => <Proof proofId={proofId} alt={alt} />}
