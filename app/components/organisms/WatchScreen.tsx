@@ -1,4 +1,4 @@
-import { Icon, Notice, StepNumber } from "@centurisk97/platform/kit";
+import { buttonStyles, Icon, Notice, StepNumber } from "@centurisk97/platform/kit";
 import { memo, useState } from "react";
 import { Link } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
@@ -221,7 +221,7 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
   const t = useText();
   return (
     <section aria-labelledby="watch-volcanoes" className="@container flex flex-col gap-3 border-t border-line pt-8">
-      <h2 id="watch-volcanoes" className="text-heading">
+      <h2 id="watch-volcanoes" className="scroll-mt-24 text-heading">
         {t("watch.volcano.title")}
       </h2>
       <p className="max-w-[65ch] text-pretty">{t("sigap.watch.text")}</p>
@@ -362,6 +362,16 @@ export function WatchScreen({
     >
       <SavedNotice savedAt={savedAt} />
       <FeedModes mode="watch" />
+      {load.kind === "unavailable" ? null : (
+        // The volcanoes come after every regency at Awas, a long way down on a bad day.
+        <a
+          href="#watch-volcanoes"
+          className={buttonStyles({ variant: "link", size: "min", className: "-my-2 -ms-2 self-start" })}
+        >
+          <Icon name="mountain" className="size-4" />
+          {t("watch.volcano.title")}
+        </a>
+      )}
       {load.kind === "unavailable" ? (
         <Notice kind={isLimit(load.envelope) ? "limit" : "error"}>
           <p>

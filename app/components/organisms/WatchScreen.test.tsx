@@ -85,6 +85,13 @@ test("PVMBG's own advice opens as its points, one sentence to a line, and a fart
   expect(none.querySelector("details")).toBeNull();
 });
 
+test("the volcanoes, below a long list, are one press away", async () => {
+  draw({ kind: "watch", watch: ON_WATCH });
+  const way = await screen.findByRole("link", { name: "Status gunung api" });
+  const target = document.getElementById((way.getAttribute("href") as string).slice(1));
+  expect(target).toBe(screen.getByRole("heading", { name: "Status gunung api" }));
+});
+
 test("those at Awas are open; Siaga and Waspada wait closed, by province in the alphabet", async () => {
   draw({ kind: "watch", watch: ON_WATCH });
   const forecast = await screen.findByRole("region", { name: "Status prakiraan 3 hari" });
