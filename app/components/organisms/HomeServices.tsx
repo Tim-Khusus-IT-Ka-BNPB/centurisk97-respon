@@ -84,8 +84,9 @@ function Tile({
 
 const LEVEL_WORD = { 2: "text-map-siaga", 3: "text-map-awas-ink" } as const;
 
-// The place search of Info daerah, and a regency at Siaga or Awas on its own land; with none, the country at rest. The form is the browser's own, a whole page load: this page is kept on the phone, and with no signal the
-// router would ask the server for the way and die there, where the service worker still has an answer.
+// The place search of Info daerah, and a regency at Siaga or Awas on its own land; with none, the country at rest. The
+// form is the browser's own, a whole page load: this page is kept on the phone, and with no signal the router would ask
+// the server for the way and die there, where the service worker still has an answer.
 function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
   const t = useText();
   return (
@@ -113,7 +114,7 @@ function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
         <NationMap className="mt-6 lg:absolute lg:start-[8%] lg:-bottom-6 lg:-z-1 lg:mt-0 lg:w-[120%]" />
       ) : (
         <>
-          <div className="mt-6 h-60 lg:absolute lg:start-[36%] lg:-end-6 lg:top-[14rem] lg:-bottom-14 lg:-z-1 lg:mt-0 lg:h-auto">
+          <div className="mt-6 h-60 lg:absolute lg:start-[36%] lg:-end-6 lg:top-[15rem] lg:-bottom-14 lg:-z-1 lg:mt-0 lg:h-auto">
             <RegencyMap
               code={regency.code}
               ratio={regency.ratio}

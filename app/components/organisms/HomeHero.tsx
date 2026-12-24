@@ -38,9 +38,9 @@ function Actions() {
       </Link>
       <section aria-labelledby="emergency-heading" className="flex flex-col gap-2 pt-4">
         <p className="text-meta text-muted">
-          <b id="emergency-heading" className="block text-body font-bold text-ink">
+          <b id="emergency-heading" className="block text-body font-bold text-ink md:max-lg:inline">
             {t("about.emergency.title")}
-          </b>
+          </b>{" "}
           {t("about.emergency.body")}
         </p>
         {/* The calls first, for eye and ear; the emergency report beside them where all three fit on one line. */}
@@ -137,7 +137,7 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
             <Link
               to="/feed?mode=peringatan"
               // Over the map from lg, in the open sea at its top, inside the page's column however much wider the map is.
-              className="group/counts mt-3 block rounded-control px-4 text-map-text no-underline short:mt-2 md:flex md:items-end md:gap-8 md:px-6 lg:absolute lg:-top-1 lg:right-[calc((100cqw-min(69rem,100vw-3rem))/2)] lg:mt-0 lg:items-start lg:gap-7 lg:px-0"
+              className="group/counts mt-4 block rounded-control px-4 text-map-text no-underline short:mt-2 md:flex md:items-end md:gap-8 md:px-6 lg:absolute lg:-top-1 lg:right-[calc((100cqw-min(69rem,100vw-3rem))/2)] lg:mt-0 lg:items-start lg:gap-7 lg:px-0"
             >
               <div className="shrink-0">
                 <b className="flex items-center gap-1 text-meta text-white underline-offset-4 group-hover/counts:underline">
