@@ -80,6 +80,8 @@ describe("send", () => {
     const read = await phone.call("GET", `/drafts/${draft.draftId}`);
     expect(read.draft.card).toMatchObject({
       kind: "sent",
+      // The walk says there are victims.
+      grave: true,
       ticketNumber: (sent.json as { ticketNumber: string }).ticketNumber,
     });
   });

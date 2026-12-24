@@ -34,6 +34,7 @@ export type SentTicket = {
   readonly ticketNumber: string;
   readonly sentAt: Date;
   readonly firstName: string;
+  readonly grave: boolean;
   readonly rating: number | null;
   readonly trackingToken: string;
   readonly tracking: Tracking;
@@ -76,6 +77,7 @@ function endedCard(draft: DraftRecord, ticket: SentTicket | null, cardId: string
       ticketNumber: ticket.ticketNumber,
       sentAt: at(ticket.sentAt, "WIB"),
       firstName: ticket.firstName,
+      grave: ticket.grave,
       rating: ticket.rating,
       trackingToken: ticket.trackingToken,
       tracking: ticket.tracking,

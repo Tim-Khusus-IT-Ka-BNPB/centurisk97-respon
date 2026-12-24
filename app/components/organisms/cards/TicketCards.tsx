@@ -7,6 +7,7 @@ import { qrModules, qrPath } from "../../../../src/domain/qr";
 import { isLimit, problemOf, problemText } from "../../../lib/envelope";
 import { useBusy } from "../../../lib/hooks";
 import { sigapSrc } from "../../../lib/sigap";
+import { sigapPose } from "../../../lib/sigapPose";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
 import { AskCard } from "../AskCard";
@@ -136,7 +137,8 @@ export function TrackingLinkText({ url, ticketNumber }: { readonly url: string; 
 // form, so it works with no script.
 function ThankYou({ card }: { readonly card: SentCardData }) {
   const t = useText();
-  const { turnKey, envelope, networkLost } = useDraftView();
+  const { draft, turnKey, envelope, networkLost } = useDraftView();
+  const pose = sigapPose(draft);
   const [search] = useSearchParams();
   const rating = search.has("rate");
   const heading = useMountFocus<HTMLHeadingElement>(true);
@@ -191,7 +193,8 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
           <span className="relative flex size-44 items-end justify-center">
             <span aria-hidden="true" className="absolute inset-x-4 bottom-1 h-6 rounded-full bg-black/25 blur-md" />
             <img
-              src={sigapSrc("jempol")}
+              // His thumb is up, unless the report says people are hurt.
+              src={sigapSrc(pose === "tablet" ? "jempol" : pose)}
               alt=""
               width={640}
               height={640}
@@ -243,7 +246,7 @@ function RateButton({ n }: { readonly n: number }) {
 // its number on the desk.
 export function TicketCard({ card }: { readonly card: SentCardData }) {
   const t = useText();
-  const { origin } = useDraftView();
+  const { draft, origin } = useDraftView();
   const [search] = useSearchParams();
   const thanking = card.rating === null && !search.has("lewati");
   const target = useFileTarget();
@@ -266,7 +269,7 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
         headingId={headingIdOf(card)}
         title={t("card.sent.heading")}
         lead={t("card.sent.contactPromise")}
-        pose="tablet"
+        pose={sigapPose(draft)}
         focusHeading={!thanking}
         data-card-kind={card.kind}
         data-card-id={card.cardId}

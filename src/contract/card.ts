@@ -322,6 +322,8 @@ export const cardSchema = z.discriminatedUnion("kind", [
     sentAt: timeSchema,
     // Shown on the thank-you screen; the reporter's own name, to its owner only.
     firstName: z.string(),
+    // Whether its answers say someone is dead, missing, hurt or trapped; absent in a body from before it existed.
+    grave: z.boolean().optional(),
     // null until the reporter rates; the thank-you screen shows until then (K81).
     rating: z.number().int().min(1).max(5).nullable(),
     // The secret of the tracking link, which travels in the link's fragment.

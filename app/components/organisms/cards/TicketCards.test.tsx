@@ -145,6 +145,18 @@ describe("ticket card", () => {
     expect(screen.queryByText("Ditelaah")).toBeNull();
   });
 
+  test("Sigap has his thumb up, and is on his radio once the report says people are hurt", async () => {
+    const poses = async (draft: DraftBody) => {
+      const view = draw(draft);
+      await screen.findByRole("alertdialog");
+      const all = [...view.container.querySelectorAll('img[src^="/sigap/"]')].map((one) => one.getAttribute("src"));
+      view.unmount();
+      return all;
+    };
+    expect(await poses(withCard({ grave: false }))).toEqual(["/sigap/jempol.webp", "/sigap/tablet.webp"]);
+    expect(await poses(withCard({ grave: true }))).toEqual(["/sigap/ht.webp", "/sigap/ht.webp"]);
+  });
+
   test("unrated: thanks by name with the number, a tap anywhere asks for the rating", async () => {
     draw(SAMPLE_DRAFTS.sent);
     const dialog = await screen.findByRole("alertdialog", { name: "Terima kasih, Uji!" });

@@ -25,6 +25,7 @@ import { checkFacilityFile } from "../domain/facilities";
 import type { PlaceValue } from "../domain/fieldState";
 import { chosenHazardType } from "../domain/fields/applicable";
 import type { FieldId, GroupId } from "../domain/fields/catalogue";
+import { saysHurt } from "../domain/hurt";
 import type { FieldError, ReporterRole } from "../domain/identityForm";
 import { maskText } from "../domain/masking";
 import { nearestFacilities } from "../domain/nearFacilities";
@@ -65,7 +66,7 @@ import { withQuakes } from "./quakes";
 import { withSameEvent } from "./sameEvent";
 import { withStorySteps } from "./storySteps";
 import { chatBlockedUntil, strike } from "./strikes";
-import { phraseOf } from "./summary";
+import { phraseOf, summaryGroups } from "./summary";
 import { myReports, trackingOf, trackingToken } from "./tracking";
 
 export type TurnRequest = {
@@ -132,6 +133,7 @@ async function sentDetails(bindings: ServiceBindings, draftId: string): Promise<
     ticketNumber: report.ticketNumber,
     sentAt: report.sentAt,
     firstName: report.reporterName.split(" ")[0] as string,
+    grave: saysHurt(summaryGroups(report.states).flatMap(({ rows }) => rows)),
     rating: report.rating,
     trackingToken: await trackingToken(bindings.settings.keyHmacSecret, report.id),
     tracking: await trackingOf(bindings, report),
