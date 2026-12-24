@@ -1,0 +1,126 @@
+import { describe, expect, test } from "vitest";
+import shapes from "../../db/reference/nation-shapes.json" with { type: "json" };
+import type { RegencyWarning } from "./forecast";
+import { landPath, MAP_FILL, type NationMark, nationMarks, nationSvg, regencyRatio } from "./nationMap";
+import { NATION, onNation } from "./nationProjection";
+
+const CODES = Object.keys(shapes.regencies);
+const warning = (regencyCode: string, level: 1 | 2 | 3, threats: readonly string[] = ["LSR"]): RegencyWarning => ({
+  regencyCode,
+  regencyName: `Kab. ${regencyCode}`,
+  provinceName: "Uji",
+  level,
+  threats,
+});
+const placeOf = (code: string) =>
+  (shapes.regencies as unknown as Record<string, [x: number, y: number, villages: number, ratio: number]>)[code] as [
+    number,
+    number,
+    number,
+    number,
+  ];
+
+describe("the coloured land", () => {
+  const paths = (svg: string) => [...svg.matchAll(/<path fill="([^"]+)" d="([^"]*)"/g)].map((one) => one.slice(1, 3));
+
+  test("Siaga's regencies and Awas's, each in its colour; Waspada has none", () => {
+    const svg = nationSvg([warning("32.01", 3), warning("11.08", 2), warning("73.71", 1)]);
+    expect(svg).toContain(`viewBox="0 0 ${NATION.width * shapes.cells} ${NATION.height * shapes.cells}"`);
+    expect(paths(svg)).toEqual([
+      [MAP_FILL[2], landPath(["11.08"])],
+      [MAP_FILL[3], landPath(["32.01"])],
+    ]);
+  });
+
+  test("neighbours are one land, and a code with no land draws nothing", () => {
+    const starts = (path: string) => path.split("M").length - 1;
+    expect(starts(landPath(["32.01"]))).toBeGreaterThan(0);
+    expect(starts(landPath(["32.01", "32.71"]))).toBeLessThanOrEqual(starts(landPath(["32.01"])));
+    expect(landPath(["99.99"])).toBe("");
+    // The whole country leaves no seam: one outline.
+    expect(starts(landPath(CODES))).toBe(1);
+  });
+});
+
+test("a place on the globe is a point on the sheet, and a regency's map has its ratio", () => {
+  expect(onNation(94.5, 6.5)).toEqual({ x: 0, y: 0 });
+  const [x, y] = placeOf("32.01");
+  const bogor = onNation(106.8, -6.5);
+  expect(Math.hypot(bogor.x - x, bogor.y - y)).toBeLessThan(20);
+  expect(regencyRatio("32.01")).toBeCloseTo(1.68, 1);
+  expect(regencyRatio("99.99")).toBeNull();
+});
+
+describe("the regencies the map names", () => {
+  test("none below Siaga; Siaga's when none is at Awas; else Awas's alone", () => {
+    expect(nationMarks([])).toEqual([]);
+    expect(nationMarks([warning("32.01", 1)])).toEqual([]);
+    expect(nationMarks([warning("32.01", 2)]).map((one) => [one.code, one.level])).toEqual([["32.01", 2]]);
+    expect(nationMarks([warning("32.01", 2), warning("11.08", 3)]).map((one) => one.code)).toEqual(["11.08"]);
+  });
+
+  test("the name, the first two threats and the place, on a dot of its own; one with no village is left out", () => {
+    const [mark] = nationMarks([warning("92.03", 3), warning("32.01", 3, ["BNJ", "LSR", "CEX"])]);
+    const [x, y] = placeOf("32.01");
+    expect(mark).toMatchObject({ code: "32.01", name: "Kab. 32.01", level: 3, threats: ["BNJ", "LSR"], x, y });
+  });
+
+  test("three at most, one in each third of the country, the one of most villages", () => {
+    const marks = nationMarks(CODES.map((code) => warning(code, 3)));
+    expect(marks).toHaveLength(3);
+    expect(marks.map(({ x }) => Math.floor((x / NATION.width) * 3)).sort()).toEqual([0, 1, 2]);
+  });
+
+  // Every day's outlook is another: many made-up ones, always the same.
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 48271) % 2147483647;
+    return seed / 2147483647;
+  };
+  const THREATS = ["BNJ", "LSR", "API", "ASP", "GEL", "ROB", "CEX"];
+  const days = Array.from({ length: 120 }, (_, day) =>
+    CODES.filter(() => random() < ([0.004, 0.05, 0.4][day % 3] as number)).map((code) => ({
+      ...warning(
+        code,
+        3,
+        THREATS.filter(() => random() < 0.3)
+          .concat("BNJ")
+          .slice(0, 3),
+      ),
+      regencyName: day % 2 === 0 ? "Kab. Ngawi" : "Kab. Pangkajene Dan Kepulauan",
+    })),
+  );
+  const isLand = (x: number, y: number) =>
+    shapes.land.rows[Math.floor(y / shapes.land.size)]?.[Math.floor(x / shapes.land.size)] === "1";
+  // The least room any words take: a short name and one threat, on the widest map.
+  const least = ({ label }: NationMark) => ({
+    left: label.side === "right" ? label.x : label.x - 130,
+    right: label.side === "right" ? label.x + 130 : label.x,
+    top: label.up ? label.y - 50 : label.y,
+    bottom: label.up ? label.y : label.y + 50,
+  });
+
+  test("words lie on open sea, on the sheet, clear of the counts and of each other", () => {
+    let named = 0;
+    const onLand: string[] = [];
+    for (const day of days) {
+      const boxes = nationMarks(day).map(least);
+      named += boxes.length;
+      for (const [index, box] of boxes.entries()) {
+        expect(Math.min(box.left, box.top)).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(NATION.width);
+        expect(box.bottom).toBeLessThanOrEqual(NATION.height);
+        expect(box.right > 1560 && box.top < 190).toBe(false);
+        for (let x = box.left; x <= box.right; x += 10)
+          for (let y = box.top; y <= box.bottom; y += 10) if (isLand(x, y)) onLand.push(`${x} ${y}`);
+        for (const other of boxes.slice(index + 1))
+          expect(
+            box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom,
+          ).toBe(false);
+      }
+    }
+    expect(onLand).toEqual([]);
+    // Most days name three.
+    expect(named).toBeGreaterThan(200);
+  });
+});
