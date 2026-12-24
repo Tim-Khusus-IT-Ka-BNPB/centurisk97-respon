@@ -30,7 +30,7 @@ describe("112 on every report step", () => {
     const sheet = (await screen.findByRole("banner")).querySelector("details") as HTMLDetailsElement;
     const icon = sheet.querySelector("summary") as HTMLElement;
     expect(icon.closest("a")).toBeNull();
-    expect(header().queryByRole("link", { name: "Nomor penting" })).toBeNull();
+    expect(header().queryByRole("link", { name: /Nomor penting/ })).toBeNull();
     const calls = within(sheet)
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
@@ -68,7 +68,7 @@ describe("112 on every report step", () => {
       </Page>,
     );
     await screen.findByRole("banner");
-    expect(header().getByRole("link", { name: "Nomor penting" }).getAttribute("href")).toBe("/numbers");
+    expect(header().getByRole("link", { name: "112 Nomor penting" }).getAttribute("href")).toBe("/numbers");
     expect(screen.getByRole("banner").querySelector("details")).toBeNull();
   });
 });

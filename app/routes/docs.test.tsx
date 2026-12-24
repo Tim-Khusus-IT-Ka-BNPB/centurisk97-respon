@@ -269,8 +269,8 @@ describe("help, about, privacy and Nomor penting", () => {
     ).toEqual(["Telepon sekarang", "Layanan informasi"]);
     expect(within(call).getByRole("link", { name: /Halo Kemenkes/ }).textContent).toContain("1500-567");
     expect(screen.getByRole("link", { name: "Cari di Info daerah" }).getAttribute("href")).toBe("/info");
-    // On a phone Sigap stays out of the band, so 112 is on the first screen above the bottom bar.
-    expect(screen.getByRole("button", { name: "Sapa Sigap" }).closest(".hidden")?.className).toContain("md:block");
+    // Sigap stays out of the band, so 112 is on the first screen of a phone above the bottom bar.
+    expect(document.querySelector("img[src^='/sigap/']")).toBeNull();
   });
 
   test("a public page is in the visitor's language, and the privacy text says the Indonesian one binds", async () => {

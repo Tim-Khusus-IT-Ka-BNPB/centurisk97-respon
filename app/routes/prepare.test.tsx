@@ -200,8 +200,8 @@ describe("the page", () => {
     expect(screen.queryByText(/menunggu tinjauan/)).toBeNull();
     cleanup();
     draw(null);
-    await screen.findByRole("main");
-    expect(screen.getByRole("link", { name: /112/ }).getAttribute("href")).toBe("tel:112");
+    const main = await screen.findByRole("main");
+    expect(within(main).getByRole("link", { name: /112/ }).getAttribute("href")).toBe("tel:112");
     expect(screen.getByRole("heading", { level: 2, name: "Topik belum bisa ditampilkan sekarang" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Muat ulang/ }).getAttribute("href")).toBe("/prepare");
     expect(screen.getByRole("link", { name: "Buka Bantuan" }).getAttribute("href")).toBe("/help");
