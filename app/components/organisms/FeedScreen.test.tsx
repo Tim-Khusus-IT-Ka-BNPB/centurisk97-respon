@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
+import type { FeedEntry } from "../../../src/contract/publicFeed";
 import { FEED_ALONE, FEED_ENTRY } from "../../testing/feed";
 import { renderPage } from "../../testing/render";
 import { feedQuery } from "./FeedFilters";
@@ -63,7 +64,8 @@ describe("the public feed page", () => {
     expect(await screen.findByTestId("map")).toBeTruthy();
     expect(screen.getByText(/Titik di peta adalah pusat desa/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "2 kejadian" })).toBeTruthy();
-    const flood = screen.getByRole("article", { name: "Banjir Banjir bandang" });
+    // Named by what it was, which says its kind already.
+    const flood = screen.getByRole("article", { name: "Banjir bandang" });
     expect(flood.id).toBe(`feed-${FEED_ENTRY.id}`);
     expect(within(flood).getByText("Desa/Kel. Uji Satu, Kec. Baktiya, Aceh Utara, Aceh")).toBeTruthy();
     expect(within(flood).getByText("Selesai ditangani")).toBeTruthy();
@@ -87,6 +89,15 @@ describe("the public feed page", () => {
       "true",
     );
     expect(within(filter).getByRole("link", { name: "Banjir" }).getAttribute("href")).toBe("/feed?hazard=flood");
+  });
+
+  test("an event's name comes first, and its kind after it only where the name does not say it", async () => {
+    const gale: FeedEntry = { ...FEED_ENTRY, id: "gale", hazardType: "extremeWeather", hazardSubtype: "strongWind" };
+    renderPage(<FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [gale] } }} hazard={null} />, {
+      path: "/feed",
+    });
+    const entry = await screen.findByRole("article", { name: "Angin kencang Cuaca ekstrem" });
+    expect(within(entry).getByRole("heading", { level: 3 }).textContent).toBe("Angin kencang");
   });
 
   test("the entry pointed at or reached by key is told to the map, and let go again", async () => {

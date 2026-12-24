@@ -83,7 +83,9 @@ export function FeedCard({
   const changed =
     follow !== null && follow.follows[entry.id] !== undefined && follow.follows[entry.id] !== entry.status;
   const hazard = t(hazardKey(entry.hazardType));
-  const subtype = entry.hazardSubtype ? t(`hazardSubtype.${entry.hazardType}.${entry.hazardSubtype}.label`) : null;
+  const name = entry.hazardSubtype ? t(`hazardSubtype.${entry.hazardType}.${entry.hazardSubtype}.label`) : hazard;
+  // Its kind is told only where its name does not begin with it: "Banjir genangan" is a flood already.
+  const kind = name.toLowerCase().startsWith(hazard.toLowerCase()) ? null : hazard;
   const media = useMedia();
   const anchor = `feed-${entry.id}`;
   const { icon, ink } = STANDING[entry.status];
@@ -95,7 +97,7 @@ export function FeedCard({
       <article
         id={anchor}
         tabIndex={-1}
-        aria-labelledby={subtype ? `${anchor}-kind ${anchor}-title` : `${anchor}-title`}
+        aria-labelledby={kind === null ? `${anchor}-title` : `${anchor}-title ${anchor}-kind`}
         onPointerEnter={() => onPoint?.(anchor)}
         onPointerLeave={() => onPoint?.(null)}
         onFocus={() => onPoint?.(anchor)}
@@ -106,18 +108,19 @@ export function FeedCard({
           <Icon name={hazardIcon(entry.hazardType)} />
         </span>
         <div className="flex min-w-0 flex-col gap-2">
-          <div>
-            {subtype ? (
-              <p id={`${anchor}-kind`} className="text-meta text-muted">
-                {hazard}
-              </p>
-            ) : null}
+          {/* The name first in every item, level with its sign. */}
+          <div className="flex flex-wrap items-baseline gap-x-2.5">
             <Title
               id={`${anchor}-title`}
               className={cn("text-balance", commentsLink ? "text-page font-bold tracking-[-0.02em]" : "text-heading")}
             >
-              {subtype ?? hazard}
+              {name}
             </Title>
+            {kind === null ? null : (
+              <p id={`${anchor}-kind`} className="text-meta text-muted">
+                {kind}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <p className={cn("flex items-center gap-1.5 text-meta font-bold", ink)}>
