@@ -1,6 +1,6 @@
-import { CallRow } from "@centurisk97/platform/kit";
 import { useText } from "../../lib/text";
 import { LifeLine } from "./LifeLine";
+import { NumberLines } from "./NumberLines";
 
 // Above the start page of an emergency: that the way is short, and the number that is shorter.
 export function EmergencyStart() {
@@ -23,8 +23,13 @@ export function EmergencyPanel() {
         </h2>
         <p className="text-muted">{t("about.emergency.body")}</p>
       </div>
-      <CallRow number={t("about.emergency.112")} label={t("about.emergency.112Label")} first />
-      <CallRow number={t("about.emergency.117")} label={t("about.emergency.117Label")} />
+      <NumberLines
+        size="small"
+        rows={["112", "117"].map((number) => ({
+          number: t(`about.emergency.${number}`),
+          label: t(`about.emergency.${number}Label`),
+        }))}
+      />
     </aside>
   );
 }

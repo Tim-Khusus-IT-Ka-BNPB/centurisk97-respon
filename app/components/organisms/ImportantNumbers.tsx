@@ -1,7 +1,8 @@
-import { CallRow, Icon, type IconName } from "@centurisk97/platform/kit";
+import { Icon, type IconName } from "@centurisk97/platform/kit";
 import type { Card } from "../../../src/contract/card";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
+import { NumberLines } from "./NumberLines";
 
 // The national numbers, after any report is sent (upstream, 26 Nov): who to call while the desk reads
 // it. Shown at once, with no data to load.
@@ -19,8 +20,7 @@ const KIND: Readonly<Record<Kind, IconName>> = {
 
 const round = "flex size-11 shrink-0 items-center justify-center rounded-full";
 
-// The six national numbers as the call rows of Nomor penting: one design for numbers on every page,
-// 112 first and filled, the rows of one line of the grid as tall as each other.
+// The six national numbers on hairlines, as on every page: 112 first and red.
 function NationalNumbers() {
   const t = useText();
   return (
@@ -28,13 +28,11 @@ function NationalNumbers() {
       <h3 id="national-numbers" className="text-card font-bold">
         {t("card.sent.numbers.national")}
       </h3>
-      <ul className="grid gap-3 md:grid-cols-2">
-        {NUMBERS.map((number) => (
-          <li key={number} className="flex min-w-0">
-            <CallRow number={number} label={t(`card.sent.numbers.${number}`)} first={number === "112"} />
-          </li>
-        ))}
-      </ul>
+      <NumberLines
+        size="small"
+        className="md:grid-cols-2"
+        rows={NUMBERS.map((number) => ({ number, label: t(`card.sent.numbers.${number}`) }))}
+      />
     </section>
   );
 }
