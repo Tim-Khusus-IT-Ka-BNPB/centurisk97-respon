@@ -9,6 +9,11 @@ test("Nomor penting opens from the home's door and the header, each number a cal
   await expect(page.getByRole("heading", { level: 1, name: "Nomor penting" })).toBeVisible();
   for (const number of ["112", "115", "119"])
     await expect(page.locator(`a[href="tel:${number}"]`).first()).toBeVisible();
+  // A short number is no small target.
+  for (const call of await page.locator('main a[href^="tel:"]').all()) {
+    const box = await call.boundingBox();
+    expect(Math.min(box?.width ?? 0, box?.height ?? 0), `${await call.textContent()}`).toBeGreaterThanOrEqual(44);
+  }
   await noSidewaysScroll(page);
   // The header's call icon, at every width.
   await page.goto("/help");

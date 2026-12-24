@@ -7,8 +7,8 @@ export type ContactLine = {
   readonly link: Parameters<typeof contactHref>[0];
 };
 
-// Ways to reach an office on hairlines: what each is over the value, which is its link. A web page or a map opens in
-// its own tab.
+// Ways to reach an office on hairlines: what each is over the value, which is its link across the whole line, so a
+// short number is no small target. A web page or a map opens in its own tab.
 export function ContactLines({
   rows,
   className,
@@ -25,7 +25,7 @@ export function ContactLines({
             <a
               href={contactHref(link, value)}
               {...(link === "web" || link === "map" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="inline-flex min-h-target-min items-center text-card font-semibold text-primary no-underline underline-offset-4 hover:underline"
+              className="flex min-h-target-min items-center text-card font-semibold text-primary no-underline underline-offset-4 hover:underline"
             >
               {value}
             </a>
