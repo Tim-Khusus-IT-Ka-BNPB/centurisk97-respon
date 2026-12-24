@@ -1,5 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { LngLatBoundsLike, Marker } from "maplibre-gl";
+import type { GeoJSONSource, LngLatBoundsLike, Marker } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import { hazardKey } from "../../../src/copy/hazardKey";
@@ -7,7 +7,7 @@ import type { ProvinceRing } from "../../../src/domain/provinceRings";
 import { movesApart, namesBeside } from "../../lib/apart";
 import { boundsOf, INDONESIA, iconElement, type MapMarker } from "../../lib/deskMap";
 import { hazardIcon } from "../../lib/hazardIcons";
-import { SEA_TILES, seaStyle } from "../../lib/seaMap";
+import { SEA_TILES, seaStyle, TAKEN, type Taken, takenBy } from "../../lib/seaMap";
 import { useText } from "../../lib/text";
 
 // A mark on the map: its width, its name's width (0 for none), and its province.
@@ -64,7 +64,8 @@ export function FeedMap({
         setFailed(true);
         return;
       }
-      const paint = () => map.setStyle(SEA_TILES, { transformStyle: (_previous, next) => seaStyle(next) });
+      let taken: Taken[] = [];
+      const paint = () => map.setStyle(SEA_TILES, { transformStyle: (_previous, next) => seaStyle(next, taken) });
       paint();
       map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
       const theme = new MutationObserver(paint);
@@ -178,8 +179,23 @@ export function FeedMap({
           );
           for (const [index, { pin }] of shown.entries()) pin.getElement().dataset.name = sides[index] ?? "none";
         };
+        // The map's own names keep clear of the marks as they stand once the map is still.
+        const clear = () => {
+          taken = points
+            .concat(circles)
+            .map(({ pin }) => pin)
+            .filter((pin) => pin.getElement().style.display !== "none")
+            .map((pin) => {
+              const { textContent, dataset } = pin.getElement();
+              const { lng, lat } = pin.getLngLat();
+              return { lng, lat, offset: pin.getOffset(), name: textContent, side: dataset.name };
+            });
+          map.getSource<GeoJSONSource>(TAKEN)?.setData(takenBy(taken));
+        };
         map.on("zoom", show);
+        map.on("moveend", clear);
         show();
+        clear();
       });
       remove = () => {
         theme.disconnect();

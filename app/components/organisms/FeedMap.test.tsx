@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { makeText } from "../../../src/copy/text";
 import { feedMarkers } from "../../lib/deskMap";
+import type { takenBy } from "../../lib/seaMap";
 import { TextContext } from "../../lib/text";
 import { FEED_ALONE, FEED_ENTRY } from "../../testing/feed";
 import { ALL_TEXTS } from "../../testing/render";
@@ -14,6 +15,8 @@ class FakeMap {
   zoom = 4;
   zoomed: (() => void) | null = null;
   fitted: unknown[] = [];
+  taken: unknown = null;
+  still: (() => void) | null = null;
   removed = false;
   styles: string[] = [];
   idle: (() => void) | null = null;
@@ -25,7 +28,7 @@ class FakeMap {
   addControl() {}
   setStyle(style: string, options: { transformStyle(previous: undefined, next: unknown): unknown }) {
     this.styles.push(style);
-    options.transformStyle(undefined, { layers: [] });
+    options.transformStyle(undefined, { layers: [], sources: {} });
   }
   once(event: "idle" | "load", listener: () => void) {
     this[event] = listener;
@@ -38,8 +41,11 @@ class FakeMap {
   getZoom() {
     return this.zoom;
   }
-  on(_event: "zoom", listener: () => void) {
-    this.zoomed = listener;
+  on(event: "zoom" | "moveend", listener: () => void) {
+    this[event === "zoom" ? "zoomed" : "still"] = listener;
+  }
+  getSource() {
+    return { setData: (data: unknown) => (this.taken = data) };
   }
   fitBounds(bounds: unknown, options: unknown) {
     this.fitted.push([bounds, options]);
@@ -56,6 +62,10 @@ class FakeMarker {
   offset: [number, number] | null = null;
   setOffset(offset: [number, number]) {
     this.offset = offset;
+  }
+  getOffset() {
+    const [x, y] = this.offset as [number, number];
+    return { x, y };
   }
   getLngLat() {
     return Object.assign(this.at, { lng: this.at[0], lat: this.at[1] });
@@ -175,6 +185,9 @@ describe("the feed map", () => {
       (made.maps[0] as FakeMap).load?.();
       const named = made.markers.map(({ options }) => [options.element.textContent, options.element.dataset.name]);
       // The other mark of the first village stands where the name would, on the side it moved to.
+      // The map's own names are told of the marks shown and of the names beside them.
+      const words = (made.maps[0] as FakeMap).taken as ReturnType<typeof takenBy>;
+      expect(words.features.map((one) => one.properties.words)).toEqual(["OOO Uji Satu", "OOO", "OOO Uji Dua"]);
       expect(named).toEqual([
         ["Uji Satu", "left"],
         ["Uji Satu", "none"],
