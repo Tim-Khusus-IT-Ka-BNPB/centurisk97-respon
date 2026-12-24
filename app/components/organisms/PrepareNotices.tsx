@@ -25,7 +25,7 @@ export function LifeBlock() {
           {...wholeLoadProps("/numbers")}
           className={buttonStyles({ variant: "secondary", size: "main" })}
         >
-          {t("prepare.life.numbers")}
+          {t("nav.numbers")}
         </Link>
       </DangerPanel>
     </section>

@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
 
-// When a life is at risk, before anything else on the page: the call to 112 and one other way. On a phone the call
-// comes before its note, and below 360px the panel is tighter, so 112 sits above the bottom bar in every language.
+// When a life is at risk, before anything else on the page: the call to 112 and one other way. On a phone the two
+// share the panel's width, one under the other where their words are long, and come before the note; below 360px the
+// panel is tighter, so 112 sits above the bottom bar in every language.
 export function DangerPanel({
   title,
   note,
@@ -30,7 +31,7 @@ export function DangerPanel({
       <p className={cn("order-last max-w-[52ch]", !row && "md:order-none")}>{note}</p>
       <div
         className={cn(
-          "flex flex-wrap gap-2",
+          "flex flex-wrap gap-2 *:grow md:*:grow-0",
           row ? "md:col-start-2 md:row-span-2 md:row-start-1" : "md:mt-auto md:pt-3",
         )}
       >

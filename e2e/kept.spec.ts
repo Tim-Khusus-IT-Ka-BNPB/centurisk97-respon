@@ -103,7 +103,7 @@ test("the advice and the numbers open with no signal after one home visit, never
     .getByRole("link", { name: /Banjir/ })
     .click();
   await expect(page.locator("#prepare-banjir")).toBeInViewport();
-  await page.getByRole("link", { name: /Lihat Nomor penting/ }).click();
+  await page.locator("main").getByRole("link", { name: "Nomor penting" }).click();
   await expect(page).toHaveURL(/\/numbers$/);
   await expect(page.locator('main a[href="tel:112"]').first()).toBeVisible();
   // It holds no data, so it says nothing of being saved.

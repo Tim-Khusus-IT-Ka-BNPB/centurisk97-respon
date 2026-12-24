@@ -2517,7 +2517,6 @@
   "prepare.toList": "Back to the list of topics",
   "prepare.life.title": "If your life is in danger right now",
   "prepare.life.lead": "Call 112 first. This page is for getting ready, not a substitute for emergency help.",
-  "prepare.life.numbers": "See Important numbers",
   "prepare.failed.title": "This topic cannot be shown right now",
   "prepare.failed.body": "The Preparedness Education content could not be loaded. Please try again in a moment. Important numbers and Help can still be used.",
   "prepare.failed.retry": "Reload",

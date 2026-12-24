@@ -176,7 +176,7 @@ export function HelpClosing() {
           <Link
             to="/numbers"
             {...wholeLoadProps("/numbers")}
-            className={buttonStyles({ variant: "link", size: "main", className: "wrap-anywhere" })}
+            className={buttonStyles({ variant: "link", size: "main", className: "-ms-2 wrap-anywhere" })}
           >
             {t("help.more.numbers")}
           </Link>
