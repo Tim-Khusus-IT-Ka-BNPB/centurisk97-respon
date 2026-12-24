@@ -107,9 +107,9 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
   const first = nation?.marks[0];
   return (
     <section aria-labelledby="home-heading" className={cn("navy flex flex-col", FOLD)}>
-      <div className="contents lg:order-2 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_min(26rem,38%)] lg:items-end lg:gap-x-8 lg:px-6 lg:pb-7">
+      <div className="contents lg:order-2 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_min(26rem,38%)] lg:items-end lg:gap-x-8 lg:px-6 lg:pb-7 low:items-start">
         <div className="px-4 pt-4.5 md:px-6 md:pt-8 lg:p-0">
-          <h1 id="home-heading" className="text-headline text-balance">
+          <h1 id="home-heading" className="text-headline text-balance low:pt-7 low:text-[min(3rem,4.2vw)]">
             {t("home.hero.ask")}
           </h1>
           <p className="mt-3 hidden max-w-[60ch] text-balance text-card text-on-hero-muted md:block lg:mt-5">

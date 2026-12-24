@@ -214,6 +214,14 @@
   color: var(--on-hero);
 }
 
+/* A laptop's window or a tablet on its side, too low for the home's map with its question at full size under it: there
+   the question takes one line, level with the report button, and neither is cut by the fold. */
+@custom-variant low {
+  @media (min-width: 60rem) and (max-height: 47rem), (min-width: 60rem) and (max-width: 66rem) and (max-height: 56rem) {
+    @slot;
+  }
+}
+
 /* A band from one edge of the screen to the other, inside the column whose width its words keep. */
 @utility bleed {
   margin-inline: calc(50% - 50vw);
