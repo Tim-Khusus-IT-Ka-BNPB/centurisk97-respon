@@ -6,6 +6,7 @@ import type { Instant } from "../../../src/copy/time";
 import { problemText } from "../../lib/envelope";
 import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import { useKept } from "../../lib/kept";
+import { SECTION_TITLE } from "../../lib/look";
 import type { MissingMine } from "../../lib/missingTypes";
 import { wholeLoadProps } from "../../lib/nav";
 import { ownEntries } from "../../lib/ownReports";
@@ -37,9 +38,9 @@ function Resume({ profile }: { readonly profile: Profile }) {
   return (
     <section
       aria-labelledby={`resume-${draft.draftId}`}
-      className="@container flex flex-col gap-3 rounded-dock bg-surface p-4 md:p-5"
+      className="@container flex flex-col gap-3 rounded-dock bg-shoal p-4 md:p-6"
     >
-      <h2 id={`resume-${draft.draftId}`} className="text-card font-bold">
+      <h2 id={`resume-${draft.draftId}`} className="text-heading">
         {t(`${words}.title`)}
       </h2>
       <p className="tabular-nums">{resumeLine(t, draft)}</p>
@@ -98,16 +99,16 @@ function Resume({ profile }: { readonly profile: Profile }) {
 function Known({ profiles }: { readonly profiles: readonly Profile[] }) {
   const t = useText();
   return (
-    <section aria-labelledby="known-heading" className="flex flex-col gap-3">
+    <section aria-labelledby="known-heading" className="flex flex-col gap-3 pt-4">
       {/* known.title asks to pick a reporter, which this page does not; its lead names the list. */}
-      <h2 id="known-heading" className="text-card font-bold">
+      <h2 id="known-heading" className="text-card font-semibold">
         {t("known.lead")}
       </h2>
-      <ul className="overflow-hidden rounded-dock bg-surface">
+      <ul>
         {profiles.map((profile) => (
           <li
             key={profile.profileId}
-            className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 first:border-t-0"
+            className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 last:border-b"
           >
             <span id={`known-${profile.profileId}`} className="flex min-w-0 flex-col">
               <span className="font-semibold">{profile.name}</span>
@@ -134,21 +135,15 @@ function Known({ profiles }: { readonly profiles: readonly Profile[] }) {
 function Empty() {
   const t = useText();
   return (
-    <section
-      aria-labelledby="reports-empty"
-      className="flex flex-col items-start gap-4 rounded-dock bg-surface p-6 md:p-8"
-    >
-      <span
-        aria-hidden="true"
-        className="flex size-12 items-center justify-center rounded-control bg-shoal text-primary"
-      >
-        <Icon name="inbox" className="size-6" />
-      </span>
-      <h2 id="reports-empty" className="text-page font-bold">
+    <section aria-labelledby="reports-empty" className="flex flex-col items-start gap-4">
+      <h2 id="reports-empty" className={SECTION_TITLE}>
         {t("reports.empty.title")}
       </h2>
-      <p className="max-w-[60ch] text-muted">{t("reports.empty.body")}</p>
-      <Link to="/report" className={buttonStyles({ variant: "accent", size: "main" })}>
+      <p className="max-w-[60ch] text-pretty md:text-card">{t("reports.empty.body")}</p>
+      <Link
+        to="/report"
+        className={buttonStyles({ variant: "accent", size: "main", className: "mt-2 px-7 max-sm:w-full" })}
+      >
         <Icon name="send" className="size-5" />
         {t("reports.empty.report")}
       </Link>
@@ -165,9 +160,9 @@ function LinkField({ pasted }: { readonly pasted: string | null }) {
   return (
     <section
       aria-labelledby="reports-link"
-      className="flex flex-col gap-3 rounded-dock bg-surface p-5 lg:sticky lg:top-20"
+      className="flex flex-col gap-3 border-t border-line pt-6 lg:sticky lg:top-20 lg:border-t-0 lg:pt-0"
     >
-      <h2 id="reports-link" className="text-card font-bold">
+      <h2 id="reports-link" className="text-heading">
         {t("reports.link.title")}
       </h2>
       <p className="text-muted">{t("reports.link.lead")}</p>
@@ -216,7 +211,7 @@ export function ReportsScreen({
   const failed = me === null || missing === null;
   const entries = ownEntries(me?.reports ?? [], missing ?? []);
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_var(--container-tiles)] lg:gap-12">
+    <div className="grid items-start gap-9 lg:grid-cols-[minmax(0,1fr)_var(--container-tiles)] lg:gap-12">
       <div className="flex min-w-0 flex-col gap-6">
         <SavedNotice savedAt={savedAt} />
         {failed ? (
@@ -232,7 +227,7 @@ export function ReportsScreen({
           <Resume key={profile.profileId} profile={profile} />
         ))}
         {entries.length > 0 ? (
-          <ol className="flex flex-col gap-3">
+          <ol className="flex flex-col border-b border-line">
             {entries.map((entry) => (
               <ReportRow key={entry.kind === "disaster" ? entry.report.ticketNumber : entry.missing.id} entry={entry} />
             ))}

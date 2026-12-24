@@ -59,7 +59,7 @@ function Shell({
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-meta font-semibold text-muted">{kind}</span>
-        <span className="text-card font-bold tabular-nums">{title}</span>
+        <span className="text-card font-bold group-[a]/row:group-hover/row:underline">{title}</span>
         <span className="flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted">{meta}</span>
       </span>
       <span className="flex basis-full items-center justify-between gap-3 ps-14 sm:basis-auto sm:ps-0">
@@ -68,14 +68,11 @@ function Shell({
       </span>
     </>
   );
-  const look = "flex min-h-target-main flex-wrap items-start gap-4 rounded-dock bg-surface p-4 text-ink no-underline";
+  const look = "group/row flex min-h-target-main flex-wrap items-start gap-4 py-4 text-ink no-underline";
   return (
-    <li>
+    <li className="border-t border-line">
       {link ? (
-        <Link
-          to={link}
-          className={cn(look, "transition-colors duration-100 hover:bg-shoal motion-reduce:transition-none")}
-        >
+        <Link to={link} className={look}>
           {body}
         </Link>
       ) : (
