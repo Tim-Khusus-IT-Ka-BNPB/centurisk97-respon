@@ -40,7 +40,9 @@ function Ticket({ className }: { readonly className?: string }) {
         {t("card.sent.number")}
         <span className="font-semibold">{t("home.demo.label")}</span>
       </p>
-      <p className="text-page font-bold tracking-[-0.02em] tabular-nums wrap-anywhere">LA-291126-07</p>
+      <p className="text-[min(var(--text-page),9vw)] leading-tight font-bold tracking-[-0.02em] tabular-nums">
+        LA-291126-07
+      </p>
       <ol className="flex flex-col gap-1">
         {STAGES.map(([stage, reached]) => (
           <li key={stage} className={cn("flex items-center gap-2", reached ? "font-medium" : "font-bold text-primary")}>
@@ -121,7 +123,7 @@ function Tour() {
   const hydrated = useHydrated();
   const [touring, setTouring] = useState(false);
   return (
-    <div className="min-h-target">
+    <div className="min-h-12.5">
       {hydrated ? (
         <button type="button" onClick={() => setTouring(true)} className={buttonStyles({ variant: "secondary" })}>
           <Icon name="circleHelp" className="size-5" />
