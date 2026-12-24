@@ -48,7 +48,8 @@ describe("the home's opening", () => {
     const section = screen.getByRole("region", { name: /^Ada bencana di\ssekitar Anda\?$/ });
     const ways = [...section.querySelectorAll("a")].map((link) => link.getAttribute("href"));
     // The panel stands before the map in the page, so it waits for nothing the map needs.
-    expect(ways).toEqual(["/report", "/report?emergency=1", "tel:112", "tel:117", "/missing", "/feed?mode=peringatan"]);
+    // Where the words say to call now, the calls come before the emergency report.
+    expect(ways).toEqual(["/report", "tel:112", "tel:117", "/report?emergency=1", "/missing", "/feed?mode=peringatan"]);
     // The names the tour points at.
     for (const id of ["door-report", "door-emergency", "door-missing"])
       expect(section.querySelector(`#${id}`), id).toBeTruthy();

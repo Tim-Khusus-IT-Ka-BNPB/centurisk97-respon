@@ -43,38 +43,35 @@ function Actions() {
           </b>
           {t("about.emergency.body")}
         </p>
+        {/* The calls first, for eye and ear; the emergency report beside them where all three fit on one line. */}
         <div className="flex flex-wrap gap-2">
+          <a
+            href={`tel:${t("about.emergency.112")}`}
+            aria-label={`${t("about.emergency.112")} ${t("about.emergency.112Label")}`}
+            className={cn(button, "grow-[999] basis-[8.5rem] bg-signal text-on-signal hover:bg-signal-deep")}
+          >
+            <Icon name="phone" className="size-6" />
+            {t("about.emergency.112")}
+          </a>
+          <a
+            href={`tel:${t("about.emergency.117")}`}
+            aria-label={`${t("about.emergency.117")} ${t("about.emergency.117Label")}`}
+            className={cn(button, "grow border-[1.5px] border-control px-3 text-ink hover:bg-sunken")}
+          >
+            {t("about.emergency.117")}
+          </a>
           <Link
             to={offline ? "/emergency" : "/report?emergency=1"}
             aria-labelledby="door-emergency"
             className={cn(
               button,
-              "min-w-0 shrink grow-[999] basis-[10.75rem] bg-signal text-on-signal hover:bg-signal-deep",
+              "min-w-0 grow border-[1.5px] border-signal-ink px-3 text-body text-signal-ink hover:bg-sunken",
             )}
           >
-            <Icon name="triangleAlert" className="size-6 shrink-0" />
             <span id="door-emergency" className="min-w-0 wrap-anywhere">
               {t("home.door.emergency")}
             </span>
           </Link>
-          {/* Beside the report where they fit, and together on a line of their own where they do not. */}
-          <div className="flex grow flex-wrap gap-2">
-            <a
-              href={`tel:${t("about.emergency.112")}`}
-              aria-label={`${t("about.emergency.112")} ${t("about.emergency.112Label")}`}
-              className={cn(button, "grow bg-signal text-on-signal hover:bg-signal-deep")}
-            >
-              <Icon name="phone" className="size-6" />
-              {t("about.emergency.112")}
-            </a>
-            <a
-              href={`tel:${t("about.emergency.117")}`}
-              aria-label={`${t("about.emergency.117")} ${t("about.emergency.117Label")}`}
-              className={cn(button, "grow border-[1.5px] border-control text-ink hover:bg-sunken")}
-            >
-              {t("about.emergency.117")}
-            </a>
-          </div>
         </div>
       </section>
       <Link
