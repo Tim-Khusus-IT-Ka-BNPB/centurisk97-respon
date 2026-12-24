@@ -79,6 +79,8 @@ function OtherText({ option, focus }: { readonly option: Option; readonly focus:
   );
 }
 
+// Rows as tall as their own words: a long note in one does not stretch them all.
+const ROWS = "@tiles:auto-rows-auto";
 const SIGN_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-2.5 md:gap-3";
 
 // One kind of disaster as its sign, for a tap; what has no sign of its own stays a tile across the row.
@@ -142,7 +144,7 @@ function CheckedTiles({
       <fieldset className="flex min-w-0 flex-col gap-2 md:gap-3">
         <legend className="sr-only">{legend}</legend>
         {multiple ? <p className="text-meta text-muted">{t("card.multiChoice.hint")}</p> : null}
-        <TileGrid>
+        <TileGrid className={ROWS}>
           {card.options.map((option, index) => (
             <TileCheck
               key={option.id}
@@ -235,7 +237,7 @@ function ChoiceList({ card }: { readonly card: ChoiceLike }) {
               ))}
             </div>
           ) : (
-            <TileGrid>
+            <TileGrid className={ROWS}>
               {guessesFirst(card.options).map((option, index) => (
                 <OptionButton key={option.id} option={option} focus={focus === "options" && index === 0} />
               ))}

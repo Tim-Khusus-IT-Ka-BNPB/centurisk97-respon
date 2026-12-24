@@ -80,7 +80,7 @@ export function TurnForm({
 type ShellProps = {
   readonly card: Card;
   readonly title: string;
-  readonly prompt?: string | null;
+  readonly prompt?: ReactNode;
   readonly progress?: string | null;
   // The refused field that takes focus instead of the heading, if any.
   readonly focusId: string | null;

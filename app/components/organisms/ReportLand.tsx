@@ -12,31 +12,38 @@ type PlaceValue = Extract<NonNullable<Row["value"]>, { kind: "place" }>;
 const placeOf = (noted: readonly Row[]) =>
   noted.map((row) => row.value).find((value): value is PlaceValue => value?.kind === "place") ?? null;
 
-// The navy beside a report on a wide screen, a white panel docked at its foot.
-function Navy({ map, children }: { readonly map: ReactNode; readonly children: ReactNode }) {
+// The navy beside a report on a wide screen, what it says in a white panel docked at its foot.
+function Navy({ map, children }: { readonly map: ReactNode; readonly children?: ReactNode }) {
   return (
-    <div className="hidden navy lg:block">
-      <div className="sticky top-0 flex h-[calc(100dvh-61px)] min-h-[34rem] flex-col justify-end overflow-hidden p-4">
+    <div className="hidden overflow-clip navy lg:block">
+      {/* The page's header takes 61px until the page scrolls: the map runs on that far below, so it fills what the
+          header leaves. */}
+      <div className="sticky top-0 flex h-[calc(100dvh-61px)] min-h-[34rem] flex-col justify-end p-4">
         {map}
-        <div className="relative flex max-h-[62%] flex-col overflow-hidden rounded-dock bg-surface text-ink [--focus:var(--focus-page)]">
-          {children}
-        </div>
+        {children ? (
+          <div className="relative flex max-h-[54%] flex-col overflow-hidden rounded-dock bg-surface text-ink [--focus:var(--focus-page)]">
+            {children}
+          </div>
+        ) : null}
       </div>
     </div>
   );
 }
 
-// Before a place is known: the whole country, quiet, and what Sigap says about the way ahead.
-export function QuietLand({ title, text }: { readonly title: string; readonly text: string }) {
+// Before a place is known: the whole country, quiet, and what Sigap says about the way ahead, if this is one.
+export function QuietLand({ words = true }: { readonly words?: boolean }) {
+  const t = useText();
   return (
     <Navy map={<NationMap className="absolute inset-x-0 top-[24%]" />}>
-      <div className="flex items-start gap-3 p-5">
-        <SigapAvatar className="size-12" />
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-card font-bold">{title}</p>
-          <p className="text-muted">{text}</p>
+      {words ? (
+        <div className="flex items-start gap-3 p-5">
+          <SigapAvatar className="size-12" />
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-card font-bold">{t("sigap.draft.title")}</p>
+            <p className="text-muted">{t("sigap.draft.text")}</p>
+          </div>
         </div>
-      </div>
+      ) : null}
     </Navy>
   );
 }
@@ -47,8 +54,7 @@ export function ReportLand({ draft }: { readonly draft: DraftBody }) {
   const t = useText();
   const { villageCode, noted } = draft;
   const place = placeOf(noted);
-  if (villageCode === null || place === null)
-    return <QuietLand title={t("sigap.draft.title")} text={t("sigap.draft.text")} />;
+  if (villageCode === null || place === null) return <QuietLand />;
   const hazardType = hazardOf([{ groupId: "", rows: [...noted] }]);
   const rows = noted
     .filter((row) => row.fieldId !== "chronology")
@@ -63,7 +69,7 @@ export function ReportLand({ draft }: { readonly draft: DraftBody }) {
       map={
         <>
           {/* Taller than its room and hung above it, so the village stands clear of the panel under it. */}
-          <div className="absolute inset-x-0 -top-[24%] h-[124%]">
+          <div className="absolute inset-x-0 -top-[calc(24%+61px)] h-[calc(124%+122px)]">
             <VillageMap code={villageCode} />
           </div>
           <p className="absolute inset-x-4 bottom-[73%] text-center text-meta text-map-text [text-shadow:0_0_4px_var(--hero),0_0_8px_var(--hero)]">
@@ -78,7 +84,7 @@ export function ReportLand({ draft }: { readonly draft: DraftBody }) {
       }
     >
       <section aria-labelledby="noted-so-far" className="flex min-h-0 flex-col px-5 pt-4 pb-2">
-        <h2 id="noted-so-far" className="pb-2 text-heading">
+        <h2 id="noted-so-far" className="pb-2 text-card font-bold min-[75rem]:text-heading">
           {t("chat.aside.noted")}
         </h2>
         <dl className="-mx-5 overflow-y-auto px-5">

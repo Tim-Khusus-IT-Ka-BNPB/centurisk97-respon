@@ -370,7 +370,7 @@ describe("the start's own frame", () => {
     const view = frame(false, "/report?missing=1");
     const title = await screen.findByRole("heading", { level: 1, name: "Lapor orang hilang" });
     expect(title.className.split(" ")).not.toContain("sr-only");
-    expect(view.container.textContent).not.toMatch(/Langkah|Cara melapor/);
+    expect(view.container.textContent).not.toMatch(/Langkah|Cara melapor|Jawab satu per satu/);
     expect(screen.getAllByRole("link", { name: "Telepon 112" })).toHaveLength(2);
   });
 });

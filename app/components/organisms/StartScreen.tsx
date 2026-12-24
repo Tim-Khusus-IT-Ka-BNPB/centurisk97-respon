@@ -258,7 +258,7 @@ export function StartFrame({ emergency, children }: { readonly emergency: boolea
           )}
         </ReportWay>
       }
-      land={<QuietLand title={t("sigap.draft.title")} text={t("sigap.draft.text")} />}
+      land={<QuietLand words={!missing} />}
     >
       {emergency ? (
         <EmergencyStart />

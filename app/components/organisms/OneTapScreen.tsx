@@ -209,8 +209,8 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   const problem = step.kind === "refused" ? step.envelope : null;
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-page font-bold">{t("emergency.title")}</h1>
-      <section aria-labelledby="call-now" className="flex flex-col gap-3 rounded-card bg-signal-tint p-4 md:p-6">
+      <h1 className="text-display font-bold">{t("emergency.title")}</h1>
+      <section aria-labelledby="call-now" className="flex flex-col gap-3 rounded-dock bg-signal-tint p-4 md:p-6">
         <h2 id="call-now" className="text-card font-bold">
           {t("emergency.callNow")}
         </h2>
@@ -222,7 +222,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
           <CallRow number={contact.phone} label={t("emergency.callBpbd", { name: contact.name })} />
         )}
       </section>
-      <section aria-labelledby="point" className="flex flex-col gap-4 card-surface p-4 md:p-6">
+      <section aria-labelledby="point" className="flex flex-col gap-4 rounded-dock bg-surface p-4 md:p-6">
         <h2 id="point" className="text-card font-bold">
           {t("emergency.point")}
         </h2>

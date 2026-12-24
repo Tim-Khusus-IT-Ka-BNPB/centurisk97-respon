@@ -277,7 +277,7 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
             <div className="flex flex-col gap-1">
               <span className="text-meta text-muted">{t("card.sent.number")}</span>
               <p className="flex flex-wrap items-center gap-3">
-                <span data-testid="ticket-number" className="text-ticket font-bold whitespace-nowrap tabular-nums">
+                <span data-testid="ticket-number" className="text-ticket font-bold tabular-nums">
                   {card.ticketNumber}
                 </span>
                 <CopyButton
