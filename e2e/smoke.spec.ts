@@ -14,6 +14,28 @@ test("the home offers one way to report and BNPB's contacts", async ({ page }) =
   await noSidewaysScroll(page);
 });
 
+// What the home is for is on its first screen, on small phones, a low laptop window and a tablet on its side: the
+// whole question, and the report button clear of a phone's bar.
+test("the home's question and its report button are wholly on the first screen", async ({ page }) => {
+  for (const [width, height] of [
+    [390, 844],
+    [360, 640],
+    [1366, 650],
+    [1280, 720],
+    [1024, 768],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const bar = await page.locator("[data-site-bar]").boundingBox();
+    const report = page.locator('a[aria-labelledby="door-report"]');
+    for (const part of [page.getByRole("heading", { level: 1 }), report]) {
+      const box = await part.boundingBox();
+      expect((box?.y ?? Infinity) + (box?.height ?? 0), `${width} by ${height}`).toBeLessThanOrEqual(bar?.y ?? height);
+    }
+  }
+});
+
 test("help, about and privacy open from the home with their content", async ({ page }, testInfo) => {
   await page.goto("/");
   // Bantuan sits in the site map at every width.
@@ -32,7 +54,7 @@ test("help, about and privacy open from the home with their content", async ({ p
   if (testInfo.project.name === "webkit") {
     // At 390 by 844, before any scroll, the summary's title and its first promise are wholly on the
     // first screen, clear of the phone bar.
-    const bar = await page.getByRole("navigation", { name: "Menu bawah" }).boundingBox();
+    const bar = await page.locator("[data-site-bar]").boundingBox();
     const promise = firstPromise.getByRole("paragraph");
     for (const part of [summary.getByRole("heading", { level: 2, name: "Ringkasnya" }), promise]) {
       const box = await part.boundingBox();
