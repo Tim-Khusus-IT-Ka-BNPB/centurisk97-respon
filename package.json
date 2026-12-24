@@ -25,6 +25,7 @@
     "reference:facilities": "tsx tools/reference-import/buildFacilities.ts",
     "openapi": "vitest run --project server src/api/route.test.ts -t \"OpenAPI document\"",
     "reference:timing": "tsx --env-file-if-exists=.env tools/reference-import/timing.ts",
+    "nation:build": "tsx --env-file-if-exists=.env tools/nation/build.ts",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env scripts/db/seed.ts",
     "db:seed:reports": "tsx --env-file-if-exists=.env scripts/db/seedReports.ts",
