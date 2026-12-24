@@ -34,8 +34,8 @@ test("the home's question and its report button are wholly on the first screen",
     for (const [width, height] of language === "id" ? [...small, ...others] : small) {
       await page.setViewportSize({ width, height });
       const at = `${language}, ${width} by ${height}`;
-      // One frame, so everything is measured in the new size.
-      await page.evaluate(() => new Promise(requestAnimationFrame));
+      // Everything is measured in the new size. With no script a page has no frames to wait for.
+      await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
       const bar = await page.locator("[data-site-bar]").boundingBox();
       const report = page.locator('a[aria-labelledby="door-report"]');
       for (const part of [page.getByRole("heading", { level: 1 }), report]) {
