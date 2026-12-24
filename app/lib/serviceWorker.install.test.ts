@@ -81,7 +81,7 @@ test("install keeps the home whole: its files, its stylesheet's font, the map of
   for (const file of ["/assets/font.woff2", "/assets/manifest-abc123.js", "/assets/info.js"])
     expect(await kept(file), file).toBe("file");
   expect(await kept("/__manifest?version=abc123")).toContain("routes/info");
-  expect(await kept("/sigap/sapa.webp")).toBe("file");
+  expect(await kept("/sigap/lambai.webp")).toBe("file");
 });
 
 test("install asks for the pictures the pages it keeps draw at rest, and for no other", async () => {
@@ -93,10 +93,11 @@ test("install asks for the pictures the pages it keeps draw at rest, and for no 
     return advicePage(path.slice(1) || "home");
   };
   await install();
-  const resting = ["sapa", SIGAP_SCENES.greet[0][0]];
-  expect(asked.filter((path) => /^\/(sigap|map)\//.test(path)).sort()).toEqual(
-    [...resting.map(sigapSrc), "/map/nation-1410.webp", "/map/route.svg"].sort(),
-  );
+  expect(asked.filter((path) => /^\/(sigap|map)\//.test(path)).sort()).toEqual([
+    "/map/nation-1410.webp",
+    "/map/route.svg",
+    sigapSrc(SIGAP_SCENES.greet[0][0]),
+  ]);
   // Each is a file there is.
   const files = readdirSync(join(process.cwd(), "public"), { recursive: true });
   for (const path of asked.filter((one) => /\.(webp|png|svg)$/.test(one))) expect(files).toContain(path.slice(1));
@@ -195,15 +196,15 @@ test("install ends in its own time whatever breaks, and keeps the home (I1, I2)"
       return page('<script src="/assets/manifest-abc123.js"></script><script src="/assets/broken.js"></script>');
     if (path === "/assets/broken.js") return breaks();
     // A figure and the map of every page that never answer.
-    if (path === "/sigap/sapa.webp" || path === "/__manifest") return hang(init);
+    if (path === "/sigap/lambai.webp" || path === "/__manifest") return hang(init);
     if (/^\/(assets|sigap)\//.test(path) || path.includes(".")) return new Response("file");
     return advicePage(path.slice(1));
   };
   expect(await ends(install())).toBe("ended");
   expect(await kept("/")).toContain("broken.js");
   expect(await kept("/assets/broken.js")).toBeUndefined();
-  expect(await kept("/sigap/sapa.webp")).toBeUndefined();
-  expect(await kept("/sigap/lambai.webp")).toBe("file");
+  expect(await kept("/sigap/lambai.webp")).toBeUndefined();
+  expect(await kept("/map/route.svg")).toBe("file");
   expect(await kept("/offline")).toContain("<p>offline</p>");
 });
 
@@ -268,7 +269,7 @@ test("an update on a bad line carries over the one-tap page short of a file, and
   const before = await caches.open("lapor-1-pages");
   await before.put("/emergency", withUrl(advicePage("one-tap"), at("/emergency")));
   await before.put("/assets/one-tap.js", new Response("export {}"));
-  const pictures = ["/kris-logo.webp", "/bnpb-emblem.png", "/sigap/sapa.webp", "/map/route.svg"];
+  const pictures = ["/kris-logo.webp", "/bnpb-emblem.png", "/sigap/lambai.webp", "/map/route.svg"];
   for (const path of pictures) await before.put(path, new Response("kept before"));
   sw.network = async (url) => {
     const path = new URL(url).pathname;
@@ -308,7 +309,7 @@ test("a home visit with signal keeps the pictures install could not get in its t
   await cache.put("/kris-logo.webp", new Response("kept"));
   await ask("/", "navigate");
   expect(await kept("/map/route.svg")).toBe("picture");
-  expect(await kept("/sigap/sapa.webp")).toBe("picture");
+  expect(await kept("/sigap/lambai.webp")).toBe("picture");
   expect(await kept("/kris-logo.webp")).toBe("kept");
   expect(asked).not.toContain("/kris-logo.webp");
 });

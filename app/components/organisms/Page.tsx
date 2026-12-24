@@ -48,8 +48,6 @@ export function Page({
   readonly banner?: {
     readonly title: string;
     readonly lead?: string;
-    // What Sigap says there, on the few pages where it helps.
-    readonly sigap?: string;
     // What the band holds under its words, as help's search.
     readonly children?: ReactNode;
   };
@@ -74,7 +72,7 @@ export function Page({
         hero={hero}
         banner={
           banner ? (
-            <PageBanner titleKey={banner.title} leadKey={banner.lead} sigapKey={banner.sigap}>
+            <PageBanner titleKey={banner.title} leadKey={banner.lead}>
               {banner.children}
             </PageBanner>
           ) : null

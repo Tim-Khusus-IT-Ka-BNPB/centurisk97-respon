@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { ALL_TEXTS, renderPage, text } from "../../testing/render";
 import { Page } from "./Page";
@@ -91,14 +91,13 @@ test("a focused page keeps one narrow column, leaves no room for a bar, and may 
   expect(narrow.querySelector("aside")).toBeNull();
 });
 
-test("a text page's band says its title, what the page is for, what the page puts there and Sigap's line", async () => {
+test("a text page's band says its title, what the page is for and what the page puts there", async () => {
   renderPage(
     <Page
       texts={ALL_TEXTS}
       banner={{
         title: "missing.title",
         lead: "meta.missing.description",
-        sigap: "sigap.info.text",
         children: <form>Cari</form>,
       }}
     >
@@ -110,7 +109,4 @@ test("a text page's band says its title, what the page is for, what the page put
   const band = title.closest("section") as HTMLElement;
   expect(band.textContent).toContain(text("meta.missing.description"));
   expect(band.textContent).toContain("Cari");
-  // Sigap says his line where he has one, his picture saying nothing itself.
-  expect(within(band).getByText(text("sigap.info.text"))).toBeTruthy();
-  expect(within(band).queryByRole("img")).toBeNull();
 });
