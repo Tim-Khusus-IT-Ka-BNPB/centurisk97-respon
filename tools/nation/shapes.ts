@@ -6,8 +6,7 @@ import { type Border, type Corner, simplified, traceBorders } from "../../src/do
 
 export type Dot = { readonly x: number; readonly y: number; readonly owner: number };
 
-// How near a border may come to a dot, in cells, unless it was nearer before it was made simpler: a dot is drawn
-// about three cells wide.
+// How near a border may come to a dot's middle, in cells, unless it was nearer before it was made simpler.
 const CLEAR = 2;
 // The largest corner cut off a border at once, in cells: past it nothing gets smaller.
 const LARGEST_CUT = 200_000;
