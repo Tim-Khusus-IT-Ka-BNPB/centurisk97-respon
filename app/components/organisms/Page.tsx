@@ -62,8 +62,12 @@ export function Page({
     <TextContext.Provider value={text}>
       <SitePage
         lang={text("app.lang")}
-        // Room under the footer for the bottom bar on a narrow screen.
-        className={cn(publicPage && "pb-dock lg:pb-0", bleed && "[&_main]:max-w-none [&_main]:p-0")}
+        // Room under the footer for the bottom bar on a narrow screen. A band wider than its column (bleed) counts
+        // the scrollbar into the screen's width, which would scroll the page sideways by as much.
+        className={cn(
+          publicPage && "overflow-x-clip pb-dock lg:pb-0",
+          bleed && "[&_main]:max-w-none [&_main]:p-0",
+        )}
         header={<SiteBand nav={publicPage} languages={connected} theme={connected} sheet={callSheet} />}
         nav={publicPage ? <PlacesRow /> : null}
         hero={hero}

@@ -1,311 +1,127 @@
-import { Icon, type IconName, useHydrated } from "@centurisk97/platform/kit";
-import { useEffect, useState } from "react";
+import { Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
-import { LANGUAGES, type LanguageId } from "../../../src/copy/languages";
-import type { NotedFact } from "../../../src/domain/turn/acknowledge";
+import type { Nation } from "../../../src/contract/outlook";
 import { cn } from "../../lib/cn";
 import { useOfflineEmergency } from "../../lib/hooks";
-import { factText } from "../../lib/noted";
 import { useText } from "../../lib/text";
-import { SigapAvatar } from "./SigapAvatar";
-import { SigapTour } from "./SigapTour";
+import { NationLegend } from "./NationLegend";
+import { NationMap } from "./NationMap";
 
-// The two ways in, each with what it is for. Their names keep the ids the tour points at. At large text
-// (a column under 16rem) a door stacks, its mark over its words, and a word wider than the door breaks.
-function Door({
-  to,
-  door,
-  icon,
-  look,
-}: {
-  readonly to: string;
-  readonly door: "report" | "emergency";
-  readonly icon: IconName;
-  readonly look: string;
-}) {
-  const t = useText();
-  return (
-    <Link
-      to={to}
-      aria-labelledby={`door-${door}`}
-      aria-describedby={`door-${door}-note`}
-      className={cn(
-        "group flex min-h-20 items-center gap-4 rounded-card px-5 py-4 no-underline shadow-float transition duration-150 ease-out wrap-anywhere motion-reduce:transition-none @max-[16rem]:flex-col @max-[16rem]:items-start @max-[16rem]:gap-3",
-        look,
-      )}
-    >
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-black/10">
-        <Icon name={icon} className="size-6" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span id={`door-${door}`} className="text-card font-extrabold">
-          {t(`home.door.${door}`)}
-        </span>
-        <span id={`door-${door}-note`} className="text-meta opacity-90">
-          {t(`home.door.${door}.note`)}
-        </span>
-      </span>
-      <Icon
-        name="chevronRight"
-        className="size-6 shrink-0 transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transition-none @max-[16rem]:hidden"
-      />
-    </Link>
-  );
-}
+const button =
+  "inline-flex min-h-target-main items-center justify-center gap-2 rounded-control px-3.5 text-[1.0625rem] font-bold tracking-[-0.015em] no-underline transition-colors duration-150 motion-reduce:transition-none";
 
-// Words in four of the languages Sigap reads, each with what it notes of them, as the chat notes them.
-const EXAMPLES: readonly {
-  readonly lang: LanguageId;
-  readonly hazard: string;
-  readonly facts: readonly NotedFact[];
-}[] = [
-  {
-    lang: "jv",
-    hazard: "flood",
-    facts: [
-      { field: "waterDepth", value: "knee" },
-      { field: "housesFlooded", value: 20 },
-    ],
-  },
-  {
-    lang: "su",
-    hazard: "landslide",
-    facts: [
-      { field: "housesHeavy", value: 3 },
-      { field: "injured", value: 2 },
-    ],
-  },
-  {
-    lang: "en",
-    hazard: "buildingFire",
-    facts: [
-      { field: "housesHeavy", value: 6 },
-      { field: "missing", value: 2 },
-    ],
-  },
-  {
-    lang: "min",
-    hazard: "flood",
-    facts: [
-      { field: "displacedPeople", value: 40 },
-      { field: "shelters", value: "musajik" },
-    ],
-  },
-];
-const EXAMPLE_MS = 7000;
-// Each language named as the language picker names it.
-const NAMES = Object.fromEntries(LANGUAGES) as Record<LanguageId, string>;
-const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// One example's three lines: the words, what Sigap noted of them, and the next question.
-function Conversation({ example }: { readonly example: (typeof EXAMPLES)[number] }) {
-  const t = useText();
-  const noted = [t(`hazard.${example.hazard}.label`), ...example.facts.map((fact) => factText(t, fact))];
-  return (
-    <ol className="flex flex-col gap-2.5 text-body">
-      <li className="flex max-w-[88%] flex-col items-end gap-1 self-end">
-        <span className="text-meta text-muted">{NAMES[example.lang]}</span>
-        <span lang={example.lang} className="rounded-[1.125rem] rounded-ee-chip bg-primary px-4 py-2.5 text-on-primary">
-          {t(`home.demo.said.${example.lang}`)}
-        </span>
-      </li>
-      <li className="flex max-w-[92%] flex-col gap-2 self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-3">
-        <span>{t("reply.noted")}</span>
-        <span className="flex flex-wrap gap-1.5">
-          {noted.map((fact) => (
-            <span
-              key={fact}
-              className="inline-flex items-center gap-1 rounded-chip bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
-            >
-              <Icon name="check" className="size-4" />
-              {fact}
-            </span>
-          ))}
-        </span>
-      </li>
-      <li className="max-w-[92%] self-start rounded-[1.125rem] rounded-es-chip border border-line bg-surface px-4 py-2.5">
-        {t("home.demo.next")}
-      </li>
-    </ol>
-  );
-}
-
-// What a report looks like from the inside: words in a regional language, what Sigap noted of them,
-// and the next question. An example, and named so. It turns to the next language every few seconds,
-// holds while pointed at or focused, stops once one is picked, and stays put for less motion.
-function SigapDemo() {
-  const t = useText();
-  const hydrated = useHydrated();
-  const [touring, setTouring] = useState(false);
-  const [at, setAt] = useState(0);
-  const [turning, setTurning] = useState(true);
-  const [held, setHeld] = useState(false);
-  useEffect(() => {
-    if (!turning || held || still()) return;
-    const timer = setInterval(() => setAt((current) => (current + 1) % EXAMPLES.length), EXAMPLE_MS);
-    return () => clearInterval(timer);
-  }, [turning, held]);
-  const hold = () => setHeld(true);
-  const release = () => setHeld(false);
-  return (
-    <figure
-      aria-labelledby="demo-label"
-      onMouseEnter={hold}
-      onMouseLeave={release}
-      onFocus={hold}
-      onBlur={release}
-      className="flex flex-col gap-3 rounded-card bg-surface p-4 text-ink shadow-float [--focus:var(--focus-page)] md:p-5"
-    >
-      <figcaption className="flex flex-wrap items-center gap-3 border-b border-line pb-3 wrap-anywhere">
-        <SigapAvatar className="size-11" />
-        <span className="flex min-w-0 grow basis-[7rem] flex-col">
-          <span className="font-bold">Sigap</span>
-          <span className="text-meta text-muted">{t("home.demo.role")}</span>
-        </span>
-        <span id="demo-label" className="rounded-chip bg-sunken px-2.5 py-1 text-meta font-semibold text-muted">
-          {t("home.demo.label")}
-        </span>
-      </figcaption>
-      {/* Every example in one cell, so the card keeps its tallest one's height and nothing under it moves as
-          they turn. Those not shown are invisible, to the eye and to a screen reader; a turn fades, with motion. */}
-      <div className="grid">
-        {EXAMPLES.map((example, index) => (
-          <div
-            key={example.lang}
-            className={cn(
-              "[grid-area:1/1] motion-safe:transition-[opacity,visibility] motion-safe:duration-300",
-              index === at ? "visible opacity-100" : "invisible opacity-0",
-            )}
-          >
-            <Conversation example={example} />
-          </div>
-        ))}
-      </div>
-      {hydrated ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setTouring(true)}
-            className="inline-flex min-h-target-min items-center gap-1.5 rounded-control font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            <Icon name="circleHelp" className="size-5" />
-            {t("sigap.home.tour")}
-          </button>
-          <fieldset aria-label={t("app.language.label")} className="-me-2.5 flex">
-            {EXAMPLES.map((one, index) => (
-              <button
-                key={one.lang}
-                type="button"
-                aria-label={NAMES[one.lang]}
-                aria-pressed={index === at}
-                onClick={() => {
-                  setAt(index);
-                  setTurning(false);
-                }}
-                className="group flex size-target-min items-center justify-center rounded-full"
-              >
-                {/* A dot either way: the current one is ringed, never stretched into a pill. */}
-                <span
-                  className={cn(
-                    "size-2 rounded-full",
-                    index === at
-                      ? "bg-primary ring-2 ring-primary ring-offset-2 ring-offset-surface"
-                      : "bg-muted group-hover:bg-ink",
-                  )}
-                />
-              </button>
-            ))}
-          </fieldset>
-        </div>
-      ) : null}
-      {touring ? <SigapTour onClose={() => setTouring(false)} /> : null}
-    </figure>
-  );
-}
-
-// When a life is at risk a report waits too long: the two numbers, one press each.
-function CallNow() {
-  const t = useText();
-  const call =
-    "inline-flex min-h-target items-center gap-2 rounded-control px-4 font-extrabold tabular-nums no-underline";
-  return (
-    <section
-      aria-labelledby="emergency-heading"
-      className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-card border border-on-hero-muted/40 px-4 py-3"
-    >
-      <p className="min-w-0 flex-1 basis-56">
-        <span id="emergency-heading" className="font-bold">
-          {t("about.emergency.title")}
-        </span>{" "}
-        <span className="text-on-hero-muted">{t("about.emergency.body")}</span>
-      </p>
-      <span className="flex gap-2">
-        <a
-          href={`tel:${t("about.emergency.112")}`}
-          aria-label={`${t("about.emergency.112")} ${t("about.emergency.112Label")}`}
-          className={cn(call, "bg-signal text-on-signal hover:bg-signal-deep")}
-        >
-          <Icon name="phone" className="size-5" />
-          {t("about.emergency.112")}
-        </a>
-        <a
-          href={`tel:${t("about.emergency.117")}`}
-          aria-label={`${t("about.emergency.117")} ${t("about.emergency.117Label")}`}
-          className={cn(call, "border border-on-hero-muted/60 text-on-hero hover:bg-on-hero/8")}
-        >
-          <Icon name="phone" className="size-5" />
-          {t("about.emergency.117")}
-        </a>
-      </span>
-    </section>
-  );
-}
-
-const quietLink =
-  "inline-flex min-h-target items-center gap-1.5 rounded-control px-3 font-semibold text-on-hero underline decoration-on-hero-muted/50 underline-offset-4 hover:decoration-on-hero";
-
-// The opening band asks the one question the site is for, offers the two ways to answer it, shows
-// how a report goes, and the numbers to call when a life is at risk.
-export function HomeHero({ sent }: { readonly sent: boolean }) {
+// What to press, on one white panel docked to the map: the report first and largest, then what cannot wait for one,
+// then a missing person. The names keep the ids the tour points at.
+function Actions() {
   const t = useText();
   // With no signal the emergency door opens the one-tap page this phone keeps, as a page of its own:
   // a page asked of the server would not come.
   const offline = useOfflineEmergency();
   return (
-    <section aria-labelledby="home-heading" className="contours border-b-2 border-band-edge text-on-hero">
-      <div className="mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-10 px-4 py-10 md:px-6 md:py-14 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-16 lg:py-20">
-        <div className="flex flex-col gap-6">
-          <h1 id="home-heading" className="max-w-[15ch] text-display font-extrabold tracking-[-0.025em] text-balance">
+    <div className="flex flex-col rounded-t-dock bg-surface px-4 pt-4 pb-1 text-ink [--focus:var(--focus-page)] md:px-6 md:pt-6 lg:rounded-dock lg:px-4 lg:pt-4">
+      <Link
+        to="/report"
+        aria-labelledby="door-report"
+        aria-describedby="door-report-note"
+        className="flex min-h-[4.5rem] items-center gap-3.5 rounded-control bg-accent px-4 py-2.5 text-on-accent no-underline transition-colors duration-150 hover:bg-[color-mix(in_oklab,var(--accent),white_18%)] motion-reduce:transition-none"
+      >
+        <Icon name="send" className="size-6 shrink-0" />
+        <span className="flex min-w-0 flex-col wrap-anywhere">
+          <span id="door-report" className="text-[1.3125rem] leading-tight font-bold tracking-[-0.02em]">
+            {t("home.door.report")}
+          </span>
+          <span id="door-report-note" className="mt-0.5 text-meta leading-snug font-medium">
+            {t("home.door.report.note")}
+          </span>
+        </span>
+      </Link>
+      <section aria-labelledby="emergency-heading" className="flex flex-col gap-2 pt-4">
+        <p className="text-meta text-muted">
+          <b id="emergency-heading" className="font-bold text-ink">
+            {t("about.emergency.title")}
+          </b>{" "}
+          {t("about.emergency.body")}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to={offline ? "/emergency" : "/report?emergency=1"}
+            aria-labelledby="door-emergency"
+            className={cn(button, "min-w-0 flex-1 basis-40 bg-signal text-on-signal hover:bg-signal-deep")}
+          >
+            <Icon name="triangleAlert" className="size-6 shrink-0" />
+            <span id="door-emergency" className="min-w-0 wrap-anywhere">
+              {t("home.door.emergency")}
+            </span>
+          </Link>
+          <a
+            href={`tel:${t("about.emergency.112")}`}
+            aria-label={`${t("about.emergency.112")} ${t("about.emergency.112Label")}`}
+            className={cn(button, "bg-signal text-on-signal tabular-nums hover:bg-signal-deep")}
+          >
+            <Icon name="phone" className="size-6" />
+            {t("about.emergency.112")}
+          </a>
+          <a
+            href={`tel:${t("about.emergency.117")}`}
+            aria-label={`${t("about.emergency.117")} ${t("about.emergency.117Label")}`}
+            className={cn(button, "border-[1.5px] border-control text-ink tabular-nums hover:bg-sunken")}
+          >
+            {t("about.emergency.117")}
+          </a>
+        </div>
+      </section>
+      <Link
+        to="/missing"
+        aria-labelledby="door-missing"
+        className="mt-1.5 flex min-h-target items-center gap-2.5 rounded-control font-semibold text-ink no-underline underline-offset-4 hover:underline"
+      >
+        <Icon name="userSearch" className="size-6 shrink-0" />
+        <span id="door-missing" className="min-w-0 flex-1 wrap-anywhere">
+          {t("home.door.missing")}
+        </span>
+        <Icon name="chevronRight" className="size-5 shrink-0" />
+      </Link>
+    </div>
+  );
+}
+
+// The room the page's frame leaves above the fold: under the header, and over a phone's bar.
+const FOLD = "min-h-[calc(100svh-61px-var(--spacing-dock))] lg:min-h-[calc(100svh-118px)]";
+// On a wide screen the country is as wide as it can be with the question and the panel under it on one screen, but
+// never too small to name regencies on.
+const COUNTRY = "lg:mx-auto lg:w-[min(97vw,max(64rem,calc((100svh-118px-19rem)*2.61)))]";
+
+// The opening of the site: its one question, the country as the forecast sees it, and what to press. The words and
+// the panel come first in the page and need neither the forecast nor a script; without a forecast the country stays
+// quiet and nothing is said of it.
+export function HomeHero({ nation }: { readonly nation: Nation | null }) {
+  const t = useText();
+  return (
+    <section aria-labelledby="home-heading" className={cn("navy flex flex-col", FOLD)}>
+      <div className="contents lg:order-2 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:items-end lg:gap-x-10 lg:px-6 lg:pb-10">
+        <div className="px-4 pt-4.5 md:px-6 md:pt-8 lg:p-0">
+          <h1 id="home-heading" className="text-headline text-balance">
             {t("home.hero.ask")}
           </h1>
-          <p className="max-w-[48ch] text-card text-on-hero-muted text-pretty">{t("home.hero.tell")}</p>
-          <div className="@container grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <Door
-              to="/report"
-              door="report"
-              icon="send"
-              look="bg-accent text-on-accent hover:bg-[color-mix(in_oklab,var(--accent),white_14%)]"
-            />
-            <Door
-              to={offline ? "/emergency" : "/report?emergency=1"}
-              door="emergency"
-              icon="triangleAlert"
-              look="bg-signal text-on-signal hover:bg-signal-deep"
-            />
-          </div>
-          <CallNow />
-          <div className="-mx-3 flex flex-wrap">
-            <Link to="/missing" aria-labelledby="door-missing" className={quietLink}>
-              <Icon name="userSearch" className="size-5" />
-              <span id="door-missing">{t("home.door.missing")}</span>
-            </Link>
-            <Link to={sent ? "/reports" : "#steps"} className={quietLink}>
-              <Icon name="chevronRight" className="size-5" />
-              {t(sent ? "home.reports.check" : "home.flow.link")}
-            </Link>
-          </div>
+          <p className="mt-3 hidden max-w-[40ch] text-pretty text-card text-on-hero-muted md:block lg:mt-5">
+            {t("home.hero.lead")}
+          </p>
         </div>
-        <SigapDemo />
+        <div className="order-3">
+          <Actions />
+        </div>
+      </div>
+      <div className="order-2 flex flex-1 flex-col justify-center py-4 lg:order-1 lg:justify-start lg:pt-3.5 lg:pb-2">
+        <NationMap nation={nation} className={COUNTRY}>
+          {nation === null ? null : (
+            <Link
+              to="/feed?mode=peringatan"
+              className="mt-4 block rounded-control px-4 no-underline underline-offset-4 hover:underline md:px-6 @min-[64rem]:absolute @min-[64rem]:top-0 @min-[64rem]:right-0 @min-[64rem]:mt-0 @min-[64rem]:px-0"
+            >
+              <NationLegend nation={nation} />
+            </Link>
+          )}
+        </NationMap>
       </div>
     </section>
   );

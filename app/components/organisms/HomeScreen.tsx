@@ -2,11 +2,13 @@ import { buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
+import type { NamedRegency } from "../../lib/maps.server";
 import type { MissingMine } from "../../lib/missingTypes";
 import { ownEntries } from "../../lib/ownReports";
 import { useText } from "../../lib/text";
-import { MoreDoors } from "./HomeDoors";
 import { HomeFlow } from "./HomeFlow";
+import { HomeServices } from "./HomeServices";
+import { HomeTongues } from "./HomeTongues";
 import { ReportRow } from "./ReportRow";
 
 // Laporan saya in short: the newest report and the way to all of them. A device that sent nothing
@@ -51,27 +53,25 @@ function useOldListLink() {
   }, [hash, navigate]);
 }
 
-// Under the opening band: the newest report sent, how a report goes, and the rest of the service.
-// BNPB's contacts live in the footer.
+// Under the opening band: the newest report sent, how a report goes, the languages it may be told in, and the rest
+// of the service, its last band down to the footer. BNPB's contacts live in the footer.
 export function HomeScreen({
   me,
   missing,
+  regency,
 }: {
   readonly me: MeResponse | null;
   readonly missing: readonly MissingMine[] | null;
+  // The regency the forecast names first, with its own map's shape; null when there is none to show.
+  readonly regency: NamedRegency | null;
 }) {
-  const t = useText();
   useOldListLink();
   return (
-    <div className="flex flex-col gap-14 md:gap-16">
+    <div className="-mb-8 flex flex-col gap-16 md:-mb-10 lg:gap-24">
       <Summary me={me} missing={missing} />
       <HomeFlow />
-      <section aria-labelledby="home-more" className="flex flex-col gap-6">
-        <h2 id="home-more" className="text-section font-bold tracking-[-0.015em]">
-          {t("home.more")}
-        </h2>
-        <MoreDoors />
-      </section>
+      <HomeTongues />
+      <HomeServices regency={regency} />
     </div>
   );
 }

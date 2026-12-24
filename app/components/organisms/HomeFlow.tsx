@@ -1,67 +1,50 @@
-import { Icon } from "@centurisk97/platform/kit";
-import type { ReactNode } from "react";
+import { buttonStyles, Icon, useHydrated } from "@centurisk97/platform/kit";
+import { type ReactNode, useState } from "react";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
+import { SigapTour } from "./SigapTour";
 
-// What each step looks like on the report's own screens, drawn small; the words beside it say it.
-function Tell() {
+// What the reporter writes, in the look of the report's own chat. An example, and named so.
+function Story({ className }: { readonly className?: string }) {
   const t = useText();
   return (
-    <p className="ms-auto max-w-[90%] rounded-[1.125rem] rounded-ee-chip bg-primary px-4 py-2.5 text-on-primary">
+    <p
+      className={cn(
+        "max-w-80 rounded-[0.875rem] rounded-ss-[3px] bg-primary px-4 py-3 font-medium text-on-primary",
+        className,
+      )}
+    >
+      <span className="block text-meta opacity-80">{t("home.demo.label")}</span>
       {t("home.flow.tell.sample")}
     </p>
   );
 }
 
-// Who reports: the name and number fields, filled as the reporter would, and the privacy agreed to.
-function Who() {
-  const t = useText();
-  return (
-    <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-3.5 text-meta">
-      {(["name", "number"] as const).map((field) => (
-        <p key={field} className="flex flex-col gap-1">
-          <span className="font-semibold">{t(`identity.${field}.label`)}</span>
-          <span className="rounded-control border border-control px-2.5 py-1.5 text-muted tabular-nums">
-            {t(`identity.${field}.placeholder`)}
-          </span>
-        </p>
-      ))}
-      <p className="flex items-center gap-2 font-semibold text-primary">
-        <Icon name="squareCheck" className="size-4" />
-        {t("consent.agree")}
-      </p>
-    </div>
-  );
-}
+const STAGES = [
+  ["new", true],
+  ["seen", true],
+  ["in_handling", false],
+] as const;
 
-function Track() {
+// The ticket the reporter gets back. A drawing, never a real report: it carries "Contoh" too.
+function Ticket({ className }: { readonly className?: string }) {
   const t = useText();
-  const stages = [
-    ["new", true],
-    ["seen", true],
-    ["in_handling", false],
-  ] as const;
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-3.5 wrap-anywhere">
-      {/* A drawing, never a real report: it carries the demo card's "Contoh" too, below the number when
-          large text leaves no room beside it. */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="flex flex-col">
-          <span className="text-meta text-muted">{t("card.sent.number")}</span>
-          <span className="text-card font-bold tabular-nums">LA-291126-07</span>
-        </p>
-        <span className="rounded-chip bg-sunken px-2 py-0.5 text-meta font-semibold text-muted">
-          {t("home.demo.label")}
-        </span>
-      </div>
-      <ol className="flex flex-col gap-1.5 text-meta">
-        {stages.map(([stage, reached]) => (
-          <li key={stage} className={cn("flex items-center gap-2", reached ? "" : "font-semibold text-primary")}>
-            {reached ? (
-              <Icon name="circleCheck" className="size-4 text-primary" />
-            ) : (
-              <Icon name="circleDot" className="size-4" />
-            )}
+    <div
+      className={cn(
+        "flex max-w-80 flex-col gap-2 rounded-card bg-surface px-4.5 py-4 text-ink shadow-float",
+        className,
+      )}
+    >
+      <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-meta text-muted">
+        {t("card.sent.number")}
+        <span className="font-semibold">{t("home.demo.label")}</span>
+      </p>
+      <p className="text-page font-bold tracking-[-0.02em] tabular-nums wrap-anywhere">LA-291126-07</p>
+      <ol className="flex flex-col gap-1">
+        {STAGES.map(([stage, reached]) => (
+          <li key={stage} className={cn("flex items-center gap-2", reached ? "font-medium" : "font-bold text-primary")}>
+            <Icon name={reached ? "circleCheck" : "circleDot"} className="size-4.5 shrink-0" />
             {t(`stage.short.${stage}`)}
           </li>
         ))}
@@ -70,38 +53,122 @@ function Track() {
   );
 }
 
+// Kabupaten Bogor, the towns in it and Jakarta, from their villages' outlines, on a sheet of 1000 by 871
+// (public/map/route.svg). The places on it are real: Urug, the regency's BPBD in Cibinong and BNPB's own office.
+const LAND = "/map/route.svg";
+const PLACES = [
+  { x: 131, y: 656, name: "home.flow.village", side: "below" },
+  { x: 511, y: 478, name: "card.sent.contact.regency", side: "right" },
+  { x: 559, y: 152, name: "emergency.call117", side: "right" },
+] as const;
+const REGENCY = "Kab. Bogor";
+
+const at = (x: number, y: number) => ({ left: `${x / 10}%`, top: `${((y / 871) * 100).toFixed(2)}%` });
+
+// The way a report goes, drawn on the land it crosses: from a village to the regency's BPBD and on to BNPB, with
+// what is written at one end and what comes back. The steps beside it say all of it.
+function Route() {
+  const t = useText();
+  return (
+    <div aria-hidden="true" className="relative hidden aspect-[1000/871] lg:block">
+      <svg aria-hidden="true" viewBox="0 0 1000 871" className="absolute inset-0 size-full overflow-visible fill-none">
+        <use href={`${LAND}#land`} className="fill-route-land/45" />
+        <use href={`${LAND}#regency`} className="fill-route-land" />
+        <use href={`${LAND}#city`} className="fill-route-city" />
+        <use href={`${LAND}#regency-lines`} className="stroke-bg" />
+        <use href={`${LAND}#city-lines`} className="stroke-bg" />
+        <path
+          d="M131 656C205 520 370 600 511 478C622 382 600 262 559 152"
+          className="stroke-3 stroke-primary [stroke-linecap:round] [vector-effect:non-scaling-stroke]"
+        />
+      </svg>
+      {PLACES.map(({ x, y, name, side }, index) => (
+        <div
+          key={name}
+          className="absolute"
+          // biome-ignore lint/style/noInlineStyles: where a place stands on the drawing is worked out from its sheet
+          style={at(x, y)}
+        >
+          <span
+            className={cn(
+              "absolute size-4.5 -translate-1/2 rounded-full border-primary",
+              index === 0 ? "border-4 bg-accent" : "border-5 bg-bg",
+            )}
+          />
+          <b
+            className={cn(
+              "absolute text-[1.0625rem] leading-tight whitespace-nowrap text-ink",
+              side === "below" ? "top-4 -left-5" : "top-1 left-4.5",
+            )}
+          >
+            {t(name, { name: REGENCY })}
+          </b>
+        </div>
+      ))}
+      <Story className="absolute top-[80.5%] left-[11%]" />
+      <Ticket className="absolute top-[63%] left-[62%]" />
+    </div>
+  );
+}
+
 // In the order the report asks: who reports, what happened, then the BPBD receives it. Each says which
 // of the report's six steps it covers, so home tells the same steps as the report and Help.
-const STEPS: readonly { readonly key: string; readonly scene: () => ReactNode }[] = [
-  { key: "who", scene: Who },
-  { key: "tell", scene: Tell },
-  { key: "track", scene: Track },
+const STEPS: readonly { readonly key: string; readonly scene: ReactNode }[] = [
+  { key: "who", scene: null },
+  { key: "tell", scene: <Story /> },
+  { key: "track", scene: <Ticket /> },
 ];
 
-// How a report goes: introduce yourself, tell Sigap, the BPBD receives it, each shown as it looks on
-// the report's own screens, with the report's steps it covers above its name.
+// Sigap shows the home around, once the script that runs it is here. Its room is kept before that.
+function Tour() {
+  const t = useText();
+  const hydrated = useHydrated();
+  const [touring, setTouring] = useState(false);
+  return (
+    <div className="min-h-target">
+      {hydrated ? (
+        <button type="button" onClick={() => setTouring(true)} className={buttonStyles({ variant: "secondary" })}>
+          <Icon name="circleHelp" className="size-5" />
+          {t("sigap.home.tour")}
+        </button>
+      ) : null}
+      {touring ? <SigapTour onClose={() => setTouring(false)} /> : null}
+    </div>
+  );
+}
+
+// How a report goes: introduce yourself, tell Sigap, the BPBD receives it. A wide screen draws its way across the
+// land beside the steps; a narrow one shows the story and the ticket inside the steps they belong to.
 export function HomeFlow() {
   const t = useText();
   return (
-    <section aria-labelledby="steps" className="flex flex-col gap-6">
-      <h2 id="steps" className="scroll-mt-6 text-section font-bold tracking-[-0.015em]">
+    <section
+      aria-labelledby="steps"
+      className="flex flex-col gap-8 lg:ms-[max(-8rem,calc(50%-50vw+1.5rem))] lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_1fr] lg:gap-x-[clamp(2rem,5vw,5rem)] lg:gap-y-10"
+    >
+      <h2 id="steps" className="scroll-mt-6 text-display text-balance lg:col-start-2 lg:pt-3">
         {t("home.flow.title")}
       </h2>
-      {/* Side by side, the drawings share one row's height and the words start on one line. */}
-      <ol className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-10 md:grid-cols-3 md:grid-rows-[auto_auto] md:gap-y-4">
-        {STEPS.map(({ key, scene: Scene }) => (
-          <li key={key} className="flex flex-col gap-4 md:row-span-2 md:grid md:grid-rows-subgrid">
-            <div aria-hidden="true" className="flex min-h-44 flex-col justify-center rounded-card bg-sunken p-4">
-              <Scene />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <p className="text-meta text-muted">{t(`home.flow.${key}.steps`)}</p>
-              <h3 className="text-card font-bold">{t(`home.flow.${key}.title`)}</h3>
-              <p className="max-w-[40ch] text-muted">{t(`home.flow.${key}.body`)}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <div className="hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block">
+        <Route />
+      </div>
+      <div className="flex flex-col gap-8 lg:col-start-2">
+        <ol className="grid grid-cols-[minmax(0,1fr)] gap-9 md:grid-cols-3 md:gap-7 lg:grid-cols-[minmax(0,1fr)] lg:gap-10">
+          {STEPS.map(({ key, scene }) => (
+            <li key={key} className="flex flex-col gap-1.5">
+              <p className="text-meta font-medium text-muted">{t(`home.flow.${key}.steps`)}</p>
+              <h3 className="text-heading">{t(`home.flow.${key}.title`)}</h3>
+              <p className="max-w-[46ch] text-pretty text-muted">{t(`home.flow.${key}.body`)}</p>
+              {scene === null ? null : (
+                <div aria-hidden="true" className="mt-3 lg:hidden">
+                  {scene}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+        <Tour />
+      </div>
     </section>
   );
 }

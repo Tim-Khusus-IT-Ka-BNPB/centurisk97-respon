@@ -2,6 +2,7 @@ import { data } from "react-router";
 import { HomeHero } from "../components/organisms/HomeHero";
 import { HomeScreen } from "../components/organisms/HomeScreen";
 import { Page } from "../components/organisms/Page";
+import { firstNamed, loadNation } from "../lib/maps.server";
 import { pageMeta } from "../lib/meta";
 import { loadOwnReports, ownReportsStatus } from "../lib/ownReports.server";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
@@ -12,20 +13,20 @@ export const headers = () => ({ "cache-control": "private, no-store" });
 export const meta = (args: Route.MetaArgs) =>
   pageMeta(args, { title: "page.home.title", description: "meta.home.description", path: "/" });
 
-// Laporan saya's summary is read on the server, from the same reads as its own page.
+// Read on the server, so the page is whole with no script: Laporan saya's summary, from the same reads as its own
+// page, and the forecast over the country.
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const own = await loadOwnReports(context.api);
+  const [own, nation] = await Promise.all([loadOwnReports(context.api), loadNation(context.api)]);
   return data(
-    { ...own, texts: pickTexts(PAGE_TEXTS.home, null, languageOf(request)) },
+    { ...own, nation, regency: firstNamed(nation), texts: pickTexts(PAGE_TEXTS.home, null, languageOf(request)) },
     { status: ownReportsStatus(own) },
   );
 }
 
-export default function HomeRoute({ loaderData: { me, missing, texts } }: Route.ComponentProps) {
-  const sent = Boolean(me?.reports.length) || Boolean(missing?.length);
+export default function HomeRoute({ loaderData: { me, missing, nation, regency, texts } }: Route.ComponentProps) {
   return (
-    <Page texts={texts} wide hero={<HomeHero sent={sent} />}>
-      <HomeScreen me={me} missing={missing} />
+    <Page texts={texts} wide hero={<HomeHero nation={nation} />}>
+      <HomeScreen me={me} missing={missing} regency={regency} />
     </Page>
   );
 }

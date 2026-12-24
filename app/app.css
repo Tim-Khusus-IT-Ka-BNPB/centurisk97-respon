@@ -38,6 +38,9 @@
   --signal-ink: var(--signal);
   /* Shallow water beside the navy: the ground of a band or a quiet panel on a public page. */
   --shoal: oklch(95.8% 0.018 238);
+  /* The land a report crosses on the home: the regency's, and the darker land of Jakarta. */
+  --route-land: oklch(89.5% 0.035 247);
+  --route-city: oklch(83.5% 0.05 249);
 }
 
 /* Dark: picked with the theme switch. */
@@ -58,6 +61,8 @@
   --accent-ink: oklch(80% 0.13 65);
   --signal-ink: oklch(71% 0.17 27);
   --shoal: oklch(22.5% 0.042 245);
+  --route-land: oklch(31% 0.055 250);
+  --route-city: oklch(38% 0.07 252);
 }
 
 @theme inline {
@@ -74,6 +79,8 @@
   --color-accent-ink: var(--accent-ink);
   --color-signal-ink: var(--signal-ink);
   --color-shoal: var(--shoal);
+  --color-route-land: var(--route-land);
+  --color-route-city: var(--route-city);
 }
 
 @theme {
@@ -95,7 +102,7 @@
   /* The three display sizes, large and set tight: the home's question, a page's title or a section's, and the
      heading of a part of one. Each stops at a share of the screen's width, so at 200% text on a small phone the
      longest word of any language still fits its line. */
-  --text-headline: min(12.5vw, 1.9rem + 4.6vw, 6.5rem);
+  --text-headline: min(12.5vw, 1.9rem + 4.6vw, 6rem);
   --text-headline--line-height: 1.02;
   --text-headline--letter-spacing: -0.045em;
   --text-headline--font-weight: 600;
@@ -205,6 +212,12 @@
   --focus: var(--on-hero);
   background-color: var(--hero);
   color: var(--on-hero);
+}
+
+/* A band from one edge of the screen to the other, inside the column whose width its words keep. */
+@utility bleed {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
 }
 
 /* Contour lines, as on a hazard map, faint behind the home's opening band. One drawing, never tiled. */

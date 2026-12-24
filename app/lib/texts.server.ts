@@ -41,19 +41,21 @@ export const PAGE_TEXTS = {
     "hazard.",
     "stage.",
     "about.emergency.",
-    // The example conversation's lines, as the report's own words.
-    "reply.noted",
+    // What Sigap notes of the example sentences, as the report's own words.
     "reply.notedChoice",
     "reply.notedNone",
     "reply.notedCount.",
     "field.waterDepth.label",
     "option.waterDepth.knee.label",
     "field.shelters.label",
+    // The example ticket, and who a report reaches.
     "card.sent.number",
-    // The first step's drawing: who reports.
-    "identity.name.",
-    "identity.number.",
-    "consent.agree",
+    "card.sent.contact.regency",
+    "emergency.call117",
+    // The place search of Info daerah, and what Situasi terkini holds.
+    "info.search.label",
+    "info.search.submit",
+    "feed.lead",
   ],
   emergency: [
     ...SHELL,
