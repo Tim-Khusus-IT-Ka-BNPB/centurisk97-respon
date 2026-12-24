@@ -25,14 +25,14 @@ export function TitleBand({
       <NationMap className="absolute! top-1/2 right-0 -z-10 hidden w-[56rem] -translate-y-1/2 opacity-30 lg:block" />
       <div
         className={cn(
-          "mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] items-end gap-x-10 gap-y-4 px-4 pt-5 pb-6 md:px-6 md:pt-9 md:pb-10",
+          "mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-4 px-4 pt-5 pb-6 md:px-6 md:pt-9 md:pb-10",
           children ? "md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]" : null,
         )}
       >
         <div className="flex flex-col gap-2">
           {above}
           <h1 className="text-display text-balance">{title}</h1>
-          {lead ? <p className="max-w-[62ch] text-pretty text-on-hero-muted md:text-card">{lead}</p> : null}
+          {lead ? <p className="max-w-[62ch] text-balance text-on-hero-muted md:text-card">{lead}</p> : null}
         </div>
         {children ? <div className="flex flex-col gap-4">{children}</div> : null}
       </div>
