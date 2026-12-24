@@ -136,9 +136,9 @@ function FeedTile() {
     <Tile to="/feed" door="feed" title="nav.feed" note="feed.lead">
       <svg
         aria-hidden="true"
-        viewBox="438 44 165 176"
+        viewBox="440 -55 200 226"
         preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 -z-1 size-full fill-none mask-[linear-gradient(transparent_20%,black_55%)]"
+        className="absolute inset-0 -z-1 size-full fill-none mask-[linear-gradient(transparent_15%,black_50%)]"
       >
         <use href="/map/route.svg#city" width="1000" height="871" className="fill-map-land" />
         <use href="/map/route.svg#city-lines" width="1000" height="871" className="stroke-map-edge" />
@@ -154,7 +154,7 @@ function Numbers() {
   return (
     <div className="flex flex-col gap-3 pt-6 lg:gap-5 lg:pt-10">
       <Door to="/numbers" door="numbers" title="home.door.numbers" look="text-heading" />
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-6 md:grid-cols-[repeat(auto-fit,minmax(min(100%,12.5rem),1fr))] lg:grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))]">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-6 md:grid-cols-[repeat(auto-fit,minmax(min(100%,12.5rem),1fr))] lg:grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))]">
         {rows.map(({ number, label }) => (
           <li key={number} className="border-t border-line">
             <a
@@ -183,7 +183,7 @@ const SIGNS = Object.keys(HAZARD_SIGNS) as SignedHazard[];
 // The hazards the advice is for, as signs: decoration beside its name.
 function Signs() {
   return (
-    <div aria-hidden="true" className="grid max-w-md grid-cols-5 gap-2 lg:w-[26rem] lg:gap-2.5">
+    <div aria-hidden="true" className="grid max-w-md grid-cols-5 gap-2 lg:gap-2.5">
       {SIGNS.map((hazard) => (
         <span
           key={hazard}
@@ -209,7 +209,7 @@ export function HomeServices({ regency }: { readonly regency: NamedRegency | nul
         <FeedTile />
       </div>
       <Numbers />
-      <div className="bleed mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 bg-shoal pt-12 pb-12 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:pt-16 lg:pb-16">
+      <div className="bleed mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 bg-shoal pt-12 pb-12 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_min(26rem,45%)] lg:items-center lg:pt-16 lg:pb-16">
         <div className="flex flex-col gap-1">
           <Door to="/prepare" door="education" title="home.door.education" look="text-display" />
           <p className="text-muted lg:text-card">{t("home.door.education.note")}</p>

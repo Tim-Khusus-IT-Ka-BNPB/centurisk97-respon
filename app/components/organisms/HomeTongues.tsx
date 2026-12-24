@@ -153,26 +153,28 @@ function TongueMap() {
   const t = useText();
   return (
     <div className="@container mx-[calc(50%-50vw)]">
-      <div className={cn("relative overflow-x-clip @min-[18rem]:pb-1", FRAME)}>
-        <div className="relative ms-(--o) w-(--w)">
-          <NationMap ground="page" />
-          <svg
-            aria-hidden="true"
-            viewBox={`0 0 ${NATION.width} ${NATION.height}`}
-            className="absolute inset-0 hidden size-full fill-none stroke-ink/55 @min-[18rem]:block"
-          >
-            <path
-              d={EXAMPLES.map((one) => (one.spoken ? line(one.spoken, one.near) : "")).join("")}
-              className="[vector-effect:non-scaling-stroke] @min-[68rem]:hidden"
-            />
-            <path
-              d={[
-                ...EXAMPLES.map((one) => (one.spoken ? line(one.spoken, one.name) : "")),
-                ...SPOKEN.map(([, spoken, end]) => line(spoken, end)),
-              ].join("")}
-              className="hidden [vector-effect:non-scaling-stroke] @min-[68rem]:block"
-            />
-          </svg>
+      <div className={cn("relative @min-[18rem]:pb-1", FRAME)}>
+        <div className="overflow-x-clip">
+          <div className="relative ms-(--o) w-(--w)">
+            <NationMap ground="page" />
+            <svg
+              aria-hidden="true"
+              viewBox={`0 0 ${NATION.width} ${NATION.height}`}
+              className="absolute inset-0 hidden size-full fill-none stroke-ink/55 @min-[18rem]:block"
+            >
+              <path
+                d={EXAMPLES.map((one) => (one.spoken ? line(one.spoken, one.near) : "")).join("")}
+                className="[vector-effect:non-scaling-stroke] @min-[68rem]:hidden"
+              />
+              <path
+                d={[
+                  ...EXAMPLES.map((one) => (one.spoken ? line(one.spoken, one.name) : "")),
+                  ...SPOKEN.map(([, spoken, end]) => line(spoken, end)),
+                ].join("")}
+                className="hidden [vector-effect:non-scaling-stroke] @min-[68rem]:block"
+              />
+            </svg>
+          </div>
         </div>
         <ul className="hidden @min-[68rem]:block">
           {SPOKEN.map(([lang, , , name, side]) => {

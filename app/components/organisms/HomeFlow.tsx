@@ -102,7 +102,7 @@ function Route() {
           {index === 0 ? <Story className="absolute top-11 -left-5 max-w-[min(20rem,43cqw)]" /> : null}
         </div>
       ))}
-      <Ticket className="absolute top-[63%] left-[62%]" />
+      <Ticket className="absolute top-[63%] left-[62%] w-max" />
     </div>
   );
 }
@@ -133,37 +133,37 @@ function Tour() {
   );
 }
 
-// How a report goes: introduce yourself, tell Sigap, the BPBD receives it. A wide screen draws its way across the
-// land beside the steps; a narrow one shows the story and the ticket inside the steps they belong to.
+// How a report goes: introduce yourself, tell Sigap, the BPBD receives it. Where there is room its way is drawn across
+// the land beside the steps; where there is not, the story and the ticket stand inside the steps they belong to. Asked
+// of its own width in rem, so large text takes the narrow shape on any screen.
 export function HomeFlow() {
   const t = useText();
   return (
-    <section
-      aria-labelledby="steps"
-      className="flex flex-col gap-8 lg:ms-[max(-8rem,calc(50%-50vw+1.5rem))] lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_1fr] lg:gap-x-[clamp(2rem,5vw,5rem)] lg:gap-y-10 lg:pt-6"
-    >
-      <h2 id="steps" className="scroll-mt-6 text-display text-balance lg:col-start-2 lg:pt-3">
-        {t("home.flow.title")}
-      </h2>
-      <div className="hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block">
-        <Route />
-      </div>
-      <div className="flex flex-col gap-8 lg:col-start-2">
-        <ol className="grid grid-cols-[minmax(0,1fr)] gap-9 md:grid-cols-3 md:gap-7 lg:grid-cols-[minmax(0,1fr)] lg:gap-10">
-          {STEPS.map(({ key, scene }) => (
-            <li key={key} className="flex flex-col gap-1.5">
-              <p className="text-meta font-medium text-muted">{t(`home.flow.${key}.steps`)}</p>
-              <h3 className="text-heading">{t(`home.flow.${key}.title`)}</h3>
-              <p className="max-w-[46ch] text-pretty text-muted">{t(`home.flow.${key}.body`)}</p>
-              {scene === null ? null : (
-                <div aria-hidden="true" className="mt-3 lg:hidden">
-                  {scene}
-                </div>
-              )}
-            </li>
-          ))}
-        </ol>
-        <Tour />
+    <section aria-labelledby="steps" className="@container">
+      <div className="flex flex-col gap-8 @min-[55rem]:ms-[max(-8rem,calc(50%-50vw+1.5rem))] @min-[55rem]:grid @min-[55rem]:grid-cols-[minmax(0,1fr)_23rem] @min-[55rem]:grid-rows-[auto_1fr] @min-[55rem]:gap-x-[clamp(2rem,5vw,5rem)] @min-[55rem]:gap-y-10 @min-[55rem]:pt-6">
+        <h2 id="steps" className="scroll-mt-6 text-display text-balance @min-[55rem]:col-start-2 @min-[55rem]:pt-3">
+          {t("home.flow.title")}
+        </h2>
+        <div className="hidden @min-[55rem]:col-start-1 @min-[55rem]:row-span-2 @min-[55rem]:row-start-1 @min-[55rem]:block">
+          <Route />
+        </div>
+        <div className="flex flex-col gap-8 @min-[55rem]:col-start-2">
+          <ol className="grid grid-cols-[minmax(0,1fr)] gap-9 @min-[34rem]:grid-cols-3 @min-[34rem]:gap-7 @min-[55rem]:grid-cols-[minmax(0,1fr)] @min-[55rem]:gap-10">
+            {STEPS.map(({ key, scene }) => (
+              <li key={key} className="flex flex-col gap-1.5">
+                <p className="text-meta font-medium text-muted">{t(`home.flow.${key}.steps`)}</p>
+                <h3 className="text-heading">{t(`home.flow.${key}.title`)}</h3>
+                <p className="max-w-[46ch] text-pretty text-muted">{t(`home.flow.${key}.body`)}</p>
+                {scene === null ? null : (
+                  <div aria-hidden="true" className="mt-3 @min-[55rem]:hidden">
+                    {scene}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+          <Tour />
+        </div>
       </div>
     </section>
   );

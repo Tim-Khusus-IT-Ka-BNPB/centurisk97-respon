@@ -47,28 +47,34 @@ function Actions() {
           <Link
             to={offline ? "/emergency" : "/report?emergency=1"}
             aria-labelledby="door-emergency"
-            className={cn(button, "min-w-0 flex-1 basis-40 bg-signal text-on-signal hover:bg-signal-deep")}
+            className={cn(
+              button,
+              "min-w-0 shrink grow-[999] basis-[10.75rem] bg-signal text-on-signal hover:bg-signal-deep",
+            )}
           >
             <Icon name="triangleAlert" className="size-6 shrink-0" />
             <span id="door-emergency" className="min-w-0 wrap-anywhere">
               {t("home.door.emergency")}
             </span>
           </Link>
-          <a
-            href={`tel:${t("about.emergency.112")}`}
-            aria-label={`${t("about.emergency.112")} ${t("about.emergency.112Label")}`}
-            className={cn(button, "bg-signal text-on-signal hover:bg-signal-deep")}
-          >
-            <Icon name="phone" className="size-6" />
-            {t("about.emergency.112")}
-          </a>
-          <a
-            href={`tel:${t("about.emergency.117")}`}
-            aria-label={`${t("about.emergency.117")} ${t("about.emergency.117Label")}`}
-            className={cn(button, "border-[1.5px] border-control text-ink hover:bg-sunken")}
-          >
-            {t("about.emergency.117")}
-          </a>
+          {/* Beside the report where they fit, and together on a line of their own where they do not. */}
+          <div className="flex grow flex-wrap gap-2">
+            <a
+              href={`tel:${t("about.emergency.112")}`}
+              aria-label={`${t("about.emergency.112")} ${t("about.emergency.112Label")}`}
+              className={cn(button, "grow bg-signal text-on-signal hover:bg-signal-deep")}
+            >
+              <Icon name="phone" className="size-6" />
+              {t("about.emergency.112")}
+            </a>
+            <a
+              href={`tel:${t("about.emergency.117")}`}
+              aria-label={`${t("about.emergency.117")} ${t("about.emergency.117Label")}`}
+              className={cn(button, "grow border-[1.5px] border-control text-ink hover:bg-sunken")}
+            >
+              {t("about.emergency.117")}
+            </a>
+          </div>
         </div>
       </section>
       <Link
