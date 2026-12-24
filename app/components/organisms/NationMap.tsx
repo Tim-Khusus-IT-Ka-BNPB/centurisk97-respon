@@ -27,7 +27,7 @@ function Placed({ at, className, children }: PlacedProps) {
 }
 
 // The regency, its level and its threats, in the page's own text size whatever the map's.
-function Words({ mark }: { readonly mark: Mark }) {
+function Words({ mark }: { readonly mark: Omit<Mark, "label"> }) {
   const t = useText();
   return (
     <p className="text-[0.84375rem] text-map-text leading-[1.3]">
@@ -55,11 +55,13 @@ type NationMapProps = {
 
 // Indonesia as its villages, a dot each. Drawn by the server and complete with no script. Its dots are one
 // picture used as a mask, and the colours lie under it: at 64rem wide it names up to three regencies on the map
-// itself, below that one, at the foot of a line down from it.
+// itself, below that one, at the foot of a line down from it. One with no room on the map stands so at any width.
 export function NationMap({ nation = null, ground = "sea", className, children }: NationMapProps) {
   const t = useText();
   const marks = nation?.marks ?? [];
   const first = marks[0];
+  const placed = marks.flatMap(({ label, ...mark }) => (label === null ? [] : [{ ...mark, label }]));
+  const foot = first?.label === null ? "" : "@min-[64rem]:hidden";
   // Words that would run off the right edge stand left of their line.
   const isLate = first !== undefined && first.x > NATION.width * 0.6;
   return (
@@ -84,7 +86,7 @@ export function NationMap({ nation = null, ground = "sea", className, children }
                 </text>
               </g>
             ))}
-            {marks.map(({ code, x, y, label }) => (
+            {placed.map(({ code, x, y, label }) => (
               <path
                 key={code}
                 d={`M${x} ${y}L${label.x} ${label.y}`}
@@ -94,7 +96,7 @@ export function NationMap({ nation = null, ground = "sea", className, children }
           </svg>
         )}
         {first === undefined ? null : (
-          <Placed at={first} className="bottom-0 border-white border-l @min-[64rem]:hidden" />
+          <Placed at={first} className={cn("bottom-0 border-white border-l", foot)} />
         )}
         {marks.map((mark) => (
           <Placed
@@ -107,7 +109,7 @@ export function NationMap({ nation = null, ground = "sea", className, children }
             )}
           />
         ))}
-        {marks.map((mark) => (
+        {placed.map((mark) => (
           <Placed
             key={mark.code}
             at={mark.label}
@@ -123,10 +125,7 @@ export function NationMap({ nation = null, ground = "sea", className, children }
       </div>
       {first === undefined ? null : (
         <div
-          className={cn(
-            "border-white pt-3 @min-[64rem]:hidden",
-            isLate ? "border-r pr-2.5 text-right" : "border-l pl-2.5",
-          )}
+          className={cn("border-white pt-3", foot, isLate ? "border-r pr-2.5 text-right" : "border-l pl-2.5")}
           // biome-ignore lint/style/noInlineStyles: the words stand at the foot of the line from their regency
           style={
             isLate

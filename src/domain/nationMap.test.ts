@@ -71,6 +71,17 @@ describe("the regencies the map names", () => {
     expect(marks.map(({ x }) => Math.floor((x / NATION.width) * 3)).sort()).toEqual([0, 1, 2]);
   });
 
+  test("one with no open sea near it for its words is named all the same, with no place on the map", () => {
+    // Humbang Hasundutan lies in the middle of Sumatra.
+    const [mark, ...others] = nationMarks([
+      { ...warning("12.16", 3, ["GEL", "ROB", "CEX"]), regencyName: "Kab. Humbang Hasundutan" },
+    ]);
+    expect(mark).toMatchObject({ code: "12.16", threats: ["GEL", "ROB"], label: null });
+    expect(others).toEqual([]);
+    // Fak Fak has no village in the place data, so no point on the map either.
+    expect(nationMarks([warning("92.03", 3)])).toEqual([]);
+  });
+
   // Every day's outlook is another: many made-up ones, always the same.
   let seed = 7;
   const random = () => {
@@ -94,6 +105,7 @@ describe("the regencies the map names", () => {
     shapes.land.rows[Math.floor(y / shapes.land.size)]?.[Math.floor(x / shapes.land.size)] === "1";
   // The room each name takes on the narrowest map with words on it, 64rem wide: as measured in a browser, with its gap.
   const roomOf = ({ name, label }: NationMark) => {
+    if (label === null) return [];
     const width = ((name === "Kab. Mempawah" ? 128 : 238) * NATION.width) / 1024;
     const height = (38 * NATION.width) / 1024;
     return [

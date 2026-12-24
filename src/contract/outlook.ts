@@ -46,13 +46,15 @@ export const nationSchema = z.strictObject({
         x: z.number(),
         y: z.number(),
         // Where the line from the regency ends: the corner of its words nearest to it, which run from there to this
-        // side, up or down.
-        label: z.strictObject({
-          x: z.number(),
-          y: z.number(),
-          side: z.enum(["left", "right"]),
-          up: z.boolean(),
-        }),
+        // side, up or down. Null where no open sea has room for them: they stand below the map.
+        label: z
+          .strictObject({
+            x: z.number(),
+            y: z.number(),
+            side: z.enum(["left", "right"]),
+            up: z.boolean(),
+          })
+          .nullable(),
       }),
     )
     .max(3),

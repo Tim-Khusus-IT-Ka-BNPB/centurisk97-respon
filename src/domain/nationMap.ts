@@ -56,10 +56,13 @@ export type NationMark = {
   // Where the regency is on the map's sheet.
   readonly x: number;
   readonly y: number;
-  // Where the line from it ends, which is the corner of its words nearest to it: they run right or left of there,
-  // up or down.
-  readonly label: { readonly x: number; readonly y: number; readonly side: "right" | "left"; readonly up: boolean };
+  readonly label: Label | null;
 };
+
+// Where the line from a regency ends, which is the corner of its words nearest to it: they run right or left of there,
+// up or down. Null for the one regency named when no open sea has room for its words: they stand below the map, as
+// on a phone.
+type Label = { readonly x: number; readonly y: number; readonly side: "right" | "left"; readonly up: boolean };
 
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 
@@ -155,8 +158,8 @@ function placeFor(
   mark: { readonly x: number; readonly y: number },
   size: { readonly width: number; readonly height: number },
   taken: Taken,
-): NationMark["label"] | null {
-  let best: { readonly cost: number; readonly label: NationMark["label"] } | null = null;
+): Label | null {
+  let best: { readonly cost: number; readonly label: Label } | null = null;
   for (const distance of DISTANCES)
     for (const slope of SLOPES)
       for (const side of ["right", "left"] as const)
@@ -221,9 +224,13 @@ export function nationMarks(warnings: readonly RegencyWarning[]): NationMark[] {
     }
     return null;
   };
+  const markOf = ({ warning, x, y }: (typeof known)[number], threats: string[], label: Label | null): NationMark => {
+    const { regencyCode: code, regencyName: name } = warning;
+    return { code, name, level: top as NationMark["level"], threats, x, y, label };
+  };
   const nameOne = (candidates: typeof known) => {
     for (const candidate of candidates) {
-      const { warning, x, y } = candidate;
+      const { x, y } = candidate;
       if (marks.some((one) => Math.hypot(one.x - x, one.y - y) < APART)) continue;
       const found = placed(candidate);
       if (found === null) continue;
@@ -236,8 +243,7 @@ export function nationMarks(warnings: readonly RegencyWarning[]): NationMark[] {
       });
       taken.boxes.push(grown({ left: x, right: x, top: y, bottom: y }, CLEAR * 2));
       taken.lines.push([{ x, y }, label]);
-      const { regencyCode: code, regencyName: name } = warning;
-      marks.push({ code, name, level: top as NationMark["level"], threats, x, y, label });
+      marks.push(markOf(candidate, threats, label));
       return;
     }
   };
@@ -245,5 +251,7 @@ export function nationMarks(warnings: readonly RegencyWarning[]): NationMark[] {
     .filter((part) => part.length > 0)
     .sort((a, b) => landBelow(a[0] as (typeof known)[number]) - landBelow(b[0] as (typeof known)[number]));
   for (const part of byDrop) nameOne(part);
-  return marks;
+  const [alone] = byDrop[0] ?? [];
+  if (marks.length > 0 || alone === undefined) return marks;
+  return [markOf(alone, alone.warning.threats.slice(0, 2), null)];
 }

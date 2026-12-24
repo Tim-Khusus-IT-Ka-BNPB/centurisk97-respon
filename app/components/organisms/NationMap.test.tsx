@@ -61,6 +61,17 @@ test("a phone's words stand left of their line when the regency is far to the ea
   expect([east.style.marginLeft, east.style.marginRight]).toEqual(["", "20%"]);
 });
 
+test("a regency with no room on the map is named below it at any width, and one with room there on a phone alone", () => {
+  const [first] = NATION.marks as [Nation["marks"][number]];
+  const foot = () => screen.getAllByText("Kab. Bogor").at(-1)?.closest("div");
+  draw(<NationMap nation={{ ...NATION, marks: [first] }} />);
+  expect(screen.getAllByText("Kab. Bogor")).toHaveLength(2);
+  expect(foot()?.className).toContain("hidden");
+  draw(<NationMap nation={{ ...NATION, marks: [{ ...first, label: null }] }} />);
+  expect(screen.getAllByText("Kab. Bogor")).toHaveLength(1);
+  expect(foot()?.className).not.toContain("hidden");
+});
+
 test("with no forecast the dots stay quiet: no colours, no names, and what the page lays over them", () => {
   const map = draw(
     <NationMap ground="page">
