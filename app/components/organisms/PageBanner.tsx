@@ -29,7 +29,7 @@ export function TitleBand({
           children ? "md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]" : null,
         )}
       >
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 md:gap-3.5">
           {above}
           <h1 className="text-display text-balance">{title}</h1>
           {lead ? <p className="max-w-[62ch] text-balance text-on-hero-muted md:text-card">{lead}</p> : null}
