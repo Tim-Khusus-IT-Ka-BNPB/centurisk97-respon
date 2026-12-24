@@ -2,6 +2,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type { Nation } from "../../src/contract/outlook";
 import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
+import { FEED_ENTRY } from "../testing/feed";
 import { renderPage } from "../testing/render";
 import { type Args, api, json, post, routeElement, unwrap, visit } from "../testing/routes";
 import HomeRoute, * as home from "./home";
@@ -13,9 +14,12 @@ const NATION: Nation = {
   version: "2026-12-24T15:02:00+07:00 2026-12-24",
   counts: { awas: 1, siaga: 0, waspada: 0 },
   marks: [{ code: "32.01", name: "Kab. Bogor", level: 3, threats: ["LSR"], x: 611, y: 653, label: null }],
+  also: { code: "35.24", name: "Kab. Lamongan", level: 3, threats: ["BNJ"], ratio: 0.9 },
 };
-// The forecast over the country, as the home asks for it beside Laporan saya.
-const forecast = { "GET /outlook/nation": json(NATION) };
+const { id, hazardType, status, place, centre } = FEED_ENTRY;
+const NEWEST = [{ id, hazardType, status, place, centre }];
+// The forecast over the country and the newest events, as the home asks for them beside Laporan saya.
+const forecast = { "GET /outlook/nation": json(NATION), "GET /feed/newest": json({ entries: NEWEST }) };
 
 describe("Laporan saya and the home", () => {
   test("the home reads the open drafts on the server, and survives when it cannot", async () => {
@@ -31,7 +35,7 @@ describe("Laporan saya and the home", () => {
     expect(read.me).toEqual(SAMPLE_ME);
     expect(read.missing).toEqual(sought);
     expect(read.nation).toEqual(NATION);
-    expect(read.newest).toEqual([]);
+    expect(read.newest).toEqual(NEWEST);
     const failed = await home.loader({
       request: visit(),
       context: {
@@ -43,7 +47,7 @@ describe("Laporan saya and the home", () => {
       },
     } as Args);
     const down = failed.data;
-    expect([down.me, down.nation]).toEqual([null, null]);
+    expect([down.me, down.nation, down.newest]).toEqual([null, null, []]);
     // Any answer that is not a list is a read that failed, never "none"; the page answers 503 so the
     // worker keeps its good copy.
     expect(down.missing).toBeNull();
@@ -82,6 +86,9 @@ describe("Laporan saya and the home", () => {
     expect(screen.getAllByRole("link", { name: "Lapor darurat" }).map((link) => link.getAttribute("href"))).toContain(
       "/report?emergency=1",
     );
+    // Under it, a regency the map leaves out and the newest event.
+    expect(screen.getByRole("link", { name: "Kab. Lamongan Awas, Banjir" })).toBeTruthy();
+    expect(screen.getByText("Uji Satu, Aceh Utara")).toBeTruthy();
     // One tap is no longer offered on the home page, even where a reporter is known.
     expect(screen.queryByRole("link", { name: "Darurat sekali ketuk" })).toBeNull();
     cleanup();

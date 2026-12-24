@@ -41,6 +41,8 @@ describe("the outlook over the country", () => {
       madeAt: MADE,
       counts: { awas: 1, siaga: 1, waspada: 0 },
       marks: [{ code: "32.01", name: "Kab. Bogor", level: 3, threats: ["BNJ"] }],
+      // The one at Siaga, which the map does not name.
+      also: { level: 2 },
     });
   });
 
