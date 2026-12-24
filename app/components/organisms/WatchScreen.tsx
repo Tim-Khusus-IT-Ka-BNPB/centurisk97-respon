@@ -228,7 +228,7 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
         </Notice>
       ) : (
         <>
-          <ul className="grid grid-cols-2 gap-2 @min-[21rem]:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-2 @min-[21rem]:grid-cols-[repeat(4,minmax(max-content,1fr))]">
             {([1, 2, 3, 4] as const).map((level) => (
               <li
                 key={level}
