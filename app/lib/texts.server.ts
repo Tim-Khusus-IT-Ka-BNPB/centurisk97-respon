@@ -140,6 +140,8 @@ export const PAGE_TEXTS = {
     "info.",
     // The title band's line, as the home's way there says it.
     "home.door.info.note",
+    // Whose level it is, as on Situasi terkini's warnings.
+    "watch.forecast.title",
     // Too many place searches from one network says when to search again.
     "limit.",
     "emergency.call112",

@@ -55,7 +55,10 @@ describe("the regional outlook", () => {
     draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, days: OUTLOOK.days.slice(1) } });
     const place = (await screen.findByRole("heading", { level: 1 })).closest("section") as HTMLElement;
     expect(within(place).getByText("Aceh")).toBeTruthy();
-    expect(within(place).getByText("Paling tinggi: Gelombang tinggi")).toBeTruthy();
+    // The level is told to be of the forecast, not how the place stands now.
+    expect(within(place).getByText("Status prakiraan 3 hari").parentElement?.textContent).toBe(
+      "Status prakiraan 3 hariSiagaPaling tinggi: Gelombang tinggi",
+    );
     expect(screen.getAllByRole("radio").map((day) => (day as HTMLInputElement).checked)).toEqual([false, true]);
     expect(screen.getAllByRole("radio").map((day) => day.dataset.level)).toEqual(["0", "2"]);
     expect(place.querySelector("use")?.getAttribute("href")).toBe("/map/regency.svg?code=11.08#land");
