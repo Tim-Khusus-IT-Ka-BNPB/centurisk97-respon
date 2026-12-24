@@ -46,6 +46,24 @@ const textBox = (id: string, labelKey: string, maxLength: number) => ({
 
 const lifeLine = { kind: "lifeLine" as const, copyKey: "notice.lifeLine", params: {}, retryAt: null };
 
+const NOTED: DraftBody["noted"] = [
+  {
+    fieldId: "place",
+    state: "value",
+    value: {
+      kind: "place",
+      villageName: "Sukamaju",
+      districtName: "Contoh",
+      regencyName: "Aceh Utara",
+      provinceName: "Aceh",
+      precision: "villageLevel",
+      point: null,
+    },
+    origin: "tappedOption",
+  },
+  { fieldId: "hazardType", state: "value", value: { kind: "hazardType", hazardType: "flood" }, origin: "tappedOption" },
+];
+
 function draft(state: DraftBody["state"], card: Card, extra: Partial<DraftBody> = {}): DraftBody {
   return {
     draftId: DRAFT_ID,
@@ -64,6 +82,8 @@ function draft(state: DraftBody["state"], card: Card, extra: Partial<DraftBody> 
     ],
     notices: [],
     completePercent: 17,
+    villageCode: "11.08.01.2001",
+    noted: NOTED,
     keptUntil: at("2026-11-24T01:01:00.000Z"),
     canGoBack: true,
     freeTextAllowed: false,
@@ -170,7 +190,7 @@ export const SAMPLE_DRAFTS: Readonly<Record<CardKind, DraftBody>> = {
       query: "sukamaju",
       places: { items: [village], total: 71, cut: true, dataDate: "2026-10-25" },
     },
-    { notices: [lifeLine], canGoBack: false, completePercent: 0 },
+    { notices: [lifeLine], canGoBack: false, completePercent: 0, villageCode: null, noted: [] },
   ),
   regencyVillages: draft("place", {
     ...card,

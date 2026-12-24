@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { FLOW_STEPS, FLOWS } from "../domain/turn/steps";
-import { cardSchema } from "./card";
+import { cardSchema, summaryGroupSchema } from "./card";
 import {
   copyKeySchema,
   draftStateSchema,
@@ -41,6 +41,10 @@ export const draftBodySchema = z.object({
   transcript: z.array(transcriptEntrySchema),
   notices: z.array(noticeSchema),
   completePercent: z.number().int().min(0).max(100),
+  // The village the draft is about, for the map beside the conversation; null before one is picked.
+  villageCode: z.string().nullable(),
+  // Every answer that holds a value, in the summary's order, for the list of what is noted so far.
+  noted: summaryGroupSchema.shape.rows,
   keptUntil: timeSchema,
   canGoBack: z.boolean(),
   freeTextAllowed: z.boolean(),

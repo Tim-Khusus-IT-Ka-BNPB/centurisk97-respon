@@ -41,8 +41,13 @@ const rows = (card: Card) => (card.kind === "summary" ? card.groups.flatMap((gro
 describe("a report with the model off", () => {
   test("every card in turn, by the default answers, reaches the summary with every field settled", async () => {
     const { phone, draft } = await start();
+    expect([draft.villageCode, draft.noted]).toEqual([null, []]);
     const { draft: summary, turns } = await walkTo(phone, draft, village, { tick });
     expect(draftBodySchema.parse(summary).state).toBe("summary");
+    // What is noted so far travels with every read: the village, and each answer that holds a value.
+    expect(summary.villageCode).toBe(village);
+    expect(summary.noted).toEqual(rows(summary.card).filter((row) => row.state === "value"));
+    expect(summary.noted.map((row) => row.fieldId)).toEqual(expect.arrayContaining(["place", "hazardType"]));
     // Place, RT/RW, type, subtype, three steps, review, time, victims, trapped, medical help, needs, photos.
     expect(turns).toBe(14);
     expect(summary.card.kind).toBe("summary");

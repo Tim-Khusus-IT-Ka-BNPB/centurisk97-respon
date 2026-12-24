@@ -12,6 +12,7 @@ import { EMPTY_CONTENT } from "../domain/turn/content";
 import { currentQuestion } from "../domain/turn/engine";
 import { flowOf, stepOf } from "../domain/turn/steps";
 import { cardFor } from "./cards";
+import { summaryGroups } from "./summary";
 
 export type Notice = DraftBody["notices"][number];
 export const LIFE_LINE: Notice = { kind: "lifeLine", copyKey: "notice.lifeLine", params: {}, retryAt: null };
@@ -127,6 +128,10 @@ export function draftView(input: ViewInput): DraftBody {
     ),
     notices: [...input.notices],
     completePercent: final ? 0 : percent,
+    villageCode: final ? null : draft.villageCode,
+    noted: final
+      ? []
+      : summaryGroups(content.states).flatMap(({ rows }) => rows.filter((row) => row.state === "value")),
     keptUntil: at(draft.lastActedAt.getTime() + DRAFT_LIFE_MS, zone),
     canGoBack: !final && (draft.backStack.length > 0 || content.overlay !== null),
     freeTextAllowed: !final,
