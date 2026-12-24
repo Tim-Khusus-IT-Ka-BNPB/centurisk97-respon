@@ -336,6 +336,17 @@ describe("identity and consent", () => {
   });
 });
 
+test("Sigap waves at who reports, and speaks into his radio in an emergency", async () => {
+  const form = <StartScreen page={page({ view: "form" })} acted={null} />;
+  const view = renderPage(form, { path: "/report" });
+  await screen.findByRole("heading", { name: "Data pelapor" });
+  expect(view.container.querySelector("img")?.getAttribute("src")).toBe("/sigap/lambai.webp");
+  view.unmount();
+  const urgent = renderPage(form, { path: "/report", entry: "/report?emergency=1" });
+  await screen.findByRole("heading", { name: "Data pelapor" });
+  expect(urgent.container.querySelector("img")?.getAttribute("src")).toBe("/sigap/ht.webp");
+});
+
 describe("the start's own frame", () => {
   const frame = (emergency: boolean, entry?: string) =>
     renderPage(

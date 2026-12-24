@@ -281,6 +281,19 @@ describe("choice cards", () => {
     expect(screen.getByText(/Jenis bencana belum diisi/)).toBeTruthy();
   });
 
+  test("a choice that is no kind of disaster is plain tiles: its error is tied to the first, a tap says it is saving", async () => {
+    const plain = { ...hazard, fieldId: "hazardSubtype" as const };
+    const refused = envelope("request.invalidFields", "error.request.invalidFields", [
+      { fieldId: "options", copyKey: "fieldError.required", params: { label: "field.hazardType.label" } },
+    ]);
+    renderDraft(<CardView card={plain} />, withCard(plain), { envelope: refused, action: never });
+    const first = await screen.findByRole("button", { name: /^Banjir/ });
+    expect(first.querySelector("svg")).toBeNull();
+    expect(document.activeElement).toBe(first);
+    fireEvent.click(first);
+    expect((await screen.findByRole("button", { name: /^Menyimpan/ })).getAttribute("aria-disabled")).toBe("true");
+  });
+
   test("several picks: exclusive options clear the rest with script, and the save is busy while sent", async () => {
     const multi = SAMPLE_DRAFTS.multiChoice.card;
     renderDraft(<CardView card={multi} />, SAMPLE_DRAFTS.multiChoice, {
