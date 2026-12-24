@@ -1,95 +1,199 @@
 import { describe, expect, test } from "vitest";
-import { type Box, boxRatio, regencyBox, regencySvg, type VillageShape, villageBox, villageSvg } from "./regencyMap";
+import { boxRatio, regencyBox, regencySvg, type VillageShape, villageBox, villageSvg } from "./regencyMap";
 
-// A village as a square of land from its south west corner, in degrees.
-const square = (code: string, west: number, south: number, size = 0.1, hole?: Box): VillageShape => {
-  const ring = (box: Box): [number, number][] => [
-    [box.west, box.south],
-    [box.east, box.south],
-    [box.east, box.north],
-    [box.west, box.north],
-    [box.west, box.south],
-  ];
-  const box = { west, south, east: west + size, north: south + size };
-  return {
-    code,
-    centre: { lat: south + size / 2, lon: west + size / 2 },
-    box,
-    rings: [ring(box), ...(hole ? [ring(hole)] : [])],
+type Cell = readonly [x: number, y: number];
+
+// Villages by the corners of their outlines, told in the drawing's own cells: its land starts at 10 from the left and
+// the top, and is 1180 wide. So many cells make a degree.
+const villagesOf =
+  (cells: number) =>
+  (code: string, ...rings: readonly (readonly Cell[])[]): VillageShape => {
+    const outline = rings.map((ring) => ring.map(([x, y]) => [100 + (x - 10) / cells, -5 - (y - 10) / cells] as const));
+    const [lons, lats] = [outline.flat().map(([lon]) => lon), outline.flat().map(([, lat]) => lat)];
+    const box = {
+      west: Math.min(...lons),
+      south: Math.min(...lats),
+      east: Math.max(...lons),
+      north: Math.max(...lats),
+    };
+    return {
+      code,
+      centre: { lat: (box.south + box.north) / 2, lon: (box.west + box.east) / 2 },
+      box,
+      rings: outline,
+    };
   };
-};
+const block = (left: number, top: number, right: number, bottom: number): readonly Cell[] => [
+  [left, top],
+  [right, top],
+  [right, bottom],
+  [left, bottom],
+];
 const part = (svg: string, id: string) =>
-  new RegExp(`<symbol id="${id}" viewBox="([^"]+)" preserveAspectRatio="xMidYMid (\\w+)"><path [^>]*d="([^"]*)"`).exec(
-    svg,
-  ) as unknown as [string, string, string, string];
-const rings = (path: string) => path.split("M").length - 1;
-
-// Four villages in a row, each a hair from the next as their outlines are.
-const ROW = [0, 1, 2, 3].map((n) => square(`32.01.01.100${n}`, 107 + n * 0.1005, -7));
+  (new RegExp(`<symbol id="${id}" [^>]*><path [^>]*d="([^"]*)"`).exec(svg) as RegExpExecArray)[1];
 
 describe("a regency's drawing", () => {
-  test("its villages make one land, a border between each two, and a dot each", () => {
-    const svg = regencySvg(ROW);
-    const [, box, fit, land] = part(svg, "land");
-    expect(box.split(" ").slice(0, 3)).toEqual(["0", "0", "1200"]);
-    expect(fit).toBe("meet");
-    expect(rings(land)).toBe(1);
-    expect(land.endsWith("z")).toBe(true);
-    expect(rings(part(svg, "lines")[3])).toBe(3);
-    expect(part(svg, "dots")[3].match(/h0/g)).toHaveLength(4);
-    expect(svg).toContain('vector-effect="non-scaling-stroke"');
+  // At this scale a gap of two cells closes, one from either side.
+  const village = villagesOf(1);
+  const ROW = [
+    village("a", block(10, 10, 400, 50)),
+    village("b", block(402, 10, 800, 60)),
+    village("c", block(803, 10, 1190, 50)),
+  ];
+  const LAND = "M402 10l398 0 0 50-398 0 0-10-1-1-1 1-390 0 0-40 390 0 1 1zM1190 10l0 40-387 0 0-40z";
+
+  test("villages a hair apart make one land with a border halfway, wider apart two lands; each has a dot", () => {
+    const symbol = (id: string, path: string) =>
+      `<symbol id="${id}" viewBox="0 0 1200 70" preserveAspectRatio="xMidYMid meet"><path vector-effect="non-scaling-stroke" d="${path}"/></symbol>`;
+    expect(regencySvg(ROW)).toBe(
+      `<svg xmlns="http://www.w3.org/2000/svg">${symbol("land", LAND)}${symbol("lines", "M401 11l0 38")}${symbol(
+        "dots",
+        "M205 30h0M601 35h0M997 30h0",
+      )}</svg>`,
+    );
   });
 
-  test("a town of another regency inside it stays a hole; a crack between outlines does not", () => {
-    const town = { west: 107.03, south: -6.97, east: 107.07, north: -6.93 };
-    expect(rings(part(regencySvg([square("32.01.01.1000", 107, -7, 0.1, town), ...ROW.slice(1)]), "land")[3])).toBe(2);
-    const crack = { west: 107.03, south: -6.97, east: 107.036, north: -6.965 };
-    expect(rings(part(regencySvg([square("32.01.01.1000", 107, -7, 0.1, crack), ...ROW.slice(1)]), "land")[3])).toBe(1);
+  test("a town of another regency inside it stays a hole; a crack between outlines, or a speck, does not", () => {
+    const [crack, town] = [block(100, 40, 126, 67), block(200, 40, 229, 65)];
+    const svg = regencySvg([
+      village("a", block(10, 20, 600, 110), crack, town, block(300, 10, 301, 11)),
+      village("b", block(600, 20, 1190, 110), block(301, 10, 302, 11)),
+    ]);
+    expect(part(svg, "land")).toBe("M1190 20l0 90-590 0-590 0 0-90 590 0zM200 41l0 23 1 1 27 0 1-1 0-23-1-1-27 0z");
   });
 
-  test("islands apart are lands apart", () => {
-    const islands = [ROW[0], ROW[1], square("32.01.01.1009", 107.05, -7.4)] as VillageShape[];
-    expect(rings(part(regencySvg(islands), "land")[3])).toBe(2);
+  test("a cell is the village's that its middle lies in, whichever way the outlines run", () => {
+    const [west, east] = [
+      [
+        [10, 10.5],
+        [20, 10],
+        [600, 10],
+        [630, 20],
+        [10, 20.5],
+      ],
+      [
+        [630, 20],
+        [1190, 20.5],
+        [1190, 10],
+        [600, 10],
+      ],
+    ] as const;
+    const svg = regencySvg([village("a", west), village("b", east)]);
+    expect(part(svg, "land")).toBe("M1190 10l0 10-562 0-618 0 0-10 591 0z");
+    expect(part(svg, "lines")).toBe("M601 10l3 2 6 1 3 2 6 1 3 2 6 1 0 1");
+  });
+
+  test("islands far off leave no mark on it, but for their dots past its edge", () => {
+    const far = [
+      village("d", block(300, -9000, 500, -8900)),
+      village("e", block(300, 9000, 500, 9100)),
+      village("f", block(-9000, 20, -8900, 40)),
+      village("g", block(9000, 20, 9100, 40)),
+    ];
+    const svg = regencySvg([...ROW, ...far]);
+    expect(part(svg, "land")).toBe(LAND);
+    expect(part(svg, "lines")).toBe("M401 11l0 38");
+    expect(part(svg, "dots")).toBe("M205 30h0M601 35h0M997 30h0M400 -8950h0M400 9050h0M-8950 30h0M9050 30h0");
+  });
+
+  test("the smaller the regency, the wider a gap is closed, up to 14 cells from either side", () => {
+    const row = (cells: number, gap: number) =>
+      regencySvg([
+        villagesOf(cells)("a", block(10, 10, 400, 59.7)),
+        villagesOf(cells)("b", block(400 + gap, 10, 800, 59.7)),
+        villagesOf(cells)("c", block(801 + gap, 10, 1190, 59.7)),
+      ]);
+    // What grew out into the open is taken back: the land ends where its villages do, but for the mouth of the gap.
+    expect(part(row(9000, 12), "land")).toBe(
+      "M409 14l3-4 388 0 0 50-388 0-2-3-4-3-4 3-2 3-390 0 0-50 390 0 3 4 3 2zM1190 10l0 50-377 0 0-50z",
+    );
+    expect(part(row(9000, 12), "lines")).toBe("M406 16l0 38");
+    expect(part(row(40_000, 28), "lines")).toBe("M414 24l0 22");
   });
 });
 
 describe("the box a regency is drawn in", () => {
-  const box = { west: 107, south: -7, east: 107.4015, north: -6.9 };
-  const near = (found: Box, wanted: Box) => {
-    for (const side of ["west", "south", "east", "north"] as const) expect(found[side]).toBeCloseTo(wanted[side], 6);
-  };
+  const at = (lon: number, lat: number, size = 0.5) => ({
+    centre: { lat, lon },
+    box: { west: lon - size, south: lat - size, east: lon + size, north: lat + size },
+  });
+  const turned = ({ centre, box }: ReturnType<typeof at>) => ({
+    centre: { lat: centre.lon, lon: centre.lat },
+    box: { west: box.south, south: box.west, east: box.north, north: box.east },
+  });
+  // Half of the villages lie from 0 to 3, so one may lie three times that further off: from -9 to 12.
+  const CORE = [at(4, 20), at(1, 21), at(3, 22), at(0, 21), at(2, 21)];
 
-  test("goes round its villages, not out to an island far off, but to one that reaches them", () => {
-    near(regencyBox(ROW), box);
-    near(regencyBox([...ROW, square("32.01.02.1001", 112, -5)]), box);
-    const long = { ...square("32.01.02.1002", 107.4, -7, 4), rings: [] };
-    near(regencyBox([...ROW, long]), { west: 107, south: -7, east: 111.4, north: -3 });
+  test("goes round its villages, but not out to an island far off", () => {
+    const within = [...CORE, at(12, 21), at(-9, 21)];
+    const past = [...CORE, at(12.25, 21), at(-9.25, 21)];
+    expect(regencyBox(within)).toEqual({ west: -9.5, south: 19.5, east: 12.5, north: 22.5 });
+    expect(regencyBox(past)).toEqual({ west: -0.5, south: 19.5, east: 4.5, north: 22.5 });
+    expect(regencyBox(within.map(turned))).toEqual({ west: 19.5, south: -9.5, east: 22.5, north: 12.5 });
+    expect(regencyBox(past.map(turned))).toEqual({ west: 19.5, south: -0.5, east: 22.5, north: 4.5 });
   });
 
-  test("its ratio is the drawing's", () => {
-    const [, sheet] = part(regencySvg(ROW), "land");
-    const [, , width, height] = sheet.split(" ").map(Number) as [number, number, number, number];
-    expect(boxRatio(regencyBox(ROW))).toBeCloseTo(width / height, 6);
+  test("an island far off that reaches its villages, or one that does, is in it", () => {
+    const box = { west: -0.5, south: 19.5, east: 4.5, north: 22.5 };
+    // Each touches the box, and a second one the first.
+    expect(regencyBox([...CORE, at(54.5, 21, 50)])).toEqual({ west: -0.5, south: -29, east: 104.5, north: 71 });
+    expect(regencyBox([...CORE, at(-50.5, 21, 50)])).toEqual({ west: -100.5, south: -29, east: 4.5, north: 71 });
+    expect(regencyBox([...CORE, at(2, 72.5, 50)])).toEqual({ west: -48, south: 19.5, east: 52, north: 122.5 });
+    expect(regencyBox([...CORE, at(2, -30.5, 50)])).toEqual({ west: -48, south: -80.5, east: 52, north: 22.5 });
+    expect(regencyBox([...CORE, at(155.5, 21, 51), at(54.5, 21, 50)])).toEqual({
+      west: -0.5,
+      south: -30,
+      east: 206.5,
+      north: 72,
+    });
+    // A hair short of it is not.
+    for (const [lon, lat] of [
+      [54.75, 21],
+      [-50.75, 21],
+      [2, 72.75],
+      [2, -30.75],
+    ] as const)
+      expect(regencyBox([...CORE, at(lon, lat, 50)])).toEqual(box);
+  });
+
+  test("its ratio is the drawing's, the longer side 1200", () => {
+    expect(boxRatio({ west: 100, south: -5, east: 1280, north: 34.5 })).toBe(1200 / 60);
+    expect(boxRatio({ west: 100, south: -5, east: 139.5, north: 1175 })).toBe(60 / 1200);
   });
 });
 
 describe("the land around a village", () => {
-  test("the village, its district and the land beyond, filling the room it is given", () => {
-    const village = ROW[1] as VillageShape;
-    const around = [...ROW, square("32.01.02.1001", 107.1005, -6.8995), square("32.02.01.1001", 107, -7.1005)];
-    const svg = villageSvg(village, around);
-    expect(part(svg, "land")[2]).toBe("slice");
-    expect(rings(part(svg, "village")[3])).toBe(1);
-    expect(rings(part(svg, "district")[3])).toBe(1);
-    expect(part(svg, "district")[3]).not.toBe(part(svg, "land")[3]);
-    expect(rings(part(svg, "lines")[3])).toBeGreaterThan(3);
+  test("the village, its district and the land beyond, out to the edge of the room it is given", () => {
+    const village = villagesOf(780);
+    const middle = village("32.01.01.1001", block(340, 350, 460, 450));
+    const svg = villageSvg(middle, [
+      middle,
+      village("32.01.01.1002", block(340, -50, 460, 350)),
+      village("32.01.02.2001", block(-50, 350, 340, 450)),
+      village("32.01.02.2002", block(460, 350, 850, 450)),
+      village("32.02.01.2001", block(340, 450, 460, 850)),
+    ]);
+    expect(svg).toContain('<symbol id="village" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice">');
+    expect(part(svg, "land")).toBe(
+      "M339 450l-339 0 0-100 339 0 1-1 0-349 120 0 0 349 1 1 339 0 0 100-339 0-1 1 0 349-120 0 0-349z",
+    );
+    expect(part(svg, "lines")).toBe(
+      "M339 350l1 0M340 350l120 0M340 350l0 100M460 350l1 0M460 350l0 100M340 450l120 0M340 450l0 1M460 450l0 1",
+    );
+    expect(part(svg, "district")).toBe("M339 350l1-1 0-349 120 0 0 349 1 1-1 0 0 100-120 0 0-100z");
+    expect(part(svg, "village")).toBe("M460 350l0 100-120 0 0-100z");
   });
 
   test("its window is never less than a few kilometres, nor less than a village of far islands", () => {
-    const width = (box: Box) => box.east - box.west;
-    expect(width(villageBox(square("a", 107, -7, 0.001)))).toBeCloseTo(0.036, 6);
-    expect(width(villageBox(square("a", 107, -7, 0.05)))).toBeCloseTo(0.35, 6);
-    expect(width(villageBox(square("a", 107, -7, 0.5)))).toBeCloseTo(1, 6);
-    expect(width(villageBox(square("a", 107, -7, 3)))).toBeCloseTo(3.6, 6);
+    const window = (width: number, height: number) => {
+      const found = villageBox({ box: { west: 107, south: -7, east: 107 + width, north: -7 + height } });
+      // The village stays in the middle.
+      expect((found.west + found.east) / 2).toBeCloseTo(107 + width / 2, 9);
+      expect((found.south + found.north) / 2).toBeCloseTo(-7 + height / 2, 9);
+      expect(found.north - found.south).toBeCloseTo(found.east - found.west, 9);
+      return Number((found.east - found.west).toFixed(9));
+    };
+    expect([window(0.001, 0.001), window(0.05, 0.02), window(0.02, 0.05)]).toEqual([0.036, 0.35, 0.35]);
+    expect([window(0.5, 0.1), window(3, 1)]).toEqual([1, 3.6]);
   });
 });
