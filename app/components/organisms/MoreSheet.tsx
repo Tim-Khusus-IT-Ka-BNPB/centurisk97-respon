@@ -22,7 +22,7 @@ export function MoreSheet() {
       trigger={{
         className: cn(
           barCell(false),
-          "group-open:font-bold group-open:text-primary group-open:before:absolute group-open:before:inset-x-4 group-open:before:top-0 group-open:before:h-mark group-open:before:bg-primary",
+          "group-open:font-bold group-open:text-primary group-open:before:absolute group-open:before:top-0 group-open:before:left-1/2 group-open:before:h-mark group-open:before:w-8 group-open:before:-translate-x-1/2 group-open:before:bg-accent",
         ),
         children: (
           <>

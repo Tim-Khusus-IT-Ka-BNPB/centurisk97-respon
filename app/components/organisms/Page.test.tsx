@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { ALL_TEXTS, renderPage, text } from "../../testing/render";
 import { Page } from "./Page";
 
-test("a public page: the skip link first, the call icon to the numbers page, row, bar and site map, no bell", async () => {
+test("a public page: the skip link first, 112 to the numbers page, row, bar and site map, no bell", async () => {
   renderPage(
     <Page texts={ALL_TEXTS} banner={{ title: "reports.title" }}>
       <p>Isi</p>
@@ -18,7 +18,7 @@ test("a public page: the skip link first, the call icon to the numbers page, row
   expect(main.getAttribute("tabindex")).toBe("-1");
   expect(main.textContent).toContain("Laporan saya");
   const call = document.querySelector("header a[href='/numbers']") as HTMLElement;
-  expect(call.getAttribute("aria-label")).toBe("Nomor penting");
+  expect(call.getAttribute("aria-label")).toBe("112 Nomor penting");
   expect(screen.getByRole("navigation", { name: "Menu utama" })).toBeTruthy();
   expect(screen.getByRole("navigation", { name: "Menu bawah" })).toBeTruthy();
   expect(screen.getByRole("navigation", { name: "Peta situs" })).toBeTruthy();

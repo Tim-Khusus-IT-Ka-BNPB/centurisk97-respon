@@ -20,11 +20,14 @@ test("the way home is the logo: marked on the home alone, and it changes the pag
   expect([first.textContent, first.getAttribute("href")]).toEqual([text("nav.skip"), "#main"]);
 });
 
-test("on a public page the call icon leads to the numbers page, a whole page load, and is never a call", async () => {
+test("on a public page 112 stands in the band and leads to the numbers page, a whole page load, and is never a call", async () => {
   renderPage(<SiteBand nav />, { path: "/info" });
   const header = await band();
   const call = header.querySelector("a[href='/numbers']") as HTMLAnchorElement;
-  expect([call.getAttribute("aria-label"), call.title]).toEqual([text("nav.numbers"), text("nav.numbers")]);
+  // The number is read on it, and its name says the number and where it leads.
+  expect(call.textContent).toBe("112");
+  const name = `112 ${text("nav.numbers")}`;
+  expect([call.getAttribute("aria-label"), call.title]).toEqual([name, name]);
   // The page is kept at install: the router never asks the server for its route first.
   expect(call.getAttribute("data-discover")).toBeNull();
   expect(header.querySelector("a[href^='tel:']")).toBeNull();

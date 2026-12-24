@@ -30,7 +30,7 @@ for (const [width, height] of [
       await page.goto("/");
       await page
         .locator("header")
-        .getByRole("link", { name: wordsOf(language)["nav.numbers"], exact: true })
+        .getByRole("link", { name: `112 ${wordsOf(language)["nav.numbers"]}`, exact: true })
         .click();
       await expect(page).toHaveURL(/\/numbers$/);
       const call = page.locator('main a[href="tel:112"]').first();

@@ -29,8 +29,13 @@ test("names the places in their order, then Laporan saya and the report button, 
   expect(nav.className).toContain("sticky");
   expect(nav.className).toContain("lg:block");
   expect(here(nav)).toEqual(["Info daerah"]);
-  // The report button is the one filled mark.
-  expect(within(nav).getByRole("link", { name: "Lapor bencana" }).className).toContain("bg-primary");
+  // The report button is the one filled mark, in BNPB's orange.
+  const filled = within(nav)
+    .getAllByRole("link")
+    .filter((link) => /(^| )bg-/.test(link.className));
+  expect(filled.map((link) => [link.textContent, link.className.includes("bg-accent")])).toEqual([
+    ["Lapor bencana", true],
+  ]);
 });
 
 test("a card of Situasi terkini marks Situasi terkini; the report pages mark nothing; the about page marks nothing", async () => {

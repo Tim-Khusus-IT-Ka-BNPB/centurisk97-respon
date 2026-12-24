@@ -1,11 +1,12 @@
 import { cn } from "../../lib/cn";
 
-// A bottom bar cell's look: the page open in the primary colour, bold, with a bar on top of the cell.
+// A bottom bar cell's look: the page open in navy, bold, with a short orange mark on top of the cell. A
+// cell is as wide as its words ask, and never under a finger's width.
 export const barCell = (current: boolean) =>
   cn(
-    "relative flex h-bar flex-col items-center justify-start gap-0.5 px-1 pt-2.5 text-center text-tab no-underline",
+    "relative flex h-bar min-w-target-min flex-col items-center justify-start gap-0.5 px-1 pt-2.5 text-center text-tab no-underline",
     current
-      ? "font-bold text-primary before:absolute before:inset-x-4 before:top-0 before:h-mark before:bg-primary"
+      ? "font-bold text-primary before:absolute before:top-0 before:left-1/2 before:h-mark before:w-8 before:-translate-x-1/2 before:bg-accent"
       : "font-medium text-muted hover:text-ink",
   );
 
