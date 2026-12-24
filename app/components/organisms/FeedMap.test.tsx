@@ -6,6 +6,7 @@ import { TextContext } from "../../lib/text";
 import { FEED_ALONE, FEED_ENTRY } from "../../testing/feed";
 import { ALL_TEXTS } from "../../testing/render";
 import { FeedMap } from "./FeedMap";
+import { ringsOf } from "./FeedScreen";
 
 const made = vi.hoisted(() => ({ maps: [] as FakeMap[], markers: [] as FakeMarker[], noWebGl: false, noCode: false }));
 
@@ -122,7 +123,7 @@ describe("the feed map", () => {
           [97.2, 5.1],
           [97.2, 5.1],
         ],
-        { padding: 56, maxZoom: 11, duration: 0 },
+        { padding: { top: 64, right: 64, bottom: 80, left: 64 }, maxZoom: 11, duration: 0 },
       ],
     ]);
     map.idle?.();
@@ -141,20 +142,70 @@ describe("the feed map", () => {
     const ring = (provinceName: string, lon: number) => ({
       provinceName,
       point: { lat: 5, lon },
-      total: 1,
-      slices: [{ hazardType: "flood", count: 1 }],
+      total: 2,
+      slices: [{ hazardType: "flood", count: 2 }],
     });
     const view = draw([FEED_ENTRY, { ...FEED_ENTRY, id: "again" }], [ring("Aceh", 97), ring("Riau", 98)]);
     await waitFor(() => expect(made.maps).toHaveLength(1));
     const map = made.maps[0] as FakeMap;
     map.load?.();
     const offsets = () => made.markers.map((marker) => marker.offset);
-    expect(offsets()).toEqual([[0, 0], [39, 0], null, null]);
+    expect(offsets()).toEqual([[0, 0], [40, 0], null, null]);
     map.zoom = 8;
     map.zoomed?.();
     expect(offsets().slice(2)).toEqual([
       [0, 0],
-      [26, 0],
+      [40, 0],
+    ]);
+    view.unmount();
+  });
+
+  test("each village is named once beside its mark, on the side with room", async () => {
+    made.maps.length = 0;
+    made.markers.length = 0;
+    const [wide, room] = [
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(80),
+      vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1100),
+    ];
+    try {
+      const east = { ...FEED_ENTRY.place, villageName: "Uji Dua" };
+      const view = draw([
+        FEED_ENTRY,
+        { ...FEED_ENTRY, id: "again" },
+        { ...FEED_ENTRY, id: "east", place: east, centre: { lat: 9, lon: 105 } },
+      ]);
+      await waitFor(() => expect(made.maps).toHaveLength(1));
+      (made.maps[0] as FakeMap).load?.();
+      const named = made.markers.map(({ options }) => [options.element.textContent, options.element.dataset.name]);
+      // The second mark of the first village stands where the name would, to the right.
+      expect(named).toEqual([
+        ["Uji Satu", "left"],
+        ["Uji Satu", "none"],
+        ["Uji Dua", "left"],
+      ]);
+      view.unmount();
+    } finally {
+      wide.mockRestore();
+      room.mockRestore();
+    }
+  });
+
+  test("zoomed out, an event alone in its province keeps its own mark beside the rings", async () => {
+    made.maps.length = 0;
+    made.markers.length = 0;
+    const bali = { ...FEED_ENTRY.place, provinceName: "Bali" };
+    const entries = [
+      FEED_ENTRY,
+      { ...FEED_ENTRY, id: "again" },
+      { ...FEED_ENTRY, id: "alone", place: bali, centre: { lat: -8, lon: 115 } },
+    ];
+    const view = draw(entries, ringsOf(entries));
+    await waitFor(() => expect(made.maps).toHaveLength(1));
+    (made.maps[0] as FakeMap).load?.();
+    const shown = made.markers.map(({ options }) => options.element).filter(({ style }) => style.display !== "none");
+    expect(shown.map((mark) => mark.getAttribute("aria-label"))).toEqual([
+      "Aceh: 2 kejadian, 2 banjir",
+      "Banjir di Desa/Kel. Uji Satu, Selesai ditangani",
     ]);
     view.unmount();
   });

@@ -243,7 +243,8 @@ export function Unavailable({
   );
 }
 
-// The map's province rings: the handled reports shown.
+// The map's province rings: the handled reports shown. One alone in its province keeps its own mark, which says
+// more than a 1 and leads straight to it.
 export function ringsOf(entries: readonly FeedEntry[]) {
   return provinceRings(
     entries.map((entry) => ({
@@ -251,7 +252,7 @@ export function ringsOf(entries: readonly FeedEntry[]) {
       hazardType: entry.hazardType,
       point: entry.centre,
     })),
-  );
+  ).filter((ring) => ring.total > 1);
 }
 
 export type FeedLoad =
@@ -329,7 +330,7 @@ export function EntriesMap({
         <FeedMap
           key={entries.map((entry) => entry.id).join()}
           markers={feedMarkers(entries, t)}
-          rings={entries.length > 1 ? ringsOf(entries) : []}
+          rings={ringsOf(entries)}
           pointed={pointed}
         />
       ) : null}

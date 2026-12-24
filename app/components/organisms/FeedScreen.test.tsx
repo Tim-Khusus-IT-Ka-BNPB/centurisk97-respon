@@ -224,6 +224,8 @@ test("on a kept copy or with no signal, the photos of the work and the map give 
   }
 });
 
-test("the map's rings hold the reports shown", () => {
-  expect(ringsOf([FEED_ENTRY]).map((ring) => [ring.provinceName, ring.total])).toEqual([["Aceh", 1]]);
+test("the map's rings hold the reports shown, and one alone in its province has none", () => {
+  const alone = { ...FEED_ENTRY, id: "alone", place: { ...FEED_ENTRY.place, provinceName: "Bali" } };
+  const rings = ringsOf([FEED_ENTRY, { ...FEED_ENTRY, id: "again" }, alone]);
+  expect(rings.map((ring) => [ring.provinceName, ring.total])).toEqual([["Aceh", 2]]);
 });

@@ -8,7 +8,7 @@ import { NAME, type TileLayer } from "./deskMap";
 export const SEA_TILES = `${TILES}/styles/fiord`;
 const LAND = "#1a3d6a";
 const EDGE = "#4a70a3";
-const ROAD = "#2c598e";
+const ROAD = "#244d7d";
 const TEXT = "#bed4eb";
 const QUIET = "#7fa8d2";
 

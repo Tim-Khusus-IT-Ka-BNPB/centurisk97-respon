@@ -301,6 +301,8 @@ export type MapMarker = {
   readonly hazardType: string;
   readonly centre: { readonly lat: number; readonly lon: number } | null;
   readonly label: string;
+  readonly village: string;
+  readonly province: string;
   readonly group: "open" | "working" | "done";
 };
 
@@ -314,5 +316,7 @@ export const feedMarkers = (entries: readonly FeedEntry[], t: Text): MapMarker[]
       village: entry.place.villageName,
       status: `feed.status.${entry.status}`,
     }),
+    village: entry.place.villageName,
+    province: entry.place.provinceName,
     group: STATUS_GROUPS[entry.status],
   }));
