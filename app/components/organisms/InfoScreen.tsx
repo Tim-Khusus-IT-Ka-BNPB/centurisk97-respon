@@ -1,5 +1,5 @@
 import { Button, CallRow, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { Link, useNavigation, useSubmit } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Nation, OutlookView } from "../../../src/contract/outlook";
@@ -91,6 +91,15 @@ export type Located = "none" | "unavailable";
 
 type Reading = { readonly kind: "idle" | "reading" } | { readonly kind: "failed"; readonly reason: string };
 
+// A notice on the navy, in the page's own ink: it would take the stage's white.
+function Said(props: ComponentProps<typeof Notice>) {
+  return (
+    <div className="text-ink">
+      <Notice {...props} />
+    </div>
+  );
+}
+
 // Reads the phone's place and opens its regency's three days; the reading goes in a post, never in
 // the address. It needs script, so a page without it keeps the search alone.
 function LocateRegency() {
@@ -116,7 +125,7 @@ function LocateRegency() {
   };
   return (
     <div className="flex flex-col gap-2">
-      {reading.kind === "failed" ? <Notice kind="error">{t(`card.placeSearch.${reading.reason}`)}</Notice> : null}
+      {reading.kind === "failed" ? <Said kind="error">{t(`card.placeSearch.${reading.reason}`)}</Said> : null}
       <Button
         type="button"
         variant="onHero"
@@ -136,12 +145,12 @@ function LocateRegency() {
 // What the search came to, when it is not a list of places.
 function Told({ load }: { readonly load: Exclude<InfoLoad, { readonly kind: "outlook" }> }) {
   const t = useText();
-  if (load.kind === "limit") return <Notice kind="limit">{limitText(t, load.envelope, Date.now())}</Notice>;
-  if (load.kind === "short") return <Notice kind="info">{t("info.search.short")}</Notice>;
-  if (load.kind === "unavailable") return <Notice kind="error">{t("info.unavailable")}</Notice>;
-  if (load.kind === "none") return <Notice kind="info">{t("info.none")}</Notice>;
+  if (load.kind === "limit") return <Said kind="limit">{limitText(t, load.envelope, Date.now())}</Said>;
+  if (load.kind === "short") return <Said kind="info">{t("info.search.short")}</Said>;
+  if (load.kind === "unavailable") return <Said kind="error">{t("info.unavailable")}</Said>;
+  if (load.kind === "none") return <Said kind="info">{t("info.none")}</Said>;
   if (load.kind === "results" && load.regencies.length === 0)
-    return <Notice kind="info">{t("info.search.none", { query: load.query })}</Notice>;
+    return <Said kind="info">{t("info.search.none", { query: load.query })}</Said>;
   return null;
 }
 
@@ -169,7 +178,7 @@ function SearchStage({
             </div>
             {/* Above the search, which its words send the reader to. */}
             {located === null ? null : (
-              <Notice kind="error">{t(located === "none" ? "info.locate.none" : "info.unavailable")}</Notice>
+              <Said kind="error">{t(located === "none" ? "info.locate.none" : "info.unavailable")}</Said>
             )}
             <InfoSearch query={load.query} unreachable={load.kind === "unreachable"} />
             <Told load={load} />
