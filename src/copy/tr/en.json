@@ -328,8 +328,6 @@
   "chat.box.send": "Send message",
   "chat.box.sending": "Recording...",
   "chat.box.useCard": "Choose an answer on the card above, or type \"kembali\" to change your previous answer.",
-  "chat.aside.progress": "Report completeness",
-  "chat.aside.percent": "{percent}% complete",
   "chat.aside.help": "See help for reporting",
   "chat.posterPlace": "Location from the poster: Desa/Kel. {village}, Kec. {district}. If the incident is somewhere else, change it in the summary before sending.",
   "chat.box.story": "Tell us what happened",

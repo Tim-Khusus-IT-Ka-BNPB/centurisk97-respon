@@ -325,8 +325,6 @@
   "chat.box.send": "Kirim pesan",
   "chat.box.sending": "Lagi nyatat...",
   "chat.box.useCard": "Pilih jawaban di kartu di ata, atau ketik \"kembali\" untuk ngubah jawaban sai sebelumni.",
-  "chat.aside.progress": "Kelengkapan laporan",
-  "chat.aside.percent": "{percent}% lengkap",
   "chat.aside.help": "Lihat bantuan melapor",
   "chat.posterPlace": "Lokasi jak poster: Desa/Kel. {village}, Kec. {district}. Lamon kejadianni di tempat lain, ubah di ringkasan sebelum ngirim.",
   "chat.box.story": "Cawakon api sai jadi",
