@@ -62,8 +62,9 @@ export function NationMap({ nation = null, ground = "sea", className, children }
   const first = marks[0];
   const placed = marks.flatMap(({ label, ...mark }) => (label === null ? [] : [{ ...mark, label }]));
   const foot = first?.label === null ? "" : "@min-[64rem]:hidden";
-  // Words that would run off the right edge stand left of their line.
-  const isLate = first !== undefined && first.x > NATION.width * 0.6;
+  // Its words stand on the side of their line that has more room.
+  const isLate = first !== undefined && first.x > NATION.width / 2;
+  const aside = first && percent(isLate ? NATION.width - first.x : first.x, NATION.width);
   return (
     <div className={cn("@container relative", className)}>
       <div className="relative aspect-[47/18]">
@@ -96,7 +97,11 @@ export function NationMap({ nation = null, ground = "sea", className, children }
           </svg>
         )}
         {first === undefined ? null : (
-          <Placed at={first} className={cn("bottom-0 border-white border-l", foot)} />
+          <div
+            className={cn("absolute bottom-0 border-white", isLate ? "border-r" : "border-l", foot)}
+            // biome-ignore lint/style/noInlineStyles: from the same side as the words at its foot, or the two part by a pixel
+            style={{ top: percent(first.y, NATION.height), [isLate ? "right" : "left"]: aside }}
+          />
         )}
         {marks.map((mark) => (
           <Placed
@@ -127,11 +132,7 @@ export function NationMap({ nation = null, ground = "sea", className, children }
         <div
           className={cn("border-white pt-3", foot, isLate ? "border-r pr-2.5 text-right" : "border-l pl-2.5")}
           // biome-ignore lint/style/noInlineStyles: the words stand at the foot of the line from their regency
-          style={
-            isLate
-              ? { marginRight: percent(NATION.width - first.x, NATION.width) }
-              : { marginLeft: percent(first.x, NATION.width) }
-          }
+          style={{ [isLate ? "marginRight" : "marginLeft"]: aside }}
         >
           <Words mark={first} />
         </div>
