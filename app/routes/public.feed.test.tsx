@@ -158,6 +158,7 @@ describe("public pages read on the server", () => {
     // The page is named by the village, with its regency and province.
     expect(screen.getByRole("heading", { level: 1, name: "Uji Satu" })).toBeTruthy();
     expect(screen.getByText("Aceh Utara, Aceh")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Banjir bandang" })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Kabar Anda sudah tampil di bawah.");
     view.unmount();
     const answered = renderPage(routeElement(FeedCardRoute, { loaderData: read, actionData: refused.data }), {

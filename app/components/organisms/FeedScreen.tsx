@@ -87,6 +87,8 @@ export function FeedCard({
   const media = useMedia();
   const anchor = `feed-${entry.id}`;
   const { icon, ink } = STANDING[entry.status];
+  // On its own page the event leads what follows it.
+  const Title = commentsLink ? "h3" : "h2";
   return (
     // With large words on a small phone the disc stands over them, not beside them.
     <li className="@container border-t border-line first:border-t-0">
@@ -110,9 +112,12 @@ export function FeedCard({
                 {hazard}
               </p>
             ) : null}
-            <h3 id={`${anchor}-title`} className="text-balance text-page font-bold tracking-[-0.02em]">
+            <Title
+              id={`${anchor}-title`}
+              className={cn("text-balance", commentsLink ? "text-page font-bold tracking-[-0.02em]" : "text-heading")}
+            >
               {subtype ?? hazard}
-            </h3>
+            </Title>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <p className={cn("flex items-center gap-1.5 text-meta font-bold", ink)}>
