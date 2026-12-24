@@ -5,6 +5,7 @@ import { FAILED_TEXTS } from "../../lib/failedTexts";
 import { keepsEmergency } from "../../lib/hooks";
 import { useText } from "../../lib/text";
 import { EmergencyPanel } from "./EmergencyPanel";
+import { NationMap } from "./NationMap";
 import { WithTexts } from "./Page";
 import { SiteBand } from "./SiteBand";
 
@@ -59,7 +60,8 @@ function Failed() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteBand nav={false} languages={false} />
-      <main id="main" tabIndex={-1} className="navy flex flex-1 flex-col outline-none">
+      <main id="main" tabIndex={-1} className="navy relative isolate flex flex-1 flex-col overflow-hidden outline-none">
+        <NationMap className="absolute! top-1/2 left-1/2 -z-10 w-[max(100%,60rem)] -translate-1/2 opacity-20" />
         <div className="mx-auto grid w-full max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-9 px-4 py-10 md:px-6 md:py-16 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-center lg:gap-20 lg:py-24">
           <div className="flex flex-col gap-5">
             <div role="alert" className="flex flex-col gap-5">

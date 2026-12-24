@@ -1,4 +1,4 @@
-import { buttonStyles } from "@centurisk97/platform/kit";
+import { Icon } from "@centurisk97/platform/kit";
 import { data, Link } from "react-router";
 import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
@@ -18,17 +18,27 @@ export const meta = (args: Route.MetaArgs) =>
 export const loader = ({ request }: Route.LoaderArgs) =>
   data({ texts: pickTexts(PAGE_TEXTS.notFound, null, languageOf(request)) }, { status: 404 });
 
+const WAYS = [
+  { to: "/", label: "notFound.home" },
+  { to: "/help", label: "help.title" },
+] as const;
+
 function NotFoundScreen() {
   const t = useText();
   return (
-    <div className="flex flex-col gap-3 sm:flex-row">
-      <Link to="/" className={buttonStyles({ variant: "primary", size: "main", className: "px-7" })}>
-        {t("notFound.home")}
-      </Link>
-      <Link to="/help" className={buttonStyles({ size: "main", className: "px-7" })}>
-        {t("help.title")}
-      </Link>
-    </div>
+    <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-10 md:grid-cols-2">
+      {WAYS.map(({ to, label }) => (
+        <li key={to} className="border-t border-line">
+          <Link
+            to={to}
+            className="group flex min-h-20 items-center justify-between gap-4 py-4 text-heading text-ink no-underline"
+          >
+            <span className="min-w-0 underline-offset-4 group-hover:underline">{t(label)}</span>
+            <Icon name="chevronRight" className="shrink-0 text-muted" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

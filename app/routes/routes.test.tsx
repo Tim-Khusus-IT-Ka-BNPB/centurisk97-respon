@@ -1,5 +1,5 @@
 import { colors } from "@centurisk97/platform/colors";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
 import { SAMPLE_FIELD_ERROR } from "../../src/testing/samples";
@@ -92,6 +92,7 @@ describe("route modules", () => {
     renderPage(routeElement(NotFoundRoute, { loaderData: loaded.data }), { path: "/nowhere" });
     expect(await screen.findByRole("heading", { name: "Halaman tidak ditemukan" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ke halaman awal" }).getAttribute("href")).toBe("/");
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Bantuan" }).getAttribute("href")).toBe("/help");
   });
 
   test("the app installs with its name, the kit's colours, icons and three ways in from the home screen", async () => {
@@ -214,5 +215,15 @@ describe("language route", () => {
     renderPage(routeElement(LanguageRoute, { loaderData: loaded }), { path: "/language" });
     expect(await screen.findByRole("heading", { name: "Pilih bahasa Anda" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Tutup" }).getAttribute("href")).toBe("/report?village=1");
+    // Each language stands under its island's name, and the one in use says so.
+    expect(within(screen.getByRole("group", { name: "Sumatra" })).getByRole("button", { name: "Aceh" })).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("button")
+        .filter((button) => button.getAttribute("aria-current") === "true")
+        .map((button) => button.textContent),
+    ).toEqual(["Indonesia"]);
+    const back = document.querySelector<HTMLInputElement>('main form[action="/language"] input[name="back"]');
+    expect(back?.value).toBe("/report?village=1");
   });
 });

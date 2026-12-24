@@ -1,5 +1,6 @@
-import { buttonStyles, CallRow, Icon } from "@centurisk97/platform/kit";
+import { buttonStyles } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
+import { EmergencyCall } from "../components/organisms/NumberLines";
 import { Page } from "../components/organisms/Page";
 import { useText } from "../lib/text";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
@@ -21,18 +22,16 @@ function OfflineScreen() {
   const t = useText();
   return (
     <section aria-labelledby="offline-title" className="flex flex-col gap-6 pt-2">
-      <span
-        aria-hidden="true"
-        className="flex size-12 shrink-0 items-center justify-center self-start rounded-control bg-sunken text-ink"
-      >
-        <Icon name="circleAlert" className="size-6" />
-      </span>
-      <h1 id="offline-title" className="text-section font-extrabold">
-        {t("offline.title")}
-      </h1>
-      <p className="max-w-[60ch]">{t("offline.body")}</p>
-      <CallRow number="112" label={t("notice.lifeLine.call")} first />
-      <Link to="/" reloadDocument className={buttonStyles({ size: "main", className: "self-start" })}>
+      <div className="flex flex-col gap-3">
+        <h1 id="offline-title" className="text-display text-balance">
+          {t("offline.title")}
+        </h1>
+        <p className="max-w-[60ch] text-pretty md:text-card">{t("offline.body")}</p>
+      </div>
+      <div className="flex">
+        <EmergencyCall label={t("notice.lifeLine.call")} />
+      </div>
+      <Link to="/" reloadDocument className={buttonStyles({ size: "main", className: "px-7 sm:self-start" })}>
         {t("offline.home")}
       </Link>
     </section>
