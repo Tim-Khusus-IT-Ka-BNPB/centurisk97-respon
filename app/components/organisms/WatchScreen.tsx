@@ -35,7 +35,7 @@ function LevelCount({ level, count }: { readonly level: Regency["level"]; readon
   return (
     <span className="flex min-w-0 items-baseline gap-2.5">
       <span aria-hidden="true" className={cn("size-3 shrink-0 rounded-full", LEVEL_FILL[level])} />
-      <span className="text-page font-bold tabular-nums tracking-[-0.02em]">{count}</span>
+      <span className="text-page font-bold tracking-[-0.02em]">{count}</span>
       <span className="font-semibold">{t("map.regions", { level: `info.level.${level}` })}</span>
     </span>
   );
