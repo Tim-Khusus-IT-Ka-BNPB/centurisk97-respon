@@ -1,5 +1,6 @@
 import { breakAfterSlash, useMountFocus } from "@centurisk97/platform/kit";
 import type { ComponentProps, ReactNode } from "react";
+import type { SigapPose } from "../../lib/sigap";
 import { SigapFigure } from "./SigapFigure";
 
 // One step of a report: a white card, Sigap beside its question. The question takes focus when the card arrives,
@@ -19,7 +20,7 @@ export function AskCard({
   readonly title: string;
   readonly lead?: ReactNode;
   readonly progress?: string | null;
-  readonly pose: string;
+  readonly pose: SigapPose;
   readonly focusHeading?: boolean;
   // Said before the question: what went wrong with the last answer.
   readonly notices?: ReactNode;

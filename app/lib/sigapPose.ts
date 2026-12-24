@@ -10,7 +10,7 @@ export function toldOfDanger({ notices, transcript, card }: DraftBody): boolean 
   return has("lifeLine") && told && !has("resumed") && card.kind !== "summary";
 }
 
-const AT: Partial<Readonly<Record<Card["kind"], string>>> = {
+const AT: Partial<Readonly<Record<Card["kind"], SigapPose>>> = {
   placeSearch: "teropong",
   regencyVillages: "teropong",
   placeConfirm: "tunjuk",

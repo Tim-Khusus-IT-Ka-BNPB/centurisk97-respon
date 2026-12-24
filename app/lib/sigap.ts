@@ -60,5 +60,23 @@ export const SIGAP_LOOPS = 2;
 
 export const sigapSrc = (file: string) => `/sigap/${file}.webp`;
 
+// The poses that stand beside a report's questions: each has the same render at 256px too, a third of the bytes.
+export const SIGAP_POSES = [
+  "cari",
+  "hp",
+  "ht",
+  "ide",
+  "lambai",
+  "pikir",
+  "sapa",
+  "sedih",
+  "status",
+  "tablet",
+  "teropong",
+  "tunjuk",
+] as const;
+export type SigapPose = (typeof SIGAP_POSES)[number];
+export const sigapSmall = (pose: SigapPose) => `/sigap/small/${pose}.webp`;
+
 // The two waving renders share one body: between them only the hand moves, so no hop.
 export const sameBody = (a: string, b: string) => a.startsWith("lambai") && b.startsWith("lambai");

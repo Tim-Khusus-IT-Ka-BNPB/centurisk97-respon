@@ -1,13 +1,15 @@
 import { cn } from "../../lib/cn";
-import { sigapSrc } from "../../lib/sigap";
+import { type SigapPose, sigapSmall, sigapSrc } from "../../lib/sigap";
 
-// Sigap standing beside a question: one still picture, so a weak phone fetches nothing more, and no control, so he is
+// Sigap standing beside a question: one still picture, a third of the bytes on a phone, and no control, so he is
 // never in the way of an answer. The render has air on both sides; the box is as wide as he is.
-export function SigapFigure({ pose, className }: { readonly pose: string; readonly className?: string }) {
+export function SigapFigure({ pose, className }: { readonly pose: SigapPose; readonly className?: string }) {
   return (
     <span aria-hidden="true" className={cn("relative block shrink-0", className)}>
       <img
         src={sigapSrc(pose)}
+        srcSet={`${sigapSmall(pose)} 256w, ${sigapSrc(pose)} 640w`}
+        sizes="(min-width: 48rem) 156px, 84px"
         alt=""
         width={112}
         height={112}
