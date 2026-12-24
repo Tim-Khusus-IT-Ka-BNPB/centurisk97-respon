@@ -74,7 +74,7 @@ function Tile({
         door={door}
         title={title}
         whole
-        look="text-[min(8.5vw,clamp(1.75rem,1.3rem+1.4vw,2.5rem))] leading-tight font-semibold tracking-[-0.034em]"
+        look="text-[max(1rem,min(8.5vw,clamp(1.75rem,1.3rem+1.4vw,2.5rem)))] leading-tight font-semibold tracking-[-0.034em]"
       />
       <p className="mt-1 max-w-[34ch] text-pretty text-map-text lg:text-card">{t(note)}</p>
       {children}
