@@ -79,7 +79,7 @@ describe("the outlook over the country", () => {
     await isQuiet(testBindings({}, { clock: manualClock("2026-11-27T11:00:01Z") }).bindings);
   });
 
-  test("the same for everyone: kept half a minute, and counted against no visitor", async () => {
+  test("the same for everyone: kept half a minute, and shown to a whole crowd behind one address", async () => {
     const clock = manualClock("2026-11-26T03:00:00Z");
     const kept = testBindings({}, { clock, edge: edgeCache(clock) }).bindings;
     expect(await (await open(NATION, kept)).json()).not.toBeNull();

@@ -13,7 +13,7 @@ import { type Owned, ownedDraft } from "./turn";
 
 // The same for everyone, and never long behind the list beside it (publicFeed.ts).
 const NATION_SECONDS = 30;
-// A regency's land changes with the place data alone, and drawing it takes a moment.
+// A regency's land changes with the place data alone.
 const LAND_SECONDS = 3600;
 // The land around a village: a disaster brings many reports from the same few in a short time.
 const VILLAGE_SECONDS = 600;
