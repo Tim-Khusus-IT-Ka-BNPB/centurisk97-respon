@@ -295,7 +295,12 @@ test("at 200% text on a 320 by 568 phone the header and the bottom bar keep ever
         (one) => one !== home && one.getBoundingClientRect().width > 0 && !one.classList.contains("sr-only"),
       );
       const first = Math.min(...buttons.map((one) => one.getBoundingClientRect().left));
-      for (const line of lines(home))
+      // Beside 112 at this size the kit has no room for the name and leaves it to be read out only, in a box of
+      // a pixel: nothing of it is drawn then.
+      const named = [...home.querySelectorAll("span")].filter(
+        (one) => one.childElementCount === 0 && (one.parentElement?.getBoundingClientRect().width ?? 0) > 1,
+      );
+      for (const line of named.flatMap(lines))
         if (line.right > first) found.push(`name runs to ${line.right}, a button at ${first}`);
       const bar = document.querySelector('nav[aria-label="Menu bawah"]') as HTMLElement;
       const cells = [...bar.querySelectorAll(":scope > ul > li")];
