@@ -60,8 +60,8 @@ function Lines({ entries, keys }: { readonly entries: readonly Entry[]; readonly
           <li
             key={keys[index]}
             className={cn(
-              "flex max-w-full items-start gap-2 md:gap-2.5",
-              own ? "max-w-[88%] self-end" : "self-start",
+              "flex items-start gap-2 md:gap-2.5",
+              own ? "max-w-[min(88%,42rem)] self-end" : "max-w-[min(100%,42rem)] self-start",
               opensRun || own ? "not-first:mt-1.5" : "",
             )}
           >
