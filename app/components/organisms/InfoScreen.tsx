@@ -1,4 +1,4 @@
-import { Button, CallRow, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
+import { Button, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
 import { type ComponentProps, useState } from "react";
 import { Link, useNavigation, useSubmit } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
@@ -6,12 +6,14 @@ import type { Nation, OutlookView } from "../../../src/contract/outlook";
 import type { Instant } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { readPosition } from "../../lib/device";
+import { SECTION_TITLE } from "../../lib/look";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { OutlookAdvice, OutlookStage } from "./InfoOutlook";
 import { InfoSearch } from "./InfoSearch";
 import { NationLegend } from "./NationLegend";
 import { NationMap } from "./NationMap";
+import { NumberLines } from "./NumberLines";
 import { SavedNotice } from "./SavedNotice";
 import { SigapAvatar } from "./SigapAvatar";
 import { WarningPanel } from "./WarningPanel";
@@ -36,18 +38,17 @@ const COLUMN = "mx-auto w-full max-w-[72rem] px-4 md:px-6";
 // Whom to call: beside what to prepare on a wide screen, or alone, a number beside the other.
 function Calls({ contact, beside }: { readonly contact: OutlookView["contact"] | null; readonly beside: boolean }) {
   const t = useText();
+  const national = ["112", "117"].map((number) => ({ number, label: t(`card.sent.numbers.${number}`) }));
+  const own =
+    contact === null || contact.level === "national"
+      ? []
+      : [{ number: contact.phone, label: t("emergency.callBpbd", { name: contact.name }) }];
   return (
     <section aria-labelledby="info-call" className="flex flex-col gap-4 lg:gap-5">
       <h2 id="info-call" className="text-heading">
         {t("info.call.title")}
       </h2>
-      <div className={cn("grid gap-3", !beside && "md:grid-cols-2")}>
-        <CallRow number="112" label={t("emergency.call112")} first />
-        <CallRow number="117" label={t("emergency.call117")} />
-        {contact && contact.level !== "national" ? (
-          <CallRow number={contact.phone} label={t("emergency.callBpbd", { name: contact.name })} />
-        ) : null}
-      </div>
+      <NumberLines size="small" rows={[...national, ...own]} className={cn(!beside && "md:grid-cols-2")} />
     </section>
   );
 }

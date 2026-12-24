@@ -35,8 +35,11 @@ const SIZE = {
   small: "text-[min(12vw,2rem)] leading-none tracking-[-0.025em]",
 } as const;
 
+// A BPBD's own number, not a short national one: at a small size too it leaves no room beside it for who answers.
+const LONG = 8;
+
 // Numbers to call on hairlines, each line the call: the number first, then who answers. A large one has its words
-// under it on a wide screen; a small one always has them beside it, or under it where the text is large.
+// under it on a wide screen; a small one has them beside it, or under it where the number is long or the text large.
 export function NumberLines({
   rows,
   size,
@@ -46,19 +49,16 @@ export function NumberLines({
   readonly size: keyof typeof SIZE;
   readonly className?: string;
 }) {
-  const under =
-    size === "large"
-      ? "md:col-span-2 md:col-start-1 md:row-start-2 @max-[15rem]:col-span-2 @max-[15rem]:col-start-1 @max-[15rem]:row-start-2"
-      : "@max-[15rem]:col-span-2 @max-[15rem]:col-start-1 @max-[15rem]:row-start-2";
   return (
     <ul className={cn("grid grid-cols-[minmax(0,1fr)] gap-x-8", className)}>
       {rows.map(({ number, label, note }) => (
         <li key={number} className="@container border-t border-line">
           <a
-            href={`tel:${number.replace(/\D/g, "")}`}
+            href={`tel:${number.replace(/[^\d+]/g, "")}`}
             className={cn(
               "group grid min-h-target-main grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3.5 text-ink no-underline @max-[15rem]:grid-cols-[minmax(0,1fr)_auto]",
               size === "large" && "md:grid-cols-[minmax(0,1fr)_auto] md:py-5",
+              number.length > LONG && "grid-cols-[minmax(0,1fr)_auto]",
             )}
           >
             <b
@@ -70,7 +70,15 @@ export function NumberLines({
             >
               {number}
             </b>{" "}
-            <span className={cn("min-w-0", size === "large" && "lg:text-card", under)}>{label}</span>
+            <span
+              className={cn(
+                "min-w-0 @max-[15rem]:col-span-2 @max-[15rem]:col-start-1 @max-[15rem]:row-start-2",
+                size === "large" && "md:col-span-2 md:col-start-1 md:row-start-2 lg:text-card",
+                number.length > LONG && "col-span-2 col-start-1 row-start-2",
+              )}
+            >
+              {label}
+            </span>
             <Icon name="phone" className={cn("size-5 text-primary", number === "112" && "text-signal-ink")} />
           </a>
           {note ? <p className="pb-5 text-meta text-muted">{note}</p> : null}

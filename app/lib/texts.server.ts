@@ -144,8 +144,6 @@ export const PAGE_TEXTS = {
     "watch.forecast.title",
     // Too many place searches from one network says when to search again.
     "limit.",
-    "emergency.call112",
-    "emergency.call117",
     "emergency.callBpbd",
     // Reading the phone's place, worded as on the report's place card.
     "card.placeSearch.locate",

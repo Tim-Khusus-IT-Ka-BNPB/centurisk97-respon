@@ -90,6 +90,13 @@ describe("the regional outlook", () => {
     expect(screen.queryByText("Tidak ada ancaman yang diperkirakan.")).toBeNull();
   });
 
+  test("a BPBD's number written with its country's code is called with it", async () => {
+    const contact = { ...OUTLOOK.contact, phone: "+62 800-1108-0001" } as typeof OUTLOOK.contact;
+    draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, contact } });
+    expect(await screen.findByRole("link", { name: /^\+62 800-1108-0001/ })).toBeTruthy();
+    expect(phones()).toEqual(["tel:112", "tel:117", "tel:+6280011080001"]);
+  });
+
   test("with no BPBD of its own and no threat: 112 and 117 alone, and nothing to prepare for", async () => {
     const days = OUTLOOK.days.map((day) => ({ ...day, threats: [] }));
     draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, days, contact: { level: "national" } } });
