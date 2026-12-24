@@ -1,11 +1,7 @@
 import { expect, test } from "vitest";
-import { topicAnchor, topicGroups, topicIcon } from "./prepare";
+import { topicAnchor, topicGroups } from "./prepare";
 
-test("each topic has its mark: a known hazard its own, an unknown one a warning, never the unknown mark", () => {
-  expect(topicIcon({ id: "gempa", kind: "hazard", hazardType: "earthquake" })).toBe("activity");
-  expect(topicIcon({ id: "baru", kind: "hazard", hazardType: null })).toBe("triangleAlert");
-  expect(topicIcon({ id: "hoaks", kind: "ready", hazardType: null })).toBe("messageCircleX");
-  expect(topicIcon({ id: "lain", kind: "ready", hazardType: null })).toBe("circleHelp");
+test("a topic's place on the page is named by its id", () => {
   expect(topicAnchor("tas-siaga")).toBe("prepare-tas-siaga");
 });
 

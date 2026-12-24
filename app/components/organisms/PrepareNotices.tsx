@@ -3,40 +3,31 @@ import { Link } from "react-router";
 import { dateText } from "../../../src/copy/time";
 import { wholeLoadProps } from "../../lib/nav";
 import { useText } from "../../lib/text";
+import { DangerPanel } from "./DangerPanel";
 
 // When a life is at risk this page is not the help: 112 and Nomor penting come before everything,
-// the only red object on the page. On a phone the call comes before its note, and below 360px the block
-// is tighter, so 112 sits above the bottom bar in every language.
+// the only red object on the page.
 export function LifeBlock() {
   const t = useText();
   return (
-    <section
-      aria-labelledby="prepare-life"
-      className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-card border border-signal bg-signal-tint p-4 max-[359px]:gap-y-2 max-[359px]:p-3 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-4 md:p-6"
-    >
-      <span className="grid size-10 place-items-center rounded-control bg-signal text-on-signal md:row-span-2">
-        <Icon name="siren" className="size-5" />
-      </span>
-      <h2 id="prepare-life" className="text-card font-extrabold">
-        {t("prepare.life.title")}
-      </h2>
-      <div className="col-span-2 flex flex-wrap gap-2 md:col-span-1 md:col-start-3 md:row-span-2 md:row-start-1">
-        <a href="tel:112" className={buttonStyles({ variant: "signal", size: "main" })}>
-          <Icon name="phone" />
-          {t("notice.lifeLine.call")}
-        </a>
+    <section aria-labelledby="prepare-life">
+      <DangerPanel
+        row
+        title={
+          <h2 id="prepare-life" className="text-heading">
+            {t("prepare.life.title")}
+          </h2>
+        }
+        note={t("prepare.life.lead")}
+      >
         <Link
           to="/numbers"
           {...wholeLoadProps("/numbers")}
           className={buttonStyles({ variant: "secondary", size: "main" })}
         >
-          <Icon name="phone" />
           {t("prepare.life.numbers")}
         </Link>
-      </div>
-      <p className="order-last col-span-2 text-body text-ink md:order-none md:col-span-1 md:col-start-2">
-        {t("prepare.life.lead")}
-      </p>
+      </DangerPanel>
     </section>
   );
 }
@@ -69,13 +60,13 @@ export function PrepareFailed() {
   return (
     <section
       aria-labelledby="prepare-failed"
-      className="flex flex-col items-start gap-4 rounded-card bg-warn-tint p-6 md:p-8"
+      className="flex flex-col items-start gap-4 rounded-dock bg-warn-tint p-5 md:p-8"
     >
       <Icon name="triangleAlert" className="size-6 text-warn-icon" />
-      <h2 id="prepare-failed" className="text-page font-bold">
+      <h2 id="prepare-failed" className="text-heading">
         {t("prepare.failed.title")}
       </h2>
-      <p className="text-body text-ink">{t("prepare.failed.body")}</p>
+      <p className="max-w-[60ch]">{t("prepare.failed.body")}</p>
       <div className="flex flex-wrap gap-2">
         <a href="/prepare" className={buttonStyles({ variant: "secondary" })}>
           <Icon name="rotateCw" />

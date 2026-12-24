@@ -23,6 +23,7 @@ const topic = (id: string, over: Partial<Topic> = {}): Topic => ({
   lists: [
     { kind: "tanda", items: [`Tanda ${id}`], untranslated: [] },
     { kind: "sebelum", items: [`Sebelum ${id}`], untranslated: [] },
+    { kind: "saat", items: [`Saat ${id}`], untranslated: [] },
     { kind: "sesudah", items: [`Sesudah ${id}`], untranslated: [] },
   ],
   sources: SOURCES,
@@ -101,6 +102,15 @@ describe("the page", () => {
         .map((h) => h.textContent),
     ).toEqual(["Bila nyawa terancam sekarang", "Jenis bencana", "Bersiap sebelum bencana"]);
     expect(within(main).getByText("2 topik")).toBeTruthy();
+    // Each hazard is picked from its sign and each getting-ready topic by its name, only those there are.
+    const picks = [...main.querySelectorAll<HTMLAnchorElement>("ul a[href^='#prepare-']")].filter(
+      (link) => link.closest("nav") === null,
+    );
+    expect(picks.map((link) => [link.getAttribute("href"), link.textContent])).toEqual([
+      ["#prepare-gempa", "Judul gempa"],
+      ["#prepare-asing", "Judul asing"],
+      ["#prepare-tas-siaga", "Judul tas-siaga"],
+    ]);
     // The jump list names both groups, the first chip of each describing its group.
     const nav = within(main).getByRole("navigation", { name: "Topik Edukasi siaga" });
     expect(
@@ -114,7 +124,7 @@ describe("the page", () => {
       within(quake)
         .getAllByRole("heading", { level: 4 })
         .map((h) => h.textContent),
-    ).toEqual(["Tanda bahaya", "Sebelum", "Sesudah", "Sumber"]);
+    ).toEqual(["Tanda bahaya", "Sebelum", "Saat kejadian", "Sesudah", "Sumber"]);
     expect(quake.querySelectorAll("ol > li > span")[1]?.textContent).toBe("2");
     // Sources: a PDF says so, one with no https address is named as text.
     expect(
