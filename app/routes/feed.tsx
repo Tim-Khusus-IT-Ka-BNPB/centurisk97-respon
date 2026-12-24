@@ -45,7 +45,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   );
 }
 
-// The same title band as every public page; Sigap's word follows the view.
+// The same title band as every public page; Sigap speaks on the warnings alone.
 export default function FeedRoute({ loaderData }: Route.ComponentProps) {
   const watch = loaderData.mode === "watch";
   return (
@@ -55,7 +55,7 @@ export default function FeedRoute({ loaderData }: Route.ComponentProps) {
       banner={{
         title: "feed.title",
         lead: watch ? "watch.lead" : "feed.lead",
-        sigap: watch ? { scene: "warning", copy: "sigap.watch" } : { scene: "info", copy: "sigap.feed" },
+        sigap: watch ? "sigap.watch.text" : undefined,
       }}
     >
       {loaderData.mode === "watch" ? (

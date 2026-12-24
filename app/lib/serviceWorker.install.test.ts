@@ -94,7 +94,7 @@ test("install asks for the pictures the pages it keeps draw at rest, and for no 
     return advicePage(path.slice(1) || "home");
   };
   await install();
-  const resting = ["sapa", ...[SIGAP_SCENES.greet, SIGAP_SCENES.numbers].map(([[file]]) => file)];
+  const resting = ["sapa", SIGAP_SCENES.greet[0][0]];
   expect(asked.filter((path) => /^\/(sigap|photos|map)\//.test(path)).sort()).toEqual(
     [
       ...resting.map(sigapSrc),
@@ -222,7 +222,7 @@ test("install ends in its own time whatever breaks, and keeps the home (I1, I2)"
   expect(await kept("/")).toContain("broken.js");
   expect(await kept("/assets/broken.js")).toBeUndefined();
   expect(await kept("/sigap/sapa.webp")).toBeUndefined();
-  expect(await kept("/sigap/ht3.webp")).toBe("file");
+  expect(await kept("/sigap/lambai.webp")).toBe("file");
   expect(await kept("/offline")).toContain("<p>offline</p>");
 });
 

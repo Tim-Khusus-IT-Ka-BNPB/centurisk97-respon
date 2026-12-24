@@ -33,7 +33,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export default function PrepareRoute({ loaderData: { education, texts, savedAt } }: Route.ComponentProps) {
   return (
-    <Page texts={texts} wide banner={{ title: "prepare.title", lead: "prepare.lead" }}>
+    <Page texts={texts} wide banner={{ title: "prepare.title", lead: "home.door.education.note" }}>
       <PrepareScreen education={education} savedAt={savedAt} />
     </Page>
   );

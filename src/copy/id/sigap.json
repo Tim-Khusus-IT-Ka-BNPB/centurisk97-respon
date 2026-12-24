@@ -1,14 +1,7 @@
 {
   "sigap.tap": "Sapa Sigap",
   "sigap.home.tour": "Lihat tur singkat",
-  "sigap.feed.title": "Kabar dari warga",
-  "sigap.feed.text": "Yang tampil hanya laporan yang sudah ditindaklanjuti petugas, tanpa nama pelapor.",
-  "sigap.info.title": "Prediksi 3 hari",
   "sigap.info.text": "Ini prakiraan, bukan peringatan resmi. Peringatan resmi cuaca tetap dari BMKG.",
-  "sigap.numbers.title": "Simpan nomor ini",
-  "sigap.numbers.text": "Dalam keadaan darurat, telepon 112. Untuk tindak lanjut di daerah, hubungi BPBD setempat.",
-  "sigap.missing.title": "Kita cari bersama",
-  "sigap.missing.text": "Tulis ciri sejelas mungkin dan tempat terakhir terlihat. Petugas BPBD daerah itu yang membacanya.",
   "sigap.start.title": "Halo, saya Sigap",
   "sigap.start.text": "Kenalan dulu, ya. Cukup beberapa data singkat, tanpa daftar akun.",
   "sigap.draft.title": "Saya bantu sampai laporan lengkap",
@@ -39,6 +32,5 @@
   "sigap.tour.language.text": "Halaman ini bisa tampil dalam bahasa daerah Anda. Pilihan jawaban sampai ke petugas dalam bahasa Indonesia.",
   "sigap.tour.reports.title": "Laporan saya",
   "sigap.tour.reports.text": "Semua laporan yang Anda kirim dari perangkat ini dan statusnya ada di sini.",
-  "sigap.watch.title": "Bersiap lebih awal",
   "sigap.watch.text": "Waspada berarti bersiap. Ikuti imbauan petugas setempat, dan jauhi radius bahaya gunung api."
 }

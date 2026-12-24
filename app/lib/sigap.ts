@@ -29,10 +29,6 @@ export const SIGAP_SCENES = {
     ["ht3", 2800],
     ["tunjuk", 2600],
   ],
-  warning: [
-    ["teropong", 2800],
-    ["stop", 2600],
-  ],
   report: [
     ["hp", 2800],
     ["tablet", 2800],

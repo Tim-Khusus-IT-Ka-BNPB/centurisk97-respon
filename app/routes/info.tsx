@@ -87,9 +87,8 @@ export default function InfoRoute({ loaderData: { load, texts, savedAt }, action
       wide
       banner={{
         title: "info.title",
-        lead: "info.lead",
-        sigap: { scene: "info", copy: "sigap.info" },
-        sigapOnPhone: false,
+        lead: "home.door.info.note",
+        sigap: "sigap.info.text",
       }}
     >
       <InfoScreen load={load} located={actionData?.located ?? null} savedAt={savedAt} />

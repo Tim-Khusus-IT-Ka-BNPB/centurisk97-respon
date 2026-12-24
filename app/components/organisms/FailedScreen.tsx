@@ -59,13 +59,11 @@ function Failed() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteBand nav={false} languages={false} />
-      <main id="main" tabIndex={-1} className="contours flex flex-1 flex-col text-on-hero outline-none">
+      <main id="main" tabIndex={-1} className="navy flex flex-1 flex-col outline-none">
         <div className="mx-auto grid w-full max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-9 px-4 py-10 md:px-6 md:py-16 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-center lg:gap-20 lg:py-24">
           <div className="flex flex-col gap-5">
             <div role="alert" className="flex flex-col gap-5">
-              <h1 className="max-w-[19ch] text-display font-extrabold tracking-[-0.02em] text-balance">
-                {t("failed.title")}
-              </h1>
+              <h1 className="max-w-[19ch] text-display text-balance">{t("failed.title")}</h1>
               <p className="max-w-[52ch] text-card text-on-hero-muted text-pretty">{t("failed.lead")}</p>
             </div>
             <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">

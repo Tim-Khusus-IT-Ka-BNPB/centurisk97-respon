@@ -2,7 +2,7 @@ import { SitePage } from "@centurisk97/platform/kit";
 import { type ReactNode, useMemo } from "react";
 import { makeText, type Texts } from "../../../src/copy/text";
 import { TextContext } from "../../lib/text";
-import { type BannerSigap, PageBanner } from "./PageBanner";
+import { PageBanner } from "./PageBanner";
 import { PlacesRow } from "./PlacesRow";
 import { SiteBand } from "./SiteBand";
 import { SiteMap } from "./SiteMap";
@@ -42,8 +42,8 @@ export function Page({
   readonly banner?: {
     readonly title: string;
     readonly lead?: string;
-    readonly sigap?: BannerSigap;
-    readonly sigapOnPhone?: boolean;
+    // What Sigap says there, on the few pages where it helps.
+    readonly sigap?: string;
     // What the band holds under its words, as help's search.
     readonly children?: ReactNode;
   };
@@ -65,12 +65,7 @@ export function Page({
         hero={hero}
         banner={
           banner ? (
-            <PageBanner
-              titleKey={banner.title}
-              leadKey={banner.lead}
-              sigap={banner.sigap}
-              sigapOnPhone={banner.sigapOnPhone}
-            >
+            <PageBanner titleKey={banner.title} leadKey={banner.lead} sigapKey={banner.sigap}>
               {banner.children}
             </PageBanner>
           ) : null

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { ALL_TEXTS, renderPage, text } from "../../testing/render";
 import { Page } from "./Page";
@@ -92,15 +92,14 @@ test("a focused page keeps one narrow column, leaves no room for a bar, and may 
   expect(narrow.querySelector("aside")).toBeNull();
 });
 
-test("a text page's band says its title and what the page is for, with what the page puts under them", async () => {
+test("a text page's band says its title, what the page is for, what the page puts there and Sigap's line", async () => {
   renderPage(
     <Page
       texts={ALL_TEXTS}
       banner={{
         title: "missing.title",
-        lead: "missing.lead",
-        sigap: { scene: "missing", copy: "sigap.missing" },
-        sigapOnPhone: false,
+        lead: "meta.missing.description",
+        sigap: "sigap.info.text",
         children: <form>Cari</form>,
       }}
     >
@@ -110,9 +109,9 @@ test("a text page's band says its title and what the page is for, with what the 
   );
   const title = await screen.findByRole("heading", { level: 1, name: text("missing.title") });
   const band = title.closest("section") as HTMLElement;
-  expect(band.textContent).toContain(text("missing.lead"));
+  expect(band.textContent).toContain(text("meta.missing.description"));
   expect(band.textContent).toContain("Cari");
-  expect(band.textContent).toContain(text("sigap.missing.title"));
-  // Where a phone needs the page's first control on its first screen, Sigap waits for a wider one.
-  expect(band.querySelector(".hidden.md\\:block")).not.toBeNull();
+  // Sigap says his line where he has one, his picture saying nothing itself.
+  expect(within(band).getByText(text("sigap.info.text"))).toBeTruthy();
+  expect(within(band).queryByRole("img")).toBeNull();
 });

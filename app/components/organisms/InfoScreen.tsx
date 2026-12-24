@@ -13,7 +13,6 @@ import { useText } from "../../lib/text";
 import { InfoSearch } from "./InfoSearch";
 import { LevelTag } from "./LevelTag";
 import { SavedNotice } from "./SavedNotice";
-import { SigapSays } from "./Sigap";
 import { WarningPanel } from "./WarningPanel";
 
 export type Regency = {
@@ -294,10 +293,6 @@ export function InfoScreen({
       <SavedNotice savedAt={savedAt} />
       {load.kind === "outlook" ? null : <InfoSearch query={load.query} unreachable={load.kind === "unreachable"} />}
       {load.kind === "outlook" ? null : <LocateRegency located={located} />}
-      {/* On a phone Sigap's word comes after the search, which the band's line leads straight into. */}
-      <div className="md:hidden">
-        <SigapSays scene="info" title={t("sigap.info.title")} text={t("sigap.info.text")} />
-      </div>
       {load.kind === "limit" ? <Notice kind="limit">{limitText(t, load.envelope, Date.now())}</Notice> : null}
       {load.kind === "short" ? <Notice kind="info">{t("info.search.short")}</Notice> : null}
       {load.kind === "unavailable" ? <Notice kind="error">{t("info.unavailable")}</Notice> : null}

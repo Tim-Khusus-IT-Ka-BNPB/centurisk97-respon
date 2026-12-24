@@ -132,6 +132,8 @@ export const PAGE_TEXTS = {
   info: [
     ...SHELL,
     "info.",
+    // The title band's line, as the home's way there says it.
+    "home.door.info.note",
     // Too many place searches from one network says when to search again.
     "limit.",
     "emergency.call112",
@@ -149,7 +151,7 @@ export const PAGE_TEXTS = {
   ],
   language: [...SHELL],
   numbers: [...SHELL, "numbers.", "card.sent.numbers."],
-  prepare: [...SHELL, "prepare.", "help.education."],
+  prepare: [...SHELL, "prepare.", "help.education.", "home.door.education.note"],
   missing: [...SHELL, "missing.", "fieldError.missing.", "error.", "limit.", "card.sent.numbers."],
   feed: [
     ...SHELL,

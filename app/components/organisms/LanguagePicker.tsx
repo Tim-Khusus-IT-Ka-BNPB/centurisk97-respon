@@ -25,8 +25,8 @@ export function LanguageChooser({ back, onClose }: { readonly back: string; read
   );
   return (
     <div className="flex max-h-full min-h-0 flex-col overflow-hidden rounded-card bg-surface">
-      <div className="contours flex items-center justify-between gap-4 px-5 py-6 text-on-hero md:px-8 md:py-8">
-        <h2 id="language-title" className="flex items-center gap-3 text-section font-extrabold tracking-[-0.015em]">
+      <div className="navy flex items-center justify-between gap-4 px-5 py-5 md:px-8 md:py-6">
+        <h2 id="language-title" className="flex items-center gap-3 text-heading">
           <Icon name="globe" className="size-8 shrink-0" />
           {t("app.language.title")}
         </h2>

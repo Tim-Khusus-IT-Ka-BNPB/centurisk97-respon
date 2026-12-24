@@ -68,11 +68,7 @@ export default function HelpRoute({ loaderData }: Route.ComponentProps) {
   // A copy kept for no signal is searched the same way, in the browser.
   const [query, search] = useHelpTerm(loaderData.query);
   return (
-    <Page
-      texts={texts}
-      wide
-      banner={{ title: "help.title", lead: "help.lead", children: <HelpSearch query={query} onSearch={search} /> }}
-    >
+    <Page texts={texts} wide banner={{ title: "help.title", children: <HelpSearch query={query} onSearch={search} /> }}>
       <HelpScreen education={education} query={query} open={open} warnings={warnings} onClear={() => search("")} />
     </Page>
   );

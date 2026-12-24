@@ -30,7 +30,7 @@ export default function MissingRoute({ loaderData, actionData }: Route.Component
   return (
     <Page
       texts={loaderData.texts}
-      banner={{ title: "missing.title", lead: "missing.lead", sigap: { scene: "missing", copy: "sigap.missing" } }}
+      banner={{ title: "missing.title", lead: "meta.missing.description" }}
       aside={<MissingAside />}
     >
       <MissingScreen load={loaderData} envelope={actionData?.envelope ?? null} typed={actionData?.typed} />

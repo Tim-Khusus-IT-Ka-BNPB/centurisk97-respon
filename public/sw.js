@@ -35,9 +35,9 @@ const SHELL = [
   "/stores/app-store.svg",
   "/stores/google-play.png",
 ];
-// The figures the pages above rest on: the home's Sigap and its greeting, and the numbers' first. Every other
-// figure is kept as the page that draws it asks for it, so a first visit never pays for all of them.
-const FIGURES = ["sapa", "lambai", "ht3"].map((name) => `/sigap/${name}.webp`);
+// The figures the pages above rest on: the home's Sigap and its greeting. Every other figure is kept
+// as the page that draws it asks for it, so a first visit never pays for all of them.
+const FIGURES = ["sapa", "lambai"].map((name) => `/sigap/${name}.webp`);
 // The villages the home's map is drawn from (app/app.css): its small picture stands in for the large one.
 const DOTS = "/map/nation-1410.webp";
 // The home's photos, as in app/lib/photos.ts (a test holds the two equal), each at its small size: it stands in
