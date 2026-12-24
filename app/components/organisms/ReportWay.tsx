@@ -124,7 +124,10 @@ export function ReportWay({
             </div>
           </>
         )}
-        <div className="hidden text-meta *:first:mt-auto lg:contents">{children}</div>
+        {/* What stands under the steps starts at the foot; with no steps it follows the name, and only its last does. */}
+        <div className={cn("hidden text-meta lg:contents", steps === null ? "*:last:mt-auto" : "*:first:mt-auto")}>
+          {children}
+        </div>
       </div>
     </div>
   );
