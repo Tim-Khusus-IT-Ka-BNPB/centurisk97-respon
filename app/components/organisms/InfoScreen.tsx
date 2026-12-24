@@ -6,7 +6,7 @@ import type { Nation, OutlookView } from "../../../src/contract/outlook";
 import type { Instant } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { readPosition } from "../../lib/device";
-import { SECTION_TITLE } from "../../lib/look";
+import { COLUMN, SECTION_TITLE } from "../../lib/look";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { OutlookAdvice, OutlookStage } from "./InfoOutlook";
@@ -31,9 +31,6 @@ export type InfoLoad =
   | { readonly kind: "results"; readonly query: string; readonly regencies: readonly Regency[] }
   | { readonly kind: "limit"; readonly query: string; readonly envelope: ErrorEnvelope }
   | { readonly kind: "outlook"; readonly code: string; readonly outlook: OutlookView };
-
-// The site's own column, on a page whose map reaches the screen's edges.
-const COLUMN = "mx-auto w-full max-w-[72rem] px-4 md:px-6";
 
 // Whom to call: beside what to prepare on a wide screen, or alone, a number beside the other.
 function Calls({ contact, beside }: { readonly contact: OutlookView["contact"] | null; readonly beside: boolean }) {
