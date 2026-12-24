@@ -167,7 +167,11 @@ describe("the regencies on watch from today on", () => {
   test("an outlook older than 36 hours, or with no day left, cannot know: never calm", () => {
     expect(ahead(made + 36 * HOUR_MS)).toEqual([["11.08", 3, ["ASP"]]]);
     expect(ahead(made + 36 * HOUR_MS + 1)).toBeNull();
-    expect(ahead(Date.UTC(2026, 10, 29), { ...FILE, dibuat: "2026-11-29T06:00:00+07:00" })).toBeNull();
+    // Made anew without new days: its last one, 28 November, counts to its end.
+    const renewed = { ...FILE, dibuat: "2026-11-28T20:00:00+07:00" };
+    const lastMidnight = Date.UTC(2026, 10, 28, 17);
+    expect(ahead(lastMidnight - 1, renewed)).toEqual([]);
+    expect(ahead(lastMidnight, renewed)).toBeNull();
   });
 });
 
