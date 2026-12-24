@@ -170,18 +170,20 @@ function SearchStage({
             {told === null ? null : <Said kind="error">{t(told)}</Said>}
             <InfoSearch query={load.query} unreachable={load.kind === "unreachable"} />
             <Told load={load} />
-            {hydrated ? (
-              <Button
-                type="button"
-                variant="onHero"
-                className="self-start"
-                onClick={read}
-                busyLabel={busy ? t("card.placeSearch.locating") : null}
-              >
-                <Icon name="locateFixed" />
-                {t(failed === "denied" ? "card.placeSearch.retry" : "card.placeSearch.locate")}
-              </Button>
-            ) : null}
+            {/* Its room is kept until the script brings it, so that nothing under it moves. */}
+            <div className="min-h-target-main noscript:hidden">
+              {hydrated ? (
+                <Button
+                  type="button"
+                  variant="onHero"
+                  onClick={read}
+                  busyLabel={busy ? t("card.placeSearch.locating") : null}
+                >
+                  <Icon name="locateFixed" />
+                  {t(failed === "denied" ? "card.placeSearch.retry" : "card.placeSearch.locate")}
+                </Button>
+              ) : null}
+            </div>
             <p className="flex items-center gap-3 text-meta text-on-hero-muted">
               <SigapAvatar className="size-11 ring-0" />
               <span className="min-w-0">{t("sigap.info.text")}</span>
