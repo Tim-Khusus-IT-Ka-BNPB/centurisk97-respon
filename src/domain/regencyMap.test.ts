@@ -54,12 +54,13 @@ describe("a regency's drawing", () => {
   });
 
   test("a town of another regency inside it stays a hole; a crack between outlines, or a speck, does not", () => {
-    const [crack, town] = [block(100, 40, 126, 67), block(200, 40, 229, 65)];
+    // 700 cells once its corners are cut, and 725.
+    const [crack, town] = [block(100, 20, 126, 47), block(200, 20, 229, 45)];
     const svg = regencySvg([
-      village("a", block(10, 20, 600, 110), crack, town, block(300, 10, 301, 11)),
-      village("b", block(600, 20, 1190, 110), block(301, 10, 302, 11)),
+      village("a", block(10, 15, 600, 50), crack, town, block(300, 10, 301, 11)),
+      village("b", block(600, 15, 1190, 50), block(301, 10, 302, 11)),
     ]);
-    expect(part(svg, "land")).toBe("M1190 20l0 90-590 0-590 0 0-90 590 0zM200 41l0 23 1 1 27 0 1-1 0-23-1-1-27 0z");
+    expect(part(svg, "land")).toBe("M1190 15l0 35-590 0-590 0 0-35 590 0zM200 21l0 23 1 1 27 0 1-1 0-23-1-1-27 0z");
   });
 
   test("a cell is the village's that its middle lies in, whichever way the outlines run", () => {
@@ -103,11 +104,12 @@ describe("a regency's drawing", () => {
         villagesOf(cells)("b", block(400 + gap, 10, 800, 59.7)),
         villagesOf(cells)("c", block(801 + gap, 10, 1190, 59.7)),
       ]);
+    const small = row(9000, 12);
+    expect(part(small, "lines")).toBe("M406 16l0 38");
     // What grew out into the open is taken back: the land ends where its villages do, but for the mouth of the gap.
-    expect(part(row(9000, 12), "land")).toBe(
+    expect(part(small, "land")).toBe(
       "M409 14l3-4 388 0 0 50-388 0-2-3-4-3-4 3-2 3-390 0 0-50 390 0 3 4 3 2zM1190 10l0 50-377 0 0-50z",
     );
-    expect(part(row(9000, 12), "lines")).toBe("M406 16l0 38");
     expect(part(row(40_000, 28), "lines")).toBe("M414 24l0 22");
   });
 });
