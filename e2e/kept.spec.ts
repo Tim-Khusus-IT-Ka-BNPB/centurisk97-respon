@@ -111,6 +111,31 @@ test("the advice and the numbers open with no signal after one home visit, never
   await context.setOffline(false);
 });
 
+// The home's place search needs the service: asked from the kept home with no signal, it says so on a page of its own,
+// and the way back opens the home again.
+test("the home's place search with no signal opens the page that says so, and with signal it finds the place", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  await page.reload();
+  for (const path of ["/", "/offline"]) await expect.poll(() => kept(page, path), path).toBe(true);
+  const search = async () => {
+    await page.getByLabel("Kabupaten, kota, kecamatan, atau desa").fill("bogor");
+    await page.getByRole("button", { name: "Cari" }).click();
+  };
+  await context.setOffline(true);
+  await search();
+  await expect(page.getByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeVisible();
+  await page.getByRole("link", { name: "Ke halaman awal" }).click();
+  await expect(page.locator("#home-heading")).toBeVisible();
+  await context.setOffline(false);
+  await search();
+  await expect(page).toHaveURL(/\/info\?q=bogor$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Info daerah" })).toBeVisible();
+});
+
 // "Hapus dari perangkat ini" leaves nothing on the phone that names the reporter: the kept Laporan saya, the
 // one-tap page and the home go at the removal, so with no signal each opens the page that says so.
 test("a reporter removed from the phone leaves no kept page that names them", async ({ page, context }) => {

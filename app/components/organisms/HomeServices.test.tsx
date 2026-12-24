@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { makeText } from "../../../src/copy/text";
 import type { NamedRegency } from "../../lib/maps.server";
@@ -35,6 +35,9 @@ test("the place search is a plain form to Info daerah, named by its own label", 
   const field = (await screen.findByLabelText("Kabupaten, kota, kecamatan, atau desa")) as HTMLInputElement;
   expect([field.name, field.form?.getAttribute("action"), field.form?.method]).toEqual(["q", "/info", "get"]);
   expect(within(field.form as HTMLElement).getByRole("button", { name: "Cari" })).toBeTruthy();
+  // The browser sends it, never the router: from the kept home with no signal the service worker can answer.
+  fireEvent.change(field, { target: { value: "bogor" } });
+  expect(fireEvent.submit(field.form as HTMLFormElement)).toBe(true);
 });
 
 test("Info daerah shows the regency the forecast names first, and leads to it; with none it shows no land", async () => {

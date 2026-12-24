@@ -1,6 +1,5 @@
 import { Button, Icon } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
-import { Form } from "react-router";
 import { cn } from "../../lib/cn";
 import { HAZARD_SIGNS, type SignedHazard } from "../../lib/hazardSigns";
 import type { NamedRegency } from "../../lib/maps.server";
@@ -80,12 +79,14 @@ function Tile({
 
 const LEVEL_WORD = { 2: "text-map-siaga", 3: "text-map-awas-ink" } as const;
 
-// The place search of Info daerah, a plain form, and the first regency the forecast names on its own land.
+// The place search of Info daerah, and the first regency the forecast names on its own land. The form is the browser's
+// own, a whole page load: this page is kept on the phone, and with no signal the router would ask the server for the
+// way and die there, where the service worker still has an answer.
 function InfoTile({ regency }: { readonly regency: NamedRegency | null }) {
   const t = useText();
   return (
     <Tile to="/info" door="info" title="home.door.info" note="home.door.info.note">
-      <Form method="get" action="/info" className="relative z-1 mt-4 flex w-full max-w-md flex-col gap-1.5">
+      <form method="get" action="/info" className="relative z-1 mt-4 flex w-full max-w-md flex-col gap-1.5">
         <label htmlFor="home-q" className="text-meta text-map-text">
           {t("info.search.label")}
         </label>
@@ -103,7 +104,7 @@ function InfoTile({ regency }: { readonly regency: NamedRegency | null }) {
             {t("info.search.submit")}
           </Button>
         </span>
-      </Form>
+      </form>
       {regency === null ? null : (
         <>
           <div className="mt-6 h-60 lg:absolute lg:start-[36%] lg:-end-6 lg:top-[14rem] lg:-bottom-14 lg:-z-1 lg:mt-0 lg:h-auto">
