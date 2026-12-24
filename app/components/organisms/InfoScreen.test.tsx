@@ -69,7 +69,9 @@ describe("the regional outlook", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Kab. Uji" })).toBeTruthy();
     expect(await screen.findAllByRole("radio")).toHaveLength(3);
     expect(document.querySelector("use")).toBeNull();
-    expect((screen.getByRole("searchbox", { name: "Ganti wilayah" }) as HTMLInputElement).value).toBe("");
+    // The field shows what it does, and is read out as what can be typed in it.
+    const search = screen.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" }) as HTMLInputElement;
+    expect([search.value, search.placeholder]).toEqual(["", "Ganti wilayah"]);
   });
 
   test("a calm three days says so, with nothing to prepare for", async () => {
@@ -228,7 +230,7 @@ describe("the phone's place opens its regency", () => {
 
   test("a regency's own page offers no reading", async () => {
     draw(OUTLOOK_LOAD);
-    expect(await screen.findByRole("searchbox", { name: "Ganti wilayah" })).toBeTruthy();
+    expect(await screen.findByPlaceholderText("Ganti wilayah")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pakai lokasi saat ini" })).toBeNull();
   });
 });

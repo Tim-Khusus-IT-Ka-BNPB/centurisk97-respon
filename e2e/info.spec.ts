@@ -19,7 +19,7 @@ test("a resident finds their regency and reads its three days and the numbers to
   await expect(page.getByRole("main").locator('a[href^="tel:"]')).toHaveCount(3);
   await noSidewaysScroll(page);
   // Another place is searched for from the same page.
-  await page.getByRole("searchbox", { name: "Ganti wilayah" }).fill("Aceh Utara");
+  await page.getByPlaceholder("Ganti wilayah").fill("Aceh Utara");
   await page.getByRole("button", { name: "Cari", exact: true }).click();
   await expect(page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" })).toHaveValue(
     "Aceh Utara",

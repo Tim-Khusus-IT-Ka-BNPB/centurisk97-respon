@@ -14,7 +14,7 @@ export function InfoSearch({
   readonly query: string;
   // The server could not reach the place search.
   readonly unreachable: boolean;
-  // On a regency's own page: the field says what it does in itself.
+  // On a regency's own page the field shows what it does in itself, and its label is read out only.
   readonly change?: boolean;
 }) {
   const t = useText();
@@ -28,7 +28,7 @@ export function InfoSearch({
     <div className="flex flex-col gap-3">
       <Form method="get" action="/info" onSubmit={submit} className="flex flex-col gap-2">
         <label htmlFor="info-q" className={cn("font-semibold", change && "sr-only")}>
-          {t(change ? "info.outlook.change" : "info.search.label")}
+          {t("info.search.label")}
         </label>
         {/* The button beside the field at every width, so on a short phone both sit above the bar. */}
         <div className="flex gap-2 rounded-control border border-band-edge bg-surface p-1 text-ink outline-offset-2 outline-on-hero [--focus:var(--focus-page)] has-[input:focus-visible]:outline-2">
