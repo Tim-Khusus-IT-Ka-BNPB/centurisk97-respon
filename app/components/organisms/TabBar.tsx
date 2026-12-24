@@ -19,8 +19,9 @@ function Place({ item, tour }: { readonly item: NavItem; readonly tour?: string 
 
 // Below 1024px the public pages' places sit in a bar at the bottom, where a thumb reaches: the home,
 // Info daerah, the report in the middle as the one filled mark, Laporan saya, and Lainnya for the
-// rest. A cell is as wide as its words ask, so two words share a line where the screen has room. The page's bottom space (Page) matches its height. It steps aside while a field is being
-// typed in, so the keyboard does not push it over the field.
+// rest. A cell is as wide as its words ask, so two words share a line where the screen has room. The
+// page's bottom space (Page) matches its height. It steps aside while a field is being typed in, so
+// the keyboard does not push it over the field.
 export function TabBar() {
   const t = useText();
   return (
