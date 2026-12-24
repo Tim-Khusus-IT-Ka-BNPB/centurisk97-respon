@@ -15,6 +15,7 @@ import { Form, useSearchParams } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { cardProblem, firstInvalid, isLimit, problemOf, problemText } from "../../lib/envelope";
 import { useBusy, useFocusOnChange } from "../../lib/hooks";
+import type { SigapPose } from "../../lib/sigap";
 import type { IdentityValues } from "../../lib/startTypes";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
@@ -64,6 +65,12 @@ function ClosePrivacy() {
   );
 }
 
+// Sigap greets who comes to report, and is grave where life is at stake: an emergency, or someone missing.
+export function useStartPose(pose: SigapPose): SigapPose {
+  const [params] = useSearchParams();
+  return params.has("emergency") || params.has("missing") ? "ht" : pose;
+}
+
 type FormProps = {
   readonly values: IdentityValues;
   readonly envelope: ErrorEnvelope | null;
@@ -84,7 +91,6 @@ export function IdentityForm({ values, envelope, askNumber, profileId, editing, 
   const limit = envelope !== null && isLimit(envelope) ? limitText(t, envelope, Date.now()) : null;
   const agree = editing ? "useProfile" : askNumber ? "readBack" : "consent";
   const busy = useBusy(agree, "action");
-  const emergency = useSearchParams()[0].has("emergency");
   useFocusOnChange(focus, envelope);
   // The officer's fields keep a hint with an example; name and number show theirs inside the box and
   // say a rule only when it is broken.
@@ -130,7 +136,7 @@ export function IdentityForm({ values, envelope, askNumber, profileId, editing, 
     <AskCard
       headingId="identity-heading"
       title={t("identity.title")}
-      pose={emergency ? "ht" : "lambai"}
+      pose={useStartPose("lambai")}
       focusHeading={focus === null}
       lead={
         editing ? null : (

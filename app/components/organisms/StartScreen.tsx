@@ -12,7 +12,7 @@ import type { IdentityValues, StartActionData, StartPageData } from "../../lib/s
 import { useText } from "../../lib/text";
 import { AskCard } from "./AskCard";
 import { EmergencyStart } from "./EmergencyPanel";
-import { HiddenValues, IdentityForm } from "./IdentityForm";
+import { HiddenValues, IdentityForm, useStartPose } from "./IdentityForm";
 import { LifeLine } from "./LifeLine";
 import { ReportFrame } from "./ReportFrame";
 import { QuietLand } from "./ReportLand";
@@ -112,7 +112,7 @@ function KnownList({ me, acted }: { readonly me: MeResponse; readonly acted: Sta
   return (
     <AskCard
       headingId="known-heading"
-      pose="sapa"
+      pose={useStartPose("sapa")}
       title={t("known.title")}
       lead={t("known.lead")}
       focusHeading={acted?.removed == null}
@@ -187,7 +187,7 @@ function ReadBack({ number, children }: { readonly number: string; readonly chil
   return (
     <AskCard
       headingId="readback-heading"
-      pose="hp"
+      pose={useStartPose("hp")}
       title={t("identity.readBack.title")}
       lead={t("identity.readBack.body")}
     >
@@ -272,6 +272,7 @@ export function StartFrame({ emergency, children }: { readonly emergency: boolea
 // The start step: who reports, then consent. Every view is a page of its own with no script.
 export function StartScreen({ page, acted }: { readonly page: StartPageData; readonly acted: StartActionData | null }) {
   const t = useText();
+  const sure = useStartPose("tunjuk");
   const step = useStep();
   const view = acted?.view ?? page.view;
   const profileId = acted?.profileId ?? page.profileId;
@@ -286,7 +287,7 @@ export function StartScreen({ page, acted }: { readonly page: StartPageData; rea
     return (
       <AskCard
         headingId="confirm-heading"
-        pose="tunjuk"
+        pose={sure}
         title={t("known.confirm", { name: profile.name, role: roleKey(profile.role) })}
       >
         <ActionRow>

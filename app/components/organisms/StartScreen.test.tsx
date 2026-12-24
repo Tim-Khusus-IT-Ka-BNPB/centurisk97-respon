@@ -347,6 +347,25 @@ test("Sigap waves at who reports, and speaks into his radio in an emergency", as
   expect(urgent.container.querySelector("img")?.getAttribute("src")).toBe("/sigap/ht.webp");
 });
 
+test.each(["emergency", "missing"])("on the way of %s Sigap neither waves nor points", async (way) => {
+  const poses = [];
+  for (const [view, action] of [
+    [page(), null],
+    [page({ view: "confirm", profileId: profile.profileId }), null],
+    [page({ view: "form" }), acted({ view: "readBack", readBack: "0800 0000 001" })],
+  ] as const) {
+    const drawn = renderPage(<StartScreen page={view} acted={action} />, {
+      path: "/report",
+      entry: `/report?${way}=1`,
+      action: never,
+    });
+    await screen.findAllByRole("heading");
+    poses.push(drawn.container.querySelector("img")?.getAttribute("src"));
+    drawn.unmount();
+  }
+  expect(poses).toEqual(["/sigap/ht.webp", "/sigap/ht.webp", "/sigap/ht.webp"]);
+});
+
 describe("the start's own frame", () => {
   const frame = (emergency: boolean, entry?: string) =>
     renderPage(
