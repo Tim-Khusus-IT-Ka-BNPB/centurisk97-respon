@@ -8,6 +8,7 @@ import { type FeedLoad, FeedScreen } from "../components/organisms/FeedScreen";
 import { Page } from "../components/organisms/Page";
 import { drawnNow } from "../components/organisms/SavedNotice";
 import { type WatchLoad, WatchScreen } from "../components/organisms/WatchScreen";
+import { loadNation } from "../lib/maps.server";
 import { pageMeta } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/feed";
@@ -35,29 +36,22 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const asked = search.get("hazard");
   const hazard = SELECTABLE_HAZARD_TYPES.find((id) => id === asked) ?? null;
   const period = FEED_PERIODS.find((id) => id === search.get("period")) ?? "all";
-  const response = await context.api("GET", `/feed${feedQuery(hazard, period)}`);
+  const [response, nation] = await Promise.all([
+    context.api("GET", `/feed${feedQuery(hazard, period)}`),
+    loadNation(context.api),
+  ]);
   const load: FeedLoad = response.ok
     ? { kind: "feed", feed: (await response.json()) as Feed }
     : { kind: "unavailable", envelope: (await response.json().catch(() => null)) as ErrorEnvelope | null };
   return data(
-    { mode: "events" as const, load, hazard, period, texts, savedAt: drawnNow() },
+    { mode: "events" as const, load, hazard, period, nation, texts, savedAt: drawnNow() },
     { status: statusOf(load.kind) },
   );
 }
 
-// The same title band as every public page; Sigap speaks on the warnings alone.
 export default function FeedRoute({ loaderData }: Route.ComponentProps) {
-  const watch = loaderData.mode === "watch";
   return (
-    <Page
-      texts={loaderData.texts}
-      wide
-      banner={{
-        title: "feed.title",
-        lead: watch ? "watch.lead" : "feed.lead",
-        sigap: watch ? "sigap.watch.text" : undefined,
-      }}
-    >
+    <Page texts={loaderData.texts} bleed>
       {loaderData.mode === "watch" ? (
         <WatchScreen load={loaderData.watch} savedAt={loaderData.savedAt} />
       ) : (
@@ -65,6 +59,7 @@ export default function FeedRoute({ loaderData }: Route.ComponentProps) {
           load={loaderData.load}
           hazard={loaderData.hazard}
           period={loaderData.period}
+          nation={loaderData.nation}
           savedAt={loaderData.savedAt}
         />
       )}

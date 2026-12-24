@@ -190,6 +190,53 @@
 .desk-popup .desk-popup-list a:hover {
   background: var(--sunken);
 }
+/* The feed's marks on the navy, and beside each entry of its list: the hazard's picture on a disc, BNPB's orange
+   while it is being handled, a quiet blue once it is done. The words say the same. */
+.feed-disc {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+}
+.feed-disc svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.feed-disc-working {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.feed-disc-done {
+  background: var(--map-near);
+  color: oklch(100% 0 0);
+}
+.feed-mark {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+.feed-mark .feed-disc {
+  box-shadow:
+    0 0 0 2.5px oklch(100% 0 0),
+    0 2px 8px oklch(0% 0 0 / 0.4);
+  transition: transform 150ms var(--ease-settle);
+}
+.feed-ring:focus-visible,
+.feed-mark:focus-visible {
+  outline: 2px solid oklch(100% 0 0);
+  outline-offset: 3px;
+}
+.feed-mark:is(:hover, :focus-visible, [data-pointed]) {
+  z-index: 1;
+}
+.feed-mark:is(:hover, :focus-visible, [data-pointed]) .feed-disc {
+  transform: scale(1.3);
+}
 /* MapLibre sets its own typeface on the map and everything drawn on it. */
 .maplibregl-map.maplibregl-map {
   font: inherit;
@@ -248,4 +295,26 @@
   width: 0.75rem;
   height: 0.75rem;
   transform: none;
+}
+/* Its buttons and its sources take the map's own quiet blue, in both themes. */
+.feed-map {
+  --surface: var(--map-land);
+  --sunken: var(--map-edge);
+  --line: var(--map-edge);
+  --ink: oklch(100% 0 0);
+  --muted: var(--map-text);
+}
+.feed-map .maplibregl-ctrl-group.maplibregl-ctrl-group button {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+/* On a phone the list is docked over the map's foot. */
+@media (width < 60rem) {
+  .feed-map .maplibregl-map .maplibregl-ctrl-bottom-right {
+    bottom: 18px;
+  }
+}
+.feed-map .maplibregl-ctrl .maplibregl-ctrl-icon.maplibregl-ctrl-icon,
+.feed-map .maplibregl-ctrl .maplibregl-ctrl-attrib-button.maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }

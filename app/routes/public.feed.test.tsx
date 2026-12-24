@@ -17,7 +17,8 @@ describe("public pages read on the server", () => {
       (response: () => Response): ApiCall =>
       async (_method, path) => {
         asked.push(path);
-        return response();
+        // The country's three days, for the way to the warnings.
+        return path === "/outlook/nation" ? json(null)() : response();
       };
     const answered = await feed.loader({
       request: new Request("http://localhost/feed?hazard=flood"),
@@ -30,7 +31,7 @@ describe("public pages read on the server", () => {
       request: new Request("http://localhost/feed?hazard=other"),
       context: { api: answering(json({ entries: [] })) },
     } as Args);
-    expect(asked).toEqual(["/feed?hazard=flood", "/feed"]);
+    expect(asked).toEqual(["/feed?hazard=flood", "/outlook/nation", "/feed", "/outlook/nation"]);
     const limited = apiEnvelope("limit.address.feed", { params: { limit: 600 } });
     const refused = await feed.loader({
       request: new Request("http://localhost/feed"),

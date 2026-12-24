@@ -344,26 +344,17 @@
   }
 }
 
-/* The feed map's province ring (row 27): its hazards as slices round a hole holding the count. */
+/* The feed map's province ring (row 27): how many events it holds, seen from afar. */
 .feed-ring {
   display: grid;
   place-items: center;
+  border: 2.5px solid oklch(100% 0 0);
   border-radius: 9999px;
-  background: var(--ring);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
-  cursor: default;
-}
-
-.feed-ring span {
-  display: grid;
-  place-items: center;
-  width: 62%;
-  height: 62%;
-  border-radius: 9999px;
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 2px 8px oklch(0% 0 0 / 0.4);
   font-weight: 800;
-  font-size: 0.8rem;
+  cursor: pointer;
 }
 
 /* In the iOS app (whose shell marks <html data-shell="ios"> before the page draws) the phone's own tab bar

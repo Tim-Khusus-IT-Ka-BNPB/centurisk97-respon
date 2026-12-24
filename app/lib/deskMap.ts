@@ -14,15 +14,16 @@ export type MapPoint = DeskMap["points"][number];
 const dark = () => document.documentElement.dataset.theme === "dark";
 export const tileStyle = () => `${TILES}/styles/${dark() ? "fiord" : "positron"}`;
 
-type TileLayer = {
+export type TileLayer = {
   readonly id: string;
   readonly type: string;
   readonly "source-layer"?: string;
   readonly layout?: Readonly<Record<string, unknown>>;
   readonly paint?: Readonly<Record<string, unknown>>;
+  readonly filter?: unknown;
 };
 
-const NAME = ["coalesce", ["get", "name:id"], ["get", "name:latin"], ["get", "name"]];
+export const NAME = ["coalesce", ["get", "name:id"], ["get", "name:latin"], ["get", "name"]];
 const GROUND = { light: { land: "#f4f6f9", water: "#cfe0f2" }, dark: { land: "#1b2a40", water: "#0d182a" } } as const;
 
 // The base map in this site's colours, its places named in Indonesian or at least in Latin letters.

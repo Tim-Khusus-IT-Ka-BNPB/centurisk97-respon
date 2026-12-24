@@ -3,26 +3,30 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import type { ProvinceRing } from "../../../src/domain/provinceRings";
-import { cn } from "../../lib/cn";
-import { boundsOf, INDONESIA, iconElement, localStyle, type MapMarker, tileStyle } from "../../lib/deskMap";
-import { hazardDot, ringGradient } from "../../lib/hazardColors";
+import { boundsOf, INDONESIA, iconElement, type MapMarker } from "../../lib/deskMap";
 import { hazardIcon } from "../../lib/hazardIcons";
+import { SEA_TILES, seaStyle } from "../../lib/seaMap";
 import { useText } from "../../lib/text";
 
 type Placed = MapMarker & { readonly centre: NonNullable<MapMarker["centre"]> };
 
-// Zoomed out past this, a ring per province stands in for the points (upstream's map, row 27).
+// Zoomed out past this, a ring per province stands in for the points (upstream's map, row 27), and leads to them.
 const RING_ZOOM = 6;
-const ringSize = (total: number) => 34 + Math.min(total, 20) * 2;
+const SOURCES_MS = 5000;
+const ringSize = (total: number) => 44 + Math.min(total, 20) * 2;
 
-// The feed on a map, drawn in the browser only: the list beside it works with no script. Each
-// marker stands at its village's centre and leads to its card; zoomed out, a ring per province.
+// The feed on a map, drawn in the browser only, on the navy of its stage: the list beside it works with no
+// script, and until it is drawn the nation's quiet map lies under it. Each marker stands at its village's centre
+// and leads to its entry, and the entry pointed at stands out; zoomed out, a ring per province.
 export function FeedMap({
   markers,
   rings = [],
+  pointed = null,
 }: {
   readonly markers: readonly MapMarker[];
   readonly rings?: readonly ProvinceRing[];
+  // The anchor of the entry the reader points at.
+  readonly pointed?: string | null;
 }) {
   const t = useText();
   const container = useRef<HTMLElement>(null);
@@ -45,13 +49,17 @@ export function FeedMap({
         setFailed(true);
         return;
       }
-      const paint = () => map.setStyle(tileStyle(), { transformStyle: (_previous, next) => localStyle(next) });
+      const paint = () => map.setStyle(SEA_TILES, { transformStyle: (_previous, next) => seaStyle(next) });
       paint();
-      map.addControl(new maplibre.NavigationControl({ showCompass: false }), "bottom-right");
+      map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
       const theme = new MutationObserver(paint);
       theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
       map.once("idle", () => {
         element.dataset.ready = "true";
+        // The map's sources, open at first, fold into their button once they have been read.
+        window.setTimeout(() => {
+          element.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show");
+        }, SOURCES_MS);
       });
       map.once("load", () => {
         map.resize();
@@ -60,9 +68,9 @@ export function FeedMap({
         const points: HTMLElement[] = [];
         const circles: HTMLElement[] = [];
         for (const ring of provinces) {
-          const circle = document.createElement("div");
+          const circle = document.createElement("button");
+          circle.type = "button";
           circle.className = "feed-ring";
-          circle.setAttribute("role", "img");
           circle.setAttribute(
             "aria-label",
             text("feed.map.ring", {
@@ -73,20 +81,24 @@ export function FeedMap({
                 .join(", "),
             }),
           );
-          circle.style.setProperty("--ring", ringGradient(ring.slices));
           circle.style.width = circle.style.height = `${ringSize(ring.total)}px`;
-          const count = document.createElement("span");
-          count.textContent = String(ring.total);
-          circle.appendChild(count);
+          circle.textContent = String(ring.total);
+          circle.addEventListener("click", () =>
+            map.easeTo({ center: [ring.point.lon, ring.point.lat], zoom: RING_ZOOM + 1.5 }),
+          );
           circles.push(circle);
           new maplibre.Marker({ element: circle }).setLngLat([ring.point.lon, ring.point.lat]).addTo(map);
         }
         for (const marker of placed) {
           const button = document.createElement("button");
           button.type = "button";
-          button.className = `desk-marker desk-marker-${marker.group}`;
+          button.className = "feed-mark";
+          button.dataset.anchor = marker.anchor;
           button.setAttribute("aria-label", marker.label);
-          button.appendChild(iconElement(hazardIcon(marker.hazardType)));
+          const disc = document.createElement("span");
+          disc.className = `feed-disc feed-disc-${marker.group}`;
+          disc.appendChild(iconElement(hazardIcon(marker.hazardType)));
+          button.appendChild(disc);
           button.addEventListener("click", () => {
             const card = document.getElementById(marker.anchor);
             card?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -96,7 +108,7 @@ export function FeedMap({
           new maplibre.Marker({ element: button }).setLngLat([marker.centre.lon, marker.centre.lat]).addTo(map);
         }
         const bounds = boundsOf(placed.map((marker) => marker.centre));
-        if (bounds !== null) map.fitBounds(bounds, { padding: 48, maxZoom: 11, duration: 0 });
+        if (bounds !== null) map.fitBounds(bounds, { padding: 56, maxZoom: 11, duration: 0 });
         // Far out the rings, near in the points; with no rings the points always.
         const show = () => {
           const far = circles.length > 0 && map.getZoom() < RING_ZOOM;
@@ -117,29 +129,22 @@ export function FeedMap({
       remove();
     };
   }, []);
-  const hazards = [...new Set(rings.flatMap((ring) => ring.slices.map((one) => one.hazardType)))];
+  useEffect(() => {
+    for (const mark of container.current?.querySelectorAll<HTMLElement>("[data-anchor]") ?? [])
+      mark.toggleAttribute("data-pointed", mark.dataset.anchor === pointed);
+  }, [pointed]);
   return (
-    <div className="absolute inset-0">
-      <section ref={container} aria-label={t("feed.map.label")} className="size-full">
-        {failed ? (
-          <p className="flex size-full items-center justify-center bg-sunken p-6 text-center text-muted">
-            {t("feed.map.failed")}
-          </p>
-        ) : null}
-      </section>
-      {failed || hazards.length === 0 ? null : (
-        <ul
-          aria-label={t("feed.map.legend")}
-          className="absolute start-2 top-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap gap-1.5 rounded-control bg-surface/90 p-2 text-meta shadow-sm"
-        >
-          {hazards.map((hazard) => (
-            <li key={hazard} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={cn("size-3 rounded-full", hazardDot(hazard))} />
-              {t(hazardKey(hazard))}
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="feed-map absolute inset-0">
+      <section
+        ref={container}
+        aria-label={t("feed.map.label")}
+        className="size-full opacity-0 transition-opacity duration-500 data-ready:opacity-100 motion-reduce:transition-none"
+      />
+      {failed ? (
+        <p className="absolute inset-x-0 bottom-0 p-4 pb-8 text-center text-meta text-map-text">
+          {t("feed.map.failed")}
+        </p>
+      ) : null}
     </div>
   );
 }

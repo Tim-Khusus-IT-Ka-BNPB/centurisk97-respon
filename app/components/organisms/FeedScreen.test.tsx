@@ -8,7 +8,9 @@ import { FeedScreen, ringsOf } from "./FeedScreen";
 
 const SAVED = { utc: new Date().toISOString(), zone: "WIB" as const };
 
-vi.mock("./FeedMap", () => ({ FeedMap: () => <div data-testid="map" /> }));
+vi.mock("./FeedMap", () => ({
+  FeedMap: ({ pointed }: { pointed: string | null }) => <div data-testid="map">{pointed}</div>,
+}));
 // Whether the page in view is the worker's kept copy.
 const copy = vi.hoisted(() => ({ kept: false }));
 vi.mock("../../lib/kept", () => ({ useKept: () => copy.kept }));
@@ -61,7 +63,7 @@ describe("the public feed page", () => {
     expect(await screen.findByTestId("map")).toBeTruthy();
     expect(screen.getByText(/Titik di peta adalah pusat desa/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "2 kejadian" })).toBeTruthy();
-    const flood = screen.getByRole("article", { name: "Banjir, Banjir bandang" });
+    const flood = screen.getByRole("article", { name: "Banjir Banjir bandang" });
     expect(flood.id).toBe(`feed-${FEED_ENTRY.id}`);
     expect(within(flood).getByText("Desa/Kel. Uji Satu, Kec. Baktiya, Aceh Utara, Aceh")).toBeTruthy();
     expect(within(flood).getByText("Selesai ditangani")).toBeTruthy();
@@ -85,6 +87,37 @@ describe("the public feed page", () => {
       "true",
     );
     expect(within(filter).getByRole("link", { name: "Banjir" }).getAttribute("href")).toBe("/feed?hazard=flood");
+  });
+
+  test("the entry pointed at or reached by key is told to the map, and let go again", async () => {
+    renderPage(<FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [FEED_ENTRY] } }} hazard={null} />, {
+      path: "/feed",
+    });
+    const map = await screen.findByTestId("map");
+    const entry = screen.getByRole("article");
+    fireEvent.pointerEnter(entry);
+    expect(map.textContent).toBe(`feed-${FEED_ENTRY.id}`);
+    fireEvent.pointerLeave(entry);
+    expect(map.textContent).toBe("");
+    fireEvent.focus(within(entry).getByRole("link", { name: "Kabar warga" }));
+    expect(map.textContent).toBe(`feed-${FEED_ENTRY.id}`);
+    fireEvent.blur(within(entry).getByRole("link", { name: "Kabar warga" }));
+    expect(map.textContent).toBe("");
+  });
+
+  test("the country's three days lead to the warnings, with how many regencies stand at Awas and Siaga", async () => {
+    renderPage(
+      <FeedScreen
+        savedAt={SAVED}
+        load={{ kind: "feed", feed: { entries: [] } }}
+        hazard={null}
+        nation={{ madeAt: "2026-11-26T06:00:00+07:00", counts: { awas: 1, siaga: 2, waspada: 3 }, marks: [] }}
+      />,
+      { path: "/feed" },
+    );
+    const gate = await screen.findByRole("link", { name: /1 daerah Awas/ });
+    expect(gate.getAttribute("href")).toBe("/feed?mode=peringatan");
+    expect(gate.textContent).toContain("2 daerah Siaga");
   });
 
   test("the period and the hazard each keep the other in their links", async () => {

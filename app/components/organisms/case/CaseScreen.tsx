@@ -8,13 +8,16 @@ import { cn } from "../../../lib/cn";
 import { isLimit, problemOf } from "../../../lib/envelope";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
-import { chip } from "../FeedFilters";
 import { CaseClosing } from "./CaseClosing";
 import { CaseFileFields } from "./CaseFileFields";
 import { CaseRecordCard } from "./CaseRecordCard";
 import { CaseRecordForm } from "./CaseRecordForm";
 import { CaseTeam } from "./CaseTeam";
 import { CaseTotals } from "./CaseTotals";
+
+// A tab of the file.
+const chip =
+  "inline-flex min-h-target-min shrink-0 items-center gap-2 rounded-control border border-line bg-surface px-3 text-ink no-underline transition-colors duration-100 motion-reduce:transition-none hover:border-control aria-[current=true]:border-primary aria-[current=true]:bg-selected aria-[current=true]:font-semibold aria-[current=true]:text-primary";
 
 export type CaseAnswered = {
   readonly envelope: ErrorEnvelope | null;

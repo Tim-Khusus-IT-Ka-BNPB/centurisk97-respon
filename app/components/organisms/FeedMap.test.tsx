@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { makeText } from "../../../src/copy/text";
 import { feedMarkers } from "../../lib/deskMap";
@@ -13,6 +13,7 @@ class FakeMap {
   zoom = 4;
   zoomed: (() => void) | null = null;
   fitted: unknown[] = [];
+  eased: unknown[] = [];
   removed = false;
   styles: string[] = [];
   idle: (() => void) | null = null;
@@ -38,6 +39,9 @@ class FakeMap {
   }
   fitBounds(bounds: unknown, options: unknown) {
     this.fitted.push([bounds, options]);
+  }
+  easeTo(view: unknown) {
+    this.eased.push(view);
   }
   remove() {
     this.removed = true;
@@ -68,6 +72,11 @@ vi.mock("maplibre-gl", () => ({
 }));
 vi.mock("maplibre-gl/dist/maplibre-gl-worker.mjs?url", () => ({ default: "/assets/worker.mjs" }));
 
+const MAP = (entries = [FEED_ENTRY, FEED_ALONE], pointed: string | null = null) => (
+  <TextContext.Provider value={makeText(ALL_TEXTS)}>
+    <FeedMap markers={feedMarkers(entries, makeText(ALL_TEXTS))} pointed={pointed} />
+  </TextContext.Provider>
+);
 const draw = (entries = [FEED_ENTRY, FEED_ALONE], rings: Parameters<typeof FeedMap>[0]["rings"] = []) =>
   render(
     <TextContext.Provider value={makeText(ALL_TEXTS)}>
@@ -87,7 +96,6 @@ describe("the feed map", () => {
     map.load?.();
     expect(made.markers.map((marker) => marker.at)).toEqual([[97.2, 5.1]]);
     const button = made.markers[0]?.options.element as HTMLButtonElement;
-    expect(button.className).toBe("desk-marker desk-marker-done");
     expect(button.getAttribute("aria-label")).toBe("Banjir di Desa/Kel. Uji Satu, Selesai ditangani");
     const card = view.container.querySelector("article") as HTMLElement;
     card.scrollIntoView = vi.fn();
@@ -100,19 +108,55 @@ describe("the feed map", () => {
           [97.2, 5.1],
           [97.2, 5.1],
         ],
-        { padding: 48, maxZoom: 11, duration: 0 },
+        { padding: 56, maxZoom: 11, duration: 0 },
       ],
     ]);
     map.idle?.();
     expect(view.getByRole("region").dataset.ready).toBe("true");
+    const drawn = map.styles.length;
     document.documentElement.dataset.theme = "dark";
-    await waitFor(() => expect(map.styles.at(-1)).toBe("https://tiles.openfreemap.org/styles/fiord"));
+    await waitFor(() => expect(map.styles).toHaveLength(drawn + 1));
     document.documentElement.dataset.theme = "light";
     view.unmount();
     expect(map.removed).toBe(true);
   });
 
-  test("zoomed out a ring per province with its hazards in words and a legend; zoomed in the points", async () => {
+  test("the entry pointed at stands out on the map", async () => {
+    made.maps.length = 0;
+    made.markers.length = 0;
+    const view = render(MAP([FEED_ENTRY]));
+    await waitFor(() => expect(made.maps).toHaveLength(1));
+    (made.maps[0] as FakeMap).load?.();
+    const mark = made.markers[0]?.options.element as HTMLElement;
+    view.getByRole("region").append(mark);
+    view.rerender(MAP([FEED_ENTRY], `feed-${FEED_ENTRY.id}`));
+    expect(mark.hasAttribute("data-pointed")).toBe(true);
+    view.rerender(MAP([FEED_ENTRY]));
+    expect(mark.hasAttribute("data-pointed")).toBe(false);
+    view.unmount();
+  });
+
+  test("the map's sources fold into their button once there was time to read them", async () => {
+    made.maps.length = 0;
+    const view = render(MAP([FEED_ENTRY]));
+    await waitFor(() => expect(made.maps).toHaveLength(1));
+    const sources = document.createElement("details");
+    sources.className = "maplibregl-compact-show";
+    view.getByRole("region").append(sources);
+    vi.useFakeTimers();
+    try {
+      (made.maps[0] as FakeMap).idle?.();
+      vi.advanceTimersByTime(4000);
+      expect(sources.className).toBe("maplibregl-compact-show");
+      vi.advanceTimersByTime(1000);
+      expect(sources.className).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
+    view.unmount();
+  });
+
+  test("zoomed out a ring per province with its hazards in words, leading nearer; zoomed in the points", async () => {
     made.maps.length = 0;
     made.markers.length = 0;
     const rings = [
@@ -127,7 +171,6 @@ describe("the feed map", () => {
       },
     ];
     const view = draw([FEED_ENTRY], rings);
-    expect(view.getByRole("list", { name: "Warna jenis kejadian" }).textContent).toBe("BanjirTanah longsor");
     await waitFor(() => expect(made.maps).toHaveLength(1));
     const map = made.maps[0] as FakeMap;
     map.load?.();
@@ -135,8 +178,9 @@ describe("the feed map", () => {
     expect(made.markers[0]?.at).toEqual([97, 5]);
     expect(ring?.getAttribute("aria-label")).toBe("Aceh: 3 kejadian, 2 banjir, 1 tanah longsor");
     expect(ring?.textContent).toBe("3");
-    expect(ring?.style.getPropertyValue("--ring")).toBe("conic-gradient(#2563eb 0deg 240deg, #a16207 240deg 360deg)");
-    expect(ring?.style.width).toBe("40px");
+    expect(ring?.style.width).toBe("50px");
+    fireEvent.click(ring as HTMLElement);
+    expect(map.eased).toEqual([{ center: [97, 5], zoom: 7.5 }]);
     expect([ring?.style.display, point?.style.display]).toEqual(["", "none"]);
     map.zoom = 8;
     map.zoomed?.();
