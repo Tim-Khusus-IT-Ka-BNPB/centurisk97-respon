@@ -112,20 +112,17 @@ const MODES = [
 
 // The Alun-alun's two views (upstream DP-11), what is happening and what is on watch, as one
 // segmented switch; the picked half carries a check, weight and the raised thumb. A longer word takes more than
-// its half; where large text leaves the two no room side by side (a screen under 20rem of that text), they stack.
+// its half; where large text leaves the two no room side by side, they stack.
 export function FeedModes({ mode }: { readonly mode: "events" | "watch" }) {
   const t = useText();
   return (
-    <nav
-      aria-label={t("feed.mode.label")}
-      className="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-1 rounded-control bg-shoal p-1"
-    >
+    <nav aria-label={t("feed.mode.label")} className="flex w-full flex-wrap gap-1 rounded-control bg-shoal p-1">
       {MODES.map(({ id, to, icon }) => (
         <Link
           key={id}
           to={to}
           aria-current={id === mode ? "true" : undefined}
-          className="inline-flex min-h-target items-center justify-center gap-2 rounded-chip px-2 font-medium text-muted no-underline transition-colors duration-100 hover:text-ink motion-reduce:transition-none md:px-4 aria-[current=true]:bg-thumb aria-[current=true]:font-bold aria-[current=true]:text-ink aria-[current=true]:shadow-card"
+          className="inline-flex min-h-target grow basis-28 items-center justify-center gap-2 rounded-chip px-2 font-medium text-muted no-underline transition-colors duration-100 hover:text-ink motion-reduce:transition-none md:px-4 aria-[current=true]:bg-thumb aria-[current=true]:font-bold aria-[current=true]:text-ink aria-[current=true]:shadow-card"
         >
           <Icon name={id === mode ? "check" : icon} className="size-4" />
           {t(`feed.mode.${id}`)}
