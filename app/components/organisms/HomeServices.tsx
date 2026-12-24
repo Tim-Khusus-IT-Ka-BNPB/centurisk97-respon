@@ -89,7 +89,7 @@ function InfoTile({ regency }: { readonly regency: NamedRegency | null }) {
         <label htmlFor="home-q" className="text-meta text-map-text">
           {t("info.search.label")}
         </label>
-        <span className="flex items-center gap-1.5 rounded-control bg-surface p-1.5 text-ink [--focus:var(--focus-page)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-on-hero">
+        <span className="flex items-center gap-1.5 rounded-control border border-control bg-surface p-1.25 text-ink [--focus:var(--focus-page)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-on-hero">
           <Icon name="search" className="ms-2.5 size-5 shrink-0 text-muted" />
           <input
             id="home-q"
