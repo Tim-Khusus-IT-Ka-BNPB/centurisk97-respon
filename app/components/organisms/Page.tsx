@@ -38,7 +38,7 @@ export function Page({
   readonly publicPage?: boolean;
   // False on the page that says there is no signal: no switch there could reach the service.
   readonly connected?: boolean;
-  // A report's pages: the header's call icon opens the numbers over the page.
+  // A report's pages and the choice of a language: the header's call icon opens the numbers over the page.
   readonly callSheet?: boolean;
   // A report's page, edge to edge: what is in it lays out its own parts (ReportFrame).
   readonly report?: boolean;

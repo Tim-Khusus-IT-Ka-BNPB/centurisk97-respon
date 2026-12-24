@@ -232,6 +232,9 @@ describe("language route", () => {
     renderPage(routeElement(LanguageRoute, { loaderData: loaded }), { path: "/language" });
     expect(await screen.findByRole("heading", { name: "Pilih bahasa Anda" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Tutup" }).getAttribute("href")).toBe("/report?village=1");
+    // 112 is in reach from the first page of someone who cannot read Indonesian.
+    expect(document.querySelector("header summary")).not.toBeNull();
+    expect(document.querySelector('header a[href="tel:112"]')).not.toBeNull();
     // Each language stands under its island's name, and the one in use says so.
     expect(within(screen.getByRole("group", { name: "Sumatra" })).getByRole("button", { name: "Aceh" })).toBeTruthy();
     expect(

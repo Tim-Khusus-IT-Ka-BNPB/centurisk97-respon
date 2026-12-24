@@ -47,11 +47,14 @@ function Back({ to }: { readonly to: string }) {
   );
 }
 
+// With no menu, as a report's page: it goes back to where the reader was. 112 stays in its header, for this is the
+// first page of someone who cannot read Indonesian.
 export default function LanguageRoute({ loaderData }: Route.ComponentProps) {
   return (
     <Page
       texts={loaderData.texts}
       publicPage={false}
+      callSheet
       wide
       banner={{ title: "app.language.title", children: <Back to={loaderData.back} /> }}
     >
