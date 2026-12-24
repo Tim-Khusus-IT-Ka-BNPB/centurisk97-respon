@@ -18,6 +18,12 @@ const NATION: Nation = {
 };
 const OUTLOOK_LOAD = { kind: "outlook", code: "11.08", outlook: OUTLOOK } as const;
 const draw = (load: InfoLoad) => renderPage(<InfoScreen load={load} savedAt={SAVED} />, { path: "/info" });
+// The page as its route draws it, what it reads changing under it.
+const Info = () => (
+  <TextContext.Provider value={text}>
+    <InfoScreen load={useLoaderData<InfoLoad | undefined>() ?? { kind: "start", query: "" }} savedAt={SAVED} />
+  </TextContext.Provider>
+);
 const phones = () =>
   screen
     .getAllByRole("link")
@@ -130,21 +136,15 @@ describe("the regional outlook", () => {
 
   test("found by script, the places take the focus, and so does the one opened; the page as first drawn does not", async () => {
     const regencies = [{ code: "11.08", name: "Kab. Aceh Utara", provinceName: "Aceh", via: null }];
-    const Info = () => <InfoScreen load={useLoaderData<InfoLoad>()} savedAt={SAVED} />;
     const Stub = createRoutesStub([
       {
         path: "/info",
-        Component: () => (
-          <TextContext.Provider value={text}>
-            <Info />
-          </TextContext.Provider>
-        ),
+        Component: Info,
         loader: ({ request }) => {
           const { searchParams } = new URL(request.url);
           if (searchParams.has("regency")) return OUTLOOK_LOAD;
           return searchParams.has("q") ? { kind: "results", query: "aceh", regencies } : { kind: "start", query: "" };
         },
-        HydrateFallback: () => null,
       },
     ]);
     render(<Stub initialEntries={["/info"]} />);
