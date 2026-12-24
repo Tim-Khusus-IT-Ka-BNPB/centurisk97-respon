@@ -113,7 +113,7 @@ function answerBuilt(event, request) {
         const small = await caches.match(smallOf(request.url));
         return small ?? (request.destination === "style" ? EMPTY_SHEET() : Response.error());
       }
-      if (response.ok) {
+      if (response.ok && isOfItsAddress(response)) {
         const copy = response.clone();
         event.waitUntil(
           caches.open(KEPT).then(async (cache) => {
@@ -152,7 +152,8 @@ function answer(event) {
     event.respondWith(dataOrWhole(event, page, request));
     return;
   }
-  if (built(url.pathname)) answerBuilt(event, request);
+  // The land around a village is where a report is from: like the report itself, never kept.
+  if (built(url.pathname) && url.pathname !== "/map/village.svg") answerBuilt(event, request);
 }
 
 // The worker's parts share its one scope: what this part offers the others.

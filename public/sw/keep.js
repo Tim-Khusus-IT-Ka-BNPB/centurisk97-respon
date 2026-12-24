@@ -35,11 +35,17 @@ async function dropOldViews(cache, pathname) {
 
 // The maps the server draws (app/lib/maps.server.ts) have an address for each outlook and place. A page brings those
 // it shows, where they answer: without them it still says the same in words.
-const mapsIn = (text) => new Set(text.match(/\/map\/[a-z]+\.svg\?[^"'#\s]+/g));
+const mapsIn = (text) => new Set(text.match(/\/map\/(?:nation|regency)\.svg\?[^"'#\s]+/g));
+// One that shows another outlook than its address names says no-cache: kept, it would colour that outlook wrongly
+// for as long as it is shown.
+const isOfItsAddress = (response) => response.headers.get("cache-control") !== "no-cache";
 async function keepMaps(cache, html, signal) {
   for (const map of mapsIn(html)) {
     const file = (await caches.match(map)) ?? (await fetchWhole(map, signal));
-    if (file) await cache.put(map, file);
+    if (!file || !isOfItsAddress(file)) continue;
+    // Dropped and put anew, it is the newest in WebKit too.
+    await cache.delete(map);
+    await cache.put(map, file);
     await dropOldViews(cache, map.split("?")[0]);
   }
 }
@@ -173,3 +179,4 @@ async function keepWhole(page) {
 // The worker's parts share its one scope: what this part offers the others.
 Object.assign(self, { inTime, fetchWhole, fetchOwn, keepAssets, REMOVED, keepAt, keepPage, keepAdvice, keptBefore });
 Object.assign(self, { keepMissing, keepEmergency, keepable, keptKey, keptAt, keepCopy, keepWhole, dropOldViews });
+Object.assign(self, { isOfItsAddress });

@@ -166,6 +166,28 @@ test("of a map the server draws for each outlook and place, the last few are kep
   expect(await kept("/map/regency.svg?code=32.01")).toBe("?code=32.01");
 });
 
+test("the nation's map as another outlook colours it is shown, never kept at the address of its own", async () => {
+  const nation = "/map/nation.svg?made=2026-12-24T15%3A02";
+  sw.network = async (url) => {
+    const { pathname } = new URL(url);
+    if (pathname === "/map/nation.svg") return new Response("older", { headers: { "cache-control": "no-cache" } });
+    if (pathname.includes(".")) return new Response(pathname);
+    return pathname === "/" ? page(`<img src="${nation}" alt="">`) : advicePage(pathname.slice(1));
+  };
+  await install();
+  expect(await kept("/")).toContain(nation);
+  expect(await kept(nation)).toBeUndefined();
+  expect(await (await ask(nation, "no-cors", "image"))?.text()).toBe("older");
+  expect(await kept(nation)).toBeUndefined();
+});
+
+test("the land around a village a report is from is never kept", async () => {
+  const village = "/map/village.svg?code=32.01.01.1001";
+  sw.network = async (url) => new Response(new URL(url).search);
+  await ask(village, "cors", "image");
+  expect(await kept(village)).toBeUndefined();
+});
+
 test("a phone with no known reporter is not led on to the report to keep the one-tap page", async () => {
   const asked: [string, string | undefined][] = [];
   sw.network = async (url, init) => {
