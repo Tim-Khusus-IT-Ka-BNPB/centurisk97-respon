@@ -188,7 +188,7 @@ function Signs() {
       {SIGNS.map((hazard) => (
         <span
           key={hazard}
-          className="flex aspect-square items-center justify-center rounded-card bg-hero text-on-hero [--plate:var(--hero)]"
+          className="relative flex aspect-square items-center justify-center rounded-card bg-hero text-on-hero [--plate:var(--hero)] before:absolute before:inset-0.75 before:rounded-[calc(var(--radius-card)-3px)] before:border-[1.5px] before:border-current"
         >
           <HazardPictogram hazard={hazard} className="size-3/5" />
         </span>
@@ -210,7 +210,7 @@ export function HomeServices({ regency }: { readonly regency: NamedRegency | nul
         <FeedTile />
       </div>
       <Numbers />
-      <div className="bleed mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 bg-shoal pt-12 pb-12 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_min(26rem,45%)] lg:items-center lg:pt-16 lg:pb-16">
+      <div className="bleed mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 bg-shoal pt-12 pb-12 md:grid-cols-[minmax(0,1fr)_min(26rem,45%)] md:items-center lg:mt-14 lg:pt-16 lg:pb-16">
         <div className="flex flex-col gap-1">
           <Door to="/prepare" door="education" title="home.door.education" look="text-display" />
           <p className="text-muted lg:text-card">{t("home.door.education.note")}</p>
