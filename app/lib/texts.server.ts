@@ -165,6 +165,8 @@ export const PAGE_TEXTS = {
     ...SHELL,
     ...NATION,
     "feed.",
+    // The button that opens the map's sources.
+    "help.education.sources",
     "watch.",
     "hazard.",
     "hazardSubtype.",
@@ -178,6 +180,7 @@ export const PAGE_TEXTS = {
     ...SHELL,
     "map.",
     "feed.",
+    "help.education.sources",
     "hazard.",
     "hazardSubtype.",
     "desk.impact.",

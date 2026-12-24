@@ -1340,6 +1340,8 @@
   "feed.map.label": "Peta kajadian se èurus",
   "feed.map.marker": "{hazard} è Desa/Kel. {village}, {status}",
   "feed.map.failed": "Peta ta’ bisa ètampilaghi è peramban reya. Dhâftar kajadian tetep lengkap.",
+  "feed.map.zoomIn": "Parajâ peta",
+  "feed.map.zoomOut": "Pakènè' peta",
   "feed.status.in_handling": "Ghi’ èurus",
   "feed.status.closed": "La salèsè èurus",
   "feed.event": "Kajadian {when}",

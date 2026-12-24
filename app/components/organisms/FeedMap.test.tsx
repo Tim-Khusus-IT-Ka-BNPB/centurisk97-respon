@@ -114,6 +114,13 @@ describe("the feed map", () => {
     expect(view.getByRole("region", { name: "Peta kejadian yang ditangani" })).toBeTruthy();
     await waitFor(() => expect(made.maps).toHaveLength(1));
     const map = made.maps[0] as FakeMap;
+    // The map's own parts are named in the reader's language too.
+    expect(Object.values(map.options.locale as object)).toEqual([
+      "Peta kejadian yang ditangani",
+      "Perbesar peta",
+      "Perkecil peta",
+      "Sumber",
+    ]);
     map.load?.();
     expect(made.markers.map((marker) => [...marker.at])).toEqual([[97.2, 5.1]]);
     const button = made.markers[0]?.options.element as HTMLButtonElement;

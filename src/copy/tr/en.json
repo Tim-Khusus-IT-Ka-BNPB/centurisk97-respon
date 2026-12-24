@@ -1344,6 +1344,8 @@
   "feed.map.label": "Map of events being handled",
   "feed.map.marker": "{hazard} in Desa/Kel. {village}, {status}",
   "feed.map.failed": "The map cannot be displayed in this browser. The list of events is still complete.",
+  "feed.map.zoomIn": "Zoom in",
+  "feed.map.zoomOut": "Zoom out",
   "feed.status.in_handling": "Being handled",
   "feed.status.closed": "Handling completed",
   "feed.event": "Event {when}",

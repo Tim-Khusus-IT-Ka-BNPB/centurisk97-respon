@@ -1340,6 +1340,8 @@
   "feed.map.label": "Peta kedadosan ingkang dipuntangani",
   "feed.map.marker": "{hazard} ing Desa/Kel. {village}, {status}",
   "feed.map.failed": "Peta mboten saged dipuntampilaken ing browser menika. Daftar kedadosan tetep lengkap.",
+  "feed.map.zoomIn": "Gedhekaken peta",
+  "feed.map.zoomOut": "Cilikaken peta",
   "feed.status.in_handling": "Lagi dipuntangani",
   "feed.status.closed": "Sampun rampung dipuntangani",
   "feed.event": "Kedadosan {when}",

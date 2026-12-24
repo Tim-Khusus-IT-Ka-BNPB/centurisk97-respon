@@ -1340,6 +1340,8 @@
   "feed.map.label": "Peta kajadian anu ditangani",
   "feed.map.marker": "{hazard} di Desa/Kel. {village}, {status}",
   "feed.map.failed": "Peta teu tiasa dipidangkeun dina panyungsi ieu. Daptar kajadian tetep lengkep.",
+  "feed.map.zoomIn": "Gedékeun peta",
+  "feed.map.zoomOut": "Leutikan peta",
   "feed.status.in_handling": "Nuju ditangani",
   "feed.status.closed": "Parantos réngsé ditangani",
   "feed.event": "Kajadian {when}",

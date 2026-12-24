@@ -1340,6 +1340,8 @@
   "feed.map.label": "Peta ni kejadian na diurus",
   "feed.map.marker": "{hazard} di Desa/Kel. {village}, {status}",
   "feed.map.failed": "Peta ndang tarpatarida di peramban on. Daftar ni kejadian tong sude do.",
+  "feed.map.zoomIn": "Pabolon peta",
+  "feed.map.zoomOut": "Paotik peta",
   "feed.status.in_handling": "Sai diurus",
   "feed.status.closed": "Salpu diurus",
   "feed.event": "Kejadian {when}",

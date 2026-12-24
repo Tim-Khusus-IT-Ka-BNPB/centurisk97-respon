@@ -59,7 +59,19 @@ export function FeedMap({
       const element = container.current as HTMLElement;
       let map: InstanceType<typeof maplibre.Map>;
       try {
-        map = new maplibre.Map({ container: element, ...INDONESIA, attributionControl: { compact: true } });
+        const { t: text } = latest.current;
+        map = new maplibre.Map({
+          container: element,
+          ...INDONESIA,
+          attributionControl: { compact: true },
+          // The names of its parts, which it says in English by itself.
+          locale: {
+            "Map.Title": text("feed.map.label"),
+            "NavigationControl.ZoomIn": text("feed.map.zoomIn"),
+            "NavigationControl.ZoomOut": text("feed.map.zoomOut"),
+            "AttributionControl.ToggleAttribution": text("help.education.sources"),
+          },
+        });
       } catch {
         setFailed(true);
         return;

@@ -1340,6 +1340,8 @@
   "feed.map.label": "Peta kejadian nyang geutangani",
   "feed.map.marker": "{hazard} bak Desa/Kel. {village}, {status}",
   "feed.map.failed": "Peta hana jeuet geutheun bak peramban nyoe. Daftar kejadian tetap lengkap.",
+  "feed.map.zoomIn": "Peurayeuk peta",
+  "feed.map.zoomOut": "Peuubit peta",
   "feed.status.in_handling": "Teungoh geutangani",
   "feed.status.closed": "Ka abeh geutangani",
   "feed.event": "Kejadian {when}",

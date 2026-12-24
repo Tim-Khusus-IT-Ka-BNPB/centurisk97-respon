@@ -1340,6 +1340,8 @@
   "feed.map.label": "Peta kajadian sane ketangani",
   "feed.map.marker": "{hazard} ring Desa/Kel. {village}, {status}",
   "feed.map.failed": "Peta nenten dados kaaturang ring peramban puniki. Daftar kajadian tetep lengkap.",
+  "feed.map.zoomIn": "Gedeang peta",
+  "feed.map.zoomOut": "Cenikang peta",
   "feed.status.in_handling": "Sedeng ketangani",
   "feed.status.closed": "Sampun puput ketangani",
   "feed.event": "Kajadian {when}",

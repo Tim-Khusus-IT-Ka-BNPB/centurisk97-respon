@@ -1340,6 +1340,8 @@
   "feed.map.label": "Peta kejadian yang ditangani",
   "feed.map.marker": "{hazard} di Desa/Kel. {village}, {status}",
   "feed.map.failed": "Peta tidak dapat ditampilkan di pelayar ini. Senarai kejadian tetap lengkap.",
+  "feed.map.zoomIn": "Besarkan peta",
+  "feed.map.zoomOut": "Kecilkan peta",
   "feed.status.in_handling": "Sedang ditangani",
   "feed.status.closed": "Selesai ditangani",
   "feed.event": "Kejadian {when}",

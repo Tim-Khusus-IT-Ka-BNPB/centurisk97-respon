@@ -1340,6 +1340,8 @@
   "feed.map.label": "Peta kejadian si iurusi",
   "feed.map.marker": "{hazard} i Desa/Kel. {village}, {status}",
   "feed.map.failed": "Peta la banci iperlihatken i peramban enda. Daftar kejadian tetap lengkap.",
+  "feed.map.zoomIn": "Pebelin peta",
+  "feed.map.zoomOut": "Pekitik peta",
   "feed.status.in_handling": "Ibagasen iurusi",
   "feed.status.closed": "Nggo mbaru iurusi",
   "feed.event": "Kejadian {when}",
