@@ -29,7 +29,7 @@ export function DraftAside({ draft }: { readonly draft: DraftBody }) {
             <ProgressBar percent={draft.completePercent} />
           </>
         )}
-        <p className="text-muted tabular-nums">
+        <p className="text-pretty text-muted tabular-nums">
           {t(news ? "card.followUp.keptUntil" : "resume.keptUntil", {
             time: clockTime(kept),
             zone: kept.zone,
@@ -55,10 +55,11 @@ export function DraftAside({ draft }: { readonly draft: DraftBody }) {
           {t("chat.aside.help")}
         </Link>
       </div>
-      <div className="border-t border-line pt-4">
-        {sorry ? <p className="pb-1 font-bold">{t("sigap.sorry.title")}</p> : null}
-        <LifeLine quiet textKey={sorry ? "sigap.sorry.text" : "draft.life.note"} />
-      </div>
+      <LifeLine
+        quiet
+        titleKey={sorry ? "sigap.sorry.title" : undefined}
+        textKey={sorry ? "sigap.sorry.text" : "draft.life.note"}
+      />
     </>
   );
 }

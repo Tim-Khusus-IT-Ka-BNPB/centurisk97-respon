@@ -251,11 +251,7 @@ export function StartFrame({ emergency, children }: { readonly emergency: boolea
           heading="about.steps.title"
         >
           {/* An emergency's start leads with 112 itself. */}
-          {emergency ? null : (
-            <div className="border-t border-line pt-4">
-              <LifeLine quiet />
-            </div>
-          )}
+          {emergency ? null : <LifeLine quiet />}
         </ReportWay>
       }
       land={<QuietLand words={!missing} />}

@@ -2,19 +2,29 @@ import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
 
-// The 112 line: call now when a life is at risk. Only the newest one is drawn as this panel. Under a report's steps
-// it is quiet: the words and the call, with no panel round them.
+// The 112 line: call now when a life is at risk. Only the newest one is drawn as this panel. At the foot of a
+// report's steps it is quiet, with no panel round it, and stays in sight while a low screen scrolls the steps.
 export function LifeLine({
   textKey = "notice.lifeLine",
+  titleKey,
   quiet = false,
 }: {
   readonly textKey?: string;
+  readonly titleKey?: string | undefined;
   readonly quiet?: boolean;
 }) {
   const t = useText();
   return (
-    <div className={cn("@container", !quiet && "rounded-control bg-signal-tint p-2.5 md:p-3")}>
-      <div className="flex items-center justify-between gap-3">
+    <div
+      className={cn(
+        "@container",
+        quiet
+          ? "sticky bottom-0 border-t border-line bg-surface pt-4 pb-6"
+          : "rounded-control bg-signal-tint p-2.5 md:p-3",
+      )}
+    >
+      {titleKey === undefined ? null : <p className="pb-1 font-bold">{t(titleKey)}</p>}
+      <div className="flex items-center justify-between gap-3 @max-[13rem]:flex-col @max-[13rem]:items-stretch">
         <p className={cn("min-w-0 text-meta", !quiet && "md:text-body")}>{t(textKey)}</p>
         {/* In little room the button is its number alone; its name stays whole. */}
         <a

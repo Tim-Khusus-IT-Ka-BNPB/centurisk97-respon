@@ -106,7 +106,7 @@ export function ReportWay({
         className={cn(
           "flex flex-col gap-2 px-4 md:px-6",
           shown && "py-2.5",
-          "lg:sticky lg:top-0 lg:max-h-dvh lg:min-h-[calc(100dvh-61px)] lg:gap-6 lg:overflow-y-auto lg:px-6 lg:py-8 min-[75rem]:ps-8",
+          "lg:sticky lg:top-0 lg:h-[calc(100dvh-61px)] lg:gap-6 lg:overflow-y-auto lg:px-6 lg:pt-8 lg:pb-0 min-[75rem]:ps-8",
         )}
       >
         <h1 className={cn(named ? "text-page font-bold" : "sr-only", "lg:not-sr-only lg:text-heading")}>{title}</h1>
@@ -124,7 +124,7 @@ export function ReportWay({
             </div>
           </>
         )}
-        {children ? <div className="mt-auto hidden flex-col gap-4 text-meta lg:flex">{children}</div> : null}
+        <div className="hidden text-meta *:first:mt-auto lg:contents">{children}</div>
       </div>
     </div>
   );
