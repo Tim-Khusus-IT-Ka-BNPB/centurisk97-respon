@@ -123,6 +123,8 @@ describe("the public feed page", () => {
     const gate = await screen.findByRole("link", { name: /1 daerah Awas/ });
     expect(gate.getAttribute("href")).toBe("/feed?mode=peringatan");
     expect(gate.textContent).toContain("2 daerah Siaga");
+    // The levels are the words of official warnings, so the card says whose these are.
+    expect(gate.textContent).toContain("Ini prakiraan, bukan peringatan resmi.");
   });
 
   test("the period and the hazard each keep the other in their links", async () => {
