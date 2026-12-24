@@ -2134,6 +2134,7 @@
   "meta.reports.description": "Laporan bencana dan laporan orang hilang yang dihantar dari perangkat ini, lengkap dengan statusnya. Hanya boleh dibuka dari perangkat yang dipakai untuk melapor.",
   "meta.prepare.description": "Apa yang perlu dibuat sebelum, semasa, dan sesudah setiap jenis bencana, serta cara menyiapkan keluarga, dengan sumbernya dan nombor yang boleh dihubungi.",
   "missing.title": "Lapor orang hilang",
+  "missing.lead": "Untuk keluarga, kerabat, atau tetangga yang belum ditemukan setelah bencana. Laporan ini hanya dibaca BNPB dan BPBD daerah tempat orang itu terakhir kelihatan, dan tidak tampil di peta.",
   "missing.urgent": "Kalau nyawa terancam sekarang, telepon 112 atau Basarnas 115 dulu.",
   "missing.whoFirst.title": "Isi data pelapor dulu",
   "missing.whoFirst.body": "Petugas perlu tahu siapa yang melapor. Isi nama dan nomor Anda, lalu Anda akan kembali ke halaman ini.",

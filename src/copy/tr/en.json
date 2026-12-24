@@ -2140,6 +2140,7 @@
   "meta.reports.description": "Disaster reports and missing person reports sent from this device, with their statuses. Can only be opened from the device used to report.",
   "meta.prepare.description": "What to do before, during, and after each type of disaster, and how to prepare your family, with sources and numbers you can call.",
   "missing.title": "Report a missing person",
+  "missing.lead": "For family, relatives, or neighbors who have not been found after a disaster. This report is read only by BNPB and the BPBD of the area where the person was last seen, and it does not appear on the map.",
   "missing.urgent": "If a life is in danger now, call 112 or Basarnas 115 first.",
   "missing.whoFirst.title": "Fill in the reporter's details first",
   "missing.whoFirst.body": "Officers need to know who is making the report. Fill in your name and number, then you will come back to this page.",
