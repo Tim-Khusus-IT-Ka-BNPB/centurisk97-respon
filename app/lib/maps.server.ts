@@ -1,23 +1,15 @@
 import type { ApiCall } from "../../src/api/bridge";
 import type { Nation } from "../../src/contract/outlook";
 import { textVersion } from "../../src/platform/keys";
-
-// A page's words never wait longer than this for its map.
-const NATION_WAIT_MS = 500;
+import { inTime } from "./inTime";
 
 // The outlook over the country for a page that draws the nation's map: null, when none can be read in time, leaves the
 // map its quiet dots.
-export async function loadNation(api: ApiCall): Promise<Nation | null> {
-  const read = async () => {
+export const loadNation = (api: ApiCall): Promise<Nation | null> =>
+  inTime(async () => {
     const response = await api("GET", "/outlook/nation");
     return response.ok ? ((await response.json()) as Nation | null) : null;
-  };
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<null>((resolve) => {
-    timer = setTimeout(resolve, NATION_WAIT_MS, null);
-  });
-  return Promise.race([read().catch(() => null), late]).finally(() => clearTimeout(timer));
-}
+  }, null);
 
 const FOR_GOOD = "public, max-age=31536000, immutable";
 const A_DAY = "public, max-age=86400";

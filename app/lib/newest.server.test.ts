@@ -21,6 +21,6 @@ test("the newest events are read, and a read that fails in any way is none", asy
 test("an answer that does not come holds the page no longer than a moment", async () => {
   vi.useFakeTimers();
   const waiting = loadNewest(() => new Promise(() => undefined));
-  await vi.advanceTimersByTimeAsync(300);
+  await vi.advanceTimersByTimeAsync(500);
   expect(await waiting).toEqual([]);
 });
