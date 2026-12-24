@@ -65,7 +65,7 @@ function DayRow({ day, picked }: { readonly day: Day; readonly picked: boolean }
         name="day"
         defaultChecked={picked}
         data-level={dayLevel(day)}
-        className="size-[1.125rem] shrink-0 cursor-pointer appearance-none rounded-full border-2 border-control bg-surface checked:border-ink checked:bg-accent"
+        className="size-[1.125rem] shrink-0 cursor-pointer appearance-none rounded-full border-2 border-control bg-surface checked:border-ink checked:bg-accent forced-colors:appearance-auto"
       />
       <span className="flex min-w-0 flex-col wrap-break-word">
         {/* Read out as one date, drawn as two lines. */}

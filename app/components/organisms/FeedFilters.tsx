@@ -72,7 +72,7 @@ export function Filters({ hazard, period }: { readonly hazard: string | null; re
             picked={period === id}
             icon={null}
             label={t(`feed.period.${id}`)}
-            className="grow justify-center px-2 hover:underline aria-[current=true]:bg-selected aria-[current=true]:text-primary"
+            className="grow justify-center px-2 hover:underline aria-[current=true]:bg-selected aria-[current=true]:text-primary forced-colors:aria-[current=true]:underline"
           />
         ))}
       </nav>
