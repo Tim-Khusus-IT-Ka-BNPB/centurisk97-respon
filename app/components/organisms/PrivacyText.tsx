@@ -1,5 +1,6 @@
 import { dateText } from "../../../src/copy/time";
 import { PRIVACY } from "../../../src/domain/privacy";
+import { cn } from "../../lib/cn";
 import { PRIVACY_META, PRIVACY_SECTIONS, privacySectionId } from "../../lib/docs";
 import { useText } from "../../lib/text";
 
@@ -11,7 +12,7 @@ export function PrivacyText({ headingLevel }: { readonly headingLevel: 2 | 3 }) 
   const page = headingLevel === 2;
   const Heading = page ? "h2" : "h3";
   return (
-    <div className="flex max-w-[65ch] flex-col gap-4">
+    <div className={cn("flex max-w-[65ch] flex-col gap-4", page && "text-pretty leading-relaxed")}>
       {t("app.lang") === "id" ? null : <p className="text-meta text-muted">{t("privacy.translationNote")}</p>}
       <p>{t("privacy.intro", APP)}</p>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-meta wrap-anywhere">
@@ -31,14 +32,12 @@ export function PrivacyText({ headingLevel }: { readonly headingLevel: 2 | 3 }) 
           <section
             key={section}
             aria-labelledby={id}
-            className={page ? "flex flex-col gap-3 pt-8" : "flex flex-col gap-2 pt-2"}
+            className={page ? "mt-6 flex flex-col gap-3 border-t border-line pt-8" : "flex flex-col gap-2 pt-2"}
           >
             <Heading
               id={id}
               className={
-                page
-                  ? "scroll-mt-20 text-page font-bold tracking-[-0.01em] lg:scroll-mt-6"
-                  : "scroll-mt-4 text-body font-bold"
+                page ? "scroll-mt-20 text-heading text-balance lg:scroll-mt-6" : "scroll-mt-4 text-body font-bold"
               }
             >
               {page ? (
@@ -54,7 +53,7 @@ export function PrivacyText({ headingLevel }: { readonly headingLevel: 2 | 3 }) 
                 <p key={part}>{t(`privacy.${section}.${part}`, APP)}</p>
               ))}
             {items.length > 0 ? (
-              <ul className="flex list-disc flex-col gap-1 ps-5">
+              <ul className={cn("flex list-disc flex-col ps-5", page ? "gap-2 marker:text-muted" : "gap-1")}>
                 {items.map((part) => (
                   <li key={part}>{t(`privacy.${section}.${part}`, APP)}</li>
                 ))}

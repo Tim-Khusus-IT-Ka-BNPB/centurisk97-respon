@@ -22,7 +22,7 @@ function SectionLink({ section }: { readonly section: PrivacySection }) {
       href={`#${privacySectionId(section, 2)}`}
       className="inline-flex min-h-target-min items-center gap-1 self-start text-meta font-semibold text-primary underline-offset-4 hover:underline"
     >
-      <span className="tabular-nums">{privacySectionNumber(section)}.</span> {t(`privacy.${section}.title`)}
+      <span className="shrink-0 tabular-nums">{privacySectionNumber(section)}.</span> {t(`privacy.${section}.title`)}
       <Icon name="chevronRight" className="size-4 shrink-0" />
     </a>
   );
@@ -35,27 +35,24 @@ export function PrivacySummary() {
   const call = t("home.contact.callCenter");
   const email = t("home.contact.email");
   return (
-    <div className="card-surface p-5 md:p-7">
-      <DocSection id={PRIVACY_SUMMARY_ID} title={t("privacy.summary.title")} icon="fileText">
+    <div className="rounded-dock bg-shoal p-5 md:p-8">
+      <DocSection id={PRIVACY_SUMMARY_ID} title={t("privacy.summary.title")}>
         {/* The governs line belongs to the head: 8 px under the title, read before the promises. */}
-        <p className="-mt-2 flex items-start gap-2 text-muted">
-          <Icon name="info" className="mt-0.5 size-5 shrink-0" />
-          {t("privacy.summary.lead")}
-        </p>
-        <ul className="flex flex-col gap-5 pt-2">
+        <p className="-mt-2 text-pretty text-muted">{t("privacy.summary.lead")}</p>
+        <ul className="flex flex-col">
           {PRIVACY_SUMMARY.map(({ line, section }) => (
-            <li key={line} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+            <li key={line} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 border-t border-line pt-4 pb-1">
               <Icon name="check" className="row-span-2 mt-0.5 size-5 text-primary" />
-              <p className="text-ink">{t(`privacy.summary.${line}`)}</p>
+              <p className="text-pretty md:text-card">{t(`privacy.summary.${line}`)}</p>
               <SectionLink section={section} />
             </li>
           ))}
         </ul>
         <div className="flex flex-col gap-4 border-t border-line pt-6">
-          <h3 className="text-card font-bold">{t("privacy.summary.actions")}</h3>
+          <h3 className="text-heading">{t("privacy.summary.actions")}</h3>
           <div className="grid grid-cols-1 gap-4 wrap-anywhere md:grid-cols-2">
             <div className="flex flex-col gap-3">
-              <p className="text-ink">{t("privacy.summary.a1")}</p>
+              <p className="text-pretty">{t("privacy.summary.a1")}</p>
               <SectionLink section="rights" />
               <div className="flex flex-wrap gap-2">
                 <a href={contactHref("tel", call)} className={CONTROL}>
@@ -69,7 +66,7 @@ export function PrivacySummary() {
               </div>
             </div>
             <div className="flex flex-col gap-3">
-              <p className="text-ink">{t("privacy.summary.a2")}</p>
+              <p className="text-pretty">{t("privacy.summary.a2")}</p>
               <Link to="/reports" className={CONTROL}>
                 <Icon name="inbox" />
                 {t("nav.reports")}
