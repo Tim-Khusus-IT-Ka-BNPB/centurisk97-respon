@@ -37,8 +37,8 @@ export const regencyRatio = (code: string): number | null => regencies[code]?.[3
 
 // Where a regency is on the map's sheet, to mark it there; null for one not in the place data.
 export function regencyPoint(code: string): { readonly x: number; readonly y: number } | null {
-  const [x, y] = regencies[code] ?? [];
-  return x === undefined || y === undefined ? null : { x, y };
+  const found = regencies[code];
+  return found ? { x: found[0], y: found[1] } : null;
 }
 
 // Siaga's amber and Awas's deep orange on the map's navy, the same in both themes (app/app.css holds them too: a
@@ -72,16 +72,14 @@ type Label = { readonly x: number; readonly y: number; readonly side: "right" | 
 
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 
+// The coarse land, a row of its cells a string: 1 where there is land.
 const LAND_ROWS = shapes.land.rows;
-const LAND_SIZE = shapes.land.size;
-const isLand = (x: number, y: number) => LAND_ROWS[Math.floor(y / LAND_SIZE)]?.[Math.floor(x / LAND_SIZE)] === "1";
-
-function hasLand({ left, top, right, bottom }: Box): boolean {
-  for (let y = top; y < bottom + LAND_SIZE; y += LAND_SIZE)
-    for (let x = left; x < right + LAND_SIZE; x += LAND_SIZE)
-      if (isLand(Math.min(x, right), Math.min(y, bottom))) return true;
-  return false;
-}
+const landCell = (at: number) => Math.floor(at / shapes.land.size);
+const isLand = (x: number, y: number) => (LAND_ROWS[landCell(y)] as string)[landCell(x)] === "1";
+const hasLand = ({ left, top, right, bottom }: Box) =>
+  LAND_ROWS.slice(landCell(top), landCell(bottom) + 1).some((row) =>
+    row.slice(landCell(left), landCell(right) + 1).includes("1"),
+  );
 
 // How much of the map a CSS pixel covers on the narrowest map that shows words on it, 64rem wide (NationMap.tsx). On a
 // wider one the words take less of it, and stay as clear.
@@ -104,7 +102,9 @@ const LEGEND: Box = { left: 760, top: 0, right: NATION.width, bottom: 150 };
 const EDGE = 12;
 const CLEAR = 10;
 
-function wordsSize(name: string, threats: readonly string[]) {
+type Size = { readonly width: number; readonly height: number };
+
+export function wordsSize(name: string, threats: readonly string[]): Size {
   const second = threats.reduce<number>((sum, code) => sum + (THREAT[code] as number), WORDS.level);
   return {
     width: (Math.max(name.length * WORDS.letter + WORDS.wide, second) + WORDS.gap) * UNITS_PER_PX,
@@ -112,6 +112,12 @@ function wordsSize(name: string, threats: readonly string[]) {
   };
 }
 
+const boxOf = ({ x, y, side, up }: Label, { width, height }: Size): Box => ({
+  left: side === "right" ? x : x - width,
+  right: side === "right" ? x + width : x,
+  top: up ? y - height : y,
+  bottom: up ? y : y + height,
+});
 const grown = (box: Box, by: number): Box => ({
   left: box.left - by,
   top: box.top - by,
@@ -133,7 +139,7 @@ const crosses = (line: Line, box: Box) => {
   return false;
 };
 
-type Taken = { readonly boxes: Box[]; readonly lines: Line[] };
+type Taken = { readonly boxes: readonly Box[]; readonly lines: readonly Line[] };
 
 // The oceans' names as boxes along their lines.
 const OCEAN = 20;
@@ -160,26 +166,20 @@ const FLAT = 30;
 
 // The nearest open sea that holds the words, reached by a line over as little land as possible; null when there is
 // none free.
-function placeFor(
-  mark: { readonly x: number; readonly y: number },
-  size: { readonly width: number; readonly height: number },
-  taken: Taken,
-): Label | null {
+export function placeFor(mark: { readonly x: number; readonly y: number }, size: Size, taken: Taken): Label | null {
   let best: { readonly cost: number; readonly label: Label } | null = null;
   for (const distance of DISTANCES)
     for (const slope of SLOPES)
       for (const side of ["right", "left"] as const)
         for (const up of [true, false]) {
-          if (up !== slope > 0 && Math.abs(slope) > FLAT) continue;
+          const rises = Math.sign(slope) === 1;
+          if (up !== rises && Math.abs(slope) > FLAT) continue;
           const angle = (slope * Math.PI) / 180;
-          const x = Math.round(mark.x + Math.cos(angle) * distance * (side === "right" ? 1 : -1));
+          const across = Math.cos(angle) * distance;
+          const x = Math.round(mark.x + (side === "right" ? across : -across));
           const y = Math.round(mark.y - Math.sin(angle) * distance);
-          const box = {
-            left: side === "right" ? x : x - size.width,
-            right: side === "right" ? x + size.width : x,
-            top: up ? y - size.height : y,
-            bottom: up ? y : y + size.height,
-          };
+          const label = { x, y, side, up };
+          const box = boxOf(label, size);
           if (box.left < EDGE || box.right > NATION.width - EDGE || box.top < EDGE || box.bottom > NATION.height - EDGE)
             continue;
           const clear = grown(box, CLEAR);
@@ -189,18 +189,15 @@ function placeFor(
           let over = 0;
           for (const point of pointsOn(line)) over += Number(isLand(point.x, point.y));
           const cost = distance + over * 6;
-          if (best === null || cost < best.cost) best = { cost, label: { x, y, side, up } };
+          if (best === null || cost < best.cost) best = { cost, label };
         }
   return best?.label ?? null;
 }
 
 // How much land lies straight below a point: on a phone the words stand under the map, at the foot of a line down
 // from the first mark.
-const landBelow = ({ x, y }: { readonly x: number; readonly y: number }) => {
-  let cells = 0;
-  for (let at = y + LAND_SIZE; at < NATION.height; at += LAND_SIZE) cells += Number(isLand(x, at));
-  return cells;
-};
+const landBelow = ({ x, y }: { readonly x: number; readonly y: number }) =>
+  LAND_ROWS.slice(landCell(y) + 1).filter((row) => row[landCell(x)] === "1").length;
 
 const PARTS = 3;
 // Two named regencies are at least this far apart, about 550 km.
@@ -219,13 +216,14 @@ export function nationMarks(warnings: readonly RegencyWarning[]): NationMark[] {
     })
     .sort((a, b) => b.villages - a.villages);
   const spread = Array.from({ length: PARTS }, (_, part) => known.filter((one) => one.part === part));
-  const taken: Taken = { boxes: [LEGEND, ...OCEAN_BOXES], lines: [] };
+  const boxes = [LEGEND, ...OCEAN_BOXES];
   const marks: NationMark[] = [];
   // With its second threat left out where both find no room.
   const placed = ({ warning, x, y }: (typeof known)[number]) => {
+    const lines = marks.map((one): Line => [one, one.label as Label]);
     for (const threats of [warning.threats.slice(0, 2), warning.threats.slice(0, 1)]) {
       const size = wordsSize(warning.regencyName, threats);
-      const label = placeFor({ x, y }, size, taken);
+      const label = placeFor({ x, y }, size, { boxes, lines });
       if (label !== null) return { threats, label, size };
     }
     return null;
@@ -237,18 +235,11 @@ export function nationMarks(warnings: readonly RegencyWarning[]): NationMark[] {
   const nameOne = (candidates: typeof known) => {
     for (const candidate of candidates) {
       const { x, y } = candidate;
-      if (marks.some((one) => Math.hypot(one.x - x, one.y - y) < APART)) continue;
+      if (marks.some((one) => Math.floor(Math.hypot(one.x - x, one.y - y)) < APART)) continue;
       const found = placed(candidate);
       if (found === null) continue;
       const { threats, label, size } = found;
-      taken.boxes.push({
-        left: label.side === "right" ? label.x : label.x - size.width,
-        right: label.side === "right" ? label.x + size.width : label.x,
-        top: label.up ? label.y - size.height : label.y,
-        bottom: label.up ? label.y : label.y + size.height,
-      });
-      taken.boxes.push(grown({ left: x, right: x, top: y, bottom: y }, CLEAR * 2));
-      taken.lines.push([{ x, y }, label]);
+      boxes.push(boxOf(label, size), grown({ left: x, right: x, top: y, bottom: y }, CLEAR * 2));
       marks.push(markOf(candidate, threats, label));
       return;
     }
@@ -267,8 +258,9 @@ export function nationMarks(warnings: readonly RegencyWarning[]): NationMark[] {
 export function besideMarks(warnings: readonly RegencyWarning[], marks: readonly NationMark[]) {
   const [found] = warnings
     .flatMap(({ regencyCode: code, regencyName: name, level, threats }) => {
-      const [, , villages, ratio = null] = regencies[code] ?? [];
-      if (level === 1 || ratio === null || villages === undefined || marks.some((one) => one.code === code)) return [];
+      const land = regencies[code];
+      if (level === 1 || !land || marks.some((one) => one.code === code)) return [];
+      const [, , villages, ratio] = land;
       return [{ villages, regency: { code, name, level, threats: threats.slice(0, 2), ratio } }];
     })
     .sort((a, b) => b.regency.level - a.regency.level || b.villages - a.villages);
