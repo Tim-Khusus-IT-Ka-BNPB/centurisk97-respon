@@ -64,7 +64,7 @@ function DraftBodyView({ view, quiet }: { readonly view: DraftView; readonly qui
 function DraftParts({ view, quiet }: { readonly view: DraftView; readonly quiet: boolean }) {
   const t = useText();
   const { draft } = view;
-  const news = draft.flow === "news";
+  const news = draft.followUpOf !== null;
   const title = t(news ? "followUp.title" : draft.flow === "emergency" ? "emergency.start" : "home.report");
   const conversation = <DraftBodyView view={view} quiet={quiet} />;
   if (isFinalCard(draft.card))
