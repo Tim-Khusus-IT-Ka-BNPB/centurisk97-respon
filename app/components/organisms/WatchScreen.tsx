@@ -231,15 +231,22 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
       ) : (
         <>
           <ul className="grid grid-cols-2 gap-2 @min-[21rem]:grid-cols-[repeat(4,minmax(max-content,1fr))]">
-            {([1, 2, 3, 4] as const).map((level) => (
-              <li
-                key={level}
-                className={cn("flex flex-col rounded-control px-2.5 py-2", LEVEL_FILL[volcanoLevel(level)])}
-              >
-                <span className="text-page font-extrabold tabular-nums">{volcanoes.counts[level - 1]}</span>
-                <span className="text-meta font-semibold">{t(`watch.volcano.level.${level}`)}</span>
-              </li>
-            ))}
+            {([1, 2, 3, 4] as const).map((level) => {
+              const count = volcanoes.counts[level - 1];
+              return (
+                <li
+                  key={level}
+                  className={cn(
+                    "flex flex-col rounded-control px-2.5 py-2",
+                    // None at a level is no news: its tile keeps the level's colour for when there is one.
+                    count === 0 ? "text-muted inset-ring inset-ring-line" : LEVEL_FILL[volcanoLevel(level)],
+                  )}
+                >
+                  <span className="text-page font-extrabold">{count}</span>
+                  <span className="text-meta font-semibold">{t(`watch.volcano.level.${level}`)}</span>
+                </li>
+              );
+            })}
           </ul>
           <p className="text-meta text-muted">
             {t("watch.volcano.source", {
