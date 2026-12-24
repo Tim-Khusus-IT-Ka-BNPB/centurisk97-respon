@@ -1,4 +1,4 @@
-import { Button, buttonStyles, CallRow, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
+import { Button, buttonStyles, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { OneTapSent, OneTapStart } from "../../../src/contract/emergency";
@@ -21,6 +21,7 @@ import {
 } from "../../lib/offline";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
+import { NumberLines } from "./NumberLines";
 
 type Step =
   | { readonly kind: "ready" | "reading" | "sending" }
@@ -210,20 +211,24 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-display">{t("emergency.title")}</h1>
-      <section aria-labelledby="call-now" className="flex flex-col gap-3 rounded-dock bg-signal-tint p-4 md:p-6">
-        <h2 id="call-now" className="text-card font-bold">
+      <section aria-labelledby="call-now" className="flex flex-col gap-3">
+        <h2 id="call-now" className="text-heading">
           {t("emergency.callNow")}
         </h2>
-        <CallRow number="112" label={t("emergency.call112")} first />
-        <CallRow number="117" label={t("emergency.call117")} />
-        {contact.level === "national" ? (
-          <p className="text-meta">{t("emergency.noBpbd")}</p>
-        ) : (
-          <CallRow number={contact.phone} label={t("emergency.callBpbd", { name: contact.name })} />
-        )}
+        <NumberLines
+          size="small"
+          rows={[
+            { number: "112", label: t("emergency.call112") },
+            { number: "117", label: t("emergency.call117") },
+            ...(contact.level === "national"
+              ? []
+              : [{ number: contact.phone, label: t("emergency.callBpbd", { name: contact.name }) }]),
+          ]}
+        />
+        {contact.level === "national" ? <p className="text-meta text-muted">{t("emergency.noBpbd")}</p> : null}
       </section>
       <section aria-labelledby="point" className="flex flex-col gap-4 rounded-dock bg-surface p-4 md:p-6">
-        <h2 id="point" className="text-card font-bold">
+        <h2 id="point" className="text-heading">
           {t("emergency.point")}
         </h2>
         <p className="text-muted">{t("emergency.under", { name: start.name, number: start.maskedNumber })}</p>

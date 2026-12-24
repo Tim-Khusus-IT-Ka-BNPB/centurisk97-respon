@@ -1,5 +1,6 @@
 import { CallRow } from "@centurisk97/platform/kit";
 import { useText } from "../../lib/text";
+import { LifeLine } from "./LifeLine";
 
 // Above the start page of an emergency: that the way is short, and the number that is shorter.
 export function EmergencyStart() {
@@ -7,7 +8,7 @@ export function EmergencyStart() {
   return (
     <div className="flex flex-col gap-3">
       <p>{t("emergency.startLead")}</p>
-      <CallRow number="112" label={t("notice.lifeLine.call")} first />
+      <LifeLine />
     </div>
   );
 }
