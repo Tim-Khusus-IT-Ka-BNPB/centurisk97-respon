@@ -34,6 +34,8 @@ export const PAGE_TEXTS = {
     ...NATION,
     // The way to the warnings, over the counts.
     "feed.mode.watch",
+    // How the newest events stand.
+    "feed.status.",
     "home.",
     // Laporan saya's summary row.
     "reports.kind.",

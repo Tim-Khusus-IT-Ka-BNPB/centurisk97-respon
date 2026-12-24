@@ -14,20 +14,20 @@ const MISSING = [
 
 const Home = () => (
   <TextContext.Provider value={text}>
-    <HomeScreen me={SAMPLE_ME} missing={[]} regency={null} />
+    <HomeScreen me={SAMPLE_ME} missing={[]} newest={[]} />
   </TextContext.Provider>
 );
 // With only the words the home page is given, so a part that needs another fails here.
 const Given = () => (
   <TextContext.Provider value={makeText(pickTexts(PAGE_TEXTS.home))}>
-    <HomeScreen me={SAMPLE_ME} missing={MISSING} regency={null} />
+    <HomeScreen me={SAMPLE_ME} missing={MISSING} newest={[]} />
   </TextContext.Provider>
 );
 const List = () => <p>Daftar</p>;
 
 describe("the home", () => {
   test("how a report goes, the languages it may be told in, and the rest of the service, in that order", async () => {
-    renderPage(<HomeScreen me={{ ...SAMPLE_ME, reports: [] }} missing={[]} regency={null} />, { path: "/" });
+    renderPage(<HomeScreen me={{ ...SAMPLE_ME, reports: [] }} missing={[]} newest={[]} />, { path: "/" });
     expect((await screen.findAllByRole("heading", { level: 2 })).map((heading) => heading.textContent)).toEqual([
       "Cara kerjanya",
       "Bahasa daerah pun boleh",
@@ -54,7 +54,7 @@ describe("the home", () => {
   });
 
   test("a device with reports sees the newest one and the way to all", async () => {
-    renderPage(<HomeScreen me={SAMPLE_ME} missing={MISSING} regency={null} />, { path: "/" });
+    renderPage(<HomeScreen me={SAMPLE_ME} missing={MISSING} newest={[]} />, { path: "/" });
     const summary = await screen.findByRole("region", { name: "Laporan terbaru Anda" });
     expect(summary.id).toBe("my-reports");
     // The missing person was reported after the disaster, so it is the newest.
@@ -65,7 +65,7 @@ describe("the home", () => {
   });
 
   test("a disaster report as the newest opens its own page", async () => {
-    renderPage(<HomeScreen me={SAMPLE_ME} missing={[]} regency={null} />, { path: "/" });
+    renderPage(<HomeScreen me={SAMPLE_ME} missing={[]} newest={[]} />, { path: "/" });
     const summary = await screen.findByRole("region", { name: "Laporan terbaru Anda" });
     expect(
       within(summary)
@@ -79,7 +79,7 @@ describe("the home", () => {
       [null, []],
       [SAMPLE_ME, null],
     ] as const) {
-      const view = renderPage(<HomeScreen me={me} missing={missing} regency={null} />, { path: "/" });
+      const view = renderPage(<HomeScreen me={me} missing={missing} newest={[]} />, { path: "/" });
       expect(
         await screen.findByText("Laporan Anda belum bisa dimuat sekarang. Coba lagi dari Laporan saya."),
       ).toBeTruthy();

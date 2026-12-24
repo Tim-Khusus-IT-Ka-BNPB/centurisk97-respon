@@ -40,7 +40,7 @@ const SHELL = [
 const GREETING = "/sigap/lambai.webp";
 // The villages the home's map is drawn from (app/app.css): its small picture stands in for the large one.
 const DOTS = "/map/nation-1410.webp";
-// The land a report crosses on the home, and the city under its Situasi terkini.
+// The land a report crosses on the home.
 const ROUTE = "/map/route.svg";
 
 // Every picture kept at install.

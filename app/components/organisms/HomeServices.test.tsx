@@ -1,25 +1,26 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import type { Newest } from "../../../src/contract/publicFeed";
 import { makeText } from "../../../src/copy/text";
-import type { NamedRegency } from "../../lib/maps.server";
 import { TextContext } from "../../lib/text";
 import { PAGE_TEXTS, pickTexts } from "../../lib/texts.server";
+import { FEED_ALONE, FEED_ENTRY } from "../../testing/feed";
 import { renderPage } from "../../testing/render";
 import { HomeServices } from "./HomeServices";
 
-const LAHAT: NamedRegency = { code: "16.04", name: "Kab. Lahat", level: 3, threats: ["LSR", "BNJ"], ratio: 1.1 };
+const LAHAT = { code: "16.04", name: "Kab. Lahat", level: 3 as const, threats: ["LSR", "BNJ"], ratio: 1.1 };
 
 // Only the words the home page is given, so a part that needs another fails here.
-const draw = (regency: Parameters<typeof HomeServices>[0]["regency"]) =>
+const draw = (regency?: typeof LAHAT, newest: Newest["entries"] = []) =>
   renderPage(
     <TextContext.Provider value={makeText(pickTexts(PAGE_TEXTS.home))}>
-      <HomeServices regency={regency} />
+      <HomeServices regency={regency} newest={newest} />
     </TextContext.Provider>,
     { path: "/" },
   );
 
 test("each service has one door by its name, with the id the tour points at", async () => {
-  draw(null);
+  draw();
   const more = within(await screen.findByRole("region", { name: "Layanan lain" }));
   const doors = more.getAllByRole("heading", { level: 3 }).map((heading) => heading.querySelector("a"));
   expect(doors.map((door) => [door?.textContent, door?.getAttribute("href"), door?.firstElementChild?.id])).toEqual([
@@ -31,7 +32,7 @@ test("each service has one door by its name, with the id the tour points at", as
 });
 
 test("the place search is a plain form to Info daerah, named by its own label", async () => {
-  draw(null);
+  draw();
   const field = (await screen.findByLabelText("Kabupaten, kota, kecamatan, atau desa")) as HTMLInputElement;
   expect([field.name, field.form?.getAttribute("action"), field.form?.method]).toEqual(["q", "/info", "get"]);
   expect(within(field.form as HTMLElement).getByRole("button", { name: "Cari" })).toBeTruthy();
@@ -40,22 +41,44 @@ test("the place search is a plain form to Info daerah, named by its own label", 
   expect(fireEvent.submit(field.form as HTMLFormElement)).toBe(true);
 });
 
-test("Info daerah shows the regency the forecast names first, and leads to it; with none, the country at rest", async () => {
+test("Info daerah shows a regency on its own land, and leads to it; with none, the country at rest", async () => {
   const page = draw(LAHAT);
   const way = await screen.findByRole("link", { name: "Kab. Lahat Awas, Longsor, Banjir" });
   expect(way.getAttribute("href")).toBe("/info?regency=16.04");
   expect(page.container.querySelector('use[href^="/map/regency.svg?code=16.04"]')).toBeTruthy();
-  expect(page.container.querySelector(".nation-dots")).toBeNull();
+  expect(page.container.querySelectorAll(".nation-dots")).toHaveLength(1);
   page.unmount();
-  const none = draw(null);
+  const none = draw();
   await screen.findByRole("region", { name: "Layanan lain" });
   expect(none.container.querySelector('use[href^="/map/regency.svg"]')).toBeNull();
   expect(none.container.querySelector('a[href^="/info?"]')).toBeNull();
-  expect(none.container.querySelector(".nation-dots")).toBeTruthy();
+  expect(none.container.querySelectorAll(".nation-dots")).toHaveLength(2);
+});
+
+test("Situasi terkini names the newest events and marks each where it is; with none, the country at rest", async () => {
+  const old = { ...FEED_ALONE, id: "0000000000000000", hazardType: "other" as const };
+  const page = draw(undefined, [FEED_ENTRY, FEED_ALONE, old]);
+  const tile = (await screen.findByRole("link", { name: "Situasi terkini" })).closest("article") as HTMLElement;
+  expect(
+    within(tile)
+      .getAllByRole("listitem")
+      .map((one) => one.textContent),
+  ).toEqual([
+    "Banjir Uji Satu, Aceh Utara Selesai ditangani",
+    "Gempa bumi Uji Satu, Aceh Utara Sedang ditangani",
+    expect.stringMatching(/Uji Satu, Aceh Utara Sedang ditangani$/),
+  ]);
+  // One whose village has no centre is named and has no spot.
+  expect(tile.querySelectorAll(".bg-map-here")).toHaveLength(1);
+  page.unmount();
+  const none = draw();
+  await screen.findByRole("link", { name: "Situasi terkini" });
+  expect(none.container.querySelector("article ul")).toBeNull();
+  expect(none.container.querySelector(".bg-map-here")).toBeNull();
 });
 
 test("the numbers to ring are calls with their names, 112 first and the only one in red", async () => {
-  draw(null);
+  draw();
   const calls = (await screen.findAllByRole("link")).filter((link) => link.getAttribute("href")?.startsWith("tel:"));
   expect(calls.map((call) => [call.getAttribute("href"), call.textContent])).toEqual([
     ["tel:112", "112 Panggilan darurat"],

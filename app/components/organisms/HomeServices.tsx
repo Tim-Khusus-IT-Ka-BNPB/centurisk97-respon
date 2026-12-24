@@ -1,13 +1,17 @@
 import { Button, Icon } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
+import type { Nation } from "../../../src/contract/outlook";
+import type { Newest } from "../../../src/contract/publicFeed";
+import { hazardKey } from "../../../src/copy/hazardKey";
+import { onNation } from "../../../src/domain/nationProjection";
 import { cn } from "../../lib/cn";
-import { HAZARD_SIGNS, type SignedHazard } from "../../lib/hazardSigns";
-import type { NamedRegency } from "../../lib/maps.server";
+import { hazardIcon } from "../../lib/hazardIcons";
+import { HAZARD_SIGNS, hasSign, type SignedHazard } from "../../lib/hazardSigns";
 import { callNowRows } from "../../lib/numbers";
 import { SiteLink } from "../../lib/siteLink";
 import { useText } from "../../lib/text";
 import { HazardPictogram } from "./HazardSign";
-import { NationMap } from "./NationMap";
+import { NationMap, Placed } from "./NationMap";
 import { RegencyMap } from "./RegencyMap";
 
 // A service's name as the way to it. Its id is the one the tour points at.
@@ -80,10 +84,9 @@ function Tile({
 
 const LEVEL_WORD = { 2: "text-map-siaga", 3: "text-map-awas-ink" } as const;
 
-// The place search of Info daerah, and the first regency the forecast names on its own land; with none, the country
-// at rest. The form is the browser's own, a whole page load: this page is kept on the phone, and with no signal the
+// The place search of Info daerah, and a regency at Siaga or Awas on its own land; with none, the country at rest. The form is the browser's own, a whole page load: this page is kept on the phone, and with no signal the
 // router would ask the server for the way and die there, where the service worker still has an answer.
-function InfoTile({ regency }: { readonly regency: NamedRegency | null }) {
+function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
   const t = useText();
   return (
     <Tile to="/info" door="info" title="home.door.info" note="home.door.info.note">
@@ -106,7 +109,7 @@ function InfoTile({ regency }: { readonly regency: NamedRegency | null }) {
           </Button>
         </span>
       </form>
-      {regency === null ? (
+      {regency === undefined ? (
         <NationMap className="mt-6 lg:absolute lg:start-[8%] lg:-bottom-6 lg:-z-1 lg:mt-0 lg:w-[120%]" />
       ) : (
         <>
@@ -134,20 +137,55 @@ function InfoTile({ regency }: { readonly regency: NamedRegency | null }) {
   );
 }
 
-// Jakarta's villages, the land the report's way ends on (HomeFlow): the feed's own events need its own page. It begins
-// under the words, however many lines they take.
-function FeedTile() {
+const STANDING = { in_handling: "circleDot", closed: "circleCheck" } as const;
+
+// What is happening: the newest events, each a spot on the country and named under it; with none, the country alone.
+// Its words lie under the door's own cover, so the whole tile leads to the feed.
+function FeedTile({ newest }: { readonly newest: Newest["entries"] }) {
+  const t = useText();
   return (
     <Tile to="/feed" door="feed" title="nav.feed" note="feed.lead">
-      <svg
-        aria-hidden="true"
-        viewBox="440 10 200 140"
-        preserveAspectRatio="xMidYMin slice"
-        className="-mx-5 mt-4 -mb-5 grow basis-44 fill-none lg:-mx-8 lg:mt-6 lg:-mb-8"
-      >
-        <use href="/map/route.svg#city" width="1000" height="871" className="fill-map-land" />
-        <use href="/map/route.svg#city-lines" width="1000" height="871" className="stroke-map-edge" />
-      </svg>
+      <NationMap className={cn("-mx-3 mt-6 -z-1 lg:-mx-6", newest.length === 0 && "my-auto lg:my-auto")}>
+        <div aria-hidden="true" className="absolute inset-0">
+          {newest.map(({ id, centre }) =>
+            centre === null ? null : (
+              <Placed
+                key={id}
+                at={onNation(centre.lon, centre.lat)}
+                className="size-3.5 -translate-1/2 rounded-full border-2 border-white bg-map-here"
+              />
+            ),
+          )}
+        </div>
+      </NationMap>
+      {newest.length === 0 ? null : (
+        <ul className="mt-auto flex flex-col pt-5">
+          {newest.map(({ id, hazardType, status, place }) => (
+            <li key={id} className="flex items-center gap-3.5 border-t border-map-edge py-3 last:pb-0">
+              <span
+                aria-hidden="true"
+                className="flex size-12 shrink-0 items-center justify-center rounded-control border-[1.5px] border-current [--plate:var(--hero)]"
+              >
+                {hasSign(hazardType) ? (
+                  <HazardPictogram hazard={hazardType} className="size-8" />
+                ) : (
+                  <Icon name={hazardIcon(hazardType)} className="size-7" />
+                )}
+              </span>
+              <p className="flex min-w-0 flex-col text-meta leading-snug text-map-text wrap-anywhere">
+                <b className="text-body leading-snug text-white">{t(hazardKey(hazardType))}</b>{" "}
+                <span>
+                  {place.villageName}, {place.regencyName}
+                </span>{" "}
+                <span className="flex items-center gap-1.5">
+                  <Icon name={STANDING[status]} className="size-4 shrink-0" />
+                  {t(`feed.status.${status}`)}
+                </span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
     </Tile>
   );
 }
@@ -202,7 +240,13 @@ function Signs() {
 }
 
 // The rest of what the service offers: two pieces of the map, the numbers, and the advice for before a disaster.
-export function HomeServices({ regency }: { readonly regency: NamedRegency | null }) {
+export function HomeServices({
+  regency,
+  newest,
+}: {
+  readonly regency?: Nation["also"];
+  readonly newest: Newest["entries"];
+}) {
   const t = useText();
   return (
     <section aria-labelledby="home-more" className="flex flex-col gap-6 lg:gap-9">
@@ -211,7 +255,7 @@ export function HomeServices({ regency }: { readonly regency: NamedRegency | nul
       </h2>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-4">
         <InfoTile regency={regency} />
-        <FeedTile />
+        <FeedTile newest={newest} />
       </div>
       <Numbers />
       <div className="bleed mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 bg-shoal pt-12 pb-12 md:grid-cols-[minmax(0,1fr)_min(26rem,45%)] md:items-center lg:mt-14 lg:pt-16 lg:pb-16">

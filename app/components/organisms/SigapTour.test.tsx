@@ -52,7 +52,7 @@ const home = (menu = false) =>
       <HomeScreen
         me={{ knownReporters: [], reports: [], privacyVersion: PRIVACY.version, session: null }}
         missing={[]}
-        regency={null}
+        newest={[]}
       />
     </>,
     { path: "/" },

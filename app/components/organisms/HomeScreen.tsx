@@ -2,7 +2,8 @@ import { buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
-import type { NamedRegency } from "../../lib/maps.server";
+import type { Nation } from "../../../src/contract/outlook";
+import type { Newest } from "../../../src/contract/publicFeed";
 import type { MissingMine } from "../../lib/missingTypes";
 import { ownEntries } from "../../lib/ownReports";
 import { useText } from "../../lib/text";
@@ -59,11 +60,13 @@ export function HomeScreen({
   me,
   missing,
   regency,
+  newest,
 }: {
   readonly me: MeResponse | null;
   readonly missing: readonly MissingMine[] | null;
-  // The regency the forecast names first, with its own map's shape; null when there is none to show.
-  readonly regency: NamedRegency | null;
+  // A regency the opening's map does not name; absent when there is none to show.
+  readonly regency?: Nation["also"];
+  readonly newest: Newest["entries"];
 }) {
   useOldListLink();
   return (
@@ -71,7 +74,7 @@ export function HomeScreen({
       <Summary me={me} missing={missing} />
       <HomeFlow />
       <HomeTongues />
-      <HomeServices regency={regency} />
+      <HomeServices regency={regency} newest={newest} />
     </div>
   );
 }

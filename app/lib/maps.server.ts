@@ -1,6 +1,5 @@
 import type { ApiCall } from "../../src/api/bridge";
 import type { Nation } from "../../src/contract/outlook";
-import { regencyRatio } from "../../src/domain/nationMap";
 import { textVersion } from "../../src/platform/keys";
 
 // A page's words never wait longer than this for its map.
@@ -18,18 +17,6 @@ export async function loadNation(api: ApiCall): Promise<Nation | null> {
     timer = setTimeout(resolve, NATION_WAIT_MS, null);
   });
   return Promise.race([read().catch(() => null), late]).finally(() => clearTimeout(timer));
-}
-
-// A regency the nation's map names, with the shape of its own map (RegencyMap).
-export type NamedRegency = Omit<Nation["marks"][number], "x" | "y" | "label"> & { readonly ratio: number };
-
-// The first of them that has a map of its own, for a page that draws it large.
-export function firstNamed(nation: Nation | null): NamedRegency | null {
-  for (const { code, name, level, threats } of nation?.marks ?? []) {
-    const ratio = regencyRatio(code);
-    if (ratio !== null) return { code, name, level, threats, ratio };
-  }
-  return null;
 }
 
 const FOR_GOOD = "public, max-age=31536000, immutable";

@@ -31,8 +31,7 @@ describe("Laporan saya and the home", () => {
     expect(read.me).toEqual(SAMPLE_ME);
     expect(read.missing).toEqual(sought);
     expect(read.nation).toEqual(NATION);
-    // The regency it names first, for Info daerah's own map of it.
-    expect(read.regency).toMatchObject({ code: "32.01", name: "Kab. Bogor", level: 3 });
+    expect(read.newest).toEqual([]);
     const failed = await home.loader({
       request: visit(),
       context: {
@@ -44,7 +43,7 @@ describe("Laporan saya and the home", () => {
       },
     } as Args);
     const down = failed.data;
-    expect([down.me, down.nation, down.regency]).toEqual([null, null, null]);
+    expect([down.me, down.nation]).toEqual([null, null]);
     // Any answer that is not a list is a read that failed, never "none"; the page answers 503 so the
     // worker keeps its good copy.
     expect(down.missing).toBeNull();

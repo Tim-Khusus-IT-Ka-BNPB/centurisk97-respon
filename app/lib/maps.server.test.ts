@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
-import { firstNamed, loadDraftLand, loadMap, loadNation } from "./maps.server";
+import { loadDraftLand, loadMap, loadNation } from "./maps.server";
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>';
 const MADE = "2026-12-24T15:02:00+07:00";
@@ -53,21 +53,6 @@ test("a page never waits long for the nation's map, and one that fails after it 
     process.off("unhandledRejection", unhandled);
     vi.useRealTimers();
   }
-});
-
-test("the first regency named that has a map of its own, with its shape and none of its place on the sheet", () => {
-  const mark = { level: 3 as const, threats: ["LSR"], x: 1, y: 2, label: null };
-  const nation = (codes: readonly string[]) => ({
-    madeAt: MADE,
-    version: VERSION,
-    counts: { awas: 1, siaga: 0, waspada: 0 },
-    marks: codes.map((code) => ({ ...mark, code, name: `Kab. ${code}` })),
-  });
-  const named = firstNamed(nation(["99.99", "32.01", "16.04"]));
-  expect(named).toEqual({ code: "32.01", name: "Kab. 32.01", level: 3, threats: ["LSR"], ratio: expect.any(Number) });
-  expect(firstNamed(nation(["99.99"]))).toBeNull();
-  expect(firstNamed(nation([]))).toBeNull();
-  expect(firstNamed(null)).toBeNull();
 });
 
 test("the nation's picture is kept for good at the address of its own outlook, and asked for again at any other", async () => {

@@ -15,7 +15,8 @@ type PlacedProps = {
   readonly children?: ReactNode;
 };
 
-function Placed({ at, className, named, children }: PlacedProps) {
+// A thing on the map, where it is on the nation's sheet.
+export function Placed({ at, className, named, children }: PlacedProps) {
   return (
     <div
       data-named={named ? "" : undefined}
