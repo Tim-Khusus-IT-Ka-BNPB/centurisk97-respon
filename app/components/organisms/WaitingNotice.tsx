@@ -21,7 +21,7 @@ export function WaitingNotice() {
       </div>
       <div className="flex flex-col items-start gap-2">
         <p className="text-meta text-muted">{t("ownReport.waiting.again")}</p>
-        <Link to="/report" className={buttonStyles({ variant: "primary" })}>
+        <Link to="/report" className={buttonStyles({ variant: "accent" })}>
           <Icon name="send" className="size-5" />
           {t("ownReport.waiting.againButton")}
         </Link>

@@ -57,10 +57,7 @@ export function AboutScreen() {
   return (
     <div className="flex flex-col gap-10 md:gap-12">
       <div className="flex flex-wrap items-center gap-4">
-        <Link
-          to="/report"
-          className={buttonStyles({ variant: "primary", size: "main", className: "w-full md:w-auto" })}
-        >
+        <Link to="/report" className={buttonStyles({ variant: "accent", size: "main", className: "w-full md:w-auto" })}>
           <Icon name="send" />
           {t("about.action")}
         </Link>

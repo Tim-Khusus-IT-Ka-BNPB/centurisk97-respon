@@ -157,7 +157,7 @@ function SearchResults({
             <Icon name="headset" />
             {t("nav.call117")}
           </a>
-          <Link to="/report" className={buttonStyles({ variant: "primary", size: "main" })}>
+          <Link to="/report" className={buttonStyles({ variant: "accent", size: "main" })}>
             {t("help.search.report")}
           </Link>
           <ClearSearch onClear={onClear} />
