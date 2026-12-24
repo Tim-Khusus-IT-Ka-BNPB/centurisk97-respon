@@ -59,15 +59,18 @@ test("the menus: a labelled sticky row on a wide screen, the bottom bar and Lain
   await expect(bar.locator("details")).not.toHaveAttribute("open");
 });
 
-// Low on a public page and a report, so they open high; the desk's own way in keeps the kit's height.
-test("the header is lower on a public page and a report than on the desk's sign-in", async ({ page }) => {
+// Low on a public page, a report and the choice of a language, so they open high; the desk's own way in keeps the
+// kit's height.
+test("the header is lower on a public page, a report and the choice of a language than on the desk's sign-in", async ({
+  page,
+}) => {
   const heightOn = async (path: string) => {
     await page.goto(path);
     return (await page.locator("header").boundingBox())?.height ?? 0;
   };
   const desk = await heightOn("/desk");
   expect(desk).toBeGreaterThanOrEqual(64);
-  for (const path of ["/info", "/report"]) expect(await heightOn(path), path).toBeLessThan(desk);
+  for (const path of ["/info", "/report", "/language"]) expect(await heightOn(path), path).toBeLessThan(desk);
 });
 
 const rowName = (language: string) =>
