@@ -24,12 +24,20 @@
   /* Reports nobody has handled yet, on dots and markers; words sit beside it. */
   --open: oklch(62% 0.15 58);
   --on-open: oklch(100% 0 0);
-  /* The outlook's Siaga level, between Waspada's tint and Awas's signal. */
-  --siaga: oklch(80% 0.14 65);
+  /* The forecast's levels: Waspada pale yellow, Siaga amber, Awas deep orange, each with its words on it.
+     Never the signal red, which is for 112 and Lapor darurat alone. Normal has no colour of its own. */
+  --waspada: oklch(92% 0.095 97);
+  --on-waspada: oklch(25% 0.07 256);
+  --siaga: oklch(82% 0.15 71);
   --on-siaga: oklch(25% 0.07 256);
+  --awas: oklch(67% 0.18 45);
+  --on-awas: oklch(22% 0.07 256);
   /* BNPB's orange, dark enough to be read as text on the page. */
   --accent-ink: oklch(54% 0.15 50);
-  --hero-line: oklch(100% 0 0 / 0.07);
+  /* The emergency red, read as words on the page or the header: 112. */
+  --signal-ink: var(--signal);
+  /* Shallow water beside the navy: the ground of a band or a quiet panel on a public page. */
+  --shoal: oklch(95.8% 0.018 238);
 }
 
 /* Dark: picked with the theme switch. */
@@ -40,10 +48,16 @@
   --care-tint: oklch(26% 0.04 155);
   --open: oklch(80% 0.13 75);
   --on-open: oklch(17% 0.03 256);
-  --siaga: oklch(80% 0.13 75);
+  /* Near one lightness, so the pale yellow is not the loudest of the three on a dark page. */
+  --waspada: oklch(83% 0.085 97);
+  --on-waspada: oklch(17% 0.03 256);
+  --siaga: oklch(79% 0.14 71);
   --on-siaga: oklch(17% 0.03 256);
+  --awas: oklch(70% 0.18 45);
+  --on-awas: oklch(17% 0.03 256);
   --accent-ink: oklch(80% 0.13 65);
-  --hero-line: oklch(100% 0 0 / 0.05);
+  --signal-ink: oklch(71% 0.17 27);
+  --shoal: oklch(22.5% 0.042 245);
 }
 
 @theme inline {
@@ -51,9 +65,15 @@
   --color-care: var(--care);
   --color-on-care: var(--on-care);
   --color-care-tint: var(--care-tint);
+  --color-waspada: var(--waspada);
+  --color-on-waspada: var(--on-waspada);
   --color-siaga: var(--siaga);
   --color-on-siaga: var(--on-siaga);
+  --color-awas: var(--awas);
+  --color-on-awas: var(--on-awas);
   --color-accent-ink: var(--accent-ink);
+  --color-signal-ink: var(--signal-ink);
+  --color-shoal: var(--shoal);
 }
 
 @theme {
@@ -72,8 +92,23 @@
   --container-split: 48rem;
   /* Five stage names side by side, "Ditindaklanjuti" whole. */
   --container-steps: 34rem;
-  --text-display: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
-  --text-display--line-height: 1.1;
+  /* The three display sizes, large and set tight: the home's question, a page's title or a section's, and the
+     heading of a part of one. Each stops at a share of the screen's width, so at 200% text on a small phone the
+     longest word of any language still fits its line. */
+  --text-headline: min(12.9vw, 1.9rem + 4.6vw, 6.5rem);
+  --text-headline--line-height: 1.02;
+  --text-headline--letter-spacing: -0.045em;
+  --text-headline--font-weight: 600;
+  --text-display: min(10.6vw, clamp(2.125rem, 1.6rem + 2.2vw, 3.75rem));
+  --text-display--line-height: 1.06;
+  --text-display--letter-spacing: -0.037em;
+  --text-display--font-weight: 600;
+  --text-heading: min(8.5vw, clamp(1.375rem, 1.1rem + 0.95vw, 1.75rem));
+  --text-heading--line-height: 1.2;
+  --text-heading--letter-spacing: -0.022em;
+  --text-heading--font-weight: 600;
+  /* A panel docked on the navy, and a sign's plate. */
+  --radius-dock: 18px;
 }
 
 /* The rules every page starts from (the ground and the ink, the pointer on what is pressed, the focus ring) come
@@ -162,6 +197,14 @@
   form:has(input[name="optionIds"][value="other"]:checked) & {
     display: flex;
   }
+}
+
+/* The navy a page opens on and a map lies on, its focus ring light. A light panel docked on it takes the page's
+   ring back: [--focus:var(--focus-page)]. */
+@utility navy {
+  --focus: var(--on-hero);
+  background-color: var(--hero);
+  color: var(--on-hero);
 }
 
 /* Contour lines, as on a hazard map, faint behind the home's opening band. One drawing, never tiled. */
