@@ -14,6 +14,9 @@ export const READING = cn(
   "lg:[&_[data-section-nav]>ul]:rounded-none lg:[&_[data-section-nav]>ul]:border-0 lg:[&_[data-section-nav]>ul]:bg-transparent lg:[&_[data-section-nav]>ul]:px-0 lg:[&_[data-section-nav]>ul]:pt-0",
   // A list longer than the screen fades out at its foot, for no panel's edge ends it there.
   "lg:[&_[data-section-nav]>ul]:scroll-pb-8 lg:[&_[data-section-nav]>ul]:pb-8 lg:[&_[data-section-nav]>ul]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-2rem),transparent)]",
+  // The phone's row of chips starts at the page's edge: its scroll stops where its padding ends, and the unseen name
+  // of the first group leaves no gap before the first chip.
+  "max-lg:md:[&_[data-section-nav]>ul]:scroll-px-6 max-lg:[&_[data-section-nav]>ul>li:nth-child(2)[aria-hidden]]:-me-2",
   // The sections reach the page's own edge, where its other lines end.
   "[&_[data-section-nav]+div]:max-w-none",
   // The list scrolls on its own, so a focus ring outside a link would be cut at its sides.
