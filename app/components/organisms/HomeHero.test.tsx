@@ -1,170 +1,86 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import type { Nation } from "../../../src/contract/outlook";
 import { makeText } from "../../../src/copy/text";
 import { TextContext } from "../../lib/text";
 import { PAGE_TEXTS, pickTexts } from "../../lib/texts.server";
 import { HomeHero } from "./HomeHero";
 
-// Only the words the home page is given, so an example that needs another fails here.
+// Only the words the home page is given, so a part that needs another fails here.
 const text = makeText(pickTexts(PAGE_TEXTS.home));
 
-const motion = (reduce: boolean | null) =>
-  vi.stubGlobal(
-    "matchMedia",
-    reduce === null ? undefined : (query: string) => ({ matches: reduce && query.includes("reduce") }),
-  );
-const draw = () =>
+const WEST: Nation["marks"][number] = {
+  code: "16.04",
+  name: "Kab. Lahat",
+  level: 3,
+  threats: ["LSR"],
+  x: 520,
+  y: 500,
+  label: null,
+};
+const NATION: Nation = {
+  madeAt: "2026-12-24T15:02:00+07:00",
+  counts: { awas: 66, siaga: 174, waspada: 201 },
+  marks: [WEST],
+};
+const draw = (nation: Nation | null = null) =>
   render(
     <MemoryRouter>
       <TextContext.Provider value={text}>
-        <HomeHero sent={false} />
+        <HomeHero nation={nation} />
       </TextContext.Provider>
     </MemoryRouter>,
-  );
-const wait = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
-const demo = () => screen.getByRole("figure", { name: "Contoh" });
-// Every example, each in the card's one cell.
-const cells = () => [...demo().querySelectorAll<HTMLElement>("div.grid > div")];
-// The example shown: the words, the language they are marked in, and what Sigap noted of them.
-const shown = () => {
-  const lines = demo().querySelector(".visible ol") as HTMLElement;
-  const said = lines.querySelector("[lang]") as HTMLElement;
-  const noted = within(lines).getByText("Terima kasih. Ini yang saya tangkap dari pesan Anda:").nextElementSibling;
-  return { lang: said.getAttribute("lang"), said: said.textContent, noted: noted?.textContent };
-};
-// What a screen reader is given of the example: its lines, the page's stylesheet hiding the invisible.
-const heard = () =>
-  within(demo())
-    .getAllByRole("listitem")
-    .map((line) => line.textContent);
-const dot = (name: string) => within(demo()).getByRole("button", { name });
+  ).container;
 
-beforeEach(() => {
-  vi.useFakeTimers();
-  // The rule the page's stylesheet gives the class, so the accessibility tree here is the browser's.
-  document.head.innerHTML = "<style>.invisible{visibility:hidden}</style>";
-});
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
   vi.unstubAllGlobals();
-  document.head.innerHTML = "";
+  vi.restoreAllMocks();
 });
 
-describe("the example conversation on the home", () => {
-  test("shows each example whole, turning to the next language every few seconds, through all four and back", async () => {
-    motion(false);
-    draw();
-    // All three lines at once, from the first draw: the words, what Sigap noted and the next question.
-    expect(heard()).toEqual([
-      "Bahasa JawaBanyu wis tekan dengkul, 20 omah kebanjiran.",
-      "Terima kasih. Ini yang saya tangkap dari pesan Anda:BanjirTinggi air: Selutut20 rumah terendam",
-      "Di desa atau kelurahan mana kejadiannya? Ketik namanya, atau pakai lokasi Anda.",
-    ]);
-    expect(shown()).toEqual({
-      lang: "jv",
-      said: "Banyu wis tekan dengkul, 20 omah kebanjiran.",
-      noted: "BanjirTinggi air: Selutut20 rumah terendam",
-    });
-    expect(dot("Bahasa Jawa").getAttribute("aria-pressed")).toBe("true");
-    await wait(7000);
-    expect(shown()).toEqual({
-      lang: "su",
-      said: "Aya urug di tukangeun lembur, 3 imah katimbun, 2 urang tatu.",
-      noted: "Tanah longsor3 rumah rusak berat2 orang luka",
-    });
-    expect(heard()).toHaveLength(3);
-    await wait(7000);
-    expect(shown()).toEqual({
-      lang: "en",
-      said: "A fire burned down 6 houses near the market, 2 people are missing.",
-      noted: "Kebakaran gedung dan permukiman6 rumah rusak berat2 orang hilang",
-    });
-    await wait(7000);
-    expect(shown()).toEqual({
-      lang: "min",
-      said: "Aia gadang masuak rumah, 40 urang alah mangungsi ka musajik.",
-      noted: "Banjir40 warga mengungsiTitik pengungsian: musajik",
-    });
-    await wait(7000);
-    expect(shown().lang).toBe("jv");
+describe("the home's opening", () => {
+  test("asks its question and offers, in order, the report, the emergency ways and a missing person", () => {
+    draw(NATION);
+    // "di" never ends a line: it stays with the word after it.
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Ada bencana di\u00a0sekitar Anda?");
+    const section = screen.getByRole("region", { name: /^Ada bencana di\ssekitar Anda\?$/ });
+    const ways = [...section.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+    // The panel stands before the map in the page, so it waits for nothing the map needs.
+    expect(ways).toEqual(["/report", "/report?emergency=1", "tel:112", "tel:117", "/missing", "/feed?mode=peringatan"]);
+    // The names the tour points at.
+    for (const id of ["door-report", "door-emergency", "door-missing"])
+      expect(section.querySelector(`#${id}`), id).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Lapor bencana" }).className).toContain("bg-accent");
   });
 
-  test("keeps every example in the card's one cell, so its height is the tallest one's at every turn", async () => {
-    motion(false);
-    draw();
-    for (const lang of ["jv", "su", "en", "min"]) {
-      expect(cells().map((cell) => cell.querySelector("[lang]")?.getAttribute("lang"))).toEqual([
-        "jv",
-        "su",
-        "en",
-        "min",
-      ]);
-      for (const cell of cells()) expect(cell.classList).toContain("[grid-area:1/1]");
-      // Those not shown are invisible, so out of the accessibility tree: one example's lines are heard.
-      expect(cells().filter((cell) => cell.classList.contains("invisible"))).toHaveLength(3);
-      expect(shown().lang).toBe(lang);
-      expect(heard()).toHaveLength(3);
-      await wait(7000);
-    }
+  test("the counts are a way to the warnings, and take the side the first regency's words leave free", () => {
+    draw(NATION);
+    const counts = () => screen.getByRole("link", { name: /66\s*daerah Awas\s*174\s*daerah Siaga/ });
+    expect(counts().getAttribute("href")).toBe("/feed?mode=peringatan");
+    expect(counts().classList).toContain("lg:right-0");
+    cleanup();
+    draw({ ...NATION, marks: [{ ...WEST, x: 1800 }] });
+    expect(counts().classList).toContain("lg:absolute");
+    expect(counts().classList).not.toContain("lg:right-0");
+    cleanup();
+    // No regency named: nothing hangs below the map, and the counts stay under it.
+    draw({ ...NATION, marks: [] });
+    expect(counts().classList).not.toContain("lg:absolute");
   });
 
-  test("a turn fades only where motion is allowed; with less motion the examples just swap", () => {
-    motion(false);
-    draw();
-    expect(cells()).toHaveLength(4);
-    for (const cell of cells()) {
-      const classes = [...cell.classList];
-      expect(classes).toEqual(
-        expect.arrayContaining(["motion-safe:transition-[opacity,visibility]", "motion-safe:duration-300"]),
-      );
-      expect(classes.filter((one) => /^(transition|duration|animate)/.test(one))).toEqual([]);
-    }
-  });
-
-  test("holds while pointed at or focused, and turns again once left", async () => {
-    motion(null);
-    draw();
-    fireEvent.mouseEnter(demo());
-    await wait(21_000);
-    expect(shown().lang).toBe("jv");
-    fireEvent.mouseLeave(demo());
-    await wait(7000);
-    expect(shown().lang).toBe("su");
-  });
-
-  test("a picked language shows its example and stops the turning", async () => {
-    motion(false);
-    draw();
-    fireEvent.click(dot("Bahasa Minang"));
-    expect(shown().lang).toBe("min");
-    expect(dot("Bahasa Minang").getAttribute("aria-pressed")).toBe("true");
-    expect(dot("Bahasa Jawa").getAttribute("aria-pressed")).toBe("false");
-    // The current mark is the same dot as the rest, ringed: never a pill, which has no square size.
-    const mark = (name: string) => dot(name).firstElementChild?.className.split(" ") ?? [];
-    for (const name of ["Bahasa Minang", "Bahasa Jawa"])
-      expect(mark(name)).toEqual(expect.arrayContaining(["size-2", "rounded-full"]));
-    expect(mark("Bahasa Minang")).toContain("ring-2");
-    expect(mark("Bahasa Jawa")).not.toContain("ring-2");
-    expect(mark("Bahasa Jawa")).toContain("bg-muted");
-    await wait(21_000);
-    expect(shown().lang).toBe("min");
-  });
-
-  test("with less motion asked for, it stays on one example until another is picked", async () => {
-    motion(true);
-    draw();
-    await wait(21_000);
-    expect(shown().lang).toBe("jv");
-    fireEvent.click(dot("English"));
-    expect(shown().lang).toBe("en");
+  test("with no forecast the country stays quiet: no count, no colours, and nothing said of it", () => {
+    const page = draw(null);
+    expect(page.querySelector(".nation-dots")).toBeTruthy();
+    expect(page.querySelector("img")).toBeNull();
+    expect(page.querySelector('a[href^="/feed"]')).toBeNull();
+    expect(page.textContent).not.toMatch(/Prakiraan|Awas|Siaga/);
+    expect(screen.getByRole("link", { name: "Lapor bencana" }).getAttribute("href")).toBe("/report");
   });
 });
 
 describe("the emergency door", () => {
   test("with no signal, on a phone that keeps the one-tap page, opens that page as a page of its own", async () => {
-    motion(true);
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     vi.stubGlobal("caches", { match: async (path: string) => (path === "/emergency" ? new Response("") : undefined) });
     draw();
@@ -177,16 +93,13 @@ describe("the emergency door", () => {
       dispatchEvent(new Event("online"));
     });
     expect(door().getAttribute("href")).toBe("/report?emergency=1");
-    online.mockRestore();
   });
 
   test("with no signal and nothing kept, it stays the short conversation", async () => {
-    motion(true);
-    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     vi.stubGlobal("caches", { match: async () => undefined });
     draw();
     await act(async () => undefined);
     expect(screen.getByRole("link", { name: /^Lapor darurat/ }).getAttribute("href")).toBe("/report?emergency=1");
-    online.mockRestore();
   });
 });

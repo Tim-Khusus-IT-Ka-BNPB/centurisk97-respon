@@ -1,11 +1,20 @@
 import { cleanup, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
+import type { Nation } from "../../src/contract/outlook";
 import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
 import { renderPage } from "../testing/render";
 import { type Args, api, json, post, routeElement, unwrap, visit } from "../testing/routes";
 import HomeRoute, * as home from "./home";
 import OfflineRoute, * as offline from "./offline";
 import ReportsRoute, * as reports from "./reports";
+
+const NATION: Nation = {
+  madeAt: "2026-12-24T15:02:00+07:00",
+  counts: { awas: 1, siaga: 0, waspada: 0 },
+  marks: [{ code: "32.01", name: "Kab. Bogor", level: 3, threats: ["LSR"], x: 611, y: 653, label: null }],
+};
+// The forecast over the country, as the home asks for it beside Laporan saya.
+const forecast = { "GET /outlook/nation": json(NATION) };
 
 describe("Laporan saya and the home", () => {
   test("the home reads the open drafts on the server, and survives when it cannot", async () => {
@@ -14,36 +23,59 @@ describe("Laporan saya and the home", () => {
     ];
     const answered = await home.loader({
       request: visit(),
-      context: { api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json(sought) }) },
+      context: { api: api({ ...forecast, "GET /me": json(SAMPLE_ME), "GET /missing/mine": json(sought) }) },
     } as Args);
     const read = answered.data;
     expect(answered.init?.status).toBe(200);
     expect(read.me).toEqual(SAMPLE_ME);
     expect(read.missing).toEqual(sought);
+    expect(read.nation).toEqual(NATION);
+    // The regency it names first, for Info daerah's own map of it.
+    expect(read.regency).toMatchObject({ code: "32.01", name: "Kab. Bogor", level: 3 });
     const failed = await home.loader({
       request: visit(),
       context: {
-        api: api({ "GET /me": json(SAMPLE_FIELD_ERROR, 503), "GET /missing/mine": json(SAMPLE_FIELD_ERROR, 429) }),
+        api: api({
+          "GET /outlook/nation": json(SAMPLE_FIELD_ERROR, 503),
+          "GET /me": json(SAMPLE_FIELD_ERROR, 503),
+          "GET /missing/mine": json(SAMPLE_FIELD_ERROR, 429),
+        }),
       },
     } as Args);
     const down = failed.data;
-    expect(down.me).toBeNull();
+    expect([down.me, down.nation, down.regency]).toEqual([null, null, null]);
     // Any answer that is not a list is a read that failed, never "none"; the page answers 503 so the
     // worker keeps its good copy.
     expect(down.missing).toBeNull();
     expect(failed.init?.status).toBe(503);
     const stranger = await home.loader({
       request: visit(),
-      context: { api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json(SAMPLE_FIELD_ERROR, 401) }) },
+      context: {
+        api: api({ ...forecast, "GET /me": json(SAMPLE_ME), "GET /missing/mine": json(SAMPLE_FIELD_ERROR, 401) }),
+      },
     } as Args);
     // A device that never said who reports has no missing persons.
     expect([stranger.data.missing, stranger.init?.status]).toEqual([[], 200]);
     const missingDown = await home.loader({
       request: visit(),
-      context: { api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json(SAMPLE_FIELD_ERROR, 503) }) },
+      context: {
+        api: api({
+          "GET /outlook/nation": json(null),
+          "GET /me": json(SAMPLE_ME),
+          "GET /missing/mine": json(SAMPLE_FIELD_ERROR, 503),
+        }),
+      },
     } as Args);
     expect(missingDown.data.missing).toBeNull();
     expect(missingDown.init?.status).toBe(503);
+    // A forecast that cannot be read never makes the home a failed page.
+    const quiet = await home.loader({
+      request: visit(),
+      context: {
+        api: api({ "GET /outlook/nation": json(null, 503), "GET /me": json(SAMPLE_ME), "GET /missing/mine": json([]) }),
+      },
+    } as Args);
+    expect([quiet.data.nation, quiet.init?.status]).toEqual([null, 200]);
     renderPage(routeElement(HomeRoute, { loaderData: read }), { path: "/" });
     expect((await screen.findAllByRole("link", { name: "Lapor bencana" })).length).toBeGreaterThan(0);
     // The hero's door, beside the menus' own way to the emergency page.
@@ -56,11 +88,11 @@ describe("Laporan saya and the home", () => {
     renderPage(routeElement(HomeRoute, { loaderData: down }), { path: "/" });
     expect((await screen.findAllByRole("link", { name: "Lapor darurat" })).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "Darurat sekali ketuk" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Lihat cara kerjanya" }).getAttribute("href")).toBe("/#steps");
+    expect(screen.getByText("Laporan Anda belum bisa dimuat sekarang. Coba lagi dari Laporan saya.")).toBeTruthy();
     cleanup();
-    // A missing person reported, and no report sent: the hero leads to where it is listed.
+    // A missing person reported, and no report sent: the summary leads to where it is listed.
     renderPage(routeElement(HomeRoute, { loaderData: { ...read, me: { ...SAMPLE_ME, reports: [] } } }), { path: "/" });
-    expect((await screen.findByRole("link", { name: "Cek status laporan" })).getAttribute("href")).toBe("/reports");
+    expect((await screen.findByRole("link", { name: "Lihat semua laporan" })).getAttribute("href")).toBe("/reports");
   });
 
   test("Laporan saya is read on the server, private, and opens a tracking link from another device", async () => {

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { PRIVACY } from "../../../src/domain/privacy";
 import { TextContext } from "../../lib/text";
 import { renderPage, text } from "../../testing/render";
+import { HomeFlow } from "./HomeFlow";
 import { HomeHero } from "./HomeHero";
 import { HomeScreen } from "./HomeScreen";
 
@@ -47,10 +48,11 @@ const home = (menu = false) =>
       <a href="/reports" data-tour="reports" hidden={!menu}>
         Laporan saya
       </a>
-      <HomeHero sent={false} />
+      <HomeHero nation={null} />
       <HomeScreen
         me={{ knownReporters: [], reports: [], privacyVersion: PRIVACY.version, session: null }}
         missing={[]}
+        regency={null}
       />
     </>,
     { path: "/" },
@@ -100,15 +102,15 @@ test("the last step lights Laporan saya's place in the menu", async () => {
 
 const Served = () => (
   <TextContext.Provider value={text}>
-    <HomeHero sent={false} />
+    <HomeFlow />
   </TextContext.Provider>
 );
 
-test("with no script Sigap's example shows, and no tour is offered", () => {
+test("with no script the steps show, and no tour is offered", () => {
   const Stub = createRoutesStub([{ path: "/", Component: Served }]);
   const page = document.createElement("div");
   page.innerHTML = renderToString(<Stub />);
-  expect(page.textContent).toContain("Asisten laporan BNPB");
+  expect(page.textContent).toContain("Ceritakan kepada Sigap");
   expect(page.textContent).not.toContain("Lihat tur singkat");
 });
 

@@ -251,7 +251,7 @@ export function HomeTongues() {
   return (
     <section
       aria-labelledby="tongues"
-      className="group/tongues bleed flex flex-col gap-6 bg-shoal pt-14 pb-14 lg:gap-8 lg:pt-24 lg:pb-24"
+      className="group/tongues bleed flex flex-col gap-6 bg-shoal pt-14 pb-14 lg:gap-8 lg:pt-24 lg:pb-16"
     >
       <h2 id="tongues" className="text-display text-balance">
         {t("home.tongues.title")}
@@ -262,7 +262,12 @@ export function HomeTongues() {
           <Example key={example.lang} example={example} />
         ))}
       </div>
-      <p className="mt-4 max-w-[52ch] text-card font-medium text-pretty min-[70rem]:hidden">{ALL_NAMES}.</p>
+      {/* All of them in words, for as long as the map has no room to name them: asked of the same width as it is. */}
+      <div className="@container mx-[calc(50%-50vw)]">
+        <p className="mx-auto max-w-[72rem] px-4 pt-2 text-card font-medium text-pretty md:px-6 @min-[68rem]:hidden">
+          <span className="block max-w-[52ch]">{ALL_NAMES}.</span>
+        </p>
+      </div>
     </section>
   );
 }

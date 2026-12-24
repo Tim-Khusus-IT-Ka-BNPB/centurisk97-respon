@@ -118,7 +118,7 @@ function InfoTile({ regency }: { readonly regency: NamedRegency | null }) {
             href={`/info?regency=${regency.code}`}
             className="relative z-1 mt-auto flex min-h-target-min flex-col justify-end self-start pt-3 text-meta leading-snug text-map-text no-underline underline-offset-4 hover:underline"
           >
-            <b className="text-card text-white">{regency.name}</b>
+            <b className="text-card text-white">{regency.name}</b>{" "}
             <span>
               <b className={LEVEL_WORD[regency.level]}>{t(`info.level.${regency.level}`)}</b>,{" "}
               {regency.threats.map((code) => t(`info.threat.${code}`)).join(", ")}
