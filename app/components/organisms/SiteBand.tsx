@@ -7,6 +7,10 @@ import { useText } from "../../lib/text";
 import { useThemeSwitch } from "../../lib/themeSwitch";
 import { LanguagePicker } from "./LanguagePicker";
 
+// The band no taller than its marks, so a public page and a report open high. The desk's own way in, which has
+// neither the places nor the call, keeps the kit's height.
+const LOW = "contents [&>header>div]:min-h-15 [&>header>div]:py-1";
+
 // CallLink's look on the kit's own opener of the numbers. Both go while they are open, when the opener is only the
 // cross that closes them; it keeps its width then, narrow enough for the service's name beside it at 320.
 const CALL_OPENER =
@@ -53,8 +57,7 @@ export function SiteBand({
   const themeSwitch = useThemeSwitch();
   const { pathname } = useLocation();
   return (
-    // The band no taller than its marks, so a page opens high.
-    <div className="contents [&>header>div]:min-h-15 [&>header>div]:py-1">
+    <div className={nav || sheet ? LOW : "contents"}>
       <SiteHeader
         skip={t("nav.skip")}
         home={{ href: "/", current: pathname === "/" }}
