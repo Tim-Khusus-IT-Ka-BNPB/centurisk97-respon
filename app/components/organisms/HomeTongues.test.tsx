@@ -72,10 +72,13 @@ test("the languages are picked on the map by plain radios, the first one to begi
   }
 });
 
-test("every language the site speaks is named, on the map and in words, by the list's own names", () => {
-  const names = LANGUAGES.filter(([id]) => id !== "id").map(([, name]) => name.replace(/^Bahasa /, ""));
+test("every language the site speaks is named on the map, and the regional ones in words, by the list's own names", () => {
+  const named = (without: readonly string[]) =>
+    LANGUAGES.filter(([id]) => !without.includes(id))
+      .map(([, name]) => name.replace(/^Bahasa /, ""))
+      .sort();
   const map = screen.getByRole("group", { name: "Bahasa" }).parentElement as HTMLElement;
   const onMap = [...map.querySelectorAll("li, label")].map((name) => name.textContent);
-  expect(onMap.sort()).toEqual([...names].sort());
-  expect(screen.getByText(`${[...names].sort().join(", ")}.`)).toBeTruthy();
+  expect(onMap.sort()).toEqual(named(["id"]));
+  expect(screen.getByText(`${named(["id", "en"]).join(", ")}.`)).toBeTruthy();
 });

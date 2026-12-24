@@ -14,8 +14,9 @@ type Spot = readonly [x: number, y: number];
 // "Bahasa Batak Toba" as the picker names it, "Batak Toba" where all are languages.
 const NAMES = new Map<LanguageId, string>(LANGUAGES.map(([id, name]) => [id, name.replace(/^Bahasa /, "")]));
 
+// The regional ones: English has its own example, and is none of them.
 const ALL_NAMES = [...NAMES]
-  .flatMap(([id, name]) => (id === "id" ? [] : [name]))
+  .flatMap(([id, name]) => (id === "id" || id === "en" ? [] : [name]))
   .sort()
   .join(", ");
 
@@ -264,11 +265,9 @@ export function HomeTongues() {
           <Example key={example.lang} example={example} />
         ))}
       </div>
-      {/* All of them in words, for as long as the map has no room to name them: asked of the same width as it is. */}
-      <div className="@container mx-[calc(50%-50vw)]">
-        <p className="mx-auto max-w-[72rem] px-4 pt-2 text-card font-medium text-pretty md:px-6 @min-[68rem]:hidden">
-          <span className="block max-w-[52ch]">{ALL_NAMES}.</span>
-        </p>
+      {/* All of them in words, for as long as the map has no room to name them: its 68rem less the page's two edges. */}
+      <div className="@container">
+        <p className="max-w-[52ch] pt-2 text-card font-medium text-pretty @min-[65rem]:hidden">{ALL_NAMES}.</p>
       </div>
     </section>
   );
