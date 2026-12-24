@@ -14,7 +14,7 @@ export function DangerPanel({
 }: {
   // The page's own heading, at its own level.
   readonly title: ReactNode;
-  readonly note: string;
+  readonly note?: string;
   // The ways at the end of the line on a wide screen, for a panel as wide as the page.
   readonly row?: boolean;
   readonly children: ReactNode;
@@ -28,7 +28,7 @@ export function DangerPanel({
       )}
     >
       {title}
-      <p className={cn("order-last max-w-[52ch]", !row && "md:order-none")}>{note}</p>
+      {note ? <p className={cn("order-last max-w-[52ch]", !row && "md:order-none")}>{note}</p> : null}
       <div
         className={cn(
           "flex flex-wrap gap-2 *:grow md:*:grow-0",

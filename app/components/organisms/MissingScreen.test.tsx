@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { envelope } from "../../../src/api/envelope";
 import type { MissingLoad } from "../../lib/missingTypes";
@@ -19,6 +19,21 @@ const draw = (load: MissingLoad, problem: ReturnType<typeof envelope> | null = n
   renderPage(<MissingScreen load={load} envelope={problem} />, { path: "/missing" });
 
 describe("the missing person page", () => {
+  test("a life in danger comes first: 112 in the emergency red, then Basarnas, each a call", async () => {
+    for (const load of [{ kind: "whoFirst", texts: {} }, FORM] as const) {
+      const view = draw(load);
+      const plate = (await screen.findByText(/^Bila nyawa terancam sekarang/)).parentElement as HTMLElement;
+      const calls = within(plate).getAllByRole("link");
+      expect(calls.map((call) => [call.getAttribute("href"), call.className.includes("bg-signal")])).toEqual([
+        ["tel:112", true],
+        ["tel:115", false],
+      ]);
+      expect(calls[1]?.getAttribute("aria-label")).toBe("115 Basarnas, pencarian dan pertolongan");
+      expect(view.container.querySelector("a")).toBe(calls[0]);
+      view.unmount();
+    }
+  });
+
   test("a phone that has not said who reports is led to say so, and back", async () => {
     draw({ kind: "whoFirst", texts: {} });
     expect((await screen.findByRole("link", { name: "Isi data pelapor" })).getAttribute("href")).toBe(

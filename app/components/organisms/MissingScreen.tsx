@@ -9,6 +9,7 @@ import { useSubmitInMemory } from "../../lib/hooks";
 import { SECTION_TITLE } from "../../lib/look";
 import type { MissingLoad, MissingVillage } from "../../lib/missingTypes";
 import { useText } from "../../lib/text";
+import { DangerPanel } from "./DangerPanel";
 import { NumberLines } from "./NumberLines";
 
 type FormLoad = Extract<MissingLoad, { kind: "form" }>;
@@ -173,7 +174,16 @@ export function MissingScreen({
   const t = useText();
   return (
     <div className="flex flex-col gap-9 md:gap-10">
-      <Notice kind="danger">{t("missing.urgent")}</Notice>
+      <DangerPanel row title={<p className="text-heading text-balance">{t("missing.urgent")}</p>}>
+        <a
+          href="tel:115"
+          aria-label={`115 ${t("card.sent.numbers.115")}`}
+          className={buttonStyles({ variant: "secondary", size: "main" })}
+        >
+          <Icon name="phone" />
+          115
+        </a>
+      </DangerPanel>
       {load.kind === "whoFirst" ? <WhoFirst /> : <Report load={load} envelope={envelope} typed={typed} />}
     </div>
   );
