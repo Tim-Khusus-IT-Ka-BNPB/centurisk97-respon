@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { HAZARD_SIGNS } from "../../lib/hazardSigns";
 import { HELP_TOPICS, type HelpEducation } from "../../lib/help";
 import { renderPage } from "../../testing/render";
 import { HelpScreen } from "./HelpScreen";
@@ -33,14 +34,14 @@ describe("the help centre", () => {
     const bag = { ...EDUCATION.topics[0], id: "tas", kind: "ready", hazardType: null, title: "Tas siaga" } as const;
     help({ education: { topics: [...EDUCATION.topics, bag] } as HelpEducation, query: "tas siaga" });
     const hit = async (name: RegExp) => (await screen.findAllByRole("link", { name }))[0] as HTMLElement;
+    // Every line has its chevron, drawn on the icons' own box; a sign has the box of its drawing.
+    const drawn = (link: HTMLElement) => [...link.querySelectorAll("svg")].map((svg) => svg.getAttribute("viewBox"));
     const flood = await hit(/Banjir/);
-    expect([flood.getAttribute("href"), flood.querySelector("svg[viewBox]") !== null]).toEqual([
-      "/prepare#prepare-banjir",
-      true,
-    ]);
+    expect(flood.getAttribute("href")).toBe("/prepare#prepare-banjir");
+    expect(drawn(flood)).toEqual([HAZARD_SIGNS.flood.box, "0 0 24 24"]);
     const own = await hit(/Edukasi siaga.*Tas siaga/);
     expect(own.getAttribute("href")).toBe("/prepare#prepare-tas");
-    expect(own.querySelectorAll("svg").length).toBe(flood.querySelectorAll("svg").length - 1);
+    expect(drawn(own)).toEqual(["0 0 24 24"]);
   });
 
   test("opens with the life in danger door first, then three doors, each going where it says", async () => {
