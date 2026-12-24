@@ -1,4 +1,4 @@
-import { ActionRow, Button, buttonStyles, Icon, Notice, Panel } from "@centurisk97/platform/kit";
+import { ActionRow, Button, buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { Form, Link, useSearchParams } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
@@ -10,6 +10,7 @@ import { wholeLoadProps } from "../../lib/nav";
 import { REPORT_BACK } from "../../lib/reportBack";
 import type { IdentityValues, StartActionData, StartPageData } from "../../lib/startTypes";
 import { useText } from "../../lib/text";
+import { AskCard } from "./AskCard";
 import { EmergencyStart } from "./EmergencyPanel";
 import { HiddenValues, IdentityForm } from "./IdentityForm";
 import { LifeLine } from "./LifeLine";
@@ -84,7 +85,7 @@ function KnownRow({ profile }: { readonly profile: Profile }) {
         <Icon name="chevronRight" className="text-muted" />
       </Link>
       {profile.openDraft ? (
-        <div className="flex flex-col gap-2 rounded-control bg-sunken p-3">
+        <div className="flex flex-col gap-2 rounded-control bg-shoal p-3">
           <p className="tabular-nums">{resumeLine(t, profile.openDraft)}</p>
           <Link
             to={`/report/${profile.openDraft.draftId}`}
@@ -109,7 +110,13 @@ function KnownList({ me, acted }: { readonly me: MeResponse; readonly acted: Sta
   const t = useText();
   const step = useStep();
   return (
-    <Panel id="known-heading" title={t("known.title")} lead={t("known.lead")} focusHeading={acted?.removed == null}>
+    <AskCard
+      headingId="known-heading"
+      pose="sapa"
+      title={t("known.title")}
+      lead={t("known.lead")}
+      focusHeading={acted?.removed == null}
+    >
       {acted?.removed ? <Notice kind="info">{t("known.removed", { maskedNumber: acted.removed })}</Notice> : null}
       {acted?.removeFailed ? (
         <Notice kind="error">{t("known.error.removeFailed", { maskedNumber: acted.removeFailed })}</Notice>
@@ -122,7 +129,7 @@ function KnownList({ me, acted }: { readonly me: MeResponse; readonly acted: Sta
       <Link to={step("new=1")} className={buttonStyles({})}>
         {t("known.other")}
       </Link>
-    </Panel>
+    </AskCard>
   );
 }
 
@@ -168,9 +175,9 @@ function Confirm({
   readonly children: ReactNode;
 }) {
   return (
-    <Panel id={id} title={title} lead={body}>
+    <AskCard headingId={id} pose="pikir" title={title} lead={body}>
       <div className="flex flex-col gap-4">{children}</div>
-    </Panel>
+    </AskCard>
   );
 }
 
@@ -178,8 +185,13 @@ function ReadBack({ number, children }: { readonly number: string; readonly chil
   const t = useText();
   const busy = useBusy("consent", "action");
   return (
-    <Panel id="readback-heading" title={t("identity.readBack.title")} lead={t("identity.readBack.body")}>
-      <p className="rounded-control bg-sunken px-4 py-5 text-center text-ticket font-bold tabular-nums">{number}</p>
+    <AskCard
+      headingId="readback-heading"
+      pose="hp"
+      title={t("identity.readBack.title")}
+      lead={t("identity.readBack.body")}
+    >
+      <p className="rounded-control bg-shoal px-4 py-5 text-center text-ticket font-bold tabular-nums">{number}</p>
       <Form method="post">
         {children}
         <ActionRow>
@@ -198,7 +210,7 @@ function ReadBack({ number, children }: { readonly number: string; readonly chil
           </Button>
         </ActionRow>
       </Form>
-    </Panel>
+    </AskCard>
   );
 }
 
@@ -206,7 +218,7 @@ function ReadBack({ number, children }: { readonly number: string; readonly chil
 function StaffSession() {
   const t = useText();
   return (
-    <Panel id="staff-heading" title={t("start.staff.title")} lead={t("start.staff.body")}>
+    <AskCard headingId="staff-heading" pose="tablet" title={t("start.staff.title")} lead={t("start.staff.body")}>
       <ActionRow>
         <Link to="/desk" className={cn(buttonStyles({ size: "main" }), "@actions:px-6")}>
           {t("start.staff.desk")}
@@ -219,7 +231,7 @@ function StaffSession() {
           </Button>
         </Form>
       </ActionRow>
-    </Panel>
+    </AskCard>
   );
 }
 
@@ -276,14 +288,18 @@ export function StartScreen({ page, acted }: { readonly page: StartPageData; rea
   if (view === "list" && page.me) return <KnownList me={page.me} acted={acted} />;
   if (view === "confirm" && profile)
     return (
-      <Panel id="confirm-heading" title={t("known.confirm", { name: profile.name, role: roleKey(profile.role) })}>
+      <AskCard
+        headingId="confirm-heading"
+        pose="tunjuk"
+        title={t("known.confirm", { name: profile.name, role: roleKey(profile.role) })}
+      >
         <ActionRow>
           <Link to={step(`edit=${profile.profileId}`)} className={buttonStyles({})}>
             {t("identity.readBack.change")}
           </Link>
           <UseProfile profile={profile} labelKey="identity.readBack.yes" action="useProfile" />
         </ActionRow>
-      </Panel>
+      </AskCard>
     );
   if (view === "readBack") return <ReadBack number={acted?.readBack ?? ""}>{hidden}</ReadBack>;
   if (view === "declineConfirm")
@@ -309,12 +325,17 @@ export function StartScreen({ page, acted }: { readonly page: StartPageData; rea
     );
   if (view === "declined")
     return (
-      <Panel id="declined-heading" title={t("consent.declined.title")} lead={t("consent.declined.body")}>
+      <AskCard
+        headingId="declined-heading"
+        pose="tablet"
+        title={t("consent.declined.title")}
+        lead={t("consent.declined.body")}
+      >
         <LifeLine />
         <Link to="/" className={buttonStyles({ variant: "secondary", className: "self-start" })}>
           {t("consent.declined.home")}
         </Link>
-      </Panel>
+      </AskCard>
     );
   if ((view === "replaceConfirm" || view === "discardConfirm") && profile?.openDraft)
     return (

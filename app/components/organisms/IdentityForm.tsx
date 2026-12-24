@@ -7,20 +7,19 @@ import {
   Icon,
   Input,
   Notice,
-  Panel,
   PrefixedInput,
   TileCheck,
 } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
-import { Form } from "react-router";
+import { Form, useSearchParams } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { cardProblem, firstInvalid, isLimit, problemOf, problemText } from "../../lib/envelope";
 import { useBusy, useFocusOnChange } from "../../lib/hooks";
 import type { IdentityValues } from "../../lib/startTypes";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
+import { AskCard } from "./AskCard";
 import { PrivacyText } from "./PrivacyText";
-import { SigapSays } from "./Sigap";
 
 const ORDER = ["role", "name", "number", "officerRegency", "officerPosition"] as const;
 const PREFIX_ID = "number-prefix";
@@ -85,6 +84,7 @@ export function IdentityForm({ values, envelope, askNumber, profileId, editing, 
   const limit = envelope !== null && isLimit(envelope) ? limitText(t, envelope, Date.now()) : null;
   const agree = editing ? "useProfile" : askNumber ? "readBack" : "consent";
   const busy = useBusy(agree, "action");
+  const emergency = useSearchParams()[0].has("emergency");
   useFocusOnChange(focus, envelope);
   // The officer's fields keep a hint with an example; name and number show theirs inside the box and
   // say a rule only when it is broken.
@@ -127,88 +127,94 @@ export function IdentityForm({ values, envelope, askNumber, profileId, editing, 
   const roleProblem =
     refusedRole?.copyKey === "fieldError.required" ? { copyKey: "identity.role.required", params: {} } : refusedRole;
   return (
-    <>
-      {editing ? null : <SigapSays scene="greet" title={t("sigap.start.title")} text={t("sigap.start.text")} />}
-      <Panel id="identity-heading" title={t("identity.title")} focusHeading={focus === null}>
-        {unreadable ? <Notice kind="info">{t("start.error.knownUnreadable")}</Notice> : null}
-        {problem ? <Notice kind="error">{t(problem.copyKey, problem.params)}</Notice> : null}
-        {limit ? <Notice kind="limit">{limit}</Notice> : null}
-        <Form method="post" className="flex min-w-0 flex-col gap-5">
-          {/* Enter presses a form's first button: a dead one, so consent is given or refused by a tap alone. */}
-          {editing ? null : <button type="submit" disabled hidden />}
-          {profileId ? <input type="hidden" name="profileId" value={profileId} /> : null}
-          {editing ? <input type="hidden" name="editProfile" value="1" /> : null}
-          <fieldset className="flex min-w-0 flex-col gap-2">
-            <legend className="mb-2 text-body font-semibold">{t("identity.role.label")}</legend>
-            <div className="grid gap-2 @tiles:grid-cols-2">
-              {(["citizen", "claimedOfficer"] as const).map((role, index) => (
-                <TileCheck
-                  key={role}
-                  id={index === 0 ? "role" : `role-${role}`}
-                  type="radio"
-                  name="role"
-                  value={role}
-                  checked={values.role === role}
-                  autoFocus={focus === "role" && index === 0}
-                  describedBy={roleProblem ? errorIdOf("role") : undefined}
-                  label={t(role === "citizen" ? "identity.role.citizen" : "identity.role.officer")}
-                  icon={role === "citizen" ? "house" : "clipboardCheck"}
-                />
-              ))}
-            </div>
-            <FieldError id="role" error={problemText(t, roleProblem)} />
-          </fieldset>
-          {field("name", "name")}
-          {askNumber ? (
-            field("number", "tel-national")
-          ) : (
-            <div className="flex flex-col gap-2">
-              <p className="text-body font-semibold">{t("identity.number.label")}</p>
-              <p className="flex items-center gap-2 rounded-control bg-sunken px-4 py-3">
-                <Icon name="circleCheck" className="text-primary" />
-                {t("identity.number.session")}
-              </p>
-            </div>
-          )}
-          <div className="reveal-officer flex-col gap-5">
-            {field("officerRegency", "off")}
-            {field("officerPosition", "organization-title")}
+    <AskCard
+      headingId="identity-heading"
+      title={t("identity.title")}
+      pose={emergency ? "ht" : "lambai"}
+      focusHeading={focus === null}
+      lead={
+        editing ? null : (
+          <>
+            <b className="block">{t("sigap.start.title")}</b>
+            {t("sigap.start.text")}
+          </>
+        )
+      }
+    >
+      {unreadable ? <Notice kind="info">{t("start.error.knownUnreadable")}</Notice> : null}
+      {problem ? <Notice kind="error">{t(problem.copyKey, problem.params)}</Notice> : null}
+      {limit ? <Notice kind="limit">{limit}</Notice> : null}
+      <Form method="post" className="flex min-w-0 flex-col gap-4 md:gap-5">
+        {/* Enter presses a form's first button: a dead one, so consent is given or refused by a tap alone. */}
+        {editing ? null : <button type="submit" disabled hidden />}
+        {profileId ? <input type="hidden" name="profileId" value={profileId} /> : null}
+        {editing ? <input type="hidden" name="editProfile" value="1" /> : null}
+        <fieldset className="flex min-w-0 flex-col gap-2">
+          <legend className="mb-1.5 text-body font-semibold">{t("identity.role.label")}</legend>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.75rem),1fr))] gap-2 md:gap-3">
+            {(["citizen", "claimedOfficer"] as const).map((role, index) => (
+              <TileCheck
+                key={role}
+                id={index === 0 ? "role" : `role-${role}`}
+                type="radio"
+                name="role"
+                value={role}
+                checked={values.role === role}
+                autoFocus={focus === "role" && index === 0}
+                describedBy={roleProblem ? errorIdOf("role") : undefined}
+                label={t(role === "citizen" ? "identity.role.citizen" : "identity.role.officer")}
+              />
+            ))}
           </div>
-          <div className="flex flex-col gap-1 rounded-control border border-line bg-sunken p-2 wrap-anywhere">
-            <p className="flex gap-3 px-2 pt-2 text-meta">
-              <Icon name="info" className="size-5 shrink-0 text-primary" />
-              {t("consent.text")}
+          <FieldError id="role" error={problemText(t, roleProblem)} />
+        </fieldset>
+        {field("name", "name")}
+        {askNumber ? (
+          field("number", "tel-national")
+        ) : (
+          <div className="flex flex-col gap-2">
+            <p className="text-body font-semibold">{t("identity.number.label")}</p>
+            <p className="flex items-center gap-2 rounded-control bg-shoal px-4 py-3">
+              <Icon name="circleCheck" className="text-primary" />
+              {t("identity.number.session")}
             </p>
-            <details className="group">
-              <summary className="flex min-h-target cursor-pointer list-none items-center gap-1.5 rounded-control px-2 ps-10 font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden">
-                {t("consent.privacyOpen")}
-                <Icon name="chevronRight" className="size-4 rotate-90 group-open:-rotate-90" />
-              </summary>
-              <div className="mt-1 flex flex-col gap-4 border-t border-line px-2 pt-4 pb-2">
-                <PrivacyText headingLevel={3} />
-                <ClosePrivacy />
-              </div>
-            </details>
           </div>
-          <ActionRow>
-            {editing ? null : (
-              <Button name="action" value="decline" size="main" className="@actions:px-6">
-                {t("consent.decline")}
-              </Button>
-            )}
-            <Button
-              name="action"
-              value={agree}
-              variant="accent"
-              size="main"
-              className="@actions:flex-1"
-              busyLabel={busy ? t("common.saving") : null}
-            >
-              {t("consent.agree")}
+        )}
+        <div className="reveal-officer flex-col gap-5">
+          {field("officerRegency", "off")}
+          {field("officerPosition", "organization-title")}
+        </div>
+        <div className="flex flex-col border-t border-line pt-4 wrap-anywhere">
+          <p className="text-meta">{t("consent.text")}</p>
+          <details className="group">
+            <summary className="flex min-h-target cursor-pointer list-none items-center gap-1.5 rounded-control font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden">
+              {t("consent.privacyOpen")}
+              <Icon name="chevronRight" className="size-4 rotate-90 group-open:-rotate-90" />
+            </summary>
+            <div className="mt-1 flex flex-col gap-4 border-t border-line pt-4 pb-2">
+              <PrivacyText headingLevel={3} />
+              <ClosePrivacy />
+            </div>
+          </details>
+        </div>
+        <ActionRow>
+          {editing ? null : (
+            <Button name="action" value="decline" size="main" className="@actions:px-6">
+              {t("consent.decline")}
             </Button>
-          </ActionRow>
-        </Form>
-      </Panel>
-    </>
+          )}
+          <Button
+            name="action"
+            value={agree}
+            variant="accent"
+            size="main"
+            className="@actions:flex-1"
+            busyLabel={busy ? t("common.saving") : null}
+          >
+            {t("consent.agree")}
+          </Button>
+        </ActionRow>
+      </Form>
+    </AskCard>
   );
 }

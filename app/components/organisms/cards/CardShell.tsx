@@ -1,4 +1,4 @@
-import { breakAfterSlash, buttonStyles, Icon, Notice, useMountFocus } from "@centurisk97/platform/kit";
+import { buttonStyles, Icon, Notice, useMountFocus } from "@centurisk97/platform/kit";
 import { createContext, type ReactNode, useContext } from "react";
 import { Form, Link, useLocation, useNavigation } from "react-router";
 import type { Card } from "../../../../src/contract/card";
@@ -9,8 +9,8 @@ import { useFocusOnChange, useOnline } from "../../../lib/hooks";
 import { sigapPose } from "../../../lib/sigapPose";
 import { useText } from "../../../lib/text";
 import { type Posted, postedValue } from "../../../lib/turnForm";
+import { AskCard } from "../AskCard";
 import { LifeLine } from "../LifeLine";
-import { SigapFigure } from "../SigapFigure";
 
 // What every card of the draft page reads: the draft, this render's turn key, and the last refusal.
 export type DraftView = {
@@ -157,31 +157,24 @@ export function CardShell({ card, title, prompt, progress, focusId, ownProblem =
   useFocusOnChange(focusId, envelope);
   // Any refusal keeps focus where it belongs: the refused field, the box, or the pressed control.
   const headingFocus = focusId === null && envelope === null && !networkLost;
-  const heading = useMountFocus<HTMLHeadingElement>(headingFocus);
   return (
-    <section
-      aria-labelledby={headingIdOf(card)}
+    <AskCard
+      headingId={headingIdOf(card)}
+      title={title}
+      lead={prompt}
+      progress={progress ?? null}
+      pose={sigapPose(draft)}
+      focusHeading={headingFocus}
       data-card-kind={card.kind}
       data-card-id={card.cardId}
       aria-busy={sending ? true : undefined}
-      className="@container flex min-w-0 animate-settle flex-col gap-3 rounded-dock bg-surface p-4 md:mt-8 md:gap-4 md:p-6"
+      notices={
+        <>
+          {problem ? <Notice kind={refusal ? "refusal" : "error"}>{t(problem.copyKey, problem.params)}</Notice> : null}
+          {networkLost || searchLost ? <NotSent posted={posted} search={searchLost} /> : null}
+        </>
+      }
     >
-      {problem ? <Notice kind={refusal ? "refusal" : "error"}>{t(problem.copyKey, problem.params)}</Notice> : null}
-      {networkLost || searchLost ? <NotSent posted={posted} search={searchLost} /> : null}
-      {/* Sigap beside the question. In little room its words flow round him and under him, at their full width. */}
-      <div className="flow-root @[26rem]:flex @[26rem]:gap-4">
-        <SigapFigure
-          pose={sigapPose(draft)}
-          className="float-end ms-2 -mt-2 h-21 w-14 @[26rem]:-mt-16 @[26rem]:ms-0 @[26rem]:h-39 @[26rem]:w-25"
-        />
-        <div className="min-w-0 @[26rem]:flex-1 @[26rem]:self-center">
-          <h2 id={headingIdOf(card)} tabIndex={-1} ref={heading} autoFocus={headingFocus} className="text-heading">
-            {breakAfterSlash(title)}
-          </h2>
-          {progress ? <p className="mt-1.5 text-meta text-muted tabular-nums">{progress}</p> : null}
-          {prompt ? <p className="mt-1.5 text-muted">{breakAfterSlash(prompt)}</p> : null}
-        </div>
-      </div>
       {lifeLine ? <LifeLine /> : null}
       {warnings.map((notice) => (
         <Notice key={notice.copyKey} kind="danger">
@@ -195,6 +188,6 @@ export function CardShell({ card, title, prompt, progress, focusId, ownProblem =
         </p>
       ) : null}
       <div className={sending ? "contents pointer-events-none" : "contents"}>{children}</div>
-    </section>
+    </AskCard>
   );
 }

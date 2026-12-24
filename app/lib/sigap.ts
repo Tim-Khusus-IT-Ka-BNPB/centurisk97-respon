@@ -14,8 +14,6 @@ export const SIGAP_SCENES = {
   greet: [["lambai", 1400], ...WAVE, ["jempol", 3200], ["lambai", 1000], ...WAVE],
   cheer: [["semangat", 2600], ["lambai", 900], ...WAVE, ["jempol", 2600]],
   glad: [["senang", 2600], ["jempol", 2600], ["lambai", 900], ...WAVE],
-  // Grief: one concerned face, no wave, no laugh.
-  sorry: [["sedih", 0]],
   think: [
     ["pikir", 3200],
     ["ide", 2800],

@@ -223,6 +223,10 @@
 /* A report's page fills the screen edge to edge, for the three parts ReportFrame lays in it: the kit's column gives
    up its width and its padding, and the header band is as wide as they are. */
 @utility report-page {
+  /* What is moved to stops clear of the steps on top and the message box at the foot. */
+  html:has(&) {
+    scroll-padding-block: 5rem 6rem;
+  }
   & > #main > main {
     max-width: none;
     align-content: stretch;

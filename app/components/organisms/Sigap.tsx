@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "../../lib/cn";
 import {
   SIGAP_LOOPS,
@@ -80,35 +80,5 @@ export function Sigap({ scene, className }: { readonly scene: SigapScene; readon
         />
       </span>
     </button>
-  );
-}
-
-// Sigap and what it says on this page, in a bubble beside it, or under it when large text leaves the bubble
-// no room for its words there.
-export function SigapSays({
-  scene,
-  title,
-  text,
-  children,
-  className,
-}: {
-  readonly scene: SigapScene;
-  readonly title: string;
-  readonly text: string;
-  readonly children?: ReactNode;
-  readonly className?: string;
-}) {
-  return (
-    <div className={cn("flex flex-wrap items-end gap-2", className)}>
-      <Sigap key={scene} scene={scene} className="size-24 sm:size-28" />
-      <div
-        aria-live="polite"
-        className="relative mb-4 flex min-w-0 grow basis-[10rem] flex-col gap-1 rounded-2xl rounded-bl-sm border border-line bg-surface p-3 text-ink shadow-sm wrap-anywhere"
-      >
-        <p className="font-bold">{title}</p>
-        <p className="text-meta">{text}</p>
-        {children}
-      </div>
-    </div>
   );
 }

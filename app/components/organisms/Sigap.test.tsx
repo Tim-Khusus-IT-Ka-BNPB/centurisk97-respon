@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { SIGAP_SCENES, SIGAP_TAPPED } from "../../lib/sigap";
 import { TextContext } from "../../lib/text";
 import { text } from "../../testing/render";
-import { Sigap, SigapSays } from "./Sigap";
+import { Sigap } from "./Sigap";
 
 const drawn = () => screen.getByRole("button", { name: "Sapa Sigap" }).querySelector("img")?.getAttribute("src");
 const motion = (reduce: boolean) =>
@@ -82,16 +82,4 @@ describe("Sigap", () => {
     expect(drawn()).toBe("/sigap/lambai.webp");
     expect(screen.getByRole("button").querySelector(".sigap-breathe")).toBeNull();
   });
-});
-
-test("Sigap says the page's word in a bubble beside it", () => {
-  motion(false);
-  draw(
-    <SigapSays scene="sorry" title="Turut prihatin" text="Utamakan keselamatan.">
-      <a href="tel:112">112</a>
-    </SigapSays>,
-  );
-  expect(screen.getByText("Turut prihatin")).toBeTruthy();
-  expect(screen.getByText("Utamakan keselamatan.")).toBeTruthy();
-  expect(drawn()).toBe("/sigap/sedih.webp");
 });
