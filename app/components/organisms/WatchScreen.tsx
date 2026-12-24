@@ -41,31 +41,26 @@ function LevelCount({ level, count }: { readonly level: Regency["level"]; readon
   );
 }
 
-// A regency on watch, leading to its three days. Its province shows where its list is not of one province.
+// A regency on watch, leading to its three days. Its province shows where its list is not of one province. There are
+// near five hundred of them: their list draws them (watch-rows in app.css), so that each is little more than its words.
 function RegencyRow({ one, province }: { readonly one: Regency; readonly province: boolean }) {
   const t = useText();
   return (
     <li>
-      <Link
-        to={`/info?regency=${one.regencyCode}`}
-        data-code={one.regencyCode}
-        className="group/row flex min-h-target items-center gap-3 rounded-chip py-2.5 text-ink no-underline"
-      >
-        {/* The threats stand beside the name where there is room for both whole, or under it. */}
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
-          <span className="grow basis-36">
-            <span className="block font-semibold group-hover/row:underline">{one.regencyName}</span>
-            {province ? <span className="block text-meta text-muted">{one.provinceName}</span> : null}
+      <Link to={`/info?regency=${one.regencyCode}`} data-code={one.regencyCode}>
+        <p>
+          <span>
+            <b>{one.regencyName}</b>
+            {province ? <i>{one.provinceName}</i> : null}
           </span>
-          <span className="text-pretty text-meta">{one.threats.map((code) => threatName(t, code)).join(", ")}</span>
-        </span>
-        <Icon name="chevronRight" className="size-4 shrink-0 text-muted" />
+          <span>{one.threats.map((code) => threatName(t, code)).join(", ")}</span>
+        </p>
       </Link>
     </li>
   );
 }
 
-const ROWS = "flex flex-col divide-y divide-line";
+const ROWS = "watch-rows flex flex-col divide-y divide-line";
 const SUMMARY =
   "flex cursor-pointer list-none items-center justify-between gap-3 rounded-chip [&::-webkit-details-marker]:hidden";
 
