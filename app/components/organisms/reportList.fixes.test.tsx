@@ -158,11 +158,14 @@ describe("an answer on its way and one that did not go", () => {
 });
 
 describe("home and footer", () => {
-  test("the sample ticket in Cara kerjanya says it is an example", async () => {
+  test("the sample ticket in Cara kerjanya says it is an example, on the way's drawing and inside its step", async () => {
     renderPage(<HomeFlow />);
-    const number = await screen.findByText("LA-291126-07");
-    const drawing = number.closest(".rounded-card") as HTMLElement;
-    expect(within(drawing).getByText("Contoh")).toBeTruthy();
+    const numbers = await screen.findAllByText("LA-291126-07");
+    expect(numbers).toHaveLength(2);
+    for (const number of numbers) {
+      const drawing = number.closest(".rounded-card") as HTMLElement;
+      expect(within(drawing).getByText("Contoh")).toBeTruthy();
+    }
   });
 
   test("each channel keeps its own row, its arrow right after its name", async () => {

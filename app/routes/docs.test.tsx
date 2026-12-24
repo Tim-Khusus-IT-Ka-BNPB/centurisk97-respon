@@ -15,7 +15,9 @@ import PrivacyRoute, * as privacy from "./privacy";
 const homeLoaderIn = (cookie: string) =>
   home.loader({
     request: visit("/", cookie),
-    context: { api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json([]) }) },
+    context: {
+      api: api({ "GET /me": json(SAMPLE_ME), "GET /missing/mine": json([]), "GET /outlook/nation": json(null) }),
+    },
   } as Args);
 
 // Help as the server draws it, with the loader's answer the test sets.
