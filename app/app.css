@@ -330,3 +330,59 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The maps: Indonesia as its villages, a dot each (NationMap), and the land of a regency or around a village
+   (RegencyMap, VillageMap). They lie on the navy in both themes, so their colours are the same in both. Awas and
+   Siaga are typed in src/domain/nationMap.ts too, where the coloured land is drawn. */
+:root {
+  --map-dot: oklch(76.5% 0.075 258);
+  --map-waspada: oklch(92% 0.095 97);
+  --map-siaga: #ffb040;
+  --map-awas: #ec6a1f;
+  --map-awas-ink: oklch(78% 0.13 50);
+  --map-land: oklch(36% 0.088 256);
+  --map-near: oklch(46% 0.1 254);
+  --map-edge: oklch(45% 0.085 254);
+  --map-text: oklch(86% 0.04 250);
+  --map-name: oklch(66% 0.085 250);
+}
+
+@theme inline {
+  --color-map-dot: var(--map-dot);
+  --color-map-waspada: var(--map-waspada);
+  --color-map-siaga: var(--map-siaga);
+  --color-map-awas: var(--map-awas);
+  --color-map-awas-ink: var(--map-awas-ink);
+  --color-map-land: var(--map-land);
+  --color-map-near: var(--map-near);
+  --color-map-edge: var(--map-edge);
+  --color-map-here: var(--color-accent);
+  --color-map-text: var(--map-text);
+  --color-map-name: var(--map-name);
+}
+
+/* The dots are the mask, the colours what shows through it: a browser that cannot mask shows none of them, never a
+   coloured block. The small picture is a phone's and the one kept for no signal (public/sw.js); a sharp or a wide
+   screen takes the large one. */
+.nation-dots {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: var(--map-dot);
+  --dots: url("/map/nation-1410.webp");
+}
+.nation-dots-page {
+  background: color-mix(in oklab, var(--ink) 34%, transparent);
+}
+@supports (mask-image: url("")) or (-webkit-mask-image: url("")) {
+  .nation-dots {
+    display: block;
+    -webkit-mask: var(--dots) 0 0 / 100% 100% no-repeat;
+    mask: var(--dots) 0 0 / 100% 100% no-repeat;
+  }
+}
+@media (min-width: 48rem) and (min-resolution: 1.5dppx), (min-width: 94rem) {
+  .nation-dots {
+    --dots: url("/map/nation-2820.webp");
+  }
+}

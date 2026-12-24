@@ -25,9 +25,13 @@ const SHELL = [
   "numbers.caution.",
 ];
 
+// The nation's map and its counts (NationMap, NationLegend).
+const NATION = ["map.", "info.level.", "info.threat.", "info.outlook.madeAt"];
+
 export const PAGE_TEXTS = {
   home: [
     ...SHELL,
+    ...NATION,
     "home.",
     // Laporan saya's summary row.
     "reports.kind.",
