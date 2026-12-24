@@ -2,10 +2,12 @@ import { Button, Icon } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { Form } from "react-router";
 import { cn } from "../../lib/cn";
+import { HAZARD_SIGNS, type SignedHazard } from "../../lib/hazardSigns";
 import type { NamedRegency } from "../../lib/maps.server";
 import { callNowRows } from "../../lib/numbers";
 import { SiteLink } from "../../lib/siteLink";
 import { useText } from "../../lib/text";
+import { HazardPictogram } from "./HazardSign";
 import { RegencyMap } from "./RegencyMap";
 
 // A service's name as the way to it. Its id is the one the tour points at.
@@ -62,7 +64,7 @@ function Tile({
 }) {
   const t = useText();
   return (
-    <article className="navy relative isolate flex min-h-[25rem] flex-col overflow-hidden rounded-dock p-5 lg:min-h-[30rem] lg:p-8">
+    <article className="navy relative isolate flex min-h-64 flex-col overflow-hidden rounded-dock p-5 md:min-h-[27rem] lg:min-h-[32rem] lg:p-8">
       <Door
         to={to}
         door={door}
@@ -104,12 +106,17 @@ function InfoTile({ regency }: { readonly regency: NamedRegency | null }) {
       </Form>
       {regency === null ? null : (
         <>
-          <div className="absolute inset-x-6 top-[13.5rem] bottom-6 -z-1 lg:start-[34%] lg:end-8 lg:top-[13rem] lg:bottom-8">
-            <RegencyMap code={regency.code} ratio={regency.ratio} level={regency.level} className="size-full" />
+          <div className="mt-6 h-60 lg:absolute lg:start-[36%] lg:-end-6 lg:top-[14rem] lg:-bottom-14 lg:-z-1 lg:mt-0 lg:h-auto">
+            <RegencyMap
+              code={regency.code}
+              ratio={regency.ratio}
+              level={regency.level}
+              className="size-full [&>use:last-child]:stroke-[4px]"
+            />
           </div>
           <SiteLink
             href={`/info?regency=${regency.code}`}
-            className="relative z-1 mt-auto flex min-h-target-min flex-col justify-end self-start pt-52 text-meta leading-snug text-map-text no-underline underline-offset-4 hover:underline lg:pt-0"
+            className="relative z-1 mt-auto flex min-h-target-min flex-col justify-end self-start pt-3 text-meta leading-snug text-map-text no-underline underline-offset-4 hover:underline"
           >
             <b className="text-card text-white">{regency.name}</b>
             <span>
@@ -129,7 +136,7 @@ function FeedTile() {
     <Tile to="/feed" door="feed" title="nav.feed" note="feed.lead">
       <svg
         aria-hidden="true"
-        viewBox="430 60 250 220"
+        viewBox="438 44 165 176"
         preserveAspectRatio="xMidYMid slice"
         className="absolute inset-0 -z-1 size-full fill-none mask-[linear-gradient(transparent_20%,black_55%)]"
       >
@@ -147,7 +154,7 @@ function Numbers() {
   return (
     <div className="flex flex-col gap-3 pt-6 lg:gap-5 lg:pt-10">
       <Door to="/numbers" door="numbers" title="home.door.numbers" look="text-heading" />
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-6 lg:gap-x-8">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-6 md:grid-cols-[repeat(auto-fit,minmax(min(100%,12.5rem),1fr))] lg:grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))]">
         {rows.map(({ number, label }) => (
           <li key={number} className="border-t border-line">
             <a
@@ -156,7 +163,7 @@ function Numbers() {
             >
               <b
                 className={cn(
-                  "text-[2.625rem] leading-[1.05] font-semibold tracking-[-0.03em] tabular-nums decoration-3 underline-offset-6 group-hover:underline lg:text-[3.375rem]",
+                  "text-[2.625rem] leading-[1.05] font-semibold tracking-[-0.03em] decoration-3 underline-offset-6 group-hover:underline lg:text-[3.375rem]",
                   number === "112" && "text-signal-ink",
                 )}
               >
@@ -167,6 +174,24 @@ function Numbers() {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+const SIGNS = Object.keys(HAZARD_SIGNS) as SignedHazard[];
+
+// The hazards the advice is for, as signs: decoration beside its name.
+function Signs() {
+  return (
+    <div aria-hidden="true" className="grid max-w-md grid-cols-5 gap-2 lg:w-[26rem] lg:gap-2.5">
+      {SIGNS.map((hazard) => (
+        <span
+          key={hazard}
+          className="flex aspect-square items-center justify-center rounded-card bg-hero text-on-hero [--plate:var(--hero)]"
+        >
+          <HazardPictogram hazard={hazard} className="size-3/5" />
+        </span>
+      ))}
     </div>
   );
 }
@@ -184,9 +209,12 @@ export function HomeServices({ regency }: { readonly regency: NamedRegency | nul
         <FeedTile />
       </div>
       <Numbers />
-      <div className="bleed mt-8 flex flex-col gap-1 bg-shoal pt-12 pb-12 lg:mt-14 lg:pt-20 lg:pb-20">
-        <Door to="/prepare" door="education" title="home.door.education" look="text-display" />
-        <p className="text-muted lg:text-card">{t("home.door.education.note")}</p>
+      <div className="bleed mt-8 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 bg-shoal pt-12 pb-12 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:pt-16 lg:pb-16">
+        <div className="flex flex-col gap-1">
+          <Door to="/prepare" door="education" title="home.door.education" look="text-display" />
+          <p className="text-muted lg:text-card">{t("home.door.education.note")}</p>
+        </div>
+        <Signs />
       </div>
     </section>
   );

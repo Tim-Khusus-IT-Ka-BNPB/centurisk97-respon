@@ -14,6 +14,11 @@ type Spot = readonly [x: number, y: number];
 // "Bahasa Batak Toba" as the picker names it, "Batak Toba" where all are languages.
 const NAMES = new Map<LanguageId, string>(LANGUAGES.map(([id, name]) => [id, name.replace(/^Bahasa /, "")]));
 
+const ALL_NAMES = [...NAMES]
+  .flatMap(([id, name]) => (id === "id" ? [] : [name]))
+  .sort()
+  .join(", ");
+
 // Words in four of the languages Sigap reads, each with what it notes of them, as the chat notes them. Each stands
 // on the nation's sheet (src/domain/nationProjection.ts) at the end of a line from where it is spoken, on the whole
 // map and on the part of it a phone shows; English is spoken past the edge of it, and has no line.
@@ -257,9 +262,7 @@ export function HomeTongues() {
           <Example key={example.lang} example={example} />
         ))}
       </div>
-      <p className="mt-4 max-w-[52ch] text-card font-medium text-pretty min-[70rem]:hidden">
-        {[...NAMES].flatMap(([id, name]) => (id === "id" ? [] : [name])).join(", ")}.
-      </p>
+      <p className="mt-4 max-w-[52ch] text-card font-medium text-pretty min-[70rem]:hidden">{ALL_NAMES}.</p>
     </section>
   );
 }

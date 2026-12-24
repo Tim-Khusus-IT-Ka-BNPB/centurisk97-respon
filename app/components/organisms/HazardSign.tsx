@@ -5,7 +5,7 @@ import { HAZARD_SIGNS, type SignedHazard } from "../../lib/hazardSigns";
 import { useText } from "../../lib/text";
 
 // A hazard's sign alone, decoration beside its word. Its gaps take --plate, the colour it lies on.
-function HazardPictogram({ hazard, className }: { readonly hazard: SignedHazard; readonly className?: string }) {
+export function HazardPictogram({ hazard, className }: { readonly hazard: SignedHazard; readonly className?: string }) {
   const { box, art } = HAZARD_SIGNS[hazard];
   return (
     <svg viewBox={box} aria-hidden="true" focusable="false" className={cn("size-12 shrink-0", className)}>

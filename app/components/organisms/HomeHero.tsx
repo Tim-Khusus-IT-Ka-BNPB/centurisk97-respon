@@ -1,6 +1,7 @@
 import { Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import type { Nation } from "../../../src/contract/outlook";
+import { NATION } from "../../../src/domain/nationProjection";
 import { cn } from "../../lib/cn";
 import { useOfflineEmergency } from "../../lib/hooks";
 import { useText } from "../../lib/text";
@@ -30,16 +31,16 @@ function Actions() {
           <span id="door-report" className="text-[1.3125rem] leading-tight font-bold tracking-[-0.02em]">
             {t("home.door.report")}
           </span>
-          <span id="door-report-note" className="mt-0.5 text-meta leading-snug font-medium">
+          <span id="door-report-note" className="mt-0.5 text-meta leading-snug font-medium text-balance">
             {t("home.door.report.note")}
           </span>
         </span>
       </Link>
       <section aria-labelledby="emergency-heading" className="flex flex-col gap-2 pt-4">
         <p className="text-meta text-muted">
-          <b id="emergency-heading" className="font-bold text-ink">
+          <b id="emergency-heading" className="block text-body font-bold text-ink">
             {t("about.emergency.title")}
-          </b>{" "}
+          </b>
           {t("about.emergency.body")}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -56,7 +57,7 @@ function Actions() {
           <a
             href={`tel:${t("about.emergency.112")}`}
             aria-label={`${t("about.emergency.112")} ${t("about.emergency.112Label")}`}
-            className={cn(button, "bg-signal text-on-signal tabular-nums hover:bg-signal-deep")}
+            className={cn(button, "bg-signal text-on-signal hover:bg-signal-deep")}
           >
             <Icon name="phone" className="size-6" />
             {t("about.emergency.112")}
@@ -64,7 +65,7 @@ function Actions() {
           <a
             href={`tel:${t("about.emergency.117")}`}
             aria-label={`${t("about.emergency.117")} ${t("about.emergency.117Label")}`}
-            className={cn(button, "border-[1.5px] border-control text-ink tabular-nums hover:bg-sunken")}
+            className={cn(button, "border-[1.5px] border-control text-ink hover:bg-sunken")}
           >
             {t("about.emergency.117")}
           </a>
@@ -89,21 +90,23 @@ function Actions() {
 const FOLD = "min-h-[calc(100svh-61px-var(--spacing-dock))] lg:min-h-[calc(100svh-118px)]";
 // On a wide screen the country is as wide as it can be with the question and the panel under it on one screen, but
 // never too small to name regencies on.
-const COUNTRY = "lg:mx-auto lg:w-[min(97vw,max(64rem,calc((100svh-118px-19rem)*2.61)))]";
+const COUNTRY = "lg:mx-auto lg:w-[min(97vw,max(64rem,calc((100svh-118px-19.5rem)*2.61)))]";
 
 // The opening of the site: its one question, the country as the forecast sees it, and what to press. The words and
 // the panel come first in the page and need neither the forecast nor a script; without a forecast the country stays
 // quiet and nothing is said of it.
 export function HomeHero({ nation }: { readonly nation: Nation | null }) {
   const t = useText();
+  // On a map too small to name more than one regency, its words hang below it on one side: the counts take the other.
+  const first = nation?.marks[0];
   return (
     <section aria-labelledby="home-heading" className={cn("navy flex flex-col", FOLD)}>
-      <div className="contents lg:order-2 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:items-end lg:gap-x-10 lg:px-6 lg:pb-10">
+      <div className="contents lg:order-2 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_min(26rem,38%)] lg:items-end lg:gap-x-8 lg:px-6 lg:pb-7">
         <div className="px-4 pt-4.5 md:px-6 md:pt-8 lg:p-0">
           <h1 id="home-heading" className="text-headline text-balance">
             {t("home.hero.ask")}
           </h1>
-          <p className="mt-3 hidden max-w-[40ch] text-pretty text-card text-on-hero-muted md:block lg:mt-5">
+          <p className="mt-3 hidden max-w-[60ch] text-pretty text-card text-on-hero-muted md:block lg:mt-5">
             {t("home.hero.lead")}
           </p>
         </div>
@@ -111,12 +114,17 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
           <Actions />
         </div>
       </div>
-      <div className="order-2 flex flex-1 flex-col justify-center py-4 lg:order-1 lg:justify-start lg:pt-3.5 lg:pb-2">
+      <div className="order-2 flex flex-1 flex-col justify-center py-4 lg:order-1 lg:justify-start lg:pt-3 lg:pb-0 lg:max-[66rem]:pb-6 [@media(max-height:45rem)]:py-2">
         <NationMap nation={nation} className={COUNTRY}>
           {nation === null ? null : (
             <Link
               to="/feed?mode=peringatan"
-              className="mt-4 block rounded-control px-4 no-underline underline-offset-4 hover:underline md:px-6 @min-[64rem]:absolute @min-[64rem]:top-0 @min-[64rem]:right-0 @min-[64rem]:mt-0 @min-[64rem]:px-0"
+              className={cn(
+                "mt-4 block [@media(max-height:45rem)]:mt-3 rounded-control px-4 no-underline underline-offset-4 hover:underline md:px-6",
+                first !== undefined && "lg:absolute lg:bottom-0",
+                first !== undefined && first.x < NATION.width / 2 && "lg:right-0",
+                "@min-[64rem]:absolute @min-[64rem]:top-0 @min-[64rem]:right-0 @min-[64rem]:bottom-auto @min-[64rem]:mt-0 @min-[64rem]:px-0",
+              )}
             >
               <NationLegend nation={nation} />
             </Link>

@@ -102,7 +102,7 @@
   /* The three display sizes, large and set tight: the home's question, a page's title or a section's, and the
      heading of a part of one. Each stops at a share of the screen's width, so at 200% text on a small phone the
      longest word of any language still fits its line. */
-  --text-headline: min(12.5vw, 1.9rem + 4.6vw, 6rem);
+  --text-headline: min(12.5vw, 1.9rem + 4.6vw, 5.875rem);
   --text-headline--line-height: 1.02;
   --text-headline--letter-spacing: -0.045em;
   --text-headline--font-weight: 600;

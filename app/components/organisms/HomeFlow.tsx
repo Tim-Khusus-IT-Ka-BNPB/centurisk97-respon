@@ -10,7 +10,7 @@ function Story({ className }: { readonly className?: string }) {
   return (
     <p
       className={cn(
-        "max-w-80 rounded-[0.875rem] rounded-ss-[3px] bg-primary px-4 py-3 font-medium text-on-primary",
+        "w-max max-w-[min(20rem,100%)] rounded-[0.875rem] rounded-ss-[3px] bg-primary px-4 py-3 font-medium text-on-primary",
         className,
       )}
     >
@@ -59,8 +59,9 @@ const LAND = "/map/route.svg";
 const PLACES = [
   { x: 131, y: 656, name: "home.flow.village", side: "below" },
   { x: 511, y: 478, name: "card.sent.contact.regency", side: "right" },
-  { x: 559, y: 152, name: "emergency.call117", side: "right" },
+  { x: 559, y: 152, name: "emergency.call117", side: "beside" },
 ] as const;
+const LABEL = { below: "top-4 -left-5", right: "top-1 left-4.5", beside: "left-4.5 -translate-y-1/2" } as const;
 const REGENCY = "Kab. Bogor";
 
 const at = (x: number, y: number) => ({ left: `${x / 10}%`, top: `${((y / 871) * 100).toFixed(2)}%` });
@@ -70,7 +71,7 @@ const at = (x: number, y: number) => ({ left: `${x / 10}%`, top: `${((y / 871) *
 function Route() {
   const t = useText();
   return (
-    <div aria-hidden="true" className="relative hidden aspect-[1000/871] lg:block">
+    <div aria-hidden="true" className="@container relative aspect-[1000/871]">
       <svg aria-hidden="true" viewBox="0 0 1000 871" className="absolute inset-0 size-full overflow-visible fill-none">
         <use href={`${LAND}#land`} className="fill-route-land/45" />
         <use href={`${LAND}#regency`} className="fill-route-land" />
@@ -95,17 +96,12 @@ function Route() {
               index === 0 ? "border-4 bg-accent" : "border-5 bg-bg",
             )}
           />
-          <b
-            className={cn(
-              "absolute text-[1.0625rem] leading-tight whitespace-nowrap text-ink",
-              side === "below" ? "top-4 -left-5" : "top-1 left-4.5",
-            )}
-          >
+          <b className={cn("absolute text-[1.0625rem] leading-tight whitespace-nowrap text-ink", LABEL[side])}>
             {t(name, { name: REGENCY })}
           </b>
+          {index === 0 ? <Story className="absolute top-11 -left-5 max-w-[min(20rem,43cqw)]" /> : null}
         </div>
       ))}
-      <Story className="absolute top-[80.5%] left-[11%]" />
       <Ticket className="absolute top-[63%] left-[62%]" />
     </div>
   );
@@ -144,7 +140,7 @@ export function HomeFlow() {
   return (
     <section
       aria-labelledby="steps"
-      className="flex flex-col gap-8 lg:ms-[max(-8rem,calc(50%-50vw+1.5rem))] lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_1fr] lg:gap-x-[clamp(2rem,5vw,5rem)] lg:gap-y-10"
+      className="flex flex-col gap-8 lg:ms-[max(-8rem,calc(50%-50vw+1.5rem))] lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_1fr] lg:gap-x-[clamp(2rem,5vw,5rem)] lg:gap-y-10 lg:pt-6"
     >
       <h2 id="steps" className="scroll-mt-6 text-display text-balance lg:col-start-2 lg:pt-3">
         {t("home.flow.title")}
