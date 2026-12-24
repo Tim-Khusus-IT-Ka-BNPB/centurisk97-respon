@@ -13,16 +13,72 @@ const shortName = (name: string) => name.replace(/^Bahasa /, "");
 const COLUMNS: Readonly<Record<number, string>> = { 3: "sm:grid-cols-3", 4: "sm:grid-cols-4" };
 const columnsFor = (count: number) => (count % 3 === 0 ? COLUMNS[3] : count === 4 ? COLUMNS[4] : "");
 
-// The languages with words of their own, grouped by where each is spoken. Each tile is the button
-// that keeps its language, so one tap applies it; in the header's dialog it also closes the dialog,
-// since the page drawn again behind it keeps it mounted.
-export function LanguageChooser({ back, onClose }: { readonly back: string; readonly onClose: ReactNode }) {
+// The languages with words of their own, grouped by where each is spoken. Each name is the button that keeps its
+// language, so one tap applies it; in the header's dialog it also closes the dialog, since the page drawn again
+// behind it keeps it mounted.
+function Languages({ back, page = false }: { readonly back: string; readonly page?: boolean }) {
   const t = useText();
   const current = t("app.lang");
   const named = new Map<string, string>(OFFERED);
   const groups = LANGUAGE_GROUPS.map(([group, ids]) => [group, ids.filter((id) => named.has(id))] as const).filter(
     ([, ids]) => ids.length > 0,
   );
+  return (
+    <Form
+      method="post"
+      action="/language"
+      onSubmit={(event) => event.currentTarget.closest("dialog")?.close()}
+      className={cn("flex flex-col", page ? "gap-7" : "min-h-0 flex-1 gap-5 overflow-y-auto px-5 py-5 md:px-8 md:py-6")}
+    >
+      <input type="hidden" name="back" value={back} />
+      {groups.map(([group, ids]) => (
+        <fieldset key={group} className={page ? "border-t border-line pt-4 lg:pt-5" : ""}>
+          {/* On the page a group's name stands beside its languages where there is room. */}
+          <legend
+            className={cn(
+              "font-bold",
+              page ? "float-left mb-1.5 w-full text-heading lg:w-60 lg:pt-1.5 lg:pe-4" : "mb-1.5 text-primary",
+            )}
+          >
+            {t(`app.language.group.${group}`)}
+          </legend>
+          <div
+            className={cn(
+              "clear-left -mx-3 grid gap-x-3 gap-y-2",
+              // On the page every group keeps the same columns, three at the most and fewer as the text grows, so the
+              // names line up down the whole list and none is broken.
+              page
+                ? "grid-cols-[repeat(auto-fill,minmax(min(100%,max(9.5rem,30%)),1fr))] lg:clear-none lg:ms-60"
+                : cn("min-[22rem]:grid-cols-2", columnsFor(ids.length)),
+            )}
+          >
+            {ids.map((id) => (
+              <button
+                key={id}
+                type="submit"
+                name="language"
+                value={id}
+                lang={id}
+                aria-current={id === current ? "true" : undefined}
+                className="group/name flex min-h-12 items-center gap-2 rounded-control px-3 text-start font-semibold text-primary transition-colors duration-100 hover:bg-selected aria-[current=true]:bg-primary aria-[current=true]:text-on-primary motion-reduce:transition-none sm:text-card"
+              >
+                <span className="min-w-0 flex-1">{shortName(named.get(id) as string)}</span>
+                <Icon name="check" className="hidden size-5 shrink-0 group-aria-[current=true]/name:block" />
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </Form>
+  );
+}
+
+// The chooser as a page of its own, under the page's title.
+export const LanguagePage = ({ back }: { readonly back: string }) => <Languages back={back} page />;
+
+// The chooser in the header's dialog, under its own title.
+export function LanguageChooser({ back, onClose }: { readonly back: string; readonly onClose: ReactNode }) {
+  const t = useText();
   return (
     <div className="flex max-h-full min-h-0 flex-col overflow-hidden rounded-card bg-surface">
       <div className="navy flex items-center justify-between gap-4 px-5 py-5 md:px-8 md:py-6">
@@ -32,40 +88,7 @@ export function LanguageChooser({ back, onClose }: { readonly back: string; read
         </h2>
         {onClose}
       </div>
-      <Form
-        method="post"
-        action="/language"
-        onSubmit={(event) => event.currentTarget.closest("dialog")?.close()}
-        className="flex min-h-0 flex-1 flex-col"
-      >
-        <input type="hidden" name="back" value={back} />
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 md:px-8 md:py-6">
-          {groups.map(([group, ids]) => (
-            <fieldset key={group} className="flex flex-col gap-2">
-              <legend className="mb-2 flex w-full items-center gap-3 font-bold text-primary">
-                {t(`app.language.group.${group}`)}
-                <span aria-hidden="true" className="h-px flex-1 bg-line" />
-              </legend>
-              <div className={cn("grid gap-2.5 min-[22rem]:grid-cols-2", columnsFor(ids.length))}>
-                {ids.map((id) => (
-                  <button
-                    key={id}
-                    type="submit"
-                    name="language"
-                    value={id}
-                    lang={id}
-                    aria-current={id === current ? "true" : undefined}
-                    className="group/tile flex min-h-12 items-center gap-2 rounded-card border-2 border-transparent bg-sunken px-3 text-start font-bold text-ink transition-colors duration-100 hover:border-line aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary motion-reduce:transition-none sm:min-h-14 sm:px-4 sm:text-card"
-                  >
-                    <span className="min-w-0 flex-1">{shortName(named.get(id) as string)}</span>
-                    <Icon name="check" className="hidden size-5 shrink-0 group-aria-[current=true]/tile:block" />
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          ))}
-        </div>
-      </Form>
+      <Languages back={back} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
-import { Icon } from "@centurisk97/platform/kit";
+import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { Link, redirect } from "react-router";
-import { LanguageChooser } from "../components/organisms/LanguagePicker";
+import { LanguagePage } from "../components/organisms/LanguagePicker";
 import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
 import { useText } from "../lib/text";
@@ -40,22 +40,22 @@ export async function action({ request, context }: Route.ActionArgs) {
 function Back({ to }: { readonly to: string }) {
   const t = useText();
   return (
-    <Link
-      to={to}
-      aria-label={t("app.language.close")}
-      className="flex size-target shrink-0 items-center justify-center rounded-full text-on-hero hover:bg-white/10"
-    >
-      <Icon name="x" className="size-7" />
+    <Link to={to} className={buttonStyles({ variant: "onHero", className: "self-start md:self-end" })}>
+      <Icon name="x" className="size-5" />
+      {t("app.language.close")}
     </Link>
   );
 }
 
 export default function LanguageRoute({ loaderData }: Route.ComponentProps) {
   return (
-    <Page texts={loaderData.texts} publicPage={false} wide>
-      <div className="mx-auto w-full max-w-[56rem] card-surface p-0">
-        <LanguageChooser back={loaderData.back} onClose={<Back to={loaderData.back} />} />
-      </div>
+    <Page
+      texts={loaderData.texts}
+      publicPage={false}
+      wide
+      banner={{ title: "app.language.title", children: <Back to={loaderData.back} /> }}
+    >
+      <LanguagePage back={loaderData.back} />
     </Page>
   );
 }
