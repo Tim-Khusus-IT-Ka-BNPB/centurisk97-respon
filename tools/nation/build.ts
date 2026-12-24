@@ -9,7 +9,8 @@ import { bordersOf, type Dot } from "./shapes.ts";
 
 // pnpm nation:build: draws the nation's map from the active place snapshot at DATABASE_URL, which must hold the whole
 // country, not the seed: the dots, one a village (public/map/nation-*.webp), and the regencies they belong to
-// (db/reference/nation-shapes.json). Run by hand after a new snapshot goes live, and commit what it writes.
+// (db/reference/nation-shapes.json). Run by hand after a new snapshot goes live, and commit what it writes, with VERSION
+// in public/sw.js raised: a phone keeps the pictures under their names until then.
 
 // A cell of the shapes' grid, and of the coarse grid of land, in the map's own units.
 const CELLS = 4;
@@ -122,3 +123,4 @@ const text = JSON.stringify(file, null, 2).replace(
 );
 await writeFile("db/reference/nation-shapes.json", `${text}\n`);
 console.log(`db/reference/nation-shapes.json ${codes.length} regencies, ${borders.length} borders`);
+console.log("Now raise VERSION in public/sw.js: a phone keeps the old drawing until then");
