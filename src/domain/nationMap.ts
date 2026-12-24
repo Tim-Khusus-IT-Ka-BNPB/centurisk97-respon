@@ -261,3 +261,16 @@ export function nationMarks(warnings: readonly RegencyWarning[]): NationMark[] {
   if (marks.length > 0 || alone === undefined) return marks;
   return [markOf(alone, alone.warning.threats.slice(0, 2), null)];
 }
+
+// Another regency than those the map names, of those with a map of their own: at the highest level, then the one of
+// most villages. For a page that shows one beside the nation's map.
+export function besideMarks(warnings: readonly RegencyWarning[], marks: readonly NationMark[]) {
+  const [found] = warnings
+    .flatMap(({ regencyCode: code, regencyName: name, level, threats }) => {
+      const [, , villages, ratio = null] = regencies[code] ?? [];
+      if (level === 1 || ratio === null || villages === undefined || marks.some((one) => one.code === code)) return [];
+      return [{ villages, regency: { code, name, level, threats: threats.slice(0, 2), ratio } }];
+    })
+    .sort((a, b) => b.regency.level - a.regency.level || b.villages - a.villages);
+  return found?.regency;
+}

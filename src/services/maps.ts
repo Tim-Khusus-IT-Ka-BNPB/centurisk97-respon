@@ -4,7 +4,7 @@ import type { Nation } from "../contract/outlook";
 import { isFinal } from "../domain/draftStates";
 import { localDate } from "../domain/eventTime";
 import { checkForecastFile, type RegencyWarning } from "../domain/forecast";
-import { nationMarks, nationSvg } from "../domain/nationMap";
+import { besideMarks, nationMarks, nationSvg } from "../domain/nationMap";
 import { regencySvg, villageBox, villageSvg } from "../domain/regencyMap";
 import { warningsAhead } from "../domain/warnings";
 import type { Principal } from "../ports/identity";
@@ -29,11 +29,13 @@ export const nationOutlook = (bindings: ServiceBindings) =>
     const nowMs = bindings.clock.now();
     const warnings = file && warningsAhead(file, nowMs);
     if (file === null || warnings === null) return null;
+    const marks = nationMarks(warnings);
     const nation: Nation = {
       madeAt: file.dibuat,
       version: `${file.dibuat} ${localDate(nowMs, "WIB")}`,
       counts: { awas: countAt(warnings, 3), siaga: countAt(warnings, 2), waspada: countAt(warnings, 1) },
-      marks: nationMarks(warnings),
+      marks,
+      also: besideMarks(warnings, marks),
     };
     return { nation, svg: nationSvg(warnings) };
   });

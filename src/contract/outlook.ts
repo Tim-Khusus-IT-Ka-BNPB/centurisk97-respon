@@ -60,6 +60,17 @@ export const nationSchema = z.strictObject({
       }),
     )
     .max(3),
+  // One more at Siaga or Awas that the marks leave out, by its own map: absent where there is none.
+  also: z
+    .strictObject({
+      code: z.string().regex(/^\d{2}\.\d{2}$/),
+      name: z.string(),
+      level: z.union([z.literal(2), z.literal(3)]),
+      threats: z.array(z.string()).max(2),
+      // As mapRatio in outlookSchema.
+      ratio: z.number().positive(),
+    })
+    .optional(),
 });
 
 export type Nation = z.infer<typeof nationSchema>;

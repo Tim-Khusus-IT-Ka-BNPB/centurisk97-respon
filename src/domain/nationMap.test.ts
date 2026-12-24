@@ -1,7 +1,16 @@
 import { describe, expect, test } from "vitest";
 import shapes from "../../db/reference/nation-shapes.json" with { type: "json" };
 import type { RegencyWarning } from "./forecast";
-import { landPath, MAP_FILL, type NationMark, nationMarks, nationSvg, regencyPoint, regencyRatio } from "./nationMap";
+import {
+  besideMarks,
+  landPath,
+  MAP_FILL,
+  type NationMark,
+  nationMarks,
+  nationSvg,
+  regencyPoint,
+  regencyRatio,
+} from "./nationMap";
 import { NATION, onNation } from "./nationProjection";
 
 const CODES = Object.keys(shapes.regencies);
@@ -143,4 +152,26 @@ describe("the regencies the map names", () => {
     // Most days name three.
     expect(named).toBeGreaterThan(200);
   });
+});
+
+test("beside the regencies the map names stands another: the highest level, then most villages, with its own map", () => {
+  const all = [
+    warning("32.01", 3),
+    warning("16.04", 2),
+    warning("11.08", 2, ["LSR", "BNJ", "ROB"]),
+    warning("73.71", 1),
+  ];
+  const marks = nationMarks(all);
+  expect(marks.map((one) => one.code)).toEqual(["32.01"]);
+  // Aceh Utara has more villages than Lahat.
+  expect(besideMarks(all, marks)).toEqual({
+    code: "11.08",
+    name: "Kab. 11.08",
+    level: 2,
+    threats: ["LSR", "BNJ"],
+    ratio: regencyRatio("11.08"),
+  });
+  expect(besideMarks(all, [])?.code).toBe("32.01");
+  // Never one at Waspada, nor one not in the place data.
+  expect(besideMarks([warning("73.71", 1), warning("99.99", 3)], [])).toBeUndefined();
 });
