@@ -164,7 +164,7 @@ export function HelpClosing() {
         <div className="flex flex-col">
           <NumberLines
             size="small"
-            rows={(["112", "117"] as const).map((number) => ({ number, label: t(`about.emergency.${number}Label`) }))}
+            rows={(["112", "117"] as const).map((number) => ({ number, label: t(`card.sent.numbers.${number}`) }))}
           />
           <ContactLines rows={[{ label: t("help.more.emailLabel"), value: t("home.contact.email"), link: "mail" }]} />
         </div>
