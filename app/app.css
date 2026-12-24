@@ -442,7 +442,7 @@
   --dots: url("/map/nation-1410.webp");
 }
 .nation-dots-page {
-  background: color-mix(in oklab, var(--ink) 34%, transparent);
+  background: color-mix(in oklab, var(--primary) 38%, transparent);
 }
 @supports (mask-image: url("")) or (-webkit-mask-image: url("")) {
   .nation-dots {
