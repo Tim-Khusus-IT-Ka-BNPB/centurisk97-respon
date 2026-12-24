@@ -1,0 +1,17 @@
+import { cn } from "./cn";
+
+// The heading of a part of a public page, the size of a service's name on the home.
+export const SECTION_TITLE =
+  "text-[min(8.5vw,clamp(1.75rem,1.3rem+1.4vw,2.5rem))] leading-[1.12] font-semibold tracking-[-0.034em] text-balance";
+
+// A band of shallow water from one edge of the screen to the other, round words that keep the page's column. Its
+// ground is a shadow cut to the band's height, so no scrollbar's width can make the page scroll sideways.
+export const SHOAL_BAND = "bg-shoal py-12 shadow-[0_0_0_100vmax_var(--shoal)] [clip-path:inset(0_-100vmax)] lg:py-16";
+
+// Around the kit's section list and its sections: beside the text the list stands on the page itself, with no panel
+// round it, and the headings are the public pages' own.
+export const READING = cn(
+  "lg:[&_[data-section-nav]>ul]:rounded-none lg:[&_[data-section-nav]>ul]:border-0 lg:[&_[data-section-nav]>ul]:bg-transparent lg:[&_[data-section-nav]>ul]:p-0",
+  "lg:[&_[data-section-link]]:shadow-none! lg:[&_[data-section-link]:not([aria-current=true])]:bg-transparent lg:[&_[data-section-link]:hover]:bg-selected",
+  "[&_section>div>h2]:text-[min(8.5vw,clamp(1.75rem,1.3rem+1.4vw,2.5rem))] [&_section>div>h2]:leading-[1.12] [&_section>div>h2]:font-semibold [&_section>div>h2]:tracking-[-0.034em]",
+);

@@ -1,7 +1,10 @@
-import { CallRow, Icon, Notice } from "@centurisk97/platform/kit";
+import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import { ContactSection } from "../components/organisms/ContactSection";
+import { EmergencyCall, NumberLines } from "../components/organisms/NumberLines";
 import { Page } from "../components/organisms/Page";
+import { cn } from "../lib/cn";
+import { SECTION_TITLE, SHOAL_BAND } from "../lib/look";
 import { pageMeta } from "../lib/meta";
 import { callNowRows, INFORMATION } from "../lib/numbers";
 import { useText } from "../lib/text";
@@ -19,64 +22,68 @@ export const loader = ({ request }: Route.LoaderArgs) => ({
   texts: pickTexts(PAGE_TEXTS.numbers, null, languageOf(request)),
 });
 
-// Emergency numbers have no heading above them, so the first call stays first.
-function Calls({ rows }: { readonly rows: readonly { readonly number: string; readonly label: string }[] }) {
-  const t = useText();
-  return (
-    <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-      {rows.map(({ number, label }) => (
-        <li key={number} className="flex min-w-0">
-          <CallRow number={number} label={t(label)} first={number === "112"} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// Nomor penting (upstream's home door): the numbers to call now with what to know of them, the
-// information lines, the local BPBD's through Info daerah, and BNPB's own contacts. Read with no data,
-// so it opens with no signal once kept.
+// Nomor penting (upstream's home door): the numbers to call now, 112 first, each with what to know of it, the
+// information lines, the local BPBD's through Info daerah, and BNPB's own contacts. Read with no data, so it
+// opens with no signal once kept.
 function Numbers() {
   const t = useText();
   return (
-    <div className="flex flex-col gap-10">
-      <section aria-labelledby="numbers-call" className="flex flex-col gap-3">
-        <h2 id="numbers-call" className="text-section font-bold">
+    <div className="flex flex-col gap-12 lg:gap-16">
+      <section aria-labelledby="numbers-call" className="flex flex-col gap-4 lg:gap-6">
+        <h2 id="numbers-call" className={SECTION_TITLE}>
           {t("numbers.call")}
         </h2>
-        <Calls rows={callNowRows()} />
-        <Notice kind="danger">
-          <ul className="flex list-disc flex-col gap-1 ps-5">
-            <li>{t("numbers.caution.112")}</li>
-            <li>{t("numbers.caution.119")}</li>
-          </ul>
-        </Notice>
-        <h3 className="pt-3 text-card font-bold">{t("numbers.group.info")}</h3>
-        <Calls rows={INFORMATION} />
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="flex flex-col gap-4">
+            <EmergencyCall label={t("card.sent.numbers.112")} />
+            <p className="flex gap-2.5">
+              <Icon name="triangleAlert" className="mt-0.5 size-5 shrink-0 text-warn-icon" />
+              {t("numbers.caution.112")}
+            </p>
+          </div>
+          <NumberLines
+            size="large"
+            className="md:grid-cols-2"
+            rows={callNowRows()
+              .slice(1)
+              .map(({ number, label }) => ({
+                number,
+                label: t(label),
+                note: number === "119" ? t("numbers.caution.119") : undefined,
+              }))}
+          />
+        </div>
+        <div className="flex flex-col gap-3 pt-5">
+          <h3 className="text-heading">{t("numbers.group.info")}</h3>
+          <NumberLines
+            size="small"
+            className="md:grid-cols-3"
+            rows={INFORMATION.map(({ number, label }) => ({ number, label: t(label) }))}
+          />
+        </div>
       </section>
-      <section aria-labelledby="numbers-bpbd" className="flex flex-col gap-3">
-        <h2 id="numbers-bpbd" className="text-card font-bold">
-          {t("numbers.bpbd.title")}
-        </h2>
-        {/* One row that is the way there, not a card holding a lonely button. */}
+      <section
+        aria-labelledby="numbers-bpbd"
+        className={cn(
+          SHOAL_BAND,
+          "grid grid-cols-[minmax(0,1fr)] items-center gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto]",
+        )}
+      >
+        <div className="flex flex-col gap-3">
+          <h2 id="numbers-bpbd" className={SECTION_TITLE}>
+            {t("numbers.bpbd.title")}
+          </h2>
+          <p id="numbers-bpbd-body" className="max-w-[56ch] text-pretty lg:text-card">
+            {t("numbers.bpbd.body")}
+          </p>
+        </div>
         <Link
           to="/info"
-          aria-labelledby="numbers-bpbd-go"
           aria-describedby="numbers-bpbd-body"
-          className="flex min-h-target-main items-center gap-4 card-surface p-4 text-ink no-underline transition-colors duration-100 hover:border-control motion-reduce:transition-none"
+          className={buttonStyles({ variant: "primary", size: "main", className: "px-6 max-sm:w-full" })}
         >
-          <span className="grid size-10 shrink-0 place-items-center rounded-control bg-selected text-primary">
-            <Icon name="mapPin" className="size-5" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span id="numbers-bpbd-go" className="font-bold">
-              {t("numbers.bpbd.go")}
-            </span>
-            <span id="numbers-bpbd-body" className="text-meta text-muted">
-              {t("numbers.bpbd.body")}
-            </span>
-          </span>
-          <Icon name="chevronRight" className="shrink-0 text-muted" />
+          <Icon name="mapPin" />
+          {t("numbers.bpbd.go")}
         </Link>
       </section>
       <ContactSection />
