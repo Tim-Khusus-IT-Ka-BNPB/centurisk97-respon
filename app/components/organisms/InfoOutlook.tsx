@@ -123,8 +123,8 @@ export function OutlookStage({ code, outlook }: { readonly code: string; readonl
             <p className="text-card text-on-hero-muted lg:text-page">{outlook.provinceName}</p>
           </div>
           <div className="@container flex flex-1 flex-col">
-            <div className="grid flex-1 items-center gap-x-5 gap-y-5 @min-[20rem]:grid-cols-[minmax(0,2fr)_minmax(0,5fr)] @min-[30rem]:grid-cols-1 @min-[30rem]:grid-rows-[auto_1fr]">
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-on-hero-muted lg:text-card">
+            <div className="grid flex-1 items-center gap-x-5 gap-y-5 @min-[20rem]:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] @min-[30rem]:grid-cols-1 @min-[30rem]:grid-rows-[auto_1fr]">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-on-hero-muted max-lg:text-meta lg:text-card">
                 <LevelTag level={top} />
                 <span>
                   {highest.length === 0
