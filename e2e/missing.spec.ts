@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { closeOthers, noSidewaysScroll, ownAddress, syntheticNumber, test } from "./support.ts";
+import { closeOthers, noSidewaysScroll, ownAddress, speak, syntheticNumber, test } from "./support.ts";
 
 const DESK_CODE = "seeded-session-desk-officer-local-only";
 
@@ -75,4 +75,24 @@ test("a missing person is reported from the home's door, the desk of the region 
 
   await page.goto("/missing");
   await expect(page.getByRole("listitem").filter({ hasText: name }).getByText("Ditemukan selamat")).toBeVisible();
+
+  // On a small phone, in languages with long choices, no word leaves its tile.
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const language of ["ban", "abs", "sda"]) {
+    await speak(page.context(), language);
+    await page.goto("/missing?q=cot+seumiyong");
+    const tiles = page.locator("main label:has(input[type=radio])");
+    await expect(tiles.first()).toBeVisible();
+    const spilled = await tiles.evaluateAll((all) =>
+      all
+        .filter((tile) => {
+          const words = document.createRange();
+          words.selectNodeContents(tile);
+          const end = tile.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(tile).paddingRight);
+          return [...words.getClientRects()].some((line) => line.right > end + 1);
+        })
+        .map((tile) => tile.textContent),
+    );
+    expect(spilled, language).toEqual([]);
+  }
 });

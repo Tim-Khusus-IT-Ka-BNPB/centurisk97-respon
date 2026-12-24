@@ -35,7 +35,7 @@ function Choices({
     <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby={problem ? `${name}-error` : undefined}>
       <legend className="mb-2 font-semibold">{t(`missing.field.${name}`)}</legend>
       {/* Three beside each other at the most, fewer as the text grows, so no word is cut. */}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8.5rem,30%)),1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(9.75rem,30%)),1fr))] gap-2">
         {options.map((option) => (
           <label key={option} className={tile}>
             <input
@@ -68,7 +68,7 @@ function VillageChoice({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 font-semibold">{t("missing.place.pick")}</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 @min-[34rem]:grid-cols-2">
         {villages.map((village) => (
           <label key={village.code} className={tile}>
             <input
@@ -327,7 +327,8 @@ function Report({
           method="post"
           encType="multipart/form-data"
           onSubmit={submitInMemory}
-          className="flex flex-col gap-9 md:gap-10"
+          // Fields stand side by side by the room beside the aside, in the reader's own text size.
+          className="@container flex flex-col gap-9 md:gap-10"
           aria-label={t("missing.title")}
           noValidate
         >
@@ -336,12 +337,12 @@ function Report({
             <VillageChoice villages={load.search.villages} typed={typed} envelope={envelope} />
           </div>
           <Part id="missing-person" title={t("missing.person.title")}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @min-[34rem]:grid-cols-2">
               <TextField name="name" typed={typed} envelope={envelope} />
               <TextField name="nickname" typed={typed} envelope={envelope} optional />
             </div>
             <Choices name="relation" options={RELATIONS} typed={typed} envelope={envelope} />
-            <div className="grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="grid items-start gap-5 @min-[34rem]:grid-cols-[minmax(0,1fr)_auto]">
               <Choices name="sex" options={SEXES} typed={typed} envelope={envelope} />
               <TextField
                 name="age"
@@ -349,10 +350,10 @@ function Report({
                 envelope={envelope}
                 inputMode="numeric"
                 unitKey="missing.field.ageUnit"
-                inputClassName="sm:w-40"
+                inputClassName="@min-[34rem]:w-40"
               />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @min-[34rem]:grid-cols-2">
               <TextField name="clothes" typed={typed} envelope={envelope} optional hint long />
               <TextField name="marks" typed={typed} envelope={envelope} optional hint long />
             </div>
@@ -374,13 +375,14 @@ function Report({
             </Field>
           </Part>
           <Part id="missing-when" title={t("missing.lastSeen.title")}>
-            <div className="grid grid-cols-2 gap-4 sm:max-w-md">
+            {/* One under the other where half a line cuts the date short. */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-4 sm:max-w-md">
               <TextField name="lastSeenDate" typed={typed} envelope={envelope} type="date" />
               <TextField name="lastSeenTime" typed={typed} envelope={envelope} type="time" optional />
             </div>
           </Part>
           <Part id="missing-contact" title={t("missing.contact.title")}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @min-[34rem]:grid-cols-2">
               <TextField
                 name="contactNumber"
                 typed={typed}
@@ -402,9 +404,9 @@ function Report({
             </div>
             <TextField name="waitPlace" typed={typed} envelope={envelope} hint long />
           </Part>
-          <div className="flex flex-col gap-5 border-t border-line pt-8 md:flex-row md:items-center md:justify-between">
-            <p className="max-w-[52ch] text-meta text-muted">{t("missing.privacy")}</p>
-            <Button type="submit" variant="primary" size="main" className="shrink-0 px-7">
+          <div className="flex flex-col gap-5 border-t border-line pt-8 md:flex-row md:flex-wrap md:items-center md:justify-between">
+            <p className="max-w-[52ch] text-meta text-muted md:flex-1 md:basis-72">{t("missing.privacy")}</p>
+            <Button type="submit" variant="primary" size="main" className="px-7">
               <Icon name="send" className="size-5" />
               {t("missing.submit")}
             </Button>
