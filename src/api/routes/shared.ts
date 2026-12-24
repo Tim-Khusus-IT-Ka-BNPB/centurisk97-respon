@@ -120,3 +120,11 @@ export const jpegSent = (c: ApiContext, bytes: Uint8Array): Response =>
     "x-content-type-options": "nosniff",
     "x-robots-tag": "noindex",
   });
+
+export const svgFile = (description: string) => ({
+  description,
+  content: { "image/svg+xml": { schema: z.string() } },
+});
+
+export const svgSent = (c: ApiContext, svg: string): Response =>
+  c.body(svg, 200, { "content-type": "image/svg+xml", "x-content-type-options": "nosniff" });

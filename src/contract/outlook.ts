@@ -9,6 +9,8 @@ const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const outlookSchema = z.strictObject({
   regencyName: z.string(),
   provinceName: z.string(),
+  // The width of the regency's own map (/map/regency.svg) by its height; null where it has none.
+  mapRatio: z.number().positive().nullable(),
   madeAt: z.string(),
   days: z.array(
     z.strictObject({
@@ -23,3 +25,37 @@ export const outlookSchema = z.strictObject({
 });
 
 export type OutlookView = z.infer<typeof outlookSchema>;
+
+// The nation's map of the same three days: how many regencies stand at each level, and the few it names, on
+// its sheet of 2350 by 900 (src/domain/nationProjection.ts).
+export const nationSchema = z.strictObject({
+  madeAt: z.string(),
+  counts: z.strictObject({
+    awas: z.number().int().nonnegative(),
+    siaga: z.number().int().nonnegative(),
+    waspada: z.number().int().nonnegative(),
+  }),
+  marks: z
+    .array(
+      z.strictObject({
+        code: z.string().regex(/^\d{2}\.\d{2}$/),
+        name: z.string(),
+        level: z.union([z.literal(2), z.literal(3)]),
+        // The first threats at that level.
+        threats: z.array(z.string()).max(2),
+        x: z.number(),
+        y: z.number(),
+        // Where the line from the regency ends: the corner of its words nearest to it, which run from there to this
+        // side, up or down.
+        label: z.strictObject({
+          x: z.number(),
+          y: z.number(),
+          side: z.enum(["left", "right"]),
+          up: z.boolean(),
+        }),
+      }),
+    )
+    .max(3),
+});
+
+export type Nation = z.infer<typeof nationSchema>;

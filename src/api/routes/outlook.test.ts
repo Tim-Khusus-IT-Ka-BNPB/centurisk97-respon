@@ -19,6 +19,7 @@ describe("a regency's outlook", () => {
       regencyName: "Kab. Aceh Utara",
       provinceName: "Aceh",
       madeAt: "2026-11-26T06:00:00+07:00",
+      mapRatio: 1.381,
       advice: [{ date: "2026-11-26", text: "Siapkan tas siaga dan pantau ketinggian air sungai" }],
       contact: { level: "regency", name: "Kab. Aceh Utara", phone: "0800-1108-0001" },
     });

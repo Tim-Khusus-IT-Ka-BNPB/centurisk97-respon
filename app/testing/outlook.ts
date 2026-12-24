@@ -4,6 +4,7 @@ import type { OutlookView } from "../../src/contract/outlook";
 export const OUTLOOK: OutlookView = {
   regencyName: "Kab. Aceh Utara",
   provinceName: "Aceh",
+  mapRatio: 1.4,
   madeAt: "2026-11-26T06:00:00+07:00",
   days: [
     {

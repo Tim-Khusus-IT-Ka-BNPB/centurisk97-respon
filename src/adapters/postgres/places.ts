@@ -2,6 +2,7 @@ import type { PlaceValue } from "../../domain/fieldState";
 import type { Centre, Outline, Point, Ring } from "../../domain/geo";
 import type { AreaLevel } from "../../domain/placeSearch";
 import type { PlaceWord } from "../../domain/placeSuggest";
+import type { Box as LandBox, VillageShape } from "../../domain/regencyMap";
 import { type Database, empty, joined, type Query, row, rows, sql } from "../../platform/database";
 
 type VillageRow = {
@@ -324,4 +325,59 @@ export async function regionBox(db: Database, code: string): Promise<[[number, n
         [found.west, found.south],
         [found.east, found.north],
       ];
+}
+
+type ShapeRow = {
+  code: string;
+  centre_lat: number;
+  centre_lon: number;
+  min_lat: number;
+  min_lon: number;
+  max_lat: number;
+  max_lon: number;
+  rings: unknown;
+};
+
+const shapeOf = (one: ShapeRow): VillageShape => ({
+  code: one.code,
+  centre: { lat: one.centre_lat, lon: one.centre_lon },
+  box: { west: one.min_lon, south: one.min_lat, east: one.max_lon, north: one.max_lat },
+  rings: one.rings as Ring[],
+});
+
+const SHAPE = sql`s.code, s.centre_lat, s.centre_lon, s.min_lat, s.min_lon, s.max_lat, s.max_lon, s.rings`;
+
+// The outlines of a regency's villages.
+export async function regencyShapes(db: Database, snapshotId: number, regencyCode: string): Promise<VillageShape[]> {
+  const found = await rows<ShapeRow>(
+    db,
+    sql`select ${SHAPE} from place_village v
+      join place_village_shape s on s.snapshot_id = v.snapshot_id and s.code = v.code
+      where v.snapshot_id = ${snapshotId} and v.regency_code = ${regencyCode} order by s.code`,
+  );
+  return found.map(shapeOf);
+}
+
+export async function villageShape(db: Database, snapshotId: number, code: string): Promise<VillageShape | null> {
+  const found = await row<ShapeRow>(
+    db,
+    sql`select ${SHAPE} from place_village_shape s where s.snapshot_id = ${snapshotId} and s.code = ${code}`,
+  );
+  return found ? shapeOf(found) : null;
+}
+
+// The outlines that reach into a box, through the centre index: a village whose centre lies further off than the
+// window is not drawn.
+export async function shapesIn(db: Database, snapshotId: number, box: LandBox): Promise<VillageShape[]> {
+  const found = await rows<ShapeRow>(
+    db,
+    sql`select ${SHAPE} from place_village_shape s
+      where s.snapshot_id = ${snapshotId}
+        and s.centre_lat between ${box.south - OUTLINE_WINDOW_DEG} and ${box.north + OUTLINE_WINDOW_DEG}
+        and s.centre_lon between ${box.west - OUTLINE_WINDOW_DEG} and ${box.east + OUTLINE_WINDOW_DEG}
+        and s.min_lat <= ${box.north} and s.max_lat >= ${box.south}
+        and s.min_lon <= ${box.east} and s.max_lon >= ${box.west}
+      order by s.code`,
+  );
+  return found.map(shapeOf);
 }
