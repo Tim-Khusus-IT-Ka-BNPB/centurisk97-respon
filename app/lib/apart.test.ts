@@ -1,54 +1,34 @@
 import { expect, test } from "vitest";
 import { movesApart, namesBeside } from "./apart";
 
-const ten = () => 10;
+const at = (x: number, y = 100) => ({ x, y, size: 40 });
+const small = (x: number, y: number, size = 10) => ({ x, y, size });
 
 test("marks with room between them stay where they are", () => {
-  expect(
-    movesApart(
-      [
-        { x: 0, y: 0 },
-        { x: 10, y: 0 },
-      ],
-      ten,
-    ),
-  ).toEqual([
+  expect(movesApart([small(0, 0), small(10, 0)])).toEqual([
     { x: 0, y: 0 },
     { x: 0, y: 0 },
   ]);
 });
 
-test("one that lies on another moves away on its own side, just enough", () => {
-  expect(
-    movesApart(
-      [
-        { x: 50, y: 50 },
-        { x: 50, y: 44 },
-      ],
-      ten,
-    ),
-  ).toEqual([
-    { x: 0, y: 0 },
-    { x: 0, y: -4 },
+test("two that lie on one another each give half of what they lack, away from the other", () => {
+  expect(movesApart([small(50, 50), small(50, 44)])).toEqual([
+    { x: 0, y: 2 },
+    { x: 0, y: -2 },
   ]);
 });
 
-test("two at one place part to the right, each by the room the two need", () => {
-  expect(
-    movesApart(
-      [
-        { x: 5, y: 5 },
-        { x: 5, y: 5 },
-      ],
-      (one, other) => 20 + one + other,
-    ),
-  ).toEqual([
-    { x: 0, y: 0 },
-    { x: 21, y: 0 },
+test("two at one place part to the left and the right, by the room the two need", () => {
+  expect(movesApart([small(5, 5), small(5, 5)])).toEqual([
+    { x: -5, y: 0 },
+    { x: 5, y: 0 },
   ]);
 });
 
-const at = (x: number, y = 100) => ({ x, y, size: 40 });
+test("in a crowd none goes further than half its own width: each still covers its place", () => {
+  const crowd = Array.from({ length: 12 }, (_, index) => small(100 + index, 100 - (index % 3), 40));
+  for (const { x, y } of movesApart(crowd)) expect(Math.hypot(x, y)).toBeLessThanOrEqual(20.001);
+});
 
 test("a name stands to the right of its mark, or to the left where the map ends", () => {
   expect(namesBeside([at(50), at(270, 160)], [100, 100], 300)).toEqual(["right", "left"]);

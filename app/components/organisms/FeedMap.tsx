@@ -1,5 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { Marker } from "maplibre-gl";
+import type { LngLatBoundsLike, Marker } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import { hazardKey } from "../../../src/copy/hazardKey";
@@ -10,18 +10,19 @@ import { hazardIcon } from "../../lib/hazardIcons";
 import { SEA_TILES, seaStyle } from "../../lib/seaMap";
 import { useText } from "../../lib/text";
 
-type Spot = { readonly x: number; readonly y: number };
-// A mark on the map: its width, its name's width (0 for none), and whether it is alone in its province.
+// A mark on the map: its width, its name's width (0 for none), and its province.
 type Mark = {
   readonly pin: Marker;
   readonly size: number;
   readonly name: number;
-  readonly alone: boolean;
+  readonly province: string;
 };
 type Placed = MapMarker & { readonly centre: NonNullable<MapMarker["centre"]> };
 
-// Zoomed out past this, a ring per province stands in for the points (upstream's map, row 27), and leads to them.
+// Zoomed out past this, a ring per province stands in for the points (upstream's map, row 27), and opens to them.
 const RING_ZOOM = 6;
+// Clear of the title's edge above, and of the list docked below on a phone.
+const FIT = { padding: { top: 64, right: 64, bottom: 80, left: 64 }, maxZoom: 11 };
 const SOURCES_MS = 5000;
 const ringSize = (total: number) => 44 + Math.min(total, 20);
 // A mark's own width with a little air, so that marks near one another part and each can be read and pressed.
@@ -79,6 +80,7 @@ export function FeedMap({
         map.resize();
         const { markers: all, rings: provinces, t: text } = latest.current;
         const placed = all.filter((marker): marker is Placed => marker.centre !== null);
+        // The provinces whose events a ring still stands for: pressed, it gives way to them at any zoom.
         const ringed = new Set(provinces.map((ring) => ring.provinceName));
         const circles: Mark[] = [];
         const points: Mark[] = [];
@@ -98,14 +100,22 @@ export function FeedMap({
           );
           circle.style.width = circle.style.height = `${ringSize(ring.total)}px`;
           circle.textContent = String(ring.total);
-          circle.addEventListener("click", () =>
-            map.easeTo({ center: [ring.point.lon, ring.point.lat], zoom: RING_ZOOM + 1.5 }),
-          );
+          circle.addEventListener("click", () => {
+            ringed.delete(ring.provinceName);
+            show();
+            const own = placed.filter((marker) => marker.province === ring.provinceName);
+            map.fitBounds(boundsOf(own.map((marker) => marker.centre)) as LngLatBoundsLike, FIT);
+            // The ring that was pressed is gone, and the keyboard goes on from its first event.
+            points
+              .find((point) => point.province === ring.provinceName)
+              ?.pin.getElement()
+              .focus({ preventScroll: true });
+          });
           circles.push({
             pin: new maplibre.Marker({ element: circle }).setLngLat([ring.point.lon, ring.point.lat]).addTo(map),
             size: ringSize(ring.total) + RING_GAP,
             name: 0,
-            alone: false,
+            province: ring.provinceName,
           });
         }
         for (const marker of placed) {
@@ -139,26 +149,27 @@ export function FeedMap({
             pin,
             size: POINT_SIZE,
             name: named ? name.offsetWidth : 0,
-            alone: !ringed.has(marker.province),
+            province: marker.province,
           });
         }
         const bounds = boundsOf(placed.map((marker) => marker.centre));
-        // Clear of the title's edge above, and of the list docked below on a phone.
-        if (bounds !== null)
-          map.fitBounds(bounds, { padding: { top: 64, right: 64, bottom: 80, left: 64 }, maxZoom: 11, duration: 0 });
+        if (bounds !== null) map.fitBounds(bounds, { ...FIT, duration: 0 });
         // Far out the rings and the events alone in their province, near in every event.
         const show = () => {
-          const far = circles.length > 0 && map.getZoom() < RING_ZOOM;
-          for (const { pin } of circles) pin.getElement().style.display = far ? "" : "none";
-          for (const { pin, alone } of points) pin.getElement().style.display = far && !alone ? "none" : "";
-          const shown = far ? [...circles, ...points.filter((point) => point.alone)] : points;
-          const at = shown.map(({ pin }) => map.project(pin.getLngLat()));
-          const size = (index: number) => (shown[index] as Mark).size;
-          const moves = movesApart(at, (one, other) => (size(one) + size(other)) / 2);
-          const stand = shown.map(({ pin, size: wide }, index) => {
-            const [from, move] = [at[index], moves[index]] as [Spot, Spot];
+          const far = map.getZoom() < RING_ZOOM;
+          const stands = ({ province }: Mark) => far && ringed.has(province);
+          for (const circle of circles) circle.pin.getElement().style.display = stands(circle) ? "" : "none";
+          for (const point of points) point.pin.getElement().style.display = stands(point) ? "none" : "";
+          const shown = [...circles.filter(stands), ...points.filter((point) => !stands(point))];
+          const at = shown.map(({ pin, size }) => {
+            const { x, y } = map.project(pin.getLngLat());
+            return { x, y, size };
+          });
+          const stand = movesApart(at).map((move, index) => {
+            const { pin } = shown[index] as Mark;
+            const { x, y, size } = at[index] as (typeof at)[number];
             pin.setOffset([move.x, move.y]);
-            return { x: from.x + move.x, y: from.y + move.y, size: wide };
+            return { x: x + move.x, y: y + move.y, size };
           });
           const sides = namesBeside(
             stand,

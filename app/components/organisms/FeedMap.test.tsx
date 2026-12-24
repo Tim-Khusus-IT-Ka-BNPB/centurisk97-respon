@@ -14,7 +14,6 @@ class FakeMap {
   zoom = 4;
   zoomed: (() => void) | null = null;
   fitted: unknown[] = [];
-  eased: unknown[] = [];
   removed = false;
   styles: string[] = [];
   idle: (() => void) | null = null;
@@ -45,29 +44,26 @@ class FakeMap {
   fitBounds(bounds: unknown, options: unknown) {
     this.fitted.push([bounds, options]);
   }
-  easeTo(view: unknown) {
-    this.eased.push(view);
-  }
   remove() {
     this.removed = true;
   }
 }
 class FakeMarker {
-  at: unknown = null;
+  at: [number, number] = [0, 0];
   constructor(readonly options: { element: HTMLElement }) {
     made.markers.push(this);
   }
-  offset: unknown = null;
-  setOffset(offset: unknown) {
+  offset: [number, number] | null = null;
+  setOffset(offset: [number, number]) {
     this.offset = offset;
   }
   getLngLat() {
-    return this.at;
+    return Object.assign(this.at, { lng: this.at[0], lat: this.at[1] });
   }
   getElement() {
     return this.options.element;
   }
-  setLngLat(at: unknown) {
+  setLngLat(at: [number, number]) {
     this.at = at;
     return this;
   }
@@ -109,7 +105,7 @@ describe("the feed map", () => {
     await waitFor(() => expect(made.maps).toHaveLength(1));
     const map = made.maps[0] as FakeMap;
     map.load?.();
-    expect(made.markers.map((marker) => marker.at)).toEqual([[97.2, 5.1]]);
+    expect(made.markers.map((marker) => [...marker.at])).toEqual([[97.2, 5.1]]);
     const button = made.markers[0]?.options.element as HTMLButtonElement;
     expect(button.getAttribute("aria-label")).toBe("Banjir di Desa/Kel. Uji Satu, Selesai ditangani");
     const card = view.container.querySelector("article") as HTMLElement;
@@ -150,12 +146,13 @@ describe("the feed map", () => {
     const map = made.maps[0] as FakeMap;
     map.load?.();
     const offsets = () => made.markers.map((marker) => marker.offset);
-    expect(offsets()).toEqual([[0, 0], [40, 0], null, null]);
+    // Each by half: both rings still cover their own province.
+    expect(offsets()).toEqual([[-20, 0], [20, 0], null, null]);
     map.zoom = 8;
     map.zoomed?.();
     expect(offsets().slice(2)).toEqual([
-      [0, 0],
-      [40, 0],
+      [-20, 0],
+      [20, 0],
     ]);
     view.unmount();
   });
@@ -177,7 +174,7 @@ describe("the feed map", () => {
       await waitFor(() => expect(made.maps).toHaveLength(1));
       (made.maps[0] as FakeMap).load?.();
       const named = made.markers.map(({ options }) => [options.element.textContent, options.element.dataset.name]);
-      // The second mark of the first village stands where the name would, to the right.
+      // The other mark of the first village stands where the name would, on the side it moved to.
       expect(named).toEqual([
         ["Uji Satu", "left"],
         ["Uji Satu", "none"],
@@ -259,21 +256,39 @@ describe("the feed map", () => {
         ],
       },
     ];
-    const view = draw([FEED_ENTRY], rings);
+    const [west, east] = [
+      { ...FEED_ENTRY, id: "west", centre: { lat: 4, lon: 95 } },
+      { ...FEED_ENTRY, id: "east", centre: { lat: 5, lon: 98 } },
+    ];
+    const view = draw([west, east], rings);
     await waitFor(() => expect(made.maps).toHaveLength(1));
     const map = made.maps[0] as FakeMap;
     map.load?.();
     const [ring, point] = made.markers.map((marker) => marker.options.element);
-    expect(made.markers[0]?.at).toEqual([97, 5]);
+    expect([...(made.markers[0] as FakeMarker).at]).toEqual([97, 5]);
     expect(ring?.getAttribute("aria-label")).toBe("Aceh: 3 kejadian, 2 banjir, 1 tanah longsor");
     expect(ring?.textContent).toBe("3");
     expect(ring?.style.width).toBe("47px");
-    fireEvent.click(ring as HTMLElement);
-    expect(map.eased).toEqual([{ center: [97, 5], zoom: 7.5 }]);
     expect([ring?.style.display, point?.style.display]).toEqual(["", "none"]);
     map.zoom = 8;
     map.zoomed?.();
     expect([ring?.style.display, point?.style.display]).toEqual(["none", ""]);
+    map.zoom = 4;
+    map.zoomed?.();
+    expect([ring?.style.display, point?.style.display]).toEqual(["", "none"]);
+    // Pressed, it gives way to its own events, all of them in view however wide the province, even on a map that
+    // stays far out for it; the keyboard goes on from the first.
+    view.getByRole("region").append(...made.markers.map((marker) => marker.options.element));
+    fireEvent.click(ring as HTMLElement);
+    expect(map.fitted.at(-1)).toEqual([
+      [
+        [95, 4],
+        [98, 5],
+      ],
+      { padding: { top: 64, right: 64, bottom: 80, left: 64 }, maxZoom: 11 },
+    ]);
+    expect([ring?.style.display, point?.style.display]).toEqual(["none", ""]);
+    expect(document.activeElement).toBe(point);
     view.unmount();
   });
 
