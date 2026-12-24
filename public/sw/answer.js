@@ -99,8 +99,9 @@ function answerPage(event, request, url) {
 }
 
 // A built file: the kept copy first, kept as it arrives. Out of reach and not kept, a stylesheet answers
-// empty, so a page kept plain opens plain with its scripts running; a photo, its small size; and anything else fails plainly: a
-// refused answer reaches the page as an uncaught error in WebKit (I3).
+// empty, so a page kept plain opens plain with its scripts running; a photo or the map's dots, their small size; and
+// anything else fails plainly: a refused answer reaches the page as an uncaught error in WebKit (I3).
+const smallOf = (address) => address.replace("-960.webp", "-480.webp").replace("-2820.webp", "-1410.webp");
 const EMPTY_SHEET = () => new Response("", { headers: { "content-type": "text/css" } });
 function answerBuilt(event, request) {
   event.respondWith(
@@ -109,12 +110,18 @@ function answerBuilt(event, request) {
       if (kept) return kept;
       const response = await fetch(request).catch(() => null);
       if (response === null) {
-        const small = await caches.match(request.url.replace("-960.webp", "-480.webp"));
+        const small = await caches.match(smallOf(request.url));
         return small ?? (request.destination === "style" ? EMPTY_SHEET() : Response.error());
       }
       if (response.ok) {
         const copy = response.clone();
-        event.waitUntil(caches.open(KEPT).then((cache) => cache.put(request, copy)));
+        event.waitUntil(
+          caches.open(KEPT).then(async (cache) => {
+            await cache.put(request, copy);
+            const { pathname, search } = new URL(request.url);
+            if (search !== "") await dropOldViews(cache, pathname);
+          }),
+        );
       }
       return response;
     })(),

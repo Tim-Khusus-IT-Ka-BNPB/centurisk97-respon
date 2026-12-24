@@ -95,8 +95,12 @@ test("install asks for the pictures the pages it keeps draw at rest, and for no 
   };
   await install();
   const resting = ["sapa", ...[SIGAP_SCENES.greet, SIGAP_SCENES.numbers].map(([[file]]) => file)];
-  expect(asked.filter((path) => /^\/(sigap|photos)\//.test(path)).sort()).toEqual(
-    [...resting.map(sigapSrc), ...PHOTOS.map((photo) => `/photos/${photo.file}-480.webp`)].sort(),
+  expect(asked.filter((path) => /^\/(sigap|photos|map)\//.test(path)).sort()).toEqual(
+    [
+      ...resting.map(sigapSrc),
+      "/map/nation-1410.webp",
+      ...PHOTOS.map((photo) => `/photos/${photo.file}-480.webp`),
+    ].sort(),
   );
   // Each is a file there is.
   const files = readdirSync(join(process.cwd(), "public"), { recursive: true });
@@ -121,6 +125,45 @@ test("a home photo asked for at its large size and out of reach is its small one
   sw.network = network;
   expect(await (await ask(large, "no-cors", "image"))?.text()).toBe(large);
   expect(await kept(large)).toBe(large);
+});
+
+test("the map's dots at their large size and out of reach are the small ones install kept", async () => {
+  sw.network = async (url) => {
+    const path = new URL(url).pathname;
+    return path.includes(".") ? new Response(path) : advicePage(path.slice(1) || "home");
+  };
+  await install();
+  sw.network = async () => {
+    throw new TypeError("Failed to fetch");
+  };
+  expect(await (await ask("/map/nation-2820.webp", "cors", "image"))?.text()).toBe("/map/nation-1410.webp");
+});
+
+test("a kept page brings the maps the server drew for it, and is kept without one that does not answer", async () => {
+  const [nation, regency] = ["/map/nation.svg?made=2026-12-24T15%3A02", "/map/regency.svg?code=32.01"];
+  sw.network = async (url) => {
+    const { pathname, search } = new URL(url);
+    if (pathname === "/map/regency.svg") return new Response(null, { status: 503 });
+    if (pathname.includes(".")) return new Response(pathname + search);
+    if (pathname === "/numbers") return page(`<svg><use href="${regency}#land"/><use href="${regency}#dots"/></svg>`);
+    return pathname === "/" ? page(`<img src="${nation}" alt="">`) : advicePage(pathname.slice(1));
+  };
+  await install();
+  expect(await kept(nation)).toBe(nation);
+  expect(await kept("/numbers")).toContain(regency);
+  expect(await kept(regency)).toBeUndefined();
+});
+
+test("of a map the server draws for each outlook and place, the last few are kept", async () => {
+  sw.network = async (url) => new Response(new URL(url).search);
+  const maps = [1, 2, 3, 4, 5, 6].map((day) => `/map/nation.svg?made=2026-12-0${day}`);
+  await ask("/map/regency.svg?code=32.01", "cors", "image");
+  for (const map of maps) await ask(map, "no-cors", "image");
+  expect(await Promise.all(maps.map(kept))).toEqual([
+    undefined,
+    ...maps.slice(1).map((map) => map.split("nation.svg")[1]),
+  ]);
+  expect(await kept("/map/regency.svg?code=32.01")).toBe("?code=32.01");
 });
 
 test("a phone with no known reporter is not led on to the report to keep the one-tap page", async () => {

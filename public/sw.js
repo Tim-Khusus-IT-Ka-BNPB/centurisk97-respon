@@ -3,7 +3,7 @@
 // Built files (hashed names): the kept copy first. The API is never kept. Raise VERSION on any change.
 // Its parts are in public/sw/, loaded below; the page registers it past the HTTP cache, so a change to
 // a part updates the worker too. Rule ids in brackets (I1, M4, ...) are those of its design of record.
-const VERSION = "lapor-22";
+const VERSION = "lapor-23";
 const KEPT = `${VERSION}-pages`;
 // Kept at install: the home, the emergency page (a known reporter's only; a page led on from it is never
 // kept in its place) and the page that says there is no signal, each with its files.
@@ -38,12 +38,17 @@ const SHELL = [
 // The figures the pages above rest on: the home's Sigap and its greeting, and the numbers' first. Every other
 // figure is kept as the page that draws it asks for it, so a first visit never pays for all of them.
 const FIGURES = ["sapa", "lambai", "ht3"].map((name) => `/sigap/${name}.webp`);
+// The villages the home's map is drawn from (app/app.css): its small picture stands in for the large one.
+const DOTS = "/map/nation-1410.webp";
 // The home's photos, as in app/lib/photos.ts (a test holds the two equal), each at its small size: it stands in
 // for the large one with no signal, which is kept once a screen asks for it (IM3).
 const PHOTOS = ["cyclone-seroja", "flooded-houses", "peat-firefighter"].map((name) => `/photos/${name}-480.webp`);
 
+// Every picture kept at install.
+const PICTURES = [...SHELL, ...FIGURES, DOTS, ...PHOTOS];
+
 // The parts share this one scope: what they read from here.
-Object.assign(self, { KEPT, SLOW_MS, AT_INSTALL, PUBLIC, PERSONAL, SHELL, FIGURES, PHOTOS });
+Object.assign(self, { KEPT, SLOW_MS, AT_INSTALL, PUBLIC, PERSONAL, SHELL, PICTURES });
 importScripts("/sw/keep.js", "/sw/map.js", "/sw/install.js", "/sw/answer.js");
 
 self.addEventListener("install", (event) => event.waitUntil(install()));

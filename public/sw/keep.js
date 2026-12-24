@@ -23,6 +23,27 @@ async function fetchWhole(path, signal) {
 const fetchOwn = (path, signal) =>
   fetch(path, { credentials: "same-origin", redirect: "manual", signal }).catch(() => null);
 
+// At most this many addresses with a query are kept per page, and per map the server draws; a new one drops the oldest.
+const VIEWS_KEPT = 5;
+async function dropOldViews(cache, pathname) {
+  const views = (await cache.keys()).filter((request) => {
+    const kept = new URL(request.url);
+    return kept.pathname === pathname && kept.search !== "";
+  });
+  await Promise.all(views.slice(0, -VIEWS_KEPT).map((request) => cache.delete(request)));
+}
+
+// The maps the server draws (app/lib/maps.server.ts) have an address for each outlook and place. A page brings those
+// it shows, where they answer: without them it still says the same in words.
+const mapsIn = (text) => new Set(text.match(/\/map\/[a-z]+\.svg\?[^"'#\s]+/g));
+async function keepMaps(cache, html, signal) {
+  for (const map of mapsIn(html)) {
+    const file = (await caches.match(map)) ?? (await fetchWhole(map, signal));
+    if (file) await cache.put(map, file);
+    await dropOldViews(cache, map.split("?")[0]);
+  }
+}
+
 // A kept page brings every built file it loads, its stylesheets' fonts too, or it is not kept: it cannot
 // run. Built files sit flat in /assets/; a path under it in a page's words (a topic's media) is not one.
 // A file any version kept is taken from there into this version's cache (I5).
@@ -35,12 +56,13 @@ async function keepAssets(cache, response, signal) {
         return file ? [asset, file] : null;
       }),
     );
-  const files = await get([...new Set(builtIn(await response.clone().text()))]);
+  const html = await response.clone().text();
+  const files = await get([...new Set(builtIn(html))]);
   const sheets = files.filter((file) => file?.[0].endsWith(".css"));
   const fonts = (await Promise.all(sheets.map(async ([, sheet]) => builtIn(await sheet.clone().text())))).flat();
   files.push(...(await get([...new Set(fonts)].filter((font) => !files.some((file) => file?.[0] === font)))));
   if (files.includes(null)) return false;
-  await Promise.all(files.map(([asset, file]) => cache.put(asset, file)));
+  await Promise.all([...files.map(([asset, file]) => cache.put(asset, file)), keepMaps(cache, html, signal)]);
   return true;
 }
 // A removal marks every version's cache with when it was seen, then drops the PERSONAL pages (answer.js). A
@@ -81,7 +103,7 @@ async function keepMissing() {
   const missing = async (path, keep) => (await cache.match(path)) ?? inTime(keep).catch(() => false);
   await Promise.all([
     ...ADVICE.map((path) => missing(path, (signal) => keepAdvice(cache, path, signal))),
-    ...[...SHELL, ...FIGURES, ...PHOTOS].map((path) =>
+    ...PICTURES.map((path) =>
       missing(path, async (signal) => {
         const file = await fetchWhole(path, signal);
         if (file) await cache.put(path, file);
@@ -112,8 +134,6 @@ const keepable = (url) => (url.pathname !== "/help" || url.search === "") && !ur
 // that address: never another place's forecast. Every other page is kept by its path alone.
 const BY_ADDRESS = new Set(["/info", "/feed"]);
 const keptKey = (url) => (BY_ADDRESS.has(url.pathname) ? `${url.pathname}${url.search}` : url.pathname);
-// At most this many addresses with a query are kept per page; a new one drops the oldest.
-const VIEWS_KEPT = 5;
 // When each copy was kept, for as long as this worker runs: read this lately, a page is not read whole again
 // beside a tap's data. A new language or theme (answer.js) makes every copy an old one.
 const RECENT_MS = 10 * 60_000;
@@ -130,13 +150,7 @@ async function keepCopy(url, response, since) {
   await cache.delete(keptKey(url));
   await keepAt(cache, keptKey(url), response, since);
   keptAt.set(keptKey(url), Date.now());
-  if (BY_ADDRESS.has(url.pathname) && url.search !== "") {
-    const views = (await cache.keys()).filter((request) => {
-      const kept = new URL(request.url);
-      return kept.pathname === url.pathname && kept.search !== "";
-    });
-    await Promise.all(views.slice(0, -VIEWS_KEPT).map((request) => cache.delete(request)));
-  }
+  if (BY_ADDRESS.has(url.pathname)) await dropOldViews(cache, url.pathname);
   // Its build's map after the page, in its own time: a weak line on the map or a route file never keeps
   // the page from being kept (R4, R9).
   await inTime((signal) => keepMap(new TextDecoder().decode(body), signal)).catch(() => undefined);
@@ -158,4 +172,4 @@ async function keepWhole(page) {
 
 // The worker's parts share its one scope: what this part offers the others.
 Object.assign(self, { inTime, fetchWhole, fetchOwn, keepAssets, REMOVED, keepAt, keepPage, keepAdvice, keptBefore });
-Object.assign(self, { keepMissing, keepEmergency, keepable, keptKey, keptAt, keepCopy, keepWhole });
+Object.assign(self, { keepMissing, keepEmergency, keepable, keptKey, keptAt, keepCopy, keepWhole, dropOldViews });
