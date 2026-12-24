@@ -184,7 +184,9 @@ describe("the phone's place opens its regency", () => {
     geolocation({ code: 1 });
     const view = renderPage(<InfoScreen load={{ kind: "start", query: "" }} savedAt={SAVED} />, { path: "/info" });
     fireEvent.click(await screen.findByRole("button", { name: "Pakai lokasi saat ini" }));
-    expect(await screen.findByText(/Izin lokasi ditolak/)).toBeTruthy();
+    const refused = await screen.findByText(/Izin lokasi ditolak/);
+    // The words of the others end in "cari nama tempat di bawah": all of them stand over the search.
+    expect(refused.compareDocumentPosition(screen.getByRole("searchbox"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByRole("button", { name: "Coba lagi" })).toBeTruthy();
     view.unmount();
     const none = renderPage(<InfoScreen load={{ kind: "start", query: "" }} located="none" savedAt={SAVED} />, {

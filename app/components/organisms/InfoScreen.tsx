@@ -100,15 +100,11 @@ function Said(props: ComponentProps<typeof Notice>) {
   );
 }
 
-// Reads the phone's place and opens its regency's three days; the reading goes in a post, never in
-// the address. It needs script, so a page without it keeps the search alone.
-function LocateRegency() {
-  const t = useText();
-  const hydrated = useHydrated();
+// Reads the phone's place and opens its regency's three days; the reading goes in a post, never in the address.
+function useLocate() {
   const submit = useSubmit();
   const sending = useNavigation().formData?.get("action") === "locate";
   const [reading, setReading] = useState<Reading>({ kind: "idle" });
-  if (!hydrated) return null;
   const read = async () => {
     setReading({ kind: "reading" });
     const result = await readPosition();
@@ -123,23 +119,11 @@ function LocateRegency() {
       { method: "post", action: "/info" },
     );
   };
-  return (
-    <div className="flex flex-col gap-2">
-      {reading.kind === "failed" ? <Said kind="error">{t(`card.placeSearch.${reading.reason}`)}</Said> : null}
-      <Button
-        type="button"
-        variant="onHero"
-        className="self-start"
-        onClick={read}
-        busyLabel={reading.kind === "reading" || sending ? t("card.placeSearch.locating") : null}
-      >
-        <Icon name="locateFixed" />
-        {reading.kind === "failed" && reading.reason === "denied"
-          ? t("card.placeSearch.retry")
-          : t("card.placeSearch.locate")}
-      </Button>
-    </div>
-  );
+  return {
+    read,
+    busy: reading.kind === "reading" || sending,
+    failed: reading.kind === "failed" ? reading.reason : null,
+  };
 }
 
 // What the search came to, when it is not a list of places.
@@ -166,6 +150,11 @@ function SearchStage({
   readonly nation: Nation | null;
 }) {
   const t = useText();
+  // Reading the place needs script, so a page without it keeps the search alone.
+  const hydrated = useHydrated();
+  const { read, busy, failed } = useLocate();
+  const untold = located === null ? null : located === "none" ? "info.locate.none" : "info.unavailable";
+  const told = failed === null ? untold : `card.placeSearch.${failed}`;
   const found = load.kind === "results" && load.regencies.length > 0;
   return (
     <section className="navy overflow-x-clip border-b-2 border-band-edge">
@@ -177,12 +166,21 @@ function SearchStage({
               <p className="text-pretty text-on-hero-muted md:text-card">{t("home.door.info.note")}</p>
             </div>
             {/* Above the search, which its words send the reader to. */}
-            {located === null ? null : (
-              <Said kind="error">{t(located === "none" ? "info.locate.none" : "info.unavailable")}</Said>
-            )}
+            {told === null ? null : <Said kind="error">{t(told)}</Said>}
             <InfoSearch query={load.query} unreachable={load.kind === "unreachable"} />
             <Told load={load} />
-            <LocateRegency />
+            {hydrated ? (
+              <Button
+                type="button"
+                variant="onHero"
+                className="self-start"
+                onClick={read}
+                busyLabel={busy ? t("card.placeSearch.locating") : null}
+              >
+                <Icon name="locateFixed" />
+                {t(failed === "denied" ? "card.placeSearch.retry" : "card.placeSearch.locate")}
+              </Button>
+            ) : null}
             <p className="flex items-center gap-3 text-meta text-on-hero-muted">
               <SigapAvatar className="size-11 ring-0" />
               <span className="min-w-0">{t("sigap.info.text")}</span>
