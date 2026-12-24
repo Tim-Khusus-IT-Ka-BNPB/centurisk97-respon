@@ -68,8 +68,8 @@ test("the home's tour lights each part it can show, back and on, and ends or is 
   expect(tour().getByText("1 dari 7")).toBeTruthy();
   expect(tour().queryByRole("button", { name: "Kembali" })).toBeNull();
   fireEvent.click(tour().getByRole("button", { name: "Lanjut" }));
-  expect(tour().getByRole("heading").textContent).toBe("Lapor darurat");
-  expect(scrolled).toEqual(["door-emergency"]);
+  expect(tour().getByRole("heading").textContent).toBe("Lapor bencana");
+  expect(scrolled).toEqual(["door-report"]);
   const light = document.querySelector("dialog .ring-4") as HTMLElement;
   expect([light.style.top, light.style.left, light.style.width, light.style.height]).toEqual([
     "94px",
@@ -81,8 +81,16 @@ test("the home's tour lights each part it can show, back and on, and ends or is 
   fireEvent.click(tour().getByRole("button", { name: "Kembali" }));
   expect(tour().getByRole("heading").textContent).toBe("Selamat datang di Respon Bencana");
   for (let n = 0; n < 6; n += 1) fireEvent.click(tour().getByRole("button", { name: "Lanjut" }));
-  expect(tour().getByRole("heading").textContent).toBe("Nomor penting");
-  expect(scrolled.at(-1)).toBe("door-numbers");
+  expect(tour().getByRole("heading").textContent).toBe("Edukasi siaga");
+  // From the top of the page down, never back up.
+  expect(scrolled.slice(-6)).toEqual([
+    "door-report",
+    "door-emergency",
+    "door-missing",
+    "door-info",
+    "door-numbers",
+    "door-education",
+  ]);
   expect(tour().queryByRole("button", { name: "Lewati tur" })).toBeNull();
   fireEvent.click(tour().getByRole("button", { name: "Selesai" }));
   expect(document.querySelector("dialog")).toBeNull();

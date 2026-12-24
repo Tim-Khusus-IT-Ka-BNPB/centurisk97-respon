@@ -7,17 +7,17 @@ import { Sigap } from "./Sigap";
 
 type Step = { readonly key: string; readonly target: string | null; readonly scene: SigapScene };
 
-// Upstream's home tour (K82), started from Sigap's bubble: each part of the home in turn, lit
+// Upstream's home tour (K82), started from beside the steps: each part of the home from its top down, lit
 // inside a dimmed page. A part the screen does not show, as a phone hides the header's language,
 // is left out.
 const TOUR: readonly Step[] = [
   { key: "welcome", target: null, scene: "greet" },
-  { key: "emergency", target: '[aria-labelledby="door-emergency"]', scene: "emergency" },
   { key: "report", target: '[aria-labelledby="door-report"]', scene: "report" },
+  { key: "emergency", target: '[aria-labelledby="door-emergency"]', scene: "emergency" },
   { key: "missing", target: '[aria-labelledby="door-missing"]', scene: "missing" },
   { key: "info", target: '[aria-labelledby="door-info"]', scene: "info" },
-  { key: "education", target: '[aria-labelledby="door-education"]', scene: "learn" },
   { key: "numbers", target: '[aria-labelledby="door-numbers"]', scene: "numbers" },
+  { key: "education", target: '[aria-labelledby="door-education"]', scene: "learn" },
   { key: "language", target: 'header a[href^="/language"]', scene: "language" },
   { key: "reports", target: '[data-tour="reports"]', scene: "reports" },
 ];
