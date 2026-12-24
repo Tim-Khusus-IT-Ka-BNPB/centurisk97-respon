@@ -34,34 +34,40 @@ export function firstNamed(nation: Nation | null): NamedRegency | null {
 
 const FOR_GOOD = "public, max-age=31536000, immutable";
 const A_DAY = "public, max-age=86400";
+// In the visitor's own browser alone.
+const PRIVATE = "private, max-age=600";
 
 const nothing = (status: number) => new Response(null, { status, headers: { "cache-control": "no-store" } });
 
-// Where the API draws each map, by its name at the pages' address: /map/nation.svg?made=…,
-// /map/regency.svg?code=32.01, /map/village.svg?code=32.01.01.1001.
+// Where the API draws each map, by its name at the pages' address: /map/nation.svg?made=…, /map/regency.svg?code=32.01.
 const DRAWN = new Map<string, (code: string) => string>([
   ["nation.svg", () => "/outlook/nation.svg"],
   ["regency.svg", (code) => `/places/regencies/${code}/map.svg`],
-  ["village.svg", (code) => `/places/villages/${code}/map.svg`],
 ]);
 
-// A map as a picture a browser keeps, which it never does with an answer of the API: the nation's for good when its
-// address names the outlook it shows (?made=), the land of a place for a day.
+// An answer of the API as a picture a browser keeps, which it never does with the answer itself.
+async function picture(request: Request, answer: Response, keeping: string): Promise<Response> {
+  if (!answer.ok) return nothing(answer.status < 500 ? 404 : answer.status);
+  const svg = await answer.text();
+  const etag = `W/"${await textVersion(svg)}"`;
+  const headers = { "content-type": "image/svg+xml", "cache-control": keeping, etag };
+  return request.headers.get("if-none-match")?.includes(etag)
+    ? new Response(null, { status: 304, headers })
+    : new Response(svg, { headers });
+}
+
+// The nation's map is kept for good when its address names the outlook it shows (?made=), a regency's land for a day.
 export async function loadMap(request: Request, name: string, api: ApiCall): Promise<Response> {
   const asked = new URL(request.url).searchParams;
   const path = DRAWN.get(name)?.(encodeURIComponent(asked.get("code") ?? ""));
   if (path === undefined) return nothing(404);
   const answer = await api("GET", path);
-  if (!answer.ok) return nothing(answer.status < 500 ? 404 : answer.status);
-  const svg = await answer.text();
   const version = answer.headers.get("x-version");
-  const etag = `W/"${await textVersion(svg)}"`;
-  const headers = {
-    "content-type": "image/svg+xml",
-    "cache-control": version === null ? A_DAY : asked.get("made") === version ? FOR_GOOD : "no-cache",
-    etag,
-  };
-  return request.headers.get("if-none-match")?.includes(etag)
-    ? new Response(null, { status: 304, headers })
-    : new Response(svg, { headers });
+  return picture(request, answer, version === null ? A_DAY : asked.get("made") === version ? FOR_GOOD : "no-cache");
+}
+
+// The land around the village of the visitor's own draft: whose the draft is says who may see it, and its address says
+// nothing of where that is.
+export async function loadDraftLand(request: Request, draftId: string, api: ApiCall): Promise<Response> {
+  return picture(request, await api("GET", `/drafts/${encodeURIComponent(draftId)}/land.svg`), PRIVATE);
 }

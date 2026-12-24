@@ -162,8 +162,8 @@ test("the nation's map as another outlook colours it is shown, never kept at the
   expect(await kept(nation)).toBeUndefined();
 });
 
-test("the land around a village a report is from is never kept", async () => {
-  const village = "/map/village.svg?code=32.01.01.1001";
+test("the land around the village a report is from is never kept", async () => {
+  const village = "/report/6f1c2a54-3a5e-4a41-9a53-0f6c1a7f2b11/land?at=3";
   sw.network = async (url) => new Response(new URL(url).search);
   await ask(village, "cors", "image");
   expect(await kept(village)).toBeUndefined();

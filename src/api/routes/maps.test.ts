@@ -93,7 +93,7 @@ describe("the outlook over the country", () => {
   });
 });
 
-describe("the land of a place", () => {
+describe("the land of a regency", () => {
   const partsOf = async (response: Response) =>
     [...(await response.text()).matchAll(/<symbol id="(\w+)"[^>]*><path [^>]*d="(M[^"]+)"/g)].map((one) => one[1]);
 
@@ -103,16 +103,9 @@ describe("the land of a place", () => {
     expect(await partsOf(response)).toEqual(["land", "lines", "dots"]);
   });
 
-  test("the land around a village, neighbours of its own, its district and itself", async () => {
-    const response = await open("/places/villages/11.08.01.2002/map.svg");
-    expect(await partsOf(response)).toEqual(["land", "lines", "district", "village"]);
-  });
-
   test("a code the place data has not is 404, one that is no code 400, and one with no outline 404", async () => {
-    for (const path of ["regencies/99.99", "villages/99.99.99.9999"])
-      expect((await open(`/places/${path}/map.svg`)).status, path).toBe(404);
-    for (const path of ["regencies/9999", "villages/11.08"])
-      expect((await open(`/places/${path}/map.svg`)).status, path).toBe(400);
+    expect((await open("/places/regencies/99.99/map.svg")).status).toBe(404);
+    expect((await open("/places/regencies/9999/map.svg")).status).toBe(400);
     await run(testDatabase(), sql`delete from place_village_shape where code like '32.73.%'`);
     expect((await open("/places/regencies/32.73/map.svg")).status).toBe(404);
   });
@@ -138,8 +131,7 @@ describe("the land of a place", () => {
   test("with no place data at all there is no map", async () => {
     await run(testDatabase(), sql`update place_snapshot set active = false`);
     try {
-      for (const path of ["regencies/11.08", "villages/11.08.01.2002"])
-        expect((await open(`/places/${path}/map.svg`)).status, path).toBe(404);
+      expect((await open("/places/regencies/11.08/map.svg")).status).toBe(404);
     } finally {
       await run(testDatabase(), sql`update place_snapshot set active = true`);
     }

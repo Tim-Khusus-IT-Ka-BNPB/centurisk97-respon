@@ -4,6 +4,7 @@ export default [
   index("routes/home.tsx"),
   route("report", "routes/start.tsx"),
   route("report/:draftId", "routes/draft.tsx"),
+  route("report/:draftId/land", "routes/draftLand.ts"),
   route("emergency", "routes/emergency.tsx"),
   route("track", "routes/tracking.tsx"),
   route("feed", "routes/feed.tsx"),

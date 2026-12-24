@@ -24,6 +24,8 @@ export type ServiceBindings = {
   readonly signals: SignalPort;
   readonly photos: PhotoStore;
   readonly edge: EdgeCache;
+  // The drawn land around the villages of late, apart from it, so many villages push nothing else out.
+  readonly lands: EdgeCache;
   // What open desks hear of changes from.
   readonly deskEvents: DeskEvents;
 };

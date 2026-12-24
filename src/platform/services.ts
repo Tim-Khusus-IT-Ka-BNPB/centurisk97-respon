@@ -26,6 +26,9 @@ function modelFor(settings: Settings, log: Logger): ModelPort {
   return httpModel({ baseUrl: model.baseUrl, name: model.name, apiKey }, fetch, log);
 }
 
+// The villages whose land is kept drawn: about 5 MB.
+const LANDS_KEPT_MOST = 200;
+
 // The ports a request uses, chosen by the settings.
 // The file store the settings name: S3, or, on one's own machine and in tests, a bucket in memory.
 export const photoStoreOf = (settings: Settings): PhotoStore =>
@@ -60,6 +63,7 @@ export function createServices(
     signals: settings.signals === null ? signalsOff : httpSignals(settings.signals, log),
     photos,
     edge,
+    lands: edgeCache(clock, LANDS_KEPT_MOST),
     deskEvents,
   };
 }

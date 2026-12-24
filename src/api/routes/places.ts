@@ -2,7 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { placeResultsSchema } from "../../contract/card";
 import { type AreaLevel, checkPlaceQuery } from "../../domain/placeSearch";
 import { checkLimits } from "../../services/limits";
-import { regencyMap, villageMap } from "../../services/maps";
+import { regencyMap } from "../../services/maps";
 import { type Admit, areaVillages, locatePlace, type PlaceAnswer, searchPlaces } from "../../services/places";
 import type { ApiContext } from "../context";
 import { refuse } from "../envelope";
@@ -67,30 +67,6 @@ function addAreaRoute(api: Api, level: AreaLevel, segment: string, code: RegExp)
     (c) => {
       const { q } = c.req.valid("query");
       return answerSearch(c, q, true, (admit) => areaVillages(c.env, level, c.req.valid("param").code, q, admit));
-    },
-  );
-}
-
-// The land of a regency, or around a village, for a page to draw in its own colours.
-function addMapRoute(
-  api: Api,
-  segment: string,
-  code: RegExp,
-  description: string,
-  draw: (bindings: ApiContext["env"], code: string) => Promise<string | null>,
-): void {
-  addRoute(
-    api,
-    "public",
-    createRoute({
-      method: "get",
-      path: `/places/${segment}/{code}/map.svg`,
-      request: { params: z.object({ code: z.string().regex(code) }) },
-      responses: { 200: svgFile(description), 404: refusal("The place data has no such code") },
-    }),
-    async (c) => {
-      const svg = await draw(c.env, c.req.valid("param").code);
-      return svg === null ? refuse(c, 404, "request.refused") : svgSent(c, svg);
     },
   );
 }
@@ -167,18 +143,22 @@ export function addPlaceRoutes(api: Api): void {
   );
   addAreaRoute(api, "regency", "regencies", /^\d{2}\.\d{2}$/);
   addAreaRoute(api, "district", "districts", /^\d{2}\.\d{2}\.\d{2}$/);
-  addMapRoute(
+  // The land of a regency, for a page to draw in its own colours.
+  addRoute(
     api,
-    "regencies",
-    /^\d{2}\.\d{2}$/,
-    "A regency's land, its villages' borders and a dot for each",
-    regencyMap,
-  );
-  addMapRoute(
-    api,
-    "villages",
-    /^\d{2}\.\d{2}\.\d{2}\.\d{4}$/,
-    "The land around a village, its district and its own outline",
-    villageMap,
+    "public",
+    createRoute({
+      method: "get",
+      path: "/places/regencies/{code}/map.svg",
+      request: { params: z.object({ code: z.string().regex(/^\d{2}\.\d{2}$/) }) },
+      responses: {
+        200: svgFile("A regency's land, its villages' borders and a dot for each"),
+        404: refusal("The place data has no such code"),
+      },
+    }),
+    async (c) => {
+      const svg = await regencyMap(c.env, c.req.valid("param").code);
+      return svg === null ? refuse(c, 404, "request.refused") : svgSent(c, svg);
+    },
   );
 }

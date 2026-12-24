@@ -71,7 +71,7 @@ export function ReportLand({ draft }: { readonly draft: DraftBody }) {
         <>
           {/* Taller than its room and hung above it, so the village stands clear of the panel under it. */}
           <div className="absolute inset-x-0 -top-[calc(24%+61px)] h-[calc(124%+122px)]">
-            <VillageMap code={villageCode} />
+            <VillageMap key={villageCode} draftId={draft.draftId} revision={draft.revision} />
           </div>
           <p className="absolute inset-x-4 bottom-[73%] text-center text-meta text-balance text-map-text [text-shadow:0_0_4px_var(--hero),0_0_8px_var(--hero)]">
             <b className="block text-card font-bold text-on-hero">{place.villageName}</b>

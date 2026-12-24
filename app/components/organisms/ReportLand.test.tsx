@@ -1,7 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
+import type { DraftBody } from "../../../src/contract/draft";
 import { SAMPLE_DRAFTS } from "../../../src/testing/samples";
-import { renderPage } from "../../testing/render";
+import { TextContext } from "../../lib/text";
+import { renderPage, text } from "../../testing/render";
 import { ReportLand } from "./ReportLand";
 
 const draft = SAMPLE_DRAFTS.choice;
@@ -42,5 +44,25 @@ describe("the land beside a report", () => {
     );
     await screen.findByText("Isi");
     expect(screen.queryByText("Saya bantu sampai laporan lengkap")).toBeNull();
+  });
+});
+
+describe("the map of that land", () => {
+  const land = (over: Partial<DraftBody> = {}) => (
+    <TextContext value={text}>
+      <ReportLand draft={{ ...draft, draftId: "d", revision: 4, ...over }} />
+    </TextContext>
+  );
+  const asked = () => [...document.querySelectorAll("use")].map((use) => use.getAttribute("href"));
+  const drawn = (at: number) =>
+    ["land", "district", "lines", "village"].map((part) => `/report/d/land?at=${at}#${part}`);
+
+  test("is asked for at the draft's own address, anew for another village alone, and never names it", () => {
+    const { rerender } = render(land());
+    expect(asked()).toEqual(drawn(4));
+    rerender(land({ revision: 5 }));
+    expect(asked()).toEqual(drawn(4));
+    rerender(land({ revision: 6, villageCode: "32.01.01.1001" }));
+    expect(asked()).toEqual(drawn(6));
   });
 });

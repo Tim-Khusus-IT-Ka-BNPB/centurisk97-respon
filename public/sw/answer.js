@@ -152,8 +152,7 @@ function answer(event) {
     event.respondWith(dataOrWhole(event, page, request));
     return;
   }
-  // The land around a village is where a report is from: like the report itself, never kept.
-  if (built(url.pathname) && url.pathname !== "/map/village.svg") answerBuilt(event, request);
+  if (built(url.pathname)) answerBuilt(event, request);
 }
 
 // The worker's parts share its one scope: what this part offers the others.

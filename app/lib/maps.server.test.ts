@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
-import { firstNamed, loadMap, loadNation } from "./maps.server";
+import { firstNamed, loadDraftLand, loadMap, loadNation } from "./maps.server";
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>';
 const MADE = "2026-12-24T15:02:00+07:00";
@@ -80,16 +80,38 @@ test("the nation's picture is kept for good at the address of its own outlook, a
   expect(new Set(asked)).toEqual(new Set(["/outlook/nation.svg"]));
 });
 
-test("the land of a regency or a village is kept for a day, and not sent again to a browser that has it", async () => {
+test("the land of a regency is kept for a day, and not sent again to a browser that has it", async () => {
   const { api, asked } = drawn();
   const regency = await loadMap(visit("?code=32.01"), "regency.svg", api);
   expect(regency.headers.get("cache-control")).toBe("public, max-age=86400");
   const etag = regency.headers.get("etag") as string;
-  const again = await loadMap(visit("?code=32.01.01.1001", { "if-none-match": etag }), "village.svg", api);
+  const again = await loadMap(visit("?code=32.01", { "if-none-match": etag }), "regency.svg", api);
   expect([again.status, again.headers.get("etag"), await again.text()]).toEqual([304, etag, ""]);
   const changed = await loadMap(visit("?code=32.01", { "if-none-match": 'W/"other"' }), "regency.svg", api);
   expect(changed.status).toBe(200);
-  expect(asked.slice(0, 2)).toEqual(["/places/regencies/32.01/map.svg", "/places/villages/32.01.01.1001/map.svg"]);
+  expect(new Set(asked)).toEqual(new Set(["/places/regencies/32.01/map.svg"]));
+});
+
+test("the land of a draft is its own visitor's: kept by no cache but their browser's, refused as the draft is", async () => {
+  const { api, asked } = drawn();
+  const land = await loadDraftLand(visit("?at=3"), "a/b", api);
+  expect([land.status, land.headers.get("content-type"), await land.text()]).toEqual([200, "image/svg+xml", SVG]);
+  expect(land.headers.get("cache-control")).toBe("private, max-age=600");
+  expect(asked).toEqual(["/drafts/a%2Fb/land.svg"]);
+  for (const [status, answer] of [
+    [401, 404],
+    [404, 404],
+    [410, 404],
+    [429, 404],
+    [503, 503],
+  ] as const) {
+    const refused = await loadDraftLand(visit(""), "a", answering(() => new Response("no", { status })).api);
+    expect([refused.status, refused.headers.get("cache-control"), await refused.text()]).toEqual([
+      answer,
+      "no-store",
+      "",
+    ]);
+  }
 });
 
 test("no such map or code is not found, a failing service says so, and neither is kept", async () => {
@@ -99,6 +121,7 @@ test("no such map or code is not found, a failing service says so, and neither i
     ["regency.svg", 400, 404],
     ["regency.svg", 503, 503],
     ["province.svg", 200, 404],
+    ["village.svg", 200, 404],
   ] as const) {
     const response = await loadMap(visit(""), name, refusing(status));
     expect([response.status, response.headers.get("cache-control")], `${name} ${status}`).toEqual([answer, "no-store"]);

@@ -10,7 +10,6 @@ import { TextContext } from "../../lib/text";
 import { NationLegend } from "./NationLegend";
 import { NationMap } from "./NationMap";
 import { RegencyMap } from "./RegencyMap";
-import { VillageMap } from "./VillageMap";
 
 const NATION: Nation = {
   madeAt: "2026-12-24T15:02:00+07:00",
@@ -102,14 +101,10 @@ test("Awas and Siaga are one colour each in the page and in the picture under th
   expect(css).toContain(`--map-awas: ${MAP_FILL[3]};`);
 });
 
-test("a regency keeps its room, and a village fills what it is given; both are drawn from the server's picture", () => {
+test("a regency keeps its room, and is drawn from the server's picture", () => {
   const parts = (ui: React.ReactNode) => [...draw(ui).querySelectorAll("use")].map((use) => use.getAttribute("href"));
   const map = "/map/regency.svg?code=32.01";
   const regency = <RegencyMap code="32.01" ratio={1.681} level={3} />;
   expect(parts(regency)).toEqual([`${map}#land`, `${map}#lines`, `${map}#land`, `${map}#dots`]);
   expect(draw(regency).querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 1681 1000");
-  const village = "/map/village.svg?code=32.01.01.1001";
-  expect(parts(<VillageMap code="32.01.01.1001" />)).toEqual(
-    ["land", "district", "lines", "village"].map((part) => `${village}#${part}`),
-  );
 });

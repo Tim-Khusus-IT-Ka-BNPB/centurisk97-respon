@@ -1,18 +1,19 @@
-import { cn } from "../../lib/cn";
+import { useState } from "react";
 
 type VillageMapProps = {
-  // "32.01.01.1001".
-  readonly code: string;
-  // Its size: the land fills whatever room it is given, the village in the middle.
-  readonly className?: string;
+  // The draft and its revision. Draw it with its village as the key: its picture is named by the revision the village
+  // was first shown at, so another village is another picture and no turn but that asks for one.
+  readonly draftId: string;
+  readonly revision: number;
 };
 
-// The land around one village on the navy: the borders between the villages, its district a shade lighter, and the
-// village itself in BNPB's orange. The page says its name in words.
-export function VillageMap({ code, className }: VillageMapProps) {
-  const map = `/map/village.svg?code=${code}`;
+// The land around the village of a draft on the navy, filling whatever room it is given: the borders between the villages,
+// its district a shade lighter, and in the middle the village itself in BNPB's orange. The page says its name in words.
+export function VillageMap({ draftId, revision }: VillageMapProps) {
+  const [at] = useState(revision);
+  const map = `/report/${draftId}/land?at=${at}`;
   return (
-    <svg aria-hidden="true" className={cn("block size-full fill-none", className)}>
+    <svg aria-hidden="true" className="block size-full fill-none">
       <use href={`${map}#land`} className="fill-map-land" />
       <use href={`${map}#district`} className="fill-map-near" />
       <use href={`${map}#lines`} className="stroke-[1.5px] stroke-map-edge" />

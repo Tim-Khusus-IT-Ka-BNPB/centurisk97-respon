@@ -2,11 +2,12 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { draftBodySchema, sentResponseSchema } from "../../contract/draft";
 import { GROUP_IDS } from "../../domain/fields/catalogue";
 import { checkReadLimits } from "../../services/limits";
+import { draftLand } from "../../services/maps";
 import { sendDraft } from "../../services/send";
 import { readDraft, type TurnRequest, takeTurn } from "../../services/turn";
 import { refuse } from "../envelope";
 import { type Api, addRoute, jsonBody, jsonResponse, refusal } from "../route";
-import { answered, limitRefused, requestHash, seenOf } from "./shared";
+import { answered, limitRefused, requestHash, seenOf, svgFile, svgSent } from "./shared";
 
 const draftParams = z.object({ draftId: z.string().max(64) });
 
@@ -45,6 +46,27 @@ export function addDraftRoutes(api: Api): void {
       const limited = await checkReadLimits(c.env, c.var.principal, c.var.address);
       if (limited) return limitRefused(c, limited, null);
       return answered(c, await readDraft(c.env, c.var.principal, c.req.valid("param").draftId));
+    },
+  );
+
+  addRoute(
+    api,
+    "reporter",
+    createRoute({
+      method: "get",
+      path: "/drafts/{draftId}/land.svg",
+      request: { params: draftParams },
+      responses: {
+        200: svgFile("The land around the draft's village, its district and its own outline"),
+        410: refusal("Expired, to its owner"),
+        429: refusal("A limit is reached"),
+      },
+    }),
+    async (c) => {
+      const limited = await checkReadLimits(c.env, c.var.principal, c.var.address);
+      if (limited) return limitRefused(c, limited, null);
+      const found = await draftLand(c.env, c.var.principal, c.req.valid("param").draftId);
+      return found.kind === "land" ? svgSent(c, found.svg) : answered(c, found);
     },
   );
 
