@@ -1,8 +1,9 @@
 import { cn } from "./cn";
 
-// The heading of a part of a public page, the size of a service's name on the home.
+// The heading of a part of a public page, the size of a service's name on the home, and at large text never under the words
+// it heads.
 export const SECTION_TITLE =
-  "text-[min(8.5vw,clamp(1.75rem,1.3rem+1.4vw,2.5rem))] leading-[1.12] font-semibold tracking-[-0.034em] text-balance";
+  "text-[max(1rem,min(8.5vw,clamp(1.75rem,1.3rem+1.4vw,2.5rem)))] leading-[1.12] font-semibold tracking-[-0.034em] text-balance";
 
 // A band of shallow water from one edge of the screen to the other, round words that keep the page's column. Its
 // ground is a shadow cut to the band's height, so no scrollbar's width can make the page scroll sideways.
@@ -21,7 +22,7 @@ export const READING = cn(
   "[&_[data-section-nav]+div]:max-w-none",
   // The list scrolls on its own, so a focus ring outside a link would be cut at its sides.
   "lg:[&_[data-section-link]]:-outline-offset-2 lg:[&_[data-section-link]]:shadow-none! lg:[&_[data-section-link]:not([aria-current=true])]:bg-transparent lg:[&_[data-section-link]:hover]:bg-selected",
-  "[&_section>div>h2]:text-[min(8.5vw,clamp(1.75rem,1.3rem+1.4vw,2.5rem))] [&_section>div>h2]:leading-[1.12] [&_section>div>h2]:font-semibold [&_section>div>h2]:tracking-[-0.034em]",
+  "[&_section>div>h2]:text-[max(1rem,min(8.5vw,clamp(1.75rem,1.3rem+1.4vw,2.5rem)))] [&_section>div>h2]:leading-[1.12] [&_section>div>h2]:font-semibold [&_section>div>h2]:tracking-[-0.034em]",
 );
 
 // The column of a page that draws its own band (bleed), and in it the parts of a report on hairlines; the first of a
