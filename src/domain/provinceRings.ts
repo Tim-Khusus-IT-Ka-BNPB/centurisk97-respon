@@ -14,16 +14,18 @@ export type ProvinceRing = {
   readonly slices: readonly { readonly hazardType: string; readonly count: number }[];
 };
 
-// A province with no point among its items has nowhere to stand, and is left off the map.
+// A province with no point among its items has nowhere to stand, and is left off the map. No Map.groupBy: this runs
+// in the reader's browser, and an iPhone before iOS 17.4 has none.
 export function provinceRings(items: readonly RingItem[]): readonly ProvinceRing[] {
-  return [...Map.groupBy(items, (item) => item.provinceName)].flatMap(([provinceName, mine]) => {
+  return [...new Set(items.map((item) => item.provinceName))].flatMap((provinceName) => {
+    const mine = items.filter((item) => item.provinceName === provinceName);
     const placed = mine.flatMap((item) => (item.point === null ? [] : [item.point]));
     if (placed.length === 0) return [];
     const mean = (pick: (point: { lat: number; lon: number }) => number) =>
       placed.reduce((sum, point) => sum + pick(point), 0) / placed.length;
-    const counts = [...Map.groupBy(mine, (item) => item.hazardType)].map(([hazardType, of]) => ({
+    const counts = [...new Set(mine.map((item) => item.hazardType))].map((hazardType) => ({
       hazardType,
-      count: of.length,
+      count: mine.filter((item) => item.hazardType === hazardType).length,
     }));
     return [
       {

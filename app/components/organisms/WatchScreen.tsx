@@ -72,7 +72,7 @@ const SUMMARY =
 // The regencies at a lower level, closed until asked for: first their provinces, then the regencies of one.
 function LevelGroup({ level, regencies }: { readonly level: 1 | 2; readonly regencies: readonly Regency[] }) {
   if (regencies.length === 0) return null;
-  const provinces = [...Map.groupBy(regencies, (one) => one.provinceName)].sort(([a], [b]) => a.localeCompare(b, "id"));
+  const provinces = [...new Set(regencies.map((one) => one.provinceName))].sort((a, b) => a.localeCompare(b, "id"));
   return (
     <details className="group/level border-t border-line">
       <summary className={cn(SUMMARY, "min-h-14 py-2 hover:text-primary")}>
@@ -80,24 +80,27 @@ function LevelGroup({ level, regencies }: { readonly level: 1 | 2; readonly rege
         <Icon name="chevronRight" className="size-5 shrink-0 rotate-90 text-muted group-open/level:-rotate-90" />
       </summary>
       <ul className="mb-4 rounded-card bg-shoal px-4 py-1">
-        {provinces.map(([name, mine]) => (
-          <li key={name} className="border-t border-line first:border-t-0">
-            <details className="group/province">
-              <summary className={cn(SUMMARY, "min-h-target py-2 hover:text-primary")}>
-                <span className="min-w-0 font-semibold">{name}</span>
-                <span className="flex shrink-0 items-center gap-2 text-meta tabular-nums">
-                  {mine.length}
-                  <Icon name="chevronRight" className="size-4 rotate-90 text-muted group-open/province:-rotate-90" />
-                </span>
-              </summary>
-              <ul className={cn(ROWS, "border-t border-line pb-2")}>
-                {mine.map((one) => (
-                  <RegencyRow key={one.regencyCode} one={one} province={false} />
-                ))}
-              </ul>
-            </details>
-          </li>
-        ))}
+        {provinces.map((name) => {
+          const mine = regencies.filter((one) => one.provinceName === name);
+          return (
+            <li key={name} className="border-t border-line first:border-t-0">
+              <details className="group/province">
+                <summary className={cn(SUMMARY, "min-h-target py-2 hover:text-primary")}>
+                  <span className="min-w-0 font-semibold">{name}</span>
+                  <span className="flex shrink-0 items-center gap-2 text-meta tabular-nums">
+                    {mine.length}
+                    <Icon name="chevronRight" className="size-4 rotate-90 text-muted group-open/province:-rotate-90" />
+                  </span>
+                </summary>
+                <ul className={cn(ROWS, "border-t border-line pb-2")}>
+                  {mine.map((one) => (
+                    <RegencyRow key={one.regencyCode} one={one} province={false} />
+                  ))}
+                </ul>
+              </details>
+            </li>
+          );
+        })}
       </ul>
     </details>
   );
