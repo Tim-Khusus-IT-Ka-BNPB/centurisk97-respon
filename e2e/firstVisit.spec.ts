@@ -71,7 +71,7 @@ test("after a home-only first visit, with a signal mark but the service unreacha
   await context.setOffline(false);
 });
 
-// Everything the kept pages draw comes from the phone, the home's photos and the footer's KRIS mark included,
+// Everything the kept pages draw comes from the phone, the home's maps and the footer's KRIS mark included,
 // with the browser's own cache emptied where a test can do it, and every picture checked in the worker's cache.
 test("after a home-only first visit, every picture the kept pages draw comes from the phone", async ({
   page,

@@ -1,12 +1,11 @@
 import { buttonStyles, ContactItem, DocSection, Emblem, Icon, SectionNav, StepNumber } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import { contactHref } from "../../lib/docs";
-import { licencePage, PHOTOS } from "../../lib/photos";
 import { useText } from "../../lib/text";
 import { LifeLine } from "./LifeLine";
 
 const APP = { appName: "app.name" };
-const SECTIONS = ["who", "promise", "flow", "trust", "contact", "photos"] as const;
+const SECTIONS = ["who", "promise", "flow", "trust", "contact"] as const;
 type AboutSection = (typeof SECTIONS)[number];
 // Section addresses the trim retired, landing on the section that took them over.
 const RETIRED: Partial<Record<AboutSection, readonly string[]>> = {
@@ -15,38 +14,6 @@ const RETIRED: Partial<Record<AboutSection, readonly string[]>> = {
 };
 const PROMISES = [1, 2, 3] as const;
 const FLOW = ["receive", "check", "act"] as const;
-
-function Credits() {
-  const t = useText();
-  return (
-    <>
-      <p className="max-w-[65ch] text-muted">{t("about.photos.lead")}</p>
-      <ul className="flex flex-col gap-3 text-meta">
-        {PHOTOS.map((photo) => {
-          const licence = licencePage(photo);
-          return (
-            <li key={photo.id} className="flex flex-col gap-1">
-              <strong className="text-body">{t(`about.photos.${photo.id}`)}</strong>
-              <span className="flex flex-wrap gap-x-3 gap-y-1 text-muted">
-                <span>{t("about.photos.by", { author: photo.author })}</span>
-                {licence === null ? (
-                  <span>{t("about.photos.publicDomain")}</span>
-                ) : (
-                  <a href={licence} rel="license noopener noreferrer" target="_blank" className="underline">
-                    {photo.licence}
-                  </a>
-                )}
-                <a href={photo.source} rel="noopener noreferrer" target="_blank" className="underline">
-                  {t("about.photos.source")}
-                </a>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </>
-  );
-}
 
 // About: who runs the service, what it promises, what happens to a report, why to trust it, and how
 // to reach BNPB. How to report lives in help.
@@ -120,9 +87,6 @@ export function AboutScreen() {
             />
           </dl>
           <LifeLine />
-        </DocSection>
-        <DocSection id="about-photos" title={title("photos")}>
-          <Credits />
         </DocSection>
       </SectionNav>
     </div>

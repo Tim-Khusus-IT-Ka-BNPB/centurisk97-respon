@@ -43,10 +43,10 @@ test("pages reached only by taps open their own kept copy with no signal", async
   await page.goto("/help#help-education");
   await expect(page.locator("#help-education")).toBeInViewport();
   // A link to a section of another page opens that page's kept copy at the section.
-  await tap(page, "/about#about-photos");
-  await expect(page.locator("#about-photos")).toBeInViewport();
+  await tap(page, "/about#about-contact");
+  await expect(page.locator("#about-contact")).toBeInViewport();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tentang Respon Bencana BNPB");
-  // Each kept page brought every file it asks for: built files, figures, photos and marks.
+  // Each kept page brought every file it asks for: built files, figures, maps and marks.
   expect(missing).toEqual([]);
   await context.setOffline(false);
 });
@@ -91,7 +91,7 @@ test("the advice and the numbers open with no signal after one home visit, never
   await page.evaluate(async () => void (await navigator.serviceWorker.ready));
   for (const path of ["/prepare", "/numbers"]) await expect.poll(() => kept(page, path)).toBe(true);
   await context.setOffline(true);
-  await page.getByRole("navigation", { name: "Layanan lain" }).locator('a[href="/prepare"]').click();
+  await page.getByRole("region", { name: "Layanan lain" }).locator('a[href="/prepare"]').click();
   await expect(page).toHaveURL(/\/prepare$/);
   await expect(page.getByRole("heading", { level: 1, name: "Edukasi siaga" })).toBeVisible();
   await expect(page.getByText(/^Disimpan di perangkat ini pada/)).toBeVisible();

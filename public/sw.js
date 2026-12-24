@@ -35,17 +35,16 @@ const SHELL = [
   "/stores/app-store.svg",
   "/stores/google-play.png",
 ];
-// The figures the pages above rest on: the home's Sigap and its greeting. Every other figure is kept
-// as the page that draws it asks for it, so a first visit never pays for all of them.
+// The figures the pages above rest on: Sigap beside a page's band, and the one who greets in the home's tour. Every
+// other figure is kept as the page that draws it asks for it, so a first visit never pays for all of them.
 const FIGURES = ["sapa", "lambai"].map((name) => `/sigap/${name}.webp`);
 // The villages the home's map is drawn from (app/app.css): its small picture stands in for the large one.
 const DOTS = "/map/nation-1410.webp";
-// The home's photos, as in app/lib/photos.ts (a test holds the two equal), each at its small size: it stands in
-// for the large one with no signal, which is kept once a screen asks for it (IM3).
-const PHOTOS = ["cyclone-seroja", "flooded-houses", "peat-firefighter"].map((name) => `/photos/${name}-480.webp`);
+// The land a report crosses on the home, and the city under its Situasi terkini.
+const ROUTE = "/map/route.svg";
 
 // Every picture kept at install.
-const PICTURES = [...SHELL, ...FIGURES, DOTS, ...PHOTOS];
+const PICTURES = [...SHELL, ...FIGURES, DOTS, ROUTE];
 
 // The parts share this one scope: what they read from here.
 Object.assign(self, { KEPT, SLOW_MS, AT_INSTALL, PUBLIC, PERSONAL, SHELL, PICTURES });

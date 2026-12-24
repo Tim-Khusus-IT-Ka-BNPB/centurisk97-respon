@@ -25,12 +25,11 @@ test("the footer is a site map in three named columns with the BNPB block, and n
     ["Call center BNPB 117", "tel:117"],
   ]);
   const about = column("Tentang");
-  expect(about.slice(0, 3)).toEqual([
+  expect(about.slice(0, 2)).toEqual([
     ["Tentang", "/about"],
     ["Kebijakan privasi", "/privacy"],
-    ["Kredit foto", "/about#about-photos"],
   ]);
-  expect(about[3]).toEqual(["Satu Data Bencana", "https://data.bnpb.go.id"]);
+  expect(about[2]).toEqual(["Satu Data Bencana", "https://data.bnpb.go.id"]);
   expect(within(map).getByText("Graha BNPB, Jl. Pramuka Kav. 38, Jakarta Timur 13120")).toBeTruthy();
   expect(within(map).getByRole("link", { name: "persuratan@bnpb.go.id" }).getAttribute("href")).toBe(
     "mailto:persuratan@bnpb.go.id",

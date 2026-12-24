@@ -141,7 +141,7 @@
   }
 }
 
-/* The home's example conversation: each line rises in after the one before. */
+/* Sigap's thanks on a sent report's ticket rises in. */
 @keyframes rise {
   from {
     opacity: 0;

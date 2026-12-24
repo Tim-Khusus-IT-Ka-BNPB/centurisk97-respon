@@ -6,7 +6,7 @@ async function install() {
   const cache = await caches.open(KEPT);
   const job = (work) => inTime(work).catch(() => undefined);
   await Promise.all([
-    // The marks every page draws, and the figures and photos of the pages kept here: drawn with no signal, they
+    // The marks every page draws, and the figures and maps of the pages kept here: drawn with no signal, they
     // need them. One not answered now is carried over from the version before (I4).
     ...PICTURES.map((path) =>
       job(async (signal) => {

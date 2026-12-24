@@ -33,7 +33,6 @@ export const NAV = {
   education: { to: "/prepare", icon: "lifeBuoy", label: "nav.education" },
   about: { to: "/about", icon: "info", label: "nav.about" },
   privacy: { to: "/privacy", icon: "shield", label: "nav.privacy" },
-  photos: { to: "/about#about-photos", icon: "images", label: "nav.photos" },
 } as const satisfies Record<string, NavItem>;
 
 // The wide screen's row; the home is the logo, and Laporan saya and the report button stand apart.
@@ -59,4 +58,4 @@ export const FOOTER_SERVICES: readonly NavItem[] = [
   NAV.feed,
 ];
 export const FOOTER_HELP: readonly NavItem[] = [NAV.numbers, NAV.help, NAV.education];
-export const FOOTER_ABOUT: readonly NavItem[] = [NAV.about, NAV.privacy, NAV.photos];
+export const FOOTER_ABOUT: readonly NavItem[] = [NAV.about, NAV.privacy];

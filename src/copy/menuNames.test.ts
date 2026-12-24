@@ -18,7 +18,6 @@ const PLACES: Readonly<Record<string, string>> = {
   "nav.education": "Edukasi siaga",
   "nav.more": "Lainnya",
   "help.title": "Bantuan",
-  "nav.photos": "Kredit foto",
   "nav.theme": "Tema",
   "known.remove": "Hapus dari perangkat ini",
 };

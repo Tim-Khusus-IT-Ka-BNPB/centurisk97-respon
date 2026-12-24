@@ -31,7 +31,7 @@ beforeEach(() => {
     <a href="/language?back=%2Fhelp" id="language">Bahasa</a>
     <a href="/about" data-offline-skip>Tentang</a>
     <a href="/help">Bantuan</a>
-    <a href="/about#about-photos">Foto</a>
+    <a href="/about#about-contact">Kontak</a>
     <a href="/help#help-before">Sebelum bencana</a>
     <a href="/help?from=menu#help-before">Bagian ini</a>
     <p>Teks biasa</p>`;
@@ -97,7 +97,7 @@ test("offline, a link to the page open is loaded whole, like the logo on the hom
 test("offline, a section of another page, or of this page at another address, is loaded whole", () => {
   offline();
   // Only the path and the query make a jump within the page: a hash alone never does.
-  click("Foto");
+  click("Kontak");
   click("Sebelum bencana");
   expect(clicks).toEqual([]);
   expect(loads).toEqual(["/about", "/help"]);

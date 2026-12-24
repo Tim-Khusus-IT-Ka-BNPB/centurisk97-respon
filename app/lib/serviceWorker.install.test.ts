@@ -18,7 +18,6 @@ import {
   sw,
   withUrl,
 } from "../testing/serviceWorker";
-import { PHOTOS, type Photo, photoSrcSet } from "./photos";
 import { SIGAP_SCENES, sigapSrc } from "./sigap";
 
 // The service worker's install and update, run in its sandbox.
@@ -95,36 +94,12 @@ test("install asks for the pictures the pages it keeps draw at rest, and for no 
   };
   await install();
   const resting = ["sapa", SIGAP_SCENES.greet[0][0]];
-  expect(asked.filter((path) => /^\/(sigap|photos|map)\//.test(path)).sort()).toEqual(
-    [
-      ...resting.map(sigapSrc),
-      "/map/nation-1410.webp",
-      ...PHOTOS.map((photo) => `/photos/${photo.file}-480.webp`),
-    ].sort(),
+  expect(asked.filter((path) => /^\/(sigap|map)\//.test(path)).sort()).toEqual(
+    [...resting.map(sigapSrc), "/map/nation-1410.webp", "/map/route.svg"].sort(),
   );
   // Each is a file there is.
   const files = readdirSync(join(process.cwd(), "public"), { recursive: true });
   for (const path of asked.filter((one) => /\.(webp|png|svg)$/.test(one))) expect(files).toContain(path.slice(1));
-});
-
-test("a home photo asked for at its large size and out of reach is its small one", async () => {
-  sw.network = async (url) => {
-    const path = new URL(url).pathname;
-    return path.includes(".") ? new Response(path) : advicePage(path.slice(1) || "home");
-  };
-  await install();
-  const [photo] = PHOTOS as [Photo];
-  const [small, large] = [480, 960].map((size) => `/photos/${photo.file}-${size}.webp`) as [string, string];
-  const network = sw.network;
-  sw.network = async () => {
-    throw new TypeError("Failed to fetch");
-  };
-  expect(photoSrcSet(photo)).toContain(large);
-  expect(await (await ask(large, "no-cors", "image"))?.text()).toBe(small);
-  // With signal the screen that asks for the large one gets it, and it is kept.
-  sw.network = network;
-  expect(await (await ask(large, "no-cors", "image"))?.text()).toBe(large);
-  expect(await kept(large)).toBe(large);
 });
 
 test("the map's dots at their large size and out of reach are the small ones install kept", async () => {
@@ -133,10 +108,16 @@ test("the map's dots at their large size and out of reach are the small ones ins
     return path.includes(".") ? new Response(path) : advicePage(path.slice(1) || "home");
   };
   await install();
+  const large = "/map/nation-2820.webp";
+  const network = sw.network;
   sw.network = async () => {
     throw new TypeError("Failed to fetch");
   };
-  expect(await (await ask("/map/nation-2820.webp", "cors", "image"))?.text()).toBe("/map/nation-1410.webp");
+  expect(await (await ask(large, "cors", "image"))?.text()).toBe("/map/nation-1410.webp");
+  // With signal the screen that asks for the large one gets it, and it is kept.
+  sw.network = network;
+  expect(await (await ask(large, "cors", "image"))?.text()).toBe(large);
+  expect(await kept(large)).toBe(large);
 });
 
 test("a kept page brings the maps the server drew for it, and is kept without one that does not answer", async () => {
@@ -215,7 +196,7 @@ test("install ends in its own time whatever breaks, and keeps the home (I1, I2)"
     if (path === "/assets/broken.js") return breaks();
     // A figure and the map of every page that never answer.
     if (path === "/sigap/sapa.webp" || path === "/__manifest") return hang(init);
-    if (/^\/(assets|sigap|photos)\//.test(path) || path.includes(".")) return new Response("file");
+    if (/^\/(assets|sigap)\//.test(path) || path.includes(".")) return new Response("file");
     return advicePage(path.slice(1));
   };
   expect(await ends(install())).toBe("ended");
@@ -287,13 +268,13 @@ test("an update on a bad line carries over the one-tap page short of a file, and
   const before = await caches.open("lapor-1-pages");
   await before.put("/emergency", withUrl(advicePage("one-tap"), at("/emergency")));
   await before.put("/assets/one-tap.js", new Response("export {}"));
-  const pictures = ["/kris-logo.webp", "/bnpb-emblem.png", "/sigap/sapa.webp", "/photos/flooded-houses-480.webp"];
+  const pictures = ["/kris-logo.webp", "/bnpb-emblem.png", "/sigap/sapa.webp", "/map/route.svg"];
   for (const path of pictures) await before.put(path, new Response("kept before"));
   sw.network = async (url) => {
     const path = new URL(url).pathname;
     // The one-tap page answers, but not its new script; the pictures do not answer at all.
     if (path === "/emergency") return advicePage("one-tap-new");
-    if (path === "/assets/one-tap-new.js" || /\.(webp|png)$/.test(path)) throw new TypeError("Failed to fetch");
+    if (path === "/assets/one-tap-new.js" || /\.(webp|png|svg)$/.test(path)) throw new TypeError("Failed to fetch");
     if (path.includes(".")) return new Response("file");
     return page(`<p>${path.slice(1) || "home"}</p>`);
   };
@@ -326,7 +307,7 @@ test("a home visit with signal keeps the pictures install could not get in its t
   const cache = await caches.open(PAGES);
   await cache.put("/kris-logo.webp", new Response("kept"));
   await ask("/", "navigate");
-  expect(await kept("/photos/flooded-houses-480.webp")).toBe("picture");
+  expect(await kept("/map/route.svg")).toBe("picture");
   expect(await kept("/sigap/sapa.webp")).toBe("picture");
   expect(await kept("/kris-logo.webp")).toBe("kept");
   expect(asked).not.toContain("/kris-logo.webp");
