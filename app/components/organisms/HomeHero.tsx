@@ -19,7 +19,7 @@ function Actions() {
   // a page asked of the server would not come.
   const offline = useOfflineEmergency();
   return (
-    <div className="flex flex-col rounded-t-dock bg-surface px-4 pt-4 pb-1 text-ink [--focus:var(--focus-page)] md:px-6 md:pt-6 lg:rounded-dock lg:px-4 lg:pt-4">
+    <div className="flex flex-col rounded-t-dock bg-surface px-4 pt-4 pb-1 text-ink in-data-[theme=dark]:ring-1 in-data-[theme=dark]:ring-line [--focus:var(--focus-page)] md:px-6 md:pt-6 lg:rounded-dock lg:px-4 lg:pt-4">
       <Link
         to="/report"
         aria-labelledby="door-report"
@@ -28,7 +28,7 @@ function Actions() {
       >
         <Icon name="send" className="size-6 shrink-0" />
         <span className="flex min-w-0 flex-col wrap-anywhere">
-          <span id="door-report" className="text-[1.3125rem] leading-tight font-bold tracking-[-0.02em]">
+          <span id="door-report" className="text-[min(1.3125rem,9.5vw)] leading-tight font-bold tracking-[-0.02em]">
             {t("home.door.report")}
           </span>
           <span id="door-report-note" className="mt-0.5 text-meta leading-snug font-medium text-balance">
@@ -112,7 +112,7 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
           <h1 id="home-heading" className="text-headline text-balance">
             {t("home.hero.ask")}
           </h1>
-          <p className="mt-3 hidden max-w-[60ch] text-pretty text-card text-on-hero-muted md:block lg:mt-5">
+          <p className="mt-3 hidden max-w-[60ch] text-balance text-card text-on-hero-muted md:block lg:mt-5">
             {t("home.hero.lead")}
           </p>
         </div>
