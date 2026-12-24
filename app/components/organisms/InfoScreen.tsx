@@ -158,7 +158,7 @@ function SearchStage({
   const told = failed === null ? untold : `card.placeSearch.${failed}`;
   const found = load.kind === "results" && load.regencies.length > 0;
   return (
-    <section className="navy overflow-x-clip border-b-2 border-band-edge">
+    <section className="navy overflow-x-clip">
       <div className="@container">
         <div className="mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] items-center gap-x-10 gap-y-8 px-4 pt-5 pb-7 md:px-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:py-12">
           <div className="flex flex-col gap-4">

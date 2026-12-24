@@ -30,7 +30,7 @@ export function AtlasStage({
           </div>
           {map}
         </section>
-        <div className="relative -mt-[18px] rounded-t-dock border-band-edge bg-surface px-4 pt-4 pb-10 max-lg:border-t md:px-6 lg:mt-0 lg:min-h-[calc(100dvh-3.5rem-1px)] lg:w-[calc(max(1.5rem,50cqw-34.5rem)+clamp(24rem,36cqw,29rem))] lg:rounded-none lg:rounded-tl-dock lg:border-l lg:pt-7 lg:pr-[max(1.5rem,calc(50cqw-34.5rem))] lg:pl-8">
+        <div className="relative -mt-[18px] rounded-t-dock border-line bg-surface px-4 pt-4 pb-10 max-lg:border-t md:px-6 lg:mt-0 lg:min-h-[calc(100dvh-3.5rem-1px)] lg:w-[calc(max(1.5rem,50cqw-34.5rem)+clamp(24rem,36cqw,29rem))] lg:rounded-none lg:rounded-tl-dock lg:border-l lg:pt-7 lg:pr-[max(1.5rem,calc(50cqw-34.5rem))] lg:pl-8">
           <div className="flex flex-col gap-4">{children}</div>
         </div>
       </div>

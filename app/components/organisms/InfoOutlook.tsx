@@ -118,7 +118,7 @@ export function OutlookStage({ code, outlook }: { readonly code: string; readonl
   return (
     <section
       aria-labelledby="info-place"
-      className="navy group/stage border-b-2 border-band-edge lg:min-h-[min(calc(100dvh-7.375rem),52rem)] lg:content-stretch"
+      className="navy group/stage lg:min-h-[min(calc(100dvh-7.375rem),52rem)] lg:content-stretch"
     >
       <div className="mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] gap-x-12 pt-4 lg:min-h-[inherit] lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:grid-rows-[auto_1fr] lg:gap-y-4 lg:px-6 lg:pt-9 lg:pb-10">
         <div className="px-4 lg:col-start-2 lg:px-0">
@@ -159,7 +159,7 @@ export function OutlookStage({ code, outlook }: { readonly code: string; readonl
             </div>
           </div>
         </div>
-        <div className="@container flex flex-col rounded-t-dock border-band-edge bg-surface p-4 text-ink [--focus:var(--focus-page)] max-lg:border-t lg:col-start-2 lg:rounded-dock lg:border lg:p-6">
+        <div className="@container flex flex-col rounded-t-dock border-line bg-surface p-4 text-ink [--focus:var(--focus-page)] max-lg:border-t lg:col-start-2 lg:rounded-dock lg:border lg:p-6">
           <fieldset className="flex flex-1 flex-col">
             <legend className="pb-3 text-heading text-balance">
               <h2>{t("info.outlook.title", { regency: outlook.regencyName })}</h2>
