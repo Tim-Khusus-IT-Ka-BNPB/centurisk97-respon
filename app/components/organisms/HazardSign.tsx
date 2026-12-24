@@ -30,16 +30,18 @@ export const signStyles = cn(
 type Face = {
   readonly hazard: SignedHazard;
   // What the sign says when it is not the hazard's own name, as "Ya, banjir".
-  readonly label?: string;
+  readonly label?: string | undefined;
   // A small second line.
   readonly note?: string | null;
+  // What the hazard is like, in a few words, quieter than the note.
+  readonly detail?: string | null;
   // The sign over its word at every width, both grown with the plate: for a few plates with room.
   readonly tall?: boolean;
 };
 
 // The face of the plate: the sign over its word on a narrow plate, beside it on a wider one. Every size is in
 // rem, so at large text a plate goes back to the narrow face before a word leaves it.
-export function HazardSign({ hazard, label, note = null, tall = false }: Face) {
+export function HazardSign({ hazard, label, note = null, detail = null, tall = false }: Face) {
   const t = useText();
   return (
     <>
@@ -63,6 +65,7 @@ export function HazardSign({ hazard, label, note = null, tall = false }: Face) {
             {label ?? t(`hazard.${hazard}.label`)}
           </span>
           {note === null ? null : <span className="text-meta leading-snug font-medium">{note}</span>}
+          {detail === null ? null : <span className="text-[0.8125rem] leading-snug opacity-85">{detail}</span>}
         </span>
       </span>
       <span
@@ -81,6 +84,7 @@ export function HazardSignButton({
   hazard,
   label,
   note,
+  detail,
   tall,
   busyLabel = null,
   className,
@@ -95,7 +99,13 @@ export function HazardSignButton({
       onClick={(event: MouseEvent) => busy && event.preventDefault()}
       className={cn(signStyles, className)}
     >
-      <HazardSign hazard={hazard} label={busyLabel ?? label} note={busy ? null : note} tall={tall} />
+      <HazardSign
+        hazard={hazard}
+        label={busyLabel ?? label}
+        note={busy ? null : note}
+        detail={busy ? null : detail}
+        tall={tall}
+      />
     </button>
   );
 }

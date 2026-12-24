@@ -3,7 +3,6 @@ import {
   errorIdOf,
   Field,
   FieldError,
-  type IconName,
   Input,
   Notice,
   TileButton,
@@ -16,10 +15,11 @@ import type { Card } from "../../../../src/contract/card";
 import type { Text } from "../../../../src/copy/text";
 import { problemOf, problemText } from "../../../lib/envelope";
 import { settleExclusive } from "../../../lib/exclusive";
-import { HAZARD_ICONS } from "../../../lib/hazardIcons";
+import { hasSign } from "../../../lib/hazardSigns";
 import { useBusy } from "../../../lib/hooks";
 import { optionText, questionText } from "../../../lib/questionText";
 import { useText } from "../../../lib/text";
+import { HazardSignButton } from "../HazardSign";
 import { CardShell, TurnForm, useDraftView, useFocusField, usePostedOptions, usePostedValue } from "./CardShell";
 import { SaveAction } from "./FormCards";
 
@@ -37,11 +37,11 @@ const noteOf = (option: Option, t: Text) =>
 
 function OptionButton({
   option,
-  icon,
+  label,
   focus,
 }: {
   readonly option: Option;
-  readonly icon: IconName | null;
+  readonly label?: string | undefined;
   readonly focus: boolean;
 }) {
   const t = useText();
@@ -51,10 +51,10 @@ function OptionButton({
       id={`option-${option.id}`}
       name="optionIds"
       value={option.id}
-      label={optionText(t, option)}
+      label={label ?? optionText(t, option)}
       note={noteOf(option, t)}
       extra={option.guess ? t("card.choice.hazardType.guess") : null}
-      icon={icon}
+      icon={null}
       busyLabel={busy ? t("common.saving") : null}
       autoFocus={focus}
     />
@@ -76,6 +76,42 @@ function OtherText({ option, focus }: { readonly option: Option; readonly focus:
     >
       {(control) => <Input {...control} defaultValue={value} />}
     </Field>
+  );
+}
+
+const SIGN_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-2.5 md:gap-3";
+
+// One kind of disaster as its sign, for a tap; what has no sign of its own stays a tile across the row.
+function HazardOption({
+  option,
+  label,
+  focus,
+}: {
+  readonly option: Option;
+  readonly label?: string | undefined;
+  readonly focus: boolean;
+}) {
+  const t = useText();
+  const busy = useBusy(option.id, "optionIds");
+  if (!hasSign(option.id))
+    return (
+      <div className="col-span-full flex">
+        <OptionButton option={option} label={label} focus={focus} />
+      </div>
+    );
+  return (
+    <HazardSignButton
+      id={`option-${option.id}`}
+      name="optionIds"
+      value={option.id}
+      hazard={option.id}
+      label={label}
+      note={option.guess ? t("card.choice.hazardType.guess") : null}
+      detail={noteOf(option, t)}
+      busyLabel={busy ? t("common.saving") : null}
+      autoFocus={focus}
+      className={option.guess ? "before:border-accent" : undefined}
+    />
   );
 }
 
@@ -137,7 +173,6 @@ function CheckedTiles({
 function ConfirmGuess({ card }: { readonly card: ChoiceLike }) {
   const t = useText();
   const guess = card.options.find((option) => option.guess === true) as Option;
-  const busy = useBusy(guess.id, "optionIds");
   return (
     <CardShell
       card={card}
@@ -146,16 +181,13 @@ function ConfirmGuess({ card }: { readonly card: ChoiceLike }) {
       focusId={null}
     >
       <TurnForm>
-        <TileButton
-          id={`option-${guess.id}`}
-          name="optionIds"
-          value={guess.id}
-          label={t("card.choice.hazardType.yes", { hazard: t(guess.labelKey) })}
-          note={noteOf(guess, t)}
-          extra={t("card.choice.hazardType.guess")}
-          icon={HAZARD_ICONS[guess.id] ?? null}
-          busyLabel={busy ? t("common.saving") : null}
-        />
+        <div className="grid @[26rem]:grid-cols-2">
+          <HazardOption
+            option={guess}
+            label={t("card.choice.hazardType.yes", { hazard: t(guess.labelKey) })}
+            focus={false}
+          />
+        </div>
       </TurnForm>
       <Link to="?types=all" replace preventScrollReset className={buttonStyles({ variant: "secondary" })}>
         {t("card.choice.hazardType.other")}
@@ -196,16 +228,19 @@ function ChoiceList({ card }: { readonly card: ChoiceLike }) {
         <CheckedTiles card={card} multiple={multiple} legend={title} />
       ) : (
         <TurnForm>
-          <TileGrid>
-            {guessesFirst(card.options).map((option, index) => (
-              <OptionButton
-                key={option.id}
-                option={option}
-                icon={hazardCard ? (HAZARD_ICONS[option.id] ?? null) : null}
-                focus={focus === "options" && index === 0}
-              />
-            ))}
-          </TileGrid>
+          {hazardCard ? (
+            <div className={SIGN_GRID}>
+              {guessesFirst(card.options).map((option, index) => (
+                <HazardOption key={option.id} option={option} focus={focus === "options" && index === 0} />
+              ))}
+            </div>
+          ) : (
+            <TileGrid>
+              {guessesFirst(card.options).map((option, index) => (
+                <OptionButton key={option.id} option={option} focus={focus === "options" && index === 0} />
+              ))}
+            </TileGrid>
+          )}
           <FieldError id="options" error={problemText(t, problemOf(envelope, "options"))} />
         </TurnForm>
       )}
