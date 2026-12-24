@@ -1,6 +1,6 @@
 import type { IconName } from "@centurisk97/platform/kit";
 
-// One line icon per hazard type, the same on the choice tiles and the desk map.
+// One line icon per hazard type, the same on every map, list and filter.
 const HAZARD_ICONS: Readonly<Record<string, IconName>> = {
   flood: "droplets",
   landslide: "mountain",
