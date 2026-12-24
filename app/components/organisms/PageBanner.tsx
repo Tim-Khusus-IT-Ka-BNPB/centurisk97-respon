@@ -24,7 +24,7 @@ export function PageBanner({
   const t = useText();
   const beside = Boolean(sigapKey || children);
   return (
-    <section className="navy relative isolate overflow-hidden border-b-2 border-band-edge">
+    <section className="navy relative isolate overflow-hidden">
       <NationMap className="absolute! top-1/2 right-0 -z-10 hidden w-[56rem] -translate-y-1/2 opacity-30 lg:block" />
       <div
         className={cn(
