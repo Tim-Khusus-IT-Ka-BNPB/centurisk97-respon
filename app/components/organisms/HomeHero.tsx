@@ -120,14 +120,14 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
           <Actions />
         </div>
       </div>
-      <div className="order-2 flex flex-1 flex-col justify-center py-4 lg:order-1 lg:justify-start lg:pt-3 lg:pb-0 lg:max-[66rem]:pb-6 [@media(max-height:45rem)]:py-2">
+      <div className="order-2 flex flex-1 flex-col justify-center py-4 lg:order-1 lg:justify-start lg:pt-3 lg:pb-0 lg:max-[66rem]:pb-8 [@media(max-height:45rem)]:pt-2 max-lg:[@media(max-height:45rem)]:pb-2">
         <NationMap nation={nation} className={COUNTRY}>
           {nation === null ? null : (
             <Link
               to="/feed?mode=peringatan"
               className={cn(
                 "mt-4 block [@media(max-height:45rem)]:mt-3 rounded-control px-4 no-underline underline-offset-4 hover:underline md:px-6",
-                first !== undefined && "lg:absolute lg:bottom-0",
+                first !== undefined && "lg:absolute lg:-bottom-3",
                 first !== undefined && first.x < NATION.width / 2 && "lg:right-0",
                 "@min-[64rem]:absolute @min-[64rem]:top-0 @min-[64rem]:right-0 @min-[64rem]:bottom-auto @min-[64rem]:mt-0 @min-[64rem]:px-0",
               )}

@@ -45,7 +45,7 @@ function Ticket({ className }: { readonly className?: string }) {
         {STAGES.map(([stage, reached]) => (
           <li key={stage} className={cn("flex items-center gap-2", reached ? "font-medium" : "font-bold text-primary")}>
             <Icon name={reached ? "circleCheck" : "circleDot"} className="size-4.5 shrink-0" />
-            {t(`stage.short.${stage}`)}
+            <span className="min-w-0 wrap-anywhere">{t(`stage.short.${stage}`)}</span>
           </li>
         ))}
       </ol>
