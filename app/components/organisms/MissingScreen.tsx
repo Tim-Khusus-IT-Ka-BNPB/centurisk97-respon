@@ -1,14 +1,4 @@
-import {
-  Button,
-  buttonStyles,
-  CallRow,
-  Field,
-  FieldError,
-  Icon,
-  Input,
-  Notice,
-  Textarea,
-} from "@centurisk97/platform/kit";
+import { Button, buttonStyles, Field, FieldError, Icon, Input, Notice, Textarea } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { Form, Link } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
@@ -16,8 +6,10 @@ import { RELATIONS, SEXES } from "../../../src/domain/missingPerson";
 import { cn } from "../../lib/cn";
 import { problemOf, problemText } from "../../lib/envelope";
 import { useSubmitInMemory } from "../../lib/hooks";
+import { SECTION_TITLE } from "../../lib/look";
 import type { MissingLoad, MissingVillage } from "../../lib/missingTypes";
 import { useText } from "../../lib/text";
+import { NumberLines } from "./NumberLines";
 
 type FormLoad = Extract<MissingLoad, { kind: "form" }>;
 type Typed = Readonly<Record<string, string>>;
@@ -31,20 +23,19 @@ function Choices({
   options,
   typed,
   envelope,
-  className,
 }: {
   readonly name: "relation" | "sex";
   readonly options: readonly string[];
   readonly typed: Typed;
   readonly envelope: ErrorEnvelope | null;
-  readonly className: string;
 }) {
   const t = useText();
   const problem = problemOf(envelope, name);
   return (
     <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby={problem ? `${name}-error` : undefined}>
       <legend className="mb-2 font-semibold">{t(`missing.field.${name}`)}</legend>
-      <div className={className}>
+      {/* Three beside each other at the most, fewer as the text grows, so no word is cut. */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8.5rem,30%)),1fr))] gap-2">
         {options.map((option) => (
           <label key={option} className={tile}>
             <input
@@ -159,8 +150,8 @@ function TextField({
 // One part of the form under its own heading, set off from the part before it.
 function Part({ id, title, children }: { readonly id: string; readonly title: string; readonly children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-5 border-t border-line p-4 md:p-6">
-      <h2 id={id} className="text-card font-bold">
+    <section aria-labelledby={id} className="flex flex-col gap-5 border-t border-line pt-8 md:pt-10">
+      <h2 id={id} className="text-heading">
         {title}
       </h2>
       {children}
@@ -181,7 +172,7 @@ export function MissingScreen({
 }) {
   const t = useText();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9 md:gap-10">
       <Notice kind="danger">{t("missing.urgent")}</Notice>
       {load.kind === "whoFirst" ? <WhoFirst /> : <Report load={load} envelope={envelope} typed={typed} />}
     </div>
@@ -192,32 +183,33 @@ export function MissingScreen({
 export function MissingAside() {
   const t = useText();
   return (
-    <div className="flex flex-col gap-4">
-      <section aria-labelledby="missing-after" className="flex flex-col gap-3 card-surface p-5">
-        <h2 id="missing-after" className="text-meta font-semibold text-muted">
+    <div className="flex flex-col gap-9">
+      <section aria-labelledby="missing-after" className="flex flex-col gap-3">
+        <h2 id="missing-after" className="text-card font-bold">
           {t("missing.aside.title")}
         </h2>
-        <ol className="flex flex-col gap-3">
+        <ol className="flex flex-col">
           {[1, 2, 3].map((step) => (
-            <li key={step} className="flex gap-3">
+            <li key={step} className="stage-line relative flex gap-3 pb-5 last:pb-0">
               <span
                 aria-hidden="true"
-                className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line text-meta font-bold tabular-nums"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-control text-meta font-bold tabular-nums"
               >
                 {step}
               </span>
-              <span>{t(`missing.aside.step${step}`)}</span>
+              <span className="pt-1">{t(`missing.aside.step${step}`)}</span>
             </li>
           ))}
         </ol>
       </section>
-      <section aria-labelledby="missing-call" className="flex flex-col gap-2">
-        <h2 id="missing-call" className="text-meta font-semibold text-muted">
+      <section aria-labelledby="missing-call" className="flex flex-col gap-3">
+        <h2 id="missing-call" className="text-card font-bold">
           {t("card.sent.numbers.title")}
         </h2>
-        {(["112", "115", "117"] as const).map((number) => (
-          <CallRow key={number} number={number} label={t(`card.sent.numbers.${number}`)} first={number === "112"} />
-        ))}
+        <NumberLines
+          size="small"
+          rows={["112", "115", "117"].map((number) => ({ number, label: t(`card.sent.numbers.${number}`) }))}
+        />
       </section>
     </div>
   );
@@ -226,12 +218,19 @@ export function MissingAside() {
 function WhoFirst() {
   const t = useText();
   return (
-    <section aria-labelledby="missing-who" className="flex flex-col gap-3 card-surface p-4 md:p-6">
-      <h2 id="missing-who" className="text-card font-bold">
+    <section aria-labelledby="missing-who" className="flex flex-col gap-4">
+      <h2 id="missing-who" className={SECTION_TITLE}>
         {t("missing.whoFirst.title")}
       </h2>
-      <p className="max-w-[60ch]">{t("missing.whoFirst.body")}</p>
-      <Link to="/report?missing=1" className={buttonStyles({ variant: "primary", className: "self-start" })}>
+      <p className="max-w-[60ch] text-pretty md:text-card">{t("missing.whoFirst.body")}</p>
+      <Link
+        to="/report?missing=1"
+        className={buttonStyles({
+          variant: "primary",
+          size: "main",
+          className: "mt-2 px-7 max-sm:w-full sm:self-start",
+        })}
+      >
         {t("missing.whoFirst.go")}
       </Link>
     </section>
@@ -253,24 +252,28 @@ function Report({
   return (
     <>
       {load.sent ? (
-        <section aria-labelledby="missing-sent" className="flex flex-col gap-2 card-surface p-4 md:p-6" role="status">
-          <h2 id="missing-sent" className="flex items-center gap-2 text-card font-bold">
-            <Icon name="circleCheck" className="size-6 text-primary" />
+        <section
+          aria-labelledby="missing-sent"
+          className="flex flex-col gap-2 rounded-dock bg-shoal p-5 md:p-6"
+          role="status"
+        >
+          <h2 id="missing-sent" className="flex items-center gap-2.5 text-heading">
+            <Icon name="circleCheck" className="size-6 shrink-0 text-primary" />
             {t("missing.sent.title")}
           </h2>
           <p className="max-w-[60ch]">{t("missing.sent.body")}</p>
         </section>
       ) : null}
       {load.mine.length > 0 ? (
-        <section aria-labelledby="missing-mine" className="flex flex-col gap-2">
-          <h2 id="missing-mine" className="text-card font-bold">
+        <section aria-labelledby="missing-mine" className="flex flex-col gap-3">
+          <h2 id="missing-mine" className="text-heading">
             {t("missing.mine.title")}
           </h2>
-          <ul className="flex flex-col overflow-hidden card-surface">
+          <ul className="flex flex-col">
             {load.mine.map((one) => (
               <li
                 key={one.id}
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line px-4 py-3 first:border-t-0"
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line py-3.5"
               >
                 <span className="min-w-0">
                   {t("missing.mine.item", { name: one.name ?? t("missing.anonymous"), village: one.villageName })}
@@ -288,8 +291,8 @@ function Report({
           </ul>
         </section>
       ) : null}
-      <section aria-labelledby="missing-place" className="flex flex-col gap-3 card-surface p-4 md:p-6">
-        <h2 id="missing-place" className="text-card font-bold">
+      <section aria-labelledby="missing-place" className="flex flex-col gap-4">
+        <h2 id="missing-place" className="text-heading">
           {t("missing.place.title")}
         </h2>
         <Form method="get" action="/missing" className="flex flex-wrap items-end gap-3">
@@ -324,11 +327,11 @@ function Report({
           method="post"
           encType="multipart/form-data"
           onSubmit={submitInMemory}
-          className="flex flex-col overflow-hidden card-surface"
+          className="flex flex-col gap-9 md:gap-10"
           aria-label={t("missing.title")}
           noValidate
         >
-          <div className="flex flex-col gap-4 p-4 md:p-6">
+          <div className="flex flex-col gap-4">
             {general ? <Notice kind="error">{t(general.error.copyKey, general.error.params)}</Notice> : null}
             <VillageChoice villages={load.search.villages} typed={typed} envelope={envelope} />
           </div>
@@ -337,21 +340,9 @@ function Report({
               <TextField name="name" typed={typed} envelope={envelope} />
               <TextField name="nickname" typed={typed} envelope={envelope} optional />
             </div>
-            <Choices
-              name="relation"
-              options={RELATIONS}
-              typed={typed}
-              envelope={envelope}
-              className="grid grid-cols-2 gap-2 md:grid-cols-3"
-            />
+            <Choices name="relation" options={RELATIONS} typed={typed} envelope={envelope} />
             <div className="grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <Choices
-                name="sex"
-                options={SEXES}
-                typed={typed}
-                envelope={envelope}
-                className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-              />
+              <Choices name="sex" options={SEXES} typed={typed} envelope={envelope} />
               <TextField
                 name="age"
                 typed={typed}
@@ -411,9 +402,9 @@ function Report({
             </div>
             <TextField name="waitPlace" typed={typed} envelope={envelope} hint long />
           </Part>
-          <div className="flex flex-col gap-4 border-t border-line bg-sunken p-4 md:flex-row md:items-center md:justify-between md:p-6">
+          <div className="flex flex-col gap-5 border-t border-line pt-8 md:flex-row md:items-center md:justify-between">
             <p className="max-w-[52ch] text-meta text-muted">{t("missing.privacy")}</p>
-            <Button type="submit" variant="primary" size="main" className="shrink-0">
+            <Button type="submit" variant="primary" size="main" className="shrink-0 px-7">
               <Icon name="send" className="size-5" />
               {t("missing.submit")}
             </Button>
