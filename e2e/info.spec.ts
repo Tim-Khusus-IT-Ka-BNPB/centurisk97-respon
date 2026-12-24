@@ -84,14 +84,15 @@ test("a typed search is never kept and at most five views of a page are, the new
   test.skip(info.project.name.includes("no-script"), "the service worker needs script");
   await page.goto("/");
   await page.evaluate(async () => void (await navigator.serviceWorker.ready));
-  // The views kept with a query, in the order the cache lists them: the oldest first.
+  // The views kept with a query, in the order the cache lists them: the oldest first. The maps the pages draw have
+  // their own address and their own limit.
   const kept = () =>
     page.evaluate(async () => {
       const keys = await Promise.all((await caches.keys()).map(async (name) => (await caches.open(name)).keys()));
       return keys
         .flat()
         .map((request) => new URL(request.url))
-        .filter((url) => url.search !== "" && url.pathname !== "/__manifest")
+        .filter((url) => url.search !== "" && url.pathname !== "/__manifest" && !url.pathname.startsWith("/map/"))
         .map((url) => `${url.pathname}${url.search}`);
     });
   const [a, b, c, d, e, f] = (["a", "b", "c", "d", "e", "f"] as const).map((hazard) => `/feed?hazard=${hazard}`) as [

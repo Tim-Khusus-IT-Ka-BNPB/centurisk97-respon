@@ -60,20 +60,18 @@ test("Enter sends with a mouse, Shift and Enter adds a line", async ({ page }, i
   await expect(page.getByRole("log").getByText(/baris satu/)).toBeVisible({ timeout: 20_000 });
 });
 
-// The home's example card grows as its lines rise: at no moment does it hold an empty band waiting for them.
-test("the example card never holds an empty band while its lines rise", async ({ page }) => {
+// The home's examples share one place: picking a language on the map swaps the words, and nothing under them moves.
+test("a language picked on the home's map shows its own example and moves nothing", async ({ page }) => {
   await page.goto("/");
-  const card = page.locator("figure[aria-labelledby='demo-label']");
-  await expect(card.locator("li").first()).toBeVisible();
-  let widest = 0;
-  for (let i = 0; i < 30; i++) {
-    const band = await card.evaluate((figure) => {
-      const lines = [...figure.querySelectorAll("li")].map((li) => li.getBoundingClientRect().bottom);
-      const pager = figure.lastElementChild?.getBoundingClientRect().top ?? 0;
-      return pager - Math.max(...lines);
-    });
-    widest = Math.max(widest, band);
-    await page.waitForTimeout(100);
-  }
-  expect(widest).toBeLessThanOrEqual(48);
+  const languages = page.getByRole("region", { name: "Bahasa daerah pun boleh" });
+  const [java, minang] = [languages.locator('blockquote[lang="jv"]'), languages.locator('blockquote[lang="min"]')];
+  await expect(java).toBeVisible();
+  await expect(minang).toBeHidden();
+  const end = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const before = await end();
+  await languages.getByText("Minang", { exact: true }).filter({ visible: true }).first().click();
+  await expect(minang).toBeVisible();
+  await expect(java).toBeHidden();
+  await expect(languages.getByRole("radio", { name: "Minang" })).toBeChecked();
+  expect(await end()).toBe(before);
 });
