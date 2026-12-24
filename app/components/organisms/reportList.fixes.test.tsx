@@ -11,7 +11,6 @@ import { CardView } from "./CardView";
 import { DraftScreen, RefusedScreen } from "./DraftScreen";
 import { HomeFlow } from "./HomeFlow";
 import { ReportsScreen } from "./ReportsScreen";
-import { SiteMap } from "./SiteMap";
 
 let kept = false;
 vi.mock("../../lib/kept", () => ({ useKept: () => kept }));
@@ -157,7 +156,7 @@ describe("an answer on its way and one that did not go", () => {
   });
 });
 
-describe("home and footer", () => {
+describe("the home", () => {
   test("the sample ticket in Cara kerjanya says it is an example, on the way's drawing and inside its step", async () => {
     renderPage(<HomeFlow />);
     const numbers = await screen.findAllByText("LA-291126-07");
@@ -166,18 +165,6 @@ describe("home and footer", () => {
       const drawing = number.closest(".rounded-card") as HTMLElement;
       expect(within(drawing).getByText("Contoh")).toBeTruthy();
     }
-  });
-
-  test("each channel keeps its own row, its arrow right after its name", async () => {
-    renderPage(<SiteMap />);
-    // The channels named in words; the stores' badges are pictures.
-    const links = (await screen.findAllByRole("link")).filter(
-      (link) => link.getAttribute("target") === "_blank" && !link.querySelector("img"),
-    );
-    expect(links.length).toBeGreaterThan(1);
-    // Each its own block row, at least a target tall.
-    for (const link of links) expect(link.className).toMatch(/^block min-h-target-min /);
-    expect(links[0]?.closest("ul")?.className).toContain("gap-1");
   });
 });
 

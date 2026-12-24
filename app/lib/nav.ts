@@ -48,14 +48,17 @@ export const SHEET_GROUPS: readonly { readonly key: string; readonly items: read
   { key: "guide", items: [NAV.help, NAV.education, NAV.about] },
 ];
 
-// The footer's site map.
-export const FOOTER_SERVICES: readonly NavItem[] = [
+// The footer's site map, read across its columns.
+export const FOOTER_PLACES: readonly NavItem[] = [
   NAV.report,
   NAV.emergency,
   NAV.missing,
   NAV.reports,
   NAV.info,
   NAV.feed,
+  NAV.numbers,
+  NAV.education,
+  NAV.help,
+  NAV.about,
+  NAV.privacy,
 ];
-export const FOOTER_HELP: readonly NavItem[] = [NAV.numbers, NAV.help, NAV.education];
-export const FOOTER_ABOUT: readonly NavItem[] = [NAV.about, NAV.privacy];

@@ -36,7 +36,7 @@ test("the menus: a labelled sticky row on a wide screen, the bottom bar and Lain
     }
   };
   await targets(5);
-  // At the page's end, the footer (taller than a phone's screen since it holds the site map) ends above the bar.
+  // At the page's end, the footer with the site map ends above the bar.
   // Scrolled by the End key, the browser's own, so it works with no script and on a phone too.
   await page.locator("body").press("End");
   const top = (await bar.boundingBox())?.y ?? 0;
