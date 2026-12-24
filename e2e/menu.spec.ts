@@ -64,16 +64,18 @@ test("below 1024px what the keyboard moves to stops above the bottom bar", async
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const path of ["/info", "/numbers", "/feed?mode=peringatan"]) {
     await page.goto(path);
-    const behind = await page.evaluate(() => {
+    const behind = await page.evaluate(async () => {
       const bar = document.querySelector("[data-site-bar]")?.getBoundingClientRect().top ?? 0;
-      const stops = [...document.querySelectorAll<HTMLElement>("main a, main button, main summary, footer a")];
-      return stops
-        .filter((stop) => stop.checkVisibility())
-        .filter((stop) => {
-          stop.focus();
-          return stop.getBoundingClientRect().bottom > bar;
-        })
-        .map((stop) => stop.textContent);
+      const found: (string | null)[] = [];
+      for (const stop of document.querySelectorAll<HTMLElement>("main a, main button, main summary, footer a")) {
+        if (!stop.checkVisibility()) continue;
+        stop.focus();
+        const under = () => stop.getBoundingClientRect().bottom > bar;
+        // Safari brings what has the focus into view a few frames later.
+        for (let frame = 0; frame < 20 && under(); frame++) await new Promise(requestAnimationFrame);
+        if (under()) found.push(stop.textContent);
+      }
+      return found;
     });
     expect(behind, path).toEqual([]);
   }
