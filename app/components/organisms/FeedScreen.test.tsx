@@ -111,7 +111,12 @@ describe("the public feed page", () => {
         savedAt={SAVED}
         load={{ kind: "feed", feed: { entries: [] } }}
         hazard={null}
-        nation={{ madeAt: "2026-11-26T06:00:00+07:00", counts: { awas: 1, siaga: 2, waspada: 3 }, marks: [] }}
+        nation={{
+          madeAt: "2026-11-26T06:00:00+07:00",
+          version: "2026-11-26T06:00:00+07:00 2026-11-26",
+          counts: { awas: 1, siaga: 2, waspada: 3 },
+          marks: [],
+        }}
       />,
       { path: "/feed" },
     );

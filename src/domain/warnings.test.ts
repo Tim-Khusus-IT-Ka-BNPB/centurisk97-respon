@@ -12,6 +12,7 @@ import {
   sentKey,
   statusRises,
   WARNING_HAZARDS,
+  warningsAhead,
 } from "./warnings";
 
 describe("a phone's push", () => {
@@ -148,6 +149,25 @@ describe("when a warning goes out", () => {
       rise("BNJ", "2026-11-26", 2),
       rise("ASP", "2026-11-27", 3),
     ]);
+  });
+});
+
+describe("the regencies on watch from today on", () => {
+  const made = Date.parse(FILE.dibuat);
+  const ahead = (nowMs: number, file = FILE) =>
+    warningsAhead(file, nowMs)?.map((one) => [one.regencyCode, one.level, one.threats]) ?? null;
+
+  test("a day gone counts no more, from midnight WIB", () => {
+    const flood = { ...FILE, kab: [{ ...(FILE.kab[0] as (typeof FILE.kab)[number]), ASP: [[0], [1], [0]] }] };
+    const midnight = Date.UTC(2026, 10, 26, 17);
+    expect(ahead(midnight - 1, flood)).toEqual([["11.08", 2, ["BNJ"]]]);
+    expect(ahead(midnight, flood)).toEqual([["11.08", 1, ["BNJ", "LSR", "ASP"]]]);
+  });
+
+  test("an outlook older than 36 hours, or with no day left, cannot know: never calm", () => {
+    expect(ahead(made + 36 * HOUR_MS)).toEqual([["11.08", 3, ["ASP"]]]);
+    expect(ahead(made + 36 * HOUR_MS + 1)).toBeNull();
+    expect(ahead(Date.UTC(2026, 10, 29), { ...FILE, dibuat: "2026-11-29T06:00:00+07:00" })).toBeNull();
   });
 });
 

@@ -1,28 +1,32 @@
 import { activeSnapshot, areaOf, regencyShapes, shapesIn, villageShape } from "../adapters/postgres/places";
 import { referenceFile } from "../adapters/postgres/reports";
 import type { Nation } from "../contract/outlook";
-import { checkForecastFile, type RegencyWarning, warningsOf } from "../domain/forecast";
+import { localDate } from "../domain/eventTime";
+import { checkForecastFile, type RegencyWarning } from "../domain/forecast";
 import { nationMarks, nationSvg } from "../domain/nationMap";
 import { regencySvg, villageBox, villageSvg } from "../domain/regencyMap";
+import { warningsAhead } from "../domain/warnings";
 import type { ServiceBindings } from "./bindings";
 
-// The same for everyone, and new a few times a day at most.
-const NATION_SECONDS = 300;
+// The same for everyone, and never long behind the list beside it (publicFeed.ts).
+const NATION_SECONDS = 30;
 // A regency's land changes with the place data alone, and drawing it takes a moment.
 const LAND_SECONDS = 3600;
 
 const countAt = (warnings: readonly RegencyWarning[], level: number) =>
   warnings.filter((one) => one.level === level).length;
 
-// The three-day outlook over the whole country: its figures, and the land at Siaga and Awas as a picture. Null when
-// the file is missing or breaks its contract.
+// The outlook over the whole country, today and the days ahead: its figures, and the land at Siaga and Awas as a
+// picture. Null when the file is missing, breaks its contract or is too old.
 export const nationOutlook = (bindings: ServiceBindings) =>
   bindings.edge.keep("nation", NATION_SECONDS, async () => {
     const file = checkForecastFile(await referenceFile(bindings.db, "forecast"));
-    if (file === null) return null;
-    const warnings = warningsOf(file);
+    const nowMs = bindings.clock.now();
+    const warnings = file && warningsAhead(file, nowMs);
+    if (file === null || warnings === null) return null;
     const nation: Nation = {
       madeAt: file.dibuat,
+      version: `${file.dibuat} ${localDate(nowMs, "WIB")}`,
       counts: { awas: countAt(warnings, 3), siaga: countAt(warnings, 2), waspada: countAt(warnings, 1) },
       marks: nationMarks(warnings),
     };

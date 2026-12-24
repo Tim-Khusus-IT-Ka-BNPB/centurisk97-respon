@@ -1,5 +1,5 @@
 import { localClock, localDate } from "./eventTime";
-import { cellLevel, type ForecastFile, type Level } from "./forecast";
+import { cellLevel, type ForecastFile, type Level, type RegencyWarning, warningsOf } from "./forecast";
 import { DAY_MS, HOUR_MS } from "./time";
 
 // Who may be warned of what (M07, upstream pw_inti.js): a phone picks up to three districts, the
@@ -46,6 +46,15 @@ export type Rise = {
 
 // An outlook older than this is never sent from, nor one hazard's figures older than this.
 const FRESH_MS = 36 * HOUR_MS;
+const isFresh = (madeAt: string, nowMs: number) => nowMs - Date.parse(madeAt) <= FRESH_MS;
+
+// The regencies the outlook puts on watch today and the days ahead. Null once it is too old to be sent from, or has no
+// day left: cannot know, never calm.
+export function warningsAhead(file: ForecastFile, nowMs: number): readonly RegencyWarning[] | null {
+  const today = localDate(nowMs, "WIB");
+  const { hari } = file.kode.HJN as ForecastFile["kode"][string];
+  return hari.some((date) => date >= today) && isFresh(file.dibuat, nowMs) ? warningsOf(file, today) : null;
+}
 
 // Waspada waits out the night, 22.00 to 05.00 WIB (Q4); Siaga and Awas go at once.
 export const heldAtNight = (level: Level, nowMs: number) => {
@@ -62,7 +71,7 @@ export function risenWarnings(file: ForecastFile, sent: ReadonlyMap<string, numb
   return file.kab.flatMap((regency) =>
     WARNING_HAZARDS.flatMap(([hazard]) => {
       const code = file.kode[hazard];
-      if (code === undefined || !(nowMs - Date.parse(code.dibuat ?? file.dibuat) <= FRESH_MS)) return [];
+      if (code === undefined || !isFresh(code.dibuat ?? file.dibuat, nowMs)) return [];
       const rows = regency[hazard] as readonly (readonly (number | null)[])[] | undefined;
       const regencyCode = `${regency.id.slice(0, 2)}.${regency.id.slice(2)}`;
       return code.hari.flatMap((date, index) => {
@@ -90,7 +99,7 @@ export function statusRises(
 ): Rise[] {
   const file = json as StatusFile | null;
   const made = String(file?.dibuat);
-  if (typeof file?.kab !== "object" || file.kab === null || !(nowMs - Date.parse(made) <= FRESH_MS)) return [];
+  if (typeof file?.kab !== "object" || file.kab === null || !isFresh(made, nowMs)) return [];
   const first = Date.parse(`${made.slice(0, 10)}T00:00:00Z`);
   const today = localDate(nowMs, "WIB");
   return Object.entries(file.kab as Record<string, Record<string, { readonly hari?: unknown } | null> | null>).flatMap(

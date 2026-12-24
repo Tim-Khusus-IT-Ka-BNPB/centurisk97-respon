@@ -26,10 +26,12 @@ export const outlookSchema = z.strictObject({
 
 export type OutlookView = z.infer<typeof outlookSchema>;
 
-// The nation's map of the same three days: how many regencies stand at each level, and the few it names, on
+// The nation's map of the same outlook, from today on: how many regencies stand at each level, and the few it names, on
 // its sheet of 2350 by 900 (src/domain/nationProjection.ts).
 export const nationSchema = z.strictObject({
   madeAt: z.string(),
+  // Names its picture: another with each outlook, and each day of one.
+  version: z.string(),
   counts: z.strictObject({
     awas: z.number().int().nonnegative(),
     siaga: z.number().int().nonnegative(),

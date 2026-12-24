@@ -21,6 +21,7 @@ const WEST: Nation["marks"][number] = {
 };
 const NATION: Nation = {
   madeAt: "2026-12-24T15:02:00+07:00",
+  version: "2026-12-24T15:02:00+07:00 2026-12-24",
   counts: { awas: 66, siaga: 174, waspada: 201 },
   marks: [WEST],
 };

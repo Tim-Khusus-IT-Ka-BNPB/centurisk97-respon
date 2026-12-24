@@ -10,6 +10,7 @@ import ReportsRoute, * as reports from "./reports";
 
 const NATION: Nation = {
   madeAt: "2026-12-24T15:02:00+07:00",
+  version: "2026-12-24T15:02:00+07:00 2026-12-24",
   counts: { awas: 1, siaga: 0, waspada: 0 },
   marks: [{ code: "32.01", name: "Kab. Bogor", level: 3, threats: ["LSR"], x: 611, y: 653, label: null }],
 };

@@ -14,6 +14,7 @@ import { VillageMap } from "./VillageMap";
 
 const NATION: Nation = {
   madeAt: "2026-12-24T15:02:00+07:00",
+  version: "2026-12-24T15:02:00+07:00 2026-12-24",
   counts: { awas: 30, siaga: 155, waspada: 201 },
   marks: [
     {
@@ -48,7 +49,9 @@ test("the named regencies stand on the map in words: name, level and threats; a 
   for (const words of [wide, phone]) expect(words?.textContent).toBe("Kab. BogorAwas, Longsor, Banjir");
   expect(screen.getByText("Kab. Luwu").closest("p")?.textContent).toBe("Kab. LuwuSiaga, Angin kencang");
   // The colours under the dots are this outlook's own picture.
-  expect(map.querySelector("img")?.getAttribute("src")).toBe("/map/nation.svg?made=2026-12-24T15%3A02%3A00%2B07%3A00");
+  expect(map.querySelector("img")?.getAttribute("src")).toBe(
+    "/map/nation.svg?made=2026-12-24T15%3A02%3A00%2B07%3A00%202026-12-24",
+  );
   expect(within(map).queryByRole("img")).toBeNull();
 });
 

@@ -15,6 +15,7 @@ import { checkForecastFile, warningsOf } from "../domain/forecast";
 import { impactOf } from "../domain/impact";
 import { regencyPoint } from "../domain/nationMap";
 import { checkVolcanoFile, volcanoSummary } from "../domain/volcano";
+import { warningsAhead } from "../domain/warnings";
 import { hmacKey } from "../platform/keys";
 import type { StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
@@ -224,7 +225,8 @@ export type WatchAnswer =
   | { readonly kind: "limit"; readonly refusal: LimitRefusal };
 
 // What is on watch, for anyone: the outlook's regencies at Waspada or above, and the volcanoes at
-// Siaga or Awas, each from its upstream file as imported.
+// Siaga or Awas, each from its upstream file as imported. The regencies are those the nation's map counts (maps.ts);
+// an outlook too old for the map is listed whole, under the time it was made.
 export async function watchView(bindings: ServiceBindings, address: string): Promise<WatchAnswer> {
   const refusal = await checkLimits(bindings, [["address.feed", { kind: "address", bucket: address }]]);
   if (refusal) return { kind: "limit", refusal };
@@ -240,7 +242,7 @@ export async function watchView(bindings: ServiceBindings, address: string): Pro
           ? null
           : {
               madeAt: forecast.dibuat,
-              regencies: warningsOf(forecast).map((one) => ({
+              regencies: (warningsAhead(forecast, bindings.clock.now()) ?? warningsOf(forecast)).map((one) => ({
                 ...one,
                 threats: [...one.threats],
                 at: regencyPoint(one.regencyCode),

@@ -9,6 +9,7 @@ import { WatchScreen } from "./WatchScreen";
 
 const NATION: Nation = {
   madeAt: "2026-11-26T06:00:00+07:00",
+  version: "2026-11-26T06:00:00+07:00 2026-11-26",
   counts: { awas: 2, siaga: 3, waspada: 1 },
   marks: [],
 };

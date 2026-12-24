@@ -152,12 +152,14 @@ export type RegencyWarning = {
 };
 
 // Upstream's Peringatan view (DP-11): every regency whose threats reach Waspada or above on any of
-// the days, highest first, then by name.
-export function warningsOf(file: ForecastFile): readonly RegencyWarning[] {
+// the days, or of those from a date on, highest first, then by name.
+export function warningsOf(file: ForecastFile, from = ""): readonly RegencyWarning[] {
   return file.kab
     .flatMap((regency) => {
       const code = `${regency.id.slice(0, 2)}.${regency.id.slice(2)}`;
-      const threats = (outlookOf(file, code) as Outlook).days.flatMap((day) => day.threats);
+      const threats = (outlookOf(file, code) as Outlook).days
+        .filter((day) => day.date >= from)
+        .flatMap((day) => day.threats);
       const level = Math.max(0, ...threats.map((one) => one.level));
       if (level === 0) return [];
       const top = [...new Set(threats.filter((one) => one.level === level).map((one) => one.code))];

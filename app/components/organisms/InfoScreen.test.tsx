@@ -12,6 +12,7 @@ const SAVED = { utc: new Date().toISOString(), zone: "WIB" as const };
 // The country's three days, as the page beside the search draws them.
 const NATION: Nation = {
   madeAt: "2026-12-19T14:16:55+07:00",
+  version: "2026-12-19T14:16:55+07:00 2026-12-19",
   counts: { awas: 1, siaga: 2, waspada: 3 },
   marks: [{ code: "11.08", name: "Kab. Uji", level: 3, threats: ["BNJ"], x: 100, y: 100, label: null }],
 };

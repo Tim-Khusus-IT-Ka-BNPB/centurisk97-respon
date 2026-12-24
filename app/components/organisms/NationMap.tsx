@@ -70,7 +70,7 @@ export function NationMap({ nation = null, ground = "sea", className, children }
       <div className="relative aspect-[47/18]">
         <div aria-hidden="true" className={cn("nation-dots", ground === "page" && "nation-dots-page")}>
           {nation === null ? null : (
-            <img src={`/map/nation.svg?made=${encodeURIComponent(nation.madeAt)}`} alt="" className="size-full" />
+            <img src={`/map/nation.svg?made=${encodeURIComponent(nation.version)}`} alt="" className="size-full" />
           )}
         </div>
         {nation === null ? null : (

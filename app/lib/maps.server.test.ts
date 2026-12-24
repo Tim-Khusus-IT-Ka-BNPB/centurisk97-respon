@@ -4,6 +4,7 @@ import { firstNamed, loadMap, loadNation } from "./maps.server";
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>';
 const MADE = "2026-12-24T15:02:00+07:00";
+const VERSION = `${MADE} 2026-12-24`;
 const answering = (response: () => Response) => {
   const asked: string[] = [];
   const api: ApiCall = async (_method, path) => {
@@ -16,7 +17,7 @@ const drawn = (headers: HeadersInit = {}) => answering(() => new Response(SVG, {
 const visit = (search: string, headers: HeadersInit = {}) => new Request(`http://x/map/one.svg${search}`, { headers });
 
 test("the nation's outlook for a page, or null when none can be read or reached", async () => {
-  const nation = { madeAt: MADE, counts: { awas: 0, siaga: 0, waspada: 0 }, marks: [] };
+  const nation = { madeAt: MADE, version: VERSION, counts: { awas: 0, siaga: 0, waspada: 0 }, marks: [] };
   expect(await loadNation(answering(() => Response.json(nation)).api)).toEqual(nation);
   expect(await loadNation(answering(() => Response.json(null)).api)).toBeNull();
   expect(await loadNation(answering(() => new Response(null, { status: 503 })).api)).toBeNull();
@@ -26,6 +27,7 @@ test("the first regency named that has a map of its own, with its shape and none
   const mark = { level: 3 as const, threats: ["LSR"], x: 1, y: 2, label: null };
   const nation = (codes: readonly string[]) => ({
     madeAt: MADE,
+    version: VERSION,
     counts: { awas: 1, siaga: 0, waspada: 0 },
     marks: codes.map((code) => ({ ...mark, code, name: `Kab. ${code}` })),
   });
@@ -37,11 +39,11 @@ test("the first regency named that has a map of its own, with its shape and none
 });
 
 test("the nation's picture is kept for good at the address of its own outlook, and asked for again at any other", async () => {
-  const { api, asked } = drawn({ "x-made-at": MADE });
-  const own = await loadMap(visit(`?made=${encodeURIComponent(MADE)}`), "nation.svg", api);
+  const { api, asked } = drawn({ "x-version": VERSION });
+  const own = await loadMap(visit(`?made=${encodeURIComponent(VERSION)}`), "nation.svg", api);
   expect([own.status, own.headers.get("content-type"), await own.text()]).toEqual([200, "image/svg+xml", SVG]);
   expect(own.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
-  for (const other of ["?made=2026-12-23", ""])
+  for (const other of [`?made=${encodeURIComponent(MADE)}`, ""])
     expect((await loadMap(visit(other), "nation.svg", api)).headers.get("cache-control"), other).toBe("no-cache");
   expect(new Set(asked)).toEqual(new Set(["/outlook/nation.svg"]));
 });

@@ -43,11 +43,11 @@ export async function loadMap(request: Request, name: string, api: ApiCall): Pro
   const answer = await api("GET", path);
   if (!answer.ok) return nothing(answer.status < 500 ? 404 : answer.status);
   const svg = await answer.text();
-  const made = answer.headers.get("x-made-at");
+  const version = answer.headers.get("x-version");
   const etag = `W/"${await textVersion(svg)}"`;
   const headers = {
     "content-type": "image/svg+xml",
-    "cache-control": made === null ? A_DAY : asked.get("made") === made ? FOR_GOOD : "no-cache",
+    "cache-control": version === null ? A_DAY : asked.get("made") === version ? FOR_GOOD : "no-cache",
     etag,
   };
   return request.headers.get("if-none-match")?.includes(etag)

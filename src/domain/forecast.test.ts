@@ -180,4 +180,11 @@ describe("the regencies on watch", () => {
       { regencyCode: "11.02", regencyName: "Kab. Beta", provinceName: "Uji", level: 1, threats: ["BNJ", "LSR"] },
     ]);
   });
+
+  test("from a date on, only what that day and the days after it hold", () => {
+    const [, second, third] = SEED.kode.HJN.hari as string[];
+    const from = (date: string | undefined) =>
+      warningsOf(file(regency("1101", "Kab. Uji", [3, 0, 1], [0, 2, 0])), date).map((one) => [one.level, one.threats]);
+    expect([from(undefined), from(second), from(third)]).toEqual([[[3, ["BNJ"]]], [[2, ["LSR"]]], [[1, ["BNJ"]]]]);
+  });
 });

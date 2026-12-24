@@ -31,7 +31,7 @@ export function addOutlookRoutes(api: Api): void {
     },
   );
 
-  // The same for everyone, so neither is counted against an address.
+  // The same for everyone.
   addRoute(
     api,
     "public",
@@ -62,8 +62,8 @@ export function addOutlookRoutes(api: Api): void {
     async (c) => {
       const found = await nationOutlook(c.env);
       if (found === null) return refuse(c, 404, "request.refused");
-      // Which outlook it shows, so its page address may be kept for good (app/lib/maps.server.ts).
-      c.header("x-made-at", found.nation.madeAt);
+      // Which one it is, so its page address may be kept for good (app/lib/maps.server.ts).
+      c.header("x-version", found.nation.version);
       return svgSent(c, found.svg);
     },
   );
