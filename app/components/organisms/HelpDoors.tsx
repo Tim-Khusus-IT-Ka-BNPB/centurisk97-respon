@@ -120,7 +120,7 @@ export function TopicDirectory({
           // old address, so an old link lands on it.
           const away = topic.id === "education";
           return (
-            <li key={topic.id} className="flex *:items-start">
+            <li key={topic.id} className="flex *:items-start md:last:odd:col-span-2">
               <TopicLink away={away} id={topic.id}>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className={LINE_NAME}>{t(`help.group.${topic.id}`)}</span>
