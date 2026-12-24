@@ -40,16 +40,18 @@ test("the place search is a plain form to Info daerah, named by its own label", 
   expect(fireEvent.submit(field.form as HTMLFormElement)).toBe(true);
 });
 
-test("Info daerah shows the regency the forecast names first, and leads to it; with none it shows no land", async () => {
+test("Info daerah shows the regency the forecast names first, and leads to it; with none, the country at rest", async () => {
   const page = draw(LAHAT);
   const way = await screen.findByRole("link", { name: "Kab. Lahat Awas, Longsor, Banjir" });
   expect(way.getAttribute("href")).toBe("/info?regency=16.04");
   expect(page.container.querySelector('use[href^="/map/regency.svg?code=16.04"]')).toBeTruthy();
+  expect(page.container.querySelector(".nation-dots")).toBeNull();
   page.unmount();
   const none = draw(null);
   await screen.findByRole("region", { name: "Layanan lain" });
   expect(none.container.querySelector('use[href^="/map/regency.svg"]')).toBeNull();
   expect(none.container.querySelector('a[href^="/info?"]')).toBeNull();
+  expect(none.container.querySelector(".nation-dots")).toBeTruthy();
 });
 
 test("the numbers to ring are calls with their names, 112 first and the only one in red", async () => {

@@ -7,6 +7,7 @@ import { callNowRows } from "../../lib/numbers";
 import { SiteLink } from "../../lib/siteLink";
 import { useText } from "../../lib/text";
 import { HazardPictogram } from "./HazardSign";
+import { NationMap } from "./NationMap";
 import { RegencyMap } from "./RegencyMap";
 
 // A service's name as the way to it. Its id is the one the tour points at.
@@ -79,9 +80,9 @@ function Tile({
 
 const LEVEL_WORD = { 2: "text-map-siaga", 3: "text-map-awas-ink" } as const;
 
-// The place search of Info daerah, and the first regency the forecast names on its own land. The form is the browser's
-// own, a whole page load: this page is kept on the phone, and with no signal the router would ask the server for the
-// way and die there, where the service worker still has an answer.
+// The place search of Info daerah, and the first regency the forecast names on its own land; with none, the country
+// at rest. The form is the browser's own, a whole page load: this page is kept on the phone, and with no signal the
+// router would ask the server for the way and die there, where the service worker still has an answer.
 function InfoTile({ regency }: { readonly regency: NamedRegency | null }) {
   const t = useText();
   return (
@@ -105,7 +106,9 @@ function InfoTile({ regency }: { readonly regency: NamedRegency | null }) {
           </Button>
         </span>
       </form>
-      {regency === null ? null : (
+      {regency === null ? (
+        <NationMap className="mt-6 lg:absolute lg:start-[8%] lg:-bottom-6 lg:-z-1 lg:mt-0 lg:w-[120%]" />
+      ) : (
         <>
           <div className="mt-6 h-60 lg:absolute lg:start-[36%] lg:-end-6 lg:top-[14rem] lg:-bottom-14 lg:-z-1 lg:mt-0 lg:h-auto">
             <RegencyMap
@@ -131,15 +134,16 @@ function InfoTile({ regency }: { readonly regency: NamedRegency | null }) {
   );
 }
 
-// Jakarta's villages, the land the report's way ends on (HomeFlow): the feed's own events need its own page.
+// Jakarta's villages, the land the report's way ends on (HomeFlow): the feed's own events need its own page. It begins
+// under the words, however many lines they take.
 function FeedTile() {
   return (
     <Tile to="/feed" door="feed" title="nav.feed" note="feed.lead">
       <svg
         aria-hidden="true"
-        viewBox="440 -55 200 226"
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 -z-1 size-full fill-none mask-[linear-gradient(transparent_15%,black_50%)]"
+        viewBox="440 10 200 140"
+        preserveAspectRatio="xMidYMin slice"
+        className="-mx-5 mt-4 -mb-5 grow basis-44 fill-none lg:-mx-8 lg:mt-6 lg:-mb-8"
       >
         <use href="/map/route.svg#city" width="1000" height="871" className="fill-map-land" />
         <use href="/map/route.svg#city-lines" width="1000" height="871" className="stroke-map-edge" />
