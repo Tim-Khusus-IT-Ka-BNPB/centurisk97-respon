@@ -28,11 +28,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function MissingRoute({ loaderData, actionData }: Route.ComponentProps) {
   return (
-    <Page
-      texts={loaderData.texts}
-      banner={{ title: "missing.title", lead: "missing.lead" }}
-      aside={<MissingAside />}
-    >
+    <Page texts={loaderData.texts} banner={{ title: "missing.title", lead: "missing.lead" }} aside={<MissingAside />}>
       <MissingScreen load={loaderData} envelope={actionData?.envelope ?? null} typed={actionData?.typed} />
     </Page>
   );
