@@ -22,7 +22,7 @@ export const loader = ({ request }: Route.LoaderArgs) => ({
 
 export default function TrackingRoute({ loaderData }: Route.ComponentProps) {
   return (
-    <Page texts={loaderData.texts} wide>
+    <Page texts={loaderData.texts} bleed>
       <TrackingScreen savedAt={loaderData.savedAt} />
     </Page>
   );

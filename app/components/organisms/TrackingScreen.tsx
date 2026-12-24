@@ -1,11 +1,16 @@
-import { buttonStyles, CallRow, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
+import { buttonStyles, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Tracked } from "../../../src/contract/tracking";
+import { hazardKey } from "../../../src/copy/hazardKey";
 import { clockTime, type Instant, longDate } from "../../../src/copy/time";
 import { postForFile, postJson } from "../../lib/clientApi";
+import { cn } from "../../lib/cn";
+import { COLUMN, REPORT_PART } from "../../lib/look";
 import { useText } from "../../lib/text";
 import { ContactBlock } from "./cards/TicketCards";
+import { NumberLines } from "./NumberLines";
+import { TitleBand } from "./PageBanner";
 import { ReportEvent, ReportStatus } from "./ReportProgress";
 import { SavedNotice } from "./SavedNotice";
 
@@ -101,8 +106,8 @@ function Replies({ replies }: { readonly replies: Tracked["replies"] }) {
   const t = useText();
   if (replies.length === 0) return null;
   return (
-    <section aria-labelledby="tracking-replies" className="flex flex-col gap-3 rounded-dock bg-surface p-4 md:p-5">
-      <h2 id="tracking-replies" className="text-card font-bold">
+    <section aria-labelledby="tracking-replies" className={REPORT_PART}>
+      <h2 id="tracking-replies" className="text-heading">
         {t("tracking.replies")}
       </h2>
       <ol className="flex flex-col gap-3">
@@ -124,8 +129,8 @@ function Replies({ replies }: { readonly replies: Tracked["replies"] }) {
 function TrackingView({ tracking }: { readonly tracking: Tracked }) {
   const t = useText();
   return (
-    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-      <div className="flex flex-col gap-6">
+    <div className="grid gap-8 md:gap-10 lg:grid-cols-2 lg:items-start lg:gap-x-12">
+      <div className="flex min-w-0 flex-col gap-8 md:gap-10">
         <ReportStatus
           tracking={tracking}
           photo={(proofId, alt) => <Proof proofId={proofId} alt={alt} />}
@@ -135,7 +140,7 @@ function TrackingView({ tracking }: { readonly tracking: Tracked }) {
         </ReportStatus>
         <Replies replies={tracking.replies} />
       </div>
-      <div className="flex flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-8 md:gap-10">
         <ReportEvent tracking={tracking} />
         <ContactBlock contact={tracking.contact} />
       </div>
@@ -148,22 +153,15 @@ function TrackingView({ tracking }: { readonly tracking: Tracked }) {
 function NotFound() {
   const t = useText();
   return (
-    <section className="flex flex-col items-start gap-4 rounded-dock bg-surface p-6 md:p-8">
-      <span className="grid size-12 place-items-center rounded-control bg-shoal text-primary">
-        <Icon name="link" />
-      </span>
-      <h1 className="text-page font-bold">{t("tracking.notFound")}</h1>
-      <p className="max-w-[60ch] text-muted">{t("tracking.notFoundHint")}</p>
-      <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row md:flex-wrap">
-        <Link to="/reports" className={buttonStyles({ variant: "primary", className: "w-full md:w-auto" })}>
-          <Icon name="inbox" />
-          {t("tracking.openReports")}
-        </Link>
-        <Link to="/" className={buttonStyles({ variant: "secondary", className: "w-full wrap-anywhere md:w-auto" })}>
-          {t("tracking.back")}
-        </Link>
-      </div>
-    </section>
+    <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row md:flex-wrap">
+      <Link to="/reports" className={buttonStyles({ variant: "primary", size: "main", className: "md:px-6" })}>
+        <Icon name="inbox" />
+        {t("tracking.openReports")}
+      </Link>
+      <Link to="/" className={buttonStyles({ size: "main", className: "wrap-anywhere md:px-6" })}>
+        {t("tracking.back")}
+      </Link>
+    </div>
   );
 }
 
@@ -176,68 +174,67 @@ export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
   const unreachable = state.kind === "unavailable" || (state.kind === "ok" && state.stale === true);
   // With no script nothing will load: the page names itself, and the noscript line says why.
   const reading = useHydrated() && state.kind === "loading";
+  const found = state.kind === "ok" ? state.tracking : null;
   return (
-    <div className="flex flex-col gap-6">
-      {/* The page kept for no signal holds no report: its saved time matters only beside the note
+    <>
+      <TitleBand
+        // A read that failed or waits names the page, never a loading that is not happening.
+        title={
+          found?.ticketNumber ??
+          t(state.kind === "notFound" ? "tracking.notFound" : reading ? "tracking.loading" : "tracking.eyebrow")
+        }
+        lead={
+          found
+            ? t("ownReport.lead", { hazard: hazardKey(found.hazardType), village: found.place.villageName })
+            : state.kind === "notFound"
+              ? t("tracking.notFoundHint")
+              : null
+        }
+        above={found || reading ? <p className="text-on-hero-muted">{t("tracking.eyebrow")}</p> : null}
+      />
+      <div className={cn(COLUMN, "flex flex-col gap-8 pt-2 pb-8 md:gap-10 md:pt-4 md:pb-10")}>
+        {/* The page kept for no signal holds no report: its saved time matters only beside the note
           that the report cannot be reached. */}
-      <SavedNotice savedAt={savedAt} when={unreachable} />
-      {state.kind === "notFound" ? (
-        <NotFound />
-      ) : (
-        <header className="flex flex-col gap-1">
-          {/* A read that failed or waits names the page, never a loading that is not happening. */}
-          {state.kind === "ok" || reading ? <p className="text-muted">{t("tracking.eyebrow")}</p> : null}
-          <h1 className="text-display font-bold tabular-nums break-words">
-            {state.kind === "ok"
-              ? state.tracking.ticketNumber
-              : reading
-                ? t("tracking.loading")
-                : t("tracking.eyebrow")}
-          </h1>
-        </header>
-      )}
-      <noscript>
-        <Notice kind="info">
-          <p>{t("tracking.noscript")}</p>
-          <a href="/reports" className="self-start font-semibold underline">
-            {t("tracking.openReports")}
-          </a>
-        </Notice>
-      </noscript>
-      {state.kind === "limit" ? (
-        <Notice kind="limit">{t("tracking.limit", { limit: state.limit, minutes: state.minutes })}</Notice>
-      ) : null}
-      {unreachable ? (
-        <Notice kind="danger">
-          <p>{t("tracking.unavailable")}</p>
-          <button type="button" onClick={retry} className={buttonStyles({ className: "self-start" })}>
-            <Icon name="rotateCw" className="size-5" />
-            {t("tracking.retry")}
-          </button>
-        </Notice>
-      ) : null}
-      {state.kind === "ok" ? <TrackingView tracking={state.tracking} /> : null}
-      <section
-        aria-labelledby="tracking-help"
-        className="flex flex-col gap-3 rounded-dock bg-surface p-3 min-[22rem]:p-4 md:p-5"
-      >
-        <h2 id="tracking-help" className="text-card font-bold">
-          {t("tracking.help")}
-        </h2>
-        <ul className="grid gap-3 lg:grid-cols-3">
-          {(["112", "117", "113"] as const).map((number) => (
-            <li key={number} className="flex min-w-0">
-              <CallRow number={number} label={t(`tracking.call${number}`)} first={number === "112"} />
-            </li>
-          ))}
-        </ul>
-      </section>
-      <p className="text-meta text-muted">{t("tracking.footer")}</p>
-      {state.kind === "notFound" ? null : (
-        <Link to="/" className={buttonStyles({ variant: "link", className: "-ms-2 self-start wrap-anywhere" })}>
-          {t("tracking.back")}
-        </Link>
-      )}
-    </div>
+        <SavedNotice savedAt={savedAt} when={unreachable} />
+        {state.kind === "notFound" ? <NotFound /> : null}
+        <noscript>
+          <Notice kind="info">
+            <p>{t("tracking.noscript")}</p>
+            <a href="/reports" className="self-start font-semibold underline">
+              {t("tracking.openReports")}
+            </a>
+          </Notice>
+        </noscript>
+        {state.kind === "limit" ? (
+          <Notice kind="limit">{t("tracking.limit", { limit: state.limit, minutes: state.minutes })}</Notice>
+        ) : null}
+        {unreachable ? (
+          <Notice kind="danger">
+            <p>{t("tracking.unavailable")}</p>
+            <button type="button" onClick={retry} className={buttonStyles({ className: "self-start" })}>
+              <Icon name="rotateCw" className="size-5" />
+              {t("tracking.retry")}
+            </button>
+          </Notice>
+        ) : null}
+        {state.kind === "ok" ? <TrackingView tracking={state.tracking} /> : null}
+        <section aria-labelledby="tracking-help" className="flex flex-col gap-4">
+          <h2 id="tracking-help" className="text-heading">
+            {t("tracking.help")}
+          </h2>
+          <NumberLines
+            size="small"
+            className="lg:grid-cols-3"
+            rows={["112", "117", "113"].map((number) => ({ number, label: t(`tracking.call${number}`) }))}
+          />
+        </section>
+        <p className="text-meta text-muted">{t("tracking.footer")}</p>
+        {state.kind === "notFound" ? null : (
+          <Link to="/" className={buttonStyles({ variant: "link", className: "-ms-2 self-start wrap-anywhere" })}>
+            {t("tracking.back")}
+          </Link>
+        )}
+      </div>
+    </>
   );
 }

@@ -4,6 +4,7 @@ import type { Tracking } from "../../../src/contract/tracking";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { clockTime, dateText, type Instant, localClockText, longDate } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
+import { REPORT_PART } from "../../lib/look";
 import { useText } from "../../lib/text";
 
 // What a reporter is shown of a report's progress: on the page its link opens, and on their own.
@@ -16,7 +17,7 @@ const useAt = () => {
 
 function Row({ label, value }: { readonly label: string; readonly value: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 @tiles:flex-row @tiles:items-baseline @tiles:gap-4">
+    <div className="flex min-w-0 flex-col gap-0.5 border-t border-line py-2.5 first:border-t-0 first:pt-0 @tiles:flex-row @tiles:items-baseline @tiles:gap-4">
       <dt className="text-meta text-muted @tiles:w-40 @tiles:shrink-0">{label}</dt>
       <dd className="min-w-0 break-words">{value}</dd>
     </div>
@@ -96,11 +97,8 @@ export function ReportStatus({
     tracking.rejected !== null ||
     tracking.stages.some((stage) => stage.status === "closed" && stage.reachedAt !== null);
   return (
-    <section
-      aria-labelledby="tracking-status"
-      className="@container flex flex-col gap-3 rounded-dock bg-surface p-4 md:p-5"
-    >
-      <h2 id="tracking-status" className="text-card font-bold">
+    <section aria-labelledby="tracking-status" className={cn("@container", REPORT_PART)}>
+      <h2 id="tracking-status" className="text-heading">
         {t("tracking.status")}
       </h2>
       <ol className="flex flex-col">
@@ -166,14 +164,11 @@ export function ReportEvent({ tracking }: { readonly tracking: Tracking }) {
       zone: event.zone,
     });
   return (
-    <section
-      aria-labelledby="tracking-event"
-      className="@container flex flex-col gap-3 rounded-dock bg-surface p-4 md:p-5"
-    >
-      <h2 id="tracking-event" className="text-card font-bold">
+    <section aria-labelledby="tracking-event" className={cn("@container", REPORT_PART)}>
+      <h2 id="tracking-event" className="text-heading">
         {t("tracking.event")}
       </h2>
-      <dl className="flex flex-col gap-3">
+      <dl className="flex flex-col">
         <Row label={t("tracking.row.type")} value={t(hazardKey(tracking.hazardType))} />
         {tracking.hazardSubtype ? (
           <Row

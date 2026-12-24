@@ -4,14 +4,17 @@ import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { OwnReportDetail } from "../../../src/contract/ownReport";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { clockTime, longDate } from "../../../src/copy/time";
+import { cn } from "../../lib/cn";
 import { isLimit } from "../../lib/envelope";
 import { useBusy } from "../../lib/hooks";
+import { COLUMN, REPORT_PART } from "../../lib/look";
 import { wholeLoadProps } from "../../lib/nav";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { ContactBlock, QrCode, TrackingLinkText, trackingPath } from "./cards/TicketCards";
 import { FileFrame, useFileTarget } from "./FileFrame";
 import { OwnNews } from "./OwnNews";
+import { TitleBand } from "./PageBanner";
 import { ReportEvent, ReportStatus } from "./ReportProgress";
 import { FileButtons, VersionList } from "./VersionList";
 import { WaitingNotice } from "./WaitingNotice";
@@ -34,9 +37,9 @@ function Documents({ report }: { readonly report: OwnReportDetail }) {
   const { ticketNumber, hazardType } = report.tracking;
   const target = useFileTarget();
   return (
-    <section aria-labelledby="own-documents" className="flex flex-col gap-4 rounded-dock bg-surface p-4 md:p-5">
+    <section aria-labelledby="own-documents" className={REPORT_PART}>
       <div className="flex flex-col gap-1">
-        <h2 id="own-documents" className="text-card font-bold">
+        <h2 id="own-documents" className="text-heading">
           {t("version.title")}
         </h2>
         <p className="text-meta text-muted">{t("version.own.lead")}</p>
@@ -147,11 +150,8 @@ function FollowUp({ report, envelope }: { readonly report: OwnReportDetail; read
   const open = followUp.state === "open";
   const unfinished = envelope?.error.code === "followUp.finishFirst" ? envelope.error.params.draftId : null;
   return (
-    <section
-      aria-labelledby="own-follow-up"
-      className="flex flex-col items-start gap-3 rounded-dock bg-surface p-4 md:p-5"
-    >
-      <h2 id="own-follow-up" className="text-card font-bold">
+    <section aria-labelledby="own-follow-up" className={cn(REPORT_PART, "items-start")}>
+      <h2 id="own-follow-up" className="text-heading">
         {t(open ? "followUp.title" : "followUp.closed.title")}
       </h2>
       <p className={open ? "tabular-nums" : "text-muted"}>
@@ -204,11 +204,11 @@ function OwnLink({ report, origin }: { readonly report: OwnReportDetail; readonl
   const path = trackingPath(report.trackingToken);
   const url = `${origin}${path}`;
   return (
-    <section aria-labelledby="own-link" className="@container flex flex-col rounded-dock bg-surface p-4 md:p-6">
+    <section aria-labelledby="own-link" className="@container flex flex-col">
       <div className="flex flex-col gap-4 @split:flex-row @split:items-start @split:gap-8">
         <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
-          <h2 id="own-link" className="flex items-center gap-2 text-card font-bold">
-            <Icon name="link" className="size-5 text-primary" />
+          <h2 id="own-link" className="flex items-center gap-2.5 text-heading">
+            <Icon name="link" className="size-6 text-primary" />
             {t("ownReport.link")}
           </h2>
           <p>{t("card.sent.link.keep")}</p>
@@ -246,53 +246,58 @@ export function OwnReportScreen({
   const [search] = useSearchParams();
   const saved = search.get("saved");
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <Link to="/reports" className="inline-flex min-h-target-min w-fit items-center gap-2 rounded-control text-ink">
-          <Icon name="arrowLeft" className="size-5" />
-          {t("ownReport.back")}
-        </Link>
-        <h1 className="text-display font-bold tabular-nums break-words">{tracking.ticketNumber}</h1>
-        <p className="text-muted">
-          {t("ownReport.lead", { hazard: hazardKey(tracking.hazardType), village: tracking.place.villageName })}
-        </p>
-      </header>
-      {envelope === null && saved !== null && Object.hasOwn(SAVED, saved) ? (
-        <div role="status">
-          <Notice kind="info">{t(SAVED[saved as keyof typeof SAVED], { version: report.versions.length })}</Notice>
-        </div>
-      ) : null}
-      {envelope !== null && !isFollowUp(envelope) ? (
-        <Notice kind={isLimit(envelope) ? "limit" : "error"}>
-          {isLimit(envelope) ? limitText(t, envelope, Date.now()) : t(envelope.error.copyKey, envelope.error.params)}
-        </Notice>
-      ) : null}
-      {search.get("refused") === "document" ? <Notice kind="error">{t("version.refused")}</Notice> : null}
-      {tracking.waiting ? <WaitingNotice /> : null}
-      <OwnLink report={report} origin={origin} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-6">
-          <ReportStatus
-            tracking={tracking}
-            photo={(proofId, alt) => (
-              <img
-                src={`/api/reports/${tracking.ticketNumber}/proofs/${proofId}`}
-                alt={alt}
-                loading="lazy"
-                className="aspect-[4/3] w-full rounded-control bg-sunken object-cover"
-              />
-            )}
-            promise={t("card.sent.contactPromise")}
-          />
-          <OwnNews report={report} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-6">
-          <FollowUp report={report} envelope={envelope !== null && isFollowUp(envelope) ? envelope : null} />
-          <Documents report={report} />
-          <ReportEvent tracking={tracking} />
-          <ContactBlock contact={tracking.contact} />
+    <>
+      <TitleBand
+        title={tracking.ticketNumber}
+        lead={t("ownReport.lead", { hazard: hazardKey(tracking.hazardType), village: tracking.place.villageName })}
+        above={
+          <Link
+            to="/reports"
+            className="inline-flex min-h-target-min w-fit items-center gap-2 rounded-control text-on-hero no-underline hover:underline"
+          >
+            <Icon name="arrowLeft" className="size-5" />
+            {t("ownReport.back")}
+          </Link>
+        }
+      />
+      <div className={cn(COLUMN, "flex flex-col gap-8 pt-2 pb-8 md:gap-10 md:pt-4 md:pb-10")}>
+        {envelope === null && saved !== null && Object.hasOwn(SAVED, saved) ? (
+          <div role="status">
+            <Notice kind="info">{t(SAVED[saved as keyof typeof SAVED], { version: report.versions.length })}</Notice>
+          </div>
+        ) : null}
+        {envelope !== null && !isFollowUp(envelope) ? (
+          <Notice kind={isLimit(envelope) ? "limit" : "error"}>
+            {isLimit(envelope) ? limitText(t, envelope, Date.now()) : t(envelope.error.copyKey, envelope.error.params)}
+          </Notice>
+        ) : null}
+        {search.get("refused") === "document" ? <Notice kind="error">{t("version.refused")}</Notice> : null}
+        {tracking.waiting ? <WaitingNotice /> : null}
+        <OwnLink report={report} origin={origin} />
+        <div className="grid gap-8 border-line md:gap-10 lg:grid-cols-2 lg:items-start lg:gap-x-12 lg:border-t lg:pt-8">
+          <div className="flex min-w-0 flex-col gap-8 md:gap-10">
+            <ReportStatus
+              tracking={tracking}
+              photo={(proofId, alt) => (
+                <img
+                  src={`/api/reports/${tracking.ticketNumber}/proofs/${proofId}`}
+                  alt={alt}
+                  loading="lazy"
+                  className="aspect-[4/3] w-full rounded-control bg-sunken object-cover"
+                />
+              )}
+              promise={t("card.sent.contactPromise")}
+            />
+            <OwnNews report={report} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-8 md:gap-10">
+            <FollowUp report={report} envelope={envelope !== null && isFollowUp(envelope) ? envelope : null} />
+            <Documents report={report} />
+            <ReportEvent tracking={tracking} />
+            <ContactBlock contact={tracking.contact} />
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

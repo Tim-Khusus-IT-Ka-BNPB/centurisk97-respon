@@ -8,16 +8,18 @@ const APP = { appName: "app.name" };
 // The opening band of a text page: its title, large, and one short line of what it is for, on the navy the
 // maps lie on, with the country's villages faint behind where a wide screen leaves them room beside the words.
 // Beside them there, under them on a phone: what the page puts there, as help's search.
-export function PageBanner({
-  titleKey,
-  leadKey,
+export function TitleBand({
+  title,
+  lead,
+  above,
   children,
 }: {
-  readonly titleKey: string;
-  readonly leadKey?: string;
+  readonly title: string;
+  readonly lead?: string | null;
+  // What stands over the title: the way back, or what kind of page this is.
+  readonly above?: ReactNode;
   readonly children?: ReactNode;
 }) {
-  const t = useText();
   return (
     <section className="navy relative isolate overflow-hidden">
       <NationMap className="absolute! top-1/2 right-0 -z-10 hidden w-[56rem] -translate-y-1/2 opacity-30 lg:block" />
@@ -28,13 +30,26 @@ export function PageBanner({
         )}
       >
         <div className="flex flex-col gap-2">
-          <h1 className="text-display text-balance">{t(titleKey, APP)}</h1>
-          {leadKey ? (
-            <p className="max-w-[62ch] text-pretty text-on-hero-muted md:text-card">{t(leadKey, APP)}</p>
-          ) : null}
+          {above}
+          <h1 className="text-display text-balance">{title}</h1>
+          {lead ? <p className="max-w-[62ch] text-pretty text-on-hero-muted md:text-card">{lead}</p> : null}
         </div>
         {children ? <div className="flex flex-col gap-4">{children}</div> : null}
       </div>
     </section>
   );
+}
+
+// The band of a page whose title and lead are lines of the catalogue.
+export function PageBanner({
+  titleKey,
+  leadKey,
+  ...band
+}: {
+  readonly titleKey: string;
+  readonly leadKey?: string;
+  readonly children?: ReactNode;
+}) {
+  const t = useText();
+  return <TitleBand title={t(titleKey, APP)} lead={leadKey ? t(leadKey, APP) : null} {...band} />;
 }

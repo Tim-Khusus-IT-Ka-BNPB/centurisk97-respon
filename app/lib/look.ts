@@ -20,3 +20,8 @@ export const READING = cn(
   "lg:[&_[data-section-link]]:-outline-offset-2 lg:[&_[data-section-link]]:shadow-none! lg:[&_[data-section-link]:not([aria-current=true])]:bg-transparent lg:[&_[data-section-link]:hover]:bg-selected",
   "[&_section>div>h2]:text-[min(8.5vw,clamp(1.75rem,1.3rem+1.4vw,2.5rem))] [&_section>div>h2]:leading-[1.12] [&_section>div>h2]:font-semibold [&_section>div>h2]:tracking-[-0.034em]",
 );
+
+// The column of a page that draws its own band (bleed), and in it the parts of a report on hairlines; the first of a
+// column on a wide screen has no line of its own.
+export const COLUMN = "mx-auto w-full max-w-[72rem] px-4 md:px-6";
+export const REPORT_PART = "flex flex-col gap-4 border-t border-line pt-5 md:pt-6 lg:first:border-t-0 lg:first:pt-0";

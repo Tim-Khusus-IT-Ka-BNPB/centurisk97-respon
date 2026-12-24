@@ -4,6 +4,7 @@ import { Form, useFetcher } from "react-router";
 import type { NewsItem, OwnReportDetail } from "../../../src/contract/ownReport";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { useBusy } from "../../lib/hooks";
+import { REPORT_PART } from "../../lib/look";
 import { useText } from "../../lib/text";
 import { ChangeList } from "./VersionList";
 
@@ -121,8 +122,8 @@ export function OwnNews({ report }: { readonly report: OwnReportDetail }) {
   const { items, stopped } = report.news;
   const unread = items.filter((item) => item.isNew).length;
   return (
-    <section aria-labelledby="own-news" className="flex flex-col gap-4 rounded-dock bg-surface p-4 md:p-5">
-      <h2 id="own-news" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-card font-bold">
+    <section aria-labelledby="own-news" className={REPORT_PART}>
+      <h2 id="own-news" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-heading">
         {t("news.title")}
         {unread === 0 ? null : (
           <span className="text-meta font-semibold text-muted">{t("news.unread", { count: unread })}</span>

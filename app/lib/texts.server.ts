@@ -188,6 +188,7 @@ export const PAGE_TEXTS = {
   tracking: [
     ...SHELL,
     "tracking.",
+    "ownReport.lead",
     "stage.",
     "hazard.",
     "hazardSubtype.",
