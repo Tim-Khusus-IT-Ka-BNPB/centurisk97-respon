@@ -12,7 +12,13 @@ export function PrivacyText({ headingLevel }: { readonly headingLevel: 2 | 3 }) 
   const page = headingLevel === 2;
   const Heading = page ? "h2" : "h3";
   return (
-    <div className={cn("flex max-w-[65ch] flex-col gap-4", page && "text-pretty leading-relaxed")}>
+    // On the page only the words keep a reading measure: its hairlines run on to where the summary's panel ends.
+    <div
+      className={cn(
+        "flex flex-col gap-4",
+        page ? "leading-relaxed text-pretty [&_:is(p,ul)]:max-w-[65ch]" : "max-w-[65ch]",
+      )}
+    >
       {t("app.lang") === "id" ? null : <p className="text-meta text-muted">{t("privacy.translationNote")}</p>}
       <p>{t("privacy.intro", APP)}</p>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-meta wrap-anywhere">

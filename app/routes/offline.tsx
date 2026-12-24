@@ -21,7 +21,7 @@ export const loader = ({ request }: Route.LoaderArgs) => ({
 function OfflineScreen() {
   const t = useText();
   return (
-    <section aria-labelledby="offline-title" className="flex flex-col gap-6 pt-2">
+    <section aria-labelledby="offline-title" className="flex max-w-[42rem] flex-col gap-6 pt-2">
       <div className="flex flex-col gap-3">
         <h1 id="offline-title" className="text-display text-balance">
           {t("offline.title")}
@@ -40,7 +40,7 @@ function OfflineScreen() {
 
 export default function OfflineRoute({ loaderData }: Route.ComponentProps) {
   return (
-    <Page texts={loaderData.texts} publicPage={false} connected={false}>
+    <Page texts={loaderData.texts} publicPage={false} connected={false} wide>
       <OfflineScreen />
     </Page>
   );
