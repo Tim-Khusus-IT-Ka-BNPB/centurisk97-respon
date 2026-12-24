@@ -79,7 +79,12 @@ describe("warnings to this phone", () => {
       "PUT /api/warnings": { status: 200, body: ON },
     });
     draw(fakePush());
+    // One button until it is pressed; its questions can be put away again.
     fireEvent.click(await screen.findByRole("button", { name: "Nyalakan peringatan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Nyalakan peringatan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nyalakan peringatan" }));
     expect(await screen.findByText("Pilih paling sedikit satu kecamatan.")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Cari kecamatan atau desa" }), {
       target: { value: "aceh" },
@@ -217,7 +222,8 @@ describe("warnings to this phone", () => {
         },
       }),
     );
-    fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "ab" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Nyalakan peringatan" }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ab" } });
     fireEvent.keyDown(screen.getByRole("searchbox"), { key: "a" });
     fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
     expect(calls.some((call) => call.url.startsWith("/api/places"))).toBe(false);
@@ -270,7 +276,8 @@ describe("warnings to this phone", () => {
   test("a search that finds nothing, or cannot be read, says none match", async () => {
     answer({ "GET /api/warnings/key": { status: 200, body: { publicKey: KEY } } });
     draw(fakePush());
-    fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "zzzz" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Nyalakan peringatan" }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzzz" } });
     fireEvent.click(screen.getByRole("button", { name: "Cari" }));
     expect(await screen.findByText("Tidak ada kecamatan yang cocok. Periksa ejaannya.")).toBeTruthy();
   });

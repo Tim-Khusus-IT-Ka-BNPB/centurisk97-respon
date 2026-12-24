@@ -2,12 +2,20 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import type { Nation } from "../../../src/contract/outlook";
 import { TextContext } from "../../lib/text";
 import { OUTLOOK } from "../../testing/outlook";
 import { never, renderPage, text } from "../../testing/render";
-import { analysisOf, type InfoLoad, InfoScreen } from "./InfoScreen";
+import { type InfoLoad, InfoScreen } from "./InfoScreen";
 
 const SAVED = { utc: new Date().toISOString(), zone: "WIB" as const };
+// The country's three days, as the page beside the search draws them.
+const NATION: Nation = {
+  madeAt: "2026-12-19T14:16:55+07:00",
+  counts: { awas: 1, siaga: 2, waspada: 3 },
+  marks: [{ code: "11.08", name: "Kab. Uji", level: 3, threats: ["BNJ"], x: 100, y: 100, label: null }],
+};
+const OUTLOOK_LOAD = { kind: "outlook", code: "11.08", outlook: OUTLOOK } as const;
 const draw = (load: InfoLoad) => renderPage(<InfoScreen load={load} savedAt={SAVED} />, { path: "/info" });
 const phones = () =>
   screen
@@ -17,28 +25,18 @@ const phones = () =>
 
 describe("the regional outlook", () => {
   test("three days, each level in words, the advice, and the regency's BPBD after 112 and 117", async () => {
-    draw({ kind: "outlook", query: "", outlook: OUTLOOK });
-    expect(await screen.findByRole("heading", { name: "Tiga hari ke depan di Kab. Aceh Utara" })).toBeTruthy();
-    expect(screen.getByText(/^Provinsi Aceh\. Prakiraan dibuat 26 November 2026, 06\.00 WIB/)).toBeTruthy();
-    const days = screen.getAllByRole("listitem").filter((item) => item.querySelector("h3"));
-    expect(days.map((day) => day.querySelector("h3")?.textContent)).toEqual([
-      "Kamis, 26 November",
-      "Jumat, 27 November",
-      "Sabtu, 28 November",
+    draw(OUTLOOK_LOAD);
+    expect(await screen.findByRole("heading", { level: 1, name: "Kab. Aceh Utara" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Tiga hari ke depan di Kab. Aceh Utara" })).toBeTruthy();
+    expect(screen.getByText(/^Prakiraan dibuat 26 November 2026, 06\.00 WIB\. Ini prakiraan, bukan/)).toBeTruthy();
+    const days = screen.getAllByRole("radio") as HTMLInputElement[];
+    expect(days.map((day) => day.closest("label")?.textContent?.replace(/\s+/g, " "))).toEqual([
+      "Kamis, 26 November Banjir AwasLongsor WaspadaHujan 62 mm Siaga",
+      "Jumat, 27 November Hujan 18 mmTidak ada peringatan di atas Normal.",
+      "Sabtu, 28 November Curah hujan belum diketahuiBanjir WaspadaGelombang tinggi Siaga",
     ]);
-    const first = within(days[0] as HTMLElement);
-    expect(first.getByText("Hujan 62 mm")).toBeTruthy();
-    expect(first.getByText("Siaga")).toBeTruthy();
-    expect(
-      within(first.getByRole("list", { name: "Peringatan" }))
-        .getAllByRole("listitem")
-        .map((one) => one.textContent),
-    ).toEqual(["BanjirAwas", "LongsorWaspada"]);
-    expect(within(days[1] as HTMLElement).getByText("Normal")).toBeTruthy();
-    expect(within(days[1] as HTMLElement).getByText("Tidak ada peringatan di atas Normal.")).toBeTruthy();
-    expect(within(days[2] as HTMLElement).getByText("Curah hujan belum diketahui")).toBeTruthy();
     // Each threat once, the highest first, at its highest level with what to do about it.
-    const advice = screen.getByRole("heading", { name: "Yang perlu disiapkan" }).parentElement as HTMLElement;
+    const advice = screen.getByRole("region", { name: "Yang perlu disiapkan" });
     expect(
       within(advice)
         .getAllByRole("listitem")
@@ -49,41 +47,37 @@ describe("the regional outlook", () => {
       expect.stringMatching(/^LongsorWaspadaJauhi lereng/),
     ]);
     expect(phones()).toEqual(["tel:112", "tel:117", "tel:080011080001"]);
-    expect(screen.getByRole("link", { name: "Ganti wilayah" }).getAttribute("href")).toBe("/info");
-    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
-  test("the analysis says the highest level of the three days and its threats, with a few figures", async () => {
-    draw({ kind: "outlook", query: "", outlook: OUTLOOK });
-    expect(await screen.findByText("Status 3 hari ke depan: Awas")).toBeTruthy();
-    expect(screen.getByText("Paling tinggi: Banjir")).toBeTruthy();
-    const figures = [...document.querySelectorAll("dl > div")].map((one) => one.textContent);
-    expect(figures).toEqual(["Ancaman3", "Hari Waspada ke atas2 dari 3 hari", "Hujan terbesarHujan 62 mm"]);
-    expect(
-      analysisOf({ ...OUTLOOK, days: [{ date: "2026-11-27", rainMm: null, rainLevel: null, threats: [] }] }),
-    ).toEqual({
-      top: 0,
-      atTop: [],
-      threats: 0,
-      alertDays: 0,
-      peakRain: null,
-    });
+  test("the highest level of the three days and what it is for, the land in its colour, its day picked", async () => {
+    draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, days: OUTLOOK.days.slice(1) } });
+    const place = (await screen.findByRole("heading", { level: 1 })).closest("section") as HTMLElement;
+    expect(within(place).getByText("Aceh")).toBeTruthy();
+    expect(within(place).getByText("Paling tinggi: Gelombang tinggi")).toBeTruthy();
+    expect(screen.getAllByRole("radio").map((day) => (day as HTMLInputElement).checked)).toEqual([false, true]);
+    expect(screen.getAllByRole("radio").map((day) => day.dataset.level)).toEqual(["0", "2"]);
+    expect(place.querySelector("use")?.getAttribute("href")).toBe("/map/regency.svg?code=11.08#land");
   });
 
-  test("a calm three days says so, with no rain figure shown as a dash", async () => {
+  test("a place with no land of its own in the data keeps its days; its search changes place", async () => {
+    draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, mapRatio: null } });
+    expect(await screen.findAllByRole("radio")).toHaveLength(3);
+    expect(document.querySelector("use")).toBeNull();
+    expect((screen.getByRole("searchbox", { name: "Ganti wilayah" }) as HTMLInputElement).value).toBe("");
+  });
+
+  test("a calm three days says so, with nothing to prepare for", async () => {
     draw({
-      kind: "outlook",
-      query: "",
+      ...OUTLOOK_LOAD,
       outlook: { ...OUTLOOK, days: [{ date: "2026-11-27", rainMm: null, rainLevel: null, threats: [] }] },
     });
-    expect(await screen.findByText("Status 3 hari ke depan: Normal")).toBeTruthy();
-    expect(screen.getByText("Tidak ada ancaman yang diperkirakan.")).toBeTruthy();
-    expect(screen.getByText("-")).toBeTruthy();
+    expect(await screen.findByText("Tidak ada ancaman yang diperkirakan.")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Yang perlu disiapkan" })).toBeNull();
   });
 
   test("with no BPBD of its own and no threat: 112 and 117 alone, and nothing to prepare for", async () => {
     const days = OUTLOOK.days.map((day) => ({ ...day, threats: [] }));
-    draw({ kind: "outlook", query: "", outlook: { ...OUTLOOK, days, contact: { level: "national" } } });
+    draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, days, contact: { level: "national" } } });
     expect(await screen.findByRole("heading", { name: "Nomor yang bisa ditelepon" })).toBeTruthy();
     expect(phones()).toEqual(["tel:112", "tel:117"]);
     expect(screen.queryByText("Yang perlu disiapkan")).toBeNull();
@@ -136,9 +130,11 @@ describe("the regional outlook", () => {
     expect(await screen.findByText(words, { exact: false })).toBeTruthy();
   });
 
-  test("before a search, only the box and the numbers", async () => {
-    draw({ kind: "start", query: "" });
+  test("before a search, the box, the country's three days and the numbers", async () => {
+    renderPage(<InfoScreen load={{ kind: "start", query: "" }} nation={NATION} savedAt={SAVED} />, { path: "/info" });
     expect(await screen.findByRole("searchbox")).toBeTruthy();
+    expect(screen.getByText("Prakiraan dibuat 19 Desember 2026, 14.16 WIB")).toBeTruthy();
+    expect(screen.getAllByText("Kab. Uji").length).toBeGreaterThan(0);
     expect(screen.queryByText("Pilih kabupaten atau kota")).toBeNull();
     expect(phones()).toEqual(["tel:112", "tel:117"]);
   });
@@ -216,8 +212,8 @@ describe("the phone's place opens its regency", () => {
   });
 
   test("a regency's own page offers no reading", async () => {
-    draw({ kind: "outlook", query: "", outlook: OUTLOOK });
-    expect(await screen.findByRole("link", { name: "Ganti wilayah" })).toBeTruthy();
+    draw(OUTLOOK_LOAD);
+    expect(await screen.findByRole("searchbox", { name: "Ganti wilayah" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pakai lokasi saat ini" })).toBeNull();
   });
 });

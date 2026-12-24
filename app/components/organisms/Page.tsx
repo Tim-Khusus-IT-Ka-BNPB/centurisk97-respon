@@ -1,6 +1,7 @@
 import { SitePage } from "@centurisk97/platform/kit";
 import { type ReactNode, useMemo } from "react";
 import { makeText, type Texts } from "../../../src/copy/text";
+import { cn } from "../../lib/cn";
 import { TextContext } from "../../lib/text";
 import { PageBanner } from "./PageBanner";
 import { PlacesRow } from "./PlacesRow";
@@ -19,6 +20,7 @@ export function WithTexts({ texts, children }: { readonly texts: Texts; readonly
 export function Page({
   texts,
   wide = false,
+  bleed = false,
   publicPage = true,
   connected = true,
   callSheet = false,
@@ -31,6 +33,8 @@ export function Page({
   readonly texts: Texts;
   // Public pages use a wide container that fills the screen; the report uses one centred column.
   readonly wide?: boolean;
+  // A page that opens on a map: its content reaches the screen's edges and keeps its own column.
+  readonly bleed?: boolean;
   readonly publicPage?: boolean;
   // False on the page that says there is no signal: no switch there could reach the service.
   readonly connected?: boolean;
@@ -59,7 +63,7 @@ export function Page({
       <SitePage
         lang={text("app.lang")}
         // Room under the footer for the bottom bar on a narrow screen.
-        className={publicPage ? "pb-dock lg:pb-0" : undefined}
+        className={cn(publicPage && "pb-dock lg:pb-0", bleed && "[&_main]:max-w-none [&_main]:p-0")}
         header={<SiteBand nav={publicPage} languages={connected} theme={connected} sheet={callSheet} />}
         nav={publicPage ? <PlacesRow /> : null}
         hero={hero}

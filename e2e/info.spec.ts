@@ -11,15 +11,19 @@ test("a resident finds their regency and reads its three days and the numbers to
   await page.getByRole("link", { name: "Kab. Aceh Utara, Aceh" }).first().click();
   await expect(page).toHaveURL(/\/info\?regency=11\.08$/);
   await expect(page.getByRole("heading", { name: "Tiga hari ke depan di Kab. Aceh Utara" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3, name: /^Kamis, 26 November$/ })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^Kamis, 26 November/ })).toBeVisible();
   // What to do about each threat of the three days, the highest first.
   const advice = page.locator("li", { hasText: /Bersihkan selokan|Jauhi lereng/ });
   await expect(advice).toHaveText([/^Banjir\s*Siaga/, /^Longsor\s*Waspada/]);
   // The page's own three; the footer's call centre is not the place's.
   await expect(page.getByRole("main").locator('a[href^="tel:"]')).toHaveCount(3);
   await noSidewaysScroll(page);
-  await page.getByRole("link", { name: "Ganti wilayah" }).click();
-  await expect(page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" })).toBeVisible();
+  // Another place is searched for from the same page.
+  await page.getByRole("searchbox", { name: "Ganti wilayah" }).fill("Aceh Utara");
+  await page.getByRole("button", { name: "Cari", exact: true }).click();
+  await expect(page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" })).toHaveValue(
+    "Aceh Utara",
+  );
 });
 
 // On a short phone the search field and its button are both on the first screen, above the bottom bar,

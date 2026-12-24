@@ -131,6 +131,7 @@ export const PAGE_TEXTS = {
   poster: [...SHELL, "poster."],
   info: [
     ...SHELL,
+    ...NATION,
     "info.",
     // The title band's line, as the home's way there says it.
     "home.door.info.note",
@@ -141,7 +142,6 @@ export const PAGE_TEXTS = {
     "emergency.callBpbd",
     // Reading the phone's place, worded as on the report's place card.
     "card.placeSearch.locate",
-    "card.placeSearch.locateHint",
     "card.placeSearch.locating",
     "card.placeSearch.retry",
     "card.placeSearch.denied",
@@ -155,10 +155,9 @@ export const PAGE_TEXTS = {
   missing: [...SHELL, "missing.", "fieldError.missing.", "error.", "limit.", "card.sent.numbers."],
   feed: [
     ...SHELL,
+    ...NATION,
     "feed.",
     "watch.",
-    "info.level.",
-    "info.threat.",
     "hazard.",
     "hazardSubtype.",
     "desk.impact.",
@@ -169,6 +168,7 @@ export const PAGE_TEXTS = {
   ],
   feedCard: [
     ...SHELL,
+    "map.",
     "feed.",
     "hazard.",
     "hazardSubtype.",

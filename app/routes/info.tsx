@@ -5,6 +5,7 @@ import type { OutlookView } from "../../src/contract/outlook";
 import { type InfoLoad, InfoScreen, type Located, type Regency } from "../components/organisms/InfoScreen";
 import { Page } from "../components/organisms/Page";
 import { drawnNow } from "../components/organisms/SavedNotice";
+import { loadNation } from "../lib/maps.server";
 import { pageMeta, typedSearchHeaders } from "../lib/meta";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/info";
@@ -44,7 +45,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   if (REGENCY.test(regency)) {
     const response = await context.api("GET", `/outlook?regency=${regency}`);
     load = response.ok
-      ? { kind: "outlook", query, outlook: (await response.json()) as OutlookView }
+      ? { kind: "outlook", code: regency, outlook: (await response.json()) as OutlookView }
       : { kind: response.status === 404 ? "none" : "unavailable", query };
   } else if (query.length >= 3) {
     const response = await context.api("GET", `/places/search?q=${encodeURIComponent(query)}`);
@@ -58,8 +59,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   } else if (query.length > 0) load = { kind: "short", query };
   // A read that failed answers 503, so the service worker keeps its good copy and shows that instead.
   const failed = load.kind === "unavailable" || load.kind === "unreachable" || load.kind === "limit";
+  // The country's map stands beside the search; a regency's page draws its own land.
+  const nation = load.kind === "outlook" ? null : await loadNation(context.api);
   return data(
-    { load, texts, savedAt: drawnNow() },
+    { load, nation, texts, savedAt: drawnNow() },
     { status: failed ? 503 : 200, headers: typedSearchHeaders(search) },
   );
 }
@@ -80,18 +83,10 @@ export async function action({ request, context }: Route.ActionArgs): Promise<{ 
   return { located: response.status === 404 || response.status === 400 ? "none" : "unavailable" };
 }
 
-export default function InfoRoute({ loaderData: { load, texts, savedAt }, actionData }: Route.ComponentProps) {
+export default function InfoRoute({ loaderData: { load, nation, texts, savedAt }, actionData }: Route.ComponentProps) {
   return (
-    <Page
-      texts={texts}
-      wide
-      banner={{
-        title: "info.title",
-        lead: "home.door.info.note",
-        sigap: "sigap.info.text",
-      }}
-    >
-      <InfoScreen load={load} located={actionData?.located ?? null} savedAt={savedAt} />
+    <Page texts={texts} bleed>
+      <InfoScreen load={load} nation={nation} located={actionData?.located ?? null} savedAt={savedAt} />
     </Page>
   );
 }

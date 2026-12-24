@@ -96,7 +96,7 @@ function Picker({
   readonly busy: boolean;
   readonly before: View | null;
   readonly onSave: (districts: District[], hazards: number, threshold: number) => void;
-  readonly onCancel: (() => void) | null;
+  readonly onCancel: () => void;
   readonly said: Said;
 }) {
   const t = useText();
@@ -108,8 +108,12 @@ function Picker({
     onSave(districts, hazards, threshold);
   };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <fieldset className="flex flex-col gap-2">
+    <form
+      onSubmit={submit}
+      className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 border-t border-line pt-5 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
+      noValidate
+    >
+      <fieldset className="flex min-w-0 flex-col gap-2 md:max-lg:col-span-2">
         <legend className="mb-2 font-semibold">{t("info.warn.picked", { count: districts.length })}</legend>
         {districts.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
@@ -167,16 +171,14 @@ function Picker({
           </label>
         ))}
       </fieldset>
-      <div className="flex flex-wrap gap-3">
+      <div className="col-span-full flex flex-wrap gap-3">
         <Button type="submit" variant="primary" disabled={busy}>
           <Icon name="bell" className="size-5" />
           {before ? t("info.warn.update") : t("info.warn.save")}
         </Button>
-        {onCancel ? (
-          <Button type="button" variant="secondary" onClick={onCancel}>
-            {t("info.warn.cancel")}
-          </Button>
-        ) : null}
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          {t("info.warn.cancel")}
+        </Button>
       </div>
     </form>
   );
@@ -190,6 +192,8 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
   const [panel, setPanel] = useState<Panel>({ kind: "checking" });
   const [said, setSaid] = useState<Said>(null);
   const [busy, setBusy] = useState(false);
+  // A phone warned of nothing sees one button; its questions come once it is pressed.
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -254,51 +258,74 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
     }
     setBusy(false);
     setSaid("stopped");
+    setAsking(false);
     setPanel({ kind: "picking", before: null });
   };
 
   // Warnings this service cannot send are not offered at all (externally blocked features are removed).
   if (panel.kind === "checking" || panel.kind === "shut") return null;
+  const closed = panel.kind === "picking" && panel.before === null && !asking;
   return (
-    <section aria-labelledby="info-warn" aria-busy={busy} className="flex flex-col gap-4 card-surface p-4 md:p-6">
-      <div className="flex flex-col gap-1">
-        <h2 id="info-warn" className="text-card font-bold">
-          {t("info.warn.title")}
-        </h2>
-        <p className="max-w-[65ch] text-muted">{t("info.warn.lead")}</p>
-      </div>
-      {panel.kind === "unsupported" ? <Notice kind="info">{t("info.warn.unsupported")}</Notice> : null}
-      {panel.kind === "denied" || said === "denied" ? <Notice kind="error">{t("info.warn.denied")}</Notice> : null}
-      {said === "failed" ? <Notice kind="error">{t("info.warn.failed")}</Notice> : null}
-      {said === "stopped" ? <Notice kind="info">{t("info.warn.stopped")}</Notice> : null}
-      {panel.kind === "on" ? (
-        <div className="flex flex-col gap-3">
-          <p>
-            {t("info.warn.on", {
-              districts: panel.view.districts.map((district) => district.name).join(", "),
-              level: t(`info.warn.threshold.${panel.view.threshold}`),
-            })}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" onClick={() => setPanel({ kind: "picking", before: panel.view })}>
-              {t("info.warn.change")}
-            </Button>
-            <Button variant="secondary" disabled={busy} onClick={() => void stop()}>
-              <Icon name="bellOff" className="size-5" />
-              {t("info.warn.stop")}
-            </Button>
+    <section aria-labelledby="info-warn" aria-busy={busy} className="bg-shoal">
+      <div className="mx-auto flex max-w-[72rem] flex-col gap-5 px-4 py-8 md:px-6 lg:py-10">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+          <div className="flex flex-col gap-1.5">
+            <h2 id="info-warn" className="text-heading">
+              {t("info.warn.title")}
+            </h2>
+            <p className="max-w-[65ch] text-pretty text-muted">{t("info.warn.lead")}</p>
           </div>
+          {closed ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="main"
+              className="md:justify-self-start"
+              onClick={() => {
+                setSaid(null);
+                setAsking(true);
+              }}
+            >
+              <Icon name="bell" className="size-5" />
+              {t("info.warn.save")}
+            </Button>
+          ) : null}
+          {panel.kind === "on" ? (
+            <div className="flex flex-col gap-3">
+              <p className="font-semibold">
+                {t("info.warn.on", {
+                  districts: panel.view.districts.map((district) => district.name).join(", "),
+                  level: t(`info.warn.threshold.${panel.view.threshold}`),
+                })}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button variant="secondary" onClick={() => setPanel({ kind: "picking", before: panel.view })}>
+                  {t("info.warn.change")}
+                </Button>
+                <Button variant="secondary" disabled={busy} onClick={() => void stop()}>
+                  <Icon name="bellOff" className="size-5" />
+                  {t("info.warn.stop")}
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </div>
-      ) : null}
-      {panel.kind === "picking" ? (
-        <Picker
-          before={panel.before}
-          said={said}
-          busy={busy}
-          onSave={(districts, hazards, threshold) => void save(districts, hazards, threshold)}
-          onCancel={panel.before ? () => setPanel({ kind: "on", view: panel.before as View }) : null}
-        />
-      ) : null}
+        {panel.kind === "unsupported" ? <Notice kind="info">{t("info.warn.unsupported")}</Notice> : null}
+        {panel.kind === "denied" || said === "denied" ? <Notice kind="error">{t("info.warn.denied")}</Notice> : null}
+        {said === "failed" ? <Notice kind="error">{t("info.warn.failed")}</Notice> : null}
+        {said === "stopped" ? <Notice kind="info">{t("info.warn.stopped")}</Notice> : null}
+        {panel.kind === "picking" && !closed ? (
+          <Picker
+            before={panel.before}
+            said={said}
+            busy={busy}
+            onSave={(districts, hazards, threshold) => void save(districts, hazards, threshold)}
+            onCancel={
+              panel.before ? () => setPanel({ kind: "on", view: panel.before as View }) : () => setAsking(false)
+            }
+          />
+        ) : null}
+      </div>
     </section>
   );
 }

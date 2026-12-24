@@ -90,7 +90,8 @@ describe("public pages read on the server", () => {
           context: {
             api: async (_method: string, path: string) => {
               asked.push(path);
-              return response();
+              // The country's map beside the search.
+              return path === "/outlook/nation" ? json(null)() : response();
             },
           },
         } as Args)
@@ -121,12 +122,15 @@ describe("public pages read on the server", () => {
     expect(await load("?q=aceh", json({}, 503))).toEqual({ kind: "unreachable", query: "aceh" });
     const busy = apiEnvelope("limit.address.searches", { params: { limit: 60 } });
     expect(await load("?q=aceh", json(busy, 429))).toEqual({ kind: "limit", query: "aceh", envelope: busy });
-    expect(await load("?regency=11.08", json(OUTLOOK))).toEqual({ kind: "outlook", query: "", outlook: OUTLOOK });
+    expect(await load("?regency=11.08", json(OUTLOOK))).toEqual({ kind: "outlook", code: "11.08", outlook: OUTLOOK });
     expect(await load("?regency=99.99", json({}, 404))).toEqual({ kind: "none", query: "" });
     expect(await load("?regency=11.08", json({}, 503))).toEqual({ kind: "unavailable", query: "" });
     // The page of a typed search is stored by no browser; a regency's page may be.
     const stored = async (query: string) => {
-      const answer = await info.loader({ request: new Request(`http://localhost/info${query}`), context: {} } as Args);
+      const answer = await info.loader({
+        request: new Request(`http://localhost/info${query}`),
+        context: { api: json(null) },
+      } as Args);
       return info.headers({ loaderHeaders: new Headers(answer.init?.headers) } as Args).get("cache-control");
     };
     expect([await stored("?q=ab"), await stored("?q="), await stored("?regency=1108")]).toEqual([
@@ -134,7 +138,9 @@ describe("public pages read on the server", () => {
       "private, no-store",
       null,
     ]);
-    expect(asked).toEqual([
+    // A regency's page draws its own land, so the country's map is not asked for there.
+    expect(asked.filter((path) => path === "/outlook/nation")).toHaveLength(10);
+    expect(asked.filter((path) => path !== "/outlook/nation")).toEqual([
       "/places/search?q=aceh",
       "/places/search?q=uji",
       "/places/search?q=kota",
