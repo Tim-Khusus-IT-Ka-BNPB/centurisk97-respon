@@ -87,30 +87,36 @@ describe("the regencies the map names", () => {
           .concat("BNJ")
           .slice(0, 3),
       ),
-      regencyName: day % 2 === 0 ? "Kab. Ngawi" : "Kab. Pangkajene Dan Kepulauan",
+      regencyName: day % 2 === 0 ? "Kab. Mempawah" : "Kab. Pangkajene Dan Kepulauan",
     })),
   );
   const isLand = (x: number, y: number) =>
     shapes.land.rows[Math.floor(y / shapes.land.size)]?.[Math.floor(x / shapes.land.size)] === "1";
-  // The least room any words take: a short name and one threat, on the widest map.
-  const least = ({ label }: NationMark) => ({
-    left: label.side === "right" ? label.x : label.x - 130,
-    right: label.side === "right" ? label.x + 130 : label.x,
-    top: label.up ? label.y - 50 : label.y,
-    bottom: label.up ? label.y : label.y + 50,
-  });
+  // The room each name takes on the narrowest map with words on it, 64rem wide: as measured in a browser, with its gap.
+  const roomOf = ({ name, label }: NationMark) => {
+    const width = ((name === "Kab. Mempawah" ? 128 : 238) * NATION.width) / 1024;
+    const height = (38 * NATION.width) / 1024;
+    return [
+      {
+        left: label.side === "right" ? label.x : label.x - width,
+        right: label.side === "right" ? label.x + width : label.x,
+        top: label.up ? label.y - height : label.y,
+        bottom: label.up ? label.y : label.y + height,
+      },
+    ];
+  };
 
   test("words lie on open sea, on the sheet, clear of the counts and of each other", () => {
     let named = 0;
     const onLand: string[] = [];
     for (const day of days) {
-      const boxes = nationMarks(day).map(least);
+      const boxes = nationMarks(day).flatMap(roomOf);
       named += boxes.length;
       for (const [index, box] of boxes.entries()) {
         expect(Math.min(box.left, box.top)).toBeGreaterThanOrEqual(0);
         expect(box.right).toBeLessThanOrEqual(NATION.width);
         expect(box.bottom).toBeLessThanOrEqual(NATION.height);
-        expect(box.right > 1560 && box.top < 190).toBe(false);
+        expect(box.right > 1560 && box.top < 290).toBe(false);
         for (let x = box.left; x <= box.right; x += 10)
           for (let y = box.top; y <= box.bottom; y += 10) if (isLand(x, y)) onLand.push(`${x} ${y}`);
         for (const other of boxes.slice(index + 1))

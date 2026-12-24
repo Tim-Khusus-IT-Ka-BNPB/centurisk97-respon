@@ -77,27 +77,28 @@ function hasLand({ left, top, right, bottom }: Box): boolean {
 // How much of the map a CSS pixel covers on the narrowest map that shows words on it, 64rem wide (NationMap.tsx). On a
 // wider one the words take less of it, and stay as clear.
 const UNITS_PER_PX = NATION.width / 1024;
-// The words as wide as they get, in CSS pixels: on one line a name in bold, by its letters, on the next its level with
-// its threats, each in the language where it is longest.
-const WORDS = { letter: 8.4, level: 46, height: 38, gap: 6 } as const;
+// The words as wide as they get, in CSS pixels, measured in the page's own type: on one line a name in bold, by its
+// letters and the room its widest ones take (Mempawah), on the next its level with its threats, each in the language
+// where it is longest.
+const WORDS = { letter: 7.8, wide: 21, level: 38, height: 38, gap: 6 } as const;
 const THREAT: Readonly<Record<string, number>> = {
-  BNJ: 46,
-  LSR: 98,
-  API: 92,
-  ASP: 106,
-  GEL: 118,
-  ROB: 150,
-  CEX: 122,
+  BNJ: 45,
+  LSR: 104,
+  API: 98,
+  ASP: 113,
+  GEL: 139,
+  ROB: 145,
+  CEX: 137,
 };
 // The sea the home keeps for the counts, in the map's top right corner (NationLegend).
-const LEGEND: Box = { left: 1560, top: 0, right: NATION.width, bottom: 245 };
+const LEGEND: Box = { left: 1560, top: 0, right: NATION.width, bottom: 295 };
 const EDGE = 12;
 const CLEAR = 10;
 
 function wordsSize(name: string, threats: readonly string[]) {
   const second = threats.reduce<number>((sum, code) => sum + (THREAT[code] as number), WORDS.level);
   return {
-    width: (Math.max(name.length * WORDS.letter, second) + WORDS.gap) * UNITS_PER_PX,
+    width: (Math.max(name.length * WORDS.letter + WORDS.wide, second) + WORDS.gap) * UNITS_PER_PX,
     height: WORDS.height * UNITS_PER_PX,
   };
 }
