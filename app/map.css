@@ -308,6 +308,22 @@
   width: 2.75rem;
   height: 2.75rem;
 }
+/* The button that opens the map's sources, as large as any other. */
+.feed-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  min-height: 2.75rem;
+  padding-right: 2.75rem;
+  background: none;
+}
+.feed-map .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  background: var(--map-land);
+}
+.feed-map .maplibregl-ctrl .maplibregl-ctrl-attrib-button.maplibregl-ctrl-attrib-button {
+  width: 2.75rem;
+  height: 2.75rem;
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+}
 /* The land rises out of the stage's navy under the title, with no edge of its own. */
 .feed-map .maplibregl-canvas {
   mask-image: linear-gradient(to bottom, transparent, black 4rem);

@@ -3,6 +3,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import type { ProvinceRing } from "../../../src/domain/provinceRings";
+import { movesApart } from "../../lib/apart";
 import { boundsOf, INDONESIA, iconElement, type MapMarker } from "../../lib/deskMap";
 import { hazardIcon } from "../../lib/hazardIcons";
 import { SEA_TILES, seaStyle } from "../../lib/seaMap";
@@ -13,6 +14,10 @@ type Placed = MapMarker & { readonly centre: NonNullable<MapMarker["centre"]> };
 // Zoomed out past this, a ring per province stands in for the points (upstream's map, row 27), and leads to them.
 const RING_ZOOM = 6;
 const SOURCES_MS = 5000;
+// Marks near one another part so that each can be read and pressed: rings clear of each other, points so that each
+// shows its picture.
+const RING_GAP = 4;
+const POINT_SPACE = 26;
 const ringSize = (total: number) => 44 + Math.min(total, 20);
 
 // The feed on a map, drawn in the browser only, on the navy of its stage: the list beside it works with no
@@ -65,8 +70,8 @@ export function FeedMap({
         map.resize();
         const { markers: all, rings: provinces, t: text } = latest.current;
         const placed = all.filter((marker): marker is Placed => marker.centre !== null);
-        const points: HTMLElement[] = [];
-        const circles: HTMLElement[] = [];
+        const points: InstanceType<typeof maplibre.Marker>[] = [];
+        const circles: InstanceType<typeof maplibre.Marker>[] = [];
         for (const ring of provinces) {
           const circle = document.createElement("button");
           circle.type = "button";
@@ -86,8 +91,7 @@ export function FeedMap({
           circle.addEventListener("click", () =>
             map.easeTo({ center: [ring.point.lon, ring.point.lat], zoom: RING_ZOOM + 1.5 }),
           );
-          circles.push(circle);
-          new maplibre.Marker({ element: circle }).setLngLat([ring.point.lon, ring.point.lat]).addTo(map);
+          circles.push(new maplibre.Marker({ element: circle }).setLngLat([ring.point.lon, ring.point.lat]).addTo(map));
         }
         for (const marker of placed) {
           const button = document.createElement("button");
@@ -104,16 +108,27 @@ export function FeedMap({
             card?.scrollIntoView({ behavior: "smooth", block: "center" });
             card?.focus({ preventScroll: true });
           });
-          points.push(button);
-          new maplibre.Marker({ element: button }).setLngLat([marker.centre.lon, marker.centre.lat]).addTo(map);
+          points.push(
+            new maplibre.Marker({ element: button }).setLngLat([marker.centre.lon, marker.centre.lat]).addTo(map),
+          );
         }
         const bounds = boundsOf(placed.map((marker) => marker.centre));
         if (bounds !== null) map.fitBounds(bounds, { padding: 56, maxZoom: 11, duration: 0 });
+        const part = (marks: typeof points, space: (one: number, other: number) => number) => {
+          const moves = movesApart(
+            marks.map((mark) => map.project(mark.getLngLat())),
+            space,
+          );
+          for (const [index, { x, y }] of moves.entries()) marks[index]?.setOffset([x, y]);
+        };
+        const width = (index: number) => ringSize((provinces[index] as ProvinceRing).total);
         // Far out the rings, near in the points; with no rings the points always.
         const show = () => {
           const far = circles.length > 0 && map.getZoom() < RING_ZOOM;
-          for (const circle of circles) circle.style.display = far ? "" : "none";
-          for (const point of points) point.style.display = far ? "none" : "";
+          for (const circle of circles) circle.getElement().style.display = far ? "" : "none";
+          for (const point of points) point.getElement().style.display = far ? "none" : "";
+          if (far) part(circles, (one, other) => (width(one) + width(other)) / 2 + RING_GAP);
+          else part(points, () => POINT_SPACE);
         };
         map.on("zoom", show);
         show();

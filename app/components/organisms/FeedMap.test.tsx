@@ -31,6 +31,10 @@ class FakeMap {
     this[event] = listener;
   }
   resize() {}
+  // Ten pixels to a degree, whatever the zoom.
+  project([lon, lat]: [number, number]) {
+    return { x: lon * 10, y: -lat * 10 };
+  }
   getZoom() {
     return this.zoom;
   }
@@ -51,6 +55,16 @@ class FakeMarker {
   at: unknown = null;
   constructor(readonly options: { element: HTMLElement }) {
     made.markers.push(this);
+  }
+  offset: unknown = null;
+  setOffset(offset: unknown) {
+    this.offset = offset;
+  }
+  getLngLat() {
+    return this.at;
+  }
+  getElement() {
+    return this.options.element;
   }
   setLngLat(at: unknown) {
     this.at = at;
@@ -119,6 +133,30 @@ describe("the feed map", () => {
     document.documentElement.dataset.theme = "light";
     view.unmount();
     expect(map.removed).toBe(true);
+  });
+
+  test("two events of one village stand beside each other, and so do the rings of near provinces", async () => {
+    made.maps.length = 0;
+    made.markers.length = 0;
+    const ring = (provinceName: string, lon: number) => ({
+      provinceName,
+      point: { lat: 5, lon },
+      total: 1,
+      slices: [{ hazardType: "flood", count: 1 }],
+    });
+    const view = draw([FEED_ENTRY, { ...FEED_ENTRY, id: "again" }], [ring("Aceh", 97), ring("Riau", 98)]);
+    await waitFor(() => expect(made.maps).toHaveLength(1));
+    const map = made.maps[0] as FakeMap;
+    map.load?.();
+    const offsets = () => made.markers.map((marker) => marker.offset);
+    expect(offsets()).toEqual([[0, 0], [39, 0], null, null]);
+    map.zoom = 8;
+    map.zoomed?.();
+    expect(offsets().slice(2)).toEqual([
+      [0, 0],
+      [26, 0],
+    ]);
+    view.unmount();
   });
 
   test("the entry pointed at stands out on the map", async () => {
