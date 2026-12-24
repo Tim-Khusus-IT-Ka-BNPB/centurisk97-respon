@@ -15,17 +15,20 @@ export function DraftAside({ draft }: { readonly draft: DraftBody }) {
   const sorry = toldOfDanger(draft);
   return (
     <>
-      <div className="flex flex-col gap-2">
+      <section aria-labelledby="aside-progress" className="flex flex-col gap-2">
         {news ? (
           <>
-            <p className="text-body font-bold tabular-nums">
+            <h2 id="aside-progress" className="text-body font-bold tabular-nums">
               {t("followUp.aside", { ticketNumber: draft.followUpOf as string })}
-            </p>
+            </h2>
             <p>{t("followUp.asideLead")}</p>
           </>
         ) : (
           <>
-            <p className="font-bold tabular-nums">{t("card.summary.complete", { percent: draft.completePercent })}</p>
+            <h2 id="aside-progress" className="text-body font-bold">
+              {t("chat.aside.progress")}
+            </h2>
+            <p className="tabular-nums">{t("card.summary.complete", { percent: draft.completePercent })}</p>
             <ProgressBar percent={draft.completePercent} />
           </>
         )}
@@ -36,7 +39,7 @@ export function DraftAside({ draft }: { readonly draft: DraftBody }) {
             date: longDate(t, kept),
           })}
         </p>
-      </div>
+      </section>
       <div className="flex flex-col border-t border-line pt-1">
         {/* With the chat closed there is no box to type them in. */}
         {draft.chatClosedUntil === null ? (
