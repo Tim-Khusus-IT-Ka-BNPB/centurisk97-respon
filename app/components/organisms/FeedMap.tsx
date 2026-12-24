@@ -21,13 +21,16 @@ type Placed = MapMarker & { readonly centre: NonNullable<MapMarker["centre"]> };
 
 // Zoomed out past this, a ring per province stands in for the points (upstream's map, row 27), and opens to them.
 const RING_ZOOM = 6;
-// Clear of the title's edge above, and of the list docked below on a phone.
-const FIT = { padding: { top: 64, right: 64, bottom: 80, left: 64 }, maxZoom: 11 };
+// Clear of the title above, and on a phone of the list docked below and of the sources, open over it at first.
+const FIT = { padding: { top: 52, right: 64, bottom: 96, left: 64 }, maxZoom: 11 };
 const SOURCES_MS = 5000;
 const ringSize = (total: number) => 44 + Math.min(total, 20);
 // A mark's own width with a little air, so that marks near one another part and each can be read and pressed.
 const POINT_SIZE = 40;
 const RING_GAP = 4;
+// The two zoom buttons in the map's corner, each with its air, under which no name lies.
+const ZOOM_SIZE = 56;
+const ZOOM_AT = [28, 72];
 
 // The feed on a map, drawn in the browser only, on the navy of its stage: the list beside it works with no
 // script, and until it is drawn the nation's quiet map lies under it. Each marker stands at its village's centre
@@ -184,10 +187,12 @@ export function FeedMap({
             pin.setOffset([move.x, move.y]);
             return { x: x + move.x, y: y + move.y, size };
           });
+          const room = element.clientWidth;
+          const zooms = ZOOM_AT.map((y) => ({ x: room - ZOOM_SIZE / 2, y, size: ZOOM_SIZE }));
           const sides = namesBeside(
-            stand,
-            shown.map((one) => one.name),
-            element.clientWidth,
+            [...stand, ...zooms],
+            [...shown.map((one) => one.name), ...zooms.map(() => 0)],
+            room,
           );
           for (const [index, { pin }] of shown.entries()) pin.getElement().dataset.name = sides[index] ?? "none";
         };

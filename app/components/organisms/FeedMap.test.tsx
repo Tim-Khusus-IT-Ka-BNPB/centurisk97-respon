@@ -136,7 +136,7 @@ describe("the feed map", () => {
           [97.2, 5.1],
           [97.2, 5.1],
         ],
-        { padding: { top: 64, right: 64, bottom: 80, left: 64 }, maxZoom: 11, duration: 0 },
+        { padding: { top: 52, right: 64, bottom: 96, left: 64 }, maxZoom: 11, duration: 0 },
       ],
     ]);
     map.idle?.();
@@ -183,10 +183,13 @@ describe("the feed map", () => {
     ];
     try {
       const east = { ...FEED_ENTRY.place, villageName: "Uji Dua" };
+      const corner = { ...FEED_ENTRY.place, villageName: "Uji Tiga" };
       const view = draw([
         FEED_ENTRY,
         { ...FEED_ENTRY, id: "again" },
         { ...FEED_ENTRY, id: "east", place: east, centre: { lat: 9, lon: 105 } },
+        // Room on its right but for the zoom buttons in the corner.
+        { ...FEED_ENTRY, id: "corner", place: corner, centre: { lat: -3, lon: 95 } },
       ]);
       await waitFor(() => expect(made.maps).toHaveLength(1));
       (made.maps[0] as FakeMap).load?.();
@@ -194,11 +197,17 @@ describe("the feed map", () => {
       // The other mark of the first village stands where the name would, on the side it moved to.
       // The map's own names are told of the marks shown and of the names beside them.
       const words = (made.maps[0] as FakeMap).taken as ReturnType<typeof takenBy>;
-      expect(words.features.map((one) => one.properties.words)).toEqual(["OOO Uji Satu", "OOO", "OOO Uji Dua"]);
+      expect(words.features.map((one) => one.properties.words)).toEqual([
+        "OOO Uji Satu",
+        "OOO",
+        "OOO Uji Dua",
+        "OOO Uji Tiga",
+      ]);
       expect(named).toEqual([
         ["Uji Satu", "left"],
         ["Uji Satu", "none"],
         ["Uji Dua", "left"],
+        ["Uji Tiga", "left"],
       ]);
       view.unmount();
     } finally {
@@ -305,7 +314,7 @@ describe("the feed map", () => {
         [95, 4],
         [98, 5],
       ],
-      { padding: { top: 64, right: 64, bottom: 80, left: 64 }, maxZoom: 11 },
+      { padding: { top: 52, right: 64, bottom: 96, left: 64 }, maxZoom: 11 },
     ]);
     expect([ring?.style.display, point?.style.display]).toEqual(["none", ""]);
     expect(document.activeElement).toBe(point);
