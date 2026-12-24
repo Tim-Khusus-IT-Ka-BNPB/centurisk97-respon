@@ -60,7 +60,8 @@ describe("the regional outlook", () => {
   });
 
   test("a place with no land of its own in the data keeps its days; its search changes place", async () => {
-    draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, mapRatio: null } });
+    draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, regencyName: "Kab. Uji", mapRatio: null } });
+    expect(await screen.findByRole("heading", { level: 1, name: "Kab. Uji" })).toBeTruthy();
     expect(await screen.findAllByRole("radio")).toHaveLength(3);
     expect(document.querySelector("use")).toBeNull();
     expect((screen.getByRole("searchbox", { name: "Ganti wilayah" }) as HTMLInputElement).value).toBe("");

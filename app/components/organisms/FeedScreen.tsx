@@ -159,22 +159,20 @@ export function FeedCard({
               </div>
             </figure>
           ) : null}
-          {follow === null && !commentsLink ? null : (
+          {commentsLink ? (
             <div className="-ms-2 -mb-2 flex flex-wrap items-center gap-x-2">
               {follow === null ? null : (
                 <FollowButton entry={entry} follows={follow.follows} onToggle={follow.onToggle} />
               )}
-              {commentsLink ? (
-                <Link
-                  to={`/feed/${entry.id}`}
-                  className={buttonStyles({ variant: "link", size: "min", className: "no-underline hover:underline" })}
-                >
-                  <Icon name="messageSquare" className="size-4" />
-                  {t("feed.comments.link")}
-                </Link>
-              ) : null}
+              <Link
+                to={`/feed/${entry.id}`}
+                className={buttonStyles({ variant: "link", size: "min", className: "no-underline hover:underline" })}
+              >
+                <Icon name="messageSquare" className="size-4" />
+                {t("feed.comments.link")}
+              </Link>
             </div>
-          )}
+          ) : null}
         </div>
       </article>
     </li>

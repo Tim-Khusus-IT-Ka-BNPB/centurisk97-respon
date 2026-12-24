@@ -145,7 +145,8 @@ export function FeedMap({
     };
   }, []);
   useEffect(() => {
-    for (const mark of container.current?.querySelectorAll<HTMLElement>("[data-anchor]") ?? [])
+    const element = container.current as HTMLElement;
+    for (const mark of element.querySelectorAll<HTMLElement>("[data-anchor]"))
       mark.toggleAttribute("data-pointed", mark.dataset.anchor === pointed);
   }, [pointed]);
   return (
