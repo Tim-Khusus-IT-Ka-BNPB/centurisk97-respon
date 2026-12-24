@@ -31,4 +31,16 @@ describe("the land beside a report", () => {
     expect(await screen.findByText("Saya bantu sampai laporan lengkap")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Yang sudah dicatat" })).toBeNull();
   });
+
+  test("says nothing cheerful once a danger was told", async () => {
+    const danger = { kind: "danger" as const, copyKey: "draft.life.note", params: {}, retryAt: null };
+    renderPage(
+      <>
+        <p>Isi</p>
+        <ReportLand draft={{ ...draft, villageCode: null, notices: [danger] }} />
+      </>,
+    );
+    await screen.findByText("Isi");
+    expect(screen.queryByText("Saya bantu sampai laporan lengkap")).toBeNull();
+  });
 });

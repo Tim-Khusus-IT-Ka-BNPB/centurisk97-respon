@@ -77,6 +77,12 @@ describe("Sigap beside the conversation", () => {
   const lifeLine = { kind: "lifeLine", copyKey: "notice.lifeLine", params: {}, retryAt: null } as const;
   const resumed = { ...lifeLine, kind: "resumed", copyKey: "notice.resumed" } as const;
   const danger = { ...lifeLine, kind: "danger", copyKey: "chronology.landslide.step5.danger" } as const;
+  const victims: DraftBody["noted"][number] = {
+    fieldId: "victims",
+    state: "value",
+    value: { kind: "options", optionIds: ["yes"], otherText: null },
+    origin: "tappedOption",
+  };
   const told = SAMPLE_DRAFTS.choice.transcript.concat({
     speaker: "reporter",
     textMasked: "Ada yang terjebak",
@@ -89,6 +95,11 @@ describe("Sigap beside the conversation", () => {
     ["a danger the steps found", { transcript: told, notices: [danger] }, true],
     ["a report opened again", { transcript: told, notices: [lifeLine, resumed] }, false],
     ["the summary", { transcript: told, notices: [lifeLine], card: SAMPLE_DRAFTS.summary.card }, false],
+    [
+      "the summary of a report with victims",
+      { transcript: told, noted: [victims], card: SAMPLE_DRAFTS.summary.card },
+      true,
+    ],
   ])("is sorry only for a danger told: %s", async (_when, over, sorry) => {
     renderPage(<DraftAside draft={{ ...SAMPLE_DRAFTS.choice, ...over }} />);
     await screen.findByRole("link", { name: "Telepon 112" });

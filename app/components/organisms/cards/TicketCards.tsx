@@ -266,7 +266,7 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
         headingId={headingIdOf(card)}
         title={t("card.sent.heading")}
         lead={t("card.sent.contactPromise")}
-        pose="jempol"
+        pose="tablet"
         focusHeading={!thanking}
         data-card-kind={card.kind}
         data-card-id={card.cardId}

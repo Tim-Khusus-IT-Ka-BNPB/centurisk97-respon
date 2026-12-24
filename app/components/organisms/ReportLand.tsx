@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { DraftBody } from "../../../src/contract/draft";
 import { hazardOf, rowParts } from "../../../src/copy/values";
+import { toldOfDanger } from "../../lib/sigapPose";
 import { useText } from "../../lib/text";
 import { NationMap } from "./NationMap";
 import { SigapAvatar } from "./SigapAvatar";
@@ -54,7 +55,7 @@ export function ReportLand({ draft }: { readonly draft: DraftBody }) {
   const t = useText();
   const { villageCode, noted } = draft;
   const place = placeOf(noted);
-  if (villageCode === null || place === null) return <QuietLand />;
+  if (villageCode === null || place === null) return <QuietLand words={!toldOfDanger(draft)} />;
   const hazardType = hazardOf([{ groupId: "", rows: [...noted] }]);
   const rows = noted
     .filter((row) => row.fieldId !== "chronology")
