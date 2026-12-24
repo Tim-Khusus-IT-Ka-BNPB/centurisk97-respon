@@ -153,7 +153,7 @@ test("one tap shows who to call before the phone is read, and is for a reporter 
   for (const phone of ["112", "117"])
     await expect(page.getByRole("main").locator(`a[href="tel:${phone}"]`).first()).toBeVisible();
   await expect(page.getByText(/Terkirim ke meja BNPB dengan nomor LA-/)).toBeVisible({ timeout: 40_000 });
-  await expect(page.getByRole("link", { name: /^BPBD Aceh Utara/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /BPBD Aceh Utara$/ })).toBeVisible();
   await noSidewaysScroll(page);
   await page.screenshot({ path: info.outputPath("one-tap.png"), fullPage: true });
   const ticket = /LA-\d{6}-\d{2,}/.exec((await page.getByRole("status").textContent()) ?? "")?.[0] as string;

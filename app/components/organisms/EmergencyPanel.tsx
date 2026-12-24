@@ -4,13 +4,7 @@ import { LifeLine } from "./LifeLine";
 
 // Above the start page of an emergency: that the way is short, and the number that is shorter.
 export function EmergencyStart() {
-  const t = useText();
-  return (
-    <div className="flex flex-col gap-3">
-      <p>{t("emergency.startLead")}</p>
-      <LifeLine />
-    </div>
-  );
+  return <LifeLine textKey="emergency.startLead" />;
 }
 
 // When a life is at risk a report waits too long: the number to call now and BNPB's call center.
