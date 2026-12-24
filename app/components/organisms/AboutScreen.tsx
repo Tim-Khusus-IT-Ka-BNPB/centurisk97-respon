@@ -57,7 +57,7 @@ export function AboutScreen() {
             {FLOW.map((step, index) => (
               <li
                 key={step}
-                className="stage-line relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 pb-8 last:pb-0 not-last:before:bg-primary/40! md:grid-cols-[auto_13rem_minmax(0,1fr)]"
+                className="stage-line relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 pb-8 last:pb-0 not-last:before:bg-primary/40! md:grid-cols-[auto_17rem_minmax(0,1fr)]"
               >
                 <span
                   aria-hidden="true"

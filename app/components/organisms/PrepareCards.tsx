@@ -151,7 +151,7 @@ function Stages({
       {stages.map((list, index) => (
         <li
           key={list.kind}
-          className="stage-line relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 pb-8 last:pb-0 not-last:before:bg-primary/40! md:grid-cols-[auto_11rem_minmax(0,1fr)]"
+          className="stage-line relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 pb-8 last:pb-0 not-last:before:bg-primary/40! md:grid-cols-[auto_13rem_minmax(0,1fr)]"
         >
           <span
             aria-hidden="true"
