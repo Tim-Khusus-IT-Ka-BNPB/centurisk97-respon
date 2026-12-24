@@ -126,7 +126,7 @@ export function OutlookStage({ code, outlook }: { readonly code: string; readonl
           <InfoSearch query="" unreachable={false} change />
         </div>
         <div className="flex min-w-0 flex-col gap-3 px-4 pt-5 pb-6 md:px-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:gap-5 lg:p-0">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 lg:justify-start">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 md:justify-start">
             <h1
               id="info-place"
               tabIndex={-1}
