@@ -141,7 +141,9 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
   const pose = sigapPose(draft);
   const [search] = useSearchParams();
   const rating = search.has("rate");
-  const heading = useMountFocus<HTMLHeadingElement>(true);
+  // The whole of the thanks is one way on, so that takes the focus: a heading inside it would send the next Tab behind.
+  const onward = useMountFocus<HTMLAnchorElement>(!rating);
+  const question = useMountFocus<HTMLHeadingElement>(rating);
   const problem = problemOf(envelope, "rating");
   return (
     <div
@@ -161,7 +163,7 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
           <input type="hidden" name="action" value="rate" />
           <input type="hidden" name="ticketNumber" value={card.ticketNumber} />
           <input type="hidden" name="turnKey" value={turnKey} />
-          <h2 id="thanks-title" ref={heading} tabIndex={-1} autoFocus className="text-card font-bold text-balance">
+          <h2 id="thanks-title" ref={question} tabIndex={-1} autoFocus className="text-card font-bold text-balance">
             {t("card.sent.rate.question")}
           </h2>
           <div className="grid w-full grid-cols-5 gap-2">
@@ -185,10 +187,12 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
         </Form>
       ) : (
         <Link
+          ref={onward}
+          autoFocus
           to="?rate"
           replace
           preventScrollReset
-          className="relative flex min-h-full w-full max-w-md flex-col items-center justify-center gap-4 text-center no-underline"
+          className="group/onward relative flex min-h-full w-full max-w-md flex-col items-center justify-center gap-4 text-center no-underline outline-none"
         >
           <span className="relative flex size-44 items-end justify-center">
             <span aria-hidden="true" className="absolute inset-x-4 bottom-1 h-6 rounded-full bg-black/25 blur-md" />
@@ -205,7 +209,7 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
             </span>
           </span>
           <span className="pt-2 text-on-hero-muted">{t("card.sent.thanks.label")}</span>
-          <h2 id="thanks-title" ref={heading} tabIndex={-1} autoFocus className="text-display text-balance">
+          <h2 id="thanks-title" className="text-display text-balance">
             {t("card.sent.thanks.title", { firstName: card.firstName })}
           </h2>
           <span className="my-1 flex flex-col gap-1">
@@ -213,7 +217,14 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
             <span className="text-ticket font-bold tabular-nums">{card.ticketNumber}</span>
           </span>
           <span className="max-w-[34ch] text-balance text-on-hero-muted">{t("card.sent.contactPromise")}</span>
-          <span className={buttonStyles({ variant: "accent", size: "main", className: "mt-4 px-6" })}>
+          <span
+            className={buttonStyles({
+              variant: "accent",
+              size: "main",
+              className:
+                "mt-4 px-6 group-focus-visible/onward:outline-3 group-focus-visible/onward:outline-offset-3 group-focus-visible/onward:outline-(--focus)",
+            })}
+          >
             {t("card.sent.thanks.next")}
           </span>
         </Link>
@@ -271,6 +282,7 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
         lead={t("card.sent.contactPromise")}
         pose={sigapPose(draft)}
         focusHeading={!thanking}
+        inert={thanking}
         data-card-kind={card.kind}
         data-card-id={card.cardId}
       >
@@ -341,7 +353,9 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
           {t("card.sent.new")}
         </Link>
       </AskCard>
-      <ImportantNumbers nearest={card.nearest} />
+      <div className="contents" inert={thanking}>
+        <ImportantNumbers nearest={card.nearest} />
+      </div>
     </>
   );
 }

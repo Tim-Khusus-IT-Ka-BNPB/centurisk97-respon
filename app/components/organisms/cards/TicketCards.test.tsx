@@ -133,7 +133,7 @@ describe("ticket card", () => {
   });
 
   test("drawn with the page, the thanks, the rating question or the ticket has the server's autofocus", () => {
-    expect(autofocused(SAMPLE_DRAFTS.sent)).toEqual(["Terima kasih, Uji!"]);
+    expect(autofocused(SAMPLE_DRAFTS.sent)).toEqual([expect.stringContaining("Terima kasih, Uji!")]);
     expect(autofocused(SAMPLE_DRAFTS.sent, "/report/d?rate")).toEqual(["Bagaimana pengalaman melapor Anda?"]);
     expect(autofocused(withCard({ rating: 4 }))).toEqual(["Terima kasih, laporan Anda sudah kami terima"]);
   });
@@ -163,8 +163,13 @@ describe("ticket card", () => {
     expect(within(dialog).getByText("LA-231126-01")).toBeTruthy();
     const next = within(dialog).getByRole("link", { name: /Ketuk di mana saja untuk lanjut/ });
     expect(next.getAttribute("href")).toBe("/report/d?rate");
+    // The keyboard starts on that way on, and what lies behind is out of its reach until the thanks are done.
+    await waitFor(() => expect(document.activeElement).toBe(next));
+    const behind = [screen.getByTestId("ticket-number"), screen.getByText("Nomor darurat nasional")];
+    expect(behind.map((one) => one.closest("[inert]") !== null)).toEqual([true, true]);
     fireEvent.click(next);
-    await screen.findByRole("alertdialog", { name: "Bagaimana pengalaman melapor Anda?" });
+    const question = await screen.findByRole("heading", { name: "Bagaimana pengalaman melapor Anda?" });
+    await waitFor(() => expect(document.activeElement).toBe(question));
   });
 
   test("a rating posts the number and the choice, and a refused one says the allowed values", async () => {
