@@ -32,8 +32,7 @@ const AT: Partial<Readonly<Record<Card["kind"], SigapPose>>> = {
 // an emergency, and where people hurt or missing are asked about, nothing about him plays. Once such a report is
 // sent he is calm, on his radio, for it is on its way to those who help.
 export function sigapPose(draft: DraftBody): SigapPose {
-  if (draft.card.kind === "sent" && toldOfDanger(draft)) return "ht";
-  if (toldOfDanger(draft)) return "sedih";
+  if (toldOfDanger(draft)) return draft.card.kind === "sent" ? "ht" : "sedih";
   if (draft.flow === "emergency" || draft.step?.key === "victims") return "ht";
   return AT[draft.card.kind] ?? "tablet";
 }
