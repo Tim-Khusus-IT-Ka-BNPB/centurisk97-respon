@@ -29,7 +29,7 @@ export function traceBorders(owners: Int32Array, width: number, height: number):
   const right = (x: number, y: number, way: number) => left(x, y, (way + 1) % 4);
   const isBorder = (x: number, y: number, way: number) => left(x, y, way) !== right(x, y, way);
   // An edge by the corner it goes east or south from, the same walked either way.
-  const walked = new Set<number>();
+  const walked = new Uint8Array((width + 1) * (height + 1) * 2);
   const edge = (x: number, y: number, way: number) =>
     ((way === 3 ? y - 1 : y) * (width + 1) + (way === 2 ? x - 1 : x)) * 2 + (way % 2);
 
@@ -37,7 +37,7 @@ export function traceBorders(owners: Int32Array, width: number, height: number):
     const corners: Corner[] = [[startX, startY]];
     let [x, y, way] = [startX, startY, first];
     for (;;) {
-      walked.add(edge(x, y, way));
+      walked[edge(x, y, way)] = 1;
       const [dx, dy] = STEPS[way] as Corner;
       [x, y] = [x + dx, y + dy];
       const back = (way + 2) % 4;
@@ -49,26 +49,28 @@ export function traceBorders(owners: Int32Array, width: number, height: number):
     }
   };
 
-  const meets: Corner[] = [];
-  const turns: Corner[] = [];
+  // Every corner and way a border leaves by, those where borders meet before those along one.
+  type Start = readonly [x: number, y: number, way: number];
+  const meets: Start[] = [];
+  const passed: Start[] = [];
   for (let y = 0; y <= height; y += 1) {
+    // The cells round a corner: a and b above it, c and d below.
     let a = NOBODY;
     let c = NOBODY;
     for (let x = 0; x <= width; x += 1) {
       const b = owner(x, y - 1);
       const d = owner(x, y);
-      if ((a !== b || c !== d) && (a !== c || b !== d)) {
-        const edges = Number(a !== b) + Number(c !== d) + Number(a !== c) + Number(b !== d);
-        (edges > 2 ? meets : turns).push([x, y]);
-      }
+      const starts = Number(b !== d) + Number(c !== d) + Number(a !== c) + Number(a !== b) > 2 ? meets : passed;
+      if (b !== d) starts.push([x, y, 0]);
+      if (c !== d) starts.push([x, y, 1]);
+      if (a !== c) starts.push([x, y, 2]);
+      if (a !== b) starts.push([x, y, 3]);
       a = b;
       c = d;
     }
   }
   const borders: Border[] = [];
-  for (const [x, y] of [...meets, ...turns])
-    for (let way = 0; way < 4; way += 1)
-      if (isBorder(x, y, way) && !walked.has(edge(x, y, way))) borders.push(walk(x, y, way));
+  for (const [x, y, way] of [...meets, ...passed]) if (!walked[edge(x, y, way)]) borders.push(walk(x, y, way));
   return borders;
 }
 
@@ -126,7 +128,7 @@ export function pathOf(lines: readonly (readonly Corner[])[], closed: boolean): 
       const steps = line
         .slice(1)
         .flatMap(([x, y], index) => [x - (line[index] as Corner)[0], y - (line[index] as Corner)[1]]);
-      return `M${line[0]?.join(" ")}l${steps.join(" ")}${closed ? "z" : ""}`;
+      return `M${(line[0] as Corner).join(" ")}l${steps.join(" ")}${closed ? "z" : ""}`;
     })
     .join("")
     .replaceAll(" -", "-");
