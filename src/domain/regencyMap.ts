@@ -90,6 +90,8 @@ export function boxRatio(box: Box): number {
 // Each cell's village: the one its middle lies in, crossing an odd number of edges (src/domain/geo.ts).
 function laidOut(villages: readonly VillageShape[], { width, height, at }: Sheet): Int32Array {
   const owners = new Int32Array(width * height).fill(NOBODY);
+  // The first cell of a row with its middle past x, or the nearest there is.
+  const cellAt = (x: number) => Math.max(0, Math.min(width, Math.ceil(x - 0.5)));
   villages.forEach(({ rings }, index) => {
     const crossings = new Map<number, number[]>();
     for (const ring of rings)
@@ -109,11 +111,9 @@ function laidOut(villages: readonly VillageShape[], { width, height, at }: Sheet
       });
     for (const [y, row] of crossings) {
       row.sort((a, b) => a - b);
-      for (let pair = 0; pair < row.length; pair += 2) {
-        const from = Math.max(0, Math.ceil((row[pair] as number) - 0.5));
-        const to = Math.min(width, Math.ceil((row[pair + 1] as number) - 0.5));
-        if (from < to) owners.fill(index, y * width + from, y * width + to);
-      }
+      row.forEach((x, cross) => {
+        if (cross % 2 === 0) owners.fill(index, y * width + cellAt(x), y * width + cellAt(row[cross + 1] as number));
+      });
     }
   });
   return owners;
@@ -124,30 +124,28 @@ function laidOut(villages: readonly VillageShape[], { width, height, at }: Sheet
 function closeGaps(owners: Int32Array, width: number, reach: number): void {
   const beside = (cell: number) => [cell - 1, cell + 1, cell - width, cell + width];
   const isFree = (cell: number) => owners[cell] === NOBODY;
-  let front: number[] = [];
-  for (let cell = 0; cell < owners.length; cell += 1)
-    if (!isFree(cell) && (isFree(cell - 1) || isFree(cell + 1) || isFree(cell - width) || isFree(cell + width)))
-      front.push(cell);
-  const grown = new Set<number>();
-  for (let step = 0; step < reach; step += 1) {
-    const next: number[] = [];
-    for (const cell of front)
-      for (const one of beside(cell))
-        if (isFree(one)) {
+  const isOpen = (cell: number) =>
+    [owners[cell - 1], owners[cell + 1], owners[cell - width], owners[cell + width]].includes(NOBODY);
+  // From these cells on, step by step, those beside one that may be taken go to its owner; all that were.
+  const spread = (from: Iterable<number>, take: (cell: number) => boolean) => {
+    const taken = new Set<number>();
+    let front = [...from];
+    for (let step = 0; step < reach; step += 1)
+      front = front.flatMap((cell) => {
+        const next = beside(cell).filter(take);
+        for (const one of next) {
           owners[one] = owners[cell] as number;
-          next.push(one);
-          grown.add(one);
+          taken.add(one);
         }
-    front = next;
-  }
-  front = [...grown].filter((cell) => beside(cell).some(isFree));
-  for (let step = 0; step < reach; step += 1) {
-    for (const cell of front) {
-      owners[cell] = NOBODY;
-      grown.delete(cell);
-    }
-    front = [...new Set(front.flatMap((cell) => beside(cell).filter((one) => grown.has(one))))];
-  }
+        return next;
+      });
+    return taken;
+  };
+  const edge = new Set<number>();
+  for (const cell of owners.keys()) if (!isFree(cell) && isOpen(cell)) edge.add(cell);
+  const grown = spread(edge, isFree);
+  const open = [...grown].flatMap((cell) => beside(cell).filter(isFree));
+  spread(open, (cell) => grown.delete(cell));
 }
 
 function drawn(villages: readonly VillageShape[], box: Box, side: number) {
@@ -214,11 +212,10 @@ export function villageBox({ box }: Pick<VillageShape, "box">): Box {
 export function villageSvg(village: VillageShape, around: readonly VillageShape[]): string {
   const { sheet, borders } = drawn(around, villageBox(village), VILLAGE_SIDE);
   const district = village.code.slice(0, "32.01.01".length);
-  const code = (owner: number) => around[owner]?.code ?? "";
   return svgOf(sheet, "slice", {
     land: landOf(borders, isOwned),
     lines: linesOf(borders),
-    district: landOf(borders, (owner) => code(owner).startsWith(district)),
-    village: landOf(borders, (owner) => code(owner) === village.code),
+    district: landOf(borders, (owner) => around[owner]?.code.startsWith(district) ?? false),
+    village: landOf(borders, (owner) => around[owner]?.code === village.code),
   });
 }
