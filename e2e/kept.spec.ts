@@ -32,6 +32,7 @@ test("pages reached only by taps open their own kept copy with no signal", async
   for (const [path, name] of [
     ["/info", "Info daerah"],
     ["/help", "Bantuan"],
+    ["/about", "Tentang Respon Bencana BNPB"],
     ["/privacy", "Kebijakan privasi"],
   ] as const) {
     await page.goto(path);
@@ -42,10 +43,11 @@ test("pages reached only by taps open their own kept copy with no signal", async
   // An old address of a section lands on what took it over: help's Edukasi siaga card.
   await page.goto("/help#help-education");
   await expect(page.locator("#help-education")).toBeInViewport();
-  // A link to a section of another page opens that page's kept copy at the section.
-  await tap(page, "/about#about-contact");
-  await expect(page.locator("#about-contact")).toBeInViewport();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tentang Respon Bencana BNPB");
+  // A link to a section of another page opens that page's kept copy at the section: a topic help's search found.
+  await page.getByRole("searchbox").fill("tas siaga");
+  await tap(page, "/prepare#prepare-tas-siaga");
+  await expect(page.locator("#prepare-tas-siaga")).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Edukasi siaga");
   // Each kept page brought every file it asks for: built files, figures, maps and marks.
   expect(missing).toEqual([]);
   await context.setOffline(false);
