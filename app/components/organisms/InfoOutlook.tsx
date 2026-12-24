@@ -64,11 +64,15 @@ function DayRow({ day, picked }: { readonly day: Day; readonly picked: boolean }
         className="size-[1.125rem] shrink-0 cursor-pointer appearance-none rounded-full border-2 border-control bg-surface checked:border-ink checked:bg-accent"
       />
       <span className="flex min-w-0 flex-col wrap-break-word">
-        <b className="font-bold text-card leading-tight tracking-[-0.01em] group-hover/day:underline">
+        {/* Read out as one date, drawn as two lines. */}
+        <span className="sr-only">{named}</span>
+        <b
+          aria-hidden="true"
+          className="font-bold text-card leading-tight tracking-[-0.01em] group-hover/day:underline"
+        >
           {named.slice(0, comma)}
         </b>
-        <span className="text-meta text-muted">
-          <span className="sr-only">, </span>
+        <span aria-hidden="true" className="text-meta text-muted">
           {named.slice(comma + 2)}
         </span>{" "}
         {day.rainLevel ? null : <span className="text-meta">{rain}</span>}

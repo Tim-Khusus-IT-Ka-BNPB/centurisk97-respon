@@ -29,12 +29,13 @@ describe("the regional outlook", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Kab. Aceh Utara" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Tiga hari ke depan di Kab. Aceh Utara" })).toBeTruthy();
     expect(screen.getByText(/^Prakiraan dibuat 26 November 2026, 06\.00 WIB\. Ini prakiraan, bukan/)).toBeTruthy();
-    const days = screen.getAllByRole("radio") as HTMLInputElement[];
-    expect(days.map((day) => day.closest("label")?.textContent?.replace(/\s+/g, " "))).toEqual([
-      "Kamis, 26 November Banjir AwasLongsor WaspadaHujan 62 mm Siaga",
-      "Jumat, 27 November Hujan 18 mmTidak ada peringatan di atas Normal.",
-      "Sabtu, 28 November Curah hujan belum diketahuiBanjir WaspadaGelombang tinggi Siaga",
-    ]);
+    // A day is read as one line: its date, then its threats and its rain.
+    for (const name of [
+      /^Kamis, 26 November ?Banjir Awas ?Longsor Waspada ?Hujan 62 mm Siaga$/,
+      /^Jumat, 27 November Hujan 18 mm ?Tidak ada peringatan di atas Normal\.$/,
+      /^Sabtu, 28 November Curah hujan belum diketahui ?Banjir Waspada ?Gelombang tinggi Siaga$/,
+    ])
+      expect(screen.getByRole("radio", { name })).toBeTruthy();
     // Each threat once, the highest first, at its highest level with what to do about it.
     const advice = screen.getByRole("region", { name: "Yang perlu disiapkan" });
     expect(
