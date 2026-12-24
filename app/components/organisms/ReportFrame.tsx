@@ -17,7 +17,8 @@ export function ReportFrame({
   readonly children: ReactNode;
 }) {
   return (
-    <div className="grid flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] bg-shoal lg:grid-cols-[14.5rem_minmax(0,1fr)_18rem] lg:grid-rows-1 min-[75rem]:grid-cols-[clamp(17rem,23vw,21rem)_minmax(0,1fr)_clamp(20rem,28vw,30rem)]">
+    // In dark the shallows and a card are all but one shade: the page's own ground sets the cards apart.
+    <div className="grid flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] bg-shoal in-data-[theme=dark]:bg-bg lg:grid-cols-[14.5rem_minmax(0,1fr)_18rem] lg:grid-rows-1 min-[75rem]:grid-cols-[clamp(17rem,23vw,21rem)_minmax(0,1fr)_clamp(20rem,28vw,30rem)]">
       {way}
       <div className="flex min-w-0 flex-col">
         {/* A conversation grows from its message box up, as in a messenger. */}
