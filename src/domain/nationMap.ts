@@ -99,8 +99,8 @@ const THREAT: Readonly<Record<string, number>> = {
   ROB: 145,
   CEX: 137,
 };
-// The sea the home keeps for the counts, in the map's top right corner (NationLegend).
-const LEGEND: Box = { left: 1560, top: 0, right: NATION.width, bottom: 295 };
+// The sea the home keeps for the counts and their note, along the map's top (HomeHero).
+const LEGEND: Box = { left: 760, top: 0, right: NATION.width, bottom: 150 };
 const EDGE = 12;
 const CLEAR = 10;
 

@@ -55,19 +55,14 @@ describe("the home's opening", () => {
     expect(screen.getByRole("link", { name: "Lapor bencana" }).className).toContain("bg-accent");
   });
 
-  test("the counts are a way to the warnings, and take the side the first regency's words leave free", () => {
+  test("the counts say where they lead and that they are a forecast, no official warning", () => {
     draw(NATION);
-    const counts = () => screen.getByRole("link", { name: /66\s*daerah Awas\s*174\s*daerah Siaga/ });
-    expect(counts().getAttribute("href")).toBe("/feed?mode=peringatan");
-    expect(counts().classList).toContain("lg:right-0");
-    cleanup();
-    draw({ ...NATION, marks: [{ ...WEST, x: 1800 }] });
-    expect(counts().classList).toContain("lg:absolute");
-    expect(counts().classList).not.toContain("lg:right-0");
-    cleanup();
-    // No regency named: nothing hangs below the map, and the counts stay under it.
-    draw({ ...NATION, marks: [] });
-    expect(counts().classList).not.toContain("lg:absolute");
+    const counts = screen.getByRole("link", { name: /66\s*daerah Awas\s*174\s*daerah Siaga/ });
+    expect(counts.getAttribute("href")).toBe("/feed?mode=peringatan");
+    expect(counts.querySelector("b")?.textContent).toBe("Peringatan");
+    expect(counts.querySelector("p")?.textContent).toBe(
+      "Prakiraan dibuat 24 Desember 2026, 15.02 WIB Ini prakiraan, bukan peringatan resmi. Peringatan resmi cuaca tetap dari BMKG.",
+    );
   });
 
   test("with no forecast the country stays quiet: no count, no colours, and nothing said of it", () => {

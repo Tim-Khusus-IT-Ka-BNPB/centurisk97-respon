@@ -32,6 +32,8 @@ export const PAGE_TEXTS = {
   home: [
     ...SHELL,
     ...NATION,
+    // The way to the warnings, over the counts.
+    "feed.mode.watch",
     "home.",
     // Laporan saya's summary row.
     "reports.kind.",

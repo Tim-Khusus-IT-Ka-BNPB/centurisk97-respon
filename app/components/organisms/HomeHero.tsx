@@ -1,11 +1,11 @@
 import { Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import type { Nation } from "../../../src/contract/outlook";
-import { NATION } from "../../../src/domain/nationProjection";
+import { dateTimeText } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { useOfflineEmergency } from "../../lib/hooks";
 import { useText } from "../../lib/text";
-import { NationLegend } from "./NationLegend";
+import { NationCounts } from "./NationLegend";
 import { NationMap } from "./NationMap";
 
 const button =
@@ -103,8 +103,6 @@ const COUNTRY = "lg:mx-auto lg:w-[min(97vw,max(64rem,calc((100svh-118px-19.5rem)
 // quiet and nothing is said of it.
 export function HomeHero({ nation }: { readonly nation: Nation | null }) {
   const t = useText();
-  // On a map too small to name more than one regency, its words hang below it on one side: the counts take the other.
-  const first = nation?.marks[0];
   return (
     <section aria-labelledby="home-heading" className={cn("navy flex flex-col", FOLD)}>
       <div className="contents lg:order-2 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_min(26rem,38%)] lg:items-end lg:gap-x-8 lg:px-6 lg:pb-7 low:items-start">
@@ -120,19 +118,27 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
           <Actions />
         </div>
       </div>
-      <div className="order-2 flex flex-1 flex-col justify-center py-4 lg:order-1 lg:justify-start lg:pt-3 lg:pb-0 lg:max-[66rem]:pb-8 [@media(max-height:45rem)]:pt-2 max-lg:[@media(max-height:45rem)]:pb-2">
+      <div className="order-2 flex flex-1 flex-col justify-center py-3 lg:order-1 lg:justify-start lg:pt-3 lg:pb-0 lg:max-[66rem]:pb-8">
         <NationMap nation={nation} className={COUNTRY}>
           {nation === null ? null : (
             <Link
               to="/feed?mode=peringatan"
-              className={cn(
-                "mt-4 block [@media(max-height:45rem)]:mt-3 rounded-control px-4 no-underline underline-offset-4 hover:underline md:px-6",
-                first !== undefined && "lg:absolute lg:-bottom-3",
-                first !== undefined && first.x < NATION.width / 2 && "lg:right-0",
-                "@min-[64rem]:absolute @min-[64rem]:top-0 @min-[64rem]:right-0 @min-[64rem]:bottom-auto @min-[64rem]:mt-0 @min-[64rem]:px-0",
-              )}
+              // Over the map from lg, in the open sea at its top, inside the page's column however much wider the map is.
+              className="group/counts mt-3 block rounded-control px-4 text-map-text no-underline md:flex md:items-end md:gap-8 md:px-6 lg:absolute lg:-top-1 lg:right-[calc((100cqw-min(69rem,100vw-3rem))/2)] lg:mt-0 lg:items-start lg:gap-7 lg:px-0"
             >
-              <NationLegend nation={nation} />
+              <div className="shrink-0">
+                <b className="flex items-center gap-1 text-meta text-white underline-offset-4 group-hover/counts:underline">
+                  {t("feed.mode.watch")}
+                  <Icon name="chevronRight" className="size-4" />
+                </b>
+                <NationCounts nation={nation} />
+              </div>
+              <p className="mt-1 text-pretty text-meta md:mt-0 lg:w-80 lg:text-right">
+                <span className="block">
+                  {t("info.outlook.madeAt", { time: dateTimeText(t, { utc: nation.madeAt, zone: "WIB" }) })}
+                </span>{" "}
+                {t("sigap.info.text")}
+              </p>
             </Link>
           )}
         </NationMap>

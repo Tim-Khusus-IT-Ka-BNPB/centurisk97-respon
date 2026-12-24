@@ -130,7 +130,7 @@ describe("the regencies the map names", () => {
         expect(Math.min(box.left, box.top)).toBeGreaterThanOrEqual(0);
         expect(box.right).toBeLessThanOrEqual(NATION.width);
         expect(box.bottom).toBeLessThanOrEqual(NATION.height);
-        expect(box.right > 1560 && box.top < 290).toBe(false);
+        expect(box.right > 760 && box.top < 150).toBe(false);
         for (let x = box.left; x <= box.right; x += 10)
           for (let y = box.top; y <= box.bottom; y += 10) if (isLand(x, y)) onLand.push(`${x} ${y}`);
         for (const other of boxes.slice(index + 1))

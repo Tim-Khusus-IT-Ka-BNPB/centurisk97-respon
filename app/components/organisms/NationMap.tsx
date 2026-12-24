@@ -82,13 +82,7 @@ export function NationMap({ nation = null, ground = "sea", className, children }
             {OCEANS.map(({ id, line }) => (
               <g key={id}>
                 <path id={`ocean-${id}`} d={`M${line[0]}C${line.slice(1).join(" ")}`} fill="none" />
-                <text
-                  className={cn(
-                    "hidden fill-map-name text-[22px] tracking-[13px]",
-                    // The northern one stands where the counts do, until the map is wide enough for both.
-                    id === "north" ? "@min-[80rem]:inline" : "@min-[76rem]:inline",
-                  )}
-                >
+                <text className="hidden fill-map-name text-[22px] tracking-[13px] @min-[76rem]:inline">
                   <textPath href={`#ocean-${id}`}>{t(`map.ocean.${id}`)}</textPath>
                 </text>
               </g>
