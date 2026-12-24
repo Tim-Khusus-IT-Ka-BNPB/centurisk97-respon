@@ -194,7 +194,7 @@ function FeedTile({ newest }: { readonly newest: Newest["entries"] }) {
 // The numbers to ring, large enough to read from the other end of the arm: each a call, 112 alone in red.
 function Numbers() {
   const t = useText();
-  const rows = [...callNowRows(), { number: "117" as const, label: "emergency.call117" }];
+  const rows = [...callNowRows(), { number: "117" as const, label: "about.emergency.117Label" }];
   return (
     <div className="flex flex-col gap-3 pt-6 lg:gap-5 lg:pt-10">
       <Door to="/numbers" door="numbers" title="home.door.numbers" look="text-heading" />

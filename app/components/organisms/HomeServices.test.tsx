@@ -86,7 +86,7 @@ test("the numbers to ring are calls with their names, 112 first and the only one
     ["tel:113", "113 Pemadam kebakaran"],
     ["tel:115", "115 Basarnas, pencarian dan pertolongan"],
     ["tel:119", "119 Ambulans dan layanan gawat darurat"],
-    ["tel:117", "117 BNPB"],
+    ["tel:117", "117 Call center BNPB"],
   ]);
   expect(calls.map((call) => call.querySelector("b")?.classList.contains("text-signal-ink"))).toEqual([
     true,
