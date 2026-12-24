@@ -75,6 +75,16 @@ test("only for whom the draft is shown to, while it is: not another phone, an of
   expect((await landOf(phone, draft.draftId, given)).status).toBe(410);
 });
 
+test("none once the report is called off", async () => {
+  const phone = phoneOf();
+  const draft = await placed(phone, await startDraft(phone, freshNumber().typed), HERE);
+  expect((await landOf(phone, draft.draftId)).status).toBe(200);
+  const asked = (await phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(draft, { kind: "cancel" }))).draft;
+  const ended = await phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(asked, { kind: "confirm" }));
+  expect(ended.draft.state).toBe("cancelled");
+  expect((await landOf(phone, draft.draftId)).status).toBe(404);
+});
+
 test("counts as opening the draft does, to the same limit", async () => {
   const phone = phoneOf();
   const draft = await startDraft(phone, freshNumber().typed);

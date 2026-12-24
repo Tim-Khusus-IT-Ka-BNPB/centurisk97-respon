@@ -9,6 +9,7 @@ import { renderPage } from "../testing/render";
 import { type Args, api, json, post, routeElement, unwrap, visit } from "../testing/routes";
 import * as about from "./about";
 import * as draft from "./draft";
+import * as draftLand from "./draftLand";
 import * as help from "./help";
 import * as home from "./home";
 import LanguageRoute, * as language from "./language";
@@ -130,6 +131,22 @@ describe("route modules", () => {
       context: { api: drawn },
     } as Args);
     expect([answer.headers.get("content-type"), await answer.text()]).toEqual(["image/svg+xml", "<svg/>"]);
+  });
+
+  test("the land beside a report is a picture at the report's own address, for its visitor alone", async () => {
+    const asked: string[] = [];
+    const drawn: ApiCall = async (_method, path) => {
+      asked.push(path);
+      return new Response("<svg/>");
+    };
+    const answer = await draftLand.loader({
+      request: visit("/report/d/land?at=3"),
+      params: { draftId: "d" },
+      context: { api: drawn },
+    } as Args);
+    expect([answer.headers.get("content-type"), await answer.text()]).toEqual(["image/svg+xml", "<svg/>"]);
+    expect(answer.headers.get("cache-control")).toMatch(/^private, /);
+    expect(asked).toEqual(["/drafts/d/land.svg"]);
   });
 
   test("security.txt names BNPB's own address, the site it stands on and a day months ahead", async () => {
