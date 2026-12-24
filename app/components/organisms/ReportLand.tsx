@@ -85,7 +85,7 @@ export function ReportLand({ draft }: { readonly draft: DraftBody }) {
       }
     >
       <section aria-labelledby="noted-so-far" className="flex min-h-0 flex-col px-5 pt-4">
-        <h2 id="noted-so-far" className="pb-2 text-card font-bold min-[75rem]:text-heading">
+        <h2 id="noted-so-far" className="pb-2 text-card font-bold min-[90rem]:text-heading">
           {t("chat.aside.noted")}
         </h2>
         {/* Its foot fades, so a list longer than its room is seen to go on. */}
@@ -93,9 +93,9 @@ export function ReportLand({ draft }: { readonly draft: DraftBody }) {
           {rows.map(({ id, label, value }) => (
             <div
               key={id}
-              className="flex flex-col border-t border-line py-2.5 first:border-t-0 min-[75rem]:grid min-[75rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[75rem]:gap-3"
+              className="flex flex-col border-t border-line py-2.5 first:border-t-0 min-[90rem]:grid min-[90rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[90rem]:gap-3"
             >
-              <dt className="text-meta text-muted min-[75rem]:pt-0.5">{label}</dt>
+              <dt className="text-meta text-muted min-[90rem]:pt-0.5">{label}</dt>
               <dd className="font-semibold wrap-anywhere">{value}</dd>
             </div>
           ))}

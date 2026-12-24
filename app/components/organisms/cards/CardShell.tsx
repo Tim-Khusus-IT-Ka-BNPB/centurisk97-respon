@@ -6,7 +6,7 @@ import type { DraftBody } from "../../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { cardProblem, firstInvalid } from "../../../lib/envelope";
 import { useFocusOnChange, useOnline } from "../../../lib/hooks";
-import { sigapPose } from "../../../lib/sigapPose";
+import { asksShort, sigapPose } from "../../../lib/sigapPose";
 import { useText } from "../../../lib/text";
 import { type Posted, postedValue } from "../../../lib/turnForm";
 import { AskCard } from "../AskCard";
@@ -164,6 +164,7 @@ export function CardShell({ card, title, prompt, progress, focusId, ownProblem =
       lead={prompt}
       progress={progress ?? null}
       pose={sigapPose(draft)}
+      tall={asksShort(card)}
       focusHeading={headingFocus}
       data-card-kind={card.kind}
       data-card-id={card.cardId}

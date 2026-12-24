@@ -45,3 +45,9 @@ export function sigapPose(draft: DraftBody): SigapPose {
   if (draft.flow === "emergency" || draft.step?.key === "victims") return "ht";
   return AT[draft.card.kind] ?? "tablet";
 }
+
+// Whether a card asks for little: one tap or a word, so on a phone there is room for Sigap to stand large in it.
+export const asksShort = (card: Card): boolean =>
+  card.kind === "choice"
+    ? card.options.length <= 3
+    : ["placeConfirm", "neighbourhood", "textQuestion", "confirm"].includes(card.kind);

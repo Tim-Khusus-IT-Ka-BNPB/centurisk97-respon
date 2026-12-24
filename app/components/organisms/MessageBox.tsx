@@ -2,6 +2,7 @@ import { Button, Field, Icon, Notice, Textarea } from "@centurisk97/platform/kit
 import { Form } from "react-router";
 import type { DraftBody } from "../../../src/contract/draft";
 import { retryText } from "../../../src/copy/time";
+import { cn } from "../../lib/cn";
 import { hasFinePointer, sendsOnEnter } from "../../lib/enterSends";
 import { isLimit, problemOf, problemText } from "../../lib/envelope";
 import { useBusy, useWaitingUntil } from "../../lib/hooks";
@@ -9,6 +10,7 @@ import { useText } from "../../lib/text";
 import { postedValue } from "../../lib/turnForm";
 import { useDraftView } from "./cards/CardShell";
 import { useCharCount } from "./cards/FormCards";
+import { talkColumn } from "./ReportFrame";
 
 const MESSAGE_MAX = 2000;
 // The count shows once it is worth watching.
@@ -29,7 +31,7 @@ function ChatClosed({
   const t = useText();
   const retry = retryText(t, until, Date.now());
   return (
-    <div className="mx-auto flex w-full max-w-[46rem] flex-col gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6 md:pb-6 min-[75rem]:px-8">
+    <div className={cn(talkColumn, "flex flex-col gap-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-6")}>
       <Notice kind="limit">
         <p>{t("chat.closed", { retryTime: t(retry.key, retry.params) })}</p>
       </Notice>
@@ -97,7 +99,7 @@ function OpenBox() {
         method="post"
         replace
         preventScrollReset
-        className="mx-auto flex max-w-[46rem] flex-col gap-1 px-4 pt-2 md:px-6 md:pt-3 lg:pt-2 min-[75rem]:px-8"
+        className={cn(talkColumn, "flex flex-col gap-1 pt-2 md:pt-3 lg:pt-2")}
       >
         <input type="hidden" name="action" value="turn" />
         <input type="hidden" name="kind" value="freeText" />

@@ -54,7 +54,8 @@ function Lines({ entries, keys }: { readonly entries: readonly Entry[]; readonly
     <ol className="flex flex-col gap-2">
       {entries.map((entry, index) => {
         const own = entry.speaker === "reporter";
-        // Sigap's face opens each run of its lines; the lines after keep its place.
+        // Sigap's face opens each run of its lines; the lines after keep its place. Where he stands beside the
+        // conversation himself, the lines go without.
         const opensRun = !own && entries[index - 1]?.speaker !== "assistant";
         return (
           <li
@@ -66,9 +67,9 @@ function Lines({ entries, keys }: { readonly entries: readonly Entry[]; readonly
             )}
           >
             {own ? null : opensRun ? (
-              <SigapAvatar className="size-9 md:size-10" />
+              <SigapAvatar className="size-9 md:size-10 @min-[42rem]/talk:hidden" />
             ) : (
-              <span aria-hidden="true" className="w-9 shrink-0 md:w-10" />
+              <span aria-hidden="true" className="w-9 shrink-0 md:w-10 @min-[42rem]/talk:hidden" />
             )}
             <div
               className={cn(

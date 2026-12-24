@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
+// The conversation's column, for the cards and the message box alike: with the width for it, Sigap stands in the room
+// before them.
+export const talkColumn =
+  "mx-auto w-full max-w-[46rem] ps-4 pe-4 md:ps-6 md:pe-6 min-[75rem]:pe-8 @min-[42rem]/talk:max-w-[58rem] @min-[42rem]/talk:ps-54";
+
 // The three parts of a report's page: the way through it, the conversation, and the land it is about. A phone has the
 // way as a slim trail over the conversation, and the land waits for a wider screen. The page itself scrolls; on a
 // wide screen the two sides stay beside it.
@@ -18,13 +23,14 @@ export function ReportFrame({
 }) {
   return (
     // In dark the shallows and a card are all but one shade: the page's own ground sets the cards apart.
-    <div className="grid flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] bg-shoal in-data-[theme=dark]:bg-bg lg:grid-cols-[14.5rem_minmax(0,1fr)_18rem] lg:grid-rows-1 min-[75rem]:grid-cols-[clamp(17rem,23vw,21rem)_minmax(0,1fr)_clamp(20rem,28vw,30rem)]">
+    <div className="grid flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] bg-shoal in-data-[theme=dark]:bg-bg lg:grid-cols-[14.5rem_minmax(0,1fr)_18rem] lg:grid-rows-1 min-[75rem]:grid-cols-[clamp(17rem,19vw,21rem)_minmax(0,1fr)_clamp(19rem,24vw,30rem)]">
       {way}
-      <div className="flex min-w-0 flex-col">
+      <div className="@container/talk flex min-w-0 flex-col">
         {/* A conversation grows from its message box up, as in a messenger. */}
         <div
           className={cn(
-            "mx-auto flex w-full max-w-[46rem] flex-1 flex-col gap-4 px-4 pt-4 pb-5 md:gap-5 md:px-6 md:pt-6 min-[75rem]:px-8",
+            talkColumn,
+            "flex flex-1 flex-col gap-4 pt-4 pb-5 md:gap-5 md:pt-6",
             dock ? "justify-end" : "md:pb-8",
           )}
         >

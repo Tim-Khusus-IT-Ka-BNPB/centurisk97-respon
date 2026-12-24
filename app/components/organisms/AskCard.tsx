@@ -1,9 +1,10 @@
 import { breakAfterSlash, useMountFocus } from "@centurisk97/platform/kit";
 import type { ComponentProps, ReactNode } from "react";
+import { cn } from "../../lib/cn";
 import type { SigapPose } from "../../lib/sigap";
 import { SigapFigure } from "./SigapFigure";
 
-// One step of a report: a white card, Sigap beside its question. The question takes focus when the card arrives,
+// One step of a report: a white card, Sigap asking its question. The question takes focus when the card arrives,
 // unless something else does. In little room its words flow round him and under him, at their full width.
 export function AskCard({
   headingId,
@@ -11,6 +12,7 @@ export function AskCard({
   lead,
   progress,
   pose,
+  tall = true,
   focusHeading = true,
   notices,
   children,
@@ -21,6 +23,8 @@ export function AskCard({
   readonly lead?: ReactNode;
   readonly progress?: string | null;
   readonly pose: SigapPose;
+  // On a phone Sigap stands large, unless what the card holds needs the room.
+  readonly tall?: boolean;
   readonly focusHeading?: boolean;
   // Said before the question: what went wrong with the last answer.
   readonly notices?: ReactNode;
@@ -31,15 +35,16 @@ export function AskCard({
     <section
       {...section}
       aria-labelledby={headingId}
-      className="@container flex min-w-0 animate-settle flex-col gap-3 rounded-dock bg-surface p-4 md:mt-8 md:gap-4 md:p-6"
+      className={cn(
+        "@container relative flex min-w-0 animate-settle flex-col gap-3 rounded-dock bg-surface p-4 min-[27rem]:mt-12 md:gap-4 md:p-6",
+        "@min-[42rem]/talk:mt-4 @min-[42rem]/talk:min-h-60",
+        tall && "mt-2",
+      )}
     >
       {notices}
-      <div className="flow-root @[26rem]:flex @[26rem]:gap-4">
-        <SigapFigure
-          pose={pose}
-          className="float-end ms-2 -mt-2 h-21 w-14 @[26rem]:-mt-16 @[26rem]:ms-0 @[26rem]:h-39 @[26rem]:w-25"
-        />
-        <div className="min-w-0 @[26rem]:flex-1 @[26rem]:self-center">
+      <div className="flow-root @[23rem]:flex @[23rem]:gap-4">
+        <SigapFigure pose={pose} tall={tall} />
+        <div className="min-w-0 @[23rem]:flex-1 @[23rem]:self-center">
           <h2 id={headingId} tabIndex={-1} ref={heading} autoFocus={focusHeading} className="text-heading">
             {typeof title === "string" ? breakAfterSlash(title) : title}
           </h2>
