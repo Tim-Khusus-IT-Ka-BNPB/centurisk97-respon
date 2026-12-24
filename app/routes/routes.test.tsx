@@ -13,6 +13,7 @@ import * as help from "./help";
 import * as home from "./home";
 import LanguageRoute, * as language from "./language";
 import * as manifest from "./manifest";
+import * as map from "./map";
 import NotFoundRoute, * as notFound from "./notFound";
 import * as privacy from "./privacy";
 import * as security from "./security";
@@ -118,6 +119,16 @@ describe("route modules", () => {
       purpose: "monochrome",
     });
     expect(body.shortcuts.map((one) => one.url)).toEqual(["/report", "/report?emergency=1", "/feed"]);
+  });
+
+  test("a map is a picture at an address of its own", async () => {
+    const drawn = async () => new Response("<svg/>");
+    const answer = await map.loader({
+      request: visit("/map/regency.svg?code=32.01"),
+      params: { name: "regency.svg" },
+      context: { api: drawn },
+    } as Args);
+    expect([answer.headers.get("content-type"), await answer.text()]).toEqual(["image/svg+xml", "<svg/>"]);
   });
 
   test("security.txt names BNPB's own address, the site it stands on and a day months ahead", async () => {

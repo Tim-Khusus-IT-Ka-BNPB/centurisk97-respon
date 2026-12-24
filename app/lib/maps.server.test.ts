@@ -1,0 +1,58 @@
+import { expect, test } from "vitest";
+import type { ApiCall } from "../../src/api/bridge";
+import { loadMap, loadNation } from "./maps.server";
+
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+const MADE = "2026-12-24T15:02:00+07:00";
+const answering = (response: () => Response) => {
+  const asked: string[] = [];
+  const api: ApiCall = async (_method, path) => {
+    asked.push(path);
+    return response();
+  };
+  return { api, asked };
+};
+const drawn = (headers: HeadersInit = {}) => answering(() => new Response(SVG, { headers }));
+const visit = (search: string, headers: HeadersInit = {}) => new Request(`http://x/map/one.svg${search}`, { headers });
+
+test("the nation's outlook for a page, or null when none can be read or reached", async () => {
+  const nation = { madeAt: MADE, counts: { awas: 0, siaga: 0, waspada: 0 }, marks: [] };
+  expect(await loadNation(answering(() => Response.json(nation)).api)).toEqual(nation);
+  expect(await loadNation(answering(() => Response.json(null)).api)).toBeNull();
+  expect(await loadNation(answering(() => new Response(null, { status: 503 })).api)).toBeNull();
+});
+
+test("the nation's picture is kept for good at the address of its own outlook, and asked for again at any other", async () => {
+  const { api, asked } = drawn({ "x-made-at": MADE });
+  const own = await loadMap(visit(`?made=${encodeURIComponent(MADE)}`), "nation.svg", api);
+  expect([own.status, own.headers.get("content-type"), await own.text()]).toEqual([200, "image/svg+xml", SVG]);
+  expect(own.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+  for (const other of ["?made=2026-12-23", ""])
+    expect((await loadMap(visit(other), "nation.svg", api)).headers.get("cache-control"), other).toBe("no-cache");
+  expect(new Set(asked)).toEqual(new Set(["/outlook/nation.svg"]));
+});
+
+test("the land of a regency or a village is kept for a day, and not sent again to a browser that has it", async () => {
+  const { api, asked } = drawn();
+  const regency = await loadMap(visit("?code=32.01"), "regency.svg", api);
+  expect(regency.headers.get("cache-control")).toBe("public, max-age=86400");
+  const etag = regency.headers.get("etag") as string;
+  const again = await loadMap(visit("?code=32.01.01.1001", { "if-none-match": etag }), "village.svg", api);
+  expect([again.status, again.headers.get("etag"), await again.text()]).toEqual([304, etag, ""]);
+  const changed = await loadMap(visit("?code=32.01", { "if-none-match": 'W/"other"' }), "regency.svg", api);
+  expect(changed.status).toBe(200);
+  expect(asked.slice(0, 2)).toEqual(["/places/regencies/32.01/map.svg", "/places/villages/32.01.01.1001/map.svg"]);
+});
+
+test("no such map or code is not found, a failing service says so, and neither is kept", async () => {
+  const refusing = (status: number) => answering(() => new Response(null, { status })).api;
+  for (const [name, status, answer] of [
+    ["regency.svg", 404, 404],
+    ["regency.svg", 400, 404],
+    ["regency.svg", 503, 503],
+    ["province.svg", 200, 404],
+  ] as const) {
+    const response = await loadMap(visit(""), name, refusing(status));
+    expect([response.status, response.headers.get("cache-control")], `${name} ${status}`).toEqual([answer, "no-store"]);
+  }
+});

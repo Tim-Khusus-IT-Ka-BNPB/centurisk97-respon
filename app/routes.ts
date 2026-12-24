@@ -20,6 +20,7 @@ export default [
   route("language", "routes/language.tsx"),
   route("manifest.webmanifest", "routes/manifest.ts"),
   route(".well-known/security.txt", "routes/security.ts"),
+  route("map/:name", "routes/map.ts"),
   route("desk", "routes/desk.tsx"),
   route("desk/response", "routes/deskResponse.tsx"),
   route("desk/response/aggregates", "routes/deskAggregates.tsx"),
