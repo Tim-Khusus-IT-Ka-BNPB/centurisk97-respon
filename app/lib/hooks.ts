@@ -49,6 +49,19 @@ export const useOnline = () =>
     () => true,
   );
 
+const onResize = (changed: () => void) => {
+  addEventListener("resize", changed);
+  return () => removeEventListener("resize", changed);
+};
+// Whether the screen is as wide as Tailwind's lg, for what a narrow one never draws; the server render and a page with
+// no script take it that it is not.
+export const useWide = () =>
+  useSyncExternalStore(
+    onResize,
+    () => typeof matchMedia === "function" && matchMedia("(min-width: 64rem)").matches,
+    () => false,
+  );
+
 // Whether this phone keeps the one-tap page that makes a report with no signal (LR-03).
 export const keepsEmergency = async (): Promise<boolean> =>
   "caches" in window && (await caches.match("/emergency").catch(() => undefined)) !== undefined;

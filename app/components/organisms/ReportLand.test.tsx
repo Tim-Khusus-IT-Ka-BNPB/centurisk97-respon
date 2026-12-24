@@ -1,5 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import type { DraftBody } from "../../../src/contract/draft";
 import { SAMPLE_DRAFTS } from "../../../src/testing/samples";
 import { TextContext } from "../../lib/text";
@@ -48,6 +49,12 @@ describe("the land beside a report", () => {
 });
 
 describe("the map of that land", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const screenOf = (width: number) => {
+    const now = { width };
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(min-width: 64rem)" && now.width >= 1024 }));
+    return now;
+  };
   const land = (over: Partial<DraftBody> = {}) => (
     <TextContext value={text}>
       <ReportLand draft={{ ...draft, draftId: "d", revision: 4, ...over }} />
@@ -58,11 +65,24 @@ describe("the map of that land", () => {
     ["land", "district", "lines", "village"].map((part) => `/report/d/land?at=${at}#${part}`);
 
   test("is asked for at the draft's own address, anew for another village alone, and never names it", () => {
+    screenOf(1440);
     const { rerender } = render(land());
     expect(asked()).toEqual(drawn(4));
     rerender(land({ revision: 5 }));
     expect(asked()).toEqual(drawn(4));
     rerender(land({ revision: 6, villageCode: "32.01.01.1001" }));
     expect(asked()).toEqual(drawn(6));
+  });
+
+  test("is never asked for by a phone, or by the first HTML; a window made wide asks for it", () => {
+    const now = screenOf(390);
+    expect(renderToString(land())).not.toContain("/land?at=");
+    render(land());
+    expect(asked()).toEqual([]);
+    now.width = 1440;
+    act(() => {
+      dispatchEvent(new Event("resize"));
+    });
+    expect(asked()).toEqual(drawn(4));
   });
 });

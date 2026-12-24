@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useWide } from "../../lib/hooks";
 
 type VillageMapProps = {
   // The draft and its revision. Draw it with its village as the key: its picture is named by the revision the village
@@ -7,10 +8,12 @@ type VillageMapProps = {
   readonly revision: number;
 };
 
-// The land around the village of a draft on the navy, filling whatever room it is given: the borders between the villages,
-// its district a shade lighter, and in the middle the village itself in BNPB's orange. The page says its name in words.
+// The land around the village of a draft on the navy, filling whatever room it is given: the borders between the
+// villages, its district a shade lighter, and in the middle the village itself in BNPB's orange. The page says its name
+// in words. A narrow screen has no room for it and never asks for it: a picture is fetched even where it is hidden.
 export function VillageMap({ draftId, revision }: VillageMapProps) {
   const [at] = useState(revision);
+  if (!useWide()) return null;
   const map = `/report/${draftId}/land?at=${at}`;
   return (
     <svg aria-hidden="true" className="block size-full fill-none">
