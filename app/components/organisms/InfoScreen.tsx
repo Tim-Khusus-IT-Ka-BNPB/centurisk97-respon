@@ -160,7 +160,7 @@ function SearchStage({
   return (
     <section className="navy overflow-x-clip">
       <div className="@container">
-        <div className="mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] items-center gap-x-10 gap-y-8 px-4 pt-5 pb-7 md:px-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:py-12">
+        <div className="mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-8 px-4 pt-5 pb-7 md:px-6 md:pt-9 md:pb-10 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <h1 className="text-display text-balance">{t("info.title")}</h1>
