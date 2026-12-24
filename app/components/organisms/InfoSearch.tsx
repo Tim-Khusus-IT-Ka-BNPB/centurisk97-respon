@@ -33,7 +33,7 @@ export function InfoSearch({
         {/* The button beside the field at every width, so on a short phone both sit above the bar. */}
         <div className="flex gap-2 rounded-control border border-band-edge bg-surface p-1 text-ink outline-offset-2 outline-on-hero [--focus:var(--focus-page)] has-[input:focus-visible]:outline-2">
           <div className="relative min-w-0 flex-1">
-            <Icon name="search" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
+            <Icon name="search" className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-muted" />
             <input
               id="info-q"
               name="q"
@@ -42,7 +42,7 @@ export function InfoSearch({
               placeholder={change ? t("info.outlook.change") : undefined}
               minLength={3}
               maxLength={60}
-              className="min-h-target w-full bg-transparent ps-11 pe-2 text-ink outline-none placeholder:text-muted placeholder:opacity-100"
+              className="min-h-target w-full bg-transparent ps-10 text-ink outline-none placeholder:text-muted placeholder:opacity-100"
             />
           </div>
           <Button variant="primary" className="shrink-0">
@@ -51,13 +51,16 @@ export function InfoSearch({
         </div>
       </Form>
       {unreachable || offline ? (
-        <Notice kind="danger">
-          <p>{t("info.search.unreachable")}</p>
-          <Link to={`/info?q=${encodeURIComponent(query)}`} className={buttonStyles({ className: "self-start" })}>
-            <Icon name="rotateCw" className="size-5" />
-            {t("info.search.retry")}
-          </Link>
-        </Notice>
+        // In the page's own ink: it would take the stage's white.
+        <div className="text-ink">
+          <Notice kind="danger">
+            <p>{t("info.search.unreachable")}</p>
+            <Link to={`/info?q=${encodeURIComponent(query)}`} className={buttonStyles({ className: "self-start" })}>
+              <Icon name="rotateCw" className="size-5" />
+              {t("info.search.retry")}
+            </Link>
+          </Notice>
+        </div>
       ) : null}
     </div>
   );

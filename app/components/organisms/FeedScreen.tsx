@@ -88,7 +88,8 @@ export function FeedCard({
   const anchor = `feed-${entry.id}`;
   const { icon, ink } = STANDING[entry.status];
   return (
-    <li className="border-t border-line first:border-t-0">
+    // With large words on a small phone the disc stands over them, not beside them.
+    <li className="@container border-t border-line first:border-t-0">
       <article
         id={anchor}
         tabIndex={-1}
@@ -97,7 +98,7 @@ export function FeedCard({
         onPointerLeave={() => onPoint?.(null)}
         onFocus={() => onPoint?.(anchor)}
         onBlur={() => onPoint?.(null)}
-        className="grid scroll-mt-24 grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-control py-5 outline-offset-2 md:gap-x-4"
+        className="grid scroll-mt-24 grid-cols-1 gap-x-3 gap-y-2 rounded-control py-5 @min-[17rem]:grid-cols-[auto_minmax(0,1fr)] outline-offset-2 md:gap-x-4"
       >
         <span aria-hidden="true" className={`feed-disc feed-disc-${STATUS_GROUPS[entry.status]} mt-0.5`}>
           <Icon name={hazardIcon(entry.hazardType)} />
@@ -263,10 +264,13 @@ function WatchGate({ nation }: { readonly nation: Nation }) {
   return (
     <Link
       to="/feed?mode=peringatan"
-      className="navy group/gate relative mt-2 flex min-h-36 flex-col justify-center overflow-hidden rounded-dock p-5 text-on-hero no-underline outline-offset-2 [--focus:var(--focus-page)]"
+      className="navy group/gate relative mt-2 flex min-h-36 flex-col justify-center rounded-dock p-5 text-on-hero no-underline outline-offset-2 [--focus:var(--focus-page)]"
     >
-      <NationMap nation={{ ...nation, marks: [] }} className="absolute -top-8 left-[52%] w-[min(150%,40rem)]" />
-      <span aria-hidden="true" className="absolute inset-0 bg-linear-to-r from-hero from-45% to-transparent to-75%" />
+      {/* Only the picture is cut at the card's edge, never the words. */}
+      <span aria-hidden="true" className="absolute inset-0 rounded-dock contain-paint">
+        <NationMap nation={{ ...nation, marks: [] }} className="absolute -top-8 left-[52%] w-[min(150%,40rem)]" />
+        <span className="absolute inset-0 bg-linear-to-r from-hero from-45% to-transparent to-75%" />
+      </span>
       <span className="relative flex items-center gap-1 text-meta font-semibold text-map-text">
         {t("feed.mode.watch")}
         <Icon

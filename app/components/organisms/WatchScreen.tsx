@@ -51,12 +51,13 @@ function RegencyRow({ one, province }: { readonly one: Regency; readonly provinc
         data-code={one.regencyCode}
         className="group/row flex min-h-target items-center gap-3 rounded-chip py-2.5 text-ink no-underline"
       >
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold group-hover/row:underline">{one.regencyName}</span>
-          {province ? <span className="block text-meta text-muted">{one.provinceName}</span> : null}
-        </span>
-        <span className="max-w-[45%] text-right text-pretty text-meta">
-          {one.threats.map((code) => threatName(t, code)).join(", ")}
+        {/* The threats stand beside the name where there is room for both whole, or under it. */}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+          <span className="grow basis-36">
+            <span className="block font-semibold group-hover/row:underline">{one.regencyName}</span>
+            {province ? <span className="block text-meta text-muted">{one.provinceName}</span> : null}
+          </span>
+          <span className="text-pretty text-meta">{one.threats.map((code) => threatName(t, code)).join(", ")}</span>
         </span>
         <Icon name="chevronRight" className="size-4 shrink-0 text-muted" />
       </Link>
