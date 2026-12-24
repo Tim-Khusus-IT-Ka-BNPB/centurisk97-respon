@@ -29,6 +29,20 @@ const help = (props: Partial<Parameters<typeof HelpScreen>[0]> = {}) =>
 afterEach(() => vi.useRealTimers());
 
 describe("the help centre", () => {
+  test("a hit in Edukasi siaga wears its hazard's sign, one with no hazard only its name", async () => {
+    const bag = { ...EDUCATION.topics[0], id: "tas", kind: "ready", hazardType: null, title: "Tas siaga" } as const;
+    help({ education: { topics: [...EDUCATION.topics, bag] } as HelpEducation, query: "tas siaga" });
+    const hit = async (name: RegExp) => (await screen.findAllByRole("link", { name }))[0] as HTMLElement;
+    const flood = await hit(/Banjir/);
+    expect([flood.getAttribute("href"), flood.querySelector("svg[viewBox]") !== null]).toEqual([
+      "/prepare#prepare-banjir",
+      true,
+    ]);
+    const own = await hit(/Edukasi siaga.*Tas siaga/);
+    expect(own.getAttribute("href")).toBe("/prepare#prepare-tas");
+    expect(own.querySelectorAll("svg").length).toBe(flood.querySelectorAll("svg").length - 1);
+  });
+
   test("opens with the life in danger door first, then three doors, each going where it says", async () => {
     help();
     const doors = await screen.findByRole("region", { name: "Yang bisa Anda lakukan sekarang" });

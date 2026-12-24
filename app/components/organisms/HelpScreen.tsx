@@ -1,15 +1,8 @@
-import {
-  buttonStyles,
-  DocSection,
-  FaqItem,
-  Icon,
-  Marked,
-  Notice,
-  SectionNav,
-  StatusRegion,
-} from "@centurisk97/platform/kit";
+import { buttonStyles, DocSection, FaqItem, Icon, Marked, SectionNav, StatusRegion } from "@centurisk97/platform/kit";
 import type { MouseEvent } from "react";
 import { Link } from "react-router";
+import { cn } from "../../lib/cn";
+import { hasSign } from "../../lib/hazardSigns";
 import {
   ANSWER_LINKS,
   type HelpEducation,
@@ -21,15 +14,24 @@ import {
   searchHelp,
   topicsFor,
 } from "../../lib/help";
+import { READING, SECTION_TITLE } from "../../lib/look";
 import { wholeLoadProps } from "../../lib/nav";
-import { topicAnchor, topicIcon } from "../../lib/prepare";
+import { topicAnchor } from "../../lib/prepare";
 import { useText } from "../../lib/text";
+import { HazardPictogram } from "./HazardSign";
 import { HelpClosing, HelpDoors, TopicDirectory, topicCount } from "./HelpDoors";
 
 // A sentence holding the visitor's term as typed: the term is put in after the catalogue fills the
 // rest, so a term that happens to be a catalogue key is never read as one.
 const withTerm = (t: ReturnType<typeof useText>, key: string, query: string, count = 0) =>
   t(key, { count, query: "{query}" }).replace("{query}", () => query);
+
+// The kit's question on a hairline in place of a card, set a size up, for a phone held at arm's length.
+const QUESTION = cn(
+  "scroll-mt-20 rounded-none border-0 border-t border-line bg-transparent shadow-none open:border-line lg:scroll-mt-6",
+  "[&>summary]:rounded-none [&>summary]:px-0 [&>summary]:py-4 [&>summary]:text-[1.0625rem] [&>summary]:leading-snug [&>summary:hover]:bg-transparent [&>summary:hover]:text-primary lg:[&>summary]:text-card",
+  "[&>div]:px-0 [&>div]:pb-6 [&>div]:text-[1.0625rem] [&>div]:leading-relaxed",
+);
 
 function Question({
   stem,
@@ -52,9 +54,9 @@ function Question({
       topic={topic}
       question={<Marked text={t(`help.${stem}.q`)} query={query} />}
       link={{ href: questionHref(id), label: t("help.q.link"), copied: t("help.q.copied") }}
-      className="scroll-mt-20 lg:scroll-mt-6"
+      className={QUESTION}
     >
-      <p className="max-w-[65ch]">
+      <p className="max-w-[62ch] text-pretty">
         <Marked text={t(`help.${stem}.a`)} query={query} />
       </p>
       {next ? (
@@ -89,17 +91,19 @@ function AdviceHit({
     <Link
       to={`/prepare#${topicAnchor(advice.id)}`}
       {...wholeLoadProps("/prepare")}
-      className="flex min-h-target-main items-start gap-4 card-surface p-4 text-ink no-underline transition-colors duration-100 hover:border-control motion-reduce:transition-none"
+      className="group flex min-h-target-main items-start gap-4 border-t border-line py-4 text-ink no-underline"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-control bg-selected text-primary">
-        <Icon name={topicIcon(advice)} className="size-5" />
-      </span>
+      {advice.hazardType !== null && hasSign(advice.hazardType) ? (
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-card bg-hero text-on-hero [--plate:var(--hero)]">
+          <HazardPictogram hazard={advice.hazardType} className="size-9" />
+        </span>
+      ) : null}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-meta text-muted">{topic}</span>
-        <span className="text-body font-bold">
+        <span className="text-[1.0625rem] font-bold underline-offset-4 group-hover:underline lg:text-card">
           <Marked text={advice.title} query={query} />
         </span>
-        <span className="line-clamp-3 text-meta text-ink">
+        <span className="line-clamp-3">
           <Marked text={line} query={query} />
         </span>
         <span className="inline-flex items-center gap-1 text-meta font-semibold text-primary">
@@ -140,14 +144,11 @@ function SearchResults({
   const t = useText();
   if (hits.length === 0)
     return (
-      <section aria-labelledby="help-results" className="flex flex-col items-start gap-4 card-surface p-6 md:p-8">
-        <span className="grid size-12 place-items-center rounded-control bg-sunken text-ink">
-          <Icon name="search" />
-        </span>
-        <h2 id="help-results" className="text-page font-bold [overflow-wrap:anywhere]">
+      <section aria-labelledby="help-results" className="flex flex-col items-start gap-4">
+        <h2 id="help-results" className={cn(SECTION_TITLE, "wrap-anywhere")}>
           {withTerm(t, "help.search.none.title", query)}
         </h2>
-        <p className="max-w-[60ch] text-muted">{t("help.search.none.body")}</p>
+        <p className="max-w-[60ch] text-pretty lg:text-card">{t("help.search.none.body")}</p>
         <div className="flex flex-wrap items-center gap-3">
           <a href="tel:112" className={buttonStyles({ variant: "signal", size: "main" })}>
             <Icon name="phone" />
@@ -165,14 +166,14 @@ function SearchResults({
       </section>
     );
   return (
-    <section aria-labelledby="help-results" className="flex max-w-[68ch] flex-col gap-4">
+    <section aria-labelledby="help-results" className="flex max-w-[76ch] flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="help-results" className="text-page font-bold tabular-nums [overflow-wrap:anywhere]">
+        <h2 id="help-results" className={cn(SECTION_TITLE, "tabular-nums wrap-anywhere")}>
           {withTerm(t, "help.search.count", query, hits.length)}
         </h2>
         <ClearSearch onClear={onClear} />
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col">
         {hits.map((hit) => {
           const topic = t("help.search.in", { topic: `help.group.${hit.topic}` });
           return hit.kind === "question" ? (
@@ -211,45 +212,46 @@ export function HelpScreen({
   const items = sections.map((topic) => ({
     id: `help-${topic.id}`,
     label: t(`help.group.${topic.id}`),
-    icon: topic.icon,
   }));
   return (
-    <div className="flex flex-col gap-10 md:gap-14">
+    <div className="flex flex-col gap-10 md:gap-16">
       <HelpDoors />
       {education === null ? (
-        <Notice kind="info">
-          <p>{t("help.education.unavailable")}</p>
-        </Notice>
+        <p className="flex gap-2.5">
+          <Icon name="info" className="mt-0.5 size-5 shrink-0 text-muted" />
+          {t("help.education.unavailable")}
+        </p>
       ) : null}
       {results ? (
         <SearchResults hits={results.hits} query={results.query} open={open} onClear={onClear} />
       ) : (
         <>
           <TopicDirectory education={education} topics={topics} />
-          <SectionNav label={t("help.nav.label")} hint={t("help.nav.more")} items={items}>
-            {sections.map((topic) => (
-              <DocSection
-                key={topic.id}
-                id={`help-${topic.id}`}
-                title={t(`help.group.${topic.id}`)}
-                icon={topic.icon}
-                count={topicCount(t, topic, education)}
-                retired={RETIRED_SECTIONS[topic.id]}
-              >
-                <div className="flex flex-col gap-2">
-                  {topic.questions.map((stem) => (
-                    <Question key={stem} stem={stem} open={open} query={null} />
-                  ))}
-                </div>
-                {topic.id === "privacy" ? (
-                  <Link to="/privacy" className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}>
-                    <Icon name="shield" />
-                    {t("help.privacy.fullLink")}
-                  </Link>
-                ) : null}
-              </DocSection>
-            ))}
-          </SectionNav>
+          <div className={READING}>
+            <SectionNav label={t("help.nav.label")} hint={t("help.nav.more")} items={items}>
+              {sections.map((topic) => (
+                <DocSection
+                  key={topic.id}
+                  id={`help-${topic.id}`}
+                  title={t(`help.group.${topic.id}`)}
+                  count={topicCount(t, topic, education)}
+                  retired={RETIRED_SECTIONS[topic.id]}
+                >
+                  <div className="flex flex-col">
+                    {topic.questions.map((stem) => (
+                      <Question key={stem} stem={stem} open={open} query={null} />
+                    ))}
+                  </div>
+                  {topic.id === "privacy" ? (
+                    <Link to="/privacy" className={buttonStyles({ variant: "link", className: "-ms-2 self-start" })}>
+                      <Icon name="shield" />
+                      {t("help.privacy.fullLink")}
+                    </Link>
+                  ) : null}
+                </DocSection>
+              ))}
+            </SectionNav>
+          </div>
         </>
       )}
       <HelpClosing />

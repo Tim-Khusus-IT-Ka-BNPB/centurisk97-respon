@@ -1,4 +1,3 @@
-import type { IconName } from "@centurisk97/platform/kit";
 import type { Education } from "../../src/contract/education";
 
 // What help keeps of each Edukasi siaga topic: enough to find it and name it, in the visitor's
@@ -27,7 +26,6 @@ export const helpEducation = (education: Education): HelpEducation => ({
 export const HELP_TOPICS = [
   {
     id: "before",
-    icon: "clipboardCheck",
     questions: [
       "reporting.emergency",
       "reporting.prepare",
@@ -41,7 +39,6 @@ export const HELP_TOPICS = [
   },
   {
     id: "while",
-    icon: "messageSquare",
     questions: [
       "reporting.sigap",
       "reporting.storyLanguage",
@@ -55,7 +52,6 @@ export const HELP_TOPICS = [
   },
   {
     id: "after",
-    icon: "clock",
     questions: [
       "after.who",
       "reporting.official",
@@ -67,15 +63,13 @@ export const HELP_TOPICS = [
       "after.missingStatus",
     ],
   },
-  { id: "info", icon: "sun", questions: ["info.outlook", "info.warnings", "info.numbers"] },
+  { id: "info", questions: ["info.outlook", "info.warnings", "info.numbers"] },
   {
     id: "privacy",
-    icon: "shield",
     questions: ["reporting.whyNumber", "privacy.who", "privacy.location", "privacy.remove", "reporting.unsent"],
   },
   {
     id: "terms",
-    icon: "fileText",
     questions: [
       "terms.displaced",
       "terms.familyCard",
@@ -85,11 +79,11 @@ export const HELP_TOPICS = [
       "terms.agencies",
     ],
   },
-  { id: "education", icon: "lifeBuoy", questions: [] },
-] as const satisfies readonly { id: string; icon: IconName; questions: readonly string[] }[];
+  { id: "education", questions: [] },
+] as const satisfies readonly { id: string; questions: readonly string[] }[];
 
 export type TopicId = (typeof HELP_TOPICS)[number]["id"];
-export type Topic = { readonly id: TopicId; readonly icon: IconName; readonly questions: readonly string[] };
+export type Topic = { readonly id: TopicId; readonly questions: readonly string[] };
 
 // The topics as this service can answer them: when it cannot send warnings to phones, the question
 // that leads to them is not asked.
