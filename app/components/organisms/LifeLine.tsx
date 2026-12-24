@@ -2,14 +2,20 @@ import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
 
-// The 112 line: call now when a life is at risk. Only the newest one is drawn as this panel. A draft's
-// side panel says the report is kept there too.
-export function LifeLine({ textKey = "notice.lifeLine" }: { readonly textKey?: string }) {
+// The 112 line: call now when a life is at risk. Only the newest one is drawn as this panel. Under a report's steps
+// it is quiet: the words and the call, with no panel round them.
+export function LifeLine({
+  textKey = "notice.lifeLine",
+  quiet = false,
+}: {
+  readonly textKey?: string;
+  readonly quiet?: boolean;
+}) {
   const t = useText();
   return (
-    <div className="@container rounded-control bg-signal-tint p-2.5 md:p-3">
+    <div className={cn("@container", !quiet && "rounded-control bg-signal-tint p-2.5 md:p-3")}>
       <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 text-meta md:text-body">{t(textKey)}</p>
+        <p className={cn("min-w-0 text-meta", !quiet && "md:text-body")}>{t(textKey)}</p>
         {/* In little room the button is its number alone; its name stays whole. */}
         <a
           href="tel:112"

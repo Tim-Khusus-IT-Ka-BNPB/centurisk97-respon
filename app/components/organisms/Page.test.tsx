@@ -67,9 +67,9 @@ test("a public page leaves room for the phone's bar, in the page's language, and
   expect(main.previousElementSibling?.textContent).toBe("Pembuka");
 });
 
-test("a focused page keeps one narrow column, leaves no room for a bar, and may dock a box under a column beside the content", async () => {
+test("a focused page keeps one narrow column, leaves no room for a bar, and may hold a column beside the content", async () => {
   const draft = renderPage(
-    <Page texts={ALL_TEXTS} publicPage={false} callSheet aside={<p>Kemajuan</p>} dock={<form>Kotak pesan</form>}>
+    <Page texts={ALL_TEXTS} publicPage={false} callSheet aside={<p>Kemajuan</p>}>
       <p>Isi</p>
     </Page>,
     { path: "/report/d" },
@@ -79,7 +79,6 @@ test("a focused page keeps one narrow column, leaves no room for a bar, and may 
   // A report's page: the call icon opens the numbers over the page.
   expect(document.querySelector("header summary")).not.toBeNull();
   expect(main.querySelector("aside")?.textContent).toBe("Kemajuan");
-  expect(main.firstElementChild?.lastElementChild?.textContent).toBe("Kotak pesan");
   draft.unmount();
   renderPage(
     <Page texts={ALL_TEXTS} publicPage={false}>

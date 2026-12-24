@@ -1,8 +1,7 @@
 import { data, redirect } from "react-router";
 import { languageFrom } from "../../src/copy/languages";
-import { EmergencyStart } from "../components/organisms/EmergencyPanel";
 import { Page } from "../components/organisms/Page";
-import { StartAside, StartHeading, StartScreen } from "../components/organisms/StartScreen";
+import { StartFrame, StartScreen } from "../components/organisms/StartScreen";
 import { pageMeta } from "../lib/meta";
 import { actOnStart, isEmergency, knownOnlyBack, loadStartPage, posterVillageCode } from "../lib/startPage.server";
 import type { Route } from "./+types/start";
@@ -32,9 +31,10 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function StartRoute({ loaderData, actionData }: Route.ComponentProps) {
   return (
-    <Page texts={loaderData.texts} publicPage={false} callSheet aside={loaderData.emergency ? null : <StartAside />}>
-      {loaderData.emergency ? <EmergencyStart /> : <StartHeading />}
-      <StartScreen page={loaderData} acted={actionData ?? null} />
+    <Page texts={loaderData.texts} publicPage={false} callSheet report>
+      <StartFrame emergency={loaderData.emergency}>
+        <StartScreen page={loaderData} acted={actionData ?? null} />
+      </StartFrame>
     </Page>
   );
 }

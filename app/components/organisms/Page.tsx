@@ -24,11 +24,11 @@ export function Page({
   publicPage = true,
   connected = true,
   callSheet = false,
+  report = false,
   hero,
   banner,
   aside,
   children,
-  dock,
 }: {
   readonly texts: Texts;
   // Public pages use a wide container that fills the screen; the report uses one centred column.
@@ -40,6 +40,8 @@ export function Page({
   readonly connected?: boolean;
   // A report's pages: the header's call icon opens the numbers over the page.
   readonly callSheet?: boolean;
+  // A report's page, edge to edge: what is in it lays out its own parts (ReportFrame).
+  readonly report?: boolean;
   // A full-width opening band above the column, for the home.
   readonly hero?: ReactNode;
   // A text page's title band: its catalogue keys.
@@ -52,10 +54,8 @@ export function Page({
     readonly children?: ReactNode;
   };
   readonly children: ReactNode;
-  // A column beside the content on a wide screen, as the report's progress beside its conversation.
+  // A column beside the content on a wide screen.
   readonly aside?: ReactNode;
-  // The message box, docked under the content column.
-  readonly dock?: ReactNode;
 }) {
   const text = useMemo(() => makeText(texts), [texts]);
   return (
@@ -67,6 +67,7 @@ export function Page({
         className={cn(
           publicPage && "overflow-x-clip pb-dock lg:pb-0",
           bleed && "[&_main]:max-w-none [&_main]:p-0",
+          report && "report-page",
         )}
         header={<SiteBand nav={publicPage} languages={connected} theme={connected} sheet={callSheet} />}
         nav={publicPage ? <PlacesRow /> : null}
@@ -80,7 +81,6 @@ export function Page({
         }
         wide={wide}
         aside={aside}
-        dock={dock}
         footer={publicPage ? <SiteMap /> : null}
         bar={publicPage ? <TabBar /> : null}
       >

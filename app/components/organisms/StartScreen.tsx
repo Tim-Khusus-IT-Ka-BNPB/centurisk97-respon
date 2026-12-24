@@ -10,9 +10,12 @@ import { wholeLoadProps } from "../../lib/nav";
 import { REPORT_BACK } from "../../lib/reportBack";
 import type { IdentityValues, StartActionData, StartPageData } from "../../lib/startTypes";
 import { useText } from "../../lib/text";
+import { EmergencyStart } from "./EmergencyPanel";
 import { HiddenValues, IdentityForm } from "./IdentityForm";
 import { LifeLine } from "./LifeLine";
-import { StepBar, StepList } from "./ReportSteps";
+import { ReportFrame } from "./ReportFrame";
+import { QuietLand } from "./ReportLand";
+import { ReportWay } from "./ReportWay";
 
 type Profile = MeResponse["knownReporters"][number];
 // Most who report are residents, so a new reporter starts as one; an officer changes it.
@@ -86,7 +89,7 @@ function KnownRow({ profile }: { readonly profile: Profile }) {
           <Link
             to={`/report/${profile.openDraft.draftId}`}
             {...wholeLoadProps(`/report/${profile.openDraft.draftId}`)}
-            className={buttonStyles({ variant: "primary" })}
+            className={buttonStyles({ variant: "accent" })}
           >
             {t("resume.continue")}
           </Link>
@@ -144,7 +147,7 @@ function UseProfile({
       <Button
         name="action"
         value={action}
-        variant={action === "useProfile" ? "primary" : "danger"}
+        variant={action === "useProfile" ? "accent" : "danger"}
         busyLabel={busy ? t("common.saving") : null}
       >
         {t(labelKey)}
@@ -186,7 +189,7 @@ function ReadBack({ number, children }: { readonly number: string; readonly chil
           <Button
             name="action"
             value="consent"
-            variant="primary"
+            variant="accent"
             size="main"
             className="@actions:flex-1"
             busyLabel={busy ? t("common.saving") : null}
@@ -210,7 +213,7 @@ function StaffSession() {
         </Link>
         <Form method="post" action="/desk" className="flex flex-col @actions:flex-1">
           <input type="hidden" name="next" value="/report" />
-          <Button name="action" value="signOut" variant="primary" size="main">
+          <Button name="action" value="signOut" variant="accent" size="main">
             <Icon name="logOut" />
             {t("start.staff.signOut")}
           </Button>
@@ -220,35 +223,41 @@ function StaffSession() {
   );
 }
 
-// Who reports is asked here for the missing person page too, which then takes over: its name stands on the page, and
-// the six steps of a disaster report, which it has not, do not.
-const useForMissing = () => useSearchParams()[0].has("missing");
-
-// Beside the start on a wide screen: the steps of a report with this one marked, and the life line.
-export function StartAside() {
-  const missing = useForMissing();
-  return (
-    <div className="flex flex-col gap-4">
-      {missing ? null : <StepList flow="report" n={1} heading="about.steps.title" />}
-      <LifeLine />
-    </div>
-  );
-}
-
-// The page's name for a screen reader; its panel says the step. A phone has no room for the steps
-// beside the page, so it shows which of them this is above it.
-export function StartHeading() {
+// The start page in its frame. Who reports is asked here for the missing person page too, which then takes over: its
+// name stands on the page, and the six steps of a disaster report, which it has not, do not.
+export function StartFrame({ emergency, children }: { readonly emergency: boolean; readonly children: ReactNode }) {
   const t = useText();
-  const missing = useForMissing();
+  const missing = useSearchParams()[0].has("missing");
+  const title = emergency ? "emergency.start" : missing ? "missing.title" : "home.report";
   return (
-    <>
-      <h1 className={missing ? "text-page font-bold" : "sr-only"}>{t(missing ? "missing.title" : "home.report")}</h1>
-      <div className="flex flex-col gap-2 lg:hidden">
-        {/* A phone has no room for the aside, so its 112 line comes first, before the form. */}
-        <LifeLine />
-        {missing ? null : <StepBar flow="report" n={1} />}
-      </div>
-    </>
+    <ReportFrame
+      way={
+        <ReportWay
+          title={t(title)}
+          named={emergency || missing}
+          steps={missing ? null : { flow: emergency ? "emergency" : "report", n: 1 }}
+          heading="about.steps.title"
+        >
+          {/* An emergency's start leads with 112 itself. */}
+          {emergency ? null : (
+            <div className="border-t border-line pt-4">
+              <LifeLine quiet />
+            </div>
+          )}
+        </ReportWay>
+      }
+      land={<QuietLand title={t("sigap.draft.title")} text={t("sigap.draft.text")} />}
+    >
+      {emergency ? (
+        <EmergencyStart />
+      ) : (
+        // A phone has no room beside the form, so its 112 line comes first.
+        <div className="lg:hidden">
+          <LifeLine />
+        </div>
+      )}
+      {children}
+    </ReportFrame>
   );
 }
 

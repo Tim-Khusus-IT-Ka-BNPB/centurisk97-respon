@@ -6,10 +6,7 @@ export function SigapAvatar({ className }: { readonly className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "relative block size-9 shrink-0 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--accent),white_70%)] ring-2 ring-surface",
-        className,
-      )}
+      className={cn("relative block size-9 shrink-0 overflow-hidden rounded-full bg-map-near", className)}
     >
       <img
         src={sigapSrc("sapa")}

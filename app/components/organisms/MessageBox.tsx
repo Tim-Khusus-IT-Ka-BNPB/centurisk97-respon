@@ -29,7 +29,7 @@ function ChatClosed({
   const t = useText();
   const retry = retryText(t, until, Date.now());
   return (
-    <div className="mt-auto flex flex-col gap-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:mb-6">
+    <div className="mx-auto flex w-full max-w-[46rem] flex-col gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6 md:pb-6 min-[75rem]:px-8">
       <Notice kind="limit">
         <p>{t("chat.closed", { retryTime: t(retry.key, retry.params) })}</p>
       </Notice>
@@ -92,8 +92,13 @@ function OpenBox() {
   const waiting = useWaitingUntil(retryAt);
   const problem = problemOf(envelope, "text");
   return (
-    <div className="dock z-10 -mx-4 mt-auto border-t border-line bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))] md:-mx-6 md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:mx-0 lg:mb-6 lg:rounded-card lg:border lg:pb-3">
-      <Form method="post" replace preventScrollReset className="flex flex-col gap-1 px-4 pt-2 md:px-6 md:pt-3 lg:px-4">
+    <div className="dock z-10 border-t border-line bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:border-t-0 lg:bg-shoal lg:pb-5 lg:shadow-none">
+      <Form
+        method="post"
+        replace
+        preventScrollReset
+        className="mx-auto flex max-w-[46rem] flex-col gap-1 px-4 pt-2 md:px-6 md:pt-3 lg:pt-2 min-[75rem]:px-8"
+      >
         <input type="hidden" name="action" value="turn" />
         <input type="hidden" name="kind" value="freeText" />
         <input type="hidden" name="revision" value={draft.revision} />
@@ -127,7 +132,7 @@ function OpenBox() {
                     ? "chat.box.placeholder"
                     : "chat.box.story",
                 )}
-                className="grow-box min-w-0 flex-1 resize-none"
+                className="grow-box min-w-0 flex-1 resize-none md:px-4 md:py-4"
               />
               <Button
                 name="intent"
@@ -137,7 +142,7 @@ function OpenBox() {
                 aria-disabled={busy || waiting ? true : undefined}
                 onClick={(event) => (busy || waiting) && event.preventDefault()}
                 // One square whatever it does: it must not move under a thumb.
-                className="size-target shrink-0 p-0"
+                className="size-target shrink-0 p-0 md:size-target-main"
               >
                 <Icon
                   name={busy ? "loader" : "send"}

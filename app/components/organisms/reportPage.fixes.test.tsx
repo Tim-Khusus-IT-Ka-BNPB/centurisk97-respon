@@ -91,19 +91,23 @@ describe("Sigap beside the conversation", () => {
     ["the summary", { transcript: told, notices: [lifeLine], card: SAMPLE_DRAFTS.summary.card }, false],
   ])("is sorry only for a danger told: %s", async (_when, over, sorry) => {
     renderPage(<DraftAside draft={{ ...SAMPLE_DRAFTS.choice, ...over }} />);
-    await screen.findByRole("heading", { name: "Langkah melapor" });
+    await screen.findByRole("link", { name: "Telepon 112" });
     expect(screen.queryByText("Turut prihatin") !== null).toBe(sorry);
   });
 });
 
+// The step's words are one line with its name in bold.
+const stepLine = () =>
+  [...document.querySelectorAll("p")]
+    .map((line) => line.textContent)
+    .find((line) => /^Langkah \d dari/.test(line ?? ""));
+
 describe("one progress language", () => {
-  test("a report tells its step of six above the conversation and beside it, with 112 first beside it", async () => {
-    renderPage(<DraftScreen page={page(SAMPLE_DRAFTS.placeSearch)} acted={null} />);
-    expect(await screen.findByText("Langkah 2 dari 6: Cari lokasi")).toBeTruthy();
-    const aside = within(document.querySelector("aside") as HTMLElement);
-    expect(aside.getAllByRole("link")[0]?.getAttribute("href")).toBe("tel:112");
-    expect(aside.getByText("Laporan Anda tersimpan di sini. Bila nyawa terancam, telepon 112 dulu.")).toBeTruthy();
-    const steps = within(aside.getByRole("region", { name: "Langkah melapor" }));
+  test("a report tells its step of six above the conversation and beside it, with 112 beside it", async () => {
+    renderPage(<DraftScreen page={page({ ...SAMPLE_DRAFTS.placeSearch, notices: [] })} acted={null} />);
+    const steps = within(await screen.findByRole("list", { name: "Langkah melapor" }));
+    expect(stepLine()).toBe("Langkah 2 dari 6: Cari lokasi");
+    expect(screen.getByText("Laporan Anda tersimpan di sini. Bila nyawa terancam, telepon 112 dulu.")).toBeTruthy();
     expect(steps.getAllByRole("listitem")).toHaveLength(6);
     expect(steps.getByText("Cari lokasi").closest("li")?.getAttribute("aria-current")).toBe("step");
     expect(screen.queryByText(/% lengkap/)).toBeNull();
@@ -116,12 +120,13 @@ describe("one progress language", () => {
       step: { key: "hazard" as const, n: 3, total: 5 },
     };
     const view = renderPage(<DraftScreen page={page(emergency)} acted={null} />);
-    expect(await screen.findByText("Langkah 3 dari 5: Kejadian")).toBeTruthy();
+    await screen.findByRole("main");
+    expect(stepLine()).toBe("Langkah 3 dari 5: Kejadian");
     view.unmount();
     const news = { ...SAMPLE_DRAFTS.numberForm, flow: "news" as const, step: null, followUpOf: "LA-231126-01" };
     renderPage(<DraftScreen page={page(news)} acted={null} />);
     expect((await screen.findAllByText(/LA-231126-01/)).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/^Langkah \d dari/)).toBeNull();
+    expect(stepLine()).toBeUndefined();
   });
 });
 

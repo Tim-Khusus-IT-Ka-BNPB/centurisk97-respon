@@ -10,7 +10,7 @@ import { DraftScreen, RefusedScreen } from "./DraftScreen";
 import { Page } from "./Page";
 
 // The conversation's own column: the side panel's and the numbers sheet's 112 are not the card's.
-const column = () => within(document.querySelector("main > div") as HTMLElement);
+const column = () => within(document.querySelector("[data-card-kind]")?.parentElement as HTMLElement);
 
 afterEach(() => vi.useRealTimers());
 

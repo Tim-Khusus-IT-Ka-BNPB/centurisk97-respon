@@ -36,9 +36,9 @@ function Noted({ facts }: { readonly facts: unknown }) {
         {parseFacts(facts).map((fact) => (
           <li
             key={fact.field}
-            className="inline-flex items-start gap-1 rounded-chip bg-selected px-2.5 py-1 text-meta font-semibold text-primary"
+            className="inline-flex items-start gap-1.5 rounded-control bg-shoal px-3 py-1.5 text-meta font-semibold"
           >
-            <Icon name="check" className="mt-0.5 size-4 shrink-0" />
+            <Icon name="check" className="mt-0.5 size-4 shrink-0 text-primary" />
             <span>{factText(t, fact)}</span>
           </li>
         ))}
@@ -54,27 +54,28 @@ function Lines({ entries, keys }: { readonly entries: readonly Entry[]; readonly
     <ol className="flex flex-col gap-2">
       {entries.map((entry, index) => {
         const own = entry.speaker === "reporter";
-        // Sigap's face closes each run of its lines, as in a messenger; the lines before keep its place.
-        const closesRun = !own && entries[index + 1]?.speaker !== "assistant";
+        // Sigap's face opens each run of its lines; the lines after keep its place.
+        const opensRun = !own && entries[index - 1]?.speaker !== "assistant";
         return (
           <li
             key={keys[index]}
             className={cn(
-              "flex max-w-[min(92%,42rem)] items-end gap-1.5 md:max-w-[min(88%,42rem)] md:gap-2",
-              own ? "self-end" : "self-start",
+              "flex max-w-full items-start gap-2 md:gap-2.5",
+              own ? "max-w-[88%] self-end" : "self-start",
+              opensRun || own ? "not-first:mt-1.5" : "",
             )}
           >
-            {own ? null : closesRun ? (
-              <SigapAvatar className="size-7 md:size-9" />
+            {own ? null : opensRun ? (
+              <SigapAvatar className="size-9 md:size-10" />
             ) : (
-              <span aria-hidden="true" className="w-7 shrink-0 md:w-9" />
+              <span aria-hidden="true" className="w-9 shrink-0 md:w-10" />
             )}
             <div
               className={cn(
-                "min-w-0 rounded-[1.125rem] px-3.5 py-2 text-[0.9375rem] leading-snug md:px-4 md:py-2.5 md:text-body",
+                "min-w-0 rounded-2xl px-3.5 py-2.5 md:px-4 md:py-3",
                 own
-                  ? "rounded-ee-chip bg-primary text-on-primary [overflow-wrap:anywhere]"
-                  : "rounded-es-chip border border-line bg-surface break-words",
+                  ? "rounded-ee-chip bg-primary font-medium text-on-primary [overflow-wrap:anywhere]"
+                  : "rounded-ss-chip bg-surface break-words",
               )}
             >
               {own ? (
@@ -108,7 +109,7 @@ export function ChatLog({ transcript }: { readonly transcript: readonly Entry[] 
     <div role="log" aria-live="off" aria-label={t("chat.log.label")} className="flex flex-col gap-2 md:gap-3">
       {split > 0 ? (
         <details className="group flex flex-col">
-          <summary className="mx-auto flex min-h-target-min w-fit list-none items-center gap-1.5 rounded-control px-3 text-meta font-semibold text-muted hover:bg-sunken [&::-webkit-details-marker]:hidden">
+          <summary className="mx-auto flex min-h-target-min w-fit list-none items-center gap-1.5 rounded-control px-3 text-meta font-semibold text-muted hover:bg-surface [&::-webkit-details-marker]:hidden">
             <Icon name="chevronRight" className="size-4 rotate-90 group-open:-rotate-90" />
             {t("chat.log.earlier", { count: split })}
           </summary>

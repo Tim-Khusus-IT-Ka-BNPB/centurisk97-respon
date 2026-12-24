@@ -220,6 +220,25 @@
   padding-inline: calc(50vw - 50%);
 }
 
+/* A report's page fills the screen edge to edge, for the three parts ReportFrame lays in it: the kit's column gives
+   up its width and its padding, and the header band is as wide as they are. */
+@utility report-page {
+  & > #main > main {
+    max-width: none;
+    align-content: stretch;
+    padding: 0;
+    & > div {
+      gap: 0;
+    }
+  }
+  @media (min-width: 60rem) {
+    & > div > header > div {
+      max-width: none;
+      padding-inline: 2rem;
+    }
+  }
+}
+
 /* Contour lines, as on a hazard map, faint behind the home's opening band. One drawing, never tiled. */
 @utility contours {
   --focus: var(--on-hero);

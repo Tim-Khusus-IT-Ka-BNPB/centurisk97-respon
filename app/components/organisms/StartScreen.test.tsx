@@ -1,10 +1,10 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../../src/testing/samples";
 import type { StartActionData, StartPageData } from "../../lib/startTypes";
 import { ALL_TEXTS, never, renderPage } from "../../testing/render";
-import { StartAside, StartHeading, StartScreen } from "./StartScreen";
+import { StartFrame, StartScreen } from "./StartScreen";
 
 const profile = SAMPLE_ME.knownReporters[0] as (typeof SAMPLE_ME.knownReporters)[number];
 const withDraft = {
@@ -336,31 +336,41 @@ describe("identity and consent", () => {
   });
 });
 
-describe("the start's heading", () => {
-  test("names the page for a screen reader and, on a phone, shows the first of six steps", async () => {
-    const view = renderPage(<StartHeading />, { path: "/report" });
-    expect(await screen.findByRole("heading", { level: 1, name: "Lapor bencana" })).toBeTruthy();
-    expect(screen.getByText("Langkah 1 dari 6: Kenalkan diri").closest(".lg\\:hidden")).not.toBeNull();
-    // On a phone the 112 line comes first, above the form.
-    expect(screen.getByRole("link", { name: "Telepon 112" }).getAttribute("href")).toBe("tel:112");
-    const bars = [...view.container.querySelectorAll("ol[aria-hidden] li")];
-    expect(bars.map((bar) => bar.className.includes("bg-primary"))).toEqual([true, false, false, false, false, false]);
-    view.unmount();
-    renderPage(<StartAside />, { path: "/report" });
-    expect(await screen.findByRole("heading", { name: "Cara melapor" })).toBeTruthy();
+describe("the start's own frame", () => {
+  const frame = (emergency: boolean, entry?: string) =>
+    renderPage(
+      <StartFrame emergency={emergency}>
+        <form>Isian</form>
+      </StartFrame>,
+      { path: "/report", ...(entry ? { entry } : {}) },
+    );
+
+  test("names the page, tells the first of six steps, and has 112 before the form on a phone", async () => {
+    const view = frame(false);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Lapor bencana");
+    const steps = within(screen.getByRole("list", { name: "Cara melapor" })).getAllByRole("listitem");
+    expect(steps).toHaveLength(6);
+    expect(steps.map((step) => step.getAttribute("aria-current"))).toEqual(["step", null, null, null, null, null]);
+    expect(view.container.textContent).toContain("Langkah 1 dari 6: Kenalkan diri");
+    const phone = view.container.querySelector(".lg\\:hidden a[href='tel:112']") as HTMLElement;
+    expect(phone.compareDocumentPosition(screen.getByText("Isian")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Saya bantu sampai laporan lengkap")).toBeTruthy();
+  });
+
+  test("an emergency names itself in sight, counts its own five and leads with 112", async () => {
+    const view = frame(true);
+    const title = await screen.findByRole("heading", { level: 1 });
+    expect(title.textContent).toBe("Lapor darurat");
+    expect(title.className.split(" ")).not.toContain("sr-only");
+    expect(view.container.textContent).toContain("Langkah 1 dari 5: Kenalkan diri");
+    expect(screen.getAllByRole("link", { name: /112/ })).toHaveLength(1);
   });
 
   test("for the missing person page it is that page's name in sight, with no steps of a disaster report", async () => {
-    const start = (
-      <>
-        <StartHeading />
-        <StartAside />
-      </>
-    );
-    renderPage(start, { path: "/report", entry: "/report?missing=1" });
+    const view = frame(false, "/report?missing=1");
     const title = await screen.findByRole("heading", { level: 1, name: "Lapor orang hilang" });
-    expect(title.className).not.toContain("sr-only");
-    expect(screen.queryByText(/Langkah|Cara melapor/)).toBeNull();
+    expect(title.className.split(" ")).not.toContain("sr-only");
+    expect(view.container.textContent).not.toMatch(/Langkah|Cara melapor/);
     expect(screen.getAllByRole("link", { name: "Telepon 112" })).toHaveLength(2);
   });
 });

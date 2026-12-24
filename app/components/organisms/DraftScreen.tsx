@@ -16,7 +16,9 @@ import { DraftAside } from "./DraftAside";
 import { LifeLine } from "./LifeLine";
 import { MessageBox } from "./MessageBox";
 import { Page } from "./Page";
-import { StepBar } from "./ReportSteps";
+import { ReportFrame } from "./ReportFrame";
+import { ReportLand } from "./ReportLand";
+import { ReportWay } from "./ReportWay";
 
 type Loaded = Extract<DraftPageData, { kind: "draft" }>;
 
@@ -29,19 +31,6 @@ function DraftBodyView({ view, quiet }: { readonly view: DraftView; readonly qui
   const now = Date.now();
   return (
     <>
-      <h1 className="sr-only lg:not-sr-only lg:text-section lg:font-bold lg:tracking-[-0.015em]">
-        {t(draft.followUpOf === null ? "home.report" : "followUp.title")}
-      </h1>
-      {/* One progress language: the step of the flow's steps, as the start step counts them. News has
-          none: it names the report it adds to. */}
-      {draft.step === null || draft.flow === "news" ? null : (
-        <StepBar flow={draft.flow} n={draft.step.n} className="lg:hidden" />
-      )}
-      {draft.flow === "news" && !isFinalCard(card) ? (
-        <p className="text-meta font-semibold text-muted tabular-nums lg:hidden">
-          {t("followUp.aside", { ticketNumber: draft.followUpOf as string })}
-        </p>
-      ) : null}
       <ChatLog transcript={draft.transcript} />
       {resumed ? (
         <Notice kind="info">
@@ -68,6 +57,40 @@ function DraftBodyView({ view, quiet }: { readonly view: DraftView; readonly qui
   );
 }
 
+// The draft in its frame: open, the three parts; ended, its last card in the page's own column.
+function DraftParts({ view, quiet }: { readonly view: DraftView; readonly quiet: boolean }) {
+  const t = useText();
+  const { draft } = view;
+  const news = draft.flow === "news";
+  const title = t(draft.followUpOf === null ? "home.report" : "followUp.title");
+  const conversation = <DraftBodyView view={view} quiet={quiet} />;
+  if (isFinalCard(draft.card))
+    return (
+      <>
+        <h1 className="sr-only lg:not-sr-only lg:text-display">{title}</h1>
+        {conversation}
+      </>
+    );
+  return (
+    <ReportFrame
+      way={
+        <ReportWay
+          title={title}
+          steps={draft.step === null || draft.flow === "news" ? null : { flow: draft.flow, n: draft.step.n }}
+          heading="chat.aside.steps"
+          line={news ? t("followUp.aside", { ticketNumber: draft.followUpOf as string }) : null}
+        >
+          <DraftAside draft={draft} />
+        </ReportWay>
+      }
+      land={<ReportLand draft={draft} />}
+      dock={<MessageBox key={draft.revision} />}
+    >
+      {conversation}
+    </ReportFrame>
+  );
+}
+
 export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly acted: DraftActionData | null }) {
   const envelope = acted?.envelope ?? page.envelope;
   const quiet = acted !== null || page.searching;
@@ -85,19 +108,18 @@ export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly a
       origin: page.origin,
     };
   }, [page, envelope, acted, quiet]);
-  const open = !isFinalCard(view.draft.card);
+  const { card } = view.draft;
   return (
     <DraftContext.Provider value={view}>
       <Page
         texts={page.texts}
         publicPage={false}
         callSheet
-        // A sent report keeps the wide frame it was written in, for its two-column ticket.
-        wide={view.draft.card.kind === "sent"}
-        aside={open ? <DraftAside draft={view.draft} /> : null}
-        dock={open ? <MessageBox key={view.draft.revision} /> : null}
+        report={!isFinalCard(card)}
+        // A sent report has the wide frame, for its two-column ticket.
+        wide={card.kind === "sent"}
       >
-        <DraftBodyView view={view} quiet={quiet} />
+        <DraftParts view={view} quiet={quiet} />
       </Page>
     </DraftContext.Provider>
   );

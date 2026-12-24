@@ -119,6 +119,8 @@ export const PAGE_TEXTS = {
     "hazard.",
     "hazardSubtype.",
     "chronology.otherHint",
+    // The place among what is noted so far.
+    "tracking.place",
     "about.words.",
     "draft.",
     // The steps of a report and of an emergency, as their start step names them.

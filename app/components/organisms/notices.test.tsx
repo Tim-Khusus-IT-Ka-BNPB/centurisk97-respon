@@ -12,7 +12,7 @@ import { DraftScreen } from "./DraftScreen";
 import { StartScreen } from "./StartScreen";
 
 // The conversation's own column: the side panel's and the numbers sheet's 112 are not the card's.
-const column = () => within(document.querySelector("main > div") as HTMLElement);
+const column = () => within(document.querySelector("[data-card-kind]")?.parentElement as HTMLElement);
 
 type Notice = DraftBody["notices"][number];
 const notice = (kind: Notice["kind"], copyKey: string): Notice => ({ kind, copyKey, params: {}, retryAt: null });
@@ -67,7 +67,7 @@ describe("notices the page read carries", () => {
     expect(screen.queryByText("Laporan dilanjutkan dari jawaban terakhir Anda.")).toBeNull();
   });
 
-  test("a 112 line from the read sits inside the live card, between its heading and its prompt", async () => {
+  test("a 112 line from the read sits inside the live card, under its question", async () => {
     renderPage(<DraftScreen page={page({ ...SAMPLE_DRAFTS.choice, notices: [LIFE] })} acted={null} />);
     await screen.findByRole("main");
     const call = column().getByRole("link", { name: "Telepon 112" });
@@ -76,7 +76,7 @@ describe("notices the page read carries", () => {
     const heading = screen.getByRole("heading", { name: "Jenis bencana" });
     const prompt = screen.getByText(ALL_TEXTS["card.choice.hazardType.prompt"] as string);
     expect(heading.compareDocumentPosition(call) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(call.compareDocumentPosition(prompt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(prompt.compareDocumentPosition(call) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test("the summary carries its own 112 panel, never two", async () => {
@@ -125,7 +125,7 @@ describe("notices the page read carries", () => {
     renderPage(<DraftScreen page={page(draft)} acted={null} />);
     expect(await screen.findByText(ALL_TEXTS["chronology.flood.step1.question"] as string)).toBeTruthy();
     expect(screen.queryByText("Cerita kejadian, langkah 1 dari 8.")).toBeNull();
-    expect(screen.getByText("Jenis bencana")).toBeTruthy();
+    expect(within(screen.getByRole("log")).getByText("Jenis bencana")).toBeTruthy();
     expect(step.kind).toBe("numberForm");
   });
 

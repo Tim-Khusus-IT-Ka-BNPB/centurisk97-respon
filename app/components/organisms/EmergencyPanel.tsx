@@ -1,23 +1,14 @@
-import { CallRow, Icon } from "@centurisk97/platform/kit";
+import { CallRow } from "@centurisk97/platform/kit";
 import { useText } from "../../lib/text";
-import { StepBar } from "./ReportSteps";
 
 // Above the start page of an emergency: that the way is short, and the number that is shorter.
 export function EmergencyStart() {
   const t = useText();
   return (
-    <section aria-labelledby="emergency-start" className="flex flex-col gap-4 rounded-card bg-signal-tint p-5 md:p-7">
-      <div className="flex flex-col gap-2">
-        <h1 id="emergency-start" className="flex items-center gap-2.5 text-page font-bold wrap-anywhere">
-          <Icon name="triangleAlert" className="size-6 text-signal" />
-          {t("emergency.start")}
-        </h1>
-        <p>{t("emergency.startLead")}</p>
-      </div>
+    <div className="flex flex-col gap-3">
+      <p>{t("emergency.startLead")}</p>
       <CallRow number="112" label={t("notice.lifeLine.call")} first />
-      {/* Its own five steps, identity first, as its draft counts them. */}
-      <StepBar flow="emergency" n={1} />
-    </section>
+    </div>
   );
 }
 
