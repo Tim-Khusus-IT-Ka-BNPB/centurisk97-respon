@@ -21,7 +21,7 @@ export function ContactLines({
       {rows.map(({ label, value, link }) => (
         <div key={label} className="flex min-w-0 flex-col border-t border-line pt-3 pb-2">
           <dt className="text-meta text-muted">{label}</dt>
-          <dd className="min-w-0 tabular-nums wrap-anywhere">
+          <dd className="min-w-0 wrap-anywhere">
             <a
               href={contactHref(link, value)}
               {...(link === "web" || link === "map" ? { target: "_blank", rel: "noopener noreferrer" } : {})}

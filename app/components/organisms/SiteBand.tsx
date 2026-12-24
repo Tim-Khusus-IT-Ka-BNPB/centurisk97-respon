@@ -14,7 +14,7 @@ const LOW = "contents [&>header>div]:min-h-15 [&>header>div]:py-1";
 // CallLink's look on the kit's own opener of the numbers. Both go while they are open, when the opener is only the
 // cross that closes them; it keeps its width then, narrow enough for the service's name beside it at 320.
 const CALL_OPENER =
-  "contents [&_summary]:w-auto [&_summary]:min-w-[4.75rem] [&_summary]:gap-1.5 [&_summary]:text-card [&_summary]:font-bold [&_summary]:tabular-nums [&>details:not([open])>summary]:text-signal-ink [&>details:not([open])>summary]:after:content-['112']";
+  "contents [&_summary]:w-auto [&_summary]:min-w-[4.75rem] [&_summary]:gap-1.5 [&_summary]:text-card [&_summary]:font-bold [&>details:not([open])>summary]:text-signal-ink [&>details:not([open])>summary]:after:content-['112']";
 
 // 112 in the emergency red, the number itself beside the phone, so it is read before anything is pressed. It leads
 // to the numbers page, never to a call: a tap in a pocket must not ring 112.
@@ -26,7 +26,7 @@ function CallLink() {
       href="/numbers"
       aria-label={name}
       title={name}
-      className="inline-flex min-h-target-min items-center gap-1.5 rounded-control px-2 text-card font-bold text-signal-ink tabular-nums no-underline hover:bg-danger-tint"
+      className="inline-flex min-h-target-min items-center gap-1.5 rounded-control px-2 text-card font-bold text-signal-ink no-underline hover:bg-danger-tint"
     >
       <Icon name="phone" />
       112
