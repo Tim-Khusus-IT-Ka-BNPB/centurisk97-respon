@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { noSidewaysScroll, ownAddress, test } from "./support.ts";
+import { noSidewaysScroll, ownAddress, speak, test } from "./support.ts";
 
 test.beforeEach(async ({ context }) => ownAddress(context));
 
@@ -15,23 +15,33 @@ test("the home offers one way to report and BNPB's contacts", async ({ page }) =
 });
 
 // What the home is for is on its first screen, on small phones, a low laptop window and a tablet on its side: the
-// whole question, and the report button clear of a phone's bar.
-test("the home's question and its report button are wholly on the first screen", async ({ page }) => {
-  for (const [width, height] of [
-    [390, 844],
+// whole question, and the report button clear of a phone's bar. On the small phones also where the question is longest.
+test("the home's question and its report button are wholly on the first screen", async ({ page, context }) => {
+  const small = [
     [360, 640],
+    [390, 664],
+  ] as const;
+  const others = [
+    [390, 844],
     [1366, 650],
     [1280, 720],
     [1024, 768],
     [1440, 900],
-  ] as const) {
-    await page.setViewportSize({ width, height });
+  ] as const;
+  for (const language of ["id", "jv", "ban", "en"]) {
+    await speak(context, language);
     await page.goto("/");
-    const bar = await page.locator("[data-site-bar]").boundingBox();
-    const report = page.locator('a[aria-labelledby="door-report"]');
-    for (const part of [page.getByRole("heading", { level: 1 }), report]) {
-      const box = await part.boundingBox();
-      expect((box?.y ?? Infinity) + (box?.height ?? 0), `${width} by ${height}`).toBeLessThanOrEqual(bar?.y ?? height);
+    for (const [width, height] of language === "id" ? [...small, ...others] : small) {
+      await page.setViewportSize({ width, height });
+      const at = `${language}, ${width} by ${height}`;
+      // One frame, so everything is measured in the new size.
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      const bar = await page.locator("[data-site-bar]").boundingBox();
+      const report = page.locator('a[aria-labelledby="door-report"]');
+      for (const part of [page.getByRole("heading", { level: 1 }), report]) {
+        const box = await part.boundingBox();
+        expect((box?.y ?? Infinity) + (box?.height ?? 0), at).toBeLessThanOrEqual(bar?.y ?? height);
+      }
     }
   }
 });

@@ -25,10 +25,10 @@ const NATION: Nation = {
   counts: { awas: 66, siaga: 174, waspada: 201 },
   marks: [WEST],
 };
-const draw = (nation: Nation | null = null) =>
+const draw = (nation: Nation | null = null, words = text) =>
   render(
     <MemoryRouter>
-      <TextContext.Provider value={text}>
+      <TextContext.Provider value={words}>
         <HomeHero nation={nation} />
       </TextContext.Provider>
     </MemoryRouter>,
@@ -64,6 +64,15 @@ describe("the home's opening", () => {
     expect(counts.querySelector("p")?.textContent).toBe(
       "Prakiraan dibuat 24 Desember 2026, 15.02 WIB Ini prakiraan, bukan peringatan resmi. Peringatan resmi cuaca tetap dari BMKG.",
     );
+  });
+
+  test("a long question is set smaller on all but the tallest phones, the page's own never", () => {
+    const size = () => screen.getByRole("heading", { level: 1 }).className.includes("max-height:52rem");
+    draw(NATION);
+    expect(size()).toBe(false);
+    cleanup();
+    draw(NATION, makeText(pickTexts(PAGE_TEXTS.home, null, "jv")));
+    expect(size()).toBe(true);
   });
 
   test("with no forecast the country stays quiet: no count, no colours, and nothing said of it", () => {

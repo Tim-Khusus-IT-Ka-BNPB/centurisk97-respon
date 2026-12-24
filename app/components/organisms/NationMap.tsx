@@ -11,12 +11,14 @@ const percent = (part: number, whole: number) => `${((part / whole) * 100).toFix
 type PlacedProps = {
   readonly at: { readonly x: number; readonly y: number };
   readonly className: string;
+  readonly named?: boolean;
   readonly children?: ReactNode;
 };
 
-function Placed({ at, className, children }: PlacedProps) {
+function Placed({ at, className, named, children }: PlacedProps) {
   return (
     <div
+      data-named={named ? "" : undefined}
       className={cn("absolute", className)}
       // biome-ignore lint/style/noInlineStyles: where a mark stands on the map is worked out from the outlook
       style={{ left: percent(at.x, NATION.width), top: percent(at.y, NATION.height) }}
@@ -55,7 +57,8 @@ type NationMapProps = {
 
 // Indonesia as its villages, a dot each. Drawn by the server and complete with no script. Its dots are one
 // picture used as a mask, and the colours lie under it: at 64rem wide it names up to three regencies on the map
-// itself, below that one, at the foot of a line down from it. One with no room on the map stands so at any width.
+// itself, below that one, at the foot of a line down from it (data-named, for a page that has no room for it). One with
+// no room on the map stands so at any width. In a column it takes the height left to it, never more than its width asks.
 export function NationMap({ nation = null, ground = "sea", className, children }: NationMapProps) {
   const t = useText();
   const marks = nation?.marks ?? [];
@@ -67,7 +70,7 @@ export function NationMap({ nation = null, ground = "sea", className, children }
   const aside = first && percent(isLate ? NATION.width - first.x : first.x, NATION.width);
   return (
     <div className={cn("@container relative", className)}>
-      <div className="relative aspect-[47/18]">
+      <div className="relative aspect-[47/18] max-h-[calc(100cqw*18/47)] min-h-12 flex-[1_1_0px] self-center">
         <div aria-hidden="true" className={cn("nation-dots", ground === "page" && "nation-dots-page")}>
           {nation === null ? null : (
             <img src={`/map/nation.svg?made=${encodeURIComponent(nation.version)}`} alt="" className="size-full" />
@@ -98,6 +101,7 @@ export function NationMap({ nation = null, ground = "sea", className, children }
         )}
         {first === undefined ? null : (
           <div
+            data-named
             className={cn("absolute bottom-0 border-white", isLate ? "border-r" : "border-l", foot)}
             // biome-ignore lint/style/noInlineStyles: from the same side as the words at its foot, or the two part by a pixel
             style={{ top: percent(first.y, NATION.height), [isLate ? "right" : "left"]: aside }}
@@ -107,6 +111,7 @@ export function NationMap({ nation = null, ground = "sea", className, children }
           <Placed
             key={mark.code}
             at={mark}
+            named={mark === first}
             className={cn(
               SPOT,
               mark.level === 3 ? "bg-map-awas" : "bg-map-siaga",
@@ -130,6 +135,7 @@ export function NationMap({ nation = null, ground = "sea", className, children }
       </div>
       {first === undefined ? null : (
         <div
+          data-named
           className={cn("border-white pt-3", foot, isLate ? "border-r pr-2.5 text-right" : "border-l pl-2.5")}
           // biome-ignore lint/style/noInlineStyles: the words stand at the foot of the line from their regency
           style={{ [isLate ? "marginRight" : "marginLeft"]: aside }}

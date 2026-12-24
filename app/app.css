@@ -222,6 +222,13 @@
   }
 }
 
+/* A phone too short for the home's question, its map at full size and the report button on one screen. */
+@custom-variant short {
+  @media (max-width: 59.99rem) and (max-height: 46rem) {
+    @slot;
+  }
+}
+
 /* A band from one edge of the screen to the other, inside the column whose width its words keep. */
 @utility bleed {
   margin-inline: calc(50% - 50vw);

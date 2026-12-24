@@ -89,8 +89,17 @@ function Actions() {
   );
 }
 
-// The room the page's frame leaves above the fold: under the header, and over a phone's bar.
-const FOLD = "min-h-[calc(100svh-61px-var(--spacing-dock))] lg:min-h-[calc(100svh-118px)]";
+// The room the page's frame leaves above the fold: under the header, and over a phone's bar. On a short phone the fold
+// falls right under the report button: what stands below it in the panel is at least 11rem tall, 15rem where the
+// emergency report has a line of its own, and the map has only the height the words leave it (NationMap in a column).
+const FOLD = cn(
+  "min-h-[calc(100svh-61px-var(--spacing-dock))] lg:min-h-[calc(100svh-118px)]",
+  "short:min-h-[calc(100svh-61px-var(--spacing-dock)+11rem)] short:max-[24rem]:min-h-[calc(100svh-61px-var(--spacing-dock)+15rem)]",
+);
+// There it names no regency either: its line needs a map of its full size.
+const SHORT = "short:flex short:flex-1 short:flex-col short:justify-center short:**:data-named:hidden";
+// A question this long takes three lines and more on a phone, so all but the tallest set it smaller.
+const LONG = 28;
 // On a wide screen the country is as wide as it can be with the question and the panel under it on one screen, but
 // never too small to name regencies on.
 const COUNTRY = "lg:mx-auto lg:w-[min(97vw,max(64rem,calc((100svh-118px-19.5rem)*2.61)))]";
@@ -100,12 +109,19 @@ const COUNTRY = "lg:mx-auto lg:w-[min(97vw,max(64rem,calc((100svh-118px-19.5rem)
 // quiet and nothing is said of it.
 export function HomeHero({ nation }: { readonly nation: Nation | null }) {
   const t = useText();
+  const ask = t("home.hero.ask");
   return (
     <section aria-labelledby="home-heading" className={cn("navy flex flex-col", FOLD)}>
       <div className="contents lg:order-2 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_min(26rem,38%)] lg:items-end lg:gap-x-8 lg:px-6 lg:pb-7 low:items-start">
-        <div className="px-4 pt-4.5 md:px-6 md:pt-8 lg:p-0">
-          <h1 id="home-heading" className="text-headline text-balance low:pt-7 low:text-[min(3rem,4.2vw)]">
-            {t("home.hero.ask")}
+        <div className="px-4 pt-4.5 short:pt-3.5 md:px-6 md:pt-8 lg:p-0">
+          <h1
+            id="home-heading"
+            className={cn(
+              "text-headline text-balance low:pt-7 low:text-[min(3rem,4.2vw)]",
+              ask.length > LONG && "[@media(max-width:59.99rem)_and_(max-height:52rem)]:text-[min(2.5rem,10vw)]",
+            )}
+          >
+            {ask}
           </h1>
           <p className="mt-3 hidden max-w-[60ch] text-balance text-card text-on-hero-muted md:block lg:mt-5">
             {t("home.hero.lead")}
@@ -115,13 +131,13 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
           <Actions />
         </div>
       </div>
-      <div className="order-2 flex flex-1 flex-col justify-center py-3 lg:order-1 lg:justify-start lg:pt-3 lg:pb-0 lg:max-[66rem]:pb-8">
-        <NationMap nation={nation} className={COUNTRY}>
+      <div className="order-2 flex flex-1 flex-col justify-center py-3 short:py-2.5 lg:order-1 lg:justify-start lg:pt-3 lg:pb-0 lg:max-[66rem]:pb-8">
+        <NationMap nation={nation} className={cn(COUNTRY, SHORT)}>
           {nation === null ? null : (
             <Link
               to="/feed?mode=peringatan"
               // Over the map from lg, in the open sea at its top, inside the page's column however much wider the map is.
-              className="group/counts mt-3 block rounded-control px-4 text-map-text no-underline md:flex md:items-end md:gap-8 md:px-6 lg:absolute lg:-top-1 lg:right-[calc((100cqw-min(69rem,100vw-3rem))/2)] lg:mt-0 lg:items-start lg:gap-7 lg:px-0"
+              className="group/counts mt-3 block rounded-control px-4 text-map-text no-underline short:mt-2 md:flex md:items-end md:gap-8 md:px-6 lg:absolute lg:-top-1 lg:right-[calc((100cqw-min(69rem,100vw-3rem))/2)] lg:mt-0 lg:items-start lg:gap-7 lg:px-0"
             >
               <div className="shrink-0">
                 <b className="flex items-center gap-1 text-meta text-white underline-offset-4 group-hover/counts:underline">
