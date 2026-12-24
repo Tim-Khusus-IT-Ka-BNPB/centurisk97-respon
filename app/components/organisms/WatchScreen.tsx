@@ -1,4 +1,4 @@
-import { buttonStyles, Icon, Notice, StepNumber } from "@centurisk97/platform/kit";
+import { Icon, Notice, StepNumber } from "@centurisk97/platform/kit";
 import { memo, useState } from "react";
 import { Link } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
@@ -187,7 +187,7 @@ function Advice({ advice, name }: { readonly advice: string; readonly name: stri
   const t = useText();
   const points = advicePoints(advice);
   return (
-    <details className="group basis-full">
+    <details className="group">
       <summary
         aria-label={`${t("watch.volcano.advice")}, ${name}`}
         className="flex min-h-target w-fit cursor-pointer list-none items-center gap-1.5 rounded-control font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden"
@@ -266,20 +266,22 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
                       {t("watch.volcano.farther")}
                     </p>
                   ) : null}
-                  {one.advice ? (
-                    <Advice advice={one.advice} name={t("watch.volcano.name", { name: one.name })} />
-                  ) : null}
-                  {one.report === null ? null : (
-                    <a
-                      href={one.report}
-                      target="_blank"
-                      rel="noopener"
-                      className={buttonStyles({ variant: "link", size: "min", className: "-ms-2 self-start" })}
-                    >
-                      {t("watch.volcano.report")}
-                      <Icon name="link" className="size-4" />
-                    </a>
-                  )}
+                  <div className="-my-2 flex flex-col">
+                    {one.advice ? (
+                      <Advice advice={one.advice} name={t("watch.volcano.name", { name: one.name })} />
+                    ) : null}
+                    {one.report === null ? null : (
+                      <a
+                        href={one.report}
+                        target="_blank"
+                        rel="noopener"
+                        className="flex min-h-target items-center gap-1.5 self-start rounded-control font-semibold text-primary no-underline hover:underline"
+                      >
+                        {t("watch.volcano.report")}
+                        <Icon name="link" className="size-4" />
+                      </a>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -339,7 +341,8 @@ export function WatchScreen({
       : undefined;
   return (
     <AtlasStage
-      leadKey="watch.lead"
+      title={t("feed.title")}
+      lead={t("watch.lead")}
       map={
         <div className="flex flex-col gap-3 pb-9 lg:flex-1 lg:justify-between lg:pt-4 lg:pb-12">
           {nation === null ? null : (

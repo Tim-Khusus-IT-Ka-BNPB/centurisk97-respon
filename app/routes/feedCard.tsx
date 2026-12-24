@@ -4,8 +4,9 @@ import type { Comments } from "../../src/contract/comments";
 import type { MeResponse } from "../../src/contract/draft";
 import type { ErrorEnvelope } from "../../src/contract/errors";
 import type { FeedEntry } from "../../src/contract/publicFeed";
+import { AtlasStage } from "../components/organisms/AtlasStage";
 import { CardComments } from "../components/organisms/CardComments";
-import { FeedCard, Unavailable } from "../components/organisms/FeedScreen";
+import { EntriesMap, FeedCard, Unavailable } from "../components/organisms/FeedScreen";
 import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
 import { useText } from "../lib/text";
@@ -62,8 +63,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 function Gone() {
   const t = useText();
   return (
-    <section className="flex flex-col items-start gap-3 card-surface p-5">
-      <h2 className="text-section font-bold">{t("feed.card.gone")}</h2>
+    <section className="flex flex-col items-start gap-4 py-4">
+      <h2 className="text-balance text-heading">{t("feed.card.gone")}</h2>
       <Link to="/feed" className={buttonStyles({ variant: "secondary" })}>
         {t("feed.card.back")}
       </Link>
@@ -71,38 +72,49 @@ function Gone() {
   );
 }
 
-function Back() {
+// One event, or why it cannot be shown, on the same stage as the list it came from: its village by name, and where
+// it is on the map.
+function Card({ loaderData, actionData, params }: Pick<Route.ComponentProps, "loaderData" | "actionData" | "params">) {
   const t = useText();
+  if (loaderData.kind !== "card")
+    return (
+      <AtlasStage title={t("feed.comments.title")} lead={t("feed.card.lead")} map={<EntriesMap entries={[]} />}>
+        {loaderData.kind === "gone" ? (
+          <Gone />
+        ) : (
+          <Unavailable envelope={loaderData.envelope} retry={`/feed/${encodeURIComponent(params.cardId)}`} />
+        )}
+      </AtlasStage>
+    );
+  const { entry } = loaderData;
   return (
-    <Link to="/feed" className="inline-flex items-center gap-1.5 self-start font-semibold text-primary">
-      <Icon name="arrowLeft" className="size-4" />
-      {t("feed.card.back")}
-    </Link>
+    <AtlasStage
+      title={entry.place.villageName}
+      lead={`${entry.place.regencyName}, ${entry.place.provinceName}`}
+      map={<EntriesMap entries={[entry]} />}
+    >
+      <Link to="/feed" className={buttonStyles({ variant: "link", size: "min", className: "-ms-2 self-start" })}>
+        <Icon name="arrowLeft" className="size-4" />
+        {t("feed.card.back")}
+      </Link>
+      <ul className="-mt-4">
+        <FeedCard entry={entry} follow={null} commentsLink={false} />
+      </ul>
+      <CardComments
+        comments={loaderData.comments}
+        mayComment={loaderData.known}
+        envelope={actionData?.envelope ?? null}
+        typed={actionData?.typed ?? ""}
+        done={actionData ? null : loaderData.done}
+      />
+    </AtlasStage>
   );
 }
 
 export default function FeedCardRoute({ loaderData, actionData, params }: Route.ComponentProps) {
   return (
-    <Page texts={loaderData.texts} banner={{ title: "feed.comments.title", lead: "feed.card.lead" }}>
-      {loaderData.kind === "gone" ? (
-        <Gone />
-      ) : loaderData.kind === "unavailable" ? (
-        <Unavailable envelope={loaderData.envelope} retry={`/feed/${encodeURIComponent(params.cardId)}`} />
-      ) : (
-        <div className="flex flex-col gap-5">
-          <Back />
-          <ul>
-            <FeedCard entry={loaderData.entry} follow={null} commentsLink={false} />
-          </ul>
-          <CardComments
-            comments={loaderData.comments}
-            mayComment={loaderData.known}
-            envelope={actionData?.envelope ?? null}
-            typed={actionData?.typed ?? ""}
-            done={actionData ? null : loaderData.done}
-          />
-        </div>
-      )}
+    <Page texts={loaderData.texts} bleed>
+      <Card loaderData={loaderData} actionData={actionData} params={params} />
     </Page>
   );
 }

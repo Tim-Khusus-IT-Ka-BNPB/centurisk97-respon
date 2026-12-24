@@ -50,12 +50,16 @@ export function CardComments({
   const navigation = useNavigation();
   const posting = navigation.formData?.get("intent");
   return (
-    <section aria-labelledby="comments-title" id="news" className="flex flex-col gap-4 card-surface p-4 md:p-5">
+    <section
+      aria-labelledby="comments-title"
+      id="news"
+      className="flex scroll-mt-24 flex-col gap-5 border-t border-line pt-6"
+    >
       <div className="flex flex-col gap-1">
-        <h2 id="comments-title" className="text-card font-bold">
+        <h2 id="comments-title" className="text-heading">
           {t("feed.comments.title")}
         </h2>
-        <p className="max-w-[65ch] text-meta text-muted">{t("feed.comments.lead")}</p>
+        <p className="max-w-[65ch] text-pretty text-meta text-muted">{t("feed.comments.lead")}</p>
       </div>
       <Told envelope={envelope} done={done} />
       {comments.length === 0 ? (
@@ -63,14 +67,14 @@ export function CardComments({
       ) : (
         <ol className="flex flex-col">
           {comments.map((comment) => (
-            <li key={comment.id} className="flex flex-col gap-1 border-t border-line py-3 first:border-t-0 first:pt-0">
+            <li key={comment.id} className="flex flex-col gap-1 border-t border-line py-4">
               <p className="flex flex-wrap items-baseline gap-x-2 text-meta">
                 <span className="font-semibold">{t("feed.comments.author")}</span>
                 <span className="text-muted tabular-nums">{whenShort(t, comment.at)}</span>
               </p>
               <p className="whitespace-pre-line break-words">{comment.text}</p>
               {mayComment ? (
-                <Form method="post" replace preventScrollReset className="self-end">
+                <Form method="post" replace preventScrollReset className="-ms-3 -mb-2 self-start">
                   <input type="hidden" name="intent" value="report" />
                   <input type="hidden" name="commentId" value={comment.id} />
                   <Button
@@ -122,9 +126,9 @@ export function CardComments({
           </Button>
         </Form>
       ) : (
-        <div className="flex flex-col items-start gap-3 rounded-control bg-sunken p-4">
-          <p>{t("feed.comments.knownFirst")}</p>
-          <Link to="/report" className={buttonStyles({ variant: "secondary" })}>
+        <div className="flex flex-col items-start gap-4 rounded-card bg-shoal p-5">
+          <p className="max-w-[65ch] text-pretty">{t("feed.comments.knownFirst")}</p>
+          <Link to="/report" className={buttonStyles({ variant: "accent" })}>
             {t("feed.comments.reportFirst")}
           </Link>
         </div>

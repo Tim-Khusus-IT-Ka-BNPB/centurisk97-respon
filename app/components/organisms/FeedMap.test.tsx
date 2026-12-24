@@ -178,7 +178,7 @@ describe("the feed map", () => {
     expect(made.markers[0]?.at).toEqual([97, 5]);
     expect(ring?.getAttribute("aria-label")).toBe("Aceh: 3 kejadian, 2 banjir, 1 tanah longsor");
     expect(ring?.textContent).toBe("3");
-    expect(ring?.style.width).toBe("50px");
+    expect(ring?.style.width).toBe("47px");
     fireEvent.click(ring as HTMLElement);
     expect(map.eased).toEqual([{ center: [97, 5], zoom: 7.5 }]);
     expect([ring?.style.display, point?.style.display]).toEqual(["", "none"]);

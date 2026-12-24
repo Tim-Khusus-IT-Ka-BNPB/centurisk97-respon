@@ -1,20 +1,20 @@
 import type { ReactNode } from "react";
-import { useText } from "../../lib/text";
 
-// Situasi terkini's frame: its title and its map as one navy stage, and a calm column of words docked on it. On a
+// Situasi terkini's frame, and one event's: its title and its map as one navy stage, and a calm column of words docked on it. On a
 // wide screen the stage stays, the whole height under the menu row, while the column beside it runs on; on a
 // phone the map is a band and the column follows. Both keep to the site's own edges, which the header's words
 // stand on, while the navy and the column's ground reach the screen's.
 export function AtlasStage({
-  leadKey,
+  title,
+  lead,
   map,
   children,
 }: {
-  readonly leadKey: string;
+  readonly title: string;
+  readonly lead: string;
   readonly map: ReactNode;
   readonly children: ReactNode;
 }) {
-  const t = useText();
   return (
     <div className="@container">
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:bg-hero">
@@ -24,9 +24,9 @@ export function AtlasStage({
         >
           <div className="flex flex-col gap-1 px-4 pt-4 pb-3 md:px-6 lg:gap-2 lg:pt-9 lg:pl-[max(1.5rem,calc(50cqw-34.5rem))]">
             <h1 id="atlas-title" className="text-display text-balance">
-              {t("feed.title")}
+              {title}
             </h1>
-            <p className="max-w-[44ch] text-pretty text-on-hero-muted max-lg:text-meta">{t(leadKey)}</p>
+            <p className="max-w-[44ch] text-pretty text-on-hero-muted max-lg:text-meta">{lead}</p>
           </div>
           {map}
         </section>

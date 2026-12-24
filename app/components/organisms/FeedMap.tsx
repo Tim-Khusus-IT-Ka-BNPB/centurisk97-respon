@@ -13,7 +13,7 @@ type Placed = MapMarker & { readonly centre: NonNullable<MapMarker["centre"]> };
 // Zoomed out past this, a ring per province stands in for the points (upstream's map, row 27), and leads to them.
 const RING_ZOOM = 6;
 const SOURCES_MS = 5000;
-const ringSize = (total: number) => 44 + Math.min(total, 20) * 2;
+const ringSize = (total: number) => 44 + Math.min(total, 20);
 
 // The feed on a map, drawn in the browser only, on the navy of its stage: the list beside it works with no
 // script, and until it is drawn the nation's quiet map lies under it. Each marker stands at its village's centre

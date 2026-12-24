@@ -283,26 +283,46 @@ function WatchGate({ nation }: { readonly nation: Nation }) {
   );
 }
 
-// Where the entries are, drawn with no script and while the large map is on its way: a spot on the nation's quiet map.
-export function QuietMap({ entries = [] }: { readonly entries?: readonly FeedEntry[] }) {
+// Where the entries are, for the navy stage: a spot each on the nation's quiet map, drawn with no script, and over it
+// the large map where there is signal and something to show.
+export function EntriesMap({
+  entries,
+  pointed = null,
+}: {
+  readonly entries: readonly FeedEntry[];
+  readonly pointed?: string | null;
+}) {
+  const t = useText();
+  const media = useMedia();
   return (
-    <div className="flex size-full items-center px-2 pb-6 lg:px-6">
-      <NationMap className="w-full">
-        <div aria-hidden="true" className="absolute inset-0">
-          {entries.flatMap(({ id, centre }) => {
-            if (centre === null) return [];
-            const { x, y } = onNation(centre.lon, centre.lat);
-            return (
-              <span
-                key={id}
-                className="absolute size-3 -translate-1/2 rounded-full border-2 border-white bg-map-here"
-                // biome-ignore lint/style/noInlineStyles: where a spot stands is worked out from its village's centre
-                style={{ left: `${(x / NATION.width) * 100}%`, top: `${(y / NATION.height) * 100}%` }}
-              />
-            );
-          })}
-        </div>
-      </NationMap>
+    <div className="group/map relative h-[min(17rem,40svh)] lg:h-auto lg:flex-1">
+      <div className="flex size-full items-center px-2 pb-6 transition-opacity duration-500 group-has-data-ready/map:opacity-0 motion-reduce:transition-none lg:px-6">
+        <NationMap className="w-full">
+          <div aria-hidden="true" className="absolute inset-0">
+            {entries.flatMap(({ id, centre }) => {
+              if (centre === null) return [];
+              const { x, y } = onNation(centre.lon, centre.lat);
+              return (
+                <span
+                  key={id}
+                  className="absolute size-3 -translate-1/2 rounded-full border-2 border-white bg-map-here"
+                  // biome-ignore lint/style/noInlineStyles: where a spot stands is worked out from its village's centre
+                  style={{ left: `${(x / NATION.width) * 100}%`, top: `${(y / NATION.height) * 100}%` }}
+                />
+              );
+            })}
+          </div>
+        </NationMap>
+      </div>
+      {media && entries.some((entry) => entry.centre !== null) ? (
+        // The map is drawn once from its entries: another filter draws another.
+        <FeedMap
+          key={entries.map((entry) => entry.id).join()}
+          markers={feedMarkers(entries, t)}
+          rings={entries.length > 1 ? ringsOf(entries) : []}
+          pointed={pointed}
+        />
+      ) : null}
     </div>
   );
 }
@@ -333,23 +353,7 @@ export function FeedScreen({
   const follow = follows === null ? null : { follows, onToggle: setFollows };
   const media = useMedia();
   return (
-    <AtlasStage
-      leadKey="feed.lead"
-      map={
-        <div className="relative h-[min(17rem,40svh)] lg:h-auto lg:flex-1">
-          <QuietMap entries={entries} />
-          {media && entries.length > 0 ? (
-            // The map is drawn once from its entries: another filter draws another.
-            <FeedMap
-              key={entries.map((entry) => entry.id).join()}
-              markers={feedMarkers(entries, t)}
-              rings={ringsOf(entries)}
-              pointed={pointed}
-            />
-          ) : null}
-        </div>
-      }
-    >
+    <AtlasStage title={t("feed.title")} lead={t("feed.lead")} map={<EntriesMap entries={entries} pointed={pointed} />}>
       <SavedNotice savedAt={savedAt} />
       <FeedModes mode="events" />
       <Filters hazard={hazard} period={period} />
