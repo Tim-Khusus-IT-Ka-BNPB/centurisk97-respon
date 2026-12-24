@@ -3,6 +3,7 @@ import type { OutlookView } from "../../../src/contract/outlook";
 import { dateTimeText, weekdayText } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { LEVEL_FILL, type Level } from "../../lib/levels";
+import { SECTION_TITLE } from "../../lib/look";
 import { useText } from "../../lib/text";
 import { InfoSearch } from "./InfoSearch";
 import { LevelTag } from "./LevelTag";
@@ -188,7 +189,7 @@ export function OutlookAdvice({ outlook }: { readonly outlook: OutlookView }) {
   if (threats.length === 0) return null;
   return (
     <section aria-labelledby="info-advice" className="flex min-w-0 flex-col gap-6 lg:gap-8">
-      <h2 id="info-advice" className="text-display text-balance">
+      <h2 id="info-advice" className={SECTION_TITLE}>
         {t("info.advice.title")}
       </h2>
       <ul className="flex flex-col gap-7 lg:gap-9">

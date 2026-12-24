@@ -45,7 +45,7 @@ function Calls({ contact, beside }: { readonly contact: OutlookView["contact"] |
       : [{ number: contact.phone, label: t("emergency.callBpbd", { name: contact.name }) }];
   return (
     <section aria-labelledby="info-call" className="flex flex-col gap-4 lg:gap-5">
-      <h2 id="info-call" className="text-heading">
+      <h2 id="info-call" className={SECTION_TITLE}>
         {t("info.call.title")}
       </h2>
       <NumberLines size="small" rows={[...national, ...own]} className={cn(!beside && "md:grid-cols-2")} />
@@ -58,7 +58,7 @@ function Results({ regencies }: { readonly regencies: readonly Regency[] }) {
   const t = useText();
   return (
     <section aria-labelledby="info-results" className={cn(COLUMN, "flex flex-col gap-3 pt-6 lg:pt-10")}>
-      <h2 id="info-results" className="text-heading">
+      <h2 id="info-results" className={SECTION_TITLE}>
         {t("info.search.results")}
       </h2>
       <ul className="grid gap-x-10 md:grid-cols-2 lg:grid-cols-3">

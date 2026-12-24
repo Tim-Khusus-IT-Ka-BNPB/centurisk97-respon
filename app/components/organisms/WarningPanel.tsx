@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { PlaceResults } from "../../../src/contract/card";
 import { ALL_HAZARDS, MAX_DISTRICTS, WARNING_HAZARDS } from "../../../src/domain/warnings";
 import { getJson, postJson, postOnly, putJson } from "../../lib/clientApi";
+import { SECTION_TITLE } from "../../lib/look";
 import { devicePush, type PushBrowser, type PushPhone } from "../../lib/push";
 import { useText } from "../../lib/text";
 
@@ -281,7 +282,7 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
       <div className="mx-auto flex max-w-[72rem] flex-col gap-5 px-4 py-8 md:px-6 lg:py-10">
         <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
           <div className="flex flex-col gap-1.5">
-            <h2 ref={title} id="info-warn" tabIndex={-1} className="text-heading">
+            <h2 ref={title} id="info-warn" tabIndex={-1} className={SECTION_TITLE}>
               {t("info.warn.title")}
             </h2>
             <p className="max-w-[65ch] text-pretty text-muted">{t("info.warn.lead")}</p>
