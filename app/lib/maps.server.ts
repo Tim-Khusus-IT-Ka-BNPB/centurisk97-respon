@@ -3,10 +3,21 @@ import type { Nation } from "../../src/contract/outlook";
 import { regencyRatio } from "../../src/domain/nationMap";
 import { textVersion } from "../../src/platform/keys";
 
-// The outlook over the country for a page that draws the nation's map: null leaves the map its quiet dots.
+// A page's words never wait longer than this for its map.
+const NATION_WAIT_MS = 500;
+
+// The outlook over the country for a page that draws the nation's map: null, when none can be read in time, leaves the
+// map its quiet dots.
 export async function loadNation(api: ApiCall): Promise<Nation | null> {
-  const response = await api("GET", "/outlook/nation");
-  return response.ok ? ((await response.json()) as Nation | null) : null;
+  const read = async () => {
+    const response = await api("GET", "/outlook/nation");
+    return response.ok ? ((await response.json()) as Nation | null) : null;
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, NATION_WAIT_MS, null);
+  });
+  return Promise.race([read().catch(() => null), late]).finally(() => clearTimeout(timer));
 }
 
 // A regency the nation's map names, with the shape of its own map (RegencyMap).

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
 import { firstNamed, loadMap, loadNation } from "./maps.server";
 
@@ -21,6 +21,38 @@ test("the nation's outlook for a page, or null when none can be read or reached"
   expect(await loadNation(answering(() => Response.json(nation)).api)).toEqual(nation);
   expect(await loadNation(answering(() => Response.json(null)).api)).toBeNull();
   expect(await loadNation(answering(() => new Response(null, { status: 503 })).api)).toBeNull();
+});
+
+test("a page never waits long for the nation's map, and one that fails after it is drawn harms nothing", async () => {
+  vi.useFakeTimers();
+  const unhandled = vi.fn();
+  process.on("unhandledRejection", unhandled);
+  try {
+    let fail = (_reason: Error) => {};
+    const jammed: ApiCall = () =>
+      new Promise((_, reject) => {
+        fail = reject;
+      });
+    const loaded = vi.fn();
+    const nation = loadNation(jammed).then(loaded);
+    await vi.advanceTimersByTimeAsync(499);
+    expect(loaded).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await nation;
+    expect(loaded).toHaveBeenCalledWith(null);
+    fail(new Error("timeout"));
+    vi.useRealTimers();
+    // Node tells of a rejection nobody took once its own turn is over.
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(unhandled).not.toHaveBeenCalled();
+    // One that fails at once is no map either, and no clock is left running.
+    vi.useFakeTimers();
+    expect(await loadNation(async () => Promise.reject(new Error("down")))).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    process.off("unhandledRejection", unhandled);
+    vi.useRealTimers();
+  }
 });
 
 test("the first regency named that has a map of its own, with its shape and none of its place on the sheet", () => {
