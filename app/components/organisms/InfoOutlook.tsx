@@ -32,6 +32,9 @@ const THREAT_ICONS: Readonly<Record<string, IconName>> = {
   CEX: "tornado",
 };
 
+const rainText = (t: ReturnType<typeof useText>, { rainMm }: Day): string =>
+  rainMm === null ? t("info.day.rainUnknown") : t("info.day.rain", { mm: rainMm });
+
 // One threat of a day, or its rain, with its level: the word on the level's colour, broken over two lines where
 // the two are too long for one.
 function LevelRow({ words, level }: { readonly words: string; readonly level: Level }) {
@@ -53,7 +56,7 @@ function DayRow({ day, picked }: { readonly day: Day; readonly picked: boolean }
   const t = useText();
   const named = weekdayText(t, day.date);
   const comma = named.indexOf(", ");
-  const rain = day.rainMm === null ? t("info.day.rainUnknown") : t("info.day.rain", { mm: day.rainMm });
+  const rain = rainText(t, day);
   return (
     <label className="group/day grid flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-t border-line py-3 @min-[19rem]:grid-cols-[auto_minmax(0,5fr)_minmax(0,9fr)]">
       <input
@@ -105,8 +108,13 @@ export function OutlookStage({ code, outlook }: { readonly code: string; readonl
   const t = useText();
   const levels = outlook.days.map(dayLevel);
   const top = Math.max(0, ...levels) as Level;
-  const highest = threatsOf(outlook).filter((threat) => threat.level === top);
   const first = levels.indexOf(top);
+  const threats = threatsOf(outlook).filter((threat) => threat.level === top);
+  // Heavy rain alone can stand above every threat: then the rain is what the level is for.
+  const highest =
+    threats.length > 0 || top === 0
+      ? threats.map((threat) => t(`info.threat.${threat.code}`))
+      : [rainText(t, outlook.days[first] as Day)];
   return (
     <section
       aria-labelledby="info-place"
@@ -133,9 +141,7 @@ export function OutlookStage({ code, outlook }: { readonly code: string; readonl
                 <span>
                   {highest.length === 0
                     ? t("info.analysis.calm")
-                    : t("info.analysis.threats", {
-                        threats: highest.map((threat) => t(`info.threat.${threat.code}`)).join(", "),
-                      })}
+                    : t("info.analysis.threats", { threats: highest.join(", ") })}
                 </span>
               </p>
               {outlook.mapRatio === null ? (

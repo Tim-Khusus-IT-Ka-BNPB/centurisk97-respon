@@ -77,6 +77,13 @@ describe("the regional outlook", () => {
     expect(screen.queryByRole("region", { name: "Yang perlu disiapkan" })).toBeNull();
   });
 
+  test("rain above every threat is what the level is for, never beside words of no threat", async () => {
+    const day = { date: "2026-11-27", rainMm: 73, rainLevel: 2, threats: [{ code: "BNJ", label: "Banjir", level: 1 }] };
+    draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, days: [day] } } as InfoLoad);
+    expect(await screen.findByText("Paling tinggi: Hujan 73 mm")).toBeTruthy();
+    expect(screen.queryByText("Tidak ada ancaman yang diperkirakan.")).toBeNull();
+  });
+
   test("with no BPBD of its own and no threat: 112 and 117 alone, and nothing to prepare for", async () => {
     const days = OUTLOOK.days.map((day) => ({ ...day, threats: [] }));
     draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, days, contact: { level: "national" } } });
