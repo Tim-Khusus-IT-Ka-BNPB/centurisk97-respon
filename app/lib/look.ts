@@ -12,6 +12,7 @@ export const SHOAL_BAND = "bg-shoal py-12 shadow-[0_0_0_100vmax_var(--shoal)] [c
 // round it, and the headings are the public pages' own.
 export const READING = cn(
   "lg:[&_[data-section-nav]>ul]:rounded-none lg:[&_[data-section-nav]>ul]:border-0 lg:[&_[data-section-nav]>ul]:bg-transparent lg:[&_[data-section-nav]>ul]:p-0",
-  "lg:[&_[data-section-link]]:shadow-none! lg:[&_[data-section-link]:not([aria-current=true])]:bg-transparent lg:[&_[data-section-link]:hover]:bg-selected",
+  // The list scrolls on its own, so a focus ring outside a link would be cut at its sides.
+  "lg:[&_[data-section-link]]:-outline-offset-2 lg:[&_[data-section-link]]:shadow-none! lg:[&_[data-section-link]:not([aria-current=true])]:bg-transparent lg:[&_[data-section-link]:hover]:bg-selected",
   "[&_section>div>h2]:text-[min(8.5vw,clamp(1.75rem,1.3rem+1.4vw,2.5rem))] [&_section>div>h2]:leading-[1.12] [&_section>div>h2]:font-semibold [&_section>div>h2]:tracking-[-0.034em]",
 );
