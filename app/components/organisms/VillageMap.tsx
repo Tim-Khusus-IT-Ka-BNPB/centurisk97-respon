@@ -16,7 +16,8 @@ export function VillageMap({ code, className }: VillageMapProps) {
       <use href={`${map}#land`} className="fill-map-land" />
       <use href={`${map}#district`} className="fill-map-near" />
       <use href={`${map}#lines`} className="stroke-[1.5px] stroke-map-edge" />
-      <use href={`${map}#village`} className="fill-map-here" />
+      {/* Its edge keeps a village of small islands in sight. */}
+      <use href={`${map}#village`} className="fill-map-here stroke-[3px] stroke-map-here" />
     </svg>
   );
 }
