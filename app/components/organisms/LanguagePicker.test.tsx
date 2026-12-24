@@ -24,18 +24,14 @@ vi.mock("../../../src/copy/languages", async (actual) => ({
 }));
 
 describe("the language chooser", () => {
-  test("offers each language by its island, in as many columns as fit it, each tile keeping its own", async () => {
+  test("offers each language by its island, each name keeping its own", async () => {
     renderPage(<LanguageChooser back="/report?village=1108012005" onClose={<button type="button">x</button>} />, {
       path: "/report",
     });
     expect(await screen.findByRole("heading", { name: "Pilih bahasa Anda" })).toBeTruthy();
-    const groups = [...document.querySelectorAll("fieldset")];
-    expect(groups.map((group) => group.querySelector("legend")?.textContent)).toEqual(["Nasional", "Jawa", "Sulawesi"]);
-    expect(groups.map((group) => (group.querySelector("div") as HTMLElement).className)).toEqual([
-      expect.not.stringContaining("sm:grid-cols"),
-      expect.stringContaining("sm:grid-cols-3"),
-      expect.stringContaining("sm:grid-cols-4"),
-    ]);
+    // Each group is announced by its island's name.
+    const groups = ["Nasional", "Jawa", "Sulawesi"].map((name) => screen.getByRole("group", { name }));
+    expect(screen.getAllByRole("group")).toEqual(groups);
     const tiles = within(groups[0] as HTMLElement).getAllByRole("button") as HTMLButtonElement[];
     expect(tiles.map((tile) => [tile.name, tile.value, tile.type, tile.lang, tile.textContent])).toEqual([
       ["language", "id", "submit", "id", "Indonesia"],

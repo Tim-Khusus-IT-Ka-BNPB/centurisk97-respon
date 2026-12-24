@@ -1,5 +1,5 @@
 import { Icon } from "@centurisk97/platform/kit";
-import { type MouseEvent, type ReactNode, useRef } from "react";
+import { type MouseEvent, type ReactNode, useId, useRef } from "react";
 import { Form, useLocation } from "react-router";
 import { LANGUAGE_GROUPS, OFFERED } from "../../../src/copy/languages";
 import { cn } from "../../lib/cn";
@@ -9,15 +9,13 @@ import { useText } from "../../lib/text";
 // "Bahasa Batak Toba" reads as "Batak Toba" on a tile under its island; "Bahasa Indonesia" as "Indonesia".
 const shortName = (name: string) => name.replace(/^Bahasa /, "");
 
-// A group's tiles in as many columns as fit them evenly, as upstream lays them out.
-const COLUMNS: Readonly<Record<number, string>> = { 3: "sm:grid-cols-3", 4: "sm:grid-cols-4" };
-const columnsFor = (count: number) => (count % 3 === 0 ? COLUMNS[3] : count === 4 ? COLUMNS[4] : "");
-
 // The languages with words of their own, grouped by where each is spoken. Each name is the button that keeps its
 // language, so one tap applies it; in the header's dialog it also closes the dialog, since the page drawn again
 // behind it keeps it mounted.
 function Languages({ back, page = false }: { readonly back: string; readonly page?: boolean }) {
   const t = useText();
+  // The header's dialog and the page can both be drawn, so each names its groups by its own ids.
+  const own = useId();
   const current = t("app.lang");
   const named = new Map<string, string>(OFFERED);
   const groups = LANGUAGE_GROUPS.map(([group, ids]) => [group, ids.filter((id) => named.has(id))] as const).filter(
@@ -32,26 +30,21 @@ function Languages({ back, page = false }: { readonly back: string; readonly pag
     >
       <input type="hidden" name="back" value={back} />
       {groups.map(([group, ids]) => (
-        <fieldset key={group} className={page ? "border-t border-line pt-4 lg:pt-5" : ""}>
-          {/* On the page a group's name stands beside its languages where there is room. */}
-          <legend
-            className={cn(
-              "font-bold",
-              page ? "float-left mb-1.5 w-full text-heading lg:w-60 lg:pt-1.5 lg:pe-4" : "mb-1.5 text-primary",
-            )}
+        // Named by a line of its own, not a legend: Safari keeps a legend at the top edge, never beside the names.
+        <fieldset
+          key={group}
+          aria-labelledby={`${own}-${group}`}
+          className={page ? "border-t border-line pt-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:pt-5" : ""}
+        >
+          <p
+            id={`${own}-${group}`}
+            className={cn("mb-1.5 font-bold", page ? "text-heading lg:pt-1.5 lg:pe-4" : "text-primary")}
           >
             {t(`app.language.group.${group}`)}
-          </legend>
-          <div
-            className={cn(
-              "clear-left -mx-3 grid gap-x-3 gap-y-2",
-              // On the page every group keeps the same columns, three at the most and fewer as the text grows, so the
-              // names line up down the whole list and none is broken.
-              page
-                ? "grid-cols-[repeat(auto-fill,minmax(min(100%,max(9.5rem,30%)),1fr))] lg:clear-none lg:ms-60"
-                : cn("min-[22rem]:grid-cols-2", columnsFor(ids.length)),
-            )}
-          >
+          </p>
+          {/* Every group keeps the same columns, three at the most and fewer as the text grows, so the names line up
+              down the whole list and none is broken. */}
+          <div className="-mx-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(9.5rem,30%)),1fr))] gap-x-3 gap-y-2">
             {ids.map((id) => (
               <button
                 key={id}
