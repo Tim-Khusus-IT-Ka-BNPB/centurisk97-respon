@@ -251,12 +251,6 @@
   }
 }
 
-/* Contour lines, as on a hazard map, faint behind the home's opening band. One drawing, never tiled. */
-@utility contours {
-  --focus: var(--on-hero);
-  background: var(--hero) url("./assets/contours.svg") right center / cover no-repeat;
-}
-
 /* A figure: its name and meaning on the left, its box on the right; stacked where words are large. */
 @utility number-row {
   display: grid;
