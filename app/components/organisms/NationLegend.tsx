@@ -5,10 +5,9 @@ import { useText } from "../../lib/text";
 
 type NationLegendProps = { readonly nation: Nation; readonly className?: string };
 
-// On the narrowest map that has room for it, one count above the other and the time in two lines, or they would lie on
-// Sangihe and Talaud.
+// On the narrowest map that has room for it, one count above the other, or they would lie on Sangihe and Talaud.
 const NARROW =
-  "@min-[64rem]:@max-[80rem]:items-end @min-[64rem]:@max-[80rem]:[&_ul]:flex-col @min-[64rem]:@max-[80rem]:[&_ul]:items-end @min-[64rem]:@max-[80rem]:[&_p]:max-w-60 @min-[64rem]:@max-[80rem]:[&_p]:text-right";
+  "@min-[64rem]:@max-[80rem]:items-end @min-[64rem]:@max-[80rem]:[&_ul]:flex-col @min-[64rem]:@max-[80rem]:[&_ul]:items-end @min-[64rem]:@max-[80rem]:[&_p]:max-w-80 @min-[64rem]:@max-[80rem]:[&_p]:text-right";
 
 // How many regencies stand at Awas and at Siaga in the nation's map, whose colours these are, and when the outlook
 // was made.
