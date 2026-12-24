@@ -209,7 +209,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   const problem = step.kind === "refused" ? step.envelope : null;
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-display font-bold">{t("emergency.title")}</h1>
+      <h1 className="text-display">{t("emergency.title")}</h1>
       <section aria-labelledby="call-now" className="flex flex-col gap-3 rounded-dock bg-signal-tint p-4 md:p-6">
         <h2 id="call-now" className="text-card font-bold">
           {t("emergency.callNow")}

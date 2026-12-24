@@ -33,16 +33,19 @@ function DraftBodyView({ view, quiet }: { readonly view: DraftView; readonly qui
     <>
       <ChatLog transcript={draft.transcript} />
       {resumed ? (
-        <Notice kind="info">
-          <p>{t(draft.followUpOf === null ? "notice.resumed" : "followUp.resumed")}</p>
-          <p className="text-meta text-muted tabular-nums">
-            {t(draft.followUpOf === null ? "resume.keptUntil" : "card.followUp.keptUntil", {
-              time: clockTime(kept),
-              zone: kept.zone,
-              date: longDate(t, kept),
-            })}
-          </p>
-        </Notice>
+        // White as the bubbles are: the notice's own grey goes dull on the shallows.
+        <div className="contents *:bg-surface">
+          <Notice kind="info">
+            <p>{t(draft.followUpOf === null ? "notice.resumed" : "followUp.resumed")}</p>
+            <p className="text-meta text-muted tabular-nums">
+              {t(draft.followUpOf === null ? "resume.keptUntil" : "card.followUp.keptUntil", {
+                time: clockTime(kept),
+                zone: kept.zone,
+                date: longDate(t, kept),
+              })}
+            </p>
+          </Notice>
+        </div>
       ) : null}
       <CardView key={card.cardId} card={card} />
       {/* A closed chat says so where the box was; its limit is not said twice. */}

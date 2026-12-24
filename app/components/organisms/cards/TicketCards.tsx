@@ -148,7 +148,7 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
       aria-labelledby="thanks-title"
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto navy p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-on-hero"
     >
-      <NationMap className="pointer-events-none absolute inset-x-0 bottom-[6%] opacity-50" />
+      <NationMap className="pointer-events-none absolute inset-x-0 bottom-[6%] opacity-50 md:opacity-20" />
       {rating ? (
         <Form
           method="post"
@@ -202,7 +202,7 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
             </span>
           </span>
           <span className="pt-2 text-on-hero-muted">{t("card.sent.thanks.label")}</span>
-          <h2 id="thanks-title" ref={heading} tabIndex={-1} autoFocus className="text-display font-bold text-balance">
+          <h2 id="thanks-title" ref={heading} tabIndex={-1} autoFocus className="text-display text-balance">
             {t("card.sent.thanks.title", { firstName: card.firstName })}
           </h2>
           <span className="my-1 flex flex-col gap-1">
