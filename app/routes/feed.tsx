@@ -27,11 +27,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const texts = pickTexts(PAGE_TEXTS.feed, null, languageOf(request));
   // The Peringatan view (DP-11): what is on watch rather than what happened.
   if (search.get("mode") === "peringatan") {
-    const response = await context.api("GET", "/feed/watch");
+    const [response, nation] = await Promise.all([context.api("GET", "/feed/watch"), loadNation(context.api)]);
     const watch: WatchLoad = response.ok
       ? { kind: "watch", watch: (await response.json()) as Watch }
       : { kind: "unavailable", envelope: (await response.json().catch(() => null)) as ErrorEnvelope | null };
-    return data({ mode: "watch" as const, watch, texts, savedAt: drawnNow() }, { status: statusOf(watch.kind) });
+    return data(
+      { mode: "watch" as const, watch, nation, texts, savedAt: drawnNow() },
+      { status: statusOf(watch.kind) },
+    );
   }
   const asked = search.get("hazard");
   const hazard = SELECTABLE_HAZARD_TYPES.find((id) => id === asked) ?? null;
@@ -53,7 +56,7 @@ export default function FeedRoute({ loaderData }: Route.ComponentProps) {
   return (
     <Page texts={loaderData.texts} bleed>
       {loaderData.mode === "watch" ? (
-        <WatchScreen load={loaderData.watch} savedAt={loaderData.savedAt} />
+        <WatchScreen load={loaderData.watch} nation={loaderData.nation} savedAt={loaderData.savedAt} />
       ) : (
         <FeedScreen
           load={loaderData.load}

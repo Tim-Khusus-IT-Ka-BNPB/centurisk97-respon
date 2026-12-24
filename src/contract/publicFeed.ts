@@ -48,6 +48,8 @@ export const watchSchema = z.strictObject({
           provinceName: z.string(),
           level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
           threats: z.array(z.string()),
+          // Where it is on the nation's map (src/domain/nationProjection.ts); null for one not in the place data.
+          at: z.strictObject({ x: z.number(), y: z.number() }).nullable(),
         }),
       ),
     })

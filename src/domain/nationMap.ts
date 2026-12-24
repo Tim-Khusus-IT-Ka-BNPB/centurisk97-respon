@@ -35,6 +35,12 @@ export function landPath(codes: readonly string[]): string {
 // The width of a regency's own map by its height, so a page keeps its room; null for one not in the place data.
 export const regencyRatio = (code: string): number | null => regencies[code]?.[3] ?? null;
 
+// Where a regency is on the map's sheet, to mark it there; null for one not in the place data.
+export function regencyPoint(code: string): { readonly x: number; readonly y: number } | null {
+  const [x, y] = regencies[code] ?? [];
+  return x === undefined || y === undefined ? null : { x, y };
+}
+
 // Siaga's amber and Awas's deep orange on the map's navy, the same in both themes (app/app.css holds them too: a
 // picture cannot read the page's tokens).
 export const MAP_FILL = { 2: "#ffb040", 3: "#ec6a1f" } as const;

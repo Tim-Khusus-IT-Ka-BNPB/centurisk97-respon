@@ -13,6 +13,7 @@ import { type FeedPeriod, feedSince } from "../domain/feedPeriod";
 import type { EventTimeValue, PlaceValue } from "../domain/fieldState";
 import { checkForecastFile, warningsOf } from "../domain/forecast";
 import { impactOf } from "../domain/impact";
+import { regencyPoint } from "../domain/nationMap";
 import { checkVolcanoFile, volcanoSummary } from "../domain/volcano";
 import { hmacKey } from "../platform/keys";
 import type { StaffPrincipal } from "../ports/identity";
@@ -239,7 +240,11 @@ export async function watchView(bindings: ServiceBindings, address: string): Pro
           ? null
           : {
               madeAt: forecast.dibuat,
-              regencies: warningsOf(forecast).map((one) => ({ ...one, threats: [...one.threats] })),
+              regencies: warningsOf(forecast).map((one) => ({
+                ...one,
+                threats: [...one.threats],
+                at: regencyPoint(one.regencyCode),
+              })),
             },
       volcanoes:
         volcanoes === null ? null : { ...volcanoSummary(volcanoes), raised: [...volcanoSummary(volcanoes).raised] },

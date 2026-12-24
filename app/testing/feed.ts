@@ -40,6 +40,7 @@ export const WATCH: Watch = {
         provinceName: "Aceh",
         level: 2,
         threats: ["BNJ", "Longsor"],
+        at: { x: 235, y: 90 },
       },
     ],
   },

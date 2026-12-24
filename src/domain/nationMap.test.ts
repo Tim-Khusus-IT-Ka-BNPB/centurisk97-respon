@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import shapes from "../../db/reference/nation-shapes.json" with { type: "json" };
 import type { RegencyWarning } from "./forecast";
-import { landPath, MAP_FILL, type NationMark, nationMarks, nationSvg, regencyRatio } from "./nationMap";
+import { landPath, MAP_FILL, type NationMark, nationMarks, nationSvg, regencyPoint, regencyRatio } from "./nationMap";
 import { NATION, onNation } from "./nationProjection";
 
 const CODES = Object.keys(shapes.regencies);
@@ -49,6 +49,8 @@ test("a place on the globe is a point on the sheet, and a regency's map has its 
   expect(Math.hypot(bogor.x - x, bogor.y - y)).toBeLessThan(20);
   expect(regencyRatio("32.01")).toBeCloseTo(1.68, 1);
   expect(regencyRatio("99.99")).toBeNull();
+  expect(regencyPoint("32.01")).toEqual({ x, y });
+  expect(regencyPoint("99.99")).toBeNull();
 });
 
 describe("the regencies the map names", () => {

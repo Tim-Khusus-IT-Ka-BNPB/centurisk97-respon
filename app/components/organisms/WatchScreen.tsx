@@ -1,17 +1,23 @@
-import { Icon, Notice, StepNumber } from "@centurisk97/platform/kit";
+import { buttonStyles, Icon, Notice, StepNumber } from "@centurisk97/platform/kit";
+import { memo, useState } from "react";
 import { Link } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
+import type { Nation } from "../../../src/contract/outlook";
 import type { Watch } from "../../../src/contract/publicFeed";
 import type { Text } from "../../../src/copy/text";
 import { dateTimeText, type Instant } from "../../../src/copy/time";
+import { NATION } from "../../../src/domain/nationProjection";
 import { advicePoints, reachesFarther } from "../../../src/domain/volcano";
 import { cn } from "../../lib/cn";
 import { isLimit } from "../../lib/envelope";
 import { LEVEL_FILL, volcanoLevel } from "../../lib/levels";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
+import { AtlasStage } from "./AtlasStage";
 import { FeedModes } from "./FeedFilters";
 import { LevelTag } from "./LevelTag";
+import { NationLegend } from "./NationLegend";
+import { NationMap } from "./NationMap";
 import { SavedNotice } from "./SavedNotice";
 
 export type WatchLoad =
@@ -21,11 +27,108 @@ export type WatchLoad =
 // A page kept on the phone from before the codes holds the names themselves.
 const threatName = (t: Text, code: string) => (t.has(`info.threat.${code}`) ? t(`info.threat.${code}`) : code);
 
-function Forecast({ forecast }: { readonly forecast: Watch["forecast"] }) {
+type Regency = NonNullable<Watch["forecast"]>["regencies"][number];
+
+// How many regencies stand at a level, in the colour the map gives it: the words say it too.
+function LevelCount({ level, count }: { readonly level: Regency["level"]; readonly count: number }) {
   const t = useText();
   return (
-    <section aria-labelledby="watch-forecast" className="flex flex-col gap-3">
-      <h2 id="watch-forecast" className="text-section font-bold">
+    <span className="flex min-w-0 items-baseline gap-2.5">
+      <span aria-hidden="true" className={cn("size-3 shrink-0 rounded-full", LEVEL_FILL[level])} />
+      <span className="text-page font-bold tabular-nums tracking-[-0.02em]">{count}</span>
+      <span className="font-semibold">{t("map.regions", { level: `info.level.${level}` })}</span>
+    </span>
+  );
+}
+
+// A regency on watch, leading to its three days. Its province shows where its list is not of one province.
+function RegencyRow({ one, province }: { readonly one: Regency; readonly province: boolean }) {
+  const t = useText();
+  return (
+    <li>
+      <Link
+        to={`/info?regency=${one.regencyCode}`}
+        data-code={one.regencyCode}
+        className="group/row flex min-h-target items-center gap-3 rounded-chip py-2.5 text-ink no-underline"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold group-hover/row:underline">{one.regencyName}</span>
+          {province ? <span className="block text-meta text-muted">{one.provinceName}</span> : null}
+        </span>
+        <span className="max-w-[45%] text-right text-pretty text-meta">
+          {one.threats.map((code) => threatName(t, code)).join(", ")}
+        </span>
+        <Icon name="chevronRight" className="size-4 shrink-0 text-muted" />
+      </Link>
+    </li>
+  );
+}
+
+const ROWS = "flex flex-col divide-y divide-line";
+const SUMMARY =
+  "flex cursor-pointer list-none items-center justify-between gap-3 rounded-chip [&::-webkit-details-marker]:hidden";
+
+// The regencies at a lower level, closed until asked for: first their provinces, then the regencies of one.
+function LevelGroup({ level, regencies }: { readonly level: 1 | 2; readonly regencies: readonly Regency[] }) {
+  if (regencies.length === 0) return null;
+  const provinces = [...Map.groupBy(regencies, (one) => one.provinceName)].sort(([a], [b]) => a.localeCompare(b, "id"));
+  return (
+    <details className="group/level border-t border-line">
+      <summary className={cn(SUMMARY, "min-h-14 py-2 hover:text-primary")}>
+        <LevelCount level={level} count={regencies.length} />
+        <Icon name="chevronRight" className="size-5 shrink-0 rotate-90 text-muted group-open/level:-rotate-90" />
+      </summary>
+      <ul className="mb-4 rounded-card bg-shoal px-4 py-1">
+        {provinces.map(([name, mine]) => (
+          <li key={name} className="border-t border-line first:border-t-0">
+            <details className="group/province">
+              <summary className={cn(SUMMARY, "min-h-target py-2 hover:text-primary")}>
+                <span className="min-w-0 font-semibold">{name}</span>
+                <span className="flex shrink-0 items-center gap-2 text-meta tabular-nums">
+                  {mine.length}
+                  <Icon name="chevronRight" className="size-4 rotate-90 text-muted group-open/province:-rotate-90" />
+                </span>
+              </summary>
+              <ul className={cn(ROWS, "border-t border-line pb-2")}>
+                {mine.map((one) => (
+                  <RegencyRow key={one.regencyCode} one={one} province={false} />
+                ))}
+              </ul>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+// The regencies the outlook puts on watch: those at Awas open, the others by province. Pointing at one, or reaching
+// it by key, tells which, for its place on the map. It stays as it is while that changes.
+const Forecast = memo(function Forecast({
+  forecast,
+  dated,
+  onPoint,
+}: {
+  readonly forecast: Watch["forecast"];
+  // Whether the map beside it already says when the outlook was made.
+  readonly dated: boolean;
+  readonly onPoint: (code: string | null) => void;
+}) {
+  const t = useText();
+  const point = ({ target }: { readonly target: EventTarget }) =>
+    onPoint((target as Element).closest<HTMLElement>("[data-code]")?.dataset.code ?? null);
+  const at = (level: Regency["level"]) => forecast?.regencies.filter((one) => one.level === level) ?? [];
+  const highest = at(3);
+  return (
+    <section
+      aria-labelledby="watch-forecast"
+      onPointerOver={point}
+      onPointerLeave={() => onPoint(null)}
+      onFocus={point}
+      onBlur={() => onPoint(null)}
+      className="flex flex-col gap-3"
+    >
+      <h2 id="watch-forecast" className="text-heading">
         {t("watch.forecast.title")}
       </h2>
       {forecast === null ? (
@@ -34,37 +137,33 @@ function Forecast({ forecast }: { readonly forecast: Watch["forecast"] }) {
         </Notice>
       ) : (
         <>
-          <p className="max-w-[65ch] text-meta text-muted">
-            {t("watch.forecast.lead", { time: dateTimeText(t, { utc: forecast.madeAt, zone: "WIB" }) })}
+          <p className="max-w-[65ch] text-pretty text-meta text-muted">
+            {dated
+              ? t("sigap.info.text")
+              : t("watch.forecast.lead", { time: dateTimeText(t, { utc: forecast.madeAt, zone: "WIB" }) })}
           </p>
-          {forecast.regencies.length === 0 ? (
-            <p className="card-surface p-4">{t("watch.forecast.none")}</p>
-          ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {forecast.regencies.map((one) => (
-                <li key={one.regencyCode} className="min-w-0">
-                  <Link
-                    to={`/info?regency=${one.regencyCode}`}
-                    className="flex h-full flex-col gap-2 card-surface p-4 text-ink no-underline hover:border-primary"
-                  >
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="min-w-0">
-                        <span className="block font-bold">{one.regencyName}</span>
-                        <span className="block text-meta text-muted">{one.provinceName}</span>
-                      </span>
-                      <LevelTag level={one.level} />
-                    </span>
-                    <span className="text-meta">{one.threats.map((code) => threatName(t, code)).join(", ")}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          {forecast.regencies.length === 0 ? <p className="py-2">{t("watch.forecast.none")}</p> : null}
+          <div className="flex flex-col">
+            {highest.length === 0 ? null : (
+              <>
+                <h3 className="border-t border-line py-3">
+                  <LevelCount level={3} count={highest.length} />
+                </h3>
+                <ul className={cn(ROWS, "border-t border-line")}>
+                  {highest.map((one) => (
+                    <RegencyRow key={one.regencyCode} one={one} province />
+                  ))}
+                </ul>
+              </>
+            )}
+            <LevelGroup level={2} regencies={at(2)} />
+            <LevelGroup level={1} regencies={at(1)} />
+          </div>
         </>
       )}
     </section>
   );
-}
+});
 
 const DISTANCE = /(\d+(?:[.,]\d+)?\s?(?:km|kilometer|meter)\b)/i;
 
@@ -117,71 +216,70 @@ function Advice({ advice, name }: { readonly advice: string; readonly name: stri
 function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
   const t = useText();
   return (
-    <section aria-labelledby="watch-volcanoes" className="flex flex-col gap-3">
-      <h2 id="watch-volcanoes" className="text-section font-bold">
+    <section aria-labelledby="watch-volcanoes" className="flex flex-col gap-3 border-t border-line pt-8">
+      <h2 id="watch-volcanoes" className="text-heading">
         {t("watch.volcano.title")}
       </h2>
+      <p className="max-w-[65ch] text-pretty">{t("sigap.watch.text")}</p>
       {volcanoes === null ? (
         <Notice kind="info">
           <p>{t("watch.volcano.unavailable")}</p>
         </Notice>
       ) : (
         <>
+          <ul className="grid grid-cols-[repeat(auto-fit,minmax(5.25rem,1fr))] gap-2">
+            {([1, 2, 3, 4] as const).map((level) => (
+              <li
+                key={level}
+                className={cn("flex flex-col rounded-control px-3 py-2", LEVEL_FILL[volcanoLevel(level)])}
+              >
+                <span className="text-page font-extrabold tabular-nums">{volcanoes.counts[level - 1]}</span>
+                <span className="text-meta font-semibold">{t(`watch.volcano.level.${level}`)}</span>
+              </li>
+            ))}
+          </ul>
           <p className="text-meta text-muted">
             {t("watch.volcano.source", {
               source: volcanoes.source,
               time: dateTimeText(t, { utc: volcanoes.madeAt, zone: "WIB" }),
             })}
           </p>
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {([1, 2, 3, 4] as const).map((level) => (
-              <li key={level} className={cn("flex flex-col rounded-card p-3", LEVEL_FILL[volcanoLevel(level)])}>
-                <span className="text-page font-extrabold tabular-nums">{volcanoes.counts[level - 1]}</span>
-                <span className="text-meta font-semibold">{t(`watch.volcano.level.${level}`)}</span>
-              </li>
-            ))}
-          </ul>
           {volcanoes.raised.length === 0 ? (
-            <p className="card-surface p-4">{t("watch.volcano.none")}</p>
+            <p className="py-2">{t("watch.volcano.none")}</p>
           ) : (
-            <ul className="flex flex-col overflow-hidden card-surface">
+            <ul className="flex flex-col">
               {volcanoes.raised.map((one) => (
-                <li
-                  key={one.name}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line p-4 first:border-t-0"
-                >
-                  <LevelTag level={volcanoLevel(one.level)} word={t(`watch.volcano.level.${one.level}`)} />
-                  <span className="min-w-0 flex-1 text-card font-bold">
-                    {t("watch.volcano.name", { name: one.name })}
-                  </span>
-                  <div className="flex basis-full flex-col gap-1">
+                <li key={one.name} className="flex flex-col gap-2 border-t border-line py-4">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <LevelTag level={volcanoLevel(one.level)} word={t(`watch.volcano.level.${one.level}`)} />
+                    <h3 className="text-card font-bold">{t("watch.volcano.name", { name: one.name })}</h3>
                     <p className="text-meta text-muted">{one.province}</p>
-                    <p className="font-semibold">
-                      {one.radiusKm === null
-                        ? t("watch.volcano.noRadius")
-                        : t("watch.volcano.radius", { km: one.radiusKm })}
-                    </p>
-                    {reachesFarther(one.radiusKm, one.advice) ? (
-                      <p className="flex gap-2">
-                        <Icon name="triangleAlert" className="mt-0.5 size-5 shrink-0 text-warn-icon" />
-                        {t("watch.volcano.farther")}
-                      </p>
-                    ) : null}
                   </div>
+                  <p className="font-semibold">
+                    {one.radiusKm === null
+                      ? t("watch.volcano.noRadius")
+                      : t("watch.volcano.radius", { km: one.radiusKm })}
+                  </p>
+                  {reachesFarther(one.radiusKm, one.advice) ? (
+                    <p className="flex gap-2 text-meta">
+                      <Icon name="triangleAlert" className="mt-0.5 size-4 shrink-0 text-warn-icon" />
+                      {t("watch.volcano.farther")}
+                    </p>
+                  ) : null}
+                  {one.advice ? (
+                    <Advice advice={one.advice} name={t("watch.volcano.name", { name: one.name })} />
+                  ) : null}
                   {one.report === null ? null : (
                     <a
                       href={one.report}
                       target="_blank"
                       rel="noopener"
-                      className="inline-flex items-center gap-1 text-meta font-semibold"
+                      className={buttonStyles({ variant: "link", size: "min", className: "-ms-2 self-start" })}
                     >
                       {t("watch.volcano.report")}
                       <Icon name="link" className="size-4" />
                     </a>
                   )}
-                  {one.advice ? (
-                    <Advice advice={one.advice} name={t("watch.volcano.name", { name: one.name })} />
-                  ) : null}
                 </li>
               ))}
             </ul>
@@ -192,12 +290,69 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
   );
 }
 
-// The Alun-alun's Peringatan view: the regencies the outlook puts on watch, and the volcanoes at
-// Siaga or Awas with how far to keep away.
-export function WatchScreen({ load, savedAt }: { readonly load: WatchLoad; readonly savedAt: Instant }) {
-  const t = useText();
+const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
+
+// The regency pointed at in the list, on the map: its spot in its level's colour, and its name toward the side
+// with more room.
+function PointedAt({ one }: { readonly one: Regency }) {
+  if (!one.at) return null;
+  const { x, y } = one.at;
   return (
-    <div className="flex flex-col gap-8">
+    <div aria-hidden="true" className="absolute inset-x-0 top-0 aspect-[47/18]">
+      <div
+        className="absolute"
+        // biome-ignore lint/style/noInlineStyles: where a regency is on the map is worked out from its place
+        style={{ left: percent(x, NATION.width), top: percent(y, NATION.height) }}
+      >
+        <span
+          className={cn("absolute size-4 -translate-1/2 rounded-full border-3 border-white", LEVEL_FILL[one.level])}
+        />
+        <span
+          className={cn(
+            "absolute -translate-y-1/2 rounded-chip bg-hero px-2 py-1 text-meta font-bold whitespace-nowrap text-white",
+            x > NATION.width / 2 ? "right-3" : "left-3",
+          )}
+        >
+          {one.regencyName}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// The Alun-alun's Peringatan view: the regencies the outlook puts on watch, beside the country's map they colour,
+// and the volcanoes at Siaga or Awas with how far to keep away.
+export function WatchScreen({
+  load,
+  nation = null,
+  savedAt,
+}: {
+  readonly load: WatchLoad;
+  readonly nation?: Nation | null;
+  readonly savedAt: Instant;
+}) {
+  const t = useText();
+  const [code, setCode] = useState<string | null>(null);
+  const pointed =
+    code !== null && load.kind === "watch"
+      ? load.watch.forecast?.regencies.find((one) => one.regencyCode === code)
+      : undefined;
+  return (
+    <AtlasStage
+      leadKey="watch.lead"
+      map={
+        <div className="flex flex-col gap-3 pb-9 lg:flex-1 lg:justify-between lg:pt-4 lg:pb-12">
+          {nation === null ? null : (
+            <div className="@container px-4 md:px-6 lg:ps-[max(1.5rem,calc(50cqw-34.5rem))]">
+              <NationLegend nation={nation} />
+            </div>
+          )}
+          <NationMap nation={nation} className="mx-2 lg:mx-6 lg:my-auto">
+            {pointed === undefined ? null : <PointedAt one={pointed} />}
+          </NationMap>
+        </div>
+      }
+    >
       <SavedNotice savedAt={savedAt} />
       <FeedModes mode="watch" />
       {load.kind === "unavailable" ? (
@@ -207,11 +362,11 @@ export function WatchScreen({ load, savedAt }: { readonly load: WatchLoad; reado
           </p>
         </Notice>
       ) : (
-        <>
-          <Forecast forecast={load.watch.forecast} />
+        <div className="flex flex-col gap-8 pt-2">
+          <Forecast forecast={load.watch.forecast} dated={nation !== null} onPoint={setCode} />
           <Volcanoes volcanoes={load.watch.volcanoes} />
-        </>
+        </div>
       )}
-    </div>
+    </AtlasStage>
   );
 }

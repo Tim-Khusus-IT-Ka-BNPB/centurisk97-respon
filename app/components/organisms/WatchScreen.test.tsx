@@ -1,23 +1,52 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { envelope as apiEnvelope } from "../../../src/api/envelope";
+import type { Nation } from "../../../src/contract/outlook";
+import type { Watch } from "../../../src/contract/publicFeed";
 import { WATCH } from "../../testing/feed";
 import { renderPage } from "../../testing/render";
 import { WatchScreen } from "./WatchScreen";
 
-const draw = (load: Parameters<typeof WatchScreen>[0]["load"]) =>
-  renderPage(<WatchScreen load={load} savedAt={{ utc: new Date().toISOString(), zone: "WIB" }} />, {
+const NATION: Nation = {
+  madeAt: "2026-11-26T06:00:00+07:00",
+  counts: { awas: 2, siaga: 3, waspada: 1 },
+  marks: [],
+};
+const draw = (load: Parameters<typeof WatchScreen>[0]["load"], nation: Nation | null = null) =>
+  renderPage(<WatchScreen load={load} nation={nation} savedAt={{ utc: new Date().toISOString(), zone: "WIB" }} />, {
     path: "/feed",
     entry: "/feed?mode=peringatan",
   });
+const regency = (code: string, name: string, province: string, level: 1 | 2 | 3, x = 100) => ({
+  regencyCode: code,
+  regencyName: name,
+  provinceName: province,
+  level,
+  threats: ["BNJ"],
+  at: { x, y: 100 },
+});
+const ON_WATCH: Watch = {
+  volcanoes: null,
+  forecast: {
+    madeAt: "2026-11-26T06:00:00+07:00",
+    regencies: [
+      regency("32.01", "Kab. Bogor", "Jawa Barat", 3),
+      regency("91.03", "Kab. Jayapura", "Papua", 3, 2200),
+      regency("32.04", "Kab. Bandung", "Jawa Barat", 2),
+      regency("11.08", "Kab. Aceh Utara", "Aceh", 2),
+      regency("32.73", "Kota Bandung", "Jawa Barat", 2),
+      { ...regency("99.99", "Kab. Baru", "Papua", 1), at: null },
+    ],
+  },
+};
 
 test("the regencies on watch with their level and threats, and volcanoes by level with how far to keep away", async () => {
   draw({ kind: "watch", watch: WATCH });
   const forecast = within((await screen.findByRole("region", { name: "Status prakiraan 3 hari" })) as HTMLElement);
-  const regency = forecast.getByRole("link", { name: /Kab\. Aceh Utara/ });
-  expect(regency.getAttribute("href")).toBe("/info?regency=11.08");
-  expect(regency.textContent).toContain("Siaga");
-  expect(regency.textContent).toContain("Banjir, Longsor");
+  const row = forecast.getByRole("link", { name: /Kab\. Aceh Utara/ });
+  expect(row.getAttribute("href")).toBe("/info?regency=11.08");
+  expect(row.textContent).toContain("Banjir, Longsor");
+  expect(forecast.getByText("daerah Siaga").parentElement?.textContent).toBe("1daerah Siaga");
   const volcanoes = within(screen.getByRole("region", { name: "Status gunung api" }));
   expect(
     volcanoes
@@ -27,7 +56,7 @@ test("the regencies on watch with their level and threats, and volcanoes by leve
   ).toEqual(["42Normal", "24Waspada", "2Siaga", "1Awas"]);
   expect(volcanoes.getByText("Gunung Uji")).toBeTruthy();
   expect(volcanoes.getByText(/Jauhi radius 7 km dari kawah/)).toBeTruthy();
-  expect(volcanoes.getByText(/Ikuti imbauan petugas setempat/)).toBeTruthy();
+  expect(volcanoes.getByText("Ikuti imbauan petugas setempat.")).toBeTruthy();
   expect(volcanoes.getAllByRole("link").map((one) => one.getAttribute("href"))).toEqual([
     "https://magma.esdm.go.id/v1/x",
   ]);
@@ -54,6 +83,48 @@ test("PVMBG's own advice opens as its points, one sentence to a line, and a fart
   expect(plain.querySelector("ol")?.textContent).toBe("Ikuti arahan petugas.");
   expect(within(plain).queryByText(/jaraknya lebih jauh/)).toBeNull();
   expect(none.querySelector("details")).toBeNull();
+});
+
+test("those at Awas are open; Siaga and Waspada wait closed, by province in the alphabet", async () => {
+  draw({ kind: "watch", watch: ON_WATCH });
+  const forecast = await screen.findByRole("region", { name: "Status prakiraan 3 hari" });
+  const link = (name: RegExp) => within(forecast).getByRole("link", { name });
+  expect(link(/Kab\. Bogor/).closest("details")).toBeNull();
+  expect(link(/Kab\. Bogor/).textContent).toContain("Jawa Barat");
+  const [siaga, waspada] = [...forecast.querySelectorAll<HTMLDetailsElement>("section > div > details")];
+  expect([siaga?.open, waspada?.open]).toEqual([false, false]);
+  expect([...(siaga?.querySelectorAll("summary") ?? [])].map((one) => one.textContent)).toEqual([
+    "3daerah Siaga",
+    "Aceh1",
+    "Jawa Barat2",
+  ]);
+  expect(siaga?.contains(link(/Kota Bandung/))).toBe(true);
+  expect(waspada?.contains(link(/Kab\. Baru/))).toBe(true);
+});
+
+test("the regency pointed at or reached by key is named on the map, and let go again", async () => {
+  draw({ kind: "watch", watch: ON_WATCH }, NATION);
+  // The map says when the outlook was made, so the list beside it does not say it again.
+  expect(await screen.findByText(/^Prakiraan dibuat 26 November 2026/)).toBeTruthy();
+  expect(screen.queryByText(/^Prakiraan 26 November 2026/)).toBeNull();
+  const link = (name: RegExp) => screen.getByRole("link", { name });
+  const times = (name: string) => screen.getAllByText(name).length;
+  expect(times("Kab. Bogor")).toBe(1);
+  fireEvent.pointerOver(screen.getByText("Kab. Bogor"));
+  expect(times("Kab. Bogor")).toBe(2);
+  fireEvent.focus(link(/Kab\. Jayapura/));
+  expect([times("Kab. Bogor"), times("Kab. Jayapura")]).toEqual([1, 2]);
+  fireEvent.blur(link(/Kab\. Jayapura/));
+  expect(times("Kab. Jayapura")).toBe(1);
+  fireEvent.pointerOver(screen.getByText("Kab. Bogor"));
+  fireEvent.pointerOver(screen.getByRole("heading", { name: "Status prakiraan 3 hari" }));
+  expect(times("Kab. Bogor")).toBe(1);
+  // One with no place on the map is not marked there.
+  fireEvent.focus(link(/Kab\. Baru/));
+  expect(times("Kab. Baru")).toBe(1);
+  fireEvent.pointerOver(screen.getByText("Kab. Bogor"));
+  fireEvent.pointerLeave(screen.getByRole("region", { name: "Status prakiraan 3 hari" }));
+  expect(times("Kab. Bogor")).toBe(1);
 });
 
 test("nothing on watch says so; a file not read says it cannot be known", async () => {
