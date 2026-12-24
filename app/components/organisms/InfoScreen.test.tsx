@@ -1,6 +1,6 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { createRoutesStub } from "react-router";
+import { createRoutesStub, useLoaderData } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Nation } from "../../../src/contract/outlook";
 import { TextContext } from "../../lib/text";
@@ -126,6 +126,37 @@ describe("the regional outlook", () => {
     expect(found.getAttribute("href")).toBe("/info?regency=11.08");
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("aceh");
     expect(phones()).toEqual(["tel:112", "tel:117"]);
+  });
+
+  test("found by script, the places take the focus, and so does the one opened; the page as first drawn does not", async () => {
+    const regencies = [{ code: "11.08", name: "Kab. Aceh Utara", provinceName: "Aceh", via: null }];
+    const Info = () => <InfoScreen load={useLoaderData<InfoLoad>()} savedAt={SAVED} />;
+    const Stub = createRoutesStub([
+      {
+        path: "/info",
+        Component: () => (
+          <TextContext.Provider value={text}>
+            <Info />
+          </TextContext.Provider>
+        ),
+        loader: ({ request }) => {
+          const { searchParams } = new URL(request.url);
+          if (searchParams.has("regency")) return OUTLOOK_LOAD;
+          return searchParams.has("q") ? { kind: "results", query: "aceh", regencies } : { kind: "start", query: "" };
+        },
+        HydrateFallback: () => null,
+      },
+    ]);
+    render(<Stub initialEntries={["/info"]} />);
+    const field = await screen.findByRole("searchbox");
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.change(field, { target: { value: "aceh" } });
+    fireEvent.submit(field.closest("form") as HTMLFormElement);
+    const found = await screen.findByRole("heading", { level: 2, name: "Pilih kabupaten atau kota" });
+    expect(document.activeElement).toBe(found);
+    fireEvent.click(screen.getByRole("link", { name: "Kab. Aceh Utara, Aceh" }));
+    const place = await screen.findByRole("heading", { level: 1, name: "Kab. Aceh Utara" });
+    expect(document.activeElement).toBe(place);
   });
 
   test.each([

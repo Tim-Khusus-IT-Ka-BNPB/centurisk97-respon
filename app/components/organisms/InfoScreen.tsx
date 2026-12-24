@@ -1,5 +1,5 @@
 import { Button, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { Link, useNavigation, useSubmit } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Nation, OutlookView } from "../../../src/contract/outlook";
@@ -58,7 +58,7 @@ function Results({ regencies }: { readonly regencies: readonly Regency[] }) {
   const t = useText();
   return (
     <section aria-labelledby="info-results" className={cn(COLUMN, "flex flex-col gap-3 pt-6 lg:pt-10")}>
-      <h2 id="info-results" className={SECTION_TITLE}>
+      <h2 id="info-results" tabIndex={-1} className={SECTION_TITLE}>
         {t("info.search.results")}
       </h2>
       <ul className="grid gap-x-10 md:grid-cols-2 lg:grid-cols-3">
@@ -219,6 +219,14 @@ export function InfoScreen({
   const t = useText();
   const outlook = load.kind === "outlook" ? load.outlook : null;
   const warned = outlook?.days.some((day) => day.threats.length > 0) ?? false;
+  // What a search or a choice brings by script, the page as first opened being the browser's own to read, is read out
+  // from its name on.
+  const read = useRef(load);
+  useEffect(() => {
+    if (read.current === load) return;
+    read.current = load;
+    document.getElementById(load.kind === "outlook" ? "info-place" : "info-results")?.focus();
+  }, [load]);
   return (
     <div className="flex flex-col">
       <div className={cn(COLUMN, "py-3 empty:hidden")}>

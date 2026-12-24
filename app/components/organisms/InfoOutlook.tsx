@@ -129,6 +129,7 @@ export function OutlookStage({ code, outlook }: { readonly code: string; readonl
           <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 lg:justify-start">
             <h1
               id="info-place"
+              tabIndex={-1}
               className={cn("text-balance", outlook.regencyName.length > 14 ? "text-display" : "text-headline")}
             >
               {outlook.regencyName}
