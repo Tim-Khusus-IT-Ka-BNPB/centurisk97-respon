@@ -224,7 +224,6 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
       <h2 id="watch-volcanoes" className="scroll-mt-24 text-heading">
         {t("watch.volcano.title")}
       </h2>
-      <p className="max-w-[65ch] text-pretty">{t("sigap.watch.text")}</p>
       {volcanoes === null ? (
         <Notice kind="info">
           <p>{t("watch.volcano.unavailable")}</p>
@@ -363,14 +362,18 @@ export function WatchScreen({
       <SavedNotice savedAt={savedAt} />
       <FeedModes mode="watch" />
       {load.kind === "unavailable" ? null : (
-        // The volcanoes come after every regency at Awas, a long way down on a bad day.
-        <a
-          href="#watch-volcanoes"
-          className={buttonStyles({ variant: "link", size: "min", className: "-my-2 -ms-2 self-start" })}
-        >
-          <Icon name="mountain" className="size-4" />
-          {t("watch.volcano.title")}
-        </a>
+        <>
+          {/* Over both lists: its first half is about the regencies, its second about the volcanoes. */}
+          <p className="max-w-[65ch] pt-1 text-pretty">{t("sigap.watch.text")}</p>
+          {/* The volcanoes come after every regency at Awas, a long way down on a bad day. */}
+          <a
+            href="#watch-volcanoes"
+            className={buttonStyles({ variant: "link", size: "min", className: "-my-2 -ms-2 self-start" })}
+          >
+            <Icon name="mountain" className="size-4" />
+            {t("watch.volcano.title")}
+          </a>
+        </>
       )}
       {load.kind === "unavailable" ? (
         <Notice kind={isLimit(load.envelope) ? "limit" : "error"}>

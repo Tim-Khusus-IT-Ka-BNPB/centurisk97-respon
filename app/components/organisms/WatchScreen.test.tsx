@@ -48,6 +48,9 @@ test("the regencies on watch with their level and threats, and volcanoes by leve
   expect(row.getAttribute("href")).toBe("/info?regency=11.08");
   expect(row.textContent).toContain("Banjir, Longsor");
   expect(forecast.getByText("daerah Siaga").parentElement?.textContent).toBe("1daerah Siaga");
+  // What Waspada asks of a reader stands over both lists: it speaks for the one and the other.
+  const asks = screen.getByText(/^Waspada berarti bersiap\./);
+  expect(asks.compareDocumentPosition(row)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   const volcanoes = within(screen.getByRole("region", { name: "Status gunung api" }));
   expect(
     volcanoes
