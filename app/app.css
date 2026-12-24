@@ -224,7 +224,7 @@
 
 /* A phone too short for the home's question, its map at full size and the report button on one screen. */
 @custom-variant short {
-  @media (max-width: 59.99rem) and (max-height: 46rem) {
+  @media (max-width: 59.99rem) and (max-height: 47rem) {
     @slot;
   }
 }
