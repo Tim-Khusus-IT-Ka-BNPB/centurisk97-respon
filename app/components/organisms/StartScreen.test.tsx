@@ -1,9 +1,13 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { renderToString } from "react-dom/server";
+import { createRoutesStub } from "react-router";
 import { describe, expect, test } from "vitest";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../../src/testing/samples";
 import type { StartActionData, StartPageData } from "../../lib/startTypes";
-import { ALL_TEXTS, never, renderPage } from "../../testing/render";
+import { TextContext } from "../../lib/text";
+import { ALL_TEXTS, never, renderPage, text } from "../../testing/render";
 import { StartFrame, StartScreen } from "./StartScreen";
 
 const profile = SAMPLE_ME.knownReporters[0] as (typeof SAMPLE_ME.knownReporters)[number];
@@ -369,7 +373,7 @@ test.each(["emergency", "missing"])("on the way of %s Sigap neither waves nor po
 describe("the start's own frame", () => {
   const frame = (emergency: boolean, entry?: string) =>
     renderPage(
-      <StartFrame emergency={emergency}>
+      <StartFrame page={page({ emergency })} acted={null}>
         <form>Isian</form>
       </StartFrame>,
       { path: "/report", ...(entry ? { entry } : {}) },
@@ -402,6 +406,49 @@ describe("the start's own frame", () => {
     expect(title.className.split(" ")).not.toContain("sr-only");
     expect(view.container.textContent).not.toMatch(/Langkah|Cara melapor|Jawab satu per satu/);
     expect(screen.getAllByRole("link", { name: "Telepon 112" })).toHaveLength(2);
+  });
+});
+
+// The page the server sends, a slot for the one test that draws at a time.
+let sent: ReactNode = null;
+const Sent = () => <TextContext.Provider value={text}>{sent}</TextContext.Provider>;
+
+describe("where the focus starts", () => {
+  // React writes autofocus only into the page the server sends, which is what a browser without script goes by.
+  const served = (data: StartPageData, action: StartActionData | null, entry = "/report?emergency=1") => {
+    sent = (
+      <StartFrame page={data} acted={action}>
+        <StartScreen page={data} acted={action} />
+      </StartFrame>
+    );
+    const Stub = createRoutesStub([{ path: "/report", Component: Sent }]);
+    const drawn = document.createElement("div");
+    drawn.innerHTML = renderToString(<Stub initialEntries={[entry]} />);
+    return [...drawn.querySelectorAll("[autofocus]")].map((node) => node.textContent);
+  };
+  const form = page({ me: null, view: "form", emergency: true });
+
+  test("a page just opened: at its name, so 112 is read before the first question", () => {
+    expect(served(form, null)).toEqual(["Lapor darurat"]);
+    expect(served(page({ emergency: true }), null)).toEqual(["Lapor darurat"]);
+  });
+
+  test("a step further: at its own question", () => {
+    expect(served(form, null, "/report?new=1&emergency=1")).toEqual(["Data pelapor"]);
+    expect(served(page({ view: "form", profileId: profile.profileId, editing: true }), null)).toEqual(["Data pelapor"]);
+    expect(served(form, acted({ view: "readBack", readBack: "0800 0000 001" }))).toEqual(["Periksa nomor Anda"]);
+    expect(served(page({ view: "confirm", profileId: profile.profileId }), null)).toHaveLength(1);
+  });
+
+  test("opened over the page before, by script: the same", async () => {
+    renderPage(
+      <StartFrame page={form} acted={null}>
+        Isian
+      </StartFrame>,
+      { path: "/report" },
+    );
+    const name = await screen.findByRole("heading", { level: 1, name: "Lapor darurat" });
+    await waitFor(() => expect(document.activeElement).toBe(name));
   });
 });
 

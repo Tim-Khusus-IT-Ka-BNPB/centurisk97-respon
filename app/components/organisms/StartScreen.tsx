@@ -106,7 +106,15 @@ function KnownRow({ profile }: { readonly profile: Profile }) {
   );
 }
 
-function KnownList({ me, acted }: { readonly me: MeResponse; readonly acted: StartActionData | null }) {
+function KnownList({
+  me,
+  acted,
+  opens,
+}: {
+  readonly me: MeResponse;
+  readonly acted: StartActionData | null;
+  readonly opens: boolean;
+}) {
   const t = useText();
   const step = useStep();
   return (
@@ -115,7 +123,7 @@ function KnownList({ me, acted }: { readonly me: MeResponse; readonly acted: Sta
       pose={useStartPose("sapa")}
       title={t("known.title")}
       lead={t("known.lead")}
-      focusHeading={acted?.removed == null}
+      focusHeading={acted?.removed == null && !opens}
     >
       {acted?.removed ? <Notice kind="info">{t("known.removed", { maskedNumber: acted.removed })}</Notice> : null}
       {acted?.removeFailed ? (
@@ -235,11 +243,22 @@ function StaffSession() {
   );
 }
 
+type StartProps = { readonly page: StartPageData; readonly acted: StartActionData | null };
+
+// Whether the page was just opened, with nothing pressed yet. Its name then takes the focus, not its first question:
+// 112 stands between the two and is not to be passed over.
+function useOpens({ me, view, editing }: StartPageData, acted: StartActionData | null): boolean {
+  const further = useSearchParams()[0].has("new") || editing || me?.session?.kind === "staff";
+  return acted === null && !further && (view === "list" || view === "form");
+}
+
 // The start page in its frame. Who reports is asked here for the missing person page too, which then takes over: its
 // name stands on the page, and the six steps of a disaster report, which it has not, do not.
-export function StartFrame({ emergency, children }: { readonly emergency: boolean; readonly children: ReactNode }) {
+export function StartFrame({ page, acted, children }: StartProps & { readonly children: ReactNode }) {
   const t = useText();
+  const { emergency } = page;
   const missing = useSearchParams()[0].has("missing");
+  const opens = useOpens(page, acted);
   const title = emergency ? "emergency.start" : missing ? "missing.title" : "home.report";
   return (
     <ReportFrame
@@ -249,6 +268,7 @@ export function StartFrame({ emergency, children }: { readonly emergency: boolea
           named={emergency || missing}
           steps={missing ? null : { flow: emergency ? "emergency" : "report", n: 1 }}
           heading="about.steps.title"
+          opens={opens}
         >
           {/* An emergency's start leads with 112 itself. */}
           {emergency ? null : <LifeLine quiet />}
@@ -270,8 +290,9 @@ export function StartFrame({ emergency, children }: { readonly emergency: boolea
 }
 
 // The start step: who reports, then consent. Every view is a page of its own with no script.
-export function StartScreen({ page, acted }: { readonly page: StartPageData; readonly acted: StartActionData | null }) {
+export function StartScreen({ page, acted }: StartProps) {
   const t = useText();
+  const opens = useOpens(page, acted);
   const sure = useStartPose("tunjuk");
   const step = useStep();
   const view = acted?.view ?? page.view;
@@ -282,7 +303,7 @@ export function StartScreen({ page, acted }: { readonly page: StartPageData; rea
   const editing = acted?.editing ?? page.editing;
   const hidden = <HiddenValues values={values} withNumber={askNumber} profileId={profileId} editing={editing} />;
   if (page.me?.session?.kind === "staff") return <StaffSession />;
-  if (view === "list" && page.me) return <KnownList me={page.me} acted={acted} />;
+  if (view === "list" && page.me) return <KnownList me={page.me} acted={acted} opens={opens} />;
   if (view === "confirm" && profile)
     return (
       <AskCard
@@ -392,6 +413,7 @@ export function StartScreen({ page, acted }: { readonly page: StartPageData; rea
       editing={editing}
       unreadable={page.me === null}
       focusNumber={acted?.focusNumber ?? false}
+      opens={opens}
     />
   );
 }

@@ -42,10 +42,10 @@ test("a new reporter starts as Warga, opens at the top, and types the number aft
   // The home hero's door, by its own title: the footer's site map has a link of the same name.
   await page.getByRole("link", { name: "Lapor bencana" }).and(page.locator('[aria-labelledby="door-report"]')).click();
   await expect(page.getByRole("heading", { name: "Data pelapor" })).toBeVisible();
-  // The page opens at its top with its heading focused; a phone that scrolled the home to reach the
-  // button is taken back up (smoothly, so it is waited for).
+  // The page opens at its top with its name focused, before 112 and the first question; a phone that scrolled the
+  // home to reach the button is taken back up (smoothly, so it is waited for).
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(page.getByRole("heading", { name: "Data pelapor" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "Lapor bencana" })).toBeFocused();
   await expect(page.locator("header")).toBeInViewport();
   await expect(page.getByLabel("Warga")).toBeChecked();
   await page.getByLabel("Nama").fill("Uji Satu");
@@ -89,8 +89,8 @@ test("a name typed before the page's script runs keeps the focus and every lette
     await route.fallback();
   });
   await page.goto("/report", { waitUntil: "commit" });
-  // The page's own autofocus is on the card's heading before the first letter.
-  await expect(page.getByRole("heading", { name: "Data pelapor" })).toBeFocused();
+  // The page's own autofocus is on its name before the first letter.
+  await expect(page.getByRole("heading", { level: 1, name: "Lapor bencana" })).toBeFocused();
   const name = page.getByLabel("Nama");
   await name.fill("Uji");
   release();

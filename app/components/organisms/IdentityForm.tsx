@@ -81,10 +81,21 @@ type FormProps = {
   readonly unreadable: boolean;
   // Back from the read-back by "Ganti": the number is what is being changed.
   readonly focusNumber: boolean;
+  // The page was just opened, so the focus stays at its name.
+  readonly opens: boolean;
 };
 
 // Identity and consent as one form. Officer fields show by CSS when "Petugas BPBD" is checked.
-export function IdentityForm({ values, envelope, askNumber, profileId, editing, unreadable, focusNumber }: FormProps) {
+export function IdentityForm({
+  values,
+  envelope,
+  askNumber,
+  profileId,
+  editing,
+  unreadable,
+  focusNumber,
+  opens,
+}: FormProps) {
   const t = useText();
   const focus = firstInvalid(envelope, ORDER) ?? (focusNumber && askNumber ? "number" : null);
   const problem = envelope !== null && isLimit(envelope) ? null : cardProblem(envelope);
@@ -137,7 +148,7 @@ export function IdentityForm({ values, envelope, askNumber, profileId, editing, 
       headingId="identity-heading"
       title={t("identity.title")}
       pose={useStartPose("lambai")}
-      focusHeading={focus === null}
+      focusHeading={focus === null && !opens}
       lead={
         editing ? null : (
           <>

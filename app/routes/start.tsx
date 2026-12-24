@@ -32,7 +32,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function StartRoute({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <Page texts={loaderData.texts} publicPage={false} callSheet report>
-      <StartFrame emergency={loaderData.emergency}>
+      <StartFrame page={loaderData} acted={actionData ?? null}>
         <StartScreen page={loaderData} acted={actionData ?? null} />
       </StartFrame>
     </Page>

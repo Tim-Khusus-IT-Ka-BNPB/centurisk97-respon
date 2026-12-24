@@ -1,3 +1,4 @@
+import { useMountFocus } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
 import { splitAround } from "../../../src/copy/values";
 import { FLOW_STEPS } from "../../../src/domain/turn/steps";
@@ -82,6 +83,7 @@ export function ReportWay({
   steps,
   heading,
   line,
+  opens = false,
   children,
 }: {
   readonly title: string;
@@ -92,8 +94,11 @@ export function ReportWay({
   readonly heading: string;
   // A phone's line in place of the steps, for a page that has none.
   readonly line?: string | null;
+  // The page was just opened: its name takes the focus, so what stands before the first question is read on the way.
+  readonly opens?: boolean;
   readonly children?: ReactNode;
 }) {
+  const name = useMountFocus<HTMLHeadingElement>(opens);
   const shown = named || steps !== null || Boolean(line);
   return (
     <div
@@ -109,7 +114,14 @@ export function ReportWay({
           "lg:sticky lg:top-0 lg:h-[calc(100dvh-61px)] lg:gap-6 lg:scroll-pb-48 lg:overflow-y-auto lg:ps-8 lg:pe-4 lg:pt-8 lg:pb-0 min-[75rem]:pe-6",
         )}
       >
-        <h1 className={cn(named ? "text-page font-bold" : "sr-only", "lg:not-sr-only lg:text-heading")}>{title}</h1>
+        <h1
+          ref={name}
+          tabIndex={-1}
+          autoFocus={opens}
+          className={cn(named ? "text-page font-bold" : "sr-only", "lg:not-sr-only lg:text-heading")}
+        >
+          {title}
+        </h1>
         {steps === null ? (
           line ? (
             <p className="text-meta font-semibold text-muted tabular-nums lg:hidden">{line}</p>
