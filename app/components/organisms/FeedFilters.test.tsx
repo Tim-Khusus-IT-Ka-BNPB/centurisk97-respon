@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { renderPage } from "../../testing/render";
 import { FeedModes, Filters } from "./FeedFilters";
@@ -28,6 +28,16 @@ test("the hazard picked is named on its disclosure, whose choices each keep the 
   expect(within(choices).getByRole("link", { name: "Tanah longsor" }).getAttribute("href")).toBe(
     "/feed?hazard=landslide&period=7",
   );
+});
+
+test("a hazard picked by key closes the choices, and the keyboard goes on from the disclosure", async () => {
+  renderPage(<Filters hazard={null} period="all" />, { path: "/feed" });
+  const choices = await screen.findByRole("navigation", { name: "Jenis bencana" });
+  const box = choices.closest("details") as HTMLDetailsElement;
+  box.open = true;
+  fireEvent.click(within(choices).getByRole("link", { name: "Banjir" }));
+  expect(box.open).toBe(false);
+  expect(document.activeElement).toBe(box.querySelector("summary"));
 });
 
 test("with none picked the disclosure says every kind", async () => {

@@ -1,4 +1,5 @@
 import { Icon, type IconName } from "@centurisk97/platform/kit";
+import { useRef } from "react";
 import { Link } from "react-router";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { FEED_PERIODS, type FeedPeriod } from "../../../src/domain/feedPeriod";
@@ -20,17 +21,20 @@ function FilterLink({
   icon,
   label,
   className,
+  onPick,
 }: {
   readonly to: string;
   readonly picked: boolean;
   readonly icon: IconName | null;
   readonly label: string;
   readonly className: string;
+  readonly onPick?: () => void;
 }) {
   const t = useText();
   return (
     <Link
       to={to}
+      onClick={onPick}
       preventScrollReset
       aria-current={picked ? "true" : undefined}
       className={cn(
@@ -46,9 +50,15 @@ function FilterLink({
 }
 
 // The two filters in one quiet row: the time as a segmented row, and the hazard, named, as a disclosure that opens
-// its choices under it, with no script too. Picking one draws the list anew, so the choices close.
+// its choices under it, with no script too. Picking one closes them, and the keyboard goes on from the name.
 export function Filters({ hazard, period }: { readonly hazard: string | null; readonly period: FeedPeriod }) {
   const t = useText();
+  const choices = useRef<HTMLDetailsElement>(null);
+  const close = () => {
+    const box = choices.current as HTMLDetailsElement;
+    box.open = false;
+    box.querySelector("summary")?.focus();
+  };
   return (
     <div className="flex flex-wrap items-start gap-2">
       <nav
@@ -66,7 +76,7 @@ export function Filters({ hazard, period }: { readonly hazard: string | null; re
           />
         ))}
       </nav>
-      <details key={hazard} className="group/hazard min-w-0 grow open:basis-full">
+      <details ref={choices} className="group/hazard min-w-0 grow open:basis-full">
         <summary className="flex min-h-target cursor-pointer list-none items-center justify-between gap-2 rounded-control border border-control bg-surface px-3 py-2 text-meta font-semibold hover:bg-sunken [&::-webkit-details-marker]:hidden">
           <span className="sr-only">{t("feed.filter.label")}: </span>
           <span className="flex min-w-0 items-center gap-2">
@@ -88,6 +98,7 @@ export function Filters({ hazard, period }: { readonly hazard: string | null; re
             icon={hazard === null ? "check" : null}
             label={t("feed.filter.all")}
             className="hover:bg-surface"
+            onPick={close}
           />
           {SELECTABLE_HAZARD_TYPES.map((id) => (
             <FilterLink
@@ -97,6 +108,7 @@ export function Filters({ hazard, period }: { readonly hazard: string | null; re
               icon={hazard === id ? "check" : hazardIcon(id)}
               label={t(hazardKey(id))}
               className="hover:bg-surface"
+              onPick={close}
             />
           ))}
         </nav>
