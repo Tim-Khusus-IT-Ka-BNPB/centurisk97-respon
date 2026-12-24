@@ -7,23 +7,16 @@ import { dateTimeText, type Instant } from "../../../src/copy/time";
 import { advicePoints, reachesFarther } from "../../../src/domain/volcano";
 import { cn } from "../../lib/cn";
 import { isLimit } from "../../lib/envelope";
+import { LEVEL_FILL, volcanoLevel } from "../../lib/levels";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { FeedModes } from "./FeedFilters";
-import { LevelTag } from "./InfoScreen";
+import { LevelTag } from "./LevelTag";
 import { SavedNotice } from "./SavedNotice";
 
 export type WatchLoad =
   | { readonly kind: "watch"; readonly watch: Watch }
   | { readonly kind: "unavailable"; readonly envelope: ErrorEnvelope | null };
-
-// MAGMA's four levels, Normal to Awas, in the colours of the outlook's.
-const VOLCANO_STYLE = [
-  "bg-sunken text-ink",
-  "bg-warn-tint text-ink",
-  "bg-siaga text-on-siaga",
-  "bg-signal text-on-signal",
-];
 
 // A page kept on the phone from before the codes holds the names themselves.
 const threatName = (t: Text, code: string) => (t.has(`info.threat.${code}`) ? t(`info.threat.${code}`) : code);
@@ -142,7 +135,7 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
           </p>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {([1, 2, 3, 4] as const).map((level) => (
-              <li key={level} className={cn("flex flex-col rounded-card p-3", VOLCANO_STYLE[level - 1])}>
+              <li key={level} className={cn("flex flex-col rounded-card p-3", LEVEL_FILL[volcanoLevel(level)])}>
                 <span className="text-page font-extrabold tabular-nums">{volcanoes.counts[level - 1]}</span>
                 <span className="text-meta font-semibold">{t(`watch.volcano.level.${level}`)}</span>
               </li>
@@ -157,9 +150,7 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
                   key={one.name}
                   className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line p-4 first:border-t-0"
                 >
-                  <span className={cn("rounded-control px-2 text-meta font-semibold", VOLCANO_STYLE[one.level - 1])}>
-                    {t(`watch.volcano.level.${one.level}`)}
-                  </span>
+                  <LevelTag level={volcanoLevel(one.level)} word={t(`watch.volcano.level.${one.level}`)} />
                   <span className="min-w-0 flex-1 text-card font-bold">
                     {t("watch.volcano.name", { name: one.name })}
                   </span>

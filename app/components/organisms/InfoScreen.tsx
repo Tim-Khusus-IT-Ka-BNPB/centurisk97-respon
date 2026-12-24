@@ -7,9 +7,11 @@ import type { Instant } from "../../../src/copy/time";
 import { dateTimeText, weekdayText } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { readPosition } from "../../lib/device";
+import { LEVEL_EDGE, LEVEL_FILL, type Level } from "../../lib/levels";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { InfoSearch } from "./InfoSearch";
+import { LevelTag } from "./LevelTag";
 import { SavedNotice } from "./SavedNotice";
 import { SigapSays } from "./Sigap";
 import { WarningPanel } from "./WarningPanel";
@@ -22,7 +24,6 @@ export type Regency = {
   readonly via: { readonly level: "district" | "village"; readonly name: string } | null;
 };
 type Day = OutlookView["days"][number];
-type Level = Day["threats"][number]["level"];
 
 export type InfoLoad =
   | { readonly kind: "start" | "short" | "unavailable" | "unreachable" | "none"; readonly query: string }
@@ -30,38 +31,9 @@ export type InfoLoad =
   | { readonly kind: "limit"; readonly query: string; readonly envelope: ErrorEnvelope }
   | { readonly kind: "outlook"; readonly query: string; readonly outlook: OutlookView };
 
-// The word always shows; the colour only repeats it.
-const LEVEL_STYLE: Record<Level, string> = {
-  0: "bg-sunken text-ink",
-  1: "bg-warn-tint text-ink",
-  2: "bg-siaga text-on-siaga",
-  3: "bg-signal text-on-signal",
-};
-
-export function LevelTag({ level }: { readonly level: Level }) {
-  const t = useText();
-  return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center rounded-control px-2 text-meta font-semibold",
-        LEVEL_STYLE[level],
-      )}
-    >
-      {t(`info.level.${level}`)}
-    </span>
-  );
-}
-
 // A day's highest level, of its rain and its threats.
 const dayLevel = (day: Day): Level =>
   Math.max(day.rainLevel ?? 0, ...day.threats.map((threat) => threat.level)) as Level;
-
-const EDGE: Record<Level, string> = {
-  0: "border-t-line",
-  1: "border-t-warn-icon",
-  2: "border-t-siaga",
-  3: "border-t-signal",
-};
 
 // Analisis daerah (upstream K89): the three days at a glance, by the highest level among them, the
 // threats at that level, and a few figures. Read from the outlook alone; nothing is recomputed.
@@ -91,7 +63,7 @@ function Analysis({ outlook }: { readonly outlook: OutlookView }) {
       <h3 id="info-analysis" className="sr-only">
         {t("info.analysis.title")}
       </h3>
-      <div className={cn("flex flex-col gap-1 rounded-card p-4 md:p-5", LEVEL_STYLE[summary.top])}>
+      <div className={cn("flex flex-col gap-1 rounded-card p-4 md:p-5", LEVEL_FILL[summary.top])}>
         <p className="text-card font-extrabold">
           {t("info.analysis.status", { level: t(`info.level.${summary.top}`) })}
         </p>
@@ -126,7 +98,7 @@ function Analysis({ outlook }: { readonly outlook: OutlookView }) {
 function DayCard({ day }: { readonly day: Day }) {
   const t = useText();
   return (
-    <li className={cn("flex flex-col gap-3 card-surface border-t-4 p-4", EDGE[dayLevel(day)])}>
+    <li className={cn("flex flex-col gap-3 card-surface border-t-4 p-4", LEVEL_EDGE[dayLevel(day)])}>
       <h3 className="font-bold">{weekdayText(t, day.date)}</h3>
       <p className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2">
