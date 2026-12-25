@@ -419,6 +419,7 @@ function TrackingLink({ ticketNumber, link }: { readonly ticketNumber: string; r
         <p>{t("desk.trackingLink.check")}</p>
       </Notice>
       <p
+        id="desk-tracking-link"
         data-testid="desk-tracking-link"
         className="rounded-control border border-line bg-surface px-3 py-2 font-mono text-meta break-all select-all"
       >
@@ -426,7 +427,7 @@ function TrackingLink({ ticketNumber, link }: { readonly ticketNumber: string; r
       </p>
       <div>
         <CopyButton
-          text={link}
+          from="desk-tracking-link"
           label={t("desk.trackingLink.copyLabel", { ticketNumber })}
           idle={t("desk.trackingLink.copy")}
           done={t("desk.trackingLink.copied")}

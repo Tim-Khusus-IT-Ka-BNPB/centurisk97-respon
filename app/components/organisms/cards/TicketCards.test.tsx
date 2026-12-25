@@ -134,17 +134,26 @@ describe("ticket card", () => {
     expect(screen.getByText("Salin")).toBeTruthy();
   });
 
-  test("Salin says it copied even when the browser refuses the clipboard, or has none", async () => {
-    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: async () => Promise.reject(new Error("no")) } });
-    const { unmount } = draw(withCard({ rating: 4 }));
-    fireEvent.click(await screen.findByRole("button", { name: "Salin nomor tiket LA-231126-01" }));
-    await screen.findByText("Tersalin");
-    unmount();
-    vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
-    draw(withCard({ rating: 4 }));
-    fireEvent.click(await screen.findByRole("button", { name: "Salin nomor tiket LA-231126-01" }));
-    await screen.findByText("Tersalin");
-  });
+  test.each([
+    ["refuses the clipboard", { writeText: async () => Promise.reject(new Error("no")) }],
+    ["has no clipboard", undefined],
+  ])(
+    "a browser that %s has the words marked, and Salin says copied only when its older way did",
+    async (_, clipboard) => {
+      vi.stubGlobal("navigator", { ...navigator, clipboard });
+      const older = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+      Object.assign(document, { execCommand: older });
+      draw(withCard({ rating: 4 }));
+      const copy = await screen.findByRole("button", { name: "Salin nomor tiket LA-231126-01" });
+      fireEvent.click(copy);
+      await waitFor(() => expect(older).toHaveBeenCalledWith("copy"));
+      expect(getSelection()?.toString()).toBe("LA-231126-01");
+      expect(copy.textContent).toBe("Salin");
+      fireEvent.click(copy);
+      await waitFor(() => expect(copy.textContent).toBe("Tersalin"));
+      Reflect.deleteProperty(document, "execCommand");
+    },
+  );
 
   test("drawn with the page, the thanks, the rating question or the ticket has the server's autofocus", () => {
     expect(autofocused(SAMPLE_DRAFTS.sent)).toEqual([expect.stringContaining("Terima kasih, Uji!")]);

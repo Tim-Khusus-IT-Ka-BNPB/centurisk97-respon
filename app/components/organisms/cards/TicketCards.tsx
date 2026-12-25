@@ -79,14 +79,17 @@ export function QrCode({ text, label }: { readonly text: string; readonly label:
   );
 }
 
-// Copies its text once the page runs script; with none there is nothing to press.
+// Copies the words of the element named beside it, once the page runs script; with none there is nothing to press.
+// Where the browser gives no clipboard they are marked, for its older way of copying or the reader's own, and it says
+// copied only when they were.
 export function CopyButton({
-  text,
+  from,
   label,
   idle,
   done,
 }: {
-  readonly text: string;
+  // The id of the element whose words are copied.
+  readonly from: string;
   readonly label: string;
   readonly idle: string;
   readonly done: string;
@@ -100,8 +103,14 @@ export function CopyButton({
       aria-label={label}
       className={buttonStyles({ variant: "secondary", size: "min" })}
       onClick={async () => {
-        await navigator.clipboard?.writeText(text).catch(() => undefined);
-        setCopied(true);
+        const words = document.getElementById(from) as HTMLElement;
+        try {
+          await navigator.clipboard.writeText(words.textContent);
+          setCopied(true);
+        } catch {
+          getSelection()?.selectAllChildren(words);
+          setCopied(document.execCommand("copy"));
+        }
       }}
     >
       <Icon name={copied ? "check" : "copy"} className="size-5" />
@@ -116,13 +125,14 @@ export function TrackingLinkText({ url, ticketNumber }: { readonly url: string; 
   return (
     <div className="flex w-full flex-col items-start gap-2">
       <p
+        id="tracking-link"
         data-testid="tracking-link"
         className="w-full rounded-control border border-line bg-surface px-3 py-2 font-mono text-meta break-all select-all"
       >
         {url}
       </p>
       <CopyButton
-        text={url}
+        from="tracking-link"
         label={t("card.sent.link.copyLabel", { ticketNumber })}
         idle={t("card.sent.link.copy")}
         done={t("card.sent.link.copied")}
@@ -291,11 +301,11 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
             <div className="flex flex-col gap-1">
               <span className="text-meta text-muted">{t("card.sent.number")}</span>
               <p className="flex flex-wrap items-center gap-3">
-                <span data-testid="ticket-number" className="text-ticket font-bold tabular-nums">
+                <span id="ticket-number" data-testid="ticket-number" className="text-ticket font-bold tabular-nums">
                   {card.ticketNumber}
                 </span>
                 <CopyButton
-                  text={card.ticketNumber}
+                  from="ticket-number"
                   label={t("card.sent.copyLabel", { ticketNumber: card.ticketNumber })}
                   idle={t("card.sent.copy")}
                   done={t("card.sent.copied")}
