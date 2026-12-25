@@ -1,5 +1,6 @@
 import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
+import { makeText } from "../../src/copy/text";
 import { EmergencyCall } from "../components/organisms/NumberLines";
 import { Page } from "../components/organisms/Page";
 import { useText } from "../lib/text";
@@ -8,7 +9,10 @@ import type { Route } from "./+types/offline";
 
 export const headers = () => ({ "cache-control": "no-store", "x-robots-tag": "noindex" });
 
-export const meta = () => [{ name: "robots", content: "noindex, nofollow" }];
+export const meta = ({ data }: Route.MetaArgs) => [
+  { title: makeText(data.texts)("page.offline.title", { appName: "app.name" }) },
+  { name: "robots", content: "noindex, nofollow" },
+];
 
 // The service worker shows it in place of a page it never kept, at that page's address; it runs no
 // script there, for the app would take it for that page. A plain page: the way to call and the way home.
