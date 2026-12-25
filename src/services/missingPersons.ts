@@ -85,7 +85,8 @@ export async function reportMissing(
     MISSING_PER_DAY,
   );
   if (kept !== id && photoKey !== null) {
-    await bindings.photos.delete([photoKey]);
+    // The report kept before stands, whether or not this file can be dropped now.
+    await bindings.photos.delete([photoKey]).catch(() => undefined);
     // Another photo may have been chosen before it was sent again.
     if (kept !== null) await bindings.photos.put(`missing/${kept}.jpg`, clean as Uint8Array);
   }

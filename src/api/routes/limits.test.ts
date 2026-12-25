@@ -3,7 +3,8 @@ import { LIMITS, type LimitId, windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
 import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
-import { browser, freshNumber, manualClock, query, testBindings } from "../../testing/api";
+import { giveBack } from "../../services/limits";
+import { browser, failingDatabase, freshNumber, manualClock, query, testBindings } from "../../testing/api";
 import { turn } from "../../testing/walk";
 import { api } from "../app";
 
@@ -91,4 +92,10 @@ describe("each limit passes at its number and refuses one over, naming it with t
     expect(refused.error.error.code).toBe("limit.address.draftReads");
     expect(refused.error.retryAt).toEqual({ utc: "2026-11-23T06:00:00.000Z", zone: "WIB" });
   });
+});
+
+test("a count that cannot be given back fails nothing: what it counted was answered", async () => {
+  const away = { ...bindings, db: failingDatabase("away") };
+  const counted = ["address.oneTap", { kind: "address", bucket: "2001:db8::/64" }] as const;
+  await expect(giveBack(away, counted, clock.now())).resolves.toBeUndefined();
 });

@@ -5,6 +5,7 @@ import { joinNewsVideos } from "../../adapters/postgres/videos";
 import { LIMITS, windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
 import { VIDEO } from "../../domain/video";
+import type { Database } from "../../platform/database";
 import { hmacKey } from "../../platform/keys";
 import { sweepVideoUploads } from "../../services/videos";
 import { browser, freshNumber, manualClock, query, TEST_ORIGIN, testBindings, testDatabase } from "../../testing/api";
@@ -17,8 +18,9 @@ vi.setConfig({ testTimeout: 120_000 });
 
 const clock = manualClock("2026-11-23T03:00:00.000Z");
 const { bindings } = testBindings({}, { clock });
-const fetchApi = (request: Request) =>
-  api.app.fetch(request, { ...bindings, db: testDatabase() } satisfies ApiBindings);
+// A test may swap the database for one that fails.
+let db: Database = testDatabase();
+const fetchApi = (request: Request) => api.app.fetch(request, { ...bindings, db } satisfies ApiBindings);
 const tick = () => clock.advance(4000);
 const VILLAGE = "11.08.03.2031";
 const MB = 1_048_576;
@@ -217,6 +219,39 @@ describe("a video of the scene", () => {
     const back = await phone.call("DELETE", `/drafts/${draft.draftId}/videos/${first?.id}`);
     expect(back.json).toHaveLength(2);
     expect((await phone.call("DELETE", `/drafts/${draft.draftId}/videos/${first?.id}`)).status).toBe(404);
+  });
+
+  test("one kept, or taken back, is told so whatever fails after it", async () => {
+    const { phone, draft } = await atPhotos();
+    const base = `/drafts/${draft.draftId}/videos`;
+    const real = testDatabase();
+    const awayAfter = (text: string): Database => {
+      let done = false;
+      return {
+        ...real,
+        query: async (asked, values) => {
+          if (done) throw new Error("away");
+          const found = await real.query(asked, values);
+          done = asked.includes(text);
+          return found;
+        },
+      };
+    };
+    const one = await upload(phone, draft.draftId, movie(4000));
+    tick();
+    const two = await upload(phone, draft.draftId, movie(4000));
+    expect((await phone.call("POST", `${base}/${one.id}/complete`)).status).toBe(200);
+    tick();
+    db = awayAfter("insert into draft_video");
+    const kept = await phone.call("POST", `${base}/${two.id}/complete`);
+    db = real;
+    expect([kept.status, (await phone.call("GET", base)).json]).toEqual([200, kept.json]);
+    expect(kept.json).toMatchObject([{ id: one.id }, { id: two.id }]);
+    expect(await query`select 1 from video_upload where draft_id = ${draft.draftId}`).toEqual([]);
+    db = awayAfter("delete from draft_video");
+    const back = await phone.call("DELETE", `${base}/${one.id}`);
+    db = real;
+    expect([back.status, back.json]).toEqual([200, [{ id: two.id, seconds: 13, container: "mp4" }]]);
   });
 
   test("one given up on its way is gone, its parts dropped, and leaves room for another", async () => {

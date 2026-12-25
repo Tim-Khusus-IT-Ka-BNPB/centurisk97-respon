@@ -203,7 +203,8 @@ describe("a missing person reported from a phone", () => {
 
   test("the same form sent again, or twice at once, is the report kept already; later, or changed, it is a new one", async () => {
     const phone = await reporter();
-    const removed = vi.spyOn(bindings.photos, "delete");
+    // The second's file cannot even be dropped: the report is kept, and that is what is told.
+    const removed = vi.spyOn(bindings.photos, "delete").mockRejectedValueOnce(new Error("S3 503"));
     const [first, second] = await Promise.all([sent(phone, cameraJpeg()), sent(phone, cameraJpeg())]);
     expect(second).toBe(first);
     expect(removed).toHaveBeenCalledTimes(1);

@@ -51,7 +51,7 @@ export async function keepPart(
 export const dropUpload = (db: Database, id: string) => run(db, sql`delete from video_upload where id = ${id}`);
 
 // Kept only while its draft is still at its photo step, whatever happened to the draft as the file was read: false when
-// it moved on, or was sent.
+// it moved on, or was sent. Its upload ends in the same moment, so nothing is left to fail once it is kept.
 export const keepVideo = async (
   db: Database,
   video: {
@@ -68,7 +68,8 @@ export const keepVideo = async (
 ) =>
   (await row(
     db,
-    sql`with step as (select id from report_draft where id = ${video.draftId} and state = 'photos' for update)
+    sql`with step as (select id from report_draft where id = ${video.draftId} and state = 'photos' for update),
+      whole as (delete from video_upload where id = ${video.id} and exists (select from step))
       insert into draft_video (id, draft_id, store_key, bytes, container, seconds, received_at, made_at, lat, lon)
       select ${video.id}, step.id, ${video.storeKey}, ${video.bytes}, ${video.container}, ${video.seconds}, ${at},
         ${video.madeAt}, ${video.point?.lat ?? null}, ${video.point?.lon ?? null} from step returning id`,

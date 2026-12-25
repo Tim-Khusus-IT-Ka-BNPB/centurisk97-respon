@@ -70,10 +70,12 @@ export function checkReadLimits(
 }
 
 // Takes a request's count back off the window it was counted in at that moment: for a request that
-// turned out to repeat one counted before, so the two count once.
+// turned out to repeat one counted before, so the two count once. One that cannot be taken back stays counted: the
+// answer to the request is never lost over it.
 export async function giveBack(bindings: ServiceBindings, [limitId, subject]: LimitCheck, countedAtMs: number) {
   const key = await subjectKey(bindings.settings.keyHmacSecret, subject);
-  await lowerCounter(bindings.db, limitId, key, new Date(windowStart(windowOf(limitId), countedAtMs)));
+  const window = new Date(windowStart(windowOf(limitId), countedAtMs));
+  await lowerCounter(bindings.db, limitId, key, window).catch(() => undefined);
 }
 
 // An emergency, or a report that tells of a life at risk or of someone hurt, still gets through when the ordinary

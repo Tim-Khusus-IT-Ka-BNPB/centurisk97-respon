@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { DraftBody } from "../../contract/draft";
 import { LIMITS } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
@@ -165,7 +165,9 @@ describe("photos", () => {
     );
 
     const key = crypto.randomUUID();
-    // The same photo with the same key landed first: its own write runs, then this one loses.
+    // The same photo with the same key landed first: its own write runs, then this one loses. Its file cannot be dropped
+    // either, which is not the reporter's to hear.
+    vi.spyOn(bindings.photos, "delete").mockRejectedValueOnce(new Error("S3 503"));
     db = losesOnce("insert into draft_photo", async (write) => void (await write()));
     const fresh = (await phone.call("GET", `/drafts/${draft.draftId}`)).draft;
     const replayed = await phone.upload(

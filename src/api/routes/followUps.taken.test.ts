@@ -14,7 +14,7 @@ vi.setConfig({ testTimeout: 120_000 });
 
 const HOUR = 3_600_000;
 const clock = manualClock("2026-11-24T03:00:00.000Z");
-const { bindings } = testBindings({}, { clock });
+const { bindings, lines } = testBindings({}, { clock });
 // A test may swap the database for one that loses a race.
 let db: Database = testDatabase();
 const fetchApi = (request: Request) => api.app.fetch(request, { ...bindings, db } satisfies ApiBindings);
@@ -301,6 +301,35 @@ describe("two at once", () => {
     expect((await send(phone, draft)).status).toBe(201);
     db = testDatabase();
     expect(await versions(ticket)).toHaveLength(2);
+  });
+
+  test("news once kept is told as sent, whatever fails after it", async () => {
+    const real = testDatabase();
+    // The level that follows cannot be written, or not even be read for.
+    for (const [reads, state] of [
+      [true, { sqlState: "57P01" }],
+      [false, {}],
+    ] as const) {
+      const away = () => Promise.reject(Object.assign(new Error("away"), reads ? { code: "57P01" } : {}));
+      const { phone, ticket } = await sentReport();
+      const draft = await say(phone, await opened(phone, ticket), "dua orang meninggal");
+      let kept = false;
+      db = {
+        query: (text, values) => (kept && !reads ? away() : real.query(text, values)),
+        batch: async (queries) => {
+          if (kept) return away();
+          const done = await real.batch(queries);
+          kept = true;
+          return done;
+        },
+      };
+      lines.length = 0;
+      const sent = await send(phone, draft);
+      db = real;
+      expect([sent.status, sent.json]).toMatchObject([201, { ticketNumber: ticket }]);
+      expect(lines).toContainEqual({ event: "relevel.failed", errorCode: "relevel.failed", ...state });
+      expect(await versions(ticket)).toHaveLength(2);
+    }
   });
 
   test("a draft removed with its number while its send is decided is not found", async () => {

@@ -191,6 +191,7 @@ export async function completeVideo(
   });
   if (checked.kind !== "ok") return drop(checked.kind, true);
   if ((await videosSoFar(bindings.db, draftId)) >= VIDEO.perReport) return drop("tooMany", true);
+  const others = await draftVideos(bindings.db, draftId);
   const nowMs = bindings.clock.now();
   // A made time from before phones filmed, or ahead of now, is not believed.
   const made =
@@ -210,8 +211,7 @@ export async function completeVideo(
     new Date(nowMs),
   );
   if (!kept) return drop("notNow", true);
-  await dropUpload(bindings.db, id);
-  return { kind: "ok", body: await draftVideos(bindings.db, draftId) };
+  return { kind: "ok", body: [...others, { id, seconds: checked.seconds, container: checked.container }] };
 }
 
 export async function listVideos(
@@ -232,16 +232,17 @@ export async function takeBackVideo(
 ): Promise<VideoAnswer<readonly KeptVideo[]>> {
   const step = await photoStep(bindings, principal, draftId);
   if (step.kind !== "owned") return step;
+  const kept = await draftVideos(bindings.db, draftId);
   // One still on its way is given up, so it is no longer of the two that may be.
   const upload = await uploadOf(bindings.db, draftId, id);
   if (upload !== null) {
     await bindings.photos.abortUpload(upload.store_key, upload.upload_id);
     await dropUpload(bindings.db, id);
-    return { kind: "ok", body: await draftVideos(bindings.db, draftId) };
+    return { kind: "ok", body: kept };
   }
   // Its file is queued by a trigger, which the count of changes includes.
   return (await removeVideo(bindings.db, draftId, id)) > 0
-    ? { kind: "ok", body: await draftVideos(bindings.db, draftId) }
+    ? { kind: "ok", body: kept.filter((one) => one.id !== id) }
     : { kind: "notFound" };
 }
 

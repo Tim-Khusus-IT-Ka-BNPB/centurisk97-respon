@@ -112,7 +112,8 @@ export async function addPhoto(
     storeReply(draft.id, upload.turnKey, { requestHash, status: 200, body }, at),
   ]);
   if (done === null) {
-    await bindings.photos.delete([storeKey]);
+    // The same photo may have landed before it, which a file that cannot be dropped now does not change.
+    await bindings.photos.delete([storeKey]).catch(() => undefined);
     return overtaken(bindings, draft, upload.turnKey, requestHash);
   }
   return { kind: "ok", status: 200, body };

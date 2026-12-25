@@ -21,7 +21,7 @@ import { backed, evidenceOf, leveled, settle, withReading } from "../domain/leve
 import { type Tie, tieOf } from "../domain/quakeTie";
 import { DAY_MS, MINUTE_MS } from "../domain/time";
 import { type TriageInput, triageInput } from "../domain/triageRequest";
-import { isOvertaken } from "../platform/database";
+import { isOvertaken, sqlState } from "../platform/database";
 import type { ReportAnswer } from "../ports/signals";
 import type { ServiceBindings } from "./bindings";
 import { folderTakes } from "./doubt";
@@ -147,10 +147,15 @@ async function backReport(
   return answer;
 }
 
-// What came with news counts as soon as it is sent. The data is asked about it at the job's next look.
+// What came with news counts as soon as it is sent. The data is asked about it at the job's next look, which works the
+// level out again as well: the news is kept by now, so nothing that goes wrong here fails it.
 export async function relevel(bindings: Runs, ticketNumber: string): Promise<void> {
-  const report = await backedReport(bindings.db, ticketNumber);
-  await backReport(bindings, report, false, false).catch(leftForLater);
+  try {
+    await backReport(bindings, await backedReport(bindings.db, ticketNumber), false, false);
+  } catch (error) {
+    const state = sqlState(error);
+    bindings.log.error({ event: "relevel.failed", errorCode: "relevel.failed", ...(state ? { sqlState: state } : {}) });
+  }
 }
 
 // The AI's next reading of a report, kept as it comes, and the level that follows: the second where the first
