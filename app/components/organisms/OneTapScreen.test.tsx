@@ -235,6 +235,22 @@ describe("with no signal", () => {
     expect(document.activeElement).toBe(done);
   });
 
+  test("a kept one the phone's own limit makes wait says that limit, never a busy network", async () => {
+    answer(() => {
+      throw new TypeError("offline");
+    });
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    await screen.findByText(WAITING);
+    const retryAt = { utc: new Date(Date.now() + 60_000).toISOString(), zone: "WIB" as const };
+    answer(() => Response.json(envelope("limit.oneTap.device", { retryAt }), { status: 429 }));
+    fireEvent.click(screen.getByRole("button", { name: "Kirim sekarang" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /^Darurat sekali ketuk sudah terkirim dari ponsel ini/,
+    );
+    expect(screen.queryByText(WAITING)).toBeNull();
+  });
+
   test.each([
     ["the service fails", 503, "request.unavailable"],
     ["a crowd on its network used up", 429, "limit.address.oneTap"],
@@ -403,9 +419,10 @@ describe("with no signal", () => {
     await act(async () => void dispatchEvent(new Event("online")));
     const sent = "Terkirim ke meja BNPB dengan nomor LA-241126-01.";
     await vi.waitFor(() => screen.getByText(sent));
+    // It goes at once, and a page opened now never tells the report as sent anew.
     await act(async () => read(null));
     expect(screen.getByText(sent)).toBeTruthy();
-    await act(async () => void (await vi.advanceTimersByTimeAsync(30_000)));
+    await vi.waitFor(() => expect(calls).toHaveLength(3));
     const [{ clientId }] = calls.map((one) => one.body) as [{ clientId: string }];
     expect(calls.map((one) => one.url)).toEqual([
       "/api/emergencies",

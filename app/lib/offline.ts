@@ -132,6 +132,8 @@ type Run = {
   readonly refused: readonly { readonly clientId: string; readonly envelope: ErrorEnvelope }[];
   readonly photosRefused: number;
   readonly left: number;
+  // Why the service made the next one wait, when it said so.
+  readonly waits: { readonly clientId: string; readonly envelope: ErrorEnvelope } | null;
 };
 
 // Sends what is kept, oldest first, each report with its photos. A refused report is dropped; one
@@ -143,6 +145,7 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
   const sent: OneTapSent[] = [];
   const refused: { clientId: string; envelope: ErrorEnvelope }[] = [];
   let photosRefused = 0;
+  let waiting: Run["waits"] = null;
   for (const report of keptReports()) {
     const answer = await post(report);
     if (answer.kind === "ok") {
@@ -157,10 +160,14 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
       photosRefused += photos;
     } else if (answer.kind === "refused" && !waits(answer))
       refused.push({ clientId: report.clientId, envelope: answer.envelope });
-    else break;
+    else {
+      if (answer.kind === "refused" && !keepsTap(answer))
+        waiting = { clientId: report.clientId, envelope: answer.envelope };
+      break;
+    }
     dropReport(report.clientId);
   }
-  return { sent, refused, photosRefused, left: keptReports().length };
+  return { sent, refused, photosRefused, left: keptReports().length, waits: waiting };
 }
 
 // One run at a time: a page that asks while one is on its way is told how that one ends.

@@ -190,6 +190,8 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   }, []);
   const [photosRefused, setPhotosRefused] = useState(0);
   const [photosGoing, setPhotosGoing] = useState(false);
+  // Why the service made the kept one wait, in its own words: the phone or the number sent one just before.
+  const [limit, setLimit] = useState<ErrorEnvelope | null>(null);
   const flush = useCallback(async () => {
     // Told as soon as the point is in, its photos still on their way. One kept before never takes the place of the
     // answer to a new press.
@@ -201,9 +203,10 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
           : now,
       );
     };
-    const { refused, photosRefused: lost } = await sendKept(postKept, postKeptPhoto, arrived);
+    const { refused, photosRefused: lost, waits } = await sendKept(postKept, postKeptPhoto, arrived);
     setPhotosGoing(false);
     setPhotosRefused(lost);
+    setLimit(waits?.envelope ?? null);
     setStep((now) => {
       // Turned down by the desk, it waits no more, and the page says why.
       const turnedDown = refused.find((one) => now.kind === "kept" && one.clientId === now.report.clientId);
@@ -230,8 +233,13 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   const details =
     (shown: OfflineReport): Change =>
     (change) => {
-      const report = change(keptReports().find((one) => one.clientId === shown.clientId) ?? shown);
+      const waits = keptReports().find((one) => one.clientId === shown.clientId);
+      const report = change(waits ?? { ...shown, arrived: true });
       const kept = keepReport(report);
+      if (kept && !waits) {
+        setPhotosGoing(true);
+        void flush();
+      }
       if (kept) setStep((now) => (now.kind === "sent" ? now : { kind: "kept", report }));
       return kept;
     };
@@ -324,7 +332,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
               // Another try takes the words off, not their room, so the button stays under the finger.
               <div className={trying ? "invisible" : undefined}>
                 <Notice key={tries} kind="error">
-                  <p>{waiting}</p>
+                  <p>{limit === null ? waiting : limitText(t, limit, Date.now())}</p>
                 </Notice>
               </div>
             ) : null}
