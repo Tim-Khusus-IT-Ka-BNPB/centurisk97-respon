@@ -163,6 +163,12 @@ describe("news for a sent report", () => {
       expect(noteOf(nursed)).toBe("Air masuk rumah. dua dirawat.");
     });
 
+    test("but not words that are about no disaster, which are refused", () => {
+      const told = next(holding(held), story("halo semuanya", { topic: "offTopic" }));
+      expect(told.notices).toContainEqual({ kind: "refusal", copyKey: "refusal.offTopic" });
+      expect(told.draft.content.states).toEqual(held);
+    });
+
     test("typed while the cancel is asked about they are kept, and the question stays", () => {
       const asked = next(holding(held), { kind: "cancel" });
       const told = next(asked.draft, story("air sudah surut"));
