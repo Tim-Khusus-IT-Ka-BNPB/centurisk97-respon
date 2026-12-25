@@ -152,4 +152,8 @@ export default function App() {
   );
 }
 
-export const ErrorBoundary = FailedScreen;
+// In place of a page that cannot be shown. What waits on this phone goes from here too, once it gets through.
+export function ErrorBoundary() {
+  useEffect(() => sendWhileOpen(async () => void (await sendKept(postKept, postKeptPhoto))), []);
+  return <FailedScreen />;
+}
