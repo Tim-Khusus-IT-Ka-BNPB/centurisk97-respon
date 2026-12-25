@@ -156,7 +156,7 @@ export async function ownedReport(
 ): Promise<ReportRecord | null> {
   const report = await reportByTicket(bindings.db, ticketNumber);
   if (report === null || report.reporterId === null) return null;
-  return ownsDraft(principal, { reporterId: report.reporterId, ownerSlot: report.ownerSlot }) ? report : null;
+  return ownsDraft(principal, { ...report, reporterId: report.reporterId }) ? report : null;
 }
 
 // The reporter's 1 to 5 rating of one report (K81), by its owner only; a new one replaces the old.

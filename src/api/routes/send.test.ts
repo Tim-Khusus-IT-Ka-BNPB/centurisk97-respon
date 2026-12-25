@@ -220,7 +220,7 @@ describe("one lock order", () => {
     const { phone, draft } = await atSummary(w);
     await query`update report_draft set profile_id = null where id = ${draft.draftId}`;
     const refused = await send(phone, draft);
-    expect(refused.status).toBe(409);
+    expect(refused.status).toBe(404);
     expect(await counts(draft.draftId)).toEqual({ reports: 0, versions: 0, tickets: 0, history: 0 });
   });
 

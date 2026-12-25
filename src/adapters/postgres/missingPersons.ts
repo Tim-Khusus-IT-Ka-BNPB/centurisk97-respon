@@ -139,12 +139,15 @@ export async function moveMissing(
   return done !== null;
 }
 
-// The reports of one reporter on this device or in a session, newest first.
+// The reports of one reporter on this device or in a session, newest first. Those sent before the number was removed
+// from the device stay off it when it is added again.
 export const ownMissing = (db: Database, reporterId: string, ownerSlot: string) =>
   rows<Pick<MissingRow, "id" | "name" | "status" | "created_at" | "place">>(
     db,
     sql`select id, name, status, created_at, place from missing_person
-      where reporter_id = ${reporterId} and owner_slot = ${ownerSlot} order by created_at desc limit 20`,
+      where reporter_id = ${reporterId} and owner_slot = ${ownerSlot} and created_at >= (select p.created_at
+        from reporter_profile p where p.reporter_id = ${reporterId} and p.owner_slot = ${ownerSlot})
+      order by created_at desc limit 20`,
   );
 
 // Closed before this, a report keeps no name, number or photo, only its village and outcome; its

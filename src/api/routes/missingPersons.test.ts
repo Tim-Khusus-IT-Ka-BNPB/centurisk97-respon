@@ -164,6 +164,23 @@ describe("a missing person reported from a phone", () => {
     expect(await phone.call("GET", "/missing/mine")).toMatchObject({ status: 200, json: [] });
   });
 
+  test("leaves the phone with the number it was sent from, for good; the desk keeps it", async () => {
+    const phone = browser(fetchApi);
+    const number = freshNumber().typed;
+    await startDraft(phone, number);
+    const id = await sent(phone);
+    clock.advance(60_000);
+    const me = (await phone.call("GET", "/me")).json as { knownReporters: { profileId: string }[] };
+    const removed = await phone.call("DELETE", `/me/profiles/${me.knownReporters[0]?.profileId}`, { confirm: true });
+    expect(removed.status).toBe(204);
+    await startDraft(phone, number);
+    expect((await phone.call("GET", "/missing/mine")).json).toEqual([]);
+    expect(await ids(regency())).toContain(id);
+    // One sent since the number was added again is listed.
+    const later = await sent(phone, undefined, { name: "Uji Kedua" });
+    expect(((await phone.call("GET", "/missing/mine")).json as { id: string }[]).map((one) => one.id)).toEqual([later]);
+  });
+
   test("no village picked is told on the villages, with all else that is wrong, the photo too", async () => {
     const phone = await reporter();
     const body = form({ name: "", age: "kira-kira 40 tahun" }, new Uint8Array([1, 2, 3]));

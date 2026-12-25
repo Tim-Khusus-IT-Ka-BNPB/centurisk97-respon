@@ -119,10 +119,6 @@ describe("what stands in the way of news", () => {
     // Past its 24 hours it stands in nobody's way.
     clock.advance(25 * 3_600_000);
     expect(await open()).toBeNull();
-    // Its number taken off the device, the report's page names no number.
-    const removed = await phone.call("DELETE", `/me/profiles/${me.knownReporters[0]?.profileId}`, { confirm: true });
-    expect(removed.status).toBe(204);
-    expect((await own(phone, ticket)).maskedNumber).toBeNull();
   });
 });
 

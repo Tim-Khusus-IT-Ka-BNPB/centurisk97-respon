@@ -9,6 +9,8 @@ export type ReportRecord = {
   readonly reporterId: string | null;
   readonly numberKey: string;
   readonly ownerSlot: string;
+  // Who reported it on the phone it was sent from; null once that number was removed from it.
+  readonly profileId: string | null;
   readonly hazardType: string;
   readonly villageCode: string;
   readonly sentAt: Date;
@@ -31,6 +33,7 @@ type ReportRow = {
   reporter_id: string | null;
   number_key: string;
   owner_slot: string;
+  profile_id: string | null;
   hazard_type: string;
   village_code: string;
   sent_at: string;
@@ -44,11 +47,12 @@ type ReportRow = {
 };
 
 const SELECT = sql`select r.id, r.ticket_number, r.draft_id, r.reporter_id, r.number_key, r.owner_slot, r.hazard_type, r.village_code,
-    r.sent_at, t.status, t.doubted, v.fields, v.reporter_name, g.rating,
+    r.sent_at, t.status, t.doubted, v.fields, v.reporter_name, g.rating, d.profile_id,
     (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photo_count,
     (select count(*) from draft_video m where m.draft_id = r.draft_id) as video_count
   from report r
   join ticket t on t.report_id = r.id
+  join report_draft d on d.id = r.draft_id
   join report_version v on v.report_id = r.id and v.version = 1
   left join report_rating g on g.report_id = r.id`;
 
@@ -65,6 +69,7 @@ async function withHistory(db: Database, found: ReportRow | null): Promise<Repor
     reporterId: found.reporter_id,
     numberKey: found.number_key,
     ownerSlot: found.owner_slot,
+    profileId: found.profile_id,
     hazardType: found.hazard_type,
     villageCode: found.village_code,
     sentAt: new Date(found.sent_at),
@@ -86,7 +91,8 @@ export const reportByTrackingHash = (db: Database, hash: string) => one(db, sql`
 export const reportByDraft = (db: Database, draftId: string) => one(db, sql`r.draft_id = ${draftId}`);
 export const reportByTicket = (db: Database, ticketNumber: string) => one(db, sql`r.ticket_number = ${ticketNumber}`);
 
-// Reports of one owner, newest first: a device's own, or every report of a session's number.
+// Reports of one owner, newest first: a device's own, or every report of a session's number. A number removed from a
+// device takes its reports off it: their drafts no longer name who reported there.
 export async function ownReports(
   db: Database,
   owner: { readonly ownerSlot?: string; readonly reporterId?: string },
@@ -107,7 +113,11 @@ export async function ownReports(
     emergency: "chat" | "oneTap" | null;
   }[]
 > {
-  const slot = owner.ownerSlot === undefined ? empty : sql` and r.owner_slot = ${owner.ownerSlot}`;
+  const slot =
+    owner.ownerSlot === undefined
+      ? empty
+      : sql` and r.owner_slot = ${owner.ownerSlot}
+        and exists (select 1 from report_draft d where d.id = r.draft_id and d.profile_id is not null)`;
   const where = owner.reporterId === undefined ? slot : sql` and r.reporter_id = ${owner.reporterId}${slot}`;
   const found = await rows<{
     id: string;

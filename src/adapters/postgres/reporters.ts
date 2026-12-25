@@ -178,9 +178,11 @@ export async function knownProfiles(
 
 export const deleteProfile = (profileId: string): Query => sql`delete from reporter_profile where id = ${profileId}`;
 
-// A number row goes when nothing uses it: no profile, no seeded session, no draft tied to a sent report.
+// A number row goes when nothing uses it: no profile, no seeded session, no draft tied to a sent report, no missing
+// person.
 export const deleteUnusedReporters = (reporterIds: Query): Query =>
   sql`delete from reporter where id in ${reporterIds}
     and not exists (select 1 from reporter_profile where reporter_id = reporter.id)
     and not exists (select 1 from seeded_session where reporter_id = reporter.id)
-    and not exists (select 1 from report_draft d join report t on t.draft_id = d.id where d.reporter_id = reporter.id)`;
+    and not exists (select 1 from report_draft d join report t on t.draft_id = d.id where d.reporter_id = reporter.id)
+    and not exists (select 1 from missing_person m where m.reporter_id = reporter.id)`;

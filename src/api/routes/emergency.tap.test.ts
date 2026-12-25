@@ -79,6 +79,20 @@ const keptPhoto = (index: number, bytes: Uint8Array) => {
 };
 
 describe("one tap", () => {
+  test("a number removed from the phone and added again waits for its last tap as before, and the tap is off the phone", async () => {
+    const phone = browser(fetchApi);
+    const number = freshNumber().typed;
+    await startDraft(phone, number);
+    expect((await tap(phone)).status).toBe(201);
+    const known = (await phone.call("GET", "/me")).json as { knownReporters: { profileId: string }[] };
+    await phone.call("DELETE", `/me/profiles/${known.knownReporters[0]?.profileId}`, { confirm: true });
+    await startDraft(phone, number);
+    expect((await phone.call("GET", "/me")).json).toMatchObject({ reports: [] });
+    expect((await phone.call("GET", "/emergencies/start")).json).toMatchObject({ contact: { level: "national" } });
+    const again = await tap(phone);
+    expect([again.status, again.error.error.code]).toEqual([429, "limit.oneTap.device"]);
+  });
+
   test("sends the phone's point under the reporter known there, with nothing else told", async () => {
     const phone = await boundPhone();
     const start = await phone.call("GET", "/emergencies/start");

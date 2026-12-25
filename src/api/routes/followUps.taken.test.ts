@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import { SEEDED_SESSIONS, SYNTHETIC_REPORTERS } from "../../../db/synthetic/reporters";
 import { type DeskReport, deskQueueSchema, deskReportSchema, deskSummarySchema } from "../../contract/desk";
 import type { DraftBody } from "../../contract/draft";
 import { ownReportDetailSchema } from "../../contract/ownReport";
@@ -183,17 +183,49 @@ describe("when news is taken", () => {
     expect(await versions(ticket)).toHaveLength(1);
   });
 
-  test("not for a number removed from the phone", async () => {
-    const { phone, ticket } = await sentReport();
-    const me = (await phone.call("GET", "/me")).json as { knownReporters: { profileId: string }[] };
-    const { profileId } = me.knownReporters[0] as { profileId: string };
-    const draft = await opened(phone, ticket);
+  const removeFirst = async (phone: Phone) => {
+    const me = (await phone.call("GET", "/me")).json as { knownReporters: { profileId: string; name: string }[] };
+    const { profileId } = me.knownReporters.at(-1) as { profileId: string };
     expect((await phone.call("DELETE", `/me/profiles/${profileId}`, { confirm: true })).status).toBe(204);
-    expect(await refusal(phone, ticket)).toEqual([409, "followUp.closed", "followUp.closed.noProfile"]);
-    expect((await phone.call("GET", `/drafts/${draft.draftId}`)).draft.card).toMatchObject({
-      kind: "followUpEnded",
-      outcome: "cancelled",
-    });
+  };
+
+  test("a number removed from the phone takes its reports off it, for good; the other number's stay, and the desk and the tracking link keep it", async () => {
+    const { phone, ticket, number } = await sentReport();
+    const draft = await opened(phone, ticket);
+    const { ticket: other } = await sentReport(phone);
+    const [sent] = await query<{ draft_id: string }>`select draft_id from report where ticket_number = ${ticket}`;
+    const { trackingToken } = await own(phone, ticket);
+    await removeFirst(phone);
+    const listed = async () =>
+      ((await phone.call("GET", "/me")).json as { reports: { ticketNumber: string }[] }).reports.map(
+        (one) => one.ticketNumber,
+      );
+    const closed = async () => {
+      expect(await listed()).toEqual([other]);
+      for (const path of [
+        `/reports/${ticket}`,
+        `/reports/${ticket}/documents/1/pdf`,
+        `/drafts/${sent?.draft_id}`,
+        `/drafts/${draft.draftId}`,
+      ])
+        expect((await phone.call("GET", path)).status, path).toBe(404);
+      expect((await start(phone, ticket)).status).toBe(404);
+      expect((await phone.call("POST", `/reports/${ticket}/news`, { act: "read" })).status).toBe(404);
+      expect((await phone.call("GET", `/reports/${other}`)).status).toBe(200);
+    };
+    await closed();
+    // Added again on the same phone, the number starts with none: whoever types it here opens nothing sent before.
+    await startDraft(phone, number);
+    await closed();
+    expect((await read(ticket)).ticketNumber).toBe(ticket);
+    expect((await browser(fetchApi).call("POST", "/tracking", { token: trackingToken })).status).toBe(200);
+  });
+
+  test("not for a number removed from the phone it was sent from, which the number's own session still reads", async () => {
+    const { phone, ticket } = await sentReport(browser(fetchApi), SYNTHETIC_REPORTERS[0].typed);
+    await removeFirst(phone);
+    expect((await own(signedIn(0), ticket)).maskedNumber).toBeNull();
+    expect(await refusal(signedIn(0), ticket)).toEqual([409, "followUp.closed", "followUp.closed.noProfile"]);
   });
 
   test("never from another phone, signed out or for a ticket that is not there, and nothing is written", async () => {

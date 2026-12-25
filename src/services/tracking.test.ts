@@ -10,6 +10,7 @@ const report: ReportRecord = {
   reporterId: "p-1",
   numberKey: "k",
   ownerSlot: "s",
+  profileId: "p1",
   hazardType: "flood",
   villageCode: "11.08.01.2001",
   sentAt: new Date("2026-11-23T02:00:00.000Z"),

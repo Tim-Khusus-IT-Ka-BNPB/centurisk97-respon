@@ -8,7 +8,7 @@
   "card.confirm.declineConsent.accept": "Ya, tidak setuju",
   "card.confirm.declineConsent.back": "Buka formulir lagi",
   "card.confirm.removeProfile.title": "Hapus {name} dari perangkat ini?",
-  "card.confirm.removeProfile.body": "Nama dan nomor {maskedNumber} tidak tampil lagi di perangkat ini. Laporan yang belum selesai dari nomor ini ikut dibatalkan dan isinya dihapus. Laporan yang sudah terkirim tidak berubah.",
+  "card.confirm.removeProfile.body": "Nama dan nomor {maskedNumber} tidak tampil lagi di perangkat ini. Laporan yang belum selesai dari nomor ini ikut dibatalkan dan isinya dihapus. Laporan yang sudah terkirim tetap ditangani petugas, tetapi tidak bisa lagi dibuka dari perangkat ini. Simpan dulu tautan lacaknya bila masih diperlukan.",
   "card.confirm.removeProfile.accept": "Hapus nomor ini",
   "card.confirm.removeProfile.back": "Simpan nomor ini",
   "card.confirm.cancelDraft.title": "Batalkan laporan ini?",
