@@ -311,7 +311,7 @@ function noteWhy(clientId: string, refusal: Refusal): void {
   reasons.set(clientId, lacksSender(refusal) ? { ...envelope, error } : envelope);
 }
 
-// Sends what is kept, oldest first, each report with its photos. A refused report stays with why, on whatever page it
+// Sends what is kept, oldest first, one whose age nobody can tell after the others, each report with its photos. A refused report stays with why, on whatever page it
 // was turned down, and goes no more, unless the desk has it; one the network did not carry, or one sent too soon after the last, stays for the next time, and so
 // does one that arrived without all its photos: sent again, it is the same ticket and each photo is kept once. One that
 // waits for a limit of the phone itself leaves the next its try: an old one never holds back an emergency now.
@@ -323,7 +323,8 @@ async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
   for (;;) {
     // Looked up as its turn comes: it may be taken off this phone while those before it go.
     const left = keptReports().filter((one) => !tried.has(one.clientId) && (one.clientId === first || goesNow(one)));
-    const report = left.find((one) => one.clientId === first) ?? left[0];
+    const report =
+      left.find((one) => one.clientId === first) ?? left.find((one) => ageOf(one) !== undefined) ?? left[0];
     if (report === undefined) break;
     tried.add(report.clientId);
     going = { clientId: report.clientId, arrived: report.arrived !== undefined };

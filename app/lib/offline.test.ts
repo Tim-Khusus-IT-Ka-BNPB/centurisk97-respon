@@ -148,6 +148,15 @@ describe("reports kept on the phone", () => {
     expect(isStored("last")).toBe(true);
   });
 
+  test("one whose age nobody can tell goes after the others, and holds back none of them", async () => {
+    // Made by a clock put right since, on a page that is closed.
+    keepReport({ ...report("untold", Date.now() - 86_400_000), clockBehind: true });
+    for (const id of ["a", "b"]) keepReport(report(id));
+    const post = vi.fn(async (_one: OfflineReport) => ({ kind: "ok" as const, body: SENT }));
+    await sendKept(post as never, vi.fn());
+    expect(post.mock.calls.map(([one]) => one.clientId)).toEqual(["a", "b", "untold"]);
+  });
+
   test("sent oldest first: a sent one goes, a refused one stays with why, the network's failure and too soon wait", async () => {
     for (const id of ["a", "b", "taken", "c", "d"]) keepReport(report(id));
     const answers = {
