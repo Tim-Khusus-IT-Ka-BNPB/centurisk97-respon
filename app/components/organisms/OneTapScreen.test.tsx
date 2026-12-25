@@ -87,11 +87,14 @@ describe("one tap", () => {
   test("opened with no tap sends nothing until its button is pressed; the place then names its BPBD", async () => {
     answer(() => Response.json(SENT, { status: 201 }));
     draw();
-    expect(await screen.findByText(/Terkirim atas nama Uji Satu, 0800\*\*\*\*0001/)).toBeTruthy();
+    // Nothing on the page says sent before it is, and the line that says it will be goes once it is.
+    expect(await screen.findByText(/Akan dikirim atas nama Uji Satu, 0800\*\*\*\*0001/)).toBeTruthy();
+    expect(screen.queryByText(/^Terkirim/)).toBeNull();
     expect(screen.getByText(/Nomor BPBD setempat muncul/)).toBeTruthy();
     expect(calls).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Kirim titik lokasi sekarang" }));
     expect(await screen.findByRole("link", { name: /BPBD Aceh Utara/ })).toBeTruthy();
+    expect(screen.queryByText(/Akan dikirim/)).toBeNull();
     expect(calls).toHaveLength(1);
   });
 

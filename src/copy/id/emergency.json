@@ -6,7 +6,7 @@
   "emergency.callBpbd": "BPBD {name}",
   "emergency.noBpbd": "Nomor BPBD setempat muncul di sini setelah lokasi terbaca, bila tercatat.",
   "emergency.point": "Kirim titik lokasi ke BNPB",
-  "emergency.under": "Terkirim atas nama {name}, {number}.",
+  "emergency.under": "Akan dikirim atas nama {name}, {number}.",
   "emergency.send": "Kirim titik lokasi sekarang",
   "emergency.again": "Coba lagi",
   "emergency.busy": "Tunggu sebentar...",

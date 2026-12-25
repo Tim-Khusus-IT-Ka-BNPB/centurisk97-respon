@@ -287,7 +287,9 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
         <h2 id="point" className="text-heading">
           {t("emergency.point")}
         </h2>
-        <p className="text-muted">{t("emergency.under", { name: start.name, number: start.maskedNumber })}</p>
+        {step.kind === "sent" ? null : (
+          <p className="text-muted">{t("emergency.under", { name: start.name, number: start.maskedNumber })}</p>
+        )}
         <div role="status" className="flex flex-col gap-3">
           {step.kind === "reading" ? <p className="font-semibold">{t("emergency.reading")}</p> : null}
           {step.kind === "sending" ? <p className="font-semibold">{t("emergency.sending")}</p> : null}
