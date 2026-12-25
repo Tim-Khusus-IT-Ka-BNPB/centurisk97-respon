@@ -97,6 +97,8 @@ export const PAGE_TEXTS = {
     "reports.resume.needSignal",
     "card.photos.removing",
     "card.cancelled.body",
+    // One to be discarded that ran out of time meanwhile.
+    "card.expired.body",
     "followUp.saved.cancelled",
     "card.confirm.",
     "fieldError.",

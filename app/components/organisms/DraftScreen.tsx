@@ -159,11 +159,13 @@ export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly a
       hold,
     };
   }, [page, opened, envelope, acted, quiet, held]);
+  const told = acted?.texts;
+  const texts = useMemo(() => ({ ...page.texts, ...told }), [page.texts, told]);
   const { card } = view.draft;
   return (
     <DraftContext.Provider value={view}>
       <Page
-        texts={page.texts}
+        texts={texts}
         publicPage={false}
         callSheet
         report={!isFinalCard(card)}

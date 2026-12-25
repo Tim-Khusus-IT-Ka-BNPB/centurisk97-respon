@@ -31,6 +31,8 @@ export type DraftActionData = {
   readonly envelope: ErrorEnvelope | null;
   readonly posted: Posted;
   readonly networkLost: boolean;
+  // The words the refusal and its draft need, beside the page's own.
+  readonly texts?: Texts;
 };
 
 // What the page is drawn from. The whole form of an answer that did not go, its photo too, stays in this tab's memory

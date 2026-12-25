@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRoutesStub, redirect, useActionData, useLoaderData } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { DraftBody } from "../../../src/contract/draft";
@@ -6,6 +6,7 @@ import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { SAMPLE_DRAFTS, SAMPLE_STALE_TURN } from "../../../src/testing/samples";
 import type { DraftActionData, DraftAnswer, DraftPageData } from "../../lib/draftTypes";
 import { TextContext } from "../../lib/text";
+import { PAGE_TEXTS, pickTexts } from "../../lib/texts.server";
 import { ALL_TEXTS, never, renderPage, text } from "../../testing/render";
 import { lineKeys } from "./ChatLog";
 import { DraftScreen, RefusedScreen } from "./DraftScreen";
@@ -124,6 +125,19 @@ describe("the draft page", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("sudah berubah");
     expect(document.querySelector("[data-card-kind]")?.getAttribute("data-card-kind")).toBe("numberForm");
     expect((screen.getByRole("textbox", { name: "Pesan" }) as HTMLTextAreaElement).value).toBe("air naik");
+  });
+
+  test("a refusal that carries a draft further on is drawn with the words it brings", async () => {
+    const texts = pickTexts(PAGE_TEXTS.draft, SAMPLE_DRAFTS.placeSearch);
+    expect(texts["chronology.flood.step2.question"]).toBeUndefined();
+    for (const draft of Object.values(SAMPLE_DRAFTS)) {
+      const envelope = { ...SAMPLE_STALE_TURN, draft };
+      const acted = { envelope, posted: {}, networkLost: false, texts: pickTexts([], envelope) };
+      renderPage(<DraftScreen page={page(SAMPLE_DRAFTS.placeSearch, { texts })} acted={acted} />);
+      await screen.findByRole("main");
+      expect(document.querySelector("[data-card-kind]")?.getAttribute("data-card-kind")).toBe(draft.card.kind);
+      cleanup();
+    }
   });
 
   test("a limit keeps the box open with the text, names the retry time and holds sending until then", async () => {

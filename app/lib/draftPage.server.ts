@@ -49,7 +49,12 @@ export type DraftActed =
 
 // A turn or a send posted from a form. Inputs are named by field id; the redirect keeps the
 // address free of a fragment, so the next card's autofocus works with no script.
-export async function actOnDraft(draftId: string, form: FormData, api: ApiCall): Promise<DraftActed> {
+export async function actOnDraft(
+  draftId: string,
+  form: FormData,
+  api: ApiCall,
+  language: LanguageId = "id",
+): Promise<DraftActed> {
   const result = await draftPageAction(draftId, toTurnForm(form), api);
   if (result.kind === "redirect") {
     const headers = new Headers(result.headers);
@@ -57,9 +62,11 @@ export async function actOnDraft(draftId: string, form: FormData, api: ApiCall):
     headers.set("X-Remix-Replace", "true");
     return { kind: "redirect", location: result.location, headers };
   }
+  const envelope = chronologyIn(result.envelope, language);
   return {
     kind: "render",
     status: result.status,
-    data: { envelope: result.envelope, posted: postedOf(form), networkLost: false },
+    // The draft a refusal carries may have moved on, to a card whose words the page never had: they go with it.
+    data: { envelope, posted: postedOf(form), networkLost: false, texts: pickTexts([], envelope, language) },
   };
 }

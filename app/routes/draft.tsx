@@ -35,7 +35,8 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
-  const acted = await actOnDraft(params.draftId, await request.formData(), context.api);
+  const language = languageFrom(request.headers.get("cookie"));
+  const acted = await actOnDraft(params.draftId, await request.formData(), context.api, language);
   if (acted.kind === "redirect") return redirect(acted.location, { status: 303, headers: acted.headers });
   return data(acted.data, { status: acted.status });
 }

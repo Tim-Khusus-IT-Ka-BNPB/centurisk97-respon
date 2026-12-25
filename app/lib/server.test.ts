@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
 import type { DraftBody } from "../../src/contract/draft";
+import { errorCopyKey } from "../../src/contract/errors";
+import type { LanguageId } from "../../src/copy/languages";
 import leaving from "../../src/copy/leaving.json";
-import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
+import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_ME, SAMPLE_STALE_TURN } from "../../src/testing/samples";
 import { actOnDraft, loadDraftPage } from "./draftPage.server";
 import { actOnStart, loadStartPage, posterVillageCode } from "./startPage.server";
 import { chronologyIn, PAGE_TEXTS, pickTexts } from "./texts.server";
@@ -170,11 +172,29 @@ describe("the draft page", () => {
   test("a refused turn is drawn again with every value as sent", async () => {
     const { api } = fakeApi({ [`POST /drafts/${DRAFT}/turns`]: json(SAMPLE_FIELD_ERROR, 422) });
     const acted = await actOnDraft(DRAFT, form([["dead", "dua"]]), api);
-    expect(acted).toEqual({
+    expect(acted).toMatchObject({
       kind: "render",
       status: 422,
       data: { envelope: SAMPLE_FIELD_ERROR, posted: { dead: ["dua"] }, networkLost: false },
     });
+  });
+
+  test("a refusal whose draft moved on brings the words of its newest card, in the reporter's language", async () => {
+    const step = "chronology.flood.step2.question";
+    expect(PAGE_TEXTS.draft.some((prefix) => step.startsWith(prefix))).toBe(false);
+    const actedOn = async (draft: DraftBody, language?: LanguageId) => {
+      const { api } = fakeApi({ [`POST /drafts/${DRAFT}/turns`]: json({ ...SAMPLE_STALE_TURN, draft }, 409) });
+      const acted = await actOnDraft(DRAFT, form([["optionIds", "flashFlood"]]), api, language);
+      if (acted.kind !== "render") throw new Error("not refused");
+      return acted.data;
+    };
+    expect((await actedOn(SAMPLE_DRAFTS.chronologyStep)).texts?.[step]).toBe("Bagaimana air naik?");
+    const english = await actedOn(SAMPLE_DRAFTS.chronologyStep, "en");
+    expect(english.texts?.[step]).toBe(pickTexts([step], null, "en")[step]);
+    expect(english.texts?.["error.draft.changed"]).toBe(pickTexts(["error."], null, "en")["error.draft.changed"]);
+    // The chronology it holds is told in that language too, as the page opened anew would.
+    const review = await actedOn(SAMPLE_DRAFTS.chronologyReview, "en");
+    expect(review.envelope?.draft).toEqual(chronologyIn(SAMPLE_DRAFTS.chronologyReview, "en"));
   });
 });
 
@@ -398,6 +418,18 @@ describe("the start step", () => {
       kind: "render",
       status: 409,
     });
+  });
+
+  test("whatever keeps a draft from being discarded, the page has the words for it", () => {
+    const texts = pickTexts(PAGE_TEXTS.start);
+    const codes = [
+      "draft.expired",
+      "draft.notFound",
+      "draft.changed",
+      "turn.keyReused",
+      "limit.message.minute",
+    ] as const;
+    for (const code of codes) expect(texts[errorCopyKey(code)], code).toBeDefined();
   });
 
   test("the home's offer opens its own confirm", async () => {
