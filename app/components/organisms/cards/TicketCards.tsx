@@ -4,6 +4,7 @@ import { Form, Link, useSearchParams } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { Tracking } from "../../../../src/contract/tracking";
 import { qrModules, qrPath } from "../../../../src/domain/qr";
+import { cn } from "../../../lib/cn";
 import { isLimit, problemOf, problemText } from "../../../lib/envelope";
 import { useBusy } from "../../../lib/hooks";
 import { sigapSrc } from "../../../lib/sigap";
@@ -15,7 +16,7 @@ import { ImportantNumbers } from "../ImportantNumbers";
 import { NationMap } from "../NationMap";
 import { FileRefused, FileWords, useReportFiles } from "../ReportFile";
 import { StageStepper } from "../StageStepper";
-import { headingIdOf, useDraftView } from "./CardShell";
+import { headingIdOf, useDraftView, usePostedValue } from "./CardShell";
 
 type SentCardData = Extract<Card, { kind: "sent" }>;
 
@@ -186,10 +187,10 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
             <span>{t("card.sent.rate.high")}</span>
           </p>
           <FieldError id="rating" error={problemText(t, problem)} />
-          {networkLost ? (
-            <p role="alert">{t("error.network.lost")}</p>
-          ) : envelope !== null && problem === null ? (
-            <p role="alert">{isLimit(envelope) ? limitText(t, envelope, Date.now()) : t("card.sent.rate.failed")}</p>
+          {networkLost || (envelope !== null && problem === null) ? (
+            <p role="alert">
+              {envelope !== null && isLimit(envelope) ? limitText(t, envelope, Date.now()) : t("card.sent.rate.failed")}
+            </p>
           ) : null}
           <Link to="?lewati" replace preventScrollReset className="font-semibold text-on-hero">
             {t("card.sent.rate.skip")}
@@ -246,6 +247,9 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
 function RateButton({ n }: { readonly n: number }) {
   const t = useText();
   const busy = useBusy(String(n), "rating");
+  const unsent = usePostedValue("rating", null) === String(n);
+  // The one pressed stands out from the press on, and still does when it did not go.
+  const picked = busy || unsent;
   return (
     <button
       type="submit"
@@ -254,7 +258,10 @@ function RateButton({ n }: { readonly n: number }) {
       aria-label={t("card.sent.rate.choice", { n })}
       aria-disabled={busy ? true : undefined}
       onClick={(event) => busy && event.preventDefault()}
-      className="flex min-h-target-main min-w-0 items-center justify-center rounded-control border-2 border-on-hero-muted/60 text-card font-bold tabular-nums hover:bg-on-hero/12"
+      className={cn(
+        "flex min-h-target-main min-w-0 items-center justify-center rounded-control border-2 border-on-hero-muted/60 text-card font-bold tabular-nums",
+        picked ? "bg-on-hero text-hero" : "hover:bg-on-hero/12",
+      )}
     >
       {n}
     </button>
@@ -286,6 +293,8 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
     <>
       {thanking ? <ThankYou card={card} /> : null}
       <AskCard
+        // Drawn behind the thanks, it arrives once they are gone, and is then read from its heading.
+        key={String(thanking)}
         headingId={headingIdOf(card)}
         title={t("card.sent.heading")}
         lead={t("card.sent.contactPromise")}

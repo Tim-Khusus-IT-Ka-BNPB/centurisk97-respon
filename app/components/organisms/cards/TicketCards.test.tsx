@@ -233,8 +233,13 @@ describe("ticket card", () => {
     const busy = draw(SAMPLE_DRAFTS.sent, { entry: "/report/d?rate", envelope: limited });
     expect(within(await overlay()).getByRole("alert").textContent).toMatch(/2099|1 Januari/);
     busy.unmount();
-    const lost = draw(SAMPLE_DRAFTS.sent, { entry: "/report/d?rate", networkLost: true });
-    expect(within(await overlay()).getByRole("alert").textContent).toMatch(/sambungan|internet/i);
+    const posted = { rating: ["4"] };
+    const lost = draw(SAMPLE_DRAFTS.sent, { entry: "/report/d?rate", networkLost: true, posted });
+    expect(within(await overlay()).getByRole("alert").textContent).toBe(
+      "Nilai belum terkirim. Coba sekali lagi, atau lewati.",
+    );
+    const looks = screen.getAllByRole("button", { name: /^Nilai/ }).map((one) => one.className.includes("text-hero"));
+    expect(looks).toEqual([false, false, false, true, false]);
     lost.unmount();
     const failed = {
       ...limited,
@@ -246,7 +251,9 @@ describe("ticket card", () => {
     expect(dialog.getByRole("alert").textContent).toBe("Nilai belum terkirim. Coba sekali lagi, atau lewati.");
     fireEvent.click(dialog.getByRole("link", { name: "Lewati" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    expect(screen.getByRole("heading", { name: "Terima kasih, laporan Anda sudah kami terima" })).toBeTruthy();
+    // Drawn behind the thanks, the card is read from its heading once they are gone.
+    const heading = screen.getByRole("heading", { name: "Terima kasih, laporan Anda sudah kami terima" });
+    expect(document.activeElement).toBe(heading);
     expect(screen.getByTestId("ticket-number").textContent).toBe("LA-231126-01");
   });
 });
