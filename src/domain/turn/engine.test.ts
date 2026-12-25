@@ -40,6 +40,59 @@ describe("typed words before anything else", () => {
   });
 
   test.each([
+    "batal pak",
+    "batal, bu",
+    "Batal min!",
+    "batal kak",
+    "batal mas",
+    "batal mbak",
+    "batal ya",
+    "batal dong",
+    "batal deh",
+    "batal, maaf",
+    "batalkan aja pak",
+    "batalin saja",
+    "batal lapor",
+    "batalkan laporannya",
+    "hapus laporan saya",
+    "hapus laporannya",
+    "batalkan laporan saya ini",
+    "cancel",
+    "gak jadi",
+    "Gajadi",
+    "gakjadi lapor",
+    "tidak jadi lapor",
+    "nggak jadi lapor pak",
+    "maaf, saya tidak jadi lapor",
+    "tolong batalkan laporan saya",
+    "aku mau batal",
+    "kami ingin batal",
+    "pak batal",
+    "bu, batal",
+    "min batal",
+    "kak batal",
+  ])("%s asks whether to cancel", (text) => {
+    expect(classifyFreeText(text)).toEqual({ kind: "cancel" });
+  });
+
+  test.each([
+    "tidak jadi mengungsi",
+    "kami batal mengungsi",
+    "evakuasi batal",
+    "hapus laporan bohong itu",
+    "batalkan evakuasi",
+    "acara batal karena banjir",
+    "jembatan tidak jadi",
+    "belum jadi lapor",
+    "saya lapor",
+    "jangan batalkan laporan saya",
+    "batal, ada yang terjebak",
+    "hapus",
+  ])("%s is the story's", (text) => {
+    expect(classifyFreeText(text)).toEqual({ kind: "story" });
+  });
+
+  test.each([
     "Mau kirim foto dong kak",
     "tolong tambahkan foto lagi",
     "Bisa kirim video?",

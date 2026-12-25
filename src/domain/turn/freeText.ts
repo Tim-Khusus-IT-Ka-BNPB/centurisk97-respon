@@ -37,7 +37,12 @@ export type FreeTextKind =
   | { readonly kind: "story" };
 
 const BACK_WORDS = /^(?:kembali|balik|salah pilih|undo)$/i;
-const CANCEL_WORDS = /^(?:batal|batalkan(?: saja| aja)?|(?:batalkan|hapus) laporan(?: ini)?)$/i;
+// "Batal pak", "maaf, hapus laporan saya", "gak jadi lapor". They only open the question whether to cancel.
+const CANCEL_WORDS = new RegExp(
+  "^(?:(?:maaf|tolong|saya|aku|kami|mau|ingin|pak|bu|min|kak) )*" +
+    "(?:batal(?:kan|in)?(?: lapor(?:an(?:nya)?)?)?|cancel|hapus laporan(?:nya)?|(?:tidak |gak?)jadi(?: lapor)?)" +
+    "(?: (?:saja|aja|pak|bu|min|kak|mas|mbak|ya|dong|deh|saya|ini|maaf))*$",
+);
 // Matched after tidy(), which leaves one space between words.
 const STATUS_WORDS = /^(?:cek )?status(?: laporan(?: saya)?)?$/i;
 // A wish to add a photo or video: "mau foto", "tambahkan foto kejadian", "2 orang luka, saya kirim fotonya".
@@ -72,7 +77,7 @@ export function classifyFreeText(text: string): FreeTextKind {
   if (length > LENGTHS.message.max) return { kind: "tooLong", length };
   const words = tidy(text).replace(/[.!]+$/, "");
   if (BACK_WORDS.test(words)) return { kind: "back" };
-  if (CANCEL_WORDS.test(words)) return { kind: "cancel" };
+  if (CANCEL_WORDS.test(wordsOf(spoken(text)).join(" "))) return { kind: "cancel" };
   if (STATUS_WORDS.test(words)) return { kind: "status" };
   if (onlyWishesPhoto(words)) return { kind: "photos" };
   const topic = topicGate(text);
