@@ -4,11 +4,12 @@ import { Form, Link, useActionData } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
 import type { Instant } from "../../../src/copy/time";
 import { problemText } from "../../lib/envelope";
-import { useFocusOnChange, useOnline } from "../../lib/hooks";
+import { useBusy, useFocusOnChange, useOnline } from "../../lib/hooks";
 import { useKept } from "../../lib/kept";
 import { SECTION_TITLE } from "../../lib/look";
 import type { MissingMine } from "../../lib/missingTypes";
 import { wholeLoadProps } from "../../lib/nav";
+import { isLost } from "../../lib/network";
 import { ownEntries } from "../../lib/ownReports";
 import { useText } from "../../lib/text";
 import { ReportRow } from "./ReportRow";
@@ -151,10 +152,17 @@ function Empty() {
   );
 }
 
+// What was pasted, drawn again: it opens nothing, or it got no answer.
+type Pasted = { readonly pasted: string };
+
 // A link to a report sent from another device; a ticket number alone opens nothing.
-function LinkField({ pasted }: { readonly pasted: string | null }) {
+function LinkField({ pasted }: { readonly pasted: Pasted | null }) {
   const t = useText();
-  const problem = pasted === null ? null : { copyKey: "reports.link.error", params: {} };
+  const busy = useBusy("openLink", "action");
+  const problem =
+    pasted === null
+      ? null
+      : { copyKey: isLost(pasted) ? "reports.resume.needSignal" : "reports.link.error", params: {} };
   // Each refused try, with script, brings the focus back to the field, as the page load does with none.
   useFocusOnChange(problem === null ? null : "link", useActionData());
   return (
@@ -162,7 +170,7 @@ function LinkField({ pasted }: { readonly pasted: string | null }) {
       aria-labelledby="reports-link"
       className="flex flex-col gap-3 border-t border-line pt-6 lg:sticky lg:top-20 lg:border-t-0 lg:pt-0"
     >
-      <h2 id="reports-link" className="text-heading">
+      <h2 id="reports-link" className="scroll-mt-6 text-heading">
         {t("reports.link.title")}
       </h2>
       <p className="text-muted">{t("reports.link.lead")}</p>
@@ -180,12 +188,12 @@ function LinkField({ pasted }: { readonly pasted: string | null }) {
               type="text"
               inputMode="url"
               autoComplete="off"
-              defaultValue={pasted ?? ""}
+              defaultValue={pasted?.pasted ?? ""}
               className="min-h-target"
             />
           )}
         </Field>
-        <Button type="submit" className="self-start">
+        <Button name="action" value="openLink" className="self-start" busyLabel={busy ? t("common.loading") : null}>
           {t("reports.link.submit")}
         </Button>
       </Form>
@@ -205,7 +213,7 @@ export function ReportsScreen({
   readonly me: MeResponse | null;
   readonly missing: readonly MissingMine[] | null;
   readonly savedAt: Instant;
-  readonly pasted: string | null;
+  readonly pasted: Pasted | null;
 }) {
   const t = useText();
   const failed = me === null || missing === null;

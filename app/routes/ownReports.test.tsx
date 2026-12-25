@@ -136,6 +136,19 @@ describe("Laporan saya and the home", () => {
     }
     const blank = unwrap(await reports.action({ request: post("http://x/reports", []) } as Args));
     expect(blank.data).toEqual({ pasted: "" });
+    // One that got no answer stays in its field, which says so, and the list is not read again.
+    const own = (serverAction: () => Promise<unknown>) =>
+      reports.clientAction({ request: post("http://x/reports", [["link", "/track#t=x"]]), serverAction } as Args);
+    const lost = await own(() => Promise.reject(new TypeError("Failed to fetch")));
+    expect(lost).toEqual({ pasted: "/track#t=x", networkLost: true });
+    expect(await own(async () => ({ pasted: "x" }))).toEqual({ pasted: "x" });
+    const again = (actionResult: unknown) =>
+      reports.shouldRevalidate({ actionResult, defaultShouldRevalidate: true } as Args);
+    expect([again(lost), again(undefined)]).toEqual([false, true]);
+    const stays = renderPage(routeElement(ReportsRoute, { loaderData: read, actionData: lost }), { path: "/reports" });
+    expect(await screen.findByText("Perlu sinyal untuk melanjutkan")).toBeTruthy();
+    expect(screen.getByDisplayValue("/track#t=x")).toBeTruthy();
+    stays.unmount();
     renderPage(routeElement(ReportsRoute, { loaderData: read, actionData: undefined }), { path: "/reports" });
     expect(await screen.findByRole("heading", { level: 1, name: "Laporan saya" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /LA-231126-01/ }).getAttribute("href")).toBe("/reports/LA-231126-01");

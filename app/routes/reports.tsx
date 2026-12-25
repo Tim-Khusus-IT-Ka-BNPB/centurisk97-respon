@@ -1,8 +1,9 @@
-import { data, redirect } from "react-router";
+import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { Page } from "../components/organisms/Page";
 import { ReportsScreen } from "../components/organisms/ReportsScreen";
 import { drawnNow } from "../components/organisms/SavedNotice";
 import { pageMeta } from "../lib/meta";
+import { isLost, LOST, withinTimeout } from "../lib/network";
 import { loadOwnReports, ownReportsStatus, trackingToken } from "../lib/ownReports.server";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/reports";
@@ -34,6 +35,17 @@ export async function action({ request }: Route.ActionArgs) {
   return data({ pasted }, { status: 400 });
 }
 
+// With script a link that got no answer stays in its field, which says so.
+export async function clientAction({ request, serverAction }: Route.ClientActionArgs) {
+  const form = await request.clone().formData();
+  const answer = await withinTimeout(serverAction());
+  return isLost(answer) ? { pasted: String(form.get("link")), ...LOST } : answer;
+}
+
+// A link that opened nothing changed nothing here.
+export const shouldRevalidate = ({ actionResult, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) =>
+  actionResult ? false : defaultShouldRevalidate;
+
 export default function ReportsRoute({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <Page texts={loaderData.texts} wide banner={{ title: "reports.title", lead: "reports.lead" }}>
@@ -41,7 +53,7 @@ export default function ReportsRoute({ loaderData, actionData }: Route.Component
         me={loaderData.me}
         missing={loaderData.missing}
         savedAt={loaderData.savedAt}
-        pasted={actionData?.pasted ?? null}
+        pasted={actionData ?? null}
       />
     </Page>
   );

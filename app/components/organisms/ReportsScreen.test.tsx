@@ -28,7 +28,7 @@ afterEach(() => vi.restoreAllMocks());
 // The page as its route draws it: the action's answer is the pasted text.
 function Wired() {
   const answered = useActionData() as { pasted: string } | undefined;
-  return <ReportsScreen me={SAMPLE_ME} missing={[]} savedAt={SAVED} pasted={answered?.pasted ?? null} />;
+  return <ReportsScreen me={SAMPLE_ME} missing={[]} savedAt={SAVED} pasted={answered ?? null} />;
 }
 
 describe("Laporan saya", () => {
@@ -119,7 +119,7 @@ describe("Laporan saya", () => {
   });
 
   test("a pasted text that is no tracking link is named, with the fix, focus on the field", async () => {
-    draw({ pasted: "LA-231126-01" });
+    draw({ pasted: { pasted: "LA-231126-01" } });
     const field = await screen.findByRole("textbox", { name: "Tautan lacak laporan" });
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect((field as HTMLInputElement).value).toBe("LA-231126-01");
