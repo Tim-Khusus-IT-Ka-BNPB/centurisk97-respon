@@ -145,7 +145,10 @@ describe("one tap", () => {
       ),
     );
     const view = draw("/emergency?ketuk=1");
-    expect(await screen.findByText(/sudah terkirim dari ponsel ini. Bisa dikirim lagi mulai/)).toBeTruthy();
+    // Told once, at once: a phone that is not looked at says too that nothing went.
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /sudah terkirim dari ponsel ini. Bisa dikirim lagi mulai/,
+    );
     view.unmount();
     answer(() =>
       Response.json(
@@ -157,7 +160,7 @@ describe("one tap", () => {
       ),
     );
     draw("/emergency?ketuk=1");
-    expect(await screen.findByText(/Titik ini di luar Indonesia/)).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Titik ini di luar Indonesia/);
   });
 
   test("with no script it shows who to call and the other way to report", () => {

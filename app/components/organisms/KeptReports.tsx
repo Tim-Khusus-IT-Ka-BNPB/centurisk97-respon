@@ -32,7 +32,10 @@ export function TurnedDown({ envelope }: { readonly envelope: ErrorEnvelope }) {
   const [field] = envelope.fields;
   return (
     <Notice kind={field ? "error" : "limit"}>
-      <p>{field ? t(field.copyKey, field.params) : limitText(t, envelope, Date.now())}</p>
+      {/* The kit's notice speaks for an error alone. */}
+      <p role={field ? undefined : "alert"}>
+        {field ? t(field.copyKey, field.params) : limitText(t, envelope, Date.now())}
+      </p>
     </Notice>
   );
 }
