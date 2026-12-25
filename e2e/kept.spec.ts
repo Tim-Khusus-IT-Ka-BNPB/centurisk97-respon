@@ -111,9 +111,9 @@ test("the advice and the numbers open with no signal after one home visit, never
   await context.setOffline(false);
 });
 
-// The home's place search needs the service: asked from the kept home with no signal, it says so on a page of its own,
-// and the way back opens the home again.
-test("the home's place search with no signal opens the page that says so, and with signal it finds the place", async ({
+// The home's place search needs the service: asked with no signal, it says so under its field, which keeps the word. Where
+// the phone believes it has signal, the search goes and a page of its own says so, and the way back opens the home again.
+test("the home's place search with no signal says so and keeps the word, and with signal it finds the place", async ({
   page,
   context,
 }) => {
@@ -121,16 +121,21 @@ test("the home's place search with no signal opens the page that says so, and wi
   await page.evaluate(async () => void (await navigator.serviceWorker.ready));
   await page.reload();
   for (const path of ["/", "/offline"]) await expect.poll(() => kept(page, path), path).toBe(true);
-  const search = async () => {
-    await page.getByLabel("Kabupaten, kota, kecamatan, atau desa").fill("bogor");
-    await page.getByRole("button", { name: "Cari" }).click();
-  };
+  const field = page.getByLabel("Kabupaten, kota, kecamatan, atau desa");
+  const search = () => page.getByRole("button", { name: "Cari" }).click();
   await context.setOffline(true);
+  await field.fill("bogor");
+  await search();
+  await expect(page.getByRole("alert").filter({ hasText: "Pencarian wilayah belum bisa dijangkau" })).toBeInViewport();
+  await expect(field).toHaveValue("bogor");
+  await expect(page.locator("#home-heading")).toBeAttached();
+  await page.evaluate(() => Object.defineProperty(navigator, "onLine", { get: () => true }));
   await search();
   await expect(page.getByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeVisible();
   await page.getByRole("link", { name: "Ke halaman awal" }).click();
   await expect(page.locator("#home-heading")).toBeVisible();
   await context.setOffline(false);
+  await field.fill("bogor");
   await search();
   await expect(page).toHaveURL(/\/info\?q=bogor$/);
   await expect(page.getByRole("heading", { level: 1, name: "Info daerah" })).toBeVisible();

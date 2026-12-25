@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { Newest } from "../../../src/contract/publicFeed";
 import { makeText } from "../../../src/copy/text";
 import { TextContext } from "../../lib/text";
@@ -7,6 +7,8 @@ import { PAGE_TEXTS, pickTexts } from "../../lib/texts.server";
 import { FEED_ALONE, FEED_ENTRY } from "../../testing/feed";
 import { renderPage } from "../../testing/render";
 import { HomeServices } from "./HomeServices";
+
+afterEach(() => vi.restoreAllMocks());
 
 const LAHAT = { code: "16.04", name: "Kab. Lahat", level: 3 as const, threats: ["LSR", "BNJ"], ratio: 1.1 };
 
@@ -50,6 +52,41 @@ test("the place search is a plain form to Info daerah, named by its own label", 
   expect(fireEvent.submit(field.form as HTMLFormElement)).toBe(true);
   // Until its page comes the button says so, and takes no second press.
   expect(within(field.form as HTMLElement).getByRole("button", { name: "Memuat..." }).ariaDisabled).toBe("true");
+});
+
+test("a word too short, or one asked for with no signal, is told about under its field, which keeps it", async () => {
+  // jsdom scrolls nothing.
+  const scrolled = vi.fn();
+  Element.prototype.scrollIntoView = function (this: Element, options) {
+    scrolled(this.id, options);
+  };
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+  draw();
+  const field = (await screen.findByRole("searchbox")) as HTMLInputElement;
+  const button = screen.getByRole("button", { name: "Cari" });
+  // Whether the browser goes, and what is said of it.
+  const send = (value: string) => {
+    fireEvent.change(field, { target: { value } });
+    button.focus();
+    const goes = fireEvent.submit(field.form as HTMLFormElement);
+    expect(screen.queryByRole("alert")?.id ?? null).toBe(field.getAttribute("aria-describedby"));
+    return [goes, screen.queryByRole("alert")?.textContent, field.value];
+  };
+  const short = "Ketik paling sedikit 3 huruf.";
+  for (const [times, value] of ["", "   ", " ab "].entries()) {
+    expect(send(value)).toEqual([false, short, value]);
+    expect(document.activeElement).toBe(field);
+    // Each press brings the words into view, over the phone's bar.
+    expect(scrolled).toHaveBeenCalledTimes(times + 1);
+  }
+  expect(scrolled).toHaveBeenLastCalledWith("home-q-told", { block: "nearest" });
+  online.mockReturnValue(false);
+  expect(send("bogor")).toEqual([false, expect.stringMatching(/^Pencarian wilayah belum bisa dijangkau/), "bogor"]);
+  expect(button.textContent).toBe("Cari");
+  // The signal back, the same word goes.
+  online.mockReturnValue(true);
+  expect(send("bogor")).toEqual([true, undefined, "bogor"]);
+  expect(button.textContent).toBe("Memuat...");
 });
 
 test("Info daerah shows a regency on its own land, and leads to it; with none, the country at rest", async () => {

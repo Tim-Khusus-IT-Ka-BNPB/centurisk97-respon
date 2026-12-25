@@ -61,6 +61,9 @@ export const PAGE_TEXTS = {
     // The place search of Info daerah, and what Situasi terkini holds.
     "info.search.label",
     "info.search.submit",
+    // Why it did not look for a word.
+    "info.search.short",
+    "info.search.unreachable",
     "feed.lead",
   ],
   emergency: [

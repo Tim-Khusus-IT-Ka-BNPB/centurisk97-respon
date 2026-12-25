@@ -1,5 +1,5 @@
-import { Button, Icon } from "@centurisk97/platform/kit";
-import type { ReactNode } from "react";
+import { Button, Icon, Notice } from "@centurisk97/platform/kit";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Nation } from "../../../src/contract/outlook";
 import type { Newest } from "../../../src/contract/publicFeed";
 import { hazardKey } from "../../../src/copy/hazardKey";
@@ -87,16 +87,31 @@ const LEVEL_WORD = { 2: "text-map-siaga", 3: "text-map-awas-ink" } as const;
 
 // The place search of Info daerah, and a regency at Siaga or Awas on its own land; with none, the country at rest. The
 // form is the browser's own, a whole page load: this page is kept on the phone, and with no signal the router would ask
-// the server for the way and die there, where the service worker still has an answer.
+// the server for the way and die there, where the service worker still has an answer. A word too short, or one asked
+// for with no signal, is told about under its field and stays in it.
 function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
   const t = useText();
   const [away, leave] = useAway();
+  // One for each press, so that each is answered.
+  const [refused, setRefused] = useState<{ readonly why: "short" | "unreachable" } | null>(null);
+  const told = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (refused !== null) told.current?.scrollIntoView({ block: "nearest" });
+  }, [refused]);
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    const field = event.currentTarget.elements.namedItem("q") as HTMLInputElement;
+    const why = field.value.trim().length < 3 ? "short" : navigator.onLine ? null : "unreachable";
+    setRefused(why === null ? null : { why });
+    if (why === null) return leave();
+    event.preventDefault();
+    if (why === "short") field.focus();
+  };
   return (
     <Tile to="/info" door="info" title="home.door.info" note="home.door.info.note">
       <form
         method="get"
         action="/info"
-        onSubmit={leave}
+        onSubmit={submit}
         className="relative z-1 mt-4 flex w-full max-w-md flex-col gap-1.5"
       >
         <label htmlFor="home-q" className="text-meta text-map-text">
@@ -108,7 +123,7 @@ function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
             id="home-q"
             name="q"
             type="search"
-            minLength={3}
+            aria-describedby={refused === null ? undefined : "home-q-told"}
             maxLength={60}
             className="min-h-target-min w-full min-w-0 flex-1 rounded-md bg-transparent px-1.5 outline-none"
           />
@@ -116,6 +131,11 @@ function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
             {t("info.search.submit")}
           </Button>
         </span>
+        {refused === null ? null : (
+          <div ref={told} id="home-q-told" role="alert" className="scroll-mb-4 text-ink">
+            <Notice kind={refused.why === "short" ? "info" : "danger"}>{t(`info.search.${refused.why}`)}</Notice>
+          </div>
+        )}
       </form>
       {regency === undefined ? (
         <NationMap className="mt-6 lg:absolute lg:start-[8%] lg:-bottom-6 lg:-z-1 lg:mt-0 lg:w-[120%]" />
