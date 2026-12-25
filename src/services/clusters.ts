@@ -65,8 +65,11 @@ export async function eventMap(bindings: ServiceBindings): Promise<ReadonlyMap<s
   ]);
   const isLate = (one: Cluster, sentMs: ReadonlyMap<string, number>) =>
     one.tickets.some((ticket) => (sentMs.get(ticket) as number) >= lineMs);
+  const earlier = all.clusters.filter((one) => !isLate(one, all.sentMs));
+  // One whose reports of the last 30 days were put aside since the join of all is not left out by both.
+  const placed = new Set(earlier.flatMap((one) => one.tickets));
   return clusterOfTicket([
-    ...all.clusters.filter((one) => !isLate(one, all.sentMs)),
-    ...late.clusters.filter((one) => isLate(one, late.sentMs)),
+    ...earlier,
+    ...late.clusters.filter((one) => isLate(one, late.sentMs) || !one.tickets.some((ticket) => placed.has(ticket))),
   ]);
 }

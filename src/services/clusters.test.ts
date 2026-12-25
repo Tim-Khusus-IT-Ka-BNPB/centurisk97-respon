@@ -201,4 +201,23 @@ describe("the public's events kept in the process", () => {
     own.advance(HOUR_MS);
     expect((await eventMap(kept)).get(late)?.tickets).toEqual([...old, late]);
   });
+
+  test("one before the 30 days stays whole when its only report since is put aside", async () => {
+    const own = manualClock(NOW);
+    const kept = testBindings({}, { clock: own, edge: edgeCache(own) }).bindings;
+    const line = NOW - 30 * DAY_MS;
+    const across = { versions: [byName], village: "11.08.01.2013" };
+    const a = await sent({ sentAt: line - 2 * minute, ...across });
+    const b = await sent({ sentAt: line - minute, ...across });
+    const c = await sent({ sentAt: line + minute, ...across });
+    expect((await eventMap(kept)).get(a)?.tickets).toEqual([a, b, c]);
+    await run(testDatabase(), sql`update ticket set doubted = true where ticket_number = ${c}`);
+    own.advance(10_000);
+    const events = await eventMap(kept);
+    expect([a, b].map((ticket) => events.get(ticket)?.tickets)).toEqual([
+      [a, b],
+      [a, b],
+    ]);
+    expect(events.has(c)).toBe(false);
+  });
 });
