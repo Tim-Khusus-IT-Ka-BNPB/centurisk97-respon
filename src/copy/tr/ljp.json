@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video berubah waktu dikirim. Pilih video lagi.",
   "fieldError.missing.name": "Tulis ngaran mak jama angka, paling sedikit 2 huruf.",
   "fieldError.missing.choose": "Pilih salah satu.",
+  "fieldError.missing.chooseSome": "Pilih paling sikik sai.",
   "fieldError.missing.age": "Tulis umur jama angka, contohni 12, atau kosongko mun mak pandai.",
   "fieldError.missing.date": "Pilih tanggal terakhir terlihat.",
   "fieldError.missing.future": "Waktu ia mak terjadi lagi. Periksa lagi tanggal ghik jamni.",

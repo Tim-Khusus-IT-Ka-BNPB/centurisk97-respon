@@ -1581,6 +1581,7 @@
   "fieldError.video.sizeChanged": "Video te'ubah na tefa'ohe. Fili video manö.",
   "fieldError.missing.name": "Sura töi lö faoma angka, si lö ö'ila 2 hurufo.",
   "fieldError.missing.choose": "Fili ha'ugö.",
+  "fieldError.missing.chooseSome": "Fili fa'ara sambua.",
   "fieldError.missing.age": "Sura umuro ba angka, contohnya 12, ma ha'ö na lö oya'ö.",
   "fieldError.missing.date": "Fili tanggal si tohöna tesöndra.",
   "fieldError.missing.future": "Waktu da'ö lö alua. Periksa manö tanggal ba jamnia.",

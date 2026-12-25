@@ -1587,6 +1587,7 @@
   "fieldError.video.sizeChanged": "The video changed while it was being sent. Choose the video again.",
   "fieldError.missing.name": "Write the name without numbers, at least 2 letters.",
   "fieldError.missing.choose": "Choose one.",
+  "fieldError.missing.chooseSome": "Choose at least one.",
   "fieldError.missing.age": "Write the age in digits, for example 12, or leave it blank if you don't know.",
   "fieldError.missing.date": "Choose the date last seen.",
   "fieldError.missing.future": "That time has not happened yet. Check the date and time again.",

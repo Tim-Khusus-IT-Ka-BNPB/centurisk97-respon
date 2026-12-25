@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video i marubah di tingki dikirim. Pillit muse video i.",
   "fieldError.missing.name": "Tulis goar na ndang dohot angka, paling otik 2 hurup.",
   "fieldError.missing.choose": "Pillit sada.",
+  "fieldError.missing.chooseSome": "Pillit ma sipaling sotik sada.",
   "fieldError.missing.age": "Tulis umur dohot angka, songon 12, manang hosongkon molo so binoto.",
   "fieldError.missing.date": "Pillit tanggal na parpudi ditatap.",
   "fieldError.missing.future": "Tingki i ndang masa dope. Cek muse tanggal dohot jam.",

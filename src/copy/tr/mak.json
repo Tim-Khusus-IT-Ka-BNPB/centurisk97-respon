@@ -1581,6 +1581,7 @@
   "fieldError.video.sizeChanged": "Video ma'ganti ri wattu nikirim. Pilei video pole.",
   "fieldError.missing.name": "Assure'ki' areng tena angka, paling sikedde' 2 huruf.",
   "fieldError.missing.choose": "Pilei se're.",
+  "fieldError.missing.chooseSome": "Pile kurang-kurangna sekre'.",
   "fieldError.missing.age": "Assure'ki' umu' siagang angka, contona 12, atau kosongi punna tena nuassengi.",
   "fieldError.missing.date": "Pilei tanggala terakhir nitiro.",
   "fieldError.missing.future": "Wattu anjo tenapa terjadi. Pariksai pole tanggala siagang jamna.",

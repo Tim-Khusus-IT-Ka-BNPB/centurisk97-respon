@@ -163,7 +163,12 @@ export function answerChronologyStep(
   const picked = options as NonNullable<(typeof options)[number]>[];
   const label = `${base}.question`;
   // Its label is a whole question, which no sentence about a box left empty can take in.
-  if (picked.length === 0) return invalid({ fieldId: "options", rule: "missing.choose", params: {} });
+  if (picked.length === 0)
+    return invalid({
+      fieldId: "options",
+      rule: definition.multiple ? "missing.chooseSome" : "missing.choose",
+      params: {},
+    });
   if (!definition.multiple && picked.length > 1) return STALE;
   const exclusive = picked.find((option) => isExclusive(definition, option));
   if (exclusive && picked.length > 1)

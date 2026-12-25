@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video robih nalika dikirim. Pilih deui videona.",
   "fieldError.missing.name": "Tulis ngaran tanpa angka, sahenteuna 2 hurup.",
   "fieldError.missing.choose": "Pilih salah sahiji.",
+  "fieldError.missing.chooseSome": "Pilih sahenteuna hiji.",
   "fieldError.missing.age": "Tulis umur nganggo angka, upamina 12, atanapi kosongkeun upami teu terang.",
   "fieldError.missing.date": "Pilih tanggal terakhir katingali.",
   "fieldError.missing.future": "Waktos éta teu acan kajantenan. Pariksa deui tanggal sareng jamna.",

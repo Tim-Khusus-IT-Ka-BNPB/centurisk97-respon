@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video barubah wayah dikirim. Pilih video pulang.",
   "fieldError.missing.name": "Tulisakan ngaran kadada angka, paling sadikit 2 huruf.",
   "fieldError.missing.choose": "Pilih salah satu.",
+  "fieldError.missing.chooseSome": "Pilih paling kurang satu.",
   "fieldError.missing.age": "Tulisakan umur lawan angka, umpamanya 12, atawa kosongakan kalau kada tahu.",
   "fieldError.missing.date": "Pilih tanggal tarakhir kalihatan.",
   "fieldError.missing.future": "Wayah itu balum tajadi. Parikasa pulang tanggal wan jamnya.",

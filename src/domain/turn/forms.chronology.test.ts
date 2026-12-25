@@ -67,6 +67,10 @@ describe("guided chronology", () => {
       kind: "invalid",
       errors: [{ fieldId: "options", rule: "missing.choose", params: {} }],
     });
+    expect(apply(step(2), answer([]), typed)).toEqual({
+      kind: "invalid",
+      errors: [{ fieldId: "options", rule: "missing.chooseSome", params: {} }],
+    });
     expect(apply(step(0), answer(["heavyRain", "riverRising"]), typed)).toEqual({ kind: "stale" });
     expect(apply(step(0), answer(["nope"]), typed)).toEqual({ kind: "stale" });
     expect(apply(step(2), answer(["homes", "unknown"]), typed)).toEqual({

@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video barubah wakatu dikirim. Pilih video baliak.",
   "fieldError.missing.name": "Tulih namo tanpa angka, paliang saketek 2 huruf.",
   "fieldError.missing.choose": "Pilih salah satu.",
+  "fieldError.missing.chooseSome": "Pilih paliang saketek satu.",
   "fieldError.missing.age": "Tulih umua jo angka, misalnyo 12, atau kosongkan kalau indak tahu.",
   "fieldError.missing.date": "Pilih tanggal tarakhir tacaliak.",
   "fieldError.missing.future": "Wakatu tu alun tajadi. Periksa baliak tanggal jo jamnyo.",

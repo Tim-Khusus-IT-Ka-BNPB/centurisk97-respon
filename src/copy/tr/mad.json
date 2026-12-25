@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video aobâ bâkto èkerem. Pelih video pole.",
   "fieldError.missing.name": "Tolès nama tanpa angka, paleng sakonè' 2 hurop.",
   "fieldError.missing.choose": "Pelih settong.",
+  "fieldError.missing.chooseSome": "Pellè' paleng sakonè' settong.",
   "fieldError.missing.age": "Tolès omor bân angka, contona 12, otabâ kosongaghi mon ta' tao.",
   "fieldError.missing.date": "Pelih tanggel terakhir kaèntara.",
   "fieldError.missing.future": "Bâkto jâ' ghi' ta' kadhâddhiyân. Pareksa pole tanggel bân jâm.",

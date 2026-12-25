@@ -1581,6 +1581,7 @@
   "fieldError.video.sizeChanged": "Video marubah wettu ikirim. Pilléʼ video tompa.",
   "fieldError.missing.name": "Sureʼ asenna dé' sibawa angka, paling kuraʼ 2 huruf.",
   "fieldError.missing.choose": "Pilléʼ séddi.",
+  "fieldError.missing.chooseSome": "Pilé sedikitna séddi.",
   "fieldError.missing.age": "Sureʼ umuru sibawa angka, contona 12, iyaréʼga kosongngi narekko dé' ku issengngi.",
   "fieldError.missing.date": "Pilléʼ tanggal patappulona ritiro.",
   "fieldError.missing.future": "Wettu iyyaro dé'pa najaji. Periksai tompa tanggal na jamna.",

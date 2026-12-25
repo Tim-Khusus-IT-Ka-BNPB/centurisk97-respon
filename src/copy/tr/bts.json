@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video marubah sanggah ikirim. Pilih muse video.",
   "fieldError.missing.name": "Surat goran lang pakei angka, paling sadikkit 2 huruf.",
   "fieldError.missing.choose": "Pilih sada.",
+  "fieldError.missing.chooseSome": "Pilih ma sedikitni sada.",
   "fieldError.missing.age": "Surat umur bani angka, songon 12, atap bahen kosong anggo lang ibotoh.",
   "fieldError.missing.date": "Pilih tanggal na kamudian itogu.",
   "fieldError.missing.future": "Waktu ai lape tubuh. Periksa muse tanggal ampa jam ni.",

@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video baubah amun dikirim. Pilih video kea.",
   "fieldError.missing.name": "Tulis aran dia dengan angka, paling sedikit 2 huruf.",
   "fieldError.missing.choose": "Pilih salah satu.",
+  "fieldError.missing.chooseSome": "Pilih paling sedikit ije.",
   "fieldError.missing.age": "Tulis umur dengan angka, misalte 12, atawa kosongkan amun dia tahu.",
   "fieldError.missing.date": "Pilih tanggal terakhir kaliat.",
   "fieldError.missing.future": "Wayah te hindai kajadian. Periksa kea tanggal tuntang jame.",

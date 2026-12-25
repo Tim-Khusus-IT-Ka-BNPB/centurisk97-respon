@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video marubah tarida dikirim. Pillit muse video.",
   "fieldError.missing.name": "Surat goar na so adong angka, paling kodik 2 hurup.",
   "fieldError.missing.choose": "Pillit sada.",
+  "fieldError.missing.chooseSome": "Pillit sahali-hali sada.",
   "fieldError.missing.age": "Surat umur dohot angka, songon 12, manang bolayon molo ndada diboto.",
   "fieldError.missing.date": "Pillit tanggal na parpudi tarida.",
   "fieldError.missing.future": "Waktu i ndada dope tarjadi. Parsiksa muse tanggal dohot jamna.",

@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video meuubah watee geukirém. Pileh video teuma.",
   "fieldError.missing.name": "Tuléh nan hana angka, paleng kureung 2 huruf.",
   "fieldError.missing.choose": "Pileh sidroe.",
+  "fieldError.missing.chooseSome": "Pileh paleng kureueng sigoe.",
   "fieldError.missing.age": "Tuléh umu ngon angka, contoh 12, atawa peukosong meunyo hana tupeue.",
   "fieldError.missing.date": "Pileh tanggai keuneulheuh teukalon.",
   "fieldError.missing.future": "Watee nyan goh meujadi. Peuriksa teuma tanggai ngon jeumnyan.",

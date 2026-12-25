@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video ewah nalika dipunkirim. Pilih video malih.",
   "fieldError.missing.name": "Serat nama tanpa angka, paling sekedhik 2 huruf.",
   "fieldError.missing.choose": "Pilih salah satunggal.",
+  "fieldError.missing.chooseSome": "Pilih sekedhik-kedhikipun setunggal.",
   "fieldError.missing.age": "Serat umur nganggo angka, upaminipun 12, utawi kosongaken menawi boten ngertos.",
   "fieldError.missing.date": "Pilih tanggal pungkasan katingal.",
   "fieldError.missing.future": "Wekdal menika dereng kadadosan. Priksa malih tanggal lan jamipun.",

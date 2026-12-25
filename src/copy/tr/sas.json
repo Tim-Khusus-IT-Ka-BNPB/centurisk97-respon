@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video berubah wayah te-kirim. Pilih video buin.",
   "fieldError.missing.name": "Tulis aran ndeq gen angka, paling sedikit 2 huruf.",
   "fieldError.missing.choose": "Pilih sekeq.",
+  "fieldError.missing.chooseSome": "Pilih paling sedikit sopoq.",
   "fieldError.missing.age": "Tulis umur gen angka, contohne 12, atawa kosongang lamun ndeq tao.",
   "fieldError.missing.date": "Pilih tanggal terakhir te-lihat.",
   "fieldError.missing.future": "Wayah ino ndeq lagi terjadi. Periksa buin tanggal kance jamne.",

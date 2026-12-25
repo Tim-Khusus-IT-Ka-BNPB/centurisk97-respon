@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video barubah waktu dikirim. Pilih video lai.",
   "fieldError.missing.name": "Tulis nama tanpa angka, paling sadiki 2 huruf.",
   "fieldError.missing.choose": "Pilih salah satu.",
+  "fieldError.missing.chooseSome": "Pilih paling sadiki satu.",
   "fieldError.missing.age": "Tulis umur deng angka, contohnya 12, atau kosongkan kalo seng tahu.",
   "fieldError.missing.date": "Pilih tanggal tarakhir kaliatan.",
   "fieldError.missing.future": "Waktu itu balom terjadi. Cek lai tanggal deng jamnya.",

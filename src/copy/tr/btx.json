@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video berubah tempo isuruh. Pilih ka video.",
   "fieldError.missing.name": "Tuis gelar la ras angka, paling sitik 2 huruf.",
   "fieldError.missing.choose": "Pilih sada.",
+  "fieldError.missing.chooseSome": "Pilih paling sitik sada.",
   "fieldError.missing.age": "Tuis umur alu angka, contohna 12, atau kosongken adi la kutandai.",
   "fieldError.missing.date": "Pilih tanggal terakhir iidah.",
   "fieldError.missing.future": "Wari-wari enda ngenca la jadi. Periksa ka tanggal ras jamna.",

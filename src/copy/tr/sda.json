@@ -1581,6 +1581,7 @@
   "fieldError.video.sizeChanged": "Video umbali tonna dikirim. Pilih lisu' video.",
   "fieldError.missing.name": "Tulis allo'na tae' na den angka, paling sedikit 2 huruf.",
   "fieldError.missing.choose": "Pilih misa'.",
+  "fieldError.missing.chooseSome": "Pilih sangkuranna misa'.",
   "fieldError.missing.age": "Tulis umur umbaen angka, susi 12, ba'tu kosongkan ke tae' kuissan.",
   "fieldError.missing.date": "Pilih tanggal kapengkaranna ditiro.",
   "fieldError.missing.future": "Wattu aya' tae' pa' nadadi. Tiroi lisu' tanggal sia jamna.",

@@ -1583,6 +1583,7 @@
   "fieldError.video.sizeChanged": "Video maubah nalika katur. Pilih video malih.",
   "fieldError.missing.name": "Suratang parab tanpa angka, minimal 2 huruf.",
   "fieldError.missing.choose": "Pilih sawiji.",
+  "fieldError.missing.chooseSome": "Pilih minimal asiki.",
   "fieldError.missing.age": "Suratang yusa nganggén angka, upaminyané 12, utawi kosongang yéning nenten uning.",
   "fieldError.missing.date": "Pilih tanggal pamuput katon.",
   "fieldError.missing.future": "Wekten punika durung kadadian. Cék malih tanggal miwah jamné.",
