@@ -13,7 +13,8 @@ export function ToldLine({ answer, children }: { readonly answer: unknown; reado
     else line.current?.scrollIntoView({ block: "nearest" });
   }, [answer]);
   return (
-    <p ref={line} tabIndex={-1}>
+    // While the report's message box is written in, the page scrolls to its very foot, behind that box (app.css).
+    <p ref={line} tabIndex={-1} className="in-[html:has(.dock_:focus)]:scroll-mb-[6rem]">
       {children}
     </p>
   );
