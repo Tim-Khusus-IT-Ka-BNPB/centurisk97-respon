@@ -197,9 +197,32 @@ describe("with no signal", () => {
     draw();
     fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
     expect(await screen.findByText(WAITING)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Every press says that it sends, however soon it fails, and then beside the button that it did not go.
+    let told: HTMLElement | null = null;
+    for (const _press of [1, 2]) {
+      const sent = calls.length;
+      const button = screen.getByRole("button", { name: "Kirim sekarang" });
+      button.focus();
+      fireEvent.click(button);
+      expect(button.textContent).toBe("Mengirim titik lokasi...");
+      fireEvent.click(button);
+      expect(screen.getByRole("status").textContent).toContain("Mengirim titik lokasi...");
+      await waitFor(() => expect(button.textContent).toBe("Kirim sekarang"));
+      expect(calls.length).toBe(sent + 1);
+      const alert = screen.getByRole("alert");
+      expect(alert.textContent).toMatch(WAITING);
+      expect(alert.nextElementSibling).toBe(button);
+      // Said anew each time, for one who hears the page, and once on it.
+      expect(alert).not.toBe(told);
+      expect(screen.getAllByText(WAITING)).toHaveLength(1);
+      told = alert;
+    }
     answer(() => Response.json(SENT, { status: 201 }));
     fireEvent.click(screen.getByRole("button", { name: "Kirim sekarang" }));
-    expect(await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+    const done = await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.");
+    // The button is gone with it: focus goes to the line that says so.
+    expect(document.activeElement).toBe(done);
   });
 
   test.each([

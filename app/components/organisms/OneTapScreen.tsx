@@ -7,7 +7,7 @@ import { hazardKey } from "../../../src/copy/hazardKey";
 import { SELECTABLE_HAZARD_TYPES } from "../../../src/domain/hazards";
 import { OFFLINE_PHOTOS } from "../../../src/domain/offline";
 import { isRecentFile, photoFix, preparePhoto, readPosition } from "../../lib/device";
-import { useOnline } from "../../lib/hooks";
+import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import {
   keepReport,
   keepsTap,
@@ -51,6 +51,9 @@ async function sendPoint(onSending: () => void): Promise<Step> {
   if (answer.kind === "refused" && !keepsTap(answer)) return { kind: "refused", envelope: answer.envelope };
   return kept();
 }
+
+// A press of "Kirim sekarang" shows for at least this long: with no way out it fails before anyone could see it.
+const PRESS_MS = 600;
 
 // Up to 3 photos straight from the camera, kept with the report and sent after it (LR-06). A file
 // that is not a new one, or one the phone cannot read or keep, is named and left out.
@@ -193,6 +196,15 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     });
   }, []);
   useEffect(() => sendWhileOpen(flush), [flush]);
+  // "Kirim sekarang": the button says it is on its way, and what did not go again is told beside it.
+  const [trying, setTrying] = useState(false);
+  const [tries, setTries] = useState(0);
+  const sendNow = async () => {
+    setTrying(true);
+    await Promise.all([flush(), new Promise((resolve) => setTimeout(resolve, PRESS_MS))]);
+    setTrying(false);
+    setTries((count) => count + 1);
+  };
   // What the phone could not keep is not shown as kept.
   const details = (report: OfflineReport) => {
     const kept = keepReport(report);
@@ -208,6 +220,9 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   }, [tapped, setSearch, send]);
   const contact = step.kind === "sent" ? step.sent.contact : start.contact;
   const problem = step.kind === "refused" ? step.envelope : null;
+  const waiting = t(online ? "emergency.offline.waiting" : "emergency.offline.kept");
+  // The button pressed is gone once the point is sent.
+  useFocusOnChange(step.kind === "sent" ? "point-sent" : null, step.kind);
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-display">{t("emergency.title")}</h1>
@@ -235,15 +250,16 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
         <div role="status" className="flex flex-col gap-3">
           {step.kind === "reading" ? <p className="font-semibold">{t("emergency.reading")}</p> : null}
           {step.kind === "sending" ? <p className="font-semibold">{t("emergency.sending")}</p> : null}
-          {step.kind === "kept" ? (
+          {trying ? <p className="sr-only">{t("emergency.sending")}</p> : null}
+          {step.kind === "kept" && tries === 0 ? (
             <p className="flex items-start gap-2 font-semibold">
               <Icon name="clock" className="mt-0.5 size-5 text-primary" />
-              {t(online ? "emergency.offline.waiting" : "emergency.offline.kept")}
+              {waiting}
             </p>
           ) : null}
           {step.kind === "sent" ? (
             <>
-              <p className="flex items-start gap-2 font-semibold">
+              <p id="point-sent" tabIndex={-1} className="flex items-start gap-2 font-semibold">
                 <Icon name="circleCheck" className="mt-0.5 size-5 text-primary" />
                 {t("emergency.sent", { ticketNumber: step.sent.ticketNumber })}
               </p>
@@ -273,12 +289,17 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
           </a>
         ) : (
           <>
+            {step.kind === "kept" && tries > 0 ? (
+              <Notice key={tries} kind="error">
+                <p>{waiting}</p>
+              </Notice>
+            ) : null}
             {hydrated ? (
               <Button
                 variant="danger"
                 size="main"
-                busyLabel={BUSY.includes(step.kind) ? t("emergency.busy") : null}
-                onClick={() => void (step.kind === "kept" ? flush() : send())}
+                busyLabel={trying ? t("emergency.sending") : BUSY.includes(step.kind) ? t("emergency.busy") : null}
+                onClick={() => void (step.kind === "kept" ? sendNow() : send())}
               >
                 <Icon name="mapPin" className="size-5" />
                 {t(
