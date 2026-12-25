@@ -771,6 +771,11 @@ describe("with no signal", () => {
       `/api/emergencies/${kept[0].clientId}/photos`,
     ]);
     expect(calls[0]?.body).not.toHaveProperty("photos");
-    expect(calls[1]?.body).toMatchObject({ index: "0", lat: "5.1", readAt: "5" });
+    expect(calls[1]?.body).toMatchObject({
+      index: "0",
+      lat: "5.1",
+      readAt: "5",
+      savedAt: String(kept[0].takenAtMs),
+    });
   });
 });

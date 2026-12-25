@@ -305,6 +305,25 @@ describe("one tap", () => {
     expect((await photo(0, jpeg(savedAt))).error.error.code).toBe("limit.address.messages");
   });
 
+  test("photos of a report whose save time is not believed are checked against that time all the same", async () => {
+    const phone = await boundPhone();
+    const clientId = crypto.randomUUID();
+    const savedAt = clock.now() - 15 * 24 * 3_600_000;
+    expect((await tap(phone, { ...HERE, takenAtMs: savedAt, sentAtMs: clock.now(), clientId })).status).toBe(201);
+    const photo = async (index: number, takenMs: number, told: Record<string, string> = {}) => {
+      const jpeg = cameraJpeg({ make: "Uji", model: "Kamera", dateTime: exifDateTime(takenMs, 420) });
+      const form = keptPhoto(index, jpeg);
+      for (const [name, value] of Object.entries(told)) form.set(name, value);
+      return phone.upload(`/emergencies/${clientId}/photos`, form);
+    };
+    const saved = { savedAt: String(savedAt) };
+    expect((await photo(0, savedAt - 60_000, saved)).json).toEqual({ photos: 1 });
+    // Taken long before the save, or by a phone that tells no save time: refused as before.
+    for (const refused of [await photo(1, savedAt - 10 * 60_000, saved), await photo(1, savedAt)])
+      expect(refused.error.fields[0]?.copyKey).toBe("fieldError.photo.notFresh");
+    expect((await photo(1, savedAt, { savedAt: "" })).status).toBe(422);
+  });
+
   test("a kept photo opens on the desk, one stored before under the old kind of id too, and it is never kept twice", async () => {
     const phone = await boundPhone();
     // This id's fingerprint has no version digits of its own, as most have not.

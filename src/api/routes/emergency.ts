@@ -92,6 +92,7 @@ export function addEmergencyRoutes(api: Api): void {
                   .min(0)
                   .max(OFFLINE_PHOTOS - 1),
                 offset: optionalBox(z.coerce.number().int().min(-840).max(840)),
+                savedAt: optionalBox(z.coerce.number().int().nonnegative()),
               }),
             },
           },
@@ -115,6 +116,7 @@ export function addEmergencyRoutes(api: Api): void {
         bytes: new Uint8Array(await form.photo.arrayBuffer()),
         device: deviceFix(form),
         offsetMinutes: isSet(form.offset) ? form.offset : null,
+        savedAt: isSet(form.savedAt) ? form.savedAt : null,
       });
       if (answer.kind === "notFound") return refuse(c, 404, "report.notFound");
       if (answer.kind === "limit") return limitRefused(c, answer.refusal, null);

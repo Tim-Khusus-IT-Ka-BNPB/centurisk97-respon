@@ -92,12 +92,15 @@ const atDesk = new Set<string>();
 export const isAtDesk = (clientId: string): boolean =>
   atDesk.has(clientId) || keptReports().some((one) => one.clientId === clientId && one.arrived !== undefined);
 
-// Told when what waits here changes, with the ticket when the desk took one.
-export type DeskAnswer = { readonly clientId: string; readonly sent: Ticket };
+// Told when what waits here changes, with the ticket when the desk took one, and how many of its photos it did not.
+// That those are lost is told to the next page that listens when none does now.
+export type DeskAnswer = { readonly clientId: string; readonly sent: Ticket; readonly photosRefused?: number };
+let untold: readonly DeskAnswer[] = [];
 type Watcher = (answer?: DeskAnswer) => void;
 const watchers = new Set<Watcher>();
 const tell: Watcher = (answer) => {
   if (answer) atDesk.add(answer.clientId);
+  if (answer?.photosRefused && watchers.size === 0) untold = [...untold, answer];
   for (const watcher of watchers) watcher(answer);
 };
 export function watchKept(watcher: Watcher): () => void {
@@ -114,6 +117,8 @@ export function watchKept(watcher: Watcher): () => void {
     watcher();
   };
   watchers.add(watcher);
+  for (const answer of untold) watcher(answer);
+  untold = [];
   addEventListener("storage", elsewhere);
   return () => {
     watchers.delete(watcher);
@@ -167,13 +172,15 @@ export function photoText(bytes: Uint8Array): string {
 }
 
 // The form a kept photo goes in: its place among the report's photos, the phone's offset from UTC
-// for a camera time written with none, and the fix read when it was taken.
-export function keptPhotoForm(index: number, photo: KeptPhoto, offsetMinutes: number): FormData {
+// for a camera time written with none, when the report was saved by the clock its camera went by, and the fix read when
+// it was taken.
+export function keptPhotoForm(index: number, photo: KeptPhoto, offsetMinutes: number, savedAtMs: number): FormData {
   const form = new FormData();
   const bytes = Uint8Array.from(atob(photo.jpeg), (character) => character.charCodeAt(0));
   form.set("photo", new File([bytes], "foto.jpg", { type: "image/jpeg" }));
   form.set("index", String(index));
   form.set("offset", String(offsetMinutes));
+  form.set("savedAt", String(savedAtMs));
   if (photo.fix !== null) {
     const { lat, lon, accuracy, readAt } = photo.fix;
     for (const [name, value] of Object.entries({ lat, lon, accuracy, readAt })) form.set(name, String(value));
@@ -201,7 +208,7 @@ export async function removeReport(clientId: string): Promise<boolean> {
 }
 
 type Post = (body: OfflineReport) => Promise<Answer<OneTapSent>>;
-type PostPhoto = (clientId: string, index: number, photo: KeptPhoto) => Promise<Answer<unknown>>;
+type PostPhoto = (clientId: string, index: number, photo: KeptPhoto, savedAtMs: number) => Promise<Answer<unknown>>;
 
 // Not carried, too soon after the last, or the service down: it waits for the next time. Anything else the desk
 // turned down for good.
@@ -221,13 +228,13 @@ function nextPhoto(photos: readonly KeptPhoto[], gone: readonly string[]): KeptP
 
 // A sent report's photos, one at a time: how many were refused, or null when one has to wait. The next is looked up
 // as its turn comes, as one may be taken, or taken off, while the report is on its way; each keeps the place it went in.
-async function sendPhotos(clientId: string, postPhoto: PostPhoto): Promise<number | null> {
+async function sendPhotos({ clientId, takenAtMs }: OfflineReport, postPhoto: PostPhoto): Promise<number | null> {
   const gone: string[] = [];
   let refused = 0;
   for (;;) {
     const photo = nextPhoto(keptReports().find((one) => one.clientId === clientId)?.photos ?? [], gone);
     if (photo === undefined) return refused;
-    const answer = await postPhoto(clientId, gone.length, photo);
+    const answer = await postPhoto(clientId, gone.length, photo, takenAtMs);
     if (waits(answer)) return null;
     gone.push(photo.jpeg);
     if (answer.kind === "refused") refused += 1;
@@ -236,7 +243,6 @@ async function sendPhotos(clientId: string, postPhoto: PostPhoto): Promise<numbe
 
 type Run = {
   readonly sent: readonly OneTapSent[];
-  readonly photosRefused: number;
   readonly left: number;
 };
 
@@ -252,7 +258,6 @@ export const whyItWaits = (clientId: string): ErrorEnvelope | null => reasons.ge
 // The one its reporter pressed goes before all: those that waited longer may use up what the phone may send.
 async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
   const sent: OneTapSent[] = [];
-  let photosRefused = 0;
   tried.clear();
   for (;;) {
     // Looked up as its turn comes: it may be taken off this phone while those before it go.
@@ -264,18 +269,18 @@ async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
     const answer = await post(report);
     reasons.delete(report.clientId);
     if (answer.kind === "ok") {
-      const { ticketNumber, contact } = answer.body;
+      const arrived = { ticketNumber: answer.body.ticketNumber, contact: answer.body.contact };
       sent.push(answer.body);
       if (!report.arrived) {
         going = { clientId: report.clientId, arrived: true };
         // Stored at once: a page closed while its photos go never tells it as waiting again.
         const now = keptReports().find((one) => one.clientId === report.clientId);
-        keepReport({ ...report, ...now, arrived: { ticketNumber, contact } });
-        tell({ clientId: report.clientId, sent: answer.body });
+        keepReport({ ...report, ...now, arrived });
+        tell({ clientId: report.clientId, sent: arrived });
       }
-      const photos = await sendPhotos(report.clientId, postPhoto);
-      if (photos === null) continue;
-      photosRefused += photos;
+      const photosRefused = await sendPhotos(report, postPhoto);
+      if (photosRefused === null) continue;
+      if (photosRefused > 0) tell({ clientId: report.clientId, sent: arrived, photosRefused });
     } else if (answer.kind === "refused" && !waits(answer)) {
       if (!report.arrived) {
         // Unless another page of this phone took it off meanwhile.
@@ -291,7 +296,7 @@ async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
     }
     dropReport(report.clientId);
   }
-  return { sent, photosRefused, left: keptReports().length };
+  return { sent, left: keptReports().length };
 }
 
 // Those a reporter pressed to send, while the page is open; the one pressed last, until its run ends; and those this
@@ -366,10 +371,10 @@ export async function sendLive(report: OfflineReport): Promise<Answer<OneTapSent
   const answer = await postLive(report);
   live.delete(report.clientId);
   if (answer.kind === "ok") {
-    const { ticketNumber, contact } = answer.body;
+    const arrived = { ticketNumber: answer.body.ticketNumber, contact: answer.body.contact };
     // Noted before it goes: another page of this phone reads its ticket there.
-    keepReport({ ...report, arrived: { ticketNumber, contact } });
-    tell({ clientId: report.clientId, sent: answer.body });
+    keepReport({ ...report, arrived });
+    tell({ clientId: report.clientId, sent: arrived });
   }
   if (answer.kind === "ok" || (answer.kind === "refused" && !keepsTap(answer))) dropReport(report.clientId);
   else tell();
@@ -386,15 +391,18 @@ export const keepsTap = ({ status, envelope }: Extract<Answer<unknown>, { kind: 
 // late and does not ring for it (LR-09).
 export const postKept = ({ photos: _photos, arrived: _arrived, refused: _refused, ...report }: OfflineReport) =>
   postEmergency({ ...report, sentAtMs: Date.now(), ageMs: measuredAge(report.clientId) });
-export async function postKeptPhoto(clientId: string, index: number, photo: KeptPhoto): Promise<Answer<unknown>> {
+export const postKeptPhoto: PostPhoto = async (clientId, index, photo, savedAtMs) => {
   if (Date.now() < photosQuietUntilMs) return { kind: "unreachable" };
   const answer = await answered(
-    postForm(`/emergencies/${clientId}/photos`, keptPhotoForm(index, photo, -new Date().getTimezoneOffset())),
+    postForm(
+      `/emergencies/${clientId}/photos`,
+      keptPhotoForm(index, photo, -new Date().getTimezoneOffset(), savedAtMs),
+    ),
     PHOTO_TIMEOUT_MS,
   );
   if (answer.kind === "refused") photosQuietUntilMs = Date.now() + answer.retryAfterMs;
   return answer;
-}
+};
 
 const RETRY_MS = 30_000;
 

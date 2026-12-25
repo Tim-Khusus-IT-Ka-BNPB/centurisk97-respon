@@ -179,6 +179,23 @@ describe("emergency reports that wait on this phone", () => {
     expect(card.textContent).not.toMatch(/disimpan di ponsel ini/i);
   });
 
+  test("photos the desk did not take are told with its number", async () => {
+    keep({ photos: [{ jpeg: "AQ==", fix: null }] });
+    renderPage(
+      <TextContext.Provider value={makeText(pickTexts(PAGE_TEXTS.reports))}>
+        <KeptReports />
+      </TextContext.Provider>,
+      { path: "/", loader },
+    );
+    await screen.findByText("Laporan darurat belum terkirim");
+    let photos = 0;
+    answer(() => (photos++ === 0 ? sent() : Response.json(envelope("request.invalidFields"), { status: 422 })));
+    press("Kirim sekarang");
+    const lost = await screen.findByText(/^1 foto tidak diterima/);
+    expect(lost.parentElement?.textContent).toMatch(/^Terkirim ke meja BNPB dengan nomor LA-241126-01\./);
+    await waitFor(() => expect(document.activeElement?.contains(lost)).toBe(true));
+  });
+
   test("one that goes by itself is told in its place, and moves nobody", async () => {
     keep();
     draw();

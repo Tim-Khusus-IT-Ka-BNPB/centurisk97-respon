@@ -38,6 +38,7 @@ const KEPT = [
   "emergency.offline.waiting",
   "emergency.offline.kept",
   "emergency.offline.unstored",
+  "emergency.offline.photosRefused",
   "emergency.busy",
   "emergency.sending",
   "emergency.sent",

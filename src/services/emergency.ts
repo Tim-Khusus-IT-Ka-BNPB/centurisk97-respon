@@ -222,6 +222,8 @@ export type OfflinePhoto = {
   readonly bytes: Uint8Array;
   readonly device: DeviceFix | null;
   readonly offsetMinutes: number | null;
+  // When the phone saved the report, by the same clock its camera goes by.
+  readonly savedAt: number | null;
 };
 
 export type OfflinePhotoAnswer =
@@ -266,7 +268,8 @@ export async function addOfflinePhoto(
   const place = (report.states.place as { readonly value: PlaceValue }).value;
   const checked = checkPhoto({
     bytes: photo.bytes,
-    nowMs: offlinePhotoClock(ticket.savedAt, nowMs),
+    // A save time the service could not believe still tells whether the photo was taken with the report.
+    nowMs: offlinePhotoClock(ticket.savedAt ?? photo.savedAt, nowMs),
     // One tap places a report at the phone's own point.
     placePoint: place.point as PlacePoint,
     count: kept.length,

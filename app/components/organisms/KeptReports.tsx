@@ -211,6 +211,7 @@ export function KeptReports({ except = null }: { readonly except?: string | null
           {told.map((one) => (
             <Notice key={one.clientId} kind="success">
               {one.sent ? <p>{t("emergency.sent", { ticketNumber: one.sent.ticketNumber })}</p> : null}
+              {one.photosRefused ? <p>{t("emergency.offline.photosRefused", { count: one.photosRefused })}</p> : null}
               {one.removed === undefined ? null : (
                 <p>{t(one.removed ? "emergency.kept.removed" : "emergency.kept.alreadySent")}</p>
               )}

@@ -210,13 +210,11 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     setStep({ kind: "reading" });
     setStep(await sendPoint((clientId) => setStep({ kind: "sending", clientId })));
   }, []);
-  const [photosRefused, setPhotosRefused] = useState(0);
   // The report whose photos are on their way.
   const [photosGoing, setPhotosGoing] = useState<string | null>(null);
   const flush = useCallback(async (pressedId?: string) => {
-    const { photosRefused: lost } = await sendKept(postKept, postKeptPhoto, pressedId);
+    await sendKept(postKept, postKeptPhoto, pressedId);
     setPhotosGoing(null);
-    setPhotosRefused(lost);
     setStep(standsNow);
   }, []);
   useEffect(() => sendWhileOpen(flush), [flush]);
@@ -233,7 +231,9 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
         }
         const { clientId } = answer;
         if (hasPhotos(clientId)) setPhotosGoing(clientId);
-        setStep((now) => (now.kind === "kept" && now.report.clientId === clientId ? { kind: "sent", ...answer } : now));
+        setStep((now) =>
+          (now.kind === "kept" || now.kind === "sent") && ownOf(now) === clientId ? { kind: "sent", ...answer } : now,
+        );
       }),
     [],
   );
@@ -355,7 +355,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
               {photosGoing === step.clientId ? <p>{t("card.photos.sending")}</p> : null}
               {removed === false ? <p>{t("emergency.kept.alreadySent")}</p> : null}
               <p>{t("emergency.sentNext")}</p>
-              {photosRefused > 0 ? <p>{t("emergency.offline.photosRefused", { count: photosRefused })}</p> : null}
+              {step.photosRefused ? <p>{t("emergency.offline.photosRefused", { count: step.photosRefused })}</p> : null}
             </>
           ) : null}
         </div>
