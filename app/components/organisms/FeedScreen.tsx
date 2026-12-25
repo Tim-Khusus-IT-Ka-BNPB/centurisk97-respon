@@ -102,7 +102,7 @@ export function FeedCard({
         onPointerLeave={() => onPoint?.(null)}
         onFocus={() => onPoint?.(anchor)}
         onBlur={() => onPoint?.(null)}
-        className="grid scroll-mt-24 grid-cols-1 gap-x-3 gap-y-2 rounded-control py-5 @min-[17rem]:grid-cols-[auto_minmax(0,1fr)] outline-focus outline-offset-2 data-found:outline-2 md:gap-x-4"
+        className="grid scroll-mt-24 grid-cols-1 gap-x-3 gap-y-2 rounded-control py-5 @min-[17rem]:grid-cols-[auto_minmax(0,1fr)] outline-focus outline-offset-4 data-found:outline-2 md:gap-x-4"
       >
         <span aria-hidden="true" className={`feed-disc feed-disc-${STATUS_GROUPS[entry.status]} mt-0.5`}>
           <Icon name={hazardIcon(entry.hazardType)} />
@@ -426,7 +426,7 @@ export function FeedScreen({
               <p>{t("feed.offline.media")}</p>
             </Notice>
           )}
-          <h2 id="feed-count" className="pt-1 text-meta font-semibold text-muted">
+          <h2 id="feed-count" className="pt-1 pb-2 text-meta font-semibold text-muted">
             {t("feed.count", { count: entries.length })}
           </h2>
           <ul className="flex flex-col">
