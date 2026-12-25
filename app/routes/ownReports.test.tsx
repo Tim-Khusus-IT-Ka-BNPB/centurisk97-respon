@@ -158,7 +158,7 @@ describe("Laporan saya and the home", () => {
     expect(offline.handle).toEqual({ script: false });
     expect(offline.headers()).toEqual({ "cache-control": "no-store", "x-robots-tag": "noindex" });
     expect(offline.meta()).toEqual([{ name: "robots", content: "noindex, nofollow" }]);
-    const loaded = offline.loader({ request: visit("/offline") } as Args);
+    const loaded = offline.loader({ request: visit("/offline"), context: {} } as Args);
     renderPage(routeElement(OfflineRoute, { loaderData: loaded }), { path: "/offline" });
     expect(await screen.findByRole("heading", { level: 1, name: "Tidak ada sinyal" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /112/ }).getAttribute("href")).toBe("tel:112");

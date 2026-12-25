@@ -1,5 +1,5 @@
 import { colors } from "@centurisk97/platform/colors";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
 import { SAMPLE_FIELD_ERROR } from "../../src/testing/samples";
@@ -97,11 +97,18 @@ describe("route modules", () => {
   });
 
   test("the page for no signal asks for the page it stands in place of again, with no script, or leads home", async () => {
-    const loaderData = offline.loader({ request: visit() } as Args);
+    const loaderData = offline.loader({ request: visit(), context: { nonce: "n" } } as Args);
     renderPage(routeElement(OfflineRoute, { loaderData }), { path: "/feed" });
     expect(await screen.findByRole("heading", { name: "Tidak ada sinyal" })).toBeTruthy();
-    // Of an empty address, so of its own.
-    expect(screen.getByText("Muat ulang").getAttribute("href")).toBe("");
+    // Of an empty address, so of its own; its one line of script asks for it with what follows a # too.
+    const again = screen.getByText("Muat ulang");
+    expect([again.id, again.getAttribute("href")]).toEqual(["reload", ""]);
+    const script = document.querySelector("script[nonce]") as HTMLScriptElement;
+    expect(script.nonce).toBe("n");
+    const reload = vi.fn();
+    new Function("location", script.textContent as string)({ reload });
+    expect(fireEvent.click(again)).toBe(false);
+    expect(reload).toHaveBeenCalledOnce();
     expect(screen.getByRole("link", { name: "Ke halaman awal" }).getAttribute("href")).toBe("/");
   });
 

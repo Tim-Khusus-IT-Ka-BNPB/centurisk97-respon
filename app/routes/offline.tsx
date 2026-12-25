@@ -14,9 +14,14 @@ export const meta = () => [{ name: "robots", content: "noindex, nofollow" }];
 // script there, for the app would take it for that page. A plain page: the way to call and the way home.
 export const handle = { script: false };
 
-export const loader = ({ request }: Route.LoaderArgs) => ({
+export const loader = ({ request, context }: Route.LoaderArgs) => ({
   texts: pickTexts(PAGE_TEXTS.offline, null, languageOf(request)),
+  nonce: context.nonce,
 });
+
+// Its one line of script: an empty address drops what follows a #, which is all a tracking link has.
+const RELOAD =
+  'document.getElementById("reload").addEventListener("click",function(e){e.preventDefault();location.reload()})';
 
 function OfflineScreen() {
   const t = useText();
@@ -34,7 +39,7 @@ function OfflineScreen() {
       <div className="flex flex-col gap-3 sm:flex-row">
         {/* It stands at the address asked for, which an empty one asks for again. */}
         {/* biome-ignore lint/a11y/useValidAnchor: an empty address is this page's own. */}
-        <a href="" className={buttonStyles({ size: "main", className: "px-7" })}>
+        <a id="reload" href="" className={buttonStyles({ size: "main", className: "px-7" })}>
           <Icon name="rotateCw" className="size-5" />
           {t("failed.reload")}
         </a>
@@ -50,6 +55,7 @@ export default function OfflineRoute({ loaderData }: Route.ComponentProps) {
   return (
     <Page texts={loaderData.texts} publicPage={false} connected={false} wide>
       <OfflineScreen />
+      <script nonce={loaderData.nonce}>{RELOAD}</script>
     </Page>
   );
 }
