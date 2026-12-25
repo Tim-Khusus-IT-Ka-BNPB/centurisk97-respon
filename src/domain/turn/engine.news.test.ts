@@ -90,6 +90,15 @@ describe("news for a sent report", () => {
     expect(told.draft.content.states.dead).toMatchObject({ state: "value", value: 2, quote: "dua orang meninggal" });
     // The value says it: the words are no part of the story.
     expect(told.draft.content.states.chronology).toBeUndefined();
+    // Words that say more than the value are, also where the report told no story yet.
+    const words = "dua orang meninggal, jembatan utama terputus";
+    const more = next(
+      followUp,
+      story(words, {
+        fields: { dead: { kind: "count", count: 2, quote: "dua orang meninggal", translation: null } },
+      }),
+    );
+    expect(more.draft.content.states.chronology).toMatchObject({ state: "value", value: { note: `${words}.` } });
   });
 
   test("the AI is asked again for what was answered, where words correct it; else for what is empty", () => {

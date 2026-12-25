@@ -237,11 +237,20 @@ describe("a story applied", () => {
         },
       },
     });
-    expect(apply({}, "nihil")).toMatchObject({ content: { states: { dead: { state: "none" } } } });
+    for (const none of ["nihil", "Gak."])
+      expect(apply({}, none)).toMatchObject({ content: { states: { dead: { state: "none" } } } });
     expect(apply({}, "dua orang")).toMatchObject({ changed: [] });
     expect(apply({}, "belum tahu.!")).toMatchObject({ content: { states: { dead: { state: "confirmedUnknown" } } } });
     expect(apply({}, "belum tahu", {}, {}, { kind: "choice", fieldId: "hazardType" })).toMatchObject({ changed: [] });
-    for (const text of ["ti.dak ada", "saya belum tahu", "belum tahu juga", "air tidak ada", "tidak ada lagi"])
+    for (const text of [
+      "ti.dak ada",
+      "saya belum tahu",
+      "belum tahu juga",
+      "warga tidak tahu",
+      "tidak tahu jumlahnya",
+      "air tidak ada",
+      "tidak ada lagi",
+    ])
       expect(apply({}, text), text).toMatchObject({ changed: [] });
     const text = { kind: "textQuestion", fieldId: "shelters" } as const;
     expect(

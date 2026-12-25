@@ -11,6 +11,7 @@ describe("PVMBG's advice as points", () => {
   test("a phone number, a distance and a mention of a point open no point", () => {
     const text = "1. Radius 1.5 km (lihat poin 1), telepon (022) 7272606. 2. Waspada.";
     expect(advicePoints(text)).toEqual([["Radius 1.5 km (lihat poin 1), telepon (022) 7272606."], ["Waspada."]]);
+    expect(advicePoints("1. Lihat tabel 1.2. Waspada.")).toEqual([["Lihat tabel 1.2.", "Waspada."]]);
   });
 
   test("a sentence to a line, never cut after an initial or a title; no numbers is one point", () => {
@@ -18,6 +19,10 @@ describe("PVMBG's advice as points", () => {
       ["Jauhi G. Merapi sejauh 5 km.", "Pada sektor lain 7 km."],
     ]);
     expect(advicePoints("Hubungi Prof. Dr. Uji di pos.")).toEqual([["Hubungi Prof. Dr. Uji di pos."]]);
+    expect(advicePoints("Hubungi pos (Dr. Uji).")).toEqual([["Hubungi pos (Dr. Uji)."]]);
+    // Only the last word before the full stop can be a title, and only a capital first letter opens a sentence.
+    expect(advicePoints("Jauhi G.Merapi. Waspada.")).toEqual([["Jauhi G.Merapi.", "Waspada."]]);
+    expect(advicePoints("Jauhi sungai. pH air berubah.")).toEqual([["Jauhi sungai. pH air berubah."]]);
     expect(advicePoints("Telepon 117. Waspada.")).toEqual([["Telepon 117.", "Waspada."]]);
     expect(advicePoints("Lihat 1. Waspada.")).toEqual([["Lihat 1.", "Waspada."]]);
     expect(advicePoints(" ")).toEqual([]);

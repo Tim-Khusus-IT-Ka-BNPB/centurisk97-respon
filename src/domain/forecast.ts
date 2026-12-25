@@ -143,8 +143,9 @@ export function outlookOf(file: ForecastFile, regencyCode: string, from = ""): O
     madeAt: file.dibuat,
     days: days.filter((day) => day.date >= from),
     advice: file.waspada.flatMap((one) => {
-      const date = rain.hari[one.tenggang - 1];
-      return one.kab === regency.id && date !== undefined && date >= from ? [{ date, text: one.maka }] : [];
+      // A day the file does not hold is on or after no date.
+      const date = rain.hari[one.tenggang - 1] as string;
+      return one.kab === regency.id && date >= from ? [{ date, text: one.maka }] : [];
     }),
   };
 }

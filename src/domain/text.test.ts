@@ -145,6 +145,7 @@ describe("short answers as people type them", () => {
     ["Gak tau.", "tidak tahu"],
     ["ga tahu", "tidak tahu"],
     ["nggak ada!", "tidak ada"],
+    ["ngak ada", "tidak ada"],
     ["ngga ada", "tidak ada"],
     ["enggak", "tidak"],
     ["engga ada", "tidak ada"],

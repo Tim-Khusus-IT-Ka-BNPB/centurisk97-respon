@@ -23,8 +23,9 @@ const CODE = /^\+(1|7|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|\d{3
 
 // "+62", "800", "0000" and "0001": a stored number in the groups it is read in. Anything else stays as it is.
 export function numberGroups(stored: string): readonly [string, ...string[]] {
-  const [, code, rest] = CODE.exec(stored) ?? [];
-  if (rest === undefined) return [stored];
+  const found = CODE.exec(stored);
+  if (found === null) return [stored];
+  const [, code, rest] = found as unknown as [string, string, string];
   return code === "62"
     ? ["+62", rest.slice(0, 3), rest.slice(3, 7), rest.slice(7)]
     : [`+${code}`, ...(rest.match(/.{1,4}/g) as string[])];
