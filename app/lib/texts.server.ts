@@ -90,6 +90,7 @@ export const PAGE_TEXTS = {
     "known.",
     "resume.",
     "start.",
+    "draft.retry",
     "card.confirm.",
     "fieldError.",
     "error.",

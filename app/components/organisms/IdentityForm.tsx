@@ -20,6 +20,7 @@ import type { IdentityValues } from "../../lib/startTypes";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { AskCard } from "./AskCard";
+import { NotSent } from "./cards/CardShell";
 import { PrivacyText } from "./PrivacyText";
 
 const ORDER = ["role", "name", "number", "officerRegency", "officerPosition"] as const;
@@ -71,6 +72,20 @@ export function useStartPose(pose: SigapPose): SigapPose {
   return params.has("emergency") || params.has("missing") ? "ht" : pose;
 }
 
+// Beside the buttons, since the form is longer than a phone: it goes again as it now stands, with what was put right.
+function StepAgain({ action }: { readonly action: string }) {
+  const t = useText();
+  const busy = useBusy(action, "action");
+  return (
+    <NotSent>
+      <Button name="action" value={action} className="self-start" busyLabel={busy ? t("common.saving") : null}>
+        <Icon name="rotateCw" />
+        {t("draft.retry")}
+      </Button>
+    </NotSent>
+  );
+}
+
 type FormProps = {
   readonly values: IdentityValues;
   readonly envelope: ErrorEnvelope | null;
@@ -83,6 +98,8 @@ type FormProps = {
   readonly focusNumber: boolean;
   // The page was just opened, so the focus stays at its name.
   readonly opens: boolean;
+  // The step that did not go, by its button.
+  readonly unsent: string | null;
 };
 
 // Identity and consent as one form. Officer fields show by CSS when "Petugas BPBD" is checked.
@@ -95,6 +112,7 @@ export function IdentityForm({
   unreadable,
   focusNumber,
   opens,
+  unsent,
 }: FormProps) {
   const t = useText();
   const focus = firstInvalid(envelope, ORDER) ?? (focusNumber && askNumber ? "number" : null);
@@ -161,7 +179,7 @@ export function IdentityForm({
       {unreadable ? <Notice kind="info">{t("start.error.knownUnreadable")}</Notice> : null}
       {problem ? <Notice kind="error">{t(problem.copyKey, problem.params)}</Notice> : null}
       {limit ? <Notice kind="limit">{limit}</Notice> : null}
-      <Form method="post" className="flex min-w-0 flex-col gap-4 md:gap-5">
+      <Form method="post" preventScrollReset className="flex min-w-0 flex-col gap-4 md:gap-5">
         {/* Enter presses a form's first button: a dead one, so consent is given or refused by a tap alone. */}
         {editing ? null : <button type="submit" disabled hidden />}
         {profileId ? <input type="hidden" name="profileId" value={profileId} /> : null}
@@ -214,6 +232,7 @@ export function IdentityForm({
             </div>
           </details>
         </div>
+        {unsent === null ? null : <StepAgain action={unsent} />}
         <ActionRow>
           {editing ? null : (
             <Button name="action" value="decline" size="main" className="@actions:px-6">

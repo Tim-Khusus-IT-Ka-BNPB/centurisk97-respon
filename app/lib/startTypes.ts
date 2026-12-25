@@ -42,3 +42,6 @@ export type StartActionData = {
   // "Ganti" on the number read-back: the form comes back with focus on the number.
   readonly focusNumber: boolean;
 };
+
+// What the page is drawn from. A step that did not go keeps its whole form in this tab's memory, for "Kirim lagi".
+export type StartAnswer = StartActionData & { readonly unsent?: FormData };

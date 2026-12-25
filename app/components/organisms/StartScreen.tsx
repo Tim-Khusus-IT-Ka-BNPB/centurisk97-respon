@@ -8,9 +8,11 @@ import { cn } from "../../lib/cn";
 import { useBusy } from "../../lib/hooks";
 import { wholeLoadProps } from "../../lib/nav";
 import { REPORT_BACK } from "../../lib/reportBack";
-import type { IdentityValues, StartActionData, StartPageData } from "../../lib/startTypes";
+import type { IdentityValues, StartAnswer, StartPageData } from "../../lib/startTypes";
 import { useText } from "../../lib/text";
 import { AskCard } from "./AskCard";
+import { NotSent } from "./cards/CardShell";
+import { SendAgain } from "./cards/SendAgain";
 import { EmergencyStart } from "./EmergencyPanel";
 import { HiddenValues, IdentityForm, useStartPose } from "./IdentityForm";
 import { LifeLine } from "./LifeLine";
@@ -110,10 +112,12 @@ function KnownList({
   me,
   acted,
   opens,
+  notices,
 }: {
   readonly me: MeResponse;
-  readonly acted: StartActionData | null;
+  readonly acted: StartAnswer | null;
   readonly opens: boolean;
+  readonly notices: ReactNode;
 }) {
   const t = useText();
   const step = useStep();
@@ -124,6 +128,7 @@ function KnownList({
       title={t("known.title")}
       lead={t("known.lead")}
       focusHeading={acted?.removed == null && !opens}
+      notices={notices}
     >
       {acted?.removed ? <Notice kind="info">{t("known.removed", { maskedNumber: acted.removed })}</Notice> : null}
       {acted?.removeFailed ? (
@@ -175,21 +180,31 @@ function Confirm({
   id,
   title,
   body,
+  notices,
   children,
 }: {
   readonly id: string;
   readonly title: string;
   readonly body: string;
+  readonly notices: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
-    <AskCard headingId={id} pose="pikir" title={title} lead={body}>
+    <AskCard headingId={id} pose="pikir" title={title} lead={body} notices={notices}>
       <div className="flex flex-col gap-4">{children}</div>
     </AskCard>
   );
 }
 
-function ReadBack({ number, children }: { readonly number: string; readonly children: ReactNode }) {
+function ReadBack({
+  number,
+  notices,
+  children,
+}: {
+  readonly number: string;
+  readonly notices: ReactNode;
+  readonly children: ReactNode;
+}) {
   const t = useText();
   const busy = useBusy("consent", "action");
   return (
@@ -198,6 +213,7 @@ function ReadBack({ number, children }: { readonly number: string; readonly chil
       pose={useStartPose("hp")}
       title={t("identity.readBack.title")}
       lead={t("identity.readBack.body")}
+      notices={notices}
     >
       <p className="rounded-control bg-shoal px-4 py-5 text-center text-ticket font-bold tabular-nums">{number}</p>
       <Form method="post">
@@ -243,11 +259,11 @@ function StaffSession() {
   );
 }
 
-type StartProps = { readonly page: StartPageData; readonly acted: StartActionData | null };
+type StartProps = { readonly page: StartPageData; readonly acted: StartAnswer | null };
 
 // Whether the page was just opened, with nothing pressed yet. Its name then takes the focus, not its first question:
 // 112 stands between the two and is not to be passed over.
-function useOpens({ me, view, editing }: StartPageData, acted: StartActionData | null): boolean {
+function useOpens({ me, view, editing }: StartPageData, acted: StartAnswer | null): boolean {
   const further = useSearchParams()[0].has("new") || editing || me?.session?.kind === "staff";
   return acted === null && !further && (view === "list" || view === "form");
 }
@@ -302,14 +318,21 @@ export function StartScreen({ page, acted }: StartProps) {
   const askNumber = page.me?.session == null && !(acted?.editing ?? page.editing);
   const editing = acted?.editing ?? page.editing;
   const hidden = <HiddenValues values={values} withNumber={askNumber} profileId={profileId} editing={editing} />;
+  const unsent = acted?.unsent;
+  const notices = unsent ? (
+    <NotSent>
+      <SendAgain unsent={unsent} />
+    </NotSent>
+  ) : null;
   if (page.me?.session?.kind === "staff") return <StaffSession />;
-  if (view === "list" && page.me) return <KnownList me={page.me} acted={acted} opens={opens} />;
+  if (view === "list" && page.me) return <KnownList me={page.me} acted={acted} opens={opens} notices={notices} />;
   if (view === "confirm" && profile)
     return (
       <AskCard
         headingId="confirm-heading"
         pose={sure}
         title={t("known.confirm", { name: profile.name, role: roleKey(profile.role) })}
+        notices={notices}
       >
         <ActionRow>
           <Link to={step(`edit=${profile.profileId}`)} className={buttonStyles({})}>
@@ -319,13 +342,19 @@ export function StartScreen({ page, acted }: StartProps) {
         </ActionRow>
       </AskCard>
     );
-  if (view === "readBack") return <ReadBack number={acted?.readBack ?? ""}>{hidden}</ReadBack>;
+  if (view === "readBack")
+    return (
+      <ReadBack number={acted?.readBack ?? ""} notices={notices}>
+        {hidden}
+      </ReadBack>
+    );
   if (view === "declineConfirm")
     return (
       <Confirm
         id="decline-heading"
         title={t("card.confirm.declineConsent.title")}
         body={t("card.confirm.declineConsent.body")}
+        notices={notices}
       >
         <Form method="post" className="flex flex-col">
           {hidden}
@@ -361,6 +390,7 @@ export function StartScreen({ page, acted }: StartProps) {
         id="replace-heading"
         title={t("card.confirm.replaceDraft.title")}
         body={replaceBody(t, profile.openDraft)}
+        notices={notices}
       >
         {view === "discardConfirm" ? (
           <Form method="post" className="flex flex-col">
@@ -389,6 +419,7 @@ export function StartScreen({ page, acted }: StartProps) {
         id="remove-heading"
         title={t("card.confirm.removeProfile.title", { name: profile.name })}
         body={t("card.confirm.removeProfile.body", { maskedNumber: profile.maskedNumber })}
+        notices={notices}
       >
         <Form method="post" className="flex flex-col">
           <input type="hidden" name="profileId" value={profile.profileId} />
@@ -414,6 +445,7 @@ export function StartScreen({ page, acted }: StartProps) {
       unreadable={page.me === null}
       focusNumber={acted?.focusNumber ?? false}
       opens={opens}
+      unsent={unsent ? String(unsent.get("action")) : null}
     />
   );
 }

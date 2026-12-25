@@ -1,5 +1,5 @@
 import { breakAfterSlash, useMountFocus } from "@centurisk97/platform/kit";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { cn } from "../../lib/cn";
 import type { SigapPose } from "../../lib/sigap";
 import { SigapFigure } from "./SigapFigure";
@@ -30,7 +30,9 @@ export function AskCard({
   readonly notices?: ReactNode;
   readonly children?: ReactNode;
 } & Omit<ComponentProps<"section">, "children" | "title" | "className">) {
-  const heading = useMountFocus<HTMLHeadingElement>(focusHeading);
+  // Only as it arrives: a card that stays leaves the focus, and the page, where the reporter has them.
+  const [arrives] = useState(focusHeading);
+  const heading = useMountFocus<HTMLHeadingElement>(arrives);
   return (
     <section
       {...section}
@@ -45,7 +47,7 @@ export function AskCard({
       <div className="flow-root @[23rem]:flex @[23rem]:gap-4">
         <SigapFigure pose={pose} tall={tall} />
         <div className="min-w-0 @[23rem]:flex-1 @[23rem]:self-center">
-          <h2 id={headingId} tabIndex={-1} ref={heading} autoFocus={focusHeading} className="text-heading">
+          <h2 id={headingId} tabIndex={-1} ref={heading} autoFocus={arrives} className="text-heading">
             {typeof title === "string" ? breakAfterSlash(title) : title}
           </h2>
           {progress ? <p className="mt-1.5 text-meta text-muted tabular-nums">{progress}</p> : null}
