@@ -257,6 +257,39 @@ describe("the draft page", () => {
     expect((screen.getByRole("textbox", { name: "Pesan" }) as HTMLTextAreaElement).value).toBe("");
   });
 
+  test("over a report ready to be sent, it leaves the focus in the box; a sending refused takes it to Kirim, told at each try", async () => {
+    const refused = (code: "draft.nothingToUndo" | "draft.changed") =>
+      ({
+        error: { code, copyKey: `error.${code}`, params: {} },
+        fields: [],
+        retryAt: null,
+        draft: null,
+      }) as ErrorEnvelope;
+    renderPage(<LivePage />, {
+      loader: () => page(SAMPLE_DRAFTS.summary),
+      action: async ({ request }) => {
+        const typed = (await request.formData()).has("text");
+        const envelope = refused(typed ? "draft.nothingToUndo" : "draft.changed");
+        return { envelope, posted: typed ? { text: ["kembali"] } : {}, networkLost: false } satisfies DraftActionData;
+      },
+    });
+    const box = await screen.findByRole("textbox", { name: "Pesan" });
+    fireEvent.input(box, { target: { value: "kembali" } });
+    box.focus();
+    fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
+    const told = await screen.findByText("Belum ada jawaban yang bisa dibatalkan.");
+    await act(async () => undefined);
+    expect(screen.getAllByRole("alert")).toEqual([told]);
+    expect(document.activeElement).toBe(box);
+    const send = document.getElementById("send") as HTMLElement;
+    fireEvent.click(send);
+    const changed = await screen.findByText(/^Laporan ini sudah berubah/);
+    await waitFor(() => expect(document.activeElement).toBe(send));
+    fireEvent.click(send);
+    await waitFor(() => expect(changed.isConnected).toBe(false));
+    expect(screen.getByRole("alert").textContent).toBe(changed.textContent);
+  });
+
   test("words typed and not sent stay in the box while cards are answered; a message sent leaves it empty", async () => {
     let revision = SAMPLE_DRAFTS.numberForm.revision;
     let lost = false;

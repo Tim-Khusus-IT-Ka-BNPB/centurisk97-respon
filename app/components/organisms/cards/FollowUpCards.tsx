@@ -1,16 +1,15 @@
-import { Button, buttonStyles, Icon, Notice, useMountFocus } from "@centurisk97/platform/kit";
+import { Button, buttonStyles, Icon, useMountFocus } from "@centurisk97/platform/kit";
 import { Form, Link } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { Text } from "../../../../src/copy/text";
 import { clockTime, longDate } from "../../../../src/copy/time";
 import { rowParts } from "../../../../src/copy/values";
-import { cardProblem } from "../../../lib/envelope";
 import { useBusy } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
 import { LifeLine } from "../LifeLine";
 import { ChangeList } from "../VersionList";
 import { WithTicket } from "../WithTicket";
-import { CardShell, headingIdOf, TurnForm, useDraftView } from "./CardShell";
+import { CardShell, headingIdOf, SendProblem, sendProblem, TurnForm, useDraftView } from "./CardShell";
 import { ConflictNote } from "./ConflictNote";
 
 type SummaryCard = Extract<Card, { kind: "summary" }>;
@@ -30,9 +29,8 @@ function groupLine(t: Text, group: SummaryCard["groups"][number], hazardType: st
 // What would be sent, and sending it. It stands first, so it is in view after every change.
 function News({ card, followUp }: { readonly card: SummaryCard; readonly followUp: FollowUp }) {
   const t = useText();
-  const { draft, turnKey, envelope } = useDraftView();
+  const { draft, turnKey } = useDraftView();
   const busy = useBusy("send");
-  const problem = cardProblem(envelope);
   const nothing = followUp.changes.length === 0 && card.photos.count === 0 && !card.videos;
   return (
     <section aria-labelledby="follow-up-news" className="flex flex-col gap-3 rounded-control bg-shoal p-4">
@@ -55,7 +53,7 @@ function News({ card, followUp }: { readonly card: SummaryCard; readonly followU
           {t("card.followUp.videos", { count: card.videos })}
         </p>
       ) : null}
-      {problem ? <Notice kind="error">{t(problem.copyKey, problem.params)}</Notice> : null}
+      <SendProblem />
       {/* Sent, it leads to its report's page, which opens at its top; refused, this page stays where it stands. */}
       <Form method="post" replace className="flex flex-col">
         <input type="hidden" name="action" value="send" />
@@ -87,7 +85,7 @@ export function FollowUpCardView({ card, followUp }: { readonly card: SummaryCar
       card={card}
       title={<WithTicket words={t(card.titleKey, card.params)} ticketNumber={followUp.ticketNumber} />}
       prompt={card.promptKey && t(card.promptKey, card.params)}
-      focusId={cardProblem(envelope) ? "send" : null}
+      focusId={sendProblem(envelope) ? "send" : null}
       ownProblem
     >
       <LifeLine />

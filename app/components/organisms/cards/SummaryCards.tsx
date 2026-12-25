@@ -4,11 +4,10 @@ import { Form, Link } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import { clockTime, longDate } from "../../../../src/copy/time";
 import { hazardOf, type RowView, rowView } from "../../../../src/copy/values";
-import { cardProblem } from "../../../lib/envelope";
 import { useBusy } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
 import { LifeLine } from "../LifeLine";
-import { CardShell, headingIdOf, TurnForm, useDraftView } from "./CardShell";
+import { CardShell, headingIdOf, SendProblem, sendProblem, TurnForm, useDraftView } from "./CardShell";
 import { ConflictNote } from "./ConflictNote";
 import { FollowUpCardView } from "./FollowUpCards";
 
@@ -82,7 +81,6 @@ function ReportSummary({ card }: { readonly card: SummaryCard }) {
   const hazardType = hazardOf(card.groups);
   const role = card.reporter.role === "claimedOfficer" ? "identity.role.officer" : "identity.role.citizen";
   const kept = draft.keptUntil;
-  const problem = cardProblem(envelope);
   return (
     <CardShell
       card={card}
@@ -97,7 +95,7 @@ function ReportSummary({ card }: { readonly card: SummaryCard }) {
           </span>
         </>
       }
-      focusId={problem ? "send" : null}
+      focusId={sendProblem(envelope) ? "send" : null}
       ownProblem
     >
       {card.emergency ? (
@@ -159,7 +157,7 @@ function ReportSummary({ card }: { readonly card: SummaryCard }) {
         )}
         {card.videos ? <p className="tabular-nums">{t("common.videos", { count: card.videos })}</p> : null}
       </section>
-      {problem ? <Notice kind="error">{t(problem.copyKey, problem.params)}</Notice> : null}
+      <SendProblem />
       <SendAction />
       <TurnForm kind="cancel" className="flex flex-col">
         <Button variant="quietDanger">{t("card.summary.cancel")}</Button>

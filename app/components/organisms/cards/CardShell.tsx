@@ -105,7 +105,7 @@ type ShellProps = {
   readonly progress?: string | null;
   // The refused field that takes focus instead of the heading, if any.
   readonly focusId: string | null;
-  // True when the card draws its own refusal notice where it belongs (the summary, above "Kirim").
+  // True when the card draws a refused sending itself, where it belongs (the summary, above "Kirim").
   readonly ownProblem?: boolean;
   // True while the card makes an answer ready to send.
   readonly busy?: boolean;
@@ -114,6 +114,23 @@ type ShellProps = {
 
 // "Kembali" with nowhere to go back to.
 export const REFUSALS = new Set(["draft.nothingToUndo", "draft.backLimit"]);
+
+// What went wrong with sending a report or its news.
+export const sendProblem = (envelope: ErrorEnvelope | null) =>
+  envelope !== null && REFUSALS.has(envelope.error.code) ? null : cardProblem(envelope);
+
+// It is told above "Kirim", at each try anew, as the same words may come again.
+export function SendProblem() {
+  const t = useText();
+  const { envelope } = useDraftView();
+  const { key } = useLocation();
+  const problem = sendProblem(envelope);
+  return problem === null ? null : (
+    <Notice key={key} kind="error">
+      {t(problem.copyKey, problem.params)}
+    </Notice>
+  );
+}
 
 // A place search that did not come back: the words typed stay in the field, and "Cari lagi" asks again.
 function SearchAgain({ onFocus }: { readonly onFocus: ReturnType<typeof useKeptFocus> }) {
@@ -181,9 +198,9 @@ export function CardShell({
   const { key } = useLocation();
   // From the tap until the page read after the answer lands, as the send button's own spinner.
   const sending = busy || (navigation.state !== "idle" && navigation.formMethod === "POST");
-  const problem = ownProblem ? null : cardProblem(envelope);
-  // Nothing failed when there is nothing to undo: it is told as a refusal, not an error.
+  // Nothing failed when there is nothing to undo: it is told as a refusal, not an error, and has to do with no sending.
   const refusal = envelope !== null && REFUSALS.has(envelope.error.code);
+  const problem = ownProblem && !refusal ? null : cardProblem(envelope);
   const warnings = draft.notices.filter((notice) => notice.kind === "danger");
   // A refusal redrawn with script moves focus as the server's autofocus does with none; one that is gone moves nothing.
   useFocusOnChange(envelope === null ? null : focusId, envelope);
