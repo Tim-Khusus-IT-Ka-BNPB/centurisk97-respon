@@ -67,7 +67,9 @@ const GONE = anyOf(
   "(?:ter|ke|ka)bawa (?:arus|air|banjir|ombak|lumpur|longsor|banyu|cai)|(?:swept|washed) away",
   `leungit|ical|missing|(?:${NOT_YET}|${NO}) ketemu|(?:${NOT_YET}) ditemukan`,
   `(?:masih|msh) mencari(?= (?:${NUMBER} )?${OTHERS}(?![\\p{L}\\p{N}]))`,
-  "(?:(?:jatuh|jatoh|terjun|terperosok|masuk) )(?:ke )?(?:dalam )?jurang|(?:ke|ter)(?:cebur|jebur|cemplung)",
+  // Whoever is in a car is not always named: "mobil masuk jurang".
+  "(?:(?:mobil|truk)(?: \\p{L}+)? )?(?:jatuh|jatoh|terjun|terperosok|masuk) (?:ke )?(?:dalam )?jurang",
+  "(?:ke|ter)(?:cebur|jebur|cemplung)",
   "karam|(?:perahu|kapal|sampan)(?:nya)?(?: \\p{L}+)? terbalik",
   // Not "tidak sadar air sudah naik".
   `${CANNOT} (?:ber)?na[fp]as|(?:${NO}|${NOT_YET}) sadar(?:kan diri|(?= (?:kena|karena|krn|sejak|dari|setelah)\\b| ?(?:[,.;:!]|$)))`,
