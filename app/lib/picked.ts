@@ -33,6 +33,14 @@ async function keep(name: keyof Picked, choice: string): Promise<boolean> {
   return !isLost(answer) && answer.type === "opaqueredirect";
 }
 
+// Whether the page's data can be read now, asked for beside the router: a read that fails there takes the page's place.
+// The service worker answers a lost one with an order to load the page whole; one that comes makes it keep the page anew.
+export async function readAnew(page: string): Promise<boolean> {
+  const { pathname, search } = new URL(page, location.origin);
+  const answer = await withinTimeout(fetch(`${pathname === "/" ? "/_root" : pathname}.data${search}`));
+  return !isLost(answer) && answer.ok && !answer.headers.has("X-Remix-Reload-Document");
+}
+
 let lastKept: Theme | undefined;
 let lastPress: Promise<boolean> = Promise.resolve(true);
 

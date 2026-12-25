@@ -1,7 +1,7 @@
 import { type ComponentProps, useCallback, useState } from "react";
-import { useLocation, useRevalidator, useRouteLoaderData } from "react-router";
+import { useLocation, useRouteLoaderData } from "react-router";
 import { backHere } from "./help";
-import { pickTheme, usePicked } from "./picked";
+import { pickTheme, readAnew, usePicked } from "./picked";
 import { useText } from "./text";
 import { drawnTheme, nextTheme, type Theme } from "./theme";
 
@@ -18,7 +18,6 @@ export function useTheme(): Theme {
 export function useThemeSwitch(asRow = false) {
   const t = useText();
   const back = backHere(useLocation());
-  const { revalidate } = useRevalidator();
   const [failed, setFailed] = useState(false);
   const current = useTheme();
   const next = nextTheme(current);
@@ -33,12 +32,12 @@ export function useThemeSwitch(asRow = false) {
           setFailed(false);
           const kept = await pickTheme(value as Theme);
           setFailed(!kept);
-          // Read again, the page's kept copy is in this theme too.
-          if (kept) await revalidate();
+          // Read anew, the page's kept copy is in this theme too. The page itself is already.
+          if (kept) await readAnew(back);
         }}
       />
     ),
-    [revalidate],
+    [back],
   );
   return {
     form,

@@ -28,9 +28,14 @@ describe("theme switch", () => {
     expect((document.querySelector('input[name="back"]') as HTMLInputElement).value).toBe("/theme?view=map");
   });
 
-  test("a press shows at once, stays on the page and on its button, and the page is read again once kept", async () => {
+  test("a press shows at once, stays on the page and on its button, and its kept copy is made anew once kept", async () => {
     const { promise, resolve } = Promise.withResolvers<unknown>();
-    vi.stubGlobal("fetch", () => promise);
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (path: string) => {
+      asked.push(path);
+      // The page's data is lost: the theme is kept all the same, and the page stays.
+      return asked.length === 1 ? promise : Promise.reject(new TypeError("Load failed"));
+    });
     const loader = vi.fn(() => null);
     renderPage(<Switch />, { path: "/help", loader });
     const button = await screen.findByRole("button", { name: "Pakai tema gelap" });
@@ -41,8 +46,12 @@ describe("theme switch", () => {
     expect(document.activeElement).toBe(button);
     expect(loader).toHaveBeenCalledTimes(1);
     await act(async () => resolve({ type: "opaqueredirect" }));
-    await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole("status").textContent).toBe("");
+    await waitFor(() => expect(asked).toEqual(["/theme", "/help.data"]));
+    expect(loader).toHaveBeenCalledTimes(1);
+    expect([screen.getByRole("status").textContent, button.getAttribute("aria-label")]).toEqual([
+      "",
+      "Pakai tema terang",
+    ]);
   });
 
   test("one that could not be kept is taken back, says so until the next press, and asks nothing of the page", async () => {
@@ -58,7 +67,6 @@ describe("theme switch", () => {
     vi.stubGlobal("fetch", async () => ({ type: "opaqueredirect" }));
     fireEvent.click(button);
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(""));
-    await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
     expect(button.getAttribute("aria-label")).toBe("Pakai tema gelap");
   });
 
