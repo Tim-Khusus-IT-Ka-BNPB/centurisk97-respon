@@ -227,9 +227,126 @@ describe("reading a message with no model", () => {
     ["masjid 2 rusak berat 5", { worshipPlaces: 2, housesHeavy: 5 }],
     ["tidak ada yang meninggal 3 luka 2 anak hilang", { dead: 0, injured: 3 }],
     ["jalan merdeka 45 hilang 2 orang dan kami di atap", { missing: 2 }],
-    ["jalan merdeka 45 hilang 2 orang kami di atap", { missing: 45 }],
+    ["jalan merdeka 45 hilang 2 orang kami di atap", { missing: 2 }],
+    ["gempa 5,6 meninggal 12 orang luka 40 orang butuh tenda", { dead: 12, injured: 40 }],
+    ["gempa 5,6 meninggal 12 orang jalan putus", { dead: 12 }],
+    ["gempa 6,1 meninggal 14 tolong kirim tenda", { dead: 14 }],
+    ["gempa bumi 7 meninggal 12 orang luka 40 orang butuh tenda", { dead: 12, injured: 40 }],
+    ["izin lapor longsor 25 des 2026 meninggal 3 orang luka 7 orang mohon arahan", { dead: 3, injured: 7 }],
+    ["25 des 2026 meninggal", {}],
+    ["25 desember 2026 rumah rusak ringan 30 unit tolong", { housesLight: 30 }],
+    ["longsor 2026 meninggal 3 orang butuh orang", { dead: 3 }],
+    ["2000 rumah rusak berat", { housesHeavy: 2000 }],
+    ["2000 mengungsi", { displacedPeople: 2000 }],
+    ["longsor di jl mawar 12 meninggal 5 orang butuh alat berat", { dead: 5 }],
+    ["kp cibodas 3 luka2 13 org total 20 orang", { injured: 13 }],
+    ["kp cibodas 3 rumah rusak berat 19 trims", { housesHeavy: 19 }],
+    ["perum griya asri indah 3 meninggal 5 butuh orang", { dead: 5 }],
+    ["dari 40 orang meninggal 3 orang luka 7 orang mohon arahan", { dead: 3, injured: 7 }],
+    ["penduduk 1250 jiwa meninggal 2 orang hilang 1 orang tim sar masih mencari", { dead: 2, missing: 1 }],
+    ["jam 02 30 meninggal 3 orang masih dicari", { dead: 3 }],
+    ["-6,2088 106,8456 meninggal 3 orang butuh orang", { dead: 3 }],
+    ["update ke 2 19 pengungsi 37 terjebak tolong", { displacedPeople: 19 }],
+    ["2 meninggal 5 orang butuh evakuasi", { dead: 2 }],
+    ["2 orang meninggal 5 orang mohon bantuan", { dead: 2 }],
+    ["tinggi air 80 cm hilang 2 butuh bantuan", { missing: 2 }],
+    ["banjir hilang 17 jam 6 pagi", { missing: 17 }],
+    ["hilang 14 air masih tinggi", { missing: 14 }],
+    ["korban wafat 10 rusak ringan 24 rumah hilang 26 26/12", { dead: 10, housesLight: 24, missing: 26 }],
+    ["rumah terendam 19 trus hilang 12", { housesFlooded: 19, missing: 12 }],
+    ["5 rmh rusak berat 3 meninggal", { housesHeavy: 5, dead: 3 }],
+    ["rusak 24 rumah hilang 26", { missing: 26 }],
+    ["2 meninggal 5 orang butuh bantuan", { dead: 2 }],
+    ["desa sukamaju 3 orang meninggal 5 orang butuh orang", { dead: 3 }],
+    ["2000 orang mengungsi 5 orang butuh orang", { displacedPeople: 2000 }],
+    ["25 desember 12 orang meninggal", { dead: 12 }],
+    ["25 desember 12 meninggal", { dead: 12 }],
+    ["12026 mengungsi 5 orang butuh orang", { displacedPeople: 12026 }],
+    ["20261 mengungsi 5 orang butuh orang", { displacedPeople: 20261 }],
+    ["warga dari cibodas 2 orang meninggal 3 orang butuh orang", { dead: 2 }],
+    ["selamat 10 meninggal 2 kami di antara reruntuhan", { dead: 2 }],
+    ["ditemukan 2 meninggal 1 belum di temukan", { dead: 2 }],
+    ["ditemukan 2 meninggal 1 belum ditemukan", { dead: 2 }],
   ])("in a list with other figures each word still takes its own: %s", (text, told) => {
     expect(counts(text)).toEqual(told);
+  });
+
+  test.each([
+    ["longsor meninggal 2 orang jalan putus", { dead: 2 }],
+    ["longsor meninggal 2 orang luka 5 orang jembatan putus tolong", { dead: 2, injured: 5 }],
+    ["meninggal 2 orang sekolah roboh", { dead: 2 }],
+    ["korban jiwa 2 orang mengungsi ke gor", { dead: 2 }],
+    ["meninggal 2 orang hilang belum diketahui", { dead: 2 }],
+    ["gempa meninggal 2 luka banyak", { dead: 2 }],
+    ["hilang 2 orang jembatan putus", { missing: 2 }],
+    ["hilang 2 orang luka banyak", { missing: 2 }],
+    ["luka 5 orang mengungsi ke gor", { injured: 5 }],
+    ["luka 2 orang meninggal", { dead: 2 }],
+    ["mengungsi 50 orang luka", { injured: 50 }],
+    ["mengungsi 5 terendam", { housesFlooded: 5 }],
+    ["masjid 2 meninggal", { dead: 2 }],
+    ["rusak berat 5 terendam", { housesFlooded: 5 }],
+    ["meninggal 5 rumah terendam", { housesFlooded: 5 }],
+    ["korban 3 luka", { injured: 3 }],
+    ["korban 17 hilang 21 orang tertimbun", { missing: 17 }],
+    ["meninggal 2 orang tertimbun", { dead: 2 }],
+    ["mengungsi 5 terjebak", { displacedPeople: 5 }],
+    ["luka 3 rumah hanyut", {}],
+    ["selamat 10 meninggal 2 orang tertimbun", { dead: 2 }],
+    ["selamat 10 meninggal", { dead: 10 }],
+    ["ada yang selamat meninggal 5 luka", { dead: 5 }],
+    ["belum ada bantuan meninggal 2 orang jalan putus", { dead: 2 }],
+    ["ga ada yang meninggal 2 luka", { injured: 2 }],
+    ["blm ada korban meninggal 2 luka", { injured: 2 }],
+    ["ada yang meninggal 5 luka", { injured: 5 }],
+    ["banyak yg meninggal 5 orang luka", { dead: 5 }],
+    ["seorang meninggal dua luka", { injured: 2 }],
+    ["seorang warga meninggal 2 orang luka", { injured: 2 }],
+    ["belum ada yang meninggal 2 luka", { injured: 2 }],
+    ["tidak ada korban meninggal 2 orang luka", { injured: 2 }],
+  ])("a figure between two words is of the graver, unless its unit or what stands before tells: %s", (text, told) => {
+    expect(counts(text)).toEqual(told);
+  });
+
+  test("a line of its own is read by itself, with the figure on the line after it", () => {
+    for (const break_ of ["\n", "\r\n", "\n\n", " \n "]) {
+      const lines = (...all: string[]) => counts(all.join(break_));
+      expect(lines("Gempa 5,8", "Meninggal 2", "Luka 5", "Mengungsi 30", "Mohon bantuan")).toEqual({
+        dead: 2,
+        injured: 5,
+        displacedPeople: 30,
+      });
+      expect(lines("Penduduk 1250 jiwa", "Meninggal 2 orang", "Hilang 1 orang", "Tim SAR mencari")).toEqual({
+        dead: 2,
+        missing: 1,
+      });
+      expect(lines("Meninggal: 2 orang", "Hilang: nihil")).toEqual({ dead: 2 });
+      expect(lines("Meninggal 2", "Luka 5", "Jalan putus")).toEqual({ dead: 2, injured: 5 });
+      expect(lines("Meninggal", "2 orang", "Luka", "5")).toEqual({ dead: 2, injured: 5 });
+      expect(lines("Korban meninggal:", "2 orang luka")).toEqual({ dead: 2 });
+      expect(lines("12 mengungsi", "21 terjebak")).toEqual({ displacedPeople: 12 });
+    }
+  });
+
+  test("the 2 of a doubled word counts nothing, and the dead of last year are not of now", () => {
+    for (const text of [
+      "rumah2 terendam",
+      "orang2 meninggal",
+      "anak2 hilang",
+      "warga2 mengungsi",
+      "gara2 jembatan putus",
+    ])
+      expect(counts(text), text).toEqual({});
+    expect(counts("tahun lalu 2 orang hilang kemarin 3 orang hilang")).toEqual({ missing: 3 });
+    expect(
+      counts("tahun lalu gempa besar sekali 100 orang meninggal dunia di kampung sebelah karena tertimbun gempa lagi"),
+    ).toEqual({});
+    expect(counts("5 tahun lalu gempa 100 orang meninggal gempa pagi 5 orang luka")).toEqual({ injured: 5 });
+    expect(counts("tahun lalu gempa 100 orang meninggal sekarang 3 orang luka")).toEqual({ injured: 3 });
+    expect(read("tahun lalu longsor 5 orang meninggal kemarin longsor lagi")).toMatchObject({
+      lifeAtRisk: true,
+      fields: {},
+    });
   });
 
   test("how people are who have no field takes its own figure, on either side", () => {
