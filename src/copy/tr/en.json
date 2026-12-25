@@ -2251,7 +2251,7 @@
   "numbers.caution.119": "In areas that do not yet have a PSC (Public Safety Center), 119 is forwarded to the nearest hospital.",
   "numbers.group.info": "Information services",
   "offline.title": "No signal",
-  "offline.body": "This page has not been saved on your phone, so it cannot be opened yet. If your life is in danger, call 112 now.",
+  "offline.body": "This page has not been saved, so it cannot be opened yet. If your life is in danger, call 112 now.",
   "offline.home": "Go to the home page",
   "option.roadPassable.allVehicles.label": "Passable for all vehicles",
   "option.roadPassable.allVehicles.note": "Cars and trucks can still get through, possibly slowly",

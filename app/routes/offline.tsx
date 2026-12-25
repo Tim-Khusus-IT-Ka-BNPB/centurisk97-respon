@@ -1,4 +1,4 @@
-import { buttonStyles } from "@centurisk97/platform/kit";
+import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import { EmergencyCall } from "../components/organisms/NumberLines";
 import { Page } from "../components/organisms/Page";
@@ -31,9 +31,17 @@ function OfflineScreen() {
       <div className="flex">
         <EmergencyCall label={t("notice.lifeLine.call")} />
       </div>
-      <Link to="/" reloadDocument className={buttonStyles({ size: "main", className: "px-7 sm:self-start" })}>
-        {t("offline.home")}
-      </Link>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        {/* It stands at the address asked for, which an empty one asks for again. */}
+        {/* biome-ignore lint/a11y/useValidAnchor: an empty address is this page's own. */}
+        <a href="" className={buttonStyles({ size: "main", className: "px-7" })}>
+          <Icon name="rotateCw" className="size-5" />
+          {t("failed.reload")}
+        </a>
+        <Link to="/" reloadDocument className={buttonStyles({ variant: "secondary", size: "main", className: "px-7" })}>
+          {t("offline.home")}
+        </Link>
+      </div>
     </section>
   );
 }

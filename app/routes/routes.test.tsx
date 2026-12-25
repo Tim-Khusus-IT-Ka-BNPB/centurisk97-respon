@@ -16,6 +16,7 @@ import LanguageRoute, * as language from "./language";
 import * as manifest from "./manifest";
 import * as map from "./map";
 import NotFoundRoute, * as notFound from "./notFound";
+import OfflineRoute, * as offline from "./offline";
 import * as privacy from "./privacy";
 import * as security from "./security";
 import * as start from "./start";
@@ -93,6 +94,15 @@ describe("route modules", () => {
     expect(await screen.findByRole("heading", { name: "Halaman tidak ditemukan" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ke halaman awal" }).getAttribute("href")).toBe("/");
     expect(within(screen.getByRole("main")).getByRole("link", { name: "Bantuan" }).getAttribute("href")).toBe("/help");
+  });
+
+  test("the page for no signal asks for the page it stands in place of again, with no script, or leads home", async () => {
+    const loaderData = offline.loader({ request: visit() } as Args);
+    renderPage(routeElement(OfflineRoute, { loaderData }), { path: "/feed" });
+    expect(await screen.findByRole("heading", { name: "Tidak ada sinyal" })).toBeTruthy();
+    // Of an empty address, so of its own.
+    expect(screen.getByText("Muat ulang").getAttribute("href")).toBe("");
+    expect(screen.getByRole("link", { name: "Ke halaman awal" }).getAttribute("href")).toBe("/");
   });
 
   test("the app installs with its name, the kit's colours, icons and three ways in from the home screen", async () => {

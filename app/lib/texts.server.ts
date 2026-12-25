@@ -285,7 +285,7 @@ export const PAGE_TEXTS = {
     "hazard.",
     "stage.",
   ],
-  offline: [...SHELL, "offline."],
+  offline: [...SHELL, "offline.", "failed.reload"],
   about: [...SHELL, "about."],
   privacy: [...SHELL, "privacy."],
   notFound: [...SHELL, "notFound."],
