@@ -38,9 +38,14 @@ function optionSaid(options: readonly Option[], typed: string): string | null {
 // "ibu saya tidak ada" is no none at all.
 const THANKFUL =
   "alhamdulillah|syukur|syukurlah|untung|untungnya|puji|tuhan|sejauh|sampai|sementara|saat|ini|disini|di|sini";
+const COURTESY = "disini|di|sini|kok|ya|pak|bu|min|kak|mas|mbak";
 const NO_VICTIM = new RegExp(
   `^(?:(?:${THANKFUL}) )*(?:tidak(?: ada)?|belum ada|tiada|gaada|gada|nihil)(?: korban)?` +
-    `(?: (?:${THANKFUL}|sama|sekali|satupun|satu|pun|kok|ya|pak|bu|min|kak|mas|mbak))*$`,
+    `(?: (?:${THANKFUL}|sama|sekali|satupun|satu|pun|${COURTESY}))*$`,
+);
+// "Ya, ada korban", "banyak korban pak".
+const VICTIMS = new RegExp(
+  `^(?:(?:ya|iya|sudah) )?(?:ada|banyak|beberapa|ada (?:banyak|beberapa)) korban(?: (?:${COURTESY}))*$`,
 );
 const NONE_AT: Readonly<Record<string, string>> = { victims: "noVictims", emergencyVictims: "no" };
 
@@ -89,8 +94,10 @@ export function pressedInWords(card: Card, text: string): Press | null {
     case "choice": {
       // "Ya" to the one type the story named.
       const guess = card.confirm && YES.includes(words) ? card.options.find((option) => option.guess) : undefined;
-      const none = NO_VICTIM.test(wordsOf(words).join(" ")) ? NONE_AT[card.fieldId] : undefined;
-      const said = guess?.id ?? none ?? optionSaid(card.options, words);
+      const none = NONE_AT[card.fieldId];
+      const told = wordsOf(words).join(" ");
+      const victims = none && (NO_VICTIM.test(told) ? none : VICTIMS.test(told) ? "yes" : undefined);
+      const said = guess?.id ?? victims ?? optionSaid(card.options, words);
       return said === null ? null : press([said]);
     }
     case "placeConfirm":

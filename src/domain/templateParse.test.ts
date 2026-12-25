@@ -228,6 +228,10 @@ describe("reading a message with no model", () => {
     expect(read("2 orang meninggal, 3 orang hilang")).toMatchObject({ lifeAtRisk: true });
     expect(read("motor saya hanyut")).toMatchObject({ lifeAtRisk: false, fields: {} });
     expect(read("tidak ada yang terjebak")).toMatchObject({ lifeAtRisk: false, fields: {} });
+    // People hurt, or victims with no more said of them, are victims, and no life at risk.
+    for (const text of ["ya ada yang luka", "banyak korban"])
+      expect(read(text)).toMatchObject({ lifeAtRisk: false, fields: { victims: options("yes", text) } });
+    expect(read("tidak ada yang luka, sapi luka").fields).not.toHaveProperty("victims");
   });
 
   test("each span is read once, so families are not also people", () => {

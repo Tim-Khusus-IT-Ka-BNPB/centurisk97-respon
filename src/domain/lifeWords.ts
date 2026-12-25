@@ -170,10 +170,10 @@ const NOT = anyOf(
 );
 const ANYONE = anyOf(
   "yang|yg|nu|nan|nang|sing|korban|orang|org|warga|penduduk|jiwa|anak|keluarga|anggota|satu|satupun|pun|seorang|seorangpun",
-  "lagi|laporan|kabar|sampai|sampe|one|people|is|are|was|has|been|wong|tiyang|jalma|urang",
+  "lagi|laporan|kabar|sampai|sampe|jadi|menjadi|one|people|is|are|was|has|been|wong|tiyang|jalma|urang",
 );
-const HURT = "luka|luka-luka|terluka|cedera|cidera|sakit";
-const FATE = anyOf(DEAD, CAUGHT, BURIED, GONE, "h?ilang|mati|padem", HURT);
+const HURT = "luka|luka-luka|terluka|cedera|cidera|injured|wounded|hurt";
+const FATE = anyOf(DEAD, CAUGHT, BURIED, GONE, "h?ilang|mati|padem|sakit", HURT);
 // A none right before the word, said once for each of a list too: "tidak ada yang meninggal, hilang, atau terjebak".
 const DENIED = new RegExp(
   `(?<![\\p{L}\\p{N}])${NOT}(?: (?:sampai|sampe|tahu|tau|jelas|pasti|lagi))?(?: (?:ada|ana|ono|aya|ado))?(?: ${ANYONE})*` +
@@ -189,8 +189,9 @@ const LIST_JOINED = /(?:atau|ataupun|maupun|or)(?: (?:yang|yg))? $/;
 
 function denied(before: string, after: string): boolean {
   if (NONE_AFTER.test(after)) return true;
-  const none = DENIED.exec(before);
-  return none !== null && (!none[1] || LIST_JOINED.test(before) || LIST_WORD.test(after));
+  const list = ` ${before}`.replace(/ ?[,/] ?/g, ", ");
+  const none = DENIED.exec(list);
+  return none !== null && (!none[1] || LIST_JOINED.test(list) || LIST_WORD.test(after));
 }
 
 const SAFE =
@@ -214,6 +215,16 @@ function safeAgain(before: string, after: string, word: Word): boolean {
 const isHearsay = listed("kabar|kata|info|dengar|denger|konon");
 const CLAUSE = /[,.;:!?]/;
 
+// What stands beside a word found: its sentence before it, its clause before it, all after it and its clause after it.
+function around(text: string, match: RegExpExecArray) {
+  const said = text
+    .slice(0, match.index)
+    .split(/[.;:!?](?!\d)/)
+    .at(-1) as string;
+  const after = text.slice(match.index + match[0].length);
+  return { said, before: said.split(",").at(-1) as string, after, next: after.split(CLAUSE)[0] as string };
+}
+
 // Each word of the message that tells of a life at risk.
 export function lifeWords(message: string): readonly LifeWords[] {
   const text = withoutTokens(folded(message));
@@ -222,21 +233,13 @@ export function lifeWords(message: string): readonly LifeWords[] {
       string,
       string | undefined
     >;
-    const at = match.index;
-    const end = at + match[0].length;
     const word = {
       held: (caught ?? buried ?? inside ?? holding) !== undefined,
       caught: caught !== undefined,
       fades: (lost ?? dies) !== undefined,
     };
-    const said = text
-      .slice(0, at)
-      .split(/[.;:!?](?!\d)/)
-      .at(-1) as string;
-    const before = said.split(",").at(-1) as string;
-    const after = text.slice(end);
-    const next = after.split(CLAUSE)[0] as string;
-    if (denied(` ${said}`.replace(/ ?[,/] ?/g, ", "), after) || FIGURE_OF_SPEECH.test(after)) return [];
+    const { said, before, after, next } = around(text, match);
+    if (denied(said, after) || FIGURE_OF_SPEECH.test(after)) return [];
     if (dead === undefined) {
       const following = holding === undefined && thingAfter(wordsOf(next), word);
       const thing = following === false ? following : (thingBefore(wordsOf(before), word) ?? following);
@@ -245,7 +248,33 @@ export function lifeWords(message: string): readonly LifeWords[] {
     }
     const heard = wordsOf(before).some(isHearsay) ? "heardOf" : "seen";
     return [
-      { quote: `${before}${match[0]}${next}`.trim(), at, trapped: word.held ? heard : null, dead: dead !== undefined },
+      {
+        quote: `${before}${match[0]}${next}`.trim(),
+        at: match.index,
+        trapped: word.held ? heard : null,
+        dead: dead !== undefined,
+      },
     ];
   });
+}
+
+// "Ada yang luka", "banyak korban", "korban 3 orang", but not "korban banjir butuh selimut" or "korban materi".
+const VICTIMS = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:(?<hurt>${HURT}|luka2)|` +
+    `(?:ada|banyak|beberapa|jatuh|berjatuhan|timbul|memakan|menelan|menimbulkan|mengakibatkan|${NUMBER}) (?:(?:${NUMBER}|orang|org|warga|banyak|beberapa|yang|yg|jadi|menjadi) )*korban(?:nya)?|` +
+    `korban(?:nya)? (?:(?:ada|sudah|udah) )?(?:banyak|berjatuhan|${NUMBER} (?:orang|org|jiwa)))(?! (?:materi|material|harta|benda))(?![\\p{L}\\p{N}])`,
+  "gu",
+);
+
+// The clause that first tells of people hurt or of victims, whether or not anyone's life is at risk.
+export function victimWords(message: string): string | null {
+  const text = withoutTokens(folded(message));
+  for (const match of text.matchAll(VICTIMS)) {
+    const { said, before, after, next } = around(text, match);
+    if (denied(said, after) || after.startsWith(`${next}?`)) continue;
+    const word = { held: false, caught: false, fades: false };
+    if (match.groups?.hurt && (thingBefore(wordsOf(before), word) ?? thingAfter(wordsOf(next), word))) continue;
+    return `${before}${match[0]}${next}`.trim();
+  }
+  return null;
 }

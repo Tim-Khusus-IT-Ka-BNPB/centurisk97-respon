@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lifeWords } from "./lifeWords";
+import { lifeWords, victimWords } from "./lifeWords";
 
 describe("words of a life at risk, read by code", () => {
   test.each([
@@ -394,5 +394,59 @@ describe("words of a life at risk, read by code", () => {
       ["2 nelayan belum kembali", null],
     ] as const)
       expect(lifeWords(line)).toMatchObject([{ trapped }]);
+  });
+});
+
+describe("words of people hurt or of victims, with no life at risk", () => {
+  test.each([
+    ["ya *ada* yang luka", "ya ada yang luka"],
+    ["banjir, ada yang luka parah, rumah rusak", "ada yang luka parah"],
+    ["ibu saya terluka", "ibu saya terluka"],
+    ["2 orang luka", "2 orang luka"],
+    ["luka2 semua", "luka2 semua"],
+    ["someone is injured", "someone is injured"],
+    ["motor jatuh pengendaranya luka", "motor jatuh pengendaranya luka"],
+    ["kena genteng luka", "kena genteng luka"],
+    ["sudah ada korban", "sudah ada korban"],
+    ["banyak korban", "banyak korban"],
+    ["ada warga yang jadi korban", "ada warga yang jadi korban"],
+    ["ada 3 korban", "ada 3 korban"],
+    ["3 korban", "3 korban"],
+    ["korbannya banyak", "korbannya banyak"],
+    ["korban sudah berjatuhan", "korban sudah berjatuhan"],
+    ["korban 3 orang", "korban 3 orang"],
+    ["tidak ada korban jiwa, hanya luka ringan", "hanya luka ringan"],
+    ["tidak ada yang meninggal, tapi ada yang luka", "tapi ada yang luka"],
+    ["tidak ada korban luka, ada korban hilang", "ada korban hilang"],
+    ["ada korban? ya ada yang luka", "ya ada yang luka"],
+    ["bukan sapi, luka 2 orang", "luka 2 orang"],
+  ])("%s tells of them", (line, quote) => {
+    expect(victimWords(line)).toBe(quote);
+  });
+
+  test.each([
+    "tidak ada yang luka",
+    "tidak ada korban",
+    "tidak ada korban luka",
+    "tidak ada yang meninggal atau luka",
+    "belum ada yang jadi korban",
+    "belum ada yang menjadi korban",
+    "korban luka tidak ada",
+    "korban luka nihil",
+    "semoga tidak ada korban",
+    "0 orang luka",
+    "sapi saya luka",
+    "luka kambing saya",
+    "ada korban?",
+    "ada yang luka di sana?",
+    "korban banjir butuh selimut",
+    "ada korban materi",
+    "korban 5 rumah",
+    "ada korbanan",
+    "berada korban",
+    "terlukalah",
+    "banjir",
+  ])("%s tells of none", (line) => {
+    expect(victimWords(line)).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 import { UNIT as MEASURE, MONTH } from "./eventTime";
 import type { FieldId } from "./fields/catalogue";
 import type { HazardTypeId } from "./hazards";
-import { type LifeWords, lifeWords } from "./lifeWords";
+import { type LifeWords, lifeWords, victimWords } from "./lifeWords";
 import { type MaskedText, withoutTokens } from "./masking";
 import { findNumbers } from "./numbers";
 import { folded } from "./text";
@@ -157,10 +157,11 @@ export function templateParse(message: MaskedText): unknown {
   const risks = lifeWords(message);
   const left = withoutRefused(text);
   const counts = COUNT_WORDS.flatMap(([fieldId, words]) => proposed(left, fieldId, words, risks));
+  const victims = risks[0]?.quote ?? victimWords(message);
   const held = risks.find(({ trapped }) => trapped !== null);
   const fields = [
     ...(left !== text && counts.length === 0 ? putRight(text, left, risks) : counts),
-    ...risks.slice(0, 1).map(({ quote }) => ({ field: "victims", value: "yes", quote })),
+    ...(victims === null ? [] : [{ field: "victims", value: "yes", quote: victims }]),
     ...(held ? [{ field: "trapped", value: held.trapped, quote: held.quote }] : []),
   ];
   const hazardGuesses = HAZARD_WORDS.filter(([, pattern]) => pattern.test(text)).map(([hazardType]) => ({

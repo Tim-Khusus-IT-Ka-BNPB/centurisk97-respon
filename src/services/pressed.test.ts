@@ -73,6 +73,15 @@ describe("words that are a button of the card", () => {
     expect(optionsOf(cardOf({ kind: "choice", fieldId: "trapped" }), "tidak ada korban")).toBeNull();
   });
 
+  test("victims with no more said of them are the yes of either card", () => {
+    const emergency = cardOf({ kind: "emergencyVictims" });
+    for (const text of ["ada korban", "Banyak korban!", "ya, ada korban pak", "sudah ada beberapa korban di sini"])
+      for (const card of [victims, emergency]) expect(optionsOf(card, text), text).toEqual(["yes"]);
+    for (const text of ["ada korban jiwa", "banyak korban luka", "korban", "tolong ada korban"])
+      for (const card of [victims, emergency]) expect(optionsOf(card, text), text).toBeNull();
+    expect(optionsOf(cardOf({ kind: "choice", fieldId: "trapped" }), "ada korban")).toBeNull();
+  });
+
   test("anything more, or words two buttons share, is left to the story", () => {
     expect(optionsOf(depth, "selutut di depan rumah")).toBeNull();
     expect(optionsOf(depth, "ya")).toBeNull();
