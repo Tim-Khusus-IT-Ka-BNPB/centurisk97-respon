@@ -1,5 +1,6 @@
 import { buttonStyles, DocSection, FaqItem, Icon, Marked, SectionNav, StatusRegion } from "@centurisk97/platform/kit";
 import type { MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import { cn } from "../../lib/cn";
 import { hasSign } from "../../lib/hazardSigns";
@@ -117,12 +118,14 @@ function AdviceHit({
   );
 }
 
-// The way back to every question: with script the page drops its term in place, asking nothing.
+// The way back to every question: with script the page drops its term in place, asking nothing, and leads the reader
+// to the topics that stand there again.
 function ClearSearch({ onClear }: { readonly onClear: () => void }) {
   const t = useText();
   const clear = (event: MouseEvent) => {
     event.preventDefault();
-    onClear();
+    flushSync(onClear);
+    document.getElementById("help-topics")?.focus();
   };
   return (
     <Link to="/help" onClick={clear} className={buttonStyles({ variant: "link", className: "-ms-2" })}>

@@ -110,7 +110,7 @@ export function TopicDirectory({
   const t = useText();
   return (
     <section aria-labelledby="help-topics" className="flex flex-col gap-4 lg:gap-6">
-      <h2 id="help-topics" className={SECTION_TITLE}>
+      <h2 id="help-topics" tabIndex={-1} className={SECTION_TITLE}>
         {t("help.nav.label")}
       </h2>
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-10 wrap-anywhere md:grid-cols-2">

@@ -27,6 +27,12 @@ const help = (props: Partial<Parameters<typeof HelpScreen>[0]> = {}) =>
     { path: "/help" },
   );
 
+// The page as its route draws it, holding a term it can drop.
+function Cleared() {
+  const [query, setQuery] = useState<string | null>("zzqqxx");
+  return <HelpScreen education={EDUCATION} query={query} open={null} onClear={() => setQuery(null)} />;
+}
+
 afterEach(() => vi.useRealTimers());
 
 describe("the help centre", () => {
@@ -144,6 +150,12 @@ describe("the help centre", () => {
     // With script the link is not followed: no page is asked for, the page shows every question again.
     expect(fireEvent.click(screen.getByRole("link", { name: "Tampilkan semua pertanyaan" }))).toBe(false);
     expect(cleared).toHaveBeenCalledOnce();
+  });
+
+  test("the way back leads to the topics, which stand where the found ones were", async () => {
+    renderPage(<Cleared />, { path: "/help" });
+    fireEvent.click(await screen.findByRole("link", { name: "Tampilkan semua pertanyaan" }));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Topik bantuan" }));
   });
 
   test("no match is no dead end: 112, 117, the report and the way back", async () => {
