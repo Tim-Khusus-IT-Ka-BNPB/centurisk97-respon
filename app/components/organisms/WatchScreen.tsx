@@ -29,6 +29,8 @@ const threatName = (t: Text, code: string) => (t.has(`info.threat.${code}`) ? t(
 
 type Regency = NonNullable<Watch["forecast"]>["regencies"][number];
 
+const inWib = (t: Text, utc: string) => `${dateTimeText(t, { utc, zone: "WIB" })} WIB`;
+
 // How many regencies stand at a level, in the colour the map gives it: the words say it too.
 function LevelCount({ level, count }: { readonly level: Regency["level"]; readonly count: number }) {
   const t = useText();
@@ -168,9 +170,7 @@ const Forecast = memo(function Forecast({
       ) : (
         <>
           <p className="max-w-[65ch] text-pretty text-meta text-muted">
-            {dated
-              ? t("sigap.info.text")
-              : t("watch.forecast.lead", { time: dateTimeText(t, { utc: forecast.madeAt, zone: "WIB" }) })}
+            {dated ? t("sigap.info.text") : t("watch.forecast.lead", { time: inWib(t, forecast.madeAt) })}
           </p>
           {forecast.regencies.length === 0 ? <p className="py-2">{t("watch.forecast.none")}</p> : null}
           <div className="flex flex-col">
@@ -277,7 +277,7 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
           <p className="text-meta text-muted">
             {t("watch.volcano.source", {
               source: volcanoes.source,
-              time: dateTimeText(t, { utc: volcanoes.madeAt, zone: "WIB" }),
+              time: inWib(t, volcanoes.madeAt),
             })}
           </p>
           {volcanoes.raised.length === 0 ? (
