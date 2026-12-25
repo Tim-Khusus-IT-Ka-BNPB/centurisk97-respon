@@ -300,6 +300,24 @@ describe("the desk's alarm", () => {
     expect(answer.ringing).toEqual({ total: 21, lesser: 0 });
   });
 
+  test("gives each village a place before any village gets a second", async () => {
+    await query`update ticket set status = 'seen'`;
+    const phone = await boundPhone();
+    const tickets: string[] = [];
+    for (let one = 0; one < 22; one += 1) {
+      clock.advance(9 * 3_600_000);
+      tickets.unshift(((await tap(phone)).json as { ticketNumber: string }).ticketNumber);
+      await query`update report set owner_slot = ${`village-${one}`} where ticket_number = ${tickets[0]}`;
+    }
+    // The oldest two come from villages of their own.
+    const [second, first] = [tickets[20] as string, tickets[21] as string];
+    await query`update report set village_code = '11.01.01.0001' where ticket_number = ${second}`;
+    await query`update report set village_code = '11.01.01.0002' where ticket_number = ${first}`;
+    const answer = deskEmergenciesSchema.parse((await desk().call("GET", "/desk/emergencies")).json);
+    expect(answer.emergencies.map((one) => one.ticketNumber)).toEqual([...tickets.slice(0, 18), second, first]);
+    expect(answer.ringing).toEqual({ total: 22, lesser: 0 });
+  });
+
   test("is read by staff alone, 400 times an hour", async () => {
     expect((await browser(fetchApi).call("GET", "/desk/emergencies")).status).toBe(401);
     const key = await hmacKey(bindings.settings.keyHmacSecret, "subject", "staff:staff-desk-1");

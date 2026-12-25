@@ -120,11 +120,16 @@ export async function openEmergencies(
         select *, count(*) over () as total, count(*) filter (where for_less) over () as lesser,
           row_number() over (partition by sender order by for_less, rang_at desc, ticket_number desc) as place
         from ringing
+      ), taken as (
+        select *, row_number() over (partition by village_code order by for_less, rang_at desc, ticket_number desc) as turn
+        from placed where place = 1
+      ), shown as (
+        select * from taken order by for_less, turn, rang_at desc, ticket_number desc limit ${limit}
       )
       select p.*, (v.fields #>> '{place,value,villageName}') as village_name,
         (v.fields #>> '{place,value,regencyName}') as regency_name
-      from placed p join report_version v on v.report_id = p.id and v.version = 1
-      where p.place = 1 order by p.for_less, p.rang_at desc, p.ticket_number desc limit ${limit}`,
+      from shown p join report_version v on v.report_id = p.id and v.version = 1
+      order by p.for_less, p.rang_at desc, p.ticket_number desc`,
   );
   return {
     open: found.map((one) => ({
