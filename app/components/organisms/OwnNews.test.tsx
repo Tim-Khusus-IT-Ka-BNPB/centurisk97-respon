@@ -1,8 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createRoutesStub, redirect, useNavigate } from "react-router";
 import { describe, expect, test } from "vitest";
 import type { NewsItem, OwnReportDetail } from "../../../src/contract/ownReport";
+import { TextContext } from "../../lib/text";
 import { OWN_REPORT } from "../../testing/ownReport";
-import { never, renderPage } from "../../testing/render";
+import { never, renderPage, text } from "../../testing/render";
 import { OwnNews } from "./OwnNews";
 
 const PATH = "/reports/LA-231126-01";
@@ -36,6 +38,19 @@ function draw(report: OwnReportDetail) {
   });
   return { ...view, posted };
 }
+
+function WithBack() {
+  const navigate = useNavigate();
+  return (
+    <TextContext.Provider value={text}>
+      <OwnNews report={withNews({ items: [] })} />
+      <button type="button" onClick={() => navigate(-1)}>
+        Back
+      </button>
+    </TextContext.Provider>
+  );
+}
+const List = () => <p>Laporan saya</p>;
 
 describe("news of one's own report", () => {
   test("each item in the reporter's words, the newest first, what is new marked and counted", async () => {
@@ -75,5 +90,17 @@ describe("news of one's own report", () => {
     renderPage(<OwnNews report={withNews({ items: [], stopped: true })} />, { path: PATH });
     expect(await screen.findByText(/Status dan balasan tetap bisa dibaca di sini/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Nyalakan kabar" }) as HTMLButtonElement).value).toBe("newsStart");
+  });
+
+  test("Back leaves the report, never to what an earlier press said", async () => {
+    const Stub = createRoutesStub([
+      { path: PATH, Component: WithBack, action: () => redirect(`${PATH}?saved=newsStop`) },
+      { path: "/reports", Component: List },
+    ]);
+    render(<Stub initialEntries={["/reports", PATH]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Hentikan kabar" }));
+    expect((await screen.findByRole("status")).textContent).toBe("Kabar untuk laporan ini dihentikan.");
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByText("Laporan saya")).toBeTruthy();
   });
 });

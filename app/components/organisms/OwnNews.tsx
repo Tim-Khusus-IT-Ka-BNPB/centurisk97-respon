@@ -145,7 +145,13 @@ function Switch({ stopped, refusal }: { readonly stopped: boolean; readonly refu
   const act = stopped ? "newsStart" : "newsStop";
   const busy = useBusy(act, "action");
   return (
-    <Form method="post" preventScrollReset className="flex flex-col items-start gap-3 border-t border-line pt-4">
+    // In place of the page before it, so Back never says of the last press what this one undid.
+    <Form
+      method="post"
+      replace
+      preventScrollReset
+      className="flex flex-col items-start gap-3 border-t border-line pt-4"
+    >
       <p className="text-meta text-muted">{t(stopped ? "news.stopped" : "news.lead")}</p>
       {refusal !== null ? (
         <Refused envelope={refusal.envelope} lost="info.warn.failed" />
