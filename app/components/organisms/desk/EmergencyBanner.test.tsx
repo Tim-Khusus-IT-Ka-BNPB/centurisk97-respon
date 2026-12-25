@@ -1,6 +1,6 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { createRoutesStub } from "react-router";
+import { createRoutesStub, MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { DeskEmergencies, DeskEmergency } from "../../../../src/contract/desk";
 import { TextContext } from "../../../lib/text";
@@ -239,6 +239,24 @@ describe("the desk's emergencies", () => {
     answer(() => Response.json({ emergencies: [SECOND] }));
     await later(20_000);
     expect(screen.getByRole("alert").textContent).toBe("1 laporan darurat belum dibuka");
+  });
+
+  test("the page's own list from such a service is counted the same, and what comes with it still rings", async () => {
+    const old = (...emergencies: DeskEmergency[]) => ({ emergencies }) as unknown as DeskEmergencies;
+    const at = (given: DeskEmergencies) => (
+      <TextContext.Provider value={text}>
+        <MemoryRouter initialEntries={["/desk"]}>
+          <EmergencyBanner initial={given} />
+        </MemoryRouter>
+      </TextContext.Provider>
+    );
+    const view = render(at(ringing([FIRST])));
+    view.rerender(at(old(FIRST)));
+    expect(screen.getByRole("alert").textContent).toBe("1 laporan darurat belum dibuka");
+    expect(alarm.sound).not.toHaveBeenCalled();
+    view.rerender(at(old(SECOND, FIRST)));
+    expect(screen.getByRole("alert").textContent).toBe("2 laporan darurat belum dibuka");
+    expect(alarm.notify.mock.calls.map(([, , link]) => link)).toEqual(["/desk/LA-241126-02"]);
   });
 
   test("a refused or lost read keeps what was there", async () => {

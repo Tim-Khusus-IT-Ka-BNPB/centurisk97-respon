@@ -1,5 +1,5 @@
 import { Icon, useScrollRow } from "@centurisk97/platform/kit";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import type { DeskEmergencies, DeskEmergency } from "../../../../src/contract/desk";
 import { hazardKey } from "../../../../src/copy/hazardKey";
@@ -103,8 +103,9 @@ function Rows({ emergencies }: { readonly emergencies: readonly DeskEmergency[] 
 // notification for each new one once the officer has turned the alarm on in the menu.
 export function EmergencyBanner({ initial }: { readonly initial: DeskEmergencies }) {
   const t = useText();
-  const now = useEmergencies(initial);
-  const heard = useRef(initial);
+  const given = useMemo(() => counted(initial), [initial]);
+  const now = useEmergencies(given);
+  const heard = useRef(given);
   useEffect(() => {
     const before = heard.current;
     heard.current = now;
