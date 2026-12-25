@@ -16,13 +16,16 @@ import { TitleBand } from "./PageBanner";
 import { ReportEvent, ReportStatus } from "./ReportProgress";
 import { SavedNotice } from "./SavedNotice";
 
-type TrackingState =
-  | { readonly kind: "loading" }
-  // Stale: the last read failed; the report shown is the one read before, with the unreachable note.
-  | { readonly kind: "ok"; readonly tracking: Tracked; readonly stale?: boolean }
-  | { readonly kind: "notFound" }
+// A read that brought no report, though there may be one.
+type Unread =
   | { readonly kind: "limit"; readonly limit: number; readonly minutes: number }
   | { readonly kind: "unavailable" };
+type TrackingState =
+  | { readonly kind: "loading" }
+  // Stale: the last read failed so; the report shown is the one read before, with its note.
+  | { readonly kind: "ok"; readonly tracking: Tracked; readonly stale?: Unread }
+  | { readonly kind: "notFound" }
+  | Unread;
 
 const REFRESH_MS = 30_000;
 
@@ -77,10 +80,10 @@ function useTracking(): {
       if (document.visibilityState === "hidden") return;
       const next = await readTracking(token);
       if (!live) return;
-      const lost = next.kind === "unavailable";
       // One failed read never takes a report off the screen.
-      setState((shown) => (lost && shown.kind === "ok" ? { ...shown, stale: true } : next));
-      setRetried((was) => (lost && was !== null ? "failed" : null));
+      const failed = next.kind === "unavailable" || next.kind === "limit";
+      setState((shown) => (failed && shown.kind === "ok" ? { ...shown, stale: next } : next));
+      setRetried((was) => (failed && was !== null ? "failed" : null));
     };
     void read();
     const timer = setInterval(read, REFRESH_MS);
@@ -204,7 +207,8 @@ const handOn = (note: HTMLDivElement) => () => {
 export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
   const t = useText();
   const { state, retried, retry } = useTracking();
-  const unreachable = state.kind === "unavailable" || (state.kind === "ok" && state.stale === true);
+  const unread = state.kind === "ok" ? state.stale : state;
+  const unreachable = unread?.kind === "unavailable";
   // With no script nothing will load: the page names itself, and the noscript line says why.
   const reading = useHydrated() && state.kind === "loading";
   const found = state.kind === "ok" ? state.tracking : null;
@@ -242,8 +246,8 @@ export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
             </a>
           </Notice>
         </noscript>
-        {state.kind === "limit" ? (
-          <Notice kind="limit">{t("tracking.limit", { limit: state.limit, minutes: state.minutes })}</Notice>
+        {unread?.kind === "limit" ? (
+          <Notice kind="limit">{t("tracking.limit", { limit: unread.limit, minutes: unread.minutes })}</Notice>
         ) : null}
         {unreachable ? (
           <Notice kind="danger">

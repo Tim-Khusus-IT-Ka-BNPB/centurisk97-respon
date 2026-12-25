@@ -302,6 +302,18 @@ describe("tracking page", () => {
     expect(await screen.findByText(/Buka lagi dalam 1 menit/)).toBeTruthy();
   });
 
+  test("the limit met while a report is on screen is told over it, and the report stays", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    answer(200, tracking);
+    draw();
+    await screen.findByRole("heading", { level: 1, name: "LA-231126-01" });
+    answer(429, { error: { params: { limit: 300 } }, retryAt: null });
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(await screen.findByText(/Buka lagi dalam 1 menit/)).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Status laporan" })).toBeTruthy();
+    expect(screen.queryByText(/layanan sedang terganggu/)).toBeNull();
+  });
+
   test("a failing service, or no connection, says it will try again", async () => {
     answer(503, {});
     const { unmount } = draw();
