@@ -159,6 +159,10 @@ describe("the reporter's line for a card answer", () => {
       answerLine(card, ["allNone"], { dead: "2", missing: " ", extra: "Uji Satu" }, { name: "Uji Satu", number: null }),
     ).toBe("Tidak ada semua, Meninggal: 2, [nama pelapor]");
     expect(answerLine(card, ["nonsense"], {}, { name: null, number: null })).toBe("");
+    // Pressed with every box filled the button answers for them all; with none pressed the boxes do.
+    const boxes = { dead: "2", missing: "1" };
+    expect(answerLine(card, ["allNone"], boxes, { name: null, number: null })).toBe("Tidak ada semua");
+    expect(answerLine(card, [], boxes, { name: null, number: null })).toBe("Meninggal: 2, Hilang: 1");
   });
 
   test("the browser's time and date boxes are said as the app writes them", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { FieldStates } from "../fieldState";
+import type { FieldState, FieldStates } from "../fieldState";
 import { type AnswerContext, applyAnswer, type CardAnswer } from "./answer";
 import { type DraftContent, EMPTY_CONTENT, type Question } from "./content";
 
@@ -64,6 +64,24 @@ describe("number forms", () => {
       states(apply(victims, answer(["allNone"]), with_({ dead: { state: "confirmedUnknown", origin: "boxEntry" } })))
         ?.dead,
     ).toEqual({ state: "none", origin: "tappedOption" });
+  });
+
+  test("a form button pressed with no box left empty is for what they hold", () => {
+    const told = with_({ dead: { state: "value", value: 2, origin: "quote", quote: "dua meninggal" } });
+    const filled = { dead: "2", missing: "0", injured: "ada" };
+    const every = (state: FieldState) => ({ dead: state, missing: state, injured: state });
+    expect(states(apply(victims, answer(["allNone"], filled), told))).toEqual(
+      every({ state: "none", origin: "tappedOption" }),
+    );
+    expect(states(apply(victims, answer(["allUnknown"], filled), told))).toEqual(
+      every({ state: "confirmedUnknown", origin: "tappedOption" }),
+    );
+    // One left empty, or only spaces in it, and it settles that one.
+    expect(states(apply(victims, answer(["allNone"], { ...filled, injured: " " }), told))).toMatchObject({
+      dead: { state: "value", value: 2 },
+      injured: { state: "none", origin: "tappedOption" },
+    });
+    expect(apply(victims, answer([], filled), told).kind).toBe("invalid");
   });
 
   test("ada, a fraction and a count over the maximum are refused naming each box; buttons other than the two are stale", () => {

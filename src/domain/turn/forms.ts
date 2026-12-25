@@ -49,6 +49,10 @@ const NOT_YET_KNOWN: FieldState = { state: "notYetKnown" };
 // A box filled from the reporter's words keeps its value when a form button settles the rest.
 const keepsValue = (state: FieldState | undefined) => state?.state === "value" || state?.state === "none";
 
+// A form button settles the boxes left empty. With none left empty it was pressed for what they hold.
+export const answersAll = (values: Readonly<Record<string, string>>, ids: readonly string[]): boolean =>
+  ids.every((id) => tidy(values[id] ?? "") !== "");
+
 // One number form: a 0 is a none, an empty box is not yet known.
 export function answerNumbers(fieldIds: readonly FieldId[], answer: CardAnswer, content: DraftContent): Applied {
   const action = answer.optionIds[0];
@@ -56,15 +60,16 @@ export function answerNumbers(fieldIds: readonly FieldId[], answer: CardAnswer, 
     return STALE;
   const states: Partial<Record<FieldId, FieldState>> = {};
   const errors: FieldError[] = [];
+  const all = action !== undefined && answersAll(answer.values, fieldIds);
   for (const fieldId of fieldIds) {
     const { max } = fieldById(fieldId) as { max: number };
-    const typed = tidy(answer.values[fieldId] ?? "");
+    const typed = all ? "" : tidy(answer.values[fieldId] ?? "");
     const box = readCountBox(typed, max);
     if (UNKNOWN_WORDS.test(typed)) states[fieldId] = { state: "confirmedUnknown", origin: "boxEntry" };
     else if (NONE_WORDS.test(typed)) states[fieldId] = { state: "none", origin: "boxEntry" };
     else if (box.kind === "error") errors.push({ fieldId, rule: box.rule, params: { label: labelOf(fieldId), max } });
     else if (box.kind === "count") states[fieldId] = countState(box.count, "boxEntry");
-    else if (action !== undefined && keepsValue(content.states[fieldId])) continue;
+    else if (action !== undefined && !all && keepsValue(content.states[fieldId])) continue;
     else if (action === "allNone") states[fieldId] = { state: "none", origin: "tappedOption" };
     else if (action === "allUnknown") states[fieldId] = { state: "confirmedUnknown", origin: "tappedOption" };
     else states[fieldId] = NOT_YET_KNOWN;

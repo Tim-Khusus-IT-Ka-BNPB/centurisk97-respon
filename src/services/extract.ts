@@ -9,6 +9,7 @@ import { maskText, type Reporter } from "../domain/masking";
 import { modelRequest } from "../domain/modelRequest";
 import { declinedParse, templateParse, withWordGuesses } from "../domain/templateParse";
 import type { DraftContent } from "../domain/turn/content";
+import { answersAll } from "../domain/turn/forms";
 import { answeredFor } from "../domain/turn/freeText";
 import { DECLINED } from "../ports/model";
 import type { ServiceBindings } from "./bindings";
@@ -75,9 +76,11 @@ export function answerLine(
     if (label) parts.push(label);
   }
   const fields = "fields" in card ? card.fields : [];
+  const ids = fields.map((field) => field.id);
+  const settled = card.kind === "numberForm" && optionIds.length > 0 && answersAll(values, ids);
   for (const [id, raw] of Object.entries(values)) {
     const typed = raw.trim();
-    if (typed === "" || hiddenBox(card, id, optionIds)) continue;
+    if (typed === "" || settled || hiddenBox(card, id, optionIds)) continue;
     const label = fields.length > 1 ? textOf(fields.find((field) => field.id === id)?.labelKey ?? "") : null;
     const shown = card.kind === "timeCard" ? timeText(id, typed) : typed;
     parts.push(label ? `${label}: ${shown}` : shown);
