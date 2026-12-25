@@ -289,6 +289,16 @@ describe("news for a sent report", () => {
     expect(await versions(ticket)).toHaveLength(3);
   });
 
+  test("a line that tells of people and of a photo to come is news in words, then opens the photos", async () => {
+    const { phone, ticket } = await sentReport();
+    let draft = await say(phone, await opened(phone, ticket), "Ada 2 orang tertimbun di sini, saya kirim foto");
+    while (draft.card.kind === "choice") draft = await taken(phone, draft, { optionIds: ["unknown"] });
+    expect(draft.card.kind).toBe("photos");
+    draft = await taken(phone, draft, { optionIds: ["cannotSend"] });
+    expect((await send(phone, draft)).status).toBe(201);
+    expect(JSON.stringify((await read(ticket)).versions)).toContain("Ada 2 orang tertimbun di sini, saya kirim foto.");
+  });
+
   test("nothing new is nothing sent: an empty box changes nothing", async () => {
     const { phone, ticket } = await sentReport();
     let draft = await say(phone, await opened(phone, ticket), "dua orang meninggal");
