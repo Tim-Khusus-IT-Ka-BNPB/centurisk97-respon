@@ -16,6 +16,7 @@ import type { HazardTypeId } from "../hazards";
 import type { FieldError } from "../identityForm";
 import { LENGTHS } from "../limits";
 import type { MaskedText } from "../masking";
+import { isCorrecting, refusedFields, withoutRefused } from "../templateParse";
 import { folded, spoken, tidy, wordsOf } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
 import { versionChanges } from "../versions";
@@ -230,21 +231,13 @@ export function answeredFor(content: DraftContent, message: string): FieldStates
   return { hazardType };
 }
 
-// The words of a correction that only say it is one: "maaf, yang tadi salah ketik, maksud saya".
-const CORRECTING = new RegExp(
-  `^(?:${[
-    "(?:koreksi|ralat|maksud|harus|seharus|benar|bener|sebenar|sebener|jumlah|data|laporan|korban|tulisan)(?:nya|ku)?",
-    "maaf|sorry|yang|tadi|saya|kami|salah|keliru|betul|tapi|tetapi|melainkan|ternyata|cuma|hanya|jadi|tulis|ketik|sebut|hitung",
-  ].join("|")})$`,
-);
-
 // Whether a message holds words of its own beside the ones its answers quote; one alone is mostly "di" or "pak". Those
 // of a correction, and what it says is not so, are none.
 function tellsMore(message: MaskedText, answers: readonly { readonly quote: string }[], correction: boolean): boolean {
   let rest = folded(message);
   for (const { quote } of answers) rest = rest.replace(folded(quote), "");
-  if (correction) rest = rest.replace(NOT_SO, "");
-  return wordsOf(rest).filter((word) => word.length > 3 && !(correction && CORRECTING.test(word))).length > 1;
+  if (correction) rest = withoutRefused(rest);
+  return wordsOf(rest).filter((word) => word.length > 3 && !(correction && isCorrecting(word))).length > 1;
 }
 
 // Whether an answer now says something else than the words of it the chronology tells: the words that changed it
@@ -315,7 +308,11 @@ export function applyStory(
   const answers = (Object.entries(states) as [FieldId, FieldState][])
     .filter(([id, state]) => !(id === "victims" && state.state === "value") && !needsRescue(id, state))
     .map(([, state]) => state as { readonly quote: string });
-  const tells = tellsMore(message, answers, correction && answers.length > 0);
+  // A correction that changed nothing, or refuses a figure that stands, is told whole: what it says would be lost.
+  const untaken =
+    correction &&
+    (versionChanges(content.states, after).length === 0 || refusedFields(message).some((id) => !(id in states)));
+  const tells = untaken ? tellsMore(message, [], false) : tellsMore(message, answers, correction);
   // More of the story after the chronology is settled joins it. Words that correct answers join it where they tell
   // more than those. In news, words of a danger join it always, and so do words that change nothing else: they could
   // not be sent otherwise. Said again in the same words, it is there already.

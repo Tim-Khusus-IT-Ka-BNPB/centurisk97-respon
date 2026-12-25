@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { validateExtraction } from "./extraction";
 import { maskText } from "./masking";
-import { declinedParse, templateParse, withWordGuesses } from "./templateParse";
+import { declinedParse, refusedFields, templateParse, withoutRefused, withWordGuesses } from "./templateParse";
 
 const read = (text: string) => {
   const message = maskText(text, { name: null, number: null });
@@ -65,6 +65,60 @@ describe("reading a message with no model", () => {
     expect(counts("atap rumah rusak berat")).toEqual({});
     expect(counts("beberapa rumah rusak berat")).toEqual({});
     expect(counts("belas rumah rusak berat")).toEqual({});
+  });
+
+  test.each([
+    ["bukan 3 orang meninggal, tapi 2 orang", { dead: 2 }],
+    ["bukan 3 orang meninggal tapi 2 orang pak", { dead: 2 }],
+    ["bukan 3 orang meninggal tetapi 2", { dead: 2 }],
+    ["bukan tiga orang meninggal melainkan dua orang", { dead: 2 }],
+    ["bukan 3 orang yang meninggal yang benar cuma 2 orang", { dead: 2 }],
+    ["bukan 3 orang meninggal yg benar 2", { dead: 2 }],
+    ["bukan 3 orang meninggal harusnya 2", { dead: 2 }],
+    ["bukan 3 orang meninggal. 2 orang", { dead: 2 }],
+    ["bukan 3 orang meninggal; 2 orang", { dead: 2 }],
+    ["yang meninggal bukan 3 orang tapi 2 orang", { dead: 2 }],
+    ["yang meninggal 2 orang bukan 3", { dead: 2 }],
+    ["bukan yang meninggal 3 tapi 2", { dead: 2 }],
+    ["3 orang meninggal itu salah, yang benar 2 orang meninggal", { dead: 2 }],
+    ["3 orang meninggal itu keliru, 2 orang", { dead: 2 }],
+    ["3 orang meninggal salah yang benar 2", { dead: 2 }],
+    ["3 orang meninggal salah ketik harusnya 2 orang", { dead: 2 }],
+    ["3 orang meninggal salah 2 orang", { dead: 2 }],
+    ["jumlah meninggal 1.200 orang itu salah, 1.120 orang", { dead: 1120 }],
+    ["bukan 1.200 kk mengungsi tapi 1.300 kk", { displacedFamilies: 1300 }],
+    ["bukan dua belas orang luka tapi dua puluh orang", { injured: 20 }],
+    ["bukan 3 rumah rusak berat tapi 5", { housesHeavy: 5 }],
+    ["bukan 3 orang hilang tapi 2 orang", { missing: 2 }],
+    ["bukan 3 orang meninggal tapi 2 orang luka", { injured: 2 }],
+    ["bukan 3 orang meninggal, bukan 4 orang meninggal, tapi 2 orang", { dead: 2 }],
+    // A figure of another thing, two of them, or one that two things may have, is no answer.
+    ["bukan 3 motor hilang tapi 2", {}],
+    ["bukan 3 orang meninggal tapi 2 rumah", {}],
+    ["bukan 3 orang meninggal tapi 2 ambulans", {}],
+    ["bukan 3 orang meninggal tapi luka berat", {}],
+    ["bukan 3 meninggal atau hilang tapi 2", {}],
+    ["bukan 3 orang tapi 2 orang", {}],
+    // Words that refuse no figure.
+    ["sekolah, 2 orang", {}],
+    ["bukan hoaks 3 orang meninggal", { dead: 3 }],
+    ["bukan cuma 3 orang meninggal", { dead: 3 }],
+    ["bukan satu-satunya korban, 3 orang meninggal", { dead: 3 }],
+    ["3 orang meninggal, kalau tidak salah", { dead: 3 }],
+    ["3 orang meninggal kalau tidak salah", { dead: 3 }],
+    ["3 orang meninggal salah satunya anak kecil", { dead: 3 }],
+    ["3 orang meninggal salah jalur evakuasi", { dead: 3 }],
+  ])("a figure put right is read, and the one refused is not: %s", (text, told) => {
+    expect(counts(text)).toEqual(told);
+  });
+
+  test("the refused half gives way to commas, and names the figures it takes back", () => {
+    expect(withoutRefused("bukan 3, tapi 2")).toBe(",,,,,,,, tapi 2");
+    expect(refusedFields("*Bukan* 3 orang meninggal tapi luka berat")).toEqual(["dead"]);
+    expect(refusedFields("3 orang luka, bukan meninggal")).toEqual(["dead"]);
+    expect(refusedFields("meninggal 2, bukan meninggal 3")).toEqual(["dead"]);
+    expect(refusedFields("dua rumah rusak berat bukan tiga")).toEqual([]);
+    expect(refusedFields("dua orang meninggal")).toEqual([]);
   });
 
   test("only people count as missing, before or after the word", () => {
@@ -184,7 +238,13 @@ describe("reading a message with no model", () => {
       reply: null,
       topic: "disaster",
     });
-    expect(raw("3 rumah hilang")).toMatchObject({ fields: [] });
+    for (const text of [
+      "3 rumah hilang",
+      "bukan 3 motor hilang tapi 2",
+      "bukan 3 orang tapi 2 orang",
+      "bukan 3 rumah rusak berat tapi banyak",
+    ])
+      expect(raw(text)).toMatchObject({ fields: [] });
     expect(raw("belas rumah rusak berat, tidak ada yang hilang")).toEqual({
       fields: [
         { field: "housesHeavy", value: "undefined", quote: "belas rumah rusak berat" },

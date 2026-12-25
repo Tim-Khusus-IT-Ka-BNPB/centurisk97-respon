@@ -703,10 +703,13 @@ describe("a story applied", () => {
         content: { states: { injured: { value: 2 }, chronology: { value: { note: "Air naik. koreksi, 2 luka." } } } },
       });
       // What it tells beside the answer joins it; what says that it is a correction, and what is not so, does not.
-      const noteAt = (card: Parameters<typeof applyStory>[0], text: string, quote: string) => {
+      const noteAt = (card: Parameters<typeof applyStory>[0], text: string, quote: string, before = 3) => {
         const { chronology } = settled;
+        const dead = { ...settled.dead, value: before };
         const states = {
           ...settled,
+          dead,
+          victims: { state: "value", value: "yes", origin: "tappedOption" },
           chronology: { ...chronology, value: { ...value, note: "Air naik." } },
         } as FieldStates;
         const told = apply(states, text, { dead: count(5, quote) }, {}, card);
@@ -727,8 +730,12 @@ describe("a story applied", () => {
           "5 meninggal, bukan tiga orang seperti tadi",
           "bukan tiga orang meninggal seperti tadi tapi 5 meninggal",
           "ralatnya: 5 meninggal ternyata",
+          "tiga orang meninggal dunia itu salah, yang benar 5 meninggal",
         ])
           expect(noteAt(card, text, "5 meninggal"), text).toBe("Air naik.");
+        // One that changes nothing, or takes back a figure that stands, is told whole.
+        expect(noteAt(card, "koreksi, 5 orang", "5 orang", 5)).toBe("Air naik. koreksi, 5 orang.");
+        expect(noteAt(card, "5 meninggal, bukan luka", "5 meninggal")).toBe("Air naik. 5 meninggal, bukan luka.");
       }
     });
 

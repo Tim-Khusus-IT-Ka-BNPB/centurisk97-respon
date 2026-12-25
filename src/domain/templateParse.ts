@@ -44,7 +44,39 @@ const HAZARD_WORDS: readonly (readonly [HazardTypeId, RegExp])[] = [
 const WORD =
   "(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|belas|puluh|ratus|ribu)";
 const NUMBER = `(\\d[\\d.]*|${WORD}(?: ${WORD})*)`;
-const UNIT = "(?:orang|jiwa|kk|keluarga|rumah|unit|titik|buah)?";
+const UNITS = "orang|jiwa|kk|keluarga|rumah|unit|titik|buah";
+const UNIT = `(?:${UNITS})?`;
+
+// The words of a correction that only say it is one: "maaf, yang tadi salah ketik, maksud saya".
+const CORRECTING = [
+  "(?:koreksi|ralat|maksud|harus|seharus|benar|bener|sebenar|sebener|jumlah|total|data|laporan|korban|tulisan)(?:nya|ku)?",
+  "maaf|sorry|yang|yg|itu|ini|tadi|saya|kami|salah|keliru|betul|tapi|tetapi|melainkan|ternyata|cuma|hanya|jadi|ada|ya|pak|bu",
+  "tulis|ketik|sebut|hitung",
+].join("|");
+const CORRECTING_WORD = new RegExp(`^(?:${CORRECTING})$`);
+export const isCorrecting = (word: string): boolean => CORRECTING_WORD.test(word);
+
+// The half of a correction that is not so: "bukan 3 orang meninggal", "3 orang meninggal itu salah". "Bukan hoaks, 3
+// orang meninggal" and "3 orang meninggal, kalau tidak salah" refuse no figure, and "salah satu" is one of them.
+const NEXT_HALF = "(?:tapi|tetapi|melainkan|yang benar|yg benar|(?:se)?harusnya)\\b";
+const REFUSED = new RegExp(
+  [
+    `\\bbukan (?:(?:yang|yg|ada|sebanyak|jumlah|korban|orang|warga|rumah) )*(?:${NUMBER}|${COUNT_WORDS.map(([, words]) => words).join("|")})\\b(?!-).*?(?=\\b${NEXT_HALF}|[,;]|\\.(?!\\d)|$)`,
+    `(?:[^,.;:!]|\\.(?=\\d))*(?<!\\b(?:tidak|tak|gak?|ngg?ak?|engg?ak?|kagak|tdk|gk) )\\b(?:salah|keliru)\\b(?= ?(?:[,.;:!]|$)| (?:\\d|(?:tulis|ketik|sebut|hitung)\\b|${NEXT_HALF}))`,
+  ].join("|"),
+  "g",
+);
+// Commas in its place keep the words around it apart, and where they stand.
+export const withoutRefused = (text: string): string => text.replace(REFUSED, (half) => ",".repeat(half.length));
+
+// The fields whose words stand in that half.
+export function refusedFields(message: string): readonly FieldId[] {
+  const text = folded(message);
+  const left = withoutRefused(text);
+  return COUNT_WORDS.filter(([, words]) =>
+    [...text.matchAll(new RegExp(words, "g"))].some(({ index }) => left[index] !== text[index]),
+  ).map(([fieldId]) => fieldId);
+}
 
 // One count proposed from the words: "tidak ada <words>", "<words> 5", or "lima rumah <words>". Only
 // people count as missing: "3 motor hilang" is none.
@@ -60,6 +92,21 @@ function proposed(text: string, fieldId: FieldId, words: string, risks: readonly
   const at = match.index + match[0].search(said);
   const people = risks.some((risk) => risk.at === at);
   return fieldId === "missing" && value !== "0" && !people ? [] : [{ field: fieldId, value, quote: match[0] }];
+}
+
+// "Bukan 3 orang meninggal, tapi 2 orang": a figure left alone is of the one thing the words name.
+function putRight(text: string, left: string, risks: readonly LifeWords[]) {
+  const [named, another] = COUNT_WORDS.filter(([, words]) => new RegExp(words).test(text));
+  const units = new Set(text.match(new RegExp(`\\b(?:${UNITS})\\b`, "g")));
+  if (!named || another || units.size > 1) return [];
+  const [fieldId, words] = named;
+  if (fieldId === "missing" && risks.length === 0) return [];
+  const alone = left
+    .replace(new RegExp(`\\b(?:${words}|${UNITS}|${CORRECTING})\\b|[^a-z\\d. ]|\\.(?!\\d)`, "g"), "")
+    .trim();
+  if (!new RegExp(`^${NUMBER}$`).test(alone)) return [];
+  const { 0: quote } = new RegExp(`${alone}(?: (?:${UNITS}))?`).exec(left) as RegExpExecArray;
+  return [{ field: fieldId, value: String([...findNumbers(alone)][0]), quote }];
 }
 
 // Words the model declined: what code reads in them stands, and words with no hazard and no figure in
@@ -87,9 +134,11 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
 export function templateParse(message: MaskedText): unknown {
   const text = folded(message);
   const risks = lifeWords(message);
+  const left = withoutRefused(text);
+  const counts = COUNT_WORDS.flatMap(([fieldId, words]) => proposed(left, fieldId, words, risks));
   const held = risks.find(({ trapped }) => trapped !== null);
   const fields = [
-    ...COUNT_WORDS.flatMap(([fieldId, words]) => proposed(text, fieldId, words, risks)),
+    ...(left !== text && counts.length === 0 ? putRight(text, left, risks) : counts),
     ...risks.slice(0, 1).map(({ quote }) => ({ field: "victims", value: "yes", quote })),
     ...(held ? [{ field: "trapped", value: held.trapped, quote: held.quote }] : []),
   ];
