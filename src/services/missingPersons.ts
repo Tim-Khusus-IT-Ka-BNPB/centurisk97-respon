@@ -84,7 +84,11 @@ export async function reportMissing(
     },
     MISSING_PER_DAY,
   );
-  if (kept !== id && photoKey !== null) await bindings.photos.delete([photoKey]);
+  if (kept !== id && photoKey !== null) {
+    await bindings.photos.delete([photoKey]);
+    // Another photo may have been chosen before it was sent again.
+    if (kept !== null) await bindings.photos.put(`missing/${kept}.jpg`, clean as Uint8Array);
+  }
   return kept === null ? { kind: "tooMany" } : { kind: "sent", id: kept };
 }
 

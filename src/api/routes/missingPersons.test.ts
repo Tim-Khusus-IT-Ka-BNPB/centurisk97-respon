@@ -192,6 +192,11 @@ describe("a missing person reported from a phone", () => {
     expect(removed).toHaveBeenCalledTimes(1);
     expect(removed).not.toHaveBeenCalledWith([`missing/${first}.jpg`]);
     removed.mockRestore();
+    // Another photo chosen before it was sent again takes the place of the first.
+    const put = vi.spyOn(bindings.photos, "put");
+    expect(await sent(phone, cameraJpeg({ make: "Lain" }))).toBe(first);
+    expect(put).toHaveBeenLastCalledWith(`missing/${first}.jpg`, expect.anything());
+    put.mockRestore();
     const noPhoto = await sent(phone);
     // A box left empty both times is the same too.
     const other = await sent(phone, cameraJpeg(), { age: "" });
