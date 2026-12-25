@@ -1,4 +1,4 @@
-import { buttonStyles, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
+import { Button, buttonStyles, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { Tracked } from "../../../src/contract/tracking";
@@ -44,14 +44,20 @@ async function readTracking(token: string): Promise<TrackingState> {
 
 // Reads the report on arrival and every 30 seconds while the tab is in view; a retry, or another link pasted over this
 // one, reads it at once. An address with no link in it, where this tab opened none before, names no report: nothing is
-// asked.
-function useTracking(): { readonly state: TrackingState; readonly retry: () => void } {
+// asked. A retry is told on its button while it reads, and as failed once it has.
+function useTracking(): {
+  readonly state: TrackingState;
+  readonly retried: "reading" | "failed" | null;
+  readonly retry: () => void;
+} {
   const { hash } = useLocation();
   const navigate = useNavigate();
   const [state, setState] = useState<TrackingState>({ kind: "loading" });
+  const [retried, setRetried] = useState<"reading" | "failed" | null>(null);
   const [round, setRound] = useState(0);
   // The link whose report is on screen, or on its way there.
   const shownOf = useRef(hash);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a retry raises the round, so the report is read again
   useEffect(() => {
     const token = tokenOf(hash);
     if (token === "") {
@@ -61,17 +67,20 @@ function useTracking(): { readonly state: TrackingState; readonly retry: () => v
       return;
     }
     keepLink(hash);
-    if (shownOf.current !== hash) setState({ kind: "loading" });
+    if (shownOf.current !== hash) {
+      setState({ kind: "loading" });
+      setRetried(null);
+    }
     shownOf.current = hash;
-    // A retry says it is reading again, unless a report is on screen: that stays while it is read.
-    if (round > 0) setState((shown) => (shown.kind === "ok" ? shown : { kind: "loading" }));
     let live = true;
     const read = async () => {
       if (document.visibilityState === "hidden") return;
       const next = await readTracking(token);
+      if (!live) return;
+      const lost = next.kind === "unavailable";
       // One failed read never takes a report off the screen.
-      if (live)
-        setState((shown) => (next.kind === "unavailable" && shown.kind === "ok" ? { ...shown, stale: true } : next));
+      setState((shown) => (lost && shown.kind === "ok" ? { ...shown, stale: true } : next));
+      setRetried((was) => (lost && was !== null ? "failed" : null));
     };
     void read();
     const timer = setInterval(read, REFRESH_MS);
@@ -80,7 +89,11 @@ function useTracking(): { readonly state: TrackingState; readonly retry: () => v
       clearInterval(timer);
     };
   }, [hash, round, navigate]);
-  return { state, retry: () => setRound((count) => count + 1) };
+  const retry = () => {
+    setRetried("reading");
+    setRound((count) => count + 1);
+  };
+  return { state, retried, retry };
 }
 
 // A photo of the work. The link's secret goes in the body, so the photo has no address to share.
@@ -178,12 +191,19 @@ function NotFound() {
   );
 }
 
+// The note that the report cannot be reached goes once it is: the keyboard, if it stood on the note's button, goes on to
+// what the page now holds.
+const PAGE = "tracking-page";
+const handOn = (note: HTMLDivElement) => () => {
+  if (note.contains(document.activeElement)) document.getElementById(PAGE)?.focus({ preventScroll: true });
+};
+
 // The tracking page (`/track`): anyone with the link, no sign-in. Never the reporter's name or
 // number, the coordinates, or RT and RW. A report that cannot be reached now is never said to be
 // not found.
 export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
   const t = useText();
-  const { state, retry } = useTracking();
+  const { state, retried, retry } = useTracking();
   const unreachable = state.kind === "unavailable" || (state.kind === "ok" && state.stale === true);
   // With no script nothing will load: the page names itself, and the noscript line says why.
   const reading = useHydrated() && state.kind === "loading";
@@ -205,7 +225,11 @@ export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
         }
         above={found || reading ? <p className="text-on-hero-muted">{t("tracking.eyebrow")}</p> : null}
       />
-      <div className={cn(COLUMN, "flex flex-col gap-8 pt-2 pb-8 md:gap-10 md:pt-4 md:pb-10")}>
+      <div
+        id={PAGE}
+        tabIndex={-1}
+        className={cn(COLUMN, "flex flex-col gap-8 pt-2 pb-8 outline-none md:gap-10 md:pt-4 md:pb-10")}
+      >
         {/* The page kept for no signal holds no report: its saved time matters only beside the note
           that the report cannot be reached. */}
         <SavedNotice savedAt={savedAt} when={unreachable} />
@@ -224,10 +248,13 @@ export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
         {unreachable ? (
           <Notice kind="danger">
             <p>{t("tracking.unavailable")}</p>
-            <button type="button" onClick={retry} className={buttonStyles({ className: "self-start" })}>
-              <Icon name="rotateCw" className="size-5" />
-              {t("tracking.retry")}
-            </button>
+            <div ref={handOn} className="flex flex-col items-start gap-2">
+              {retried === "failed" ? <p role="alert">{t("failed.still")}</p> : null}
+              <Button type="button" onClick={retry} busyLabel={retried === "reading" ? t("tracking.loading") : null}>
+                <Icon name="rotateCw" className="size-5" />
+                {t("tracking.retry")}
+              </Button>
+            </div>
           </Notice>
         ) : null}
         {state.kind === "ok" ? <TrackingView tracking={state.tracking} /> : null}

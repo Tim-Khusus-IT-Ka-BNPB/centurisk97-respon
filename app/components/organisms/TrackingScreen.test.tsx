@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter, type NavigateFunction, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -341,6 +341,33 @@ describe("tracking page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/layanan sedang terganggu/)).toBeNull());
     kept = false;
+  });
+
+  test("a retry says it is reading, then that it failed again, with the report still on screen", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    answer(200, tracking);
+    draw();
+    await screen.findByRole("heading", { level: 1, name: "LA-231126-01" });
+    answer(503, {});
+    await vi.advanceTimersByTimeAsync(30_000);
+    const button = await screen.findByRole("button", { name: "Coba lagi" });
+    expect(screen.queryByText(/^Masih belum bisa dibuka/)).toBeNull();
+    let fail: () => void = () => {};
+    vi.stubGlobal("fetch", () => new Promise((_, reject) => (fail = () => reject(new TypeError("offline")))));
+    button.focus();
+    fireEvent.click(button);
+    expect(button.textContent).toBe("Memuat laporan...");
+    expect(screen.getByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
+    await act(async () => fail());
+    expect(screen.getByRole("alert").textContent).toMatch(/^Masih belum bisa dibuka\./);
+    expect(button.textContent).toBe("Coba lagi");
+    expect(document.activeElement).toBe(button);
+    // Read at last: the note goes, and the keyboard goes on to the page, not back to its start.
+    answer(200, tracking);
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.queryByText(/layanan sedang terganggu/)).toBeNull());
+    expect(document.activeElement?.contains(screen.getByRole("region", { name: "Status laporan" }))).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   test("with no script the page names itself, never a loading that will not come", () => {
