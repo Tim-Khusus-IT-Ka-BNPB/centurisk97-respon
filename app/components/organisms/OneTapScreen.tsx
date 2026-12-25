@@ -38,7 +38,13 @@ type Step =
   | { readonly kind: "sending"; readonly clientId: string }
   // It did not get through: the report waits on this phone and goes again by itself.
   // With why the service made it wait, in its own words: the phone or the number sent one just before.
-  | { readonly kind: "kept"; readonly report: OfflineReport; readonly limit: ErrorEnvelope | null }
+  // And whether a tap on this page made it, not one before the page was left.
+  | {
+      readonly kind: "kept";
+      readonly report: OfflineReport;
+      readonly limit: ErrorEnvelope | null;
+      readonly tapped?: true;
+    }
   | { readonly kind: "noPosition"; readonly reason: "denied" | "unavailable" | "timeout" | "unsupported" }
   | { readonly kind: "refused"; readonly clientId: string; readonly envelope: ErrorEnvelope }
   | ({ readonly kind: "sent"; readonly sent: object } & DeskAnswer);
@@ -66,7 +72,7 @@ async function sendPoint(sender: string, onSending: (clientId: string) => void):
   const read = await readPosition();
   if (read.kind !== "read") return { kind: "noPosition", reason: read.kind };
   const report = newReport(read.position, sender);
-  const kept = { kind: "kept", report, limit: null } as const;
+  const kept = { kind: "kept", report, limit: null, tapped: true } as const;
   if (navigator.onLine === false) {
     keepReport(report);
     return kept;
@@ -296,9 +302,10 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     setTries(0);
     setStep({ kind: "ready" });
   };
-  // The button pressed is gone once the point is sent, or taken off this phone.
+  // The button pressed is gone once the point is sent, or taken off this phone; once it is kept, what may be told with
+  // it pushes the button out of sight.
   useFocusOnChange(
-    { sent: "point-sent", ready: "point-removed" }[step.kind as string] ?? null,
+    { sent: "point-sent", kept: "point-kept", ready: "point-removed" }[step.kind as string] ?? null,
     removed ? `${step.kind} removed` : step.kind,
   );
   // What went wrong stands over the button and pushes it down: both stay in sight, or the last of it with the button.
@@ -307,6 +314,18 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   useEffect(() => {
     if (failed) document.getElementById("send-point")?.scrollIntoView({ block: "nearest" });
   }, [failed, tries]);
+  const atOnce = step.kind === "kept" && step.tapped === true;
+  const keptLine =
+    step.kind === "kept" && tries === 0 ? (
+      <p
+        // The focus reads it, and what it says later is read as it changes.
+        {...(atOnce ? { id: "point-kept", tabIndex: -1, "aria-live": "polite" } : {})}
+        className="flex items-start gap-2 font-semibold"
+      >
+        <Icon name="clock" className="mt-0.5 size-5 text-primary" />
+        {waiting}
+      </p>
+    ) : null;
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-display">{t("emergency.title")}</h1>
@@ -356,13 +375,9 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
               {t("emergency.sent", { ticketNumber: step.sent.ticketNumber })}
             </p>
           ) : null}
+          {atOnce ? keptLine : null}
           <div role="status">
-            {step.kind === "kept" && tries === 0 ? (
-              <p className="flex items-start gap-2 font-semibold">
-                <Icon name="clock" className="mt-0.5 size-5 text-primary" />
-                {waiting}
-              </p>
-            ) : null}
+            {atOnce ? null : keptLine}
             {step.kind === "sent" ? (
               <>
                 {photosGoing === step.clientId ? <p className="mt-3">{t("card.photos.sending")}</p> : null}

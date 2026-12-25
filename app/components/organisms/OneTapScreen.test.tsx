@@ -209,9 +209,15 @@ describe("with no signal", () => {
     answer(() => Response.json(SENT, { status: 201 }));
     draw();
     fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
-    expect(await screen.findByText(/^Tidak ada sinyal\. Laporan tersimpan di ponsel ini/)).toBeTruthy();
+    // What may be told with it pushes the pressed button down, so the focus goes to the line that says it is kept,
+    // which no box tells a second time; what is told next leaves it be.
+    const line = await screen.findByText(/^Tidak ada sinyal\. Laporan tersimpan di ponsel ini/);
+    expect(document.activeElement).toBe(line);
+    expect(statuses()).toEqual(["", ""]);
     expect(calls).toEqual([]);
+    screen.getByLabelText("Kejadian apa? Boleh dilewati").focus();
     fireEvent.change(screen.getByLabelText("Kejadian apa? Boleh dilewati"), { target: { value: "flood" } });
+    expect(document.activeElement).toBe(screen.getByLabelText("Kejadian apa? Boleh dilewati"));
     fireEvent.click(screen.getByLabelText("Ya, ada"));
     fireEvent.change(screen.getByLabelText("Kejadian apa? Boleh dilewati"), { target: { value: "" } });
     const kept = JSON.parse(localStorage.getItem("respon-offline-reports") as string);
@@ -315,7 +321,10 @@ describe("with no signal", () => {
     const retryAt = { utc: new Date(Date.now() + 60_000).toISOString(), zone: "WIB" as const };
     answer(() => Response.json(envelope("limit.oneTap.device", { retryAt }), { status: 429 }));
     await act(async () => void dispatchEvent(new Event("online")));
-    expect(statuses()).toEqual(["", expect.stringMatching(/^Darurat sekali ketuk sudah terkirim dari ponsel ini/)]);
+    const told = screen.getByText(/^Darurat sekali ketuk sudah terkirim dari ponsel ini/);
+    // Its words changed where the focus is, so they are read out as they do.
+    expect(document.activeElement).toBe(told);
+    expect([told.getAttribute("aria-live"), statuses()]).toEqual(["polite", ["", ""]]);
     expect(screen.queryByText(WAITING)).toBeNull();
   });
 
@@ -475,7 +484,10 @@ describe("with no signal", () => {
       throw new TypeError("no signal");
     });
     draw();
-    expect(await screen.findByText(/^Tidak ada sinyal\. Laporan tersimpan di ponsel ini/)).toBeTruthy();
+    // No press on this page made it: the page keeps its focus, and the box beside the button says it.
+    const told = await screen.findByText(/^Tidak ada sinyal\. Laporan tersimpan di ponsel ini/);
+    expect(document.activeElement).toBe(document.body);
+    expect(statuses()).toEqual(["", told.textContent]);
     expect(screen.queryByRole("button", { name: "Kirim titik lokasi sekarang" })).toBeNull();
     answer(() => Response.json(SENT, { status: 201 }));
     vi.stubGlobal("navigator", { ...navigator, onLine: true });
