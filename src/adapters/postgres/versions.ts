@@ -36,8 +36,9 @@ const versionRow = (found: Stored): VersionRow => ({
 // What came with a version: a photo names its own; a video came before the reporter sent it, and after the time before.
 const PHOTOS = sql`(select count(*)::int from draft_photo p
   where p.draft_id = r.draft_id and coalesce(p.version, 1) = v.version)`;
-const VIDEOS = sql`(select count(*)::int from draft_video d
-  where d.draft_id = r.draft_id and d.received_at <= v.created_at and not exists (
+const VIDEOS_SO_FAR = sql`select count(*)::int from draft_video d
+  where d.draft_id = r.draft_id and d.received_at <= v.created_at`;
+const VIDEOS = sql`(${VIDEOS_SO_FAR} and not exists (
     select 1 from report_version b where b.report_id = r.id and b.version < v.version and d.received_at <= b.created_at
       and not ${officerMade("b")}))`;
 
@@ -66,6 +67,9 @@ type VersionDetail = VersionRow & {
   readonly note: string | null;
   readonly draftId: string;
   readonly villageCode: string;
+  // Its reporter's videos up to this version, and those that came with it.
+  readonly videos: number;
+  readonly newVideos: number;
   readonly sentAt: Date;
   readonly emergency: { readonly kind: EmergencyKind; readonly victims: VictimAnswer } | null;
 };
@@ -76,6 +80,8 @@ type StoredDetail = Stored & {
   officer_regency: string | null;
   number_unverified: boolean;
   draft_id: string;
+  videos: number;
+  new_videos: number;
   village_code: string;
   sent_at: string;
   emergency: EmergencyKind | null;
@@ -91,7 +97,7 @@ export async function versionDetail(
   const found = await row<StoredDetail>(
     db,
     sql`select v.version, v.created_at, v.fields, ${officerMade("v")} as by_officer, ${CHECK_NOTE} as note, v.reporter_role, v.officer_regency,
-        r.number_unverified, r.draft_id, r.village_code, r.sent_at, r.emergency, r.emergency_victims
+        (${VIDEOS_SO_FAR}) as videos, ${VIDEOS} as new_videos, r.number_unverified, r.draft_id, r.village_code, r.sent_at, r.emergency, r.emergency_victims
       from report_version v join report r on r.id = v.report_id
       where r.ticket_number = ${ticketNumber} and v.version = ${version}`,
   );
@@ -105,6 +111,8 @@ export async function versionDetail(
         note: found.note,
         draftId: found.draft_id,
         villageCode: found.village_code,
+        videos: found.videos,
+        newVideos: found.by_officer ? 0 : found.new_videos,
         sentAt: new Date(found.sent_at),
         emergency:
           found.emergency === null ? null : { kind: found.emergency, victims: found.emergency_victims as VictimAnswer },

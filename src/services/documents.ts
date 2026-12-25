@@ -56,13 +56,20 @@ async function documentFor(
     change:
       before === null
         ? null
-        : { before: before.states, madeBy: found.madeBy, note: forStaff ? found.note : null, newPhotos: photos.added },
+        : {
+            before: before.states,
+            madeBy: found.madeBy,
+            note: forStaff ? found.note : null,
+            newPhotos: photos.added,
+            newVideos: found.newVideos,
+          },
     reporterRole: found.reporterRole,
     officerRegency: found.officerRegency,
     numberUnverified: found.numberUnverified,
     emergency: found.emergency,
     photos: photos.photos,
     photosLeft: photos.left,
+    videos: found.videos,
     forStaff,
   });
 }

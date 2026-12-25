@@ -35,6 +35,7 @@ const source = (states: FieldStates, more: Partial<DocumentSource> = {}): Docume
   emergency: null,
   photos: [],
   photosLeft: 0,
+  videos: 0,
   forStaff: false,
   ...more,
 });
@@ -135,13 +136,15 @@ describe("what a document says", () => {
   test("news from the reporter says so, with its photos; no changed value is said in words", () => {
     const from = source(
       {},
-      { version: 2, change: { before: { place: PLACE }, madeBy: "reporter", note: null, newPhotos: 2 } },
+      { version: 2, change: { before: { place: PLACE }, madeBy: "reporter", note: null, newPhotos: 2, newVideos: 1 } },
     );
     expect(blocks(from, "band").map((band) => band.text)).toContain("Versi ini memuat kabar tambahan dari pelapor");
     const said = blocks(from, "paragraph").map((paragraph) => paragraph.text);
     expect(said).toContain("Ditambahkan pelapor, 25 November 2026, pukul 09.15 WIB.");
     expect(said).toContain("Tidak ada isian yang berubah.");
     expect(said).toContain("2 foto baru.");
+    expect(said).toContain("1 video baru.");
+    expect(said.filter((one) => one.startsWith("Pelapor mengirim"))).toEqual([]);
     expect(texts(from)).toContain("Waktu versi ini|25 November 2026, pukul 09.15 WIB");
   });
 
@@ -168,5 +171,7 @@ describe("what a document says", () => {
     expect(said).toContain("1 foto lain tidak dimuat di dokumen ini.");
     expect(said).not.toContain("Pelapor tidak mengirim foto.");
     expect(pictureOf(Uint8Array.from([1, 2]))).toBeNull();
+    const filmed = blocks(source({}, { videos: 2 }), "paragraph").map((paragraph) => paragraph.text);
+    expect(filmed).toContain("Pelapor mengirim 2 video.");
   });
 });

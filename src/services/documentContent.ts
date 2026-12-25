@@ -41,6 +41,7 @@ export type DocumentSource = {
     // The officer's note, for staff only.
     readonly note: string | null;
     readonly newPhotos: number;
+    readonly newVideos: number;
   } | null;
   readonly reporterRole: ReporterRole;
   readonly officerRegency: string | null;
@@ -49,6 +50,8 @@ export type DocumentSource = {
   readonly photos: readonly DocumentPhoto[];
   // Photos that could not be put in: missing from the store, or past what a document may hold.
   readonly photosLeft: number;
+  // The videos sent, which a document can only tell of.
+  readonly videos: number;
   // Staff read the officer's note under a corrected value too.
   readonly forStaff: boolean;
 };
@@ -241,6 +244,7 @@ function changeBlocks(source: DocumentSource): DocumentBlock[] {
           },
         ]),
     ...(change.newPhotos === 0 ? [] : [plain(t("document.changes.photos", { count: change.newPhotos }))]),
+    ...(change.newVideos === 0 ? [] : [plain(t("document.changes.videos", { count: change.newVideos }))]),
   ];
 }
 
@@ -301,7 +305,7 @@ function valueBlocks(source: DocumentSource): DocumentBlock[] {
 }
 
 function photoBlocks(source: DocumentSource): DocumentBlock[] {
-  const { photos, photosLeft } = source;
+  const { photos, photosLeft, videos } = source;
   const plain = (text: string): DocumentBlock => ({ kind: "paragraph", text, small: false });
   return [
     { kind: "section", text: t("document.photos") },
@@ -322,6 +326,7 @@ function photoBlocks(source: DocumentSource): DocumentBlock[] {
           },
         ]),
     ...(photosLeft === 0 ? [] : [plain(t("document.photos.left", { count: photosLeft }))]),
+    ...(videos === 0 ? [] : [plain(t("document.videos", { count: videos }))]),
   ];
 }
 

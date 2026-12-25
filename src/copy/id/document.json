@@ -22,6 +22,7 @@
   "document.changes.note": "Catatan petugas: {note}",
   "document.changes.none": "Tidak ada isian yang berubah.",
   "document.changes.photos": "{count} foto baru.",
+  "document.changes.videos": "{count} video baru.",
   "document.col.field": "Isian",
   "document.col.from": "Semula",
   "document.col.to": "Menjadi",
@@ -96,5 +97,6 @@
   "document.photos.captionFar": "Foto {n}. {badge}, jauh dari lokasi kejadian, {at}",
   "document.photos.none": "Pelapor tidak mengirim foto.",
   "document.photos.left": "{count} foto lain tidak dimuat di dokumen ini.",
+  "document.videos": "Pelapor mengirim {count} video.",
   "document.note": "Laporan ini disusun otomatis oleh {appName}. Angka berasal dari pelapor dan belum diverifikasi, kecuali dinyatakan lain. Nama dan nomor pelapor tidak dimuat."
 }

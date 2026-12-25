@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import { versionDetail } from "../../adapters/postgres/versions";
 import { joinNewsVideos } from "../../adapters/postgres/videos";
 import { LIMITS, windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
@@ -400,6 +401,13 @@ describe("a video sent as news", () => {
     expect(await versions()).toMatchObject([
       { version: 2, photos: 0, videos: 1 },
       { version: 1, photos: 0, videos: 1 },
+    ]);
+
+    // The report's file of each version says so as well.
+    const said = (version: number) => versionDetail(testDatabase(), ticket, version);
+    expect([await said(1), await said(2)]).toMatchObject([
+      { videos: 1, newVideos: 1 },
+      { videos: 2, newVideos: 1 },
     ]);
 
     const more = await news();
