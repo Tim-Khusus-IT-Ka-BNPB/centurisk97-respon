@@ -13,8 +13,8 @@ export const loadNation = (api: ApiCall): Promise<Nation | null> =>
 
 const FOR_GOOD = "public, max-age=31536000, immutable";
 const A_DAY = "public, max-age=86400";
-// In the visitor's own browser alone.
-const PRIVATE = "private, max-age=600";
+// In the visitor's own browser alone, which asks at each view whether it still may show it.
+const PRIVATE = "private, no-cache";
 
 const nothing = (status: number) => new Response(null, { status, headers: { "cache-control": "no-store" } });
 

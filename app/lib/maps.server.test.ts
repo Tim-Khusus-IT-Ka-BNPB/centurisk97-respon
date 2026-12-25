@@ -81,8 +81,22 @@ test("the land of a draft is its own visitor's: kept by no cache but their brows
   const { api, asked } = drawn();
   const land = await loadDraftLand(visit("?at=3"), "a/b", api);
   expect([land.status, land.headers.get("content-type"), await land.text()]).toEqual([200, "image/svg+xml", SVG]);
-  expect(land.headers.get("cache-control")).toBe("private, max-age=600");
-  expect(asked).toEqual(["/drafts/a%2Fb/land.svg"]);
+  // Kept, yet asked for at each view: unchanged it is not sent again, and gone with its draft it is not shown.
+  expect(land.headers.get("cache-control")).toBe("private, no-cache");
+  const kept = { "if-none-match": land.headers.get("etag") as string };
+  const again = await loadDraftLand(visit("?at=3", kept), "a/b", api);
+  expect([again.status, again.headers.get("cache-control"), await again.text()]).toEqual([
+    304,
+    "private, no-cache",
+    "",
+  ]);
+  const removed = await loadDraftLand(
+    visit("?at=3", kept),
+    "a/b",
+    answering(() => new Response(null, { status: 404 })).api,
+  );
+  expect([removed.status, removed.headers.get("cache-control")]).toEqual([404, "no-store"]);
+  expect(new Set(asked)).toEqual(new Set(["/drafts/a%2Fb/land.svg"]));
   for (const [status, answer] of [
     [401, 404],
     [404, 404],
