@@ -262,7 +262,7 @@ describe("Batal", () => {
     const { phone, draft } = await start();
     const { draft: summary } = await walkTo(phone, draft, village, { tick });
     const before = await storedFields(draft.draftId);
-    const asked = await post(phone, summary, { kind: "freeText", text: "batal" });
+    const asked = await post(phone, summary, { kind: "freeText", text: "hapus laporan saya pak" });
     const kept = await post(phone, asked.draft, { kind: "freeText", text: "gak jadi pak" });
     expect(kept.draft.card.kind).toBe("summary");
     expect(kept.draft.transcript).toEqual(summary.transcript);
