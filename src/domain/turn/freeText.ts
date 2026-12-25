@@ -210,9 +210,9 @@ export function answeredFor(content: DraftContent, message: string): FieldStates
 }
 
 // Whether a message holds words of its own beside the ones its answers quote; one alone is mostly "di" or "pak".
-function tellsMore(message: MaskedText, answers: readonly FieldState[]): boolean {
+function tellsMore(message: MaskedText, answers: readonly { readonly quote: string }[]): boolean {
   let rest = folded(message);
-  for (const answer of answers) if ("quote" in answer) rest = rest.replace(folded(answer.quote), " ");
+  for (const { quote } of answers) rest = rest.replace(folded(quote), " ");
   return wordsOf(rest).filter((word) => word.length > 3).length > 1;
 }
 
@@ -270,7 +270,8 @@ export function applyStory(
     (base &&
       (extraction.lifeAtRisk ||
         !changesNews(base, content.states, { ...content.states, ...states }) ||
-        (!correction && tellsMore(message, Object.values(states)))));
+        // Each was read from these words, and quotes them.
+        (!correction && tellsMore(message, Object.values(states) as { readonly quote: string }[]))));
   if (!isDirect && joins)
     states.chronology = chronologyWithWords(
       chronology,

@@ -192,6 +192,25 @@ describe("photo card", () => {
     vi.restoreAllMocks();
   });
 
+  test("a video that is in has the card read anew, whose way on is Lanjut then", async () => {
+    const reads = vi.fn();
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (init?.method === undefined) return Response.json([]);
+      if (url.endsWith("/complete")) return Response.json([{ id: "v1", seconds: 3, container: "mp4" }]);
+      return Response.json({ id: "v1", parts: 1, partBytes: 6, received: init.method === "PUT" ? [0] : [] });
+    });
+    // jsdom makes no address of a file it holds itself, and never reads its length: the send goes on without it.
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+    const draft = { ...SAMPLE_DRAFTS.photos, card: { ...card, videos: true } as PhotosCard };
+    renderDraft(<CardView card={draft.card} />, draft, { loader: reads });
+    const video = new File([new Uint8Array(6)], "kejadian.mp4", { type: "video/mp4" });
+    const camera = await screen.findByLabelText("Rekam video");
+    reads.mockClear();
+    fireEvent.change(camera, { target: { files: [video] } });
+    await waitFor(() => expect(reads).toHaveBeenCalled(), { timeout: 5000 });
+    vi.restoreAllMocks();
+  });
+
   test("a reading older than 9 minutes is read again first", async () => {
     stubGeolocation({ lat: 1 }, { lat: 5.14705 });
     draw();
