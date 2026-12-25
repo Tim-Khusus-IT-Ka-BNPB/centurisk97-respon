@@ -13,8 +13,8 @@ import { type Owned, ownedDraft } from "./turn";
 
 // The same for everyone, and never long behind the list beside it (publicFeed.ts).
 const NATION_SECONDS = 30;
-// A regency's land changes with the place data alone.
-const LAND_SECONDS = 3600;
+// A regency's land changes with the place data alone, whose number is in its key.
+const LAND_SECONDS = 30 * 24 * 3600;
 // The land around a village: a disaster brings many reports from the same few in a short time.
 const VILLAGE_SECONDS = 600;
 
@@ -40,14 +40,25 @@ export const nationOutlook = (bindings: ServiceBindings) =>
     return { nation, svg: nationSvg(warnings) };
   });
 
+// One regency's land takes up to a second to draw. Many asked for at once are drawn one after another, and whatever
+// else the server was asked meanwhile is answered between two of them.
+let drawing: Promise<unknown> = Promise.resolve();
+function inTurn<T>(draw: () => Promise<T>): Promise<T> {
+  const next = drawing.then(() => new Promise((resolve) => setImmediate(resolve))).then(draw);
+  drawing = next.catch(() => undefined);
+  return next;
+}
+
 // A regency's land, or null for a code the place data has not. Only a regency there is takes room among what is kept.
 export async function regencyMap(bindings: ServiceBindings, code: string): Promise<string | null> {
   const snapshot = await activeSnapshot(bindings.db);
   if (snapshot === null || (await areaOf(bindings.db, snapshot.id, "regency", code)) === null) return null;
-  return bindings.edge.keep(`land ${snapshot.id} ${code}`, LAND_SECONDS, async () => {
-    const villages = await regencyShapes(bindings.db, snapshot.id, code);
-    return villages.length === 0 ? null : regencySvg(villages);
-  });
+  return bindings.regencies.keep(`${snapshot.id} ${code}`, LAND_SECONDS, () =>
+    inTurn(async () => {
+      const villages = await regencyShapes(bindings.db, snapshot.id, code);
+      return villages.length === 0 ? null : regencySvg(villages);
+    }),
+  );
 }
 
 // The land around one village, or null for a code with no outline.

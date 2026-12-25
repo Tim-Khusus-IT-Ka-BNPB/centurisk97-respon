@@ -5,7 +5,7 @@ import { watchSchema } from "../../contract/publicFeed";
 import { MAP_FILL } from "../../domain/nationMap";
 import { run, sql } from "../../platform/database";
 import type { EdgeCache } from "../../ports/edgeCache";
-import { freshAddress, fromBrowser, manualClock, query, testBindings, testDatabase } from "../../testing/api";
+import { freshAddress, fromBrowser, manualClock, query, racing, testBindings, testDatabase } from "../../testing/api";
 import { api } from "../app";
 import type { ApiBindings } from "../context";
 
@@ -114,20 +114,53 @@ describe("the land of a regency", () => {
 
   test("a regency drawn once is kept, a code there is none of never is", async () => {
     const clock = manualClock("2026-12-24T08:00:00Z");
-    const edge = edgeCache(clock);
+    const lands = edgeCache(clock);
     const keys = new Set<string>();
-    const noting: EdgeCache = {
-      ...edge,
+    let drawn = 0;
+    const regencies: EdgeCache = {
+      ...lands,
       keep(key, seconds, make) {
         keys.add(key);
-        return edge.keep(key, seconds, make);
+        return lands.keep(key, seconds, () => {
+          drawn += 1;
+          return make();
+        });
       },
     };
-    const kept = testBindings({}, { clock, edge: noting }).bindings;
+    const kept = testBindings({}, { clock, regencies }).bindings;
     const first = await (await open("/places/regencies/11.08/map.svg", kept)).text();
+    // It stands as long as the place data does, not an hour.
+    clock.advance(7 * 24 * 3_600_000);
     expect(await (await open("/places/regencies/11.08/map.svg", kept)).text()).toBe(first);
+    expect(drawn).toBe(1);
     await open("/places/regencies/99.99/map.svg", kept);
     expect(keys.size).toBe(1);
+  });
+
+  test("many asked for at once are drawn one after another, and one that fails holds up none", async () => {
+    const seen: string[] = [];
+    const given = (name: string): ApiBindings => ({
+      ...bindings,
+      regencies: {
+        forget: () => undefined,
+        keep: (_key, _seconds, make) => make().finally(() => seen.push(`${name} done`)),
+      },
+      db: racing(
+        async () => "pass",
+        async (text) => {
+          if (!text.includes("join place_village_shape")) return;
+          seen.push(`${name} read`);
+          if (name === "second") throw Object.assign(new Error("away"), { code: "57P01" });
+        },
+      ),
+    });
+    const answers = await Promise.all(
+      ["first", "second", "third"].map((name) => open("/places/regencies/11.08/map.svg", given(name))),
+    );
+    expect(answers.map((one) => one.status).sort()).toEqual([200, 200, 503]);
+    const turns = seen.map((one) => one.split(" ")[0]);
+    expect(turns).toEqual([turns[0], turns[0], turns[2], turns[2], turns[4], turns[4]]);
+    expect(new Set(turns).size).toBe(3);
   });
 
   test("with no place data at all there is no map", async () => {

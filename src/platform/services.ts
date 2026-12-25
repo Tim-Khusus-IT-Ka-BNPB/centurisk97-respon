@@ -28,6 +28,8 @@ function modelFor(settings: Settings, log: Logger): ModelPort {
 
 // The villages whose land is kept drawn: about 5 MB.
 const LANDS_KEPT_MOST = 200;
+// Every regency there is, and those of a place data set just replaced: about 16 MB.
+const REGENCIES_KEPT_MOST = 600;
 
 // The ports a request uses, chosen by the settings.
 // The file store the settings name: S3, or, on one's own machine and in tests, a bucket in memory.
@@ -64,6 +66,7 @@ export function createServices(
     photos,
     edge,
     lands: edgeCache(clock, LANDS_KEPT_MOST),
+    regencies: edgeCache(clock, REGENCIES_KEPT_MOST),
     deskEvents,
   };
 }

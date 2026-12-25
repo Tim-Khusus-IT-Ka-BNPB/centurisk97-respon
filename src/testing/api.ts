@@ -127,6 +127,7 @@ type TestOptions = {
   readonly signals?: SignalPort;
   readonly edge?: EdgeCache;
   readonly lands?: EdgeCache;
+  readonly regencies?: EdgeCache;
   readonly deskEvents?: DeskEvents;
 };
 
@@ -166,6 +167,7 @@ export function testBindings(
       // Nothing kept unless a test hands in a store.
       edge: options.edge ?? keepsNothing,
       lands: options.lands ?? keepsNothing,
+      regencies: options.regencies ?? keepsNothing,
       deskEvents: options.deskEvents ?? deskHub().events,
     },
     lines,
