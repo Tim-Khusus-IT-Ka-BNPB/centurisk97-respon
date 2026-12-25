@@ -157,6 +157,8 @@ test("a sent report is downloaded, added to, and answered by staff, each on its 
   const card = page.getByRole("listitem").filter({ has: open });
   await expect(card).toContainText("3 kabar baru");
   await open.click();
+  // The card's own name tells of the news too, so the report is waited for.
+  await expect(page.getByRole("heading", { level: 1, name: ticket })).toBeVisible();
   await expect(page.getByRole("link", { name: "3 kabar baru" })).toBeInViewport();
   await readFirst(page);
   await page.getByRole("link", { name: "3 kabar baru" }).click();
