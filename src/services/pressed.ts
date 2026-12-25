@@ -62,12 +62,13 @@ const NOTHING_MORE = /^(?:tidak(?: ada)?|lanjut|cukup|sudah|(?:s?udah )?selesai)
 const NO_PHOTO =
   /^(?:(?:(?:maaf|saya|kami|aku|gue) )*tidak(?: ada| punya| bisa)?(?: kirim| mengirim)?(?: foto(?:nya)?)?|lanjut|lewati|skip|(?:s?udah )?selesai)$/;
 
-// "Ya, batalkan saja", and "gak jadi pak, salah pencet". A "batal" alone asks again: it is what opened the question.
-const LEFT_OUT = "ya|iya|saja|aja|dulu|deh|laporan|laporannya|kabar|kabarnya|ini|pak|bu|min|kak|maaf";
+// "Ya, batalkan saja", and "ya gak jadi pak, kepencet". A "batal" alone asks again: it is what opened the question.
+const LEFT_OUT = "ya|iya|saja|aja|dulu|deh|dong|kok|tadi|laporan|laporannya|kabar|kabarnya|ini|pak|bu|min|kak|maaf";
 const CANCELS = new RegExp(`^(?:ya|iya|yakin|batalkan)(?: (?:yakin|batalkan|${LEFT_OUT}))*$`);
+const KEEPING = "tidak|ndak|nda|kaga|no|nope|bukan|belum|jangan|jgn|lanjut(?:kan)?|kembali|salah|kepencet";
 const KEEPS = new RegExp(
-  `^(?:(?:maaf|eh|oh) )?(?:tidak|jangan|gak?jadi|lanjut(?:kan)?|salah (?:pencet|tekan|klik))` +
-    `(?: (?:jadi|usah|batal|batalkan|dibatalkan|mengisi|yakin|salah|pencet|tekan|klik|${LEFT_OUT}))*$`,
+  `^(?:(?:maaf|eh|oh|ya|iya) )*(?:${KEEPING}|gak?jadi|gak?usah)` +
+    `(?: (?:${KEEPING}|jadi|usah|batal|batalkan|dibatalkan|mengisi|selesai|yakin|sengaja|pencet|tekan|klik|${LEFT_OUT}))*$`,
 );
 
 // What words typed at "Batalkan laporan ini?" answer it with, in short or as its buttons say it.
