@@ -1,8 +1,8 @@
-import { type FocusEvent, useEffect, useRef } from "react";
+import { type FocusEventHandler, useEffect, useRef } from "react";
 
 // A control can go with its own answer, as "Hapus" goes with its photo, and the focus would fall back to the top of the
-// page. What `to` names takes it then, without a jump. The handler goes on the part that holds the controls.
-export function useKeptFocus(to: (gone: Element) => HTMLElement | null): (event: FocusEvent<HTMLElement>) => void {
+// page. What `to` names takes it then, without a jump. The handler goes on the control, or on the part that holds several.
+export function useKeptFocus(to: (gone: Element) => HTMLElement | null): FocusEventHandler {
   const held = useRef<Element | null>(null);
   useEffect(() => {
     const gone = held.current;

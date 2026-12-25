@@ -22,24 +22,25 @@ import { ReportWay } from "./ReportWay";
 
 type Loaded = Extract<DraftPageData, { kind: "draft" }>;
 
-// A message sent empties its box. A card's answer or a photo leaves in it what is being written.
-function useBoxKey(revision: number): number {
+// Every answer draws its card and the message box anew. A photo sent or taken back leaves both, the page and the focus
+// where they are, under this one name; a message sent on the way does not, for it empties its box.
+function usePhotosKey({ card, revision }: DraftView["draft"]): string | null {
   const { formData } = useNavigation();
-  const [box, setBox] = useState({ revision, key: revision, own: false });
-  const own = formData ? formData.get("kind") === "freeText" : box.own;
-  const key = box.own && box.revision !== revision ? revision : box.key;
-  if (box.revision !== revision || box.own !== own) setBox({ revision, key, own });
-  return key;
+  const [last, setLast] = useState({ revision, since: revision, message: false });
+  const message = formData ? formData.get("kind") === "freeText" : last.message;
+  const since = last.message && last.revision !== revision ? revision : last.since;
+  if (last.revision !== revision || last.message !== message) setLast({ revision, since, message });
+  return card.kind === "photos" ? `photos-${since}` : null;
 }
 
 function DraftBodyView({
   view,
   quiet,
-  box,
+  photosKey,
 }: {
   readonly view: DraftView;
   readonly quiet: boolean;
-  readonly box: number;
+  readonly photosKey: string | null;
 }) {
   const t = useText();
   const { draft, envelope } = view;
@@ -65,8 +66,7 @@ function DraftBodyView({
           </Notice>
         </div>
       ) : null}
-      {/* A photo sent or taken back leaves its card, the page and the focus where they are. */}
-      <CardView key={card.kind === "photos" ? `photos-${box}` : card.cardId} card={card} />
+      <CardView key={photosKey ?? card.cardId} card={card} />
       {/* A closed chat says so where the box was; its limit is not said twice. */}
       {envelope !== null && isLimit(envelope) && draft.chatClosedUntil === null ? (
         <>
@@ -85,8 +85,8 @@ function DraftParts({ view, quiet }: { readonly view: DraftView; readonly quiet:
   const { draft } = view;
   const news = draft.followUpOf !== null;
   const title = t(news ? "followUp.title" : draft.flow === "emergency" ? "emergency.start" : "home.report");
-  const box = useBoxKey(draft.revision);
-  const conversation = <DraftBodyView view={view} quiet={quiet} box={box} />;
+  const photosKey = usePhotosKey(draft);
+  const conversation = <DraftBodyView view={view} quiet={quiet} photosKey={photosKey} />;
   if (isFinalCard(draft.card))
     return (
       <>
@@ -107,7 +107,7 @@ function DraftParts({ view, quiet }: { readonly view: DraftView; readonly quiet:
         </ReportWay>
       }
       land={<ReportLand draft={draft} />}
-      dock={<MessageBox key={box} />}
+      dock={<MessageBox key={photosKey ?? draft.revision} />}
     >
       {conversation}
     </ReportFrame>

@@ -273,7 +273,7 @@ describe("a draft that cannot be opened", () => {
   });
 });
 
-describe("what a photo or an answer leaves in place", () => {
+describe("what a photo leaves in place", () => {
   type Photos = Extract<DraftBody["card"], { kind: "photos" }>;
   const card = SAMPLE_DRAFTS.photos.card as Photos;
   const [first, second] = card.photos as [Photos["photos"][number], Photos["photos"][number]];
@@ -384,13 +384,11 @@ describe("what a photo or an answer leaves in place", () => {
     vi.restoreAllMocks();
   });
 
-  test("an answer on a card leaves the words being written, and the next card arrives new", async () => {
+  test("the next card arrives new, with the focus on its question", async () => {
     open([at(3, [first]), { ...SAMPLE_DRAFTS.numberForm, revision: 4 }]);
     await screen.findByRole("heading", { name: "Foto kejadian" });
-    fireEvent.change(box(), { target: { value: "air naik" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+    press("Lanjut");
     const heading = await screen.findByRole("heading", { name: "Korban" });
-    expect(box().value).toBe("air naik");
     await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 });

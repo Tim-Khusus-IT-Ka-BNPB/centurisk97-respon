@@ -99,13 +99,14 @@ type ShellProps = {
 const REFUSALS = new Set(["draft.nothingToUndo", "draft.backLimit"]);
 
 // A place search that did not come back: the words typed stay in the field, and "Cari lagi" asks again.
-function SearchAgain() {
+function SearchAgain({ onFocus }: { readonly onFocus: ReturnType<typeof useKeptFocus> }) {
   const t = useText();
   const { search } = useLocation();
   return (
     <Link
       to={search === "" ? "?" : search}
       replace
+      onFocus={onFocus}
       className={buttonStyles({ variant: "secondary", className: "self-start" })}
     >
       <Icon name="rotateCw" />
@@ -171,7 +172,6 @@ export function CardShell({
       data-card-kind={card.kind}
       data-card-id={card.cardId}
       aria-busy={sending ? true : undefined}
-      onFocus={keepFocus}
       notices={
         <>
           {problem ? (
@@ -181,7 +181,11 @@ export function CardShell({
           ) : null}
           {networkLost || searchLost ? (
             <NotSent search={searchLost}>
-              {searchLost ? <SearchAgain /> : unsent ? <SendAgain unsent={unsent} /> : null}
+              {searchLost ? (
+                <SearchAgain onFocus={keepFocus} />
+              ) : unsent ? (
+                <SendAgain unsent={unsent} onFocus={keepFocus} />
+              ) : null}
             </NotSent>
           ) : null}
         </>
