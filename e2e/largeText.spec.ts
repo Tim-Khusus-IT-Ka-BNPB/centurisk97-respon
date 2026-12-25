@@ -64,7 +64,8 @@ const problemsOf = (page: Page) =>
     for (const one of document.querySelectorAll("body *")) {
       if (!one.checkVisibility({ visibilityProperty: true }) || readOnly(one)) continue;
       const style = getComputedStyle(one);
-      const words = (one.textContent ?? "").trim() !== "";
+      // biome-ignore lint/performance/useDomNodeTextContent: words not drawn are not cut, as a map's names for a wider screen
+      const words = one instanceof HTMLElement && one.innerText.trim() !== "";
       if (words && style.webkitLineClamp === "none") {
         if (/hidden|clip/.test(style.overflowX) && one.scrollWidth > one.clientWidth + 1)
           found.push(`${named(one)} is cut at its side`);

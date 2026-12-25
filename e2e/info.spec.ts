@@ -3,6 +3,14 @@ import { aboveBottomBar, noSidewaysScroll, ownAddress, speak, test, wordsOf } fr
 
 test.beforeEach(async ({ context }) => ownAddress(context));
 
+// Its made-up forecast begins today (db/seed/0004_forecast.ts).
+const TODAY = new Intl.DateTimeFormat("id-ID", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "Asia/Jakarta",
+}).format(new Date());
+
 // Info daerah is read on the server: a search, a regency's three days and the numbers, with or without script.
 test("a resident finds their regency and reads its three days and the numbers to call", async ({ page }) => {
   await page.goto("/info");
@@ -11,7 +19,7 @@ test("a resident finds their regency and reads its three days and the numbers to
   // The one regency of that name opens at once.
   await expect(page).toHaveURL(/\/info\?regency=11\.08$/);
   await expect(page.getByRole("heading", { name: "Tiga hari ke depan di Kab. Aceh Utara" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: /^Kamis, 26 November/ })).toBeVisible();
+  await expect(page.getByRole("radio", { name: new RegExp(`^${TODAY}`) })).toBeVisible();
   // What to do about each threat of the three days, the highest first.
   const advice = page.locator("li", { hasText: /Bersihkan selokan|Jauhi lereng/ });
   await expect(advice).toHaveText([/^Banjir\s*Siaga/, /^Longsor\s*Waspada/]);

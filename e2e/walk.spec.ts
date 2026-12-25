@@ -14,7 +14,7 @@ import {
 
 test.beforeEach(async ({ context }) => ownAddress(context));
 
-test("a new reporter walks from the form to a sent report with the model off", async ({ page }) => {
+test("a new reporter walks from the form to a sent report with the model off", async ({ page, javaScriptEnabled }) => {
   test.setTimeout(240_000);
   await startReport(page, "Uji Satu", syntheticNumber());
   // The step's own 112; a wide screen has another beside the conversation.
@@ -55,9 +55,10 @@ test("a new reporter walks from the form to a sent report with the model off", a
   await noSidewaysScroll(page);
 
   const stored = await page.evaluate(async () => ({
-    local: localStorage.length,
+    local: Object.keys(localStorage),
     session: sessionStorage.length,
     databases: indexedDB.databases ? (await indexedDB.databases()).length : 0,
   }));
-  expect(stored).toEqual({ local: 0, session: 0, databases: 0 });
+  // The service's own time, and nothing of the report or who made it.
+  expect(stored).toEqual({ local: javaScriptEnabled ? ["respon-service-time"] : [], session: 0, databases: 0 });
 });
