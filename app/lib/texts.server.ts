@@ -161,8 +161,9 @@ export const PAGE_TEXTS = {
     "hazard.",
     "hazardSubtype.",
     "chronology.otherHint",
-    // The place among what is noted so far.
+    // The place among what is noted so far, and why an officer set the sent report aside.
     "tracking.place",
+    "tracking.rejected",
     "about.words.",
     "draft.",
     // The steps of a report and of an emergency, as their start step names them.
@@ -323,8 +324,9 @@ export const PAGE_TEXTS = {
   desk: [
     ...SHELL,
     "desk.",
-    // The follow-up file's videos are sent with the report's own uploader.
+    // The follow-up file's videos are sent with the report's own uploader, and stopped with its button.
     "card.video.",
+    "card.summary.cancel",
     "card.photos.removing",
     "missing.",
     "version.",
