@@ -333,7 +333,6 @@ function PlaceSearch({ load }: { readonly load: FormLoad }) {
             aria-describedby="missing-q-hint missing-said"
             defaultValue={load.query}
             autoFocus={kind !== "start" && kind !== "results"}
-            minLength={3}
             maxLength={60}
           />
         </div>

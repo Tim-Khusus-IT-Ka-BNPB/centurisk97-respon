@@ -228,7 +228,7 @@ describe("a report sent", () => {
       });
     send();
     await waitFor(() => expect(posts).toBe(2));
-    expect(told.className).toContain("invisible");
+    await waitFor(() => expect(told.className).toContain("invisible"));
     await act(async () => lose());
     expect(told.className).not.toContain("invisible");
     await waitFor(() => expect(document.activeElement).toBe(told));
