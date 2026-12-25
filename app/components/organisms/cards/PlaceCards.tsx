@@ -8,18 +8,18 @@ import {
   Notice,
   useHydrated,
 } from "@centurisk97/platform/kit";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Form, Link, useNavigation, useSubmit } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import { dateText } from "../../../../src/copy/time";
 import { precisionText } from "../../../../src/copy/values";
 import { readPosition } from "../../../lib/device";
 import { problemOf, problemText } from "../../../lib/envelope";
-import { useBusy } from "../../../lib/hooks";
+import { useBusy, useFocusOnChange } from "../../../lib/hooks";
 import { areaName, type PlaceItem, rowText, searchStatus } from "../../../lib/place";
 import { useText } from "../../../lib/text";
 import { LifeLine } from "../LifeLine";
-import { CardShell, TurnForm, useDraftView } from "./CardShell";
+import { CardShell, headingIdOf, TurnForm, useDraftView } from "./CardShell";
 
 const row =
   "flex min-h-target-main w-full min-w-0 items-center gap-3 rounded-control border border-control bg-surface px-4 py-2 text-start text-ink hover:border-ink hover:bg-sunken";
@@ -242,14 +242,25 @@ function VillageRow({ item, named }: { readonly item: PlaceItem; readonly named:
   );
 }
 
-// "Apakah maksudnya ...?": above its own places when they are listed, else a search for it.
+const boxId = "q";
+
+// "Apakah maksudnya ...?": above its own places when they are listed, else a search for it, its name in
+// the box as if typed there.
 function DidYouMean({ suggestion }: { readonly suggestion: { readonly text: string; readonly listed: boolean } }) {
   const t = useText();
   const asked = t("card.placeSearch.didYouMean", { suggestion: suggestion.text });
   return suggestion.listed ? (
     <p className="font-semibold">{asked}</p>
   ) : (
-    <Link to={`?q=${encodeURIComponent(suggestion.text)}`} replace className="self-start font-semibold underline">
+    <Link
+      to={`?q=${encodeURIComponent(suggestion.text)}`}
+      replace
+      preventScrollReset
+      onClick={() => {
+        (document.getElementById(boxId) as HTMLInputElement).value = suggestion.text;
+      }}
+      className="self-start font-semibold underline"
+    >
       {asked}
     </Link>
   );
@@ -258,8 +269,25 @@ function DidYouMean({ suggestion }: { readonly suggestion: { readonly text: stri
 function Results({ card }: { readonly card: SearchCard }) {
   const t = useText();
   const navigation = useNavigation();
+  const { searchLost } = useDraftView();
+  const searching =
+    navigation.state === "loading" &&
+    navigation.formMethod !== "POST" &&
+    new URLSearchParams(navigation.location.search).has("q");
+  // What a search found comes up from under the message box; with nothing found the box stays in view. Focus
+  // stays in the box, or comes here when the link that asked is gone.
+  const status = useRef<HTMLParagraphElement>(null);
+  const asked = useRef(false);
+  const found = (card.places?.total ?? 0) > 0;
+  useEffect(() => {
+    if (asked.current && !searching && !searchLost) {
+      status.current?.scrollIntoView({ block: found ? "start" : "nearest" });
+      if (document.activeElement === document.body) status.current?.focus({ preventScroll: true });
+    }
+    asked.current = searching;
+  }, [searching, searchLost, found]);
   const loadingKey = card.kind === "placeSearch" ? "card.placeSearch.loading" : "card.regencyVillages.loading";
-  if (navigation.state === "loading" && navigation.formMethod === "GET")
+  if (searching)
     return (
       <div className="flex flex-col gap-2">
         <p className="text-meta text-muted">{t(loadingKey)}</p>
@@ -276,7 +304,9 @@ function Results({ card }: { readonly card: SearchCard }) {
   const areas = [...(card.places.districts ?? []), ...card.places.items.filter((item) => item.level !== "village")];
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-meta tabular-nums">{searchStatus(card, t)}</p>
+      <p ref={status} tabIndex={-1} className="text-meta tabular-nums">
+        {searchStatus(card, t)}
+      </p>
       {card.places.suggestion ? <DidYouMean suggestion={card.places.suggestion} /> : null}
       {card.places.readAs ? (
         <p className="text-meta text-muted">{t("card.placeSearch.readAs", { readAs: card.places.readAs })}</p>
@@ -330,18 +360,20 @@ export function PlaceCard({ card }: { readonly card: SearchCard }) {
   const typed = card.query !== null && !(card.kind === "placeSearch" && card.named === true);
   const searched = typed || unavailable || problem !== null;
   const area = card.kind === "regencyVillages";
+  // The link to an area, and the one back out of it, are gone with the list they stood in.
+  useFocusOnChange(searched ? null : headingIdOf(card), area ? card.areaCode : null);
   return (
     <CardShell
       card={card}
       title={area ? t("card.regencyVillages.title", { areaName: areaName(card, t) }) : t(card.titleKey, card.params)}
       prompt={area ? null : card.promptKey && t(card.promptKey, card.params)}
-      focusId={searched ? "q" : null}
+      focusId={searched ? boxId : null}
     >
       {area ? null : <LocateButton label={t("card.placeSearch.locate")} hint={t("card.placeSearch.locateHint")} />}
       <Form method="get" replace preventScrollReset className="flex min-w-0 flex-col gap-3">
         {area ? <input type="hidden" name="area" value={card.areaCode} /> : null}
         <Field
-          id="q"
+          id={boxId}
           label={t(area ? "card.regencyVillages.prompt" : "card.placeSearch.input")}
           hint={area ? null : t("card.placeSearch.hintMin")}
           error={problemText(t, problem)}

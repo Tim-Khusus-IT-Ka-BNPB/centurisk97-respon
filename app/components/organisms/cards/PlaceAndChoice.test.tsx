@@ -1,11 +1,13 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { useLoaderData } from "react-router";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Card } from "../../../../src/contract/card";
 import type { DraftBody } from "../../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { SAMPLE_DRAFTS } from "../../../../src/testing/samples";
-import { never, renderDraft } from "../../../testing/render";
+import { draftView, never, renderDraft, renderPage } from "../../../testing/render";
 import { CardView } from "../CardView";
+import { DraftContext } from "./CardShell";
 
 const withCard = (card: Card, extra: Partial<DraftBody> = {}): DraftBody => ({
   ...SAMPLE_DRAFTS.choice,
@@ -16,6 +18,17 @@ const placeCard = SAMPLE_DRAFTS.placeSearch.card as Extract<Card, { kind: "place
 type Places = NonNullable<typeof placeCard.places>;
 const envelope = (code: string, copyKey: string, fields: ErrorEnvelope["fields"] = []): ErrorEnvelope =>
   ({ error: { code, copyKey, params: {} }, fields, retryAt: null, draft: null }) as ErrorEnvelope;
+
+// The place card as its page draws it, from what the page's loader answers.
+type Loaded = { readonly card: Card; readonly searchLost: boolean };
+function Live() {
+  const { card, searchLost } = useLoaderData<Loaded>();
+  return (
+    <DraftContext.Provider value={{ ...draftView(withCard(card)), searchLost }}>
+      <CardView card={card} />
+    </DraftContext.Provider>
+  );
+}
 
 describe("place search", () => {
   test("an empty search shows the prompt and hint, and the heading takes focus", async () => {
@@ -118,6 +131,78 @@ describe("place search", () => {
     });
     fireEvent.click(await screen.findByRole("button", { name: "Cari tempat" }));
     expect(await screen.findByText("Mencari tempat...")).toBeTruthy();
+  });
+
+  // A search or an area picked brings the next card.
+  const live = (first: Card, next: (search: URLSearchParams) => Card, searchLost = false) =>
+    renderPage(<Live />, {
+      loader: ({ request }): Loaded => {
+        const { search, searchParams } = new URL(request.url);
+        return search === "" ? { card: first, searchLost: false } : { card: next(searchParams), searchLost };
+      },
+    });
+  const moved = vi.fn();
+  Element.prototype.scrollIntoView = function (this: Element, options) {
+    moved(this.textContent, options);
+  };
+  afterEach(() => moved.mockClear());
+  const results = placeCard.places as Places;
+  const empty = { ...placeCard, query: null, places: null };
+
+  test("the places a search found come up from under the message box, the box keeping focus", async () => {
+    live(empty, (search) => ({ ...placeCard, query: search.get("q") }));
+    const box = (await screen.findByRole("searchbox")) as HTMLInputElement;
+    expect(moved).not.toHaveBeenCalled();
+    box.focus();
+    fireEvent.input(box, { target: { value: "sukamaju" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cari tempat" }));
+    const count = await screen.findByText(/dari 71 tempat cocok/);
+    expect(moved.mock.calls).toEqual([[count.textContent, { block: "start" }]]);
+    expect(document.activeElement).toBe(box);
+  });
+
+  test("a search that found nothing leaves its box in view, and one that did not come back leaves the page still", async () => {
+    live(empty, () => ({ ...placeCard, query: "zzqx", places: { ...results, items: [], total: 0 } }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cari tempat" }));
+    await screen.findByText(/zzqx/);
+    expect(moved.mock.calls.map(([, options]) => options)).toEqual([{ block: "nearest" }]);
+    cleanup();
+    moved.mockClear();
+    live(empty, () => ({ ...placeCard }), true);
+    fireEvent.click(await screen.findByRole("button", { name: "Cari tempat" }));
+    await screen.findByRole("link", { name: "Cari lagi" });
+    expect(moved).not.toHaveBeenCalled();
+  });
+
+  test("the name asked about is searched as if typed: it stands in the box, its places in view and in focus", async () => {
+    const offered = { ...placeCard, places: { ...results, suggestion: { text: "Pontianak", listed: false } } };
+    live(offered, (search) => ({ ...placeCard, query: search.get("q") }));
+    const link = await screen.findByRole("link", { name: "Apakah maksudnya Pontianak?" });
+    link.focus();
+    fireEvent.click(link);
+    await waitFor(() => expect(moved).toHaveBeenCalledTimes(1));
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("Pontianak");
+    expect(document.activeElement).toBe(screen.getByText(/dari 71 tempat cocok/));
+  });
+
+  test("an area picked, one inside it, and the way back out each start at the card's question", async () => {
+    const area = SAMPLE_DRAFTS.regencyVillages.card as Extract<Card, { kind: "regencyVillages" }>;
+    const names = { name: "Contoh", districtName: null, regencyName: "Aceh Utara", provinceName: "Aceh" };
+    const inside = { level: "district" as const, code: "11.08.01", ...names };
+    const places = { ...(area.places as Places), districts: [] };
+    const district = { ...area, query: null, areaCode: "11.08.01", areaLevel: "district" as const, places };
+    live({ ...area, query: null, places: { ...places, districts: [inside] } }, () => district);
+    const into = await screen.findByRole("link", { name: /Contoh/ });
+    into.focus();
+    fireEvent.click(into);
+    await waitFor(() => expect(screen.queryByRole("link", { name: /Contoh/ })).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }));
+    const back = screen.getByRole("link", { name: "Cari tempat lain" });
+    back.focus();
+    fireEvent.click(back);
+    await screen.findByRole("link", { name: /Contoh/ });
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }));
+    expect(moved).not.toHaveBeenCalled();
   });
 
   test("the villages of an area have a filter, two columns when wide, and a way back", async () => {
