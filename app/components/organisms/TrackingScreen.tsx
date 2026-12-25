@@ -1,8 +1,9 @@
-import { Button, buttonStyles, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
+import { Button, buttonStyles, Icon, Notice, StatusRegion, useHydrated } from "@centurisk97/platform/kit";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { Tracked } from "../../../src/contract/tracking";
 import { hazardKey } from "../../../src/copy/hazardKey";
+import type { Text } from "../../../src/copy/text";
 import { clockTime, type Instant, longDate } from "../../../src/copy/time";
 import { postForFile, postJson } from "../../lib/clientApi";
 import { cn } from "../../lib/cn";
@@ -154,10 +155,34 @@ function Replies({ replies }: { readonly replies: Tracked["replies"] }) {
   );
 }
 
+// How far the report has come: the last stage reached, or set aside.
+const standing = ({ rejected, stages }: Tracked) =>
+  rejected === null ? stages.findLast((stage) => stage.reachedAt !== null)?.status : "invalid";
+
+// What a read brought that the one before did not have: a new stage by its name, and staff's words.
+function newsSince(t: Text, before: Tracked, now: Tracked): string {
+  const replies = now.replies.filter(
+    ({ text, at }) => !before.replies.some((one) => one.text === text && one.at.utc === at.utc),
+  );
+  return [
+    ...(standing(now) === standing(before) ? [] : [t(`stage.long.${standing(now)}`)]),
+    ...replies.map(({ text }) => `${t("tracking.replies")}: ${text}`),
+  ].join(". ");
+}
+
+// The page renews itself: what is new is read out too, in its own time, for one who does not see it come in.
+function Renewed({ tracking }: { readonly tracking: Tracked }) {
+  const t = useText();
+  const [read, setRead] = useState({ tracking, news: "" });
+  if (read.tracking !== tracking) setRead({ tracking, news: newsSince(t, read.tracking, tracking) || read.news });
+  return <StatusRegion message={read.news} />;
+}
+
 function TrackingView({ tracking }: { readonly tracking: Tracked }) {
   const t = useText();
   return (
     <div className="grid gap-8 md:gap-10 lg:grid-cols-2 lg:items-start lg:gap-x-12">
+      <Renewed tracking={tracking} />
       {/* Nothing stands between the first part and the band, so it has no line at any width. */}
       <div className="flex min-w-0 flex-col gap-8 *:first:border-t-0 *:first:pt-0 md:gap-10">
         <ReportStatus

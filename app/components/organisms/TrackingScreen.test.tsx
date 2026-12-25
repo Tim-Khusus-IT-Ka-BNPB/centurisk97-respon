@@ -116,6 +116,36 @@ describe("tracking page", () => {
     ]);
   });
 
+  test("what a renewal brings is read out in its own time: a new stage, a reply, a report set aside", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const reply = (text: string, minute: number) => ({
+      text,
+      at: { utc: `2026-11-23T05:${minute}:00.000Z`, zone: "WIB" as const },
+    });
+    const first = { ...tracking, replies: [reply("kami cek", 10)] };
+    const reached = (count: number) =>
+      tracking.stages.map((stage, index) => ({ ...stage, reachedAt: index < count ? reply("", 20).at : null }));
+    const renewed = async (body: Tracked) => {
+      answer(200, body);
+      for (const wait of [30_000, 300]) await act(async () => void (await vi.advanceTimersByTimeAsync(wait)));
+      return screen.getByRole("status").textContent;
+    };
+    answer(200, first);
+    draw();
+    await screen.findByRole("heading", { level: 1, name: "LA-231126-01" });
+    // The page as it opened is the reader's own to read, and so is one renewed with nothing new.
+    expect(await renewed(first)).toBe("");
+    expect(await renewed({ ...first, stages: reached(2) })).toBe("Sudah dilihat petugas");
+    const answered = { ...first, stages: reached(3), replies: [reply("Tetap di tempat aman", 30), ...first.replies] };
+    expect(await renewed(answered)).toBe("Sedang ditelaah. Balasan petugas: Tetap di tempat aman");
+    // The same words sent once more are a new reply; with nothing new since, nothing is said again.
+    const again = { ...answered, replies: [reply("Tetap di tempat aman", 40), ...answered.replies] };
+    expect(await renewed(again)).toBe("Balasan petugas: Tetap di tempat aman");
+    expect(await renewed(again)).toBe("Balasan petugas: Tetap di tempat aman");
+    const rejected = { at: reply("", 50).at, reason: "Sudah dilaporkan" };
+    expect(await renewed({ ...again, rejected })).toBe("Tidak dapat ditindaklanjuti");
+  });
+
   test("a report set aside shows the stages it reached and why, and waits for nothing", async () => {
     answer(200, {
       ...tracking,
