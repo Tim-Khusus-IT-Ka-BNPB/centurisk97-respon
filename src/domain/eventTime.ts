@@ -353,7 +353,13 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bmagh?rib\b/g, "petang"],
   [/\bisyak?\b/g, "malam"],
 ];
-const dayWords = (text: string) => SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text));
+// "Setengah 12" is half past eleven.
+const HALF_PAST = /\bsetengah (\d{1,2})\b/g;
+const dayWords = (text: string) =>
+  SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text)).replace(
+    HALF_PAST,
+    (_, hour) => `${(Number(hour) + 11) % 12 || 12}.30`,
+  );
 
 export function namesATime(text: string): boolean {
   const words = dayWords(text);

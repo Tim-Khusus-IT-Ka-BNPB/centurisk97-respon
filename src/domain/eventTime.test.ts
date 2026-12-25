@@ -550,6 +550,18 @@ describe("event time from typed words", () => {
     expect(timeOf("jam 25")).toEqual({ error: "hourFormat" });
   });
 
+  test("half an hour before the hour told is half past the one before it", () => {
+    for (const clock of ["00:30", "09:00"]) {
+      const read = typedAt(clock);
+      expect(read("tadi jam setengah 12 malam")).toBe(`${DAY_BEFORE} 23:30`);
+      expect(read("semalam setengah 9")).toBe(`${DAY_BEFORE} 20:30`);
+      expect(read("kemarin jam setengah 1 siang")).toBe(`${DAY_BEFORE} 12:30`);
+      expect(read("tadi jam setengah 1 malam")).toBe(`${TODAY} 00:30`);
+      expect(read("kemarin jam setengah 5 sore")).toBe(`${DAY_BEFORE} 16:30`);
+      expect(read("setengah jam lalu")).toBe(`${TODAY} -`);
+    }
+  });
+
   test("a depth, an area, an amount and a coordinate are no hour", () => {
     const read = typedAt("14:00");
     for (const figure of [
