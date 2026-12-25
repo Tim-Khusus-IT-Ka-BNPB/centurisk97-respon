@@ -151,6 +151,8 @@ describe("ticket card", () => {
       expect(copy.textContent).toBe("Salin");
       fireEvent.click(copy);
       await waitFor(() => expect(copy.textContent).toBe("Tersalin"));
+      // Said to a screen reader as well: its name is no longer that of a thing to press.
+      expect(copy.getAttribute("aria-label")).toBe("Tersalin");
       Reflect.deleteProperty(document, "execCommand");
     },
   );

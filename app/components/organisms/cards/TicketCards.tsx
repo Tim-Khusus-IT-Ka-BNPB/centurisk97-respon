@@ -100,7 +100,7 @@ export function CopyButton({
   return (
     <button
       type="button"
-      aria-label={label}
+      aria-label={copied ? done : label}
       className={buttonStyles({ variant: "secondary", size: "min" })}
       onClick={async () => {
         const words = document.getElementById(from) as HTMLElement;
