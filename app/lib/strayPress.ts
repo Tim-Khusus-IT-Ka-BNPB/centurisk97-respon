@@ -34,14 +34,14 @@ export function useNoStrayPress(): void {
     const hold = (event: MouseEvent) => {
       if (event.detail === 0) return;
       const { timeStamp: at, clientX: x, clientY: y } = event;
-      const again =
-        before.page !== changed && at - before.at < STRAY_MS && Math.hypot(x - before.x, y - before.y) < STRAY_PX;
+      const again = at - before.at < STRAY_MS && Math.hypot(x - before.x, y - before.y) < STRAY_PX;
+      const over = cover();
+      // What the press opened in place of a sheet is meant to be pressed: only its double lands there by mistake.
+      const stray = again ? before.page !== changed || at - uncovered < STRAY_MS : !over && at - uncovered < STRAY_MS;
       before = { at, x, y, page: changed };
-      const stray = again || at - uncovered < STRAY_MS;
       if (stray) event.stopPropagation();
       const calls = (event.target as Element).closest("a[href^='tel:']") !== null;
       if (stray || (calls && at - changed < STRAY_MS)) event.preventDefault();
-      const over = cover();
       if (over)
         setTimeout(() => {
           if (!over.hasAttribute("open")) uncovered = event.timeStamp;

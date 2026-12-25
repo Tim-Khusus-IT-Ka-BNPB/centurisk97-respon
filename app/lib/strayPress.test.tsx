@@ -134,6 +134,20 @@ test.each([
   document.body.removeEventListener("click", heard);
 });
 
+test("what a sheet's row opens in its place takes a press at once, but never the row's own double", async () => {
+  open("/missing");
+  const sheet = document.querySelector("details") as HTMLElement;
+  const chooser = document.querySelector("dialog") as HTMLElement;
+  sheet.setAttribute("open", "");
+  sheet.addEventListener("click", () => chooser.setAttribute("open", ""));
+  pressed("Beside", 10_000);
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(pressed("Tutup", 10_100)).toBe(false);
+  expect(chooser.hasAttribute("open")).toBe(true);
+  expect(pressed("Tutup", 10_300, 1, 30)).toBe(true);
+  expect(chooser.hasAttribute("open")).toBe(false);
+});
+
 test("a page loaded whole counts from the moment it was asked for, one drawn in another's place from then", () => {
   // Taken over by the script late, on a slow phone: it was long in view, so it calls.
   time = 3_000;
