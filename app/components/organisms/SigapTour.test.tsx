@@ -22,6 +22,7 @@ beforeEach(() => {
     left: 20,
     width: 200,
     height: 80,
+    bottom: 180,
   } as DOMRect);
   Element.prototype.scrollIntoView = function (this: Element) {
     scrolled.push(this.getAttribute("aria-labelledby") ?? this.textContent);
@@ -137,17 +138,37 @@ test("with no script the steps show, and no tour is offered", () => {
   expect(page.textContent).not.toContain("Lihat tur singkat");
 });
 
-test("a part lit low on the screen, as the phone's bar, gets the card at the top, never over it", async () => {
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
-    top: innerHeight - 60,
-    left: 20,
-    width: 80,
-    height: 56,
-  } as DOMRect);
+test("the card stands where there is room beside the part lit, no higher than that, its buttons always in sight", async () => {
+  const place = (top: number, height: number) =>
+    vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue({ top, left: 20, width: 80, height, bottom: top + height } as DOMRect);
+  const moved = vi.spyOn(window, "scrollBy").mockReturnValue(undefined);
   home();
   fireEvent.click(await screen.findByRole("button", { name: "Lihat tur singkat" }));
-  const card = () => (document.querySelector("dialog section") as HTMLElement).parentElement as HTMLElement;
-  expect(card().className).toContain("bottom-4");
-  fireEvent.click(within(document.querySelector("dialog") as HTMLElement).getByRole("button", { name: "Lanjut" }));
-  expect(card().className).toContain("top-4");
+  const words = () => document.querySelector("dialog section") as HTMLElement;
+  const stands = () => {
+    const { className } = words().closest(".fixed") as HTMLElement;
+    return [className.includes("bottom-4"), className.includes("top-4"), words().style.maxHeight];
+  };
+  const go = (name: string) =>
+    fireEvent.click(within(document.querySelector("dialog") as HTMLElement).getByRole("button", { name }));
+  expect(stands()).toEqual([true, false, ""]);
+  // Low on the screen, as the phone's bar: over it.
+  place(innerHeight - 60, 56);
+  go("Lanjut");
+  expect(stands()).toEqual([false, true, `${innerHeight - 60 - 16 - 12}px`]);
+  expect(moved).not.toHaveBeenCalled();
+  // At the very top, where its light would be cut: a little lower, and the card under it.
+  place(0, 100);
+  go("Lanjut");
+  expect(stands()).toEqual([true, false, `${innerHeight - 100 - 16 - 12}px`]);
+  expect(moved.mock.calls).toEqual([[{ top: -18, behavior: "instant" }]]);
+  // One that large letters make as high as the screen leaves the card its better half.
+  place(20, innerHeight);
+  go("Lanjut");
+  expect(stands()).toEqual([false, true, `${Math.round(innerHeight * 0.6)}px`]);
+  // The welcome lights nothing.
+  for (let n = 0; n < 3; n += 1) go("Kembali");
+  expect(stands()).toEqual([true, false, ""]);
 });

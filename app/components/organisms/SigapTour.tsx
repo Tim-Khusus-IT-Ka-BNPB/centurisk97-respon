@@ -26,6 +26,8 @@ const shown = (selector: string) =>
   [...document.querySelectorAll(selector)].find((one) => one.getClientRects().length > 0) ?? null;
 
 const PAD = 6;
+// The card's own distance from the screen's edge.
+const MARGIN = 16;
 
 export function SigapTour({ onClose }: { readonly onClose: () => void }) {
   const t = useText();
@@ -33,9 +35,9 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
   const [steps] = useState(() => TOUR.filter((step) => step.target === null || shown(step.target) !== null));
   const [at, setAt] = useState(0);
   const light = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
   const [lit, setLit] = useState(false);
-  // A part lit in the lower half of the screen (the phone's bar) gets the card at the top, so the card
-  // never covers what it points at.
+  // The card stands where the screen has more room beside the part lit: over the phone's bar, under anything else.
   const [above, setAbove] = useState(false);
   const step = steps[at] as Step;
   useEffect(() => {
@@ -43,9 +45,13 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
   }, []);
   useEffect(() => {
     const target = step.target === null ? null : shown(step.target);
-    target?.scrollIntoView({ block: "center" });
+    target?.scrollIntoView({ block: "start", behavior: "instant" });
+    // Its light too stands within the screen.
+    if (target && target.getBoundingClientRect().top < 2 * PAD) scrollBy({ top: -3 * PAD, behavior: "instant" });
     setLit(target !== null);
-    if (target === null) setAbove(false);
+    if (target !== null) return;
+    setAbove(false);
+    (card.current as HTMLElement).style.maxHeight = "";
   }, [step]);
   // The light follows its part as the page scrolls or turns, without a render each time.
   useEffect(() => {
@@ -58,7 +64,12 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
       style.left = `${rect.left - PAD}px`;
       style.width = `${rect.width + 2 * PAD}px`;
       style.height = `${rect.height + 2 * PAD}px`;
-      setAbove(rect.top > innerHeight / 2);
+      const under = innerHeight - rect.bottom;
+      setAbove(rect.top > under);
+      // No higher than the room there, so the part stays seen; its words then scroll, with the buttons in sight. Where
+      // large letters leave next to no room it still takes the better half of the screen.
+      const room = Math.max(rect.top, under) - MARGIN - 2 * PAD;
+      (card.current as HTMLElement).style.maxHeight = `${Math.round(Math.max(room, innerHeight * 0.6))}px`;
     };
     measure();
     addEventListener("resize", measure);
@@ -90,45 +101,57 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
       ) : (
         <div aria-hidden="true" className="fixed inset-0 bg-[rgb(0_0_0/0.55)]" />
       )}
-      <div className={cn("fixed inset-x-4 mx-auto flex max-w-md items-end gap-2", above ? "top-4" : "bottom-4")}>
-        <Sigap key={step.key} scene={step.scene} className="size-24 sm:size-28" />
-        {/* Read out as it changes: the focus stays on the button that changed it. */}
-        <section
-          aria-live="polite"
-          className="mb-2 flex min-w-0 flex-1 flex-col gap-2 rounded-2xl rounded-bl-sm bg-surface p-4 text-ink shadow-xl"
-        >
-          <p className="text-meta text-muted tabular-nums">{t("sigap.tour.of", { n: at + 1, total: steps.length })}</p>
-          <h2 id="tour-title" className="text-card font-bold">
-            {t(`sigap.tour.${step.key}.title`)}
-          </h2>
-          <p className="text-meta">{t(`sigap.tour.${step.key}.text`)}</p>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Button
-              type="button"
-              variant="primary"
-              size="min"
-              onClick={() => (last ? dialog.current?.close() : setAt(at + 1))}
-            >
-              {t(last ? "sigap.tour.done" : "sigap.tour.next")}
-            </Button>
-            {at > 0 ? (
-              <Button type="button" variant="secondary" size="min" onClick={back}>
-                {t("sigap.tour.back")}
-              </Button>
-            ) : null}
-            {last ? null : (
+      <div className={cn("@container fixed inset-x-4 mx-auto max-w-md", above ? "top-4" : "bottom-4")}>
+        <div className="flex items-end gap-2">
+          {/* Large letters need his room. */}
+          <Sigap
+            key={step.key}
+            scene={step.scene}
+            className="size-24 max-sm:@max-[20rem]:size-16 sm:size-28 @max-[15rem]:hidden"
+          />
+          {/* Read out as it changes: the focus stays on the button that changed it. */}
+          <section
+            ref={card}
+            aria-live="polite"
+            className="flex max-h-[calc(100dvh-32px)] min-w-0 flex-1 flex-col rounded-2xl rounded-bl-sm bg-surface text-ink shadow-xl"
+          >
+            <div key={step.key} className="flex min-h-0 flex-col gap-2 overflow-y-auto px-4 pt-4 pb-2">
+              <p className="text-meta text-muted tabular-nums">
+                {t("sigap.tour.of", { n: at + 1, total: steps.length })}
+              </p>
+              <h2 id="tour-title" className="text-card font-bold wrap-break-word">
+                {t(`sigap.tour.${step.key}.title`)}
+              </h2>
+              <p className="text-meta wrap-break-word">{t(`sigap.tour.${step.key}.text`)}</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-1 pb-4">
               <Button
                 type="button"
-                variant="quiet"
+                variant="primary"
                 size="min"
-                className="ms-auto"
-                onClick={() => dialog.current?.close()}
+                onClick={() => (last ? dialog.current?.close() : setAt(at + 1))}
               >
-                {t("sigap.tour.skip")}
+                {t(last ? "sigap.tour.done" : "sigap.tour.next")}
               </Button>
-            )}
-          </div>
-        </section>
+              {at > 0 ? (
+                <Button type="button" variant="secondary" size="min" onClick={back}>
+                  {t("sigap.tour.back")}
+                </Button>
+              ) : null}
+              {last ? null : (
+                <Button
+                  type="button"
+                  variant="quiet"
+                  size="min"
+                  className="ms-auto"
+                  onClick={() => dialog.current?.close()}
+                >
+                  {t("sigap.tour.skip")}
+                </Button>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
     </dialog>
   );
