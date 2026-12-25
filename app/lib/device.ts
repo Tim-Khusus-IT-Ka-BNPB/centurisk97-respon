@@ -128,11 +128,25 @@ const canvasShrink: Shrink = async (file) => {
   return null;
 };
 
+// Whether the browser can show the file as a picture; one that cannot be asked says yes.
+async function shows(file: File): Promise<boolean> {
+  const image = new Image();
+  if (typeof image.decode !== "function") return true;
+  image.src = URL.createObjectURL(file);
+  return image
+    .decode()
+    .then(
+      () => true,
+      () => false,
+    )
+    .finally(() => URL.revokeObjectURL(image.src));
+}
+
 // The photo to send: the shrunk copy carrying the original's EXIF block, or the original when it
-// is already a JPEG under the limit and cannot be drawn; null when neither works.
+// is already a JPEG under the limit and cannot be redrawn; null when neither works, or the file is a broken one.
 export async function preparePhoto(file: File, shrink: Shrink = canvasShrink): Promise<Uint8Array | null> {
   const original = new Uint8Array(await file.arrayBuffer());
   const shrunk = await shrink(file);
   if (shrunk) return withExifOf(original, new Uint8Array(await shrunk.arrayBuffer()));
-  return file.type === "image/jpeg" && original.length <= PHOTO.maxBytes ? original : null;
+  return file.type === "image/jpeg" && original.length <= PHOTO.maxBytes && (await shows(file)) ? original : null;
 }

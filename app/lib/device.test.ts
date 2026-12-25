@@ -80,6 +80,27 @@ describe("photo to send", () => {
     expect(await preparePhoto(png, async () => null)).toBeNull();
   });
 
+  test("a file named a photo that no browser can show is not sent", async () => {
+    const original = cameraJpeg({ make: "U" });
+    const freed = vi.fn();
+    vi.stubGlobal(
+      "URL",
+      Object.assign(class extends URL {}, { createObjectURL: () => "blob:x", revokeObjectURL: freed }),
+    );
+    let whole = true;
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        decode = () => (whole ? Promise.resolve() : Promise.reject(new Error("broken")));
+      },
+    );
+    expect(await preparePhoto(jpeg(original), async () => null)).toEqual(original);
+    whole = false;
+    expect(await preparePhoto(jpeg(original), async () => null)).toBeNull();
+    expect(freed.mock.calls).toEqual([["blob:x"], ["blob:x"]]);
+  });
+
   test("the canvas draws at most 1280 px on the long side and takes the first quality under the limit", async () => {
     const drawn: number[][] = [];
     const qualities: number[] = [];
