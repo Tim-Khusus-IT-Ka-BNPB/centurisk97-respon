@@ -6,9 +6,9 @@ import type { OfflineMark } from "../../domain/offline";
 import { type StrikeSubject, strikeSubject } from "../../domain/strikes";
 import { DAY_MS } from "../../domain/time";
 import { atomically, type Database, empty, holds, inTurn, type Query, row, rows, sql } from "../../platform/database";
-import { regionCondition } from "./deskShared";
+import { RANG_AT, RINGING, RINGS_FOR_LESS, regionCondition } from "./deskShared";
 import { insertReport, type NewReport } from "./send";
-import { sentBy } from "./triage";
+import { SENDER, sentBy } from "./triage";
 
 // The taps one waits for. A report kept on a phone and sent late rings at no desk, so it never stands in the way of an
 // emergency now: only another late one waits for it.
@@ -89,9 +89,13 @@ export type OpenEmergency = {
   readonly sentAt: Date;
 };
 
-// What rings and nobody has opened yet: news of a life at risk on any report, emergencies and reports of a life at
-// risk, then landslides that ring for less, the newest first of each.
-export async function openEmergencies(db: Database, scope: StaffScope, limit: number): Promise<OpenEmergency[]> {
+// What rings and nobody has opened yet, a life at risk first, then landslides that ring for less, the newest first of
+// each: one place for each sender, up to the limit, and how many ring in all.
+export async function openEmergencies(
+  db: Database,
+  scope: StaffScope,
+  limit: number,
+): Promise<{ readonly open: OpenEmergency[]; readonly total: number; readonly lesser: number }> {
   const found = await rows<{
     ticket_number: string;
     emergency: EmergencyKind | null;
@@ -101,34 +105,42 @@ export async function openEmergencies(db: Database, scope: StaffScope, limit: nu
     village_code: string;
     village_name: string;
     regency_name: string;
-    sent_at: string;
+    rang_at: string;
+    total: number;
+    lesser: number;
   }>(
     db,
-    sql`select r.ticket_number, r.emergency, r.emergency_victims, r.hazard_type, r.village_code,
-        case when r.news_alarm_at is null then r.alarm else 'news' end as alarm,
-        coalesce(r.news_alarm_at, r.sent_at) as sent_at,
-        (v.fields #>> '{place,value,villageName}') as village_name,
+    sql`with ringing as (
+        select r.id, r.ticket_number, r.emergency, r.emergency_victims, r.hazard_type, r.village_code,
+          case when r.news_alarm_at is null then r.alarm else 'news' end as alarm,
+          ${RANG_AT} as rang_at, ${RINGS_FOR_LESS} as for_less, ${SENDER} as sender
+        from report r join ticket t on t.report_id = r.id
+        where not t.doubted and ${RINGING}${regionCondition(scope)}
+      ), placed as (
+        select *, count(*) over () as total, count(*) filter (where for_less) over () as lesser,
+          row_number() over (partition by sender order by for_less, rang_at desc, ticket_number desc) as place
+        from ringing
+      )
+      select p.*, (v.fields #>> '{place,value,villageName}') as village_name,
         (v.fields #>> '{place,value,regencyName}') as regency_name
-      from report r
-      join ticket t on t.report_id = r.id
-      join report_version v on v.report_id = r.id and v.version = 1
-      where not t.doubted${regionCondition(scope)} and (r.news_alarm_at is not null
-        or ((r.emergency is not null or r.alarm is not null) and t.status = 'new'
-          and not exists (select 1 from offline_send o where o.ticket_number = r.ticket_number and o.late)))
-      order by (r.news_alarm_at is null and r.emergency is null and r.alarm <> 'lifeAtRisk'),
-        coalesce(r.news_alarm_at, r.sent_at) desc, r.ticket_number desc limit ${limit}`,
+      from placed p join report_version v on v.report_id = p.id and v.version = 1
+      where p.place = 1 order by p.for_less, p.rang_at desc, p.ticket_number desc limit ${limit}`,
   );
-  return found.map((one) => ({
-    ticketNumber: one.ticket_number,
-    kind: one.emergency,
-    victims: one.emergency_victims,
-    alarm: one.alarm,
-    hazardType: one.hazard_type,
-    villageCode: one.village_code,
-    villageName: one.village_name,
-    regencyName: one.regency_name,
-    sentAt: new Date(one.sent_at),
-  }));
+  return {
+    open: found.map((one) => ({
+      ticketNumber: one.ticket_number,
+      kind: one.emergency,
+      victims: one.emergency_victims,
+      alarm: one.alarm,
+      hazardType: one.hazard_type,
+      villageCode: one.village_code,
+      villageName: one.village_name,
+      regencyName: one.regency_name,
+      sentAt: new Date(one.rang_at),
+    })),
+    total: found[0]?.total ?? 0,
+    lesser: found[0]?.lesser ?? 0,
+  };
 }
 
 // A report sent before under this id made on the phone, with the draft its photos go under, whose

@@ -485,6 +485,7 @@ export function DeskQueueView({
             ) : null}
             {filters.status === "" ? null : t("desk.heading.queue", { status: `stage.short.${filters.status}` })}
             {filters.level === "" ? null : t("desk.heading.queue", { status: `desk.level.${filters.level}` })}
+            {filters.has === "ringing" ? t("desk.heading.queue", { status: "desk.has.ringing" }) : null}
           </p>
         </div>
         {inFolder ? null : <ViewTabs filters={filters} />}

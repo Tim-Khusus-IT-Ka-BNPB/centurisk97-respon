@@ -21,6 +21,16 @@ export const regionCondition = (scope: StaffScope): Query =>
 export const NO_NEWER = sql`not exists (
   select 1 from report_version n where n.report_id = v.report_id and n.version > v.version)`;
 
+// What rings and nobody has opened yet, of the reports out of the folder: news of a life at risk on any report,
+// emergencies and reports that rang as they came. One kept on a phone and sent late rings no more.
+export const RINGING = sql`(r.news_alarm_at is not null
+  or ((r.emergency is not null or r.alarm is not null) and t.status = 'new'
+    and not exists (select 1 from offline_send o where o.ticket_number = r.ticket_number and o.late)))`;
+// When the report rang, or its news.
+export const RANG_AT = sql`coalesce(r.news_alarm_at, r.sent_at)`;
+// A landslide that rings for less than a life at risk.
+export const RINGS_FOR_LESS = sql`(r.news_alarm_at is null and r.emergency is null and r.alarm <> 'lifeAtRisk')`;
+
 type LoggedAction =
   | "view"
   | "identityView"

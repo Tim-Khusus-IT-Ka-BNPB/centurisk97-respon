@@ -3,7 +3,7 @@ import { draftPhotos, insertPhoto } from "../adapters/postgres/photos";
 import { knownProfiles, latestConsent, type ProfileRow } from "../adapters/postgres/reporters";
 import { ownReports, reportByTicket } from "../adapters/postgres/reports";
 import { takeSequence } from "../adapters/postgres/send";
-import type { DeskEmergency } from "../contract/desk";
+import type { DeskEmergencies, DeskEmergency } from "../contract/desk";
 import type { OneTapSent, OneTapStart } from "../contract/emergency";
 import { emergencyStates, oneTapDayOpensAt, oneTapOpensAt, type VictimAnswer } from "../domain/emergency";
 import { zoneOffsetMs } from "../domain/eventTime";
@@ -304,10 +304,14 @@ export async function addOfflinePhoto(
 const SHOWN = 20;
 
 // What rings in this account's region and nobody has opened: what the desk alarms for.
-export async function emergencyList(bindings: ServiceBindings, staff: StaffPrincipal): Promise<DeskEmergency[]> {
-  return (await openEmergencies(bindings.db, staff.scope, SHOWN)).map(({ villageCode, sentAt, ...one }) => ({
-    ...one,
-    hazardType: one.hazardType as DeskEmergency["hazardType"],
-    sentAt: at(sentAt, draftZone(villageCode)),
-  }));
+export async function emergencyList(bindings: ServiceBindings, staff: StaffPrincipal): Promise<DeskEmergencies> {
+  const { open, ...ringing } = await openEmergencies(bindings.db, staff.scope, SHOWN);
+  return {
+    emergencies: open.map(({ villageCode, sentAt, ...one }) => ({
+      ...one,
+      hazardType: one.hazardType as DeskEmergency["hazardType"],
+      sentAt: at(sentAt, draftZone(villageCode)),
+    })),
+    ringing,
+  };
 }

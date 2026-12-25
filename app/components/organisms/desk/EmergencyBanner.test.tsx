@@ -2,7 +2,7 @@ import { act, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { createRoutesStub } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { DeskEmergency } from "../../../../src/contract/desk";
+import type { DeskEmergencies, DeskEmergency } from "../../../../src/contract/desk";
 import { TextContext } from "../../../lib/text";
 import { renderDesk, SENT } from "../../../testing/desk";
 import { text } from "../../../testing/render";
@@ -29,12 +29,18 @@ const SECOND: DeskEmergency = {
   victims: "unknown",
   hazardType: "other",
 };
+// What the desk is told: every one of these has its place, unless more ring than they are.
+const ringing = (emergencies: DeskEmergency[], total = emergencies.length, lesser = 0): DeskEmergencies => ({
+  emergencies,
+  ringing: { total, lesser },
+});
 const answer = (response: () => Response | Promise<Response>) =>
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => response()),
   );
-const draw = (initial: DeskEmergency[]) => renderDesk(<EmergencyBanner initial={initial} />, { path: "/desk" });
+const draw = (initial: DeskEmergency[], total?: number, lesser?: number) =>
+  renderDesk(<EmergencyBanner initial={ringing(initial, total, lesser)} />, { path: "/desk" });
 const links = () => screen.queryAllByRole("link").map((link) => link.getAttribute("href"));
 const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
@@ -62,7 +68,7 @@ describe("the desk's emergencies", () => {
   });
 
   test("a new one within 20 seconds sounds and notifies once, with nothing of the reporter in it", async () => {
-    answer(() => Response.json({ emergencies: [SECOND, FIRST] }));
+    answer(() => Response.json(ringing([SECOND, FIRST])));
     await draw([FIRST]);
     await later(20_000);
     expect(links()).toHaveLength(2);
@@ -84,7 +90,7 @@ describe("the desk's emergencies", () => {
       hazardType: "landslide",
     });
     const all = [slide("lifeAtRisk"), slide("signs"), slide("gps"), slide("phones")];
-    answer(() => Response.json({ emergencies: [...all, FIRST] }));
+    answer(() => Response.json(ringing([...all, FIRST], 5, 3)));
     await draw([FIRST]);
     await later(20_000);
     expect(screen.getByRole("alert").textContent).toBe("5 laporan mendesak belum dibuka");
@@ -111,7 +117,7 @@ describe("the desk's emergencies", () => {
       victims: null,
       alarm: "lifeAtRisk",
     };
-    answer(() => Response.json({ emergencies: [trapped, FIRST] }));
+    answer(() => Response.json(ringing([trapped, FIRST])));
     await draw([FIRST]);
     await later(20_000);
     expect(screen.getByRole("alert").textContent).toBe("2 laporan darurat belum dibuka");
@@ -122,7 +128,7 @@ describe("the desk's emergencies", () => {
 
   test("news of a life at risk rings for a report that rang before, named as news with its own time", async () => {
     const news: DeskEmergency = { ...FIRST, alarm: "news", sentAt: { ...SENT, utc: "2026-11-24T04:00:00.000Z" } };
-    answer(() => Response.json({ emergencies: [news] }));
+    answer(() => Response.json(ringing([news])));
     await draw([FIRST]);
     await later(20_000);
     expect(screen.getByRole("alert").textContent).toBe("1 laporan darurat belum dibuka");
@@ -139,7 +145,7 @@ describe("the desk's emergencies", () => {
   });
 
   test("go once opened; none leaves no banner", async () => {
-    answer(() => Response.json({ emergencies: [] }));
+    answer(() => Response.json(ringing([])));
     await draw([FIRST]);
     await later(20_000);
     expect(screen.queryByRole("alert")).toBeNull();
@@ -148,8 +154,8 @@ describe("the desk's emergencies", () => {
 
   test("on a report's own page leave that report's row out, though its news still rings", async () => {
     const news: DeskEmergency = { ...FIRST, alarm: "news", sentAt: { ...SENT, utc: "2026-11-24T04:00:00.000Z" } };
-    answer(() => Response.json({ emergencies: [news, SECOND] }));
-    await renderDesk(<EmergencyBanner initial={[FIRST, SECOND]} />, {
+    answer(() => Response.json(ringing([news, SECOND])));
+    await renderDesk(<EmergencyBanner initial={ringing([FIRST, SECOND])} />, {
       path: "/desk/:ticketNumber",
       entry: "/desk/LA-241126-01",
     });
@@ -161,17 +167,67 @@ describe("the desk's emergencies", () => {
   });
 
   test("a report's own page with only that report ringing has no banner", async () => {
-    answer(() => Response.json({ emergencies: [] }));
+    answer(() => Response.json(ringing([])));
     // The page itself, to show the banner is left out rather than not drawn yet.
     await renderDesk(
       <>
         <h1>LA-241126-01</h1>
-        <EmergencyBanner initial={[FIRST]} />
+        <EmergencyBanner initial={ringing([FIRST])} />
       </>,
       { path: "/desk/:ticketNumber", entry: "/desk/LA-241126-01" },
     );
     expect(screen.queryByRole("alert")).toBeNull();
     expect(links()).toEqual([]);
+  });
+
+  test("more than have a place are counted whole, and the last place leads to the list of all", async () => {
+    await draw([SECOND, FIRST], 94);
+    expect(screen.getByRole("alert").textContent).toBe("94 laporan darurat belum dibuka");
+    expect(links()).toEqual(["/desk/LA-241126-02", "/desk/LA-241126-01", "/desk?view=list&has=ringing"]);
+    expect(screen.getAllByRole("link").at(-1)?.textContent).toBe("Buka daftar lengkap");
+  });
+
+  test("a landslide with no place in the bar is counted among them all the same", async () => {
+    await draw([FIRST], 21, 1);
+    expect(screen.getByRole("alert").textContent).toBe("21 laporan mendesak belum dibuka");
+  });
+
+  test("a report's own page still leads to another of the same sender, which has no place yet", async () => {
+    await renderDesk(<EmergencyBanner initial={ringing([{ ...FIRST, alarm: "gps" }], 2, 1)} />, {
+      path: "/desk/:ticketNumber",
+      entry: "/desk/LA-241126-01",
+    });
+    expect(screen.getByRole("alert").textContent).toBe("1 laporan darurat belum dibuka");
+    expect(links()).toEqual(["/desk?view=list&has=ringing"]);
+  });
+
+  test("one that rings with no place in the bar sounds once, told by how many there are", async () => {
+    answer(() => Response.json(ringing([FIRST], 21, 1)));
+    await draw([FIRST], 20);
+    await later(20_000);
+    expect(alarm.sound).toHaveBeenCalledTimes(1);
+    expect(alarm.notify.mock.calls).toEqual([
+      ["21 laporan mendesak belum dibuka", "Buka daftar lengkap", "/desk?view=list&has=ringing"],
+    ]);
+    await later(20_000);
+    expect(alarm.sound).toHaveBeenCalledTimes(1);
+  });
+
+  test("while more ring than have a place, only one later than those there is new, not one that takes a free place", async () => {
+    const at = (ticketNumber: string, hour: string): DeskEmergency => ({
+      ...FIRST,
+      ticketNumber,
+      sentAt: { ...SENT, utc: `2026-11-24T${hour}:00:00.000Z` },
+    });
+    const [old, third, fourth, late] = [at("old", "01"), at("third", "03"), at("fourth", "04"), at("late", "05")];
+    answer(() => Response.json(ringing([third, old], 20)));
+    await draw([fourth, third], 21);
+    await later(20_000);
+    expect(links().slice(0, 2)).toEqual(["/desk/third", "/desk/old"]);
+    expect(alarm.sound).not.toHaveBeenCalled();
+    answer(() => Response.json(ringing([late, third], 20)));
+    await later(20_000);
+    expect(alarm.notify.mock.calls.map(([, , link]) => link)).toEqual(["/desk/late"]);
   });
 
   test("a refused or lost read keeps what was there", async () => {
@@ -192,7 +248,7 @@ describe("the desk's emergencies", () => {
     const view = await draw([FIRST]);
     await later(20_000);
     view.unmount();
-    finish(Response.json({ emergencies: [SECOND] }));
+    finish(Response.json(ringing([SECOND])));
     await later(10);
     expect(alarm.sound).not.toHaveBeenCalled();
   });
@@ -215,7 +271,7 @@ describe("the desk's emergencies", () => {
 function Served() {
   return (
     <TextContext.Provider value={text}>
-      <EmergencyBanner initial={[FIRST]} />
+      <EmergencyBanner initial={ringing([FIRST])} />
     </TextContext.Provider>
   );
 }

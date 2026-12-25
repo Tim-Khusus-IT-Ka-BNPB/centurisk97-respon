@@ -9,7 +9,7 @@ import {
 } from "@centurisk97/platform/kit";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Form, useLocation } from "react-router";
-import type { DeskSummary } from "../../../../src/contract/desk";
+import type { DeskEmergencies, DeskSummary } from "../../../../src/contract/desk";
 import type { Text } from "../../../../src/copy/text";
 import { getJson } from "../../../lib/clientApi";
 import { cn } from "../../../lib/cn";
@@ -24,7 +24,7 @@ import { deskMenu } from "./deskMenu";
 import { EmergencyBanner } from "./EmergencyBanner";
 import { deskLink, levelIcon, STATUSES, StatusDot } from "./parts";
 
-const NONE: DeskSummary["emergencies"] = [];
+const NONE: DeskEmergencies = { emergencies: [], ringing: { total: 0, lesser: 0 } };
 
 // How many wait in a place, in Indonesian figures; none waiting is set quieter by the kit's line.
 const waiting = (n: number | undefined) =>
@@ -235,7 +235,7 @@ export function DeskShell({
       account={<Account account={account} />}
       menuLabel={t("desk.nav.menu")}
       page={`${pathname}${search}`}
-      banner={<EmergencyBanner initial={place.summary?.emergencies ?? NONE} />}
+      banner={<EmergencyBanner initial={place.summary ?? NONE} />}
       fill={fill}
     >
       {children}

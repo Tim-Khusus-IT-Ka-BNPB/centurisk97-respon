@@ -105,9 +105,12 @@ export function PeriodSegment({ filters, className }: Pick<Counted, "filters"> &
 // The folder is not one of what the reports hold: it has its own place in the menu.
 type Holding = Exclude<DeskHas, "doubted">;
 const HOLDINGS = DESK_HAS.filter((has): has is Holding => has !== "doubted");
+// What rings is opened from the alarm bar, so it is offered only while it is picked.
+const offered = (filters: DeskFilters) => HOLDINGS.filter((has) => has !== "ringing" || filters.has === has);
 
 const HAS_ICON: Readonly<Record<Holding, IconName>> = {
   news: "messageSquare",
+  ringing: "triangleAlert",
   victims: "heartCrack",
   displaced: "tent",
   houses: "house",
@@ -139,7 +142,7 @@ function HasChips({ filters, summary }: Counted) {
   const t = useText();
   return (
     <nav aria-label={t("desk.filter.has")} className="flex shrink-0 gap-2">
-      {HOLDINGS.map((has) => (
+      {offered(filters).map((has) => (
         <HasLink key={has} has={has} filters={filters} summary={summary} className={chip}>
           <Icon name={HAS_ICON[has]} className="size-4" />
           {t(`desk.has.${has}`)}
@@ -155,7 +158,7 @@ export function HasTiles({ filters, summary }: Counted) {
   const t = useText();
   return (
     <nav aria-label={t("desk.filter.has")} className="grid grid-cols-2 gap-2 lg:grid-cols-4 xl:grid-cols-2">
-      {HOLDINGS.map((has) => (
+      {offered(filters).map((has) => (
         <HasLink
           key={has}
           has={has}
@@ -164,7 +167,7 @@ export function HasTiles({ filters, summary }: Counted) {
           className={cn(
             "flex min-h-target items-center gap-2.5 rounded-control border border-line bg-surface px-2.5 py-1.5 text-ink no-underline hover:bg-sunken aria-[current=true]:border-primary aria-[current=true]:bg-selected",
             // Work to do stands apart from what the reports hold.
-            has === "news" && "col-span-full",
+            (has === "news" || has === "ringing") && "col-span-full",
           )}
         >
           <Icon name={HAS_ICON[has]} className="size-5 text-muted" />

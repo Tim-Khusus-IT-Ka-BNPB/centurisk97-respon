@@ -198,7 +198,11 @@ test("an emergency nobody has opened stands above the work, which is padded, or 
     regencyName: "Aceh Utara",
     sentAt: SENT,
   };
-  const padded = await frame({ filters: FILTERS, current: LIST, summary: { ...SUMMARY, emergencies: [emergency] } });
+  const padded = await frame({
+    filters: FILTERS,
+    current: LIST,
+    summary: { ...SUMMARY, emergencies: [emergency], ringing: { total: 1, lesser: 0 } },
+  });
   const main = screen.getByRole("main");
   expect(main.previousElementSibling?.textContent).toContain("LA-241126-01");
   expect(main.className).toContain("gap-5 px-4 py-5");

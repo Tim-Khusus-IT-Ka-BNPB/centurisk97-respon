@@ -123,13 +123,18 @@ const deskEmergencySchema = z.object({
 
 export type DeskEmergency = z.infer<typeof deskEmergencySchema>;
 
-export const deskEmergenciesSchema = z.object({ emergencies: z.array(deskEmergencySchema) });
+export const deskEmergenciesSchema = z.object({
+  // One place for each sender, a life at risk first; the rest are in the list "ringing" opens.
+  emergencies: z.array(deskEmergencySchema),
+  // How many ring in all, and how many of those are landslides that ring for less than a life at risk.
+  ringing: z.object({ total: z.number().int().nonnegative(), lesser: z.number().int().nonnegative() }),
+});
 
 export type DeskEmergencies = z.infer<typeof deskEmergenciesSchema>;
 
 // How many reports each status queue, hazard chip and holding (victims, photos...) would show
 // under the other filters.
-export const deskSummarySchema = z.object({
+export const deskSummarySchema = deskEmergenciesSchema.extend({
   account: accountSchema,
   total: z.number().int().nonnegative(),
   byStatus: z.record(ticketStatusSchema, z.number().int().nonnegative()),
@@ -137,7 +142,6 @@ export const deskSummarySchema = z.object({
   byLevel: z.record(z.enum(DESK_LEVELS), z.number().int().nonnegative()),
   byHazard: z.partialRecord(hazardTypeSchema, z.number().int().nonnegative()),
   byHas: z.record(z.enum(DESK_HAS), z.number().int().nonnegative()),
-  emergencies: z.array(deskEmergencySchema),
   // This account may read how fast each agency answers.
   mayReadResponse: z.boolean(),
   // The region's missing persons still looked for.

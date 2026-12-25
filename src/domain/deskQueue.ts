@@ -17,8 +17,9 @@ export function periodStart(period: DeskPeriod, nowMs: number): number | null {
 
 // What a report must hold to be shown: news no officer has acted on; someone dead, missing or hurt;
 // someone displaced; a damaged house; or a photo.
-// "doubted": the folder, whose reports are in no other list.
-export const DESK_HAS = ["news", "victims", "displaced", "houses", "photos", "doubted"] as const;
+// "ringing": what the desk's alarm rings for and nobody has opened. "doubted": the folder, whose reports are in no other
+// list.
+export const DESK_HAS = ["news", "ringing", "victims", "displaced", "houses", "photos", "doubted"] as const;
 export type DeskHas = (typeof DESK_HAS)[number];
 
 // The levels a list can be narrowed to (src/domain/level.ts). Sampah is none of them: it is the folder, and what

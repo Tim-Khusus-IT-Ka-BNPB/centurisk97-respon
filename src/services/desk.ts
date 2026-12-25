@@ -273,7 +273,7 @@ export async function deskSummary(
       ) as DeskSummary["byLevel"],
       byHazard: counts.byHazard as DeskSummary["byHazard"],
       byHas: counts.byHas,
-      emergencies: await emergencyList(bindings, staff),
+      ...(await emergencyList(bindings, staff)),
       folder: await doubtSummary(bindings, staff),
       sourcesStopped: await sourcesStopped(bindings, staff),
       mayReadResponse: mayUse(staff.role, "readResponse"),
@@ -504,7 +504,7 @@ export async function deskEmergencies(
 ): Promise<DeskAnswer<DeskEmergencies>> {
   const refused = await admitted(bindings, staff, "readQueue", "desk.alarm");
   if (refused) return refused;
-  return { kind: "ok", body: { emergencies: await emergencyList(bindings, staff) } };
+  return { kind: "ok", body: await emergencyList(bindings, staff) };
 }
 
 // A GET never writes: reading a report does not mark it seen.

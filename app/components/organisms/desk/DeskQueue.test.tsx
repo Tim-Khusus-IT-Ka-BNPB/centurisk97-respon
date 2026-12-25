@@ -238,6 +238,25 @@ describe("the filter bar", () => {
     expect(screen.getByRole("link", { name: "Hapus saringan" })).toBeTruthy();
   });
 
+  test("what rings is opened from the alarm bar: its chip and its name are there while it is picked", async () => {
+    const holds = () => within(screen.getByRole("navigation", { name: "Isi laporan" }));
+    const summary = { ...SUMMARY, byHas: { ...SUMMARY.byHas, ringing: 94 } };
+    const draw = (has: string) =>
+      renderDesk(
+        <DeskQueueView shown={list(queue())} summary={summary} filters={{ ...FILTERS, has }} envelope={null} />,
+        { path: "/desk" },
+      );
+    const plain = await draw("");
+    expect(holds().queryByRole("link", { name: /belum dibuka/ })).toBeNull();
+    expect(screen.queryByText(/Antrean/)).toBeNull();
+    plain.unmount();
+    await draw("ringing");
+    const picked = holds().getByRole("link", { name: "Mendesak, belum dibuka, 94 laporan" });
+    expect(picked.getAttribute("aria-current")).toBe("true");
+    expect(picked.getAttribute("href")).toBe("/desk?view=list");
+    expect(screen.getByText(/Antrean Mendesak, belum dibuka/)).toBeTruthy();
+  });
+
   test("a hazard picked with no reports left still shows, at 0; no filters, no clear link", async () => {
     await renderDesk(
       <DeskQueueView

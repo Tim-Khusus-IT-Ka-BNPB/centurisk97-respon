@@ -1,6 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
-import { deskEmergenciesSchema, deskMapSchema, deskReportSchema, deskSummarySchema } from "../../contract/desk";
+import {
+  deskEmergenciesSchema,
+  deskMapSchema,
+  deskQueueSchema,
+  deskReportSchema,
+  deskSummarySchema,
+} from "../../contract/desk";
 import type { DraftBody } from "../../contract/draft";
 import { windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
@@ -229,6 +235,69 @@ describe("the desk's alarm", () => {
     const has = (list: { ticketNumber: string }[]) => list.some((one) => one.ticketNumber === ticketNumber);
     expect(has(await emergencies(signedIn(3)))).toBe(true);
     expect(has(await emergencies(signedIn(4)))).toBe(false);
+  });
+
+  test("gives each sender one place, tells how many ring in all, and the list it leads to holds every one", async () => {
+    await query`update ticket set status = 'seen'`;
+    await query`update report set news_alarm_at = null`;
+    const told = async () => {
+      const answer = deskEmergenciesSchema.parse((await desk().call("GET", "/desk/emergencies")).json);
+      const summary = deskSummarySchema.parse((await desk().call("GET", "/desk/summary")).json);
+      expect(summary).toMatchObject(answer);
+      const { items } = deskQueueSchema.parse((await desk().call("GET", "/desk/reports?has=ringing")).json);
+      const tickets = (list: readonly { ticketNumber: string }[]) => list.map((one) => one.ticketNumber);
+      return { bar: tickets(answer.emergencies), ringing: answer.ringing, list: tickets(items) };
+    };
+    expect(await told()).toEqual({ bar: [], ringing: { total: 0, lesser: 0 }, list: [] });
+    const sent = async (phone: Phone) => {
+      clock.advance(31 * 60_000);
+      return ((await tap(phone)).json as { ticketNumber: string }).ticketNumber;
+    };
+    const [real, busy] = [await boundPhone(), await boundPhone()];
+    const first = await sent(real);
+    const [early, late] = [await sent(busy), await sent(busy)];
+    expect(await told()).toEqual({
+      bar: [late, first],
+      ringing: { total: 3, lesser: 0 },
+      list: [late, early, first],
+    });
+    // Another number typed on the same phone is the same sender still.
+    await query`update report set number_key = 'another' where ticket_number = ${late}`;
+    expect((await told()).bar).toEqual([late, first]);
+    // Signed in, a sender is the number, wherever the account was opened.
+    await query`update report set owner_slot = 'session' where ticket_number in (${late}, ${early})`;
+    expect((await told()).bar).toEqual([late, early, first]);
+    // A landslide that rings for less comes after every life at risk, and is never the place of one who told both.
+    await query`update report set emergency = null, emergency_victims = null, alarm = 'gps' where ticket_number = ${late}`;
+    expect(await told()).toEqual({
+      bar: [early, first, late],
+      ringing: { total: 3, lesser: 1 },
+      list: [early, first, late],
+    });
+    await query`update report set owner_slot = (select owner_slot from report where ticket_number = ${first})
+      where ticket_number = ${late}`;
+    expect((await told()).bar).toEqual([early, first]);
+    // News of a life at risk brings it to the front, by the time of the news.
+    await query`update report set news_alarm_at = ${new Date(clock.now())} where ticket_number = ${late}`;
+    expect(await told()).toEqual({ bar: [late, early], ringing: { total: 3, lesser: 0 }, list: [late, early, first] });
+    // Opened, it is in neither, and its sender's other one takes the place.
+    await query`update report set news_alarm_at = null where ticket_number = ${late}`;
+    await query`update ticket set status = 'seen' where ticket_number = ${late}`;
+    expect(await told()).toEqual({ bar: [early, first], ringing: { total: 2, lesser: 0 }, list: [early, first] });
+  });
+
+  test("shows 20 at most, the newest, and counts the rest", async () => {
+    await query`update ticket set status = 'seen'`;
+    const phone = await boundPhone();
+    const tickets: string[] = [];
+    for (let one = 0; one < 21; one += 1) {
+      clock.advance(9 * 3_600_000);
+      tickets.unshift(((await tap(phone)).json as { ticketNumber: string }).ticketNumber);
+      await query`update report set owner_slot = ${`phone-${one}`} where ticket_number = ${tickets[0]}`;
+    }
+    const answer = deskEmergenciesSchema.parse((await desk().call("GET", "/desk/emergencies")).json);
+    expect(answer.emergencies.map((one) => one.ticketNumber)).toEqual(tickets.slice(0, 20));
+    expect(answer.ringing).toEqual({ total: 21, lesser: 0 });
   });
 
   test("is read by staff alone, 400 times an hour", async () => {

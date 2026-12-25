@@ -24,7 +24,7 @@ import {
   sql,
 } from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
-import { actionRow, NO_NEWER, regionParts } from "./deskShared";
+import { actionRow, NO_NEWER, RANG_AT, RINGING, RINGS_FOR_LESS, regionParts } from "./deskShared";
 import { CHATTER, NOT_REFUSED } from "./drafts";
 import { actionRows, type Handling, handlingOf, historyEvent } from "./handling";
 import { historyNotice, IF_WRITTEN, newsState, replyNotice } from "./news";
@@ -178,6 +178,7 @@ const HAS: Readonly<Record<Exclude<DeskHas, "doubted">, Query>> = {
   houses: told(sql`houses`),
   photos: sql`exists (select 1 from draft_photo h where h.draft_id = r.draft_id)`,
   news: NEWS,
+  ringing: RINGING,
 };
 
 const whereAll = (parts: readonly Query[]): Query =>
@@ -242,8 +243,12 @@ const FOLDER_ORDER = sql`d.fresh_at is null, coalesce(d.entered_at, d.checked_at
 const LIST_ORDER = sql`${LISTED_AT} desc, r.ticket_number desc`;
 const NEW_ORDER = sql`(t.triage_tier = 'rendah' and not ${CONFIRMED}), ${LIST_ORDER}`;
 
+// What rings, as the alarm bar has it.
+const RINGING_ORDER = sql`${RINGS_FOR_LESS}, ${RANG_AT} desc, r.ticket_number desc`;
+
 const orderOf = ({ has, status }: QueueFilters): Query => {
   if (has === "doubted") return FOLDER_ORDER;
+  if (has === "ringing") return RINGING_ORDER;
   return status === "new" ? NEW_ORDER : LIST_ORDER;
 };
 
@@ -698,13 +703,13 @@ export async function facetCounts(db: Database, filters: QueueFilters): Promise<
   const facets = await rows<Facet>(
     db,
     sql`select t.status, r.hazard_type, ${LEVEL} as level, t.doubted, w.ticket_number is not null as news, v.victims,
-        v.displaced, v.houses, p.draft_id is not null as photos, count(*) as total
+        v.displaced, v.houses, p.draft_id is not null as photos, ${RINGING} as ringing, count(*) as total
       ${FROM}
       join report_version v on v.report_id = r.id and ${NO_NEWER}
       left join (select distinct n.ticket_number from ticket_history n where ${UNDONE}) w
         on w.ticket_number = r.ticket_number
       left join (select distinct draft_id from draft_photo) p on p.draft_id = r.draft_id
-      ${whereAll(within(filters))} group by 1, 2, 3, 4, 5, 6, 7, 8, 9`,
+      ${whereAll(within(filters))} group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10`,
   );
   const under = (own: Partial<QueueFilters>) => facets.filter((one) => matches(one, { ...filters, ...own }));
   const lists = under({ status: null, level: null, has: filters.has === "doubted" ? null : filters.has });

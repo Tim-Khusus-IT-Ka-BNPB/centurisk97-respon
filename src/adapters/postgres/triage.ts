@@ -6,7 +6,7 @@ import { CHATTER, NOT_REFUSED } from "./drafts";
 
 // Who sent a report: a signed-in account by its proved number, anyone else by the device. A typed number
 // names no one, as anybody can type it.
-const SENDER = sql`case when r.owner_slot = ${SESSION_SLOT} then r.number_key else r.owner_slot end`;
+export const SENDER = sql`case when r.owner_slot = ${SESSION_SLOT} then r.number_key else r.owner_slot end`;
 export const sentBy = (sender: StrikeSubject): Query =>
   sender.subject === "number"
     ? sql`(r.number_key = ${sender.key} and r.owner_slot = ${SESSION_SLOT})`

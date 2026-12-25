@@ -206,7 +206,7 @@ describe("counts for the queues and the chips", () => {
     // Two dead; missing, hurt and houses left empty; nobody displaced: only the dead count.
     const ticket = await sendDraft(phone, told.draft, village, { tick });
     const after = deskSummarySchema.parse((await deskOfficer().call("GET", "/desk/summary")).json).byHas;
-    expect(after).toEqual({ ...before, victims: before.victims + 1 });
+    expect(after).toEqual({ ...before, victims: before.victims + 1, ringing: before.ringing + 1 });
     const shows = async (has: string) => {
       const answer = await deskOfficer().call("GET", `/desk/reports?has=${has}&ticket=${ticket}`);
       return deskQueueSchema.parse(answer.json).total;
@@ -235,6 +235,7 @@ describe("counts for the queues and the chips", () => {
       {},
       { status: "seen" },
       { has: "doubted" },
+      { has: "ringing", hazardType: "flood" },
       { has: "victims", hazardType: "flood" },
       { level: "diragukan", period: "week" },
       { hazardType: "drought" },
@@ -250,7 +251,7 @@ describe("counts for the queues and the chips", () => {
       expect(summary.byLevel.diragukan).toBe(await total({ ...lists, level: "diragukan" }));
       for (const hazardType of ["flood", "drought"] as const)
         expect(summary.byHazard[hazardType] ?? 0).toBe(await total({ ...filters, hazardType }));
-      for (const has of ["victims", "news", "photos", "doubted"] as const)
+      for (const has of ["victims", "news", "ringing", "photos", "doubted"] as const)
         expect(summary.byHas[has]).toBe(await total({ ...filters, has }));
     }
     const everything = deskSummarySchema.parse((await desk.call("GET", "/desk/summary")).json);
