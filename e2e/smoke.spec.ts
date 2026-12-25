@@ -18,7 +18,9 @@ test("the home offers one way to report and BNPB's contacts", async ({ page }) =
 // whole question, and the report button clear of a phone's bar. On the small phones also where the question is longest.
 test("the home's question and its report button are wholly on the first screen", async ({ page, context }) => {
   const small = [
+    [320, 568],
     [360, 640],
+    [375, 553],
     [390, 664],
   ] as const;
   const others = [
@@ -38,7 +40,9 @@ test("the home's question and its report button are wholly on the first screen",
       await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
       const bar = await page.locator("[data-site-bar]").boundingBox();
       const report = page.locator('a[aria-labelledby="door-report"]');
-      for (const part of [page.getByRole("heading", { level: 1 }), report]) {
+      // On a phone the calls too, whatever the language.
+      const call = page.locator('section[aria-labelledby="home-heading"] a[href="tel:112"]');
+      for (const part of [page.getByRole("heading", { level: 1 }), report, ...(width < 1024 ? [call] : [])]) {
         const box = await part.boundingBox();
         expect((box?.y ?? Infinity) + (box?.height ?? 0), at).toBeLessThanOrEqual(bar?.y ?? height);
       }

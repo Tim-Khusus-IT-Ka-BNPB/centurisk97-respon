@@ -12,94 +12,119 @@ const button =
   "inline-flex min-h-target-main items-center justify-center gap-2 rounded-control px-3.5 text-[1.0625rem] font-bold tracking-[-0.015em] no-underline transition-colors duration-150 motion-reduce:transition-none";
 
 // What to press, on one white panel docked to the map: the report first and largest, then what cannot wait for one,
-// then a missing person. The names keep the ids the tour points at.
-function Actions() {
+// then a missing person. The names keep the ids the tour points at. Its parts are rows of the opening's own grid, so
+// the first screen ends under the calls whatever stands above and below them; on a wide screen it is one card.
+const PART = "col-1 max-lg:bg-surface max-lg:px-4 max-lg:md:px-6";
+function Actions({ closed }: { readonly closed: boolean }) {
   const t = useText();
   // With no signal the emergency door opens the one-tap page this phone keeps, as a page of its own:
   // a page asked of the server would not come.
   const offline = useOfflineEmergency();
   return (
-    <div className="flex flex-col rounded-t-dock bg-surface px-4 pt-4 pb-1 text-ink in-data-[theme=dark]:ring-1 in-data-[theme=dark]:ring-line [--focus:var(--focus-page)] md:px-6 md:pt-6 lg:rounded-dock lg:px-4 lg:pt-4">
-      <Link
-        to="/report"
-        aria-labelledby="door-report"
-        aria-describedby="door-report-note"
-        className="flex min-h-[4.5rem] items-center gap-3.5 rounded-control bg-accent px-4 py-2.5 text-on-accent no-underline transition-colors duration-150 hover:bg-[color-mix(in_oklab,var(--accent),white_18%)] motion-reduce:transition-none"
+    <div className="contents text-ink [--focus:var(--focus-page)] lg:block lg:rounded-dock lg:bg-surface lg:px-4 lg:pt-4 lg:pb-1 lg:in-data-[theme=dark]:ring-1 lg:in-data-[theme=dark]:ring-line">
+      <div
+        className={cn(
+          PART,
+          "row-4 pt-4 pb-2 max-lg:rounded-t-dock max-lg:in-data-[theme=dark]:ring-1 max-lg:in-data-[theme=dark]:ring-line max-lg:md:pt-6 side:pt-4 lg:pt-0",
+        )}
       >
-        <Icon name="send" className="size-6 shrink-0" />
-        <span className="flex min-w-0 flex-col wrap-anywhere">
-          <span id="door-report" className="text-[min(1.3125rem,9.5vw)] leading-tight font-bold tracking-[-0.02em]">
-            {t("home.door.report")}
+        <Link
+          to="/report"
+          aria-labelledby="door-report"
+          aria-describedby="door-report-note"
+          className="flex min-h-[4.5rem] items-center gap-3.5 rounded-control bg-accent px-4 py-2.5 text-on-accent no-underline transition-colors duration-150 hover:bg-[color-mix(in_oklab,var(--accent),white_18%)] motion-reduce:transition-none"
+        >
+          <Icon name="send" className="size-6 shrink-0" />
+          <span className="flex min-w-0 flex-col wrap-anywhere">
+            <span id="door-report" className="text-[min(1.3125rem,9.5vw)] leading-tight font-bold tracking-[-0.02em]">
+              {t("home.door.report")}
+            </span>
+            <span id="door-report-note" className="mt-0.5 text-meta leading-snug font-medium text-balance">
+              {t("home.door.report.note")}
+            </span>
           </span>
-          <span id="door-report-note" className="mt-0.5 text-meta leading-snug font-medium text-balance">
-            {t("home.door.report.note")}
-          </span>
-        </span>
-      </Link>
-      <section aria-labelledby="emergency-heading" className="flex flex-col gap-2 pt-4">
-        <p className="text-meta text-muted">
+        </Link>
+        <p className="pt-4 text-meta text-muted">
           <b id="emergency-heading" className="block text-body font-bold text-ink md:max-lg:inline">
             {t("about.emergency.title")}
           </b>{" "}
           {t("about.emergency.body")}
         </p>
-        {/* The calls first, for eye and ear; the emergency report beside them where all three fit on one line. */}
-        <div className="flex flex-wrap gap-2">
-          <a
-            href={`tel:${t("about.emergency.112")}`}
-            aria-label={`${t("about.emergency.112")} ${t("about.emergency.112Label")}`}
-            className={cn(button, "grow-[999] basis-[8.5rem] bg-signal text-on-signal hover:bg-signal-deep")}
-          >
-            <Icon name="phone" className="size-6" />
-            {t("about.emergency.112")}
-          </a>
-          <a
-            href={`tel:${t("about.emergency.117")}`}
-            aria-label={`${t("about.emergency.117")} ${t("about.emergency.117Label")}`}
-            className={cn(button, "grow border-[1.5px] border-control px-3 text-ink hover:bg-sunken")}
-          >
-            {t("about.emergency.117")}
-          </a>
-          <Link
-            to={offline ? "/emergency" : "/report?emergency=1"}
-            aria-labelledby="door-emergency"
-            className={cn(
-              button,
-              "min-w-0 grow border-[1.5px] border-signal-ink px-3 text-body text-signal-ink hover:bg-sunken",
-            )}
-          >
-            <span id="door-emergency" className="min-w-0 wrap-anywhere">
-              {t("home.door.emergency")}
-            </span>
-          </Link>
-        </div>
+      </div>
+      {/* The calls first, for eye and ear; the emergency report beside them where all three fit on one line. A second
+            line is a row of its own, which the first screen does without. */}
+      <section aria-labelledby="emergency-heading" className={cn(PART, "row-[5/7] flex flex-wrap content-start gap-2")}>
+        <a
+          href={`tel:${t("about.emergency.112")}`}
+          aria-label={`${t("about.emergency.112")} ${t("about.emergency.112Label")}`}
+          className={cn(button, "grow-[999] basis-[8.5rem] bg-signal text-on-signal hover:bg-signal-deep")}
+        >
+          <Icon name="phone" className="size-6" />
+          {t("about.emergency.112")}
+        </a>
+        <a
+          href={`tel:${t("about.emergency.117")}`}
+          aria-label={`${t("about.emergency.117")} ${t("about.emergency.117Label")}`}
+          className={cn(button, "grow border-[1.5px] border-control px-3 text-ink hover:bg-sunken")}
+        >
+          {t("about.emergency.117")}
+        </a>
+        <Link
+          to={offline ? "/emergency" : "/report?emergency=1"}
+          aria-labelledby="door-emergency"
+          className={cn(
+            button,
+            "min-w-0 grow border-[1.5px] border-signal-ink px-3 text-body text-signal-ink hover:bg-sunken",
+          )}
+        >
+          <span id="door-emergency" className="min-w-0 wrap-anywhere">
+            {t("home.door.emergency")}
+          </span>
+        </Link>
       </section>
-      <Link
-        to="/missing"
-        aria-labelledby="door-missing"
-        className="mt-1.5 flex min-h-target items-center gap-2.5 rounded-control font-semibold text-ink no-underline underline-offset-4 hover:underline"
-      >
-        <Icon name="userSearch" className="size-6 shrink-0" />
-        <span id="door-missing" className="min-w-0 flex-1 wrap-anywhere">
-          {t("home.door.missing")}
-        </span>
-        <Icon name="chevronRight" className="size-5 shrink-0" />
-      </Link>
+      <div className={cn(PART, "row-7 pt-1.5 max-lg:pb-1", closed && "short:rounded-b-dock")}>
+        <Link
+          to="/missing"
+          aria-labelledby="door-missing"
+          className="flex min-h-target items-center gap-2.5 rounded-control font-semibold text-ink no-underline underline-offset-4 hover:underline"
+        >
+          <Icon name="userSearch" className="size-6 shrink-0" />
+          <span id="door-missing" className="min-w-0 flex-1 wrap-anywhere">
+            {t("home.door.missing")}
+          </span>
+          <Icon name="chevronRight" className="size-5 shrink-0" />
+        </Link>
+      </div>
     </div>
   );
 }
 
-// The room the page's frame leaves above the fold: under the header, and over a phone's bar. On a short phone the fold
-// falls right under the report button: what stands below it in the panel is at least 11rem tall, 15rem where the
-// emergency report has a line of its own, and the map has only the height the words leave it (NationMap in a column).
-const FOLD = cn(
-  "min-h-[calc(100svh-61px-var(--spacing-dock))] lg:min-h-[calc(100svh-118px)]",
-  "short:min-h-[calc(100svh-61px-var(--spacing-dock)+11rem)] short:max-[24rem]:min-h-[calc(100svh-61px-var(--spacing-dock)+15rem)]",
-);
-// There it names no regency either: its line needs a map of its full size.
-const SHORT = "short:flex short:flex-1 short:flex-col short:justify-center short:**:data-named:hidden";
 // A question this long takes three lines and more on a phone, so all but the tallest set it smaller.
 const LONG = 28;
+
+// The opening is one column of rows: the question, the country, its counts, the report, the calls, what of them takes
+// a second line, a missing person, and, on a short phone, the counts here instead. An empty box as tall as the first
+// screen, less what the page's frame takes of it, reaches from the question to the calls (before:), and only the
+// country gives and takes: the report and the calls stand above the bar on any phone, in any language, whatever the
+// height of the rest. On the tallest screens the missing person's row is above it too.
+const COLUMN = cn(
+  "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto_var(--spacing-target-main)]",
+  // An older browser knows only the tallest its screen gets.
+  "[--screen:100vh] supports-[height:1svh]:[--screen:100svh]",
+  "before:[grid-area:1/1/6/2] before:h-[calc(var(--screen)-61px-var(--spacing-dock)-env(safe-area-inset-top)-0.25rem)]",
+  "lg:flex lg:min-h-[calc(100svh-118px)] lg:flex-col lg:before:hidden",
+);
+const TALLEST = "[@media(min-height:56rem)]:before:[grid-row-end:8]";
+// The country fills its row, never more than its width asks. A short phone draws it in what the words leave it, or not
+// at all: under 3rem it goes to a column of its own beside the empty first one, out of sight.
+const COUNTRY_ROW = cn(
+  "col-1 row-2 max-lg:my-3 max-lg:flex max-lg:flex-col max-lg:justify-center",
+  "short:my-0 short:h-0 short:min-h-full short:flex-wrap short:overflow-hidden short:before:w-full short:*:mb-2.5",
+);
+// It names a regency at the end of a line, which needs a map of its full size and the room for its words.
+const NAMES = "max-lg:[@media(min-height:52.5rem)]:*:first:min-h-[calc(100cqw*18/47)]";
+const LONG_NAMELESS = "max-lg:[@media(max-height:59.99rem)]:**:data-named:hidden";
+const NAMELESS = "max-lg:[@media(max-height:52.49rem)]:**:data-named:hidden";
 // On a wide screen the country is as wide as it can be with the question and the panel under it on one screen, but
 // never too small to name regencies on.
 const COUNTRY = "lg:mx-auto lg:w-[min(97vw,max(64rem,calc((100svh-118px-19.5rem)*2.61)))]";
@@ -110,51 +135,50 @@ const COUNTRY = "lg:mx-auto lg:w-[min(97vw,max(64rem,calc((100svh-118px-19.5rem)
 export function HomeHero({ nation }: { readonly nation: Nation | null }) {
   const t = useText();
   const ask = t("home.hero.ask");
+  const long = ask.length > LONG;
   return (
-    <section aria-labelledby="home-heading" className={cn("navy flex flex-col", FOLD)}>
+    <section aria-labelledby="home-heading" className={cn("navy", COLUMN, !long && TALLEST)}>
       <div className="contents lg:order-2 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_min(26rem,38%)] lg:items-end lg:gap-x-8 lg:px-6 lg:pb-7 low:items-start">
-        <div className="px-4 pt-4.5 short:pt-3.5 md:px-6 md:pt-8 lg:p-0">
+        <div className="col-1 row-1 px-4 pt-4.5 short:pt-3.5 short:pb-3 md:px-6 md:pt-8 side:pt-3.5 lg:p-0">
           <h1
             id="home-heading"
             className={cn(
-              "text-headline text-balance low:pt-7 low:text-[min(3rem,4.2vw)]",
-              ask.length > LONG && "[@media(max-width:59.99rem)_and_(max-height:52rem)]:text-[min(2.5rem,10vw)]",
+              "text-headline text-balance low:pt-7 low:text-[min(3rem,4.2vw)] side:text-[2rem]!",
+              long && "[@media(max-width:59.99rem)_and_(max-height:55.99rem)]:text-[min(2.5rem,10vw)]",
             )}
           >
             {ask}
           </h1>
-          <p className="mt-3 hidden max-w-[60ch] text-balance text-card text-on-hero-muted md:block lg:mt-5">
+          <p className="mt-3 hidden max-w-[60ch] text-balance text-card text-on-hero-muted md:block lg:mt-5 side:hidden">
             {t("home.hero.lead")}
           </p>
         </div>
-        <div className="order-3">
-          <Actions />
-        </div>
+        {/* The counts stand under it on a short phone. */}
+        <Actions closed={nation !== null} />
       </div>
-      <div className="order-2 flex flex-1 flex-col justify-center py-3 short:py-2.5 lg:order-1 lg:justify-start lg:pt-3 lg:pb-0 lg:max-[66rem]:pb-8">
-        <NationMap nation={nation} className={cn(COUNTRY, SHORT)}>
-          {nation === null ? null : (
-            <Link
-              to="/feed?mode=peringatan"
-              // Over the map from lg, in the open sea at its top, inside the page's column however much wider the map is.
-              className="group/counts mt-4 block rounded-control px-4 text-map-text no-underline short:mt-2 md:flex md:items-end md:gap-8 md:px-6 lg:absolute lg:-top-1 lg:right-[calc((100cqw-min(69rem,100vw-3rem))/2)] lg:mt-0 lg:items-start lg:gap-7 lg:px-0"
-            >
-              <div className="shrink-0">
-                <b className="flex items-center gap-1 text-meta text-white underline-offset-4 group-hover/counts:underline">
-                  {t("feed.mode.watch")}
-                  <Icon name="chevronRight" className="size-4" />
-                </b>
-                <NationCounts nation={nation} />
-              </div>
-              <p className="mt-1 text-pretty text-meta md:mt-0 lg:w-80 lg:text-right">
-                <span className="block">
-                  {t("info.outlook.madeAt", { time: dateTimeText(t, { utc: nation.madeAt, zone: "WIB" }) })}
-                </span>{" "}
-                {t("sigap.info.text")}
-              </p>
-            </Link>
-          )}
-        </NationMap>
+      <div className="contents lg:relative lg:order-1 lg:flex lg:flex-1 lg:flex-col lg:pt-3 lg:max-[66rem]:pb-8">
+        <NationMap nation={nation} className={cn(COUNTRY, COUNTRY_ROW, long ? LONG_NAMELESS : [NAMES, NAMELESS])} />
+        {nation === null ? null : (
+          <Link
+            to="/feed?mode=peringatan"
+            // Over the map from lg, in the open sea at its top, inside the page's column however much wider the map is.
+            className="group/counts col-1 row-3 mt-1 block rounded-control px-4 pb-3 text-map-text no-underline short:row-8 short:mt-0 short:py-5 md:flex md:items-end md:gap-8 md:px-6 lg:absolute lg:top-2 lg:right-[calc((100%-min(69rem,100vw-3rem))/2)] lg:mt-0 lg:items-start lg:gap-7 lg:p-0"
+          >
+            <div className="shrink-0">
+              <b className="flex items-center gap-1 text-meta text-white underline-offset-4 group-hover/counts:underline">
+                {t("feed.mode.watch")}
+                <Icon name="chevronRight" className="size-4" />
+              </b>
+              <NationCounts nation={nation} />
+            </div>
+            <p className="mt-1 text-pretty text-meta md:mt-0 lg:w-80 lg:text-right">
+              <span className="block">
+                {t("info.outlook.madeAt", { time: dateTimeText(t, { utc: nation.madeAt, zone: "WIB" }) })}
+              </span>{" "}
+              {t("sigap.info.text")}
+            </p>
+          </Link>
+        )}
       </div>
     </section>
   );

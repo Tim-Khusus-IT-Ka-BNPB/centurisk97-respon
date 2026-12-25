@@ -76,12 +76,24 @@ describe("the home's opening", () => {
   });
 
   test("a long question is set smaller on all but the tallest phones, the page's own never", () => {
-    const size = () => screen.getByRole("heading", { level: 1 }).className.includes("max-height:52rem");
+    const size = () => screen.getByRole("heading", { level: 1 }).className.includes("max-height:55.99rem");
     draw(NATION);
     expect(size()).toBe(false);
     cleanup();
     draw(NATION, makeText(pickTexts(PAGE_TEXTS.home, null, "jv")));
     expect(size()).toBe(true);
+  });
+
+  test("the calls end the first screen, the counts follow the panel on a short phone, and it closes only over them", () => {
+    const row = (link: string, page: HTMLElement) => page.querySelector(link)?.closest('[class*=" row-"]')?.className;
+    const page = draw(NATION);
+    // The box as tall as the first screen reaches to the fifth row, where the calls begin.
+    expect(page.querySelector("section")?.className).toContain("before:[grid-area:1/1/6/2]");
+    expect(row('a[href="tel:112"]', page)).toContain("row-[5/7]");
+    expect(row('a[href="/feed?mode=peringatan"]', page)).toMatch(/ row-3 .* short:row-8 /);
+    expect(row('a[href="/missing"]', page)).toContain("short:rounded-b-dock");
+    cleanup();
+    expect(row('a[href="/missing"]', draw(null))).not.toContain("short:rounded-b-dock");
   });
 
   test("with no forecast the country stays quiet: no count, no colours, and nothing said of it", () => {
