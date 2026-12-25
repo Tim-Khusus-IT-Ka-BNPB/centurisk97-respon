@@ -348,7 +348,8 @@ describe("the draft page", () => {
         return null;
       },
     });
-    expect(await screen.findByText(/^Obrolan dengan Sigap ditutup sampai /)).toBeTruthy();
+    // Told aloud as it takes the place of the box.
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Obrolan dengan Sigap ditutup sampai /);
     expect(screen.queryByLabelText("Pesan")).toBeNull();
     expect(screen.queryByRole("button", { name: "Kirim pesan" })).toBeNull();
     // The words "kembali" and "batal" would have typed are buttons; the aside lists no words to type.
@@ -386,6 +387,7 @@ describe("the draft page", () => {
       (one) => one.closest('[role="status"]') === null,
     );
     expect(shown).toHaveLength(1);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   test("lines that share a time and speaker still get their own key", () => {

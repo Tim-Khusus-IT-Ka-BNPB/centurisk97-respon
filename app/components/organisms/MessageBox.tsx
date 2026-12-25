@@ -31,11 +31,15 @@ function ChatClosed({
   until: NonNullable<DraftBody["chatClosedUntil"]>;
 }) {
   const t = useText();
+  const { envelope } = useDraftView();
   const retry = retryText(t, until, Date.now());
   return (
     <div className={cn(talkColumn, "flex flex-col gap-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-6")}>
       <Notice kind="limit">
-        <p>{t("chat.closed", { retryTime: t(retry.key, retry.params) })}</p>
+        {/* The message that closes it is answered like any other, so this speaks for itself; of a limit the status does. */}
+        <p role={envelope !== null && isLimit(envelope) ? undefined : "alert"}>
+          {t("chat.closed", { retryTime: t(retry.key, retry.params) })}
+        </p>
       </Notice>
       <div className="flex flex-wrap gap-2">
         {draft.canGoBack ? (
