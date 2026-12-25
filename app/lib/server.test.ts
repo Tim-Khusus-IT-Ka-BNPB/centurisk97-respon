@@ -393,6 +393,25 @@ describe("the start step", () => {
     expect(await at(`?discard=${PROFILE}`)).toMatchObject({ view: "discardConfirm", profileId: PROFILE });
   });
 
+  test("a known reporter's start that is refused stays at its question", async () => {
+    const { api } = fakeApi({ "POST /drafts": json(SAMPLE_FIELD_ERROR, 429) });
+    const views = [];
+    for (const action of ["useProfile", "replaceOpenDraft"]) {
+      const acted = await actOnStart(
+        form([
+          ["action", action],
+          ["profileId", PROFILE],
+        ]),
+        api,
+      );
+      views.push(acted.kind === "render" && [acted.status, acted.data.view, acted.data.profileId]);
+    }
+    expect(views).toEqual([
+      [429, "confirm", PROFILE],
+      [429, "replaceConfirm", PROFILE],
+    ]);
+  });
+
   test("changing a known profile is marked as such", async () => {
     const { api } = fakeApi({ "POST /drafts": json(SAMPLE_FIELD_ERROR, 422) });
     const acted = await actOnStart(

@@ -70,6 +70,12 @@ const text = (form: FormData, name: string) => {
   return typeof value === "string" ? value : "";
 };
 
+// A known reporter's start that is refused is told at its own question: the form would come back empty.
+const ASKED_IN: Readonly<Record<string, StartView | undefined>> = {
+  useProfile: "confirm",
+  replaceOpenDraft: "replaceConfirm",
+};
+
 // POST /report. A redirect carries the new device cookie on to the browser.
 export async function actOnStart(
   form: FormData,
@@ -89,11 +95,13 @@ export async function actOnStart(
     return { kind: "render", status: 200, data: rendered("list", form, null, { removed: masked }) };
   if (result.kind === "redirect") return result;
   const removeFailed = action === "removeProfile" && result.envelope !== null ? masked : null;
+  const refused = result.envelope !== null && result.view === "form" && text(form, "editProfile") !== "1";
+  const view = removeFailed ? "list" : (refused && ASKED_IN[action]) || (result.view as StartView);
   return {
     kind: "render",
     status: result.status,
     data: {
-      ...rendered(removeFailed ? "list" : (result.view as StartView), form, result.envelope, { removeFailed }),
+      ...rendered(view, form, result.envelope, { removeFailed }),
       values: result.values,
       readBack: result.readBack,
       focusNumber: action === "changeNumber",

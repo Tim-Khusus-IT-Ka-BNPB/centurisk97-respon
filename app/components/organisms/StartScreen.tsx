@@ -14,7 +14,7 @@ import { AskCard } from "./AskCard";
 import { NotSent } from "./cards/CardShell";
 import { SendAgain } from "./cards/SendAgain";
 import { EmergencyStart } from "./EmergencyPanel";
-import { HiddenValues, IdentityForm, useStartPose } from "./IdentityForm";
+import { HiddenValues, IdentityForm, Refusal, useStartPose } from "./IdentityForm";
 import { LifeLine } from "./LifeLine";
 import { ReportFrame } from "./ReportFrame";
 import { QuietLand } from "./ReportLand";
@@ -184,6 +184,17 @@ function UseProfile({
   );
 }
 
+// Takes one press: a second while the first is on its way would find nothing left to remove.
+function Remove({ action, children }: { readonly action: string; readonly children: ReactNode }) {
+  const t = useText();
+  const busy = useBusy(action, "action");
+  return (
+    <Button name="action" value={action} variant="danger" busyLabel={busy ? t("card.photos.removing") : null}>
+      {children}
+    </Button>
+  );
+}
+
 function Confirm({
   id,
   title,
@@ -336,6 +347,9 @@ export function StartScreen({ page, acted }: StartProps) {
   const editing = acted?.editing ?? page.editing;
   const hidden = <HiddenValues values={values} withNumber={askNumber} profileId={profileId} editing={editing} />;
   const unsent = acted?.unsent;
+  // The open report that stands in the way is the question itself, and a removal that failed names its number.
+  const asked = acted?.envelope?.error.code === "draft.openExists" || acted?.removeFailed != null;
+  const refused = asked ? null : (acted?.envelope ?? null);
   const notices = unsent ? (
     <NotSent>
       <SendAgain unsent={unsent} />
@@ -344,11 +358,17 @@ export function StartScreen({ page, acted }: StartProps) {
     <Notice kind="info">
       <ToldLine answer={discarded}>{t(discarded)}</ToldLine>
     </Notice>
-  ) : null;
+  ) : (
+    <Refusal envelope={refused} />
+  );
   if (page.me?.session?.kind === "staff") return <StaffSession />;
   if (view === "list" && page.me)
-    return <KnownList me={page.me} acted={acted} asks={!opens && discarded === null} notices={notices} />;
-  if (view === "confirm" && profile)
+    return (
+      <KnownList me={page.me} acted={acted} asks={!opens && discarded === null && refused === null} notices={notices} />
+    );
+  // An open report in the way that this page does not know of yet, or that is gone: the question stays meanwhile.
+  const waits = view === "replaceConfirm" && !editing && !profile?.openDraft;
+  if ((view === "confirm" || waits) && profile)
     return (
       <AskCard
         headingId="confirm-heading"
@@ -417,9 +437,7 @@ export function StartScreen({ page, acted }: StartProps) {
         {view === "discardConfirm" ? (
           <Form method="post" className="flex flex-col">
             <input type="hidden" name="draftId" value={profile.openDraft.draftId} />
-            <Button name="action" value="discardOpenDraft" variant="danger">
-              {t("card.confirm.replaceDraft.accept")}
-            </Button>
+            <Remove action="discardOpenDraft">{t("card.confirm.replaceDraft.accept")}</Remove>
           </Form>
         ) : (
           <UseProfile profile={profile} labelKey="card.confirm.replaceDraft.accept" action="replaceOpenDraft">
@@ -447,10 +465,10 @@ export function StartScreen({ page, acted }: StartProps) {
           <input type="hidden" name="profileId" value={profile.profileId} />
           <input type="hidden" name="maskedNumber" value={profile.maskedNumber} />
           <input type="hidden" name="confirm" value="yes" />
-          <Button name="action" value="removeProfile" variant="danger">
+          <Remove action="removeProfile">
             <Icon name="circleX" />
             {t("card.confirm.removeProfile.accept")}
-          </Button>
+          </Remove>
         </Form>
         <Link to={step("")} className={buttonStyles({})}>
           {t("card.confirm.removeProfile.back")}

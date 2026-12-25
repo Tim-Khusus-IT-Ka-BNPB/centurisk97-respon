@@ -158,6 +158,57 @@ describe("numbers known on this device", () => {
     expect(screen.getByRole("link", { name: "Simpan nomor ini" })).toBeTruthy();
   });
 
+  test("a step that is refused says why above its own question, which stays", async () => {
+    const refused = (
+      code: "draft.notFound" | "limit.address.feed",
+      copyKey: string,
+      retryAt: ErrorEnvelope["retryAt"],
+    ) =>
+      ({ error: { code, copyKey, params: { limit: 60 } }, fields: [], retryAt, draft: null }) satisfies ErrorEnvelope;
+    const gone = refused("draft.notFound", "error.draft.notFound", null);
+    const view = draw(page(), acted({ view: "list", envelope: gone }));
+    const line = await screen.findByText(/^Laporan tidak ditemukan/);
+    await waitFor(() => expect(document.activeElement).toBe(line));
+    expect(screen.getByRole("heading", { name: "Pilih pelapor" })).toBeTruthy();
+    view.unmount();
+    const late = refused("limit.address.feed", "limit.address.draftReads", {
+      utc: "2026-11-23T03:00:00.000Z",
+      zone: "WIB",
+    });
+    draw(page(), acted({ view: "confirm", profileId: profile.profileId, envelope: late }));
+    expect(await screen.findByText(/pembukaan laporan/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Melapor sebagai Uji Satu (Warga)?" })).toBeTruthy();
+  });
+
+  test("an open report this page does not know of keeps the question until it does", async () => {
+    const known = { ...profile, openDraft: null };
+    const envelope: ErrorEnvelope = {
+      ...SAMPLE_FIELD_ERROR,
+      error: {
+        code: "draft.openExists",
+        copyKey: "card.confirm.replaceDraft.body",
+        params: { hazardType: "resume.noHazardType" },
+      },
+      fields: [],
+    };
+    draw(
+      page({ me: { ...SAMPLE_ME, knownReporters: [known] } }),
+      acted({ view: "replaceConfirm", profileId: profile.profileId, envelope }),
+    );
+    expect(await screen.findByRole("heading", { name: "Melapor sebagai Uji Satu (Warga)?" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("a deletion on its way says so, and takes no second press", async () => {
+    draw(page(), acted({ view: "removeConfirm", profileId: profile.profileId }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hapus nomor ini" }));
+    const busy = await screen.findByRole("button", { name: "Menghapus..." });
+    expect(busy.getAttribute("aria-disabled")).toBe("true");
+    draw(page({ view: "discardConfirm", profileId: profile.profileId }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hapus dan buat baru" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Menghapus..." })).toHaveLength(2));
+  });
+
   test("a new report over an open one asks first, naming its hazard type", async () => {
     draw(page(), acted({ view: "replaceConfirm", profileId: profile.profileId }));
     expect(await screen.findByText(/Laporan yang belum selesai \(Banjir\)/)).toBeTruthy();

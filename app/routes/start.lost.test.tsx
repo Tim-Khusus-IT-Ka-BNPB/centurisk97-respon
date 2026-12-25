@@ -93,7 +93,7 @@ test("the numbers known here are read again once one is gone or an open report s
   const again = (actionResult: unknown) =>
     start.shouldRevalidate({ actionResult, defaultShouldRevalidate: true } as Args);
   expect(again(undefined)).toBe(true);
-  expect(again(answer({ removed: "0800****0001" }))).toBe(true);
+  expect(again(answer({ view: "list", removed: "0800****0001" }))).toBe(true);
   expect(again(answer({ view: "replaceConfirm" }))).toBe(true);
   expect(again(answer({ view: "readBack" }))).toBe(false);
   expect(again({ networkLost: true, unsent: new FormData() })).toBe(false);

@@ -45,11 +45,12 @@ export async function clientAction({
   return isLost(answer) ? { unsent, ...LOST } : answer;
 }
 
-// Most steps only draw the form again. The numbers known here are read anew once one is removed, or when an open report
-// this page did not know of stands in the way; not in between, where a dropped connection would take what was typed.
+// Most steps only draw the form again. The numbers known here are read anew when they are drawn again, or when an open
+// report this page did not know of stands in the way; not in between, where a dropped connection would take what was
+// typed.
 export function shouldRevalidate({ actionResult, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
   if (!actionResult) return defaultShouldRevalidate;
-  return !isLost(actionResult) && (actionResult.removed !== null || actionResult.view === "replaceConfirm");
+  return !isLost(actionResult) && (actionResult.view === "list" || actionResult.view === "replaceConfirm");
 }
 
 // A step that did not go leaves the page at the step it was, with what was just typed.

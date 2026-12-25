@@ -22,6 +22,7 @@ import { useText } from "../../lib/text";
 import { AskCard } from "./AskCard";
 import { NotSent } from "./cards/CardShell";
 import { PrivacyText } from "./PrivacyText";
+import { ToldLine } from "./ToldLine";
 
 const ORDER = ["role", "name", "number", "officerRegency", "officerPosition"] as const;
 const PREFIX_ID = "number-prefix";
@@ -76,6 +77,20 @@ export function useStartPose(pose: SigapPose): SigapPose {
   return params.has("emergency") || params.has("missing") ? "ht" : pose;
 }
 
+// What kept the last step from going, when no field of the form says it.
+export function Refusal({ envelope }: { readonly envelope: ErrorEnvelope | null }) {
+  const t = useText();
+  const problem = cardProblem(envelope);
+  if (envelope === null || (problem === null && !isLimit(envelope))) return null;
+  return (
+    <Notice kind={problem ? "error" : "limit"}>
+      <ToldLine answer={envelope}>
+        {problem ? t(problem.copyKey, problem.params) : limitText(t, envelope, Date.now())}
+      </ToldLine>
+    </Notice>
+  );
+}
+
 // Beside the buttons, since the form is longer than a phone: it goes again as it now stands, with what was put right.
 function StepAgain({ action }: { readonly action: string }) {
   const t = useText();
@@ -120,8 +135,6 @@ export function IdentityForm({
 }: FormProps) {
   const t = useText();
   const focus = firstInvalid(envelope, ORDER) ?? (focusNumber && askNumber ? "number" : null);
-  const problem = envelope !== null && isLimit(envelope) ? null : cardProblem(envelope);
-  const limit = envelope !== null && isLimit(envelope) ? limitText(t, envelope, Date.now()) : null;
   const agree = editing ? "useProfile" : askNumber ? "readBack" : "consent";
   const busy = useBusy(agree, "action");
   useFocusOnChange(focus, envelope);
@@ -181,8 +194,7 @@ export function IdentityForm({
       }
     >
       {unreadable ? <Notice kind="info">{t("start.error.knownUnreadable")}</Notice> : null}
-      {problem ? <Notice kind="error">{t(problem.copyKey, problem.params)}</Notice> : null}
-      {limit ? <Notice kind="limit">{limit}</Notice> : null}
+      <Refusal envelope={envelope} />
       <Form method="post" preventScrollReset className="flex min-w-0 flex-col gap-4 md:gap-5">
         {/* Enter presses a form's first button: a dead one, so consent is given or refused by a tap alone. */}
         {editing ? null : <button type="submit" disabled hidden />}
