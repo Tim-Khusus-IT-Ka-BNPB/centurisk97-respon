@@ -132,7 +132,7 @@ export function CardComments({
       </div>
       {held ? null : refusal}
       {done === null ? null : (
-        <p id="comments-done" tabIndex={-1} role="status" className="font-semibold text-primary">
+        <p id="comments-done" tabIndex={-1} role="status" className="scroll-mt-40 font-semibold text-primary">
           {t(unread ? "failed.lead" : done === "sent" ? "feed.comments.sent" : "feed.comments.reported")}
         </p>
       )}
