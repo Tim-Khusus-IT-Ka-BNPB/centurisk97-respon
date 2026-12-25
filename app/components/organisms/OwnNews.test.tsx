@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRoutesStub, redirect, useNavigate } from "react-router";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { NewsItem, OwnReportDetail } from "../../../src/contract/ownReport";
 import { TextContext } from "../../lib/text";
 import { OWN_REPORT } from "../../testing/ownReport";
@@ -90,6 +90,25 @@ describe("news of one's own report", () => {
     renderPage(<OwnNews report={withNews({ items: [], stopped: true })} />, { path: PATH });
     expect(await screen.findByText(/Status dan balasan tetap bisa dibaca di sini/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Nyalakan kabar" }) as HTMLButtonElement).value).toBe("newsStart");
+  });
+
+  test("what came of a press comes into sight with its button, which it pushes down", async () => {
+    const moved = vi.fn();
+    Object.assign(HTMLElement.prototype, {
+      scrollIntoView(this: HTMLElement, options: unknown) {
+        moved(this.textContent, options);
+      },
+    });
+    const report = withNews({ items: [], stopped: true });
+    const { unmount } = renderPage(<OwnNews report={report} />, { path: PATH, entry: `${PATH}?saved=newsStop` });
+    await screen.findByRole("status");
+    expect(moved.mock.calls).toEqual([["Nyalakan kabar", { block: "nearest" }]]);
+    unmount();
+    moved.mockClear();
+    renderPage(<OwnNews report={report} refusal={{ action: "newsStart", envelope: null }} />, { path: PATH });
+    await screen.findByText(/^Belum tersimpan/);
+    expect(moved.mock.calls).toEqual([["Nyalakan kabar", { block: "nearest" }]]);
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   });
 
   test("Back leaves the report, never to what an earlier press said", async () => {

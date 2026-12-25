@@ -9,6 +9,7 @@ import { useBusy } from "../../lib/hooks";
 import { REPORT_PART } from "../../lib/look";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
+import { intoView } from "./ReportFile";
 import { ChangeList } from "./VersionList";
 
 const ICON: Readonly<Record<Exclude<NewsItem["kind"], "status">, IconName>> = {
@@ -108,7 +109,13 @@ export type Refusal = { readonly action: string; readonly envelope: ErrorEnvelop
 
 // What came of an act, told over its button, where the reader is looking. With no script the page loads again from its
 // top, and the browser goes to these words.
-const TOLD = { tabIndex: -1, autoFocus: true, className: "outline-none" } as const;
+const TOLD = { tabIndex: -1, autoFocus: true, className: "outline-none", ref: withButton } as const;
+
+// Words over a button push it down: at the foot of the screen both come up again, the button last.
+function withButton(line: HTMLElement | null) {
+  const parts = line?.closest("form, section")?.querySelectorAll("button, a");
+  intoView((parts?.[parts.length - 1] as HTMLElement | undefined) ?? line);
+}
 
 export function Refused({
   envelope,
