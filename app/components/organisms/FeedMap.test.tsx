@@ -143,8 +143,12 @@ describe("the feed map", () => {
         { padding: { top: 52, right: 64, bottom: 96, left: 64 }, maxZoom: 11, duration: 0 },
       ],
     ]);
+    // Out of sight and of the keyboard's way until it is drawn.
+    const region = view.getByRole("region");
+    expect([region.dataset.ready, region.classList.contains("invisible")]).toEqual([undefined, true]);
+    expect(region.classList.contains("data-ready:visible")).toBe(true);
     map.idle?.();
-    expect(view.getByRole("region").dataset.ready).toBe("true");
+    expect(region.dataset.ready).toBe("true");
     const drawn = map.styles.length;
     document.documentElement.dataset.theme = "dark";
     await waitFor(() => expect(map.styles).toHaveLength(drawn + 1));

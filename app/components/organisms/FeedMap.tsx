@@ -238,7 +238,8 @@ export function FeedMap({
       <section
         ref={container}
         aria-label={t("feed.map.label")}
-        className="size-full opacity-0 transition-opacity duration-500 data-ready:opacity-100 motion-reduce:transition-none"
+        // Until it is drawn there is nothing on it to press, by finger, by key or by voice.
+        className="invisible size-full opacity-0 transition-opacity duration-500 data-ready:visible data-ready:opacity-100 motion-reduce:transition-none"
       />
       {failed ? (
         <p className="absolute inset-x-0 bottom-0 p-4 pb-8 text-center text-meta text-map-text">

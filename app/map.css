@@ -356,8 +356,19 @@
 .feed-map .maplibregl-canvas {
   mask-image: linear-gradient(to bottom, transparent, black 4rem);
 }
+/* The map itself, moved by the arrow keys, is ringed inside the stage, over its fade: its own ring would be cut there. */
+.feed-map:has(.maplibregl-canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 2px solid oklch(100% 0 0);
+  pointer-events: none;
+}
 /* On a phone the list is docked over the map's foot. */
 @media (width < 60rem) {
+  .feed-map:has(.maplibregl-canvas:focus-visible)::after {
+    bottom: 21px;
+  }
   .feed-map .maplibregl-map .maplibregl-ctrl-bottom-right {
     bottom: 18px;
   }
