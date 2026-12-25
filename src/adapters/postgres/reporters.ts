@@ -50,7 +50,7 @@ export async function profileBySlot(db: Database, reporterId: string, ownerSlot:
   return found ? profile(found) : null;
 }
 
-export async function profileById(db: Database, profileId: string): Promise<ProfileRow | null> {
+export async function profileById(db: Database, profileId: string | null): Promise<ProfileRow | null> {
   const found = await row<StoredProfile>(
     db,
     sql`select ${PROFILE_COLUMNS} from reporter_profile p join reporter r on r.id = p.reporter_id

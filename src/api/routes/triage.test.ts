@@ -20,7 +20,7 @@ let villages: string[] = [];
 beforeAll(async () => {
   const found = await query<{ code: string }>`
     select min(v.code) as code from place_village v join place_snapshot s on s.id = v.snapshot_id and s.active
-    where v.regency_code = '11.08' group by substr(v.code, 1, 8) order by 1 limit 5`;
+    where v.regency_code = '11.08' group by substr(v.code, 1, 8) order by 1 limit 6`;
   villages = found.map((one) => one.code);
 });
 
@@ -75,6 +75,35 @@ describe("a report is judged by the device or account it came from, not by the n
       where ticket_number = ${other}`) as [{ level: string; supports: string[] }];
     expect([level, supports.includes("otherPhones")]).toEqual(["belumTerkonfirmasi", false]);
     expect(first).not.toBe(other);
+  });
+
+  test("phones on one network are one reporter beside another's, and two networks are two", async () => {
+    const send = sendIn(villages[5] as string);
+    const supports = async (ticket: string) => {
+      const [kept] = (await query`select level_reasons -> 'supports' as supports from ticket
+        where ticket_number = ${ticket}`) as [{ supports: string[] }];
+      return kept.supports.includes("otherPhones");
+    };
+    const home = browser(fetchApi).address;
+    await send(browser(fetchApi, home), freshNumber().typed);
+    await send(browser(fetchApi, home), freshNumber().typed);
+    // The same network tells it once more: one other person at most.
+    const third = await send(browser(fetchApi, home), freshNumber().typed);
+    expect(await reasonsOf(third)).toContain("otherReporters");
+    expect(await supports(third)).toBe(false);
+    // From elsewhere the three are still one.
+    const away = browser(fetchApi);
+    expect(await supports(await send(away, freshNumber().typed))).toBe(false);
+    expect(await supports(await send(browser(fetchApi), freshNumber().typed))).toBe(true);
+    // What is kept is no address, and is another in another district.
+    const networks = async (village: string) => {
+      const other = await sendIn(village)(browser(fetchApi, home), freshNumber().typed);
+      const [kept] = (await query`select network from report where ticket_number = ${other}`) as [{ network: string }];
+      return kept.network;
+    };
+    const [here, there] = [await networks(villages[5] as string), await networks(villages[0] as string)];
+    expect(here).toMatch(/^[0-9a-f]{64}$/);
+    expect(there).not.toBe(here);
   });
 
   test("a report found not true is no other reporter", async () => {

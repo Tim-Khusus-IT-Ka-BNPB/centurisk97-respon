@@ -43,6 +43,9 @@ describe("the privacy page", () => {
     // Every kind of personal data the service takes is named, with who reads it and how long it is kept.
     for (const kind of [/^Laporan orang hilang: /, /^Kabar warga: /]) expect(screen.getAllByText(kind)).toHaveLength(3);
     expect(screen.getAllByText(/^Pesan yang ditolak asisten SI/)).toHaveLength(2);
+    expect(
+      screen.getByText(/^Jaringan internet yang dipakai untuk mengirim laporan: hanya sebagai kode acak/),
+    ).toBeTruthy();
     expect(screen.getByText(/^Data lanjutan yang dicatat petugas BPBD/)).toBeTruthy();
     expect(screen.getByText(/^Data pribadi di data lanjutan BPBD: 5 tahun/)).toBeTruthy();
     expect(screen.getByText(/^Laporan terkirim: 2 tahun sesudah selesai ditangani/)).toBeTruthy();

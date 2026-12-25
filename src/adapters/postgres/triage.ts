@@ -12,9 +12,13 @@ export const sentBy = (sender: StrikeSubject): Query =>
     ? sql`(r.number_key = ${sender.key} and r.owner_slot = ${SESSION_SLOT})`
     : sql`r.owner_slot = ${sender.key}`;
 
+// One with no network kept stands for itself.
+const NETWORK = sql`coalesce(r.network, r.id)`;
+
 // Other people who reported the same hazard in the same district in that time, none found not to be true and none in
 // the folder. One person can type many numbers on a phone, and one number on many phones: as many as there are of
-// both, and none under this report's own number.
+// both, and none under this report's own number. Nor do phones on one network count for more than one, though another
+// phone there still counts as one.
 export async function otherReporters(
   db: Database,
   report: {
@@ -22,13 +26,15 @@ export async function otherReporters(
     readonly districtCode: string;
     readonly sender: StrikeSubject;
     readonly numberKey: string;
+    readonly network: string | null;
     readonly since: Date;
     readonly until: Date;
   },
 ): Promise<number> {
   const found = await row<{ count: number }>(
     db,
-    sql`select least(count(distinct ${SENDER}), count(distinct r.number_key))::int as count
+    sql`select least(count(distinct ${SENDER}), count(distinct r.number_key), greatest(1,
+        count(distinct ${NETWORK}) filter (where ${NETWORK} <> ${report.network ?? ""})))::int as count
       from report r join ticket t on t.report_id = r.id
       where r.hazard_type = ${report.hazardType} and r.district_code = ${report.districtCode}
         and not ${sentBy(report.sender)} and r.number_key <> ${report.numberKey} and t.status <> 'invalid' and not t.doubted

@@ -18,6 +18,7 @@ import {
   triage,
 } from "../domain/triage";
 import { tellsAStory, triageInput } from "../domain/triageRequest";
+import { hmacKey } from "../platform/keys";
 import type { ServiceBindings } from "./bindings";
 import { photosBack } from "./photoBacking";
 import { reportQuestion } from "./reportQuestion";
@@ -26,6 +27,7 @@ type Sending = {
   readonly draftId: string;
   readonly numberKey: string;
   readonly ownerSlot: string;
+  readonly network: string;
   readonly villageCode: string;
   readonly states: FieldStates;
   readonly emergency: boolean;
@@ -33,6 +35,15 @@ type Sending = {
   readonly lifeHeard: boolean;
   readonly photos: readonly PhotoRecord[];
 };
+
+// The network a report is sent from, as kept with it: hashed with its hazard and district, so that it tells one sender
+// from another there and nothing else.
+export const networkOf = (
+  { settings }: ServiceBindings,
+  address: string,
+  report: { readonly hazardType: string; readonly villageCode: string },
+): Promise<string> =>
+  hmacKey(settings.keyHmacSecret, "network", `${report.hazardType}:${report.villageCode.slice(0, 8)}:${address}`);
 
 // A report is lowered when its device or account misused the chat this week.
 const STRUCK_WITHIN_MS = 7 * DAY_MS;
@@ -58,6 +69,7 @@ export async function triageOnSend(bindings: ServiceBindings, sending: Sending):
       districtCode: sending.villageCode.slice(0, 8),
       sender,
       numberKey: sending.numberKey,
+      network: sending.network,
       since: new Date(nowMs - 24 * HOUR_MS),
       until: new Date(nowMs),
     }),

@@ -30,6 +30,7 @@ export type BackedReport = {
   readonly sentMs: number;
   readonly sender: StrikeSubject;
   readonly numberKey: string;
+  readonly network: string | null;
   readonly states: FieldStates;
   // Its own point, else its village's centre; null when neither is known.
   readonly point: Point | null;
@@ -61,6 +62,7 @@ export type BackedRow = {
   sent_at: string;
   owner_slot: string;
   number_key: string;
+  network: string | null;
   fields: unknown;
   lat: number | null;
   lon: number | null;
@@ -90,7 +92,7 @@ const WROTE = sql`(${WROTE_FIRST} or ${WROTE_NEWS})`;
 const TOLD_AT = sql`(select coalesce(max(n.at), r.sent_at) from ticket_history n
     where n.ticket_number = r.ticket_number and n.event = 'followUp')`;
 
-export const BACKED = sql`select r.id, r.ticket_number, r.draft_id, r.hazard_type, r.district_code, r.sent_at, r.owner_slot, r.number_key, v.fields,
+export const BACKED = sql`select r.id, r.ticket_number, r.draft_id, r.hazard_type, r.district_code, r.sent_at, r.owner_slot, r.number_key, r.network, v.fields,
     coalesce((v.fields #>> '{place,value,point,lat}')::float8, s.centre_lat) as lat,
     coalesce((v.fields #>> '{place,value,point,lon}')::float8, s.centre_lon) as lon,
     t.triage_tier, t.triage_base, t.triage_reasons, t.revision, t.doubted, r.emergency, ${FIRST} as first_fields,
@@ -114,6 +116,7 @@ export const backedOf = (found: BackedRow): BackedReport => ({
   sentMs: Date.parse(found.sent_at),
   sender: strikeSubject({ ownerSlot: found.owner_slot, numberKey: found.number_key }),
   numberKey: found.number_key,
+  network: found.network,
   states: found.fields as FieldStates | null as FieldStates,
   point: found.lat === null || found.lon === null ? null : { lat: found.lat, lon: found.lon },
   triage: { tier: found.triage_tier, base: found.triage_base, reasons: found.triage_reasons },

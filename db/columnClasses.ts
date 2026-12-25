@@ -121,7 +121,7 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
     columns: { draft_id: I, turn_key: I, request_hash: I, status: I, body: P, created_at: I },
   },
   report: {
-    retention: "waits on counsel; no delete in this release",
+    retention: "waits on counsel; no delete in this release; its network 4 days, swept",
     columns: {
       id: I,
       ticket_number: I,
@@ -141,6 +141,7 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
       emergency_victims: I,
       alarm: I,
       news_alarm_at: I,
+      network: I,
     },
   },
   report_version: {

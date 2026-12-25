@@ -24,6 +24,7 @@
   "privacy.collected.item7": "Laporan orang hilang: nama, nama panggilan, jenis kelamin, umur, pakaian, ciri, foto, dan nomor HP orang yang dicari, waktu dan tempat ia terakhir terlihat, serta hubungan, nomor HP, dan tempat menunggu Anda.",
   "privacy.collected.item8": "Kabar warga: tulisan yang Anda kirim untuk kejadian di Situasi terkini. Asisten SI ikut membacanya, sesudah disamarkan, untuk mencatat angka yang disebut.",
   "privacy.collected.item9": "Pesan yang ditolak asisten SI karena bukan laporan bencana: kata-katanya yang sudah disamarkan, jenis HP dan peramban, perkiraan wilayah, dan jaringan internet yang dipakai.",
+  "privacy.collected.item11": "Jaringan internet yang dipakai untuk mengirim laporan: hanya sebagai kode acak, selama 4 hari.",
   "privacy.collected.item10": "Data lanjutan yang dicatat petugas BPBD saat menangani bencana, misalnya data korban, pengungsi, dan rumah rusak, termasuk nama dan Nomor Induk Kependudukan bila diperlukan.",
   "privacy.collected.p2": "Saat Anda melapor bencana, kami tidak meminta nama korban atau Nomor Induk Kependudukan. Nama orang lain hanya diminta di laporan orang hilang. Nama dan nomor Anda sendiri, serta nomor telepon, NIK, dan alamat surel yang tertulis di pesan, disamarkan sebelum diproses asisten SI.",
   "privacy.device.title": "Data di perangkat Anda",

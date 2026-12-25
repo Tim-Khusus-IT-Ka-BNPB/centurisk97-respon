@@ -18,7 +18,7 @@ import { draftZone, LIFE_LINE } from "./draftView";
 import { type FollowUpSent, sendFollowUp } from "./followUp";
 import { sendLimitOf, sendOpensAt } from "./limits";
 import { trackingToken } from "./tracking";
-import { type SentTriage, triageOnSend } from "./triage";
+import { networkOf, type SentTriage, triageOnSend } from "./triage";
 import { ownedDraft, viewOf } from "./turn";
 
 // The fault switch of local and test: the send fails after its inserts, before commit.
@@ -44,6 +44,7 @@ type Sent =
 async function sendOnce(
   bindings: ServiceBindings,
   principal: Principal,
+  address: string,
   draftId: string,
   revision: number,
   turnKey: string,
@@ -60,7 +61,7 @@ async function sendOnce(
   if (stored) return { kind: "replay", status: stored.status, body: stored.body, hash: stored.requestHash };
   const ticket = await sentTicket(db, draftId);
   if (ticket) return { kind: "already", body: ticketBody(ticket) };
-  const profile = draft.profileId === null ? null : await profileById(db, draft.profileId);
+  const profile = await profileById(db, draft.profileId);
   if (draft.state !== "summary" || draft.revision !== revision || profile === null) return { kind: "changed" };
   const content = draft.content as DraftContent;
   const limitId = sendLimitOf(content);
@@ -77,11 +78,15 @@ async function sendOnce(
   const consent = await latestConsent(db, profile.id);
   // Removed with its number between the reads: decide again on what is there now.
   if (consent === null) return null;
+  const hazardType = draft.hazardType as string;
+  const villageCode = draft.villageCode as string;
+  const network = await networkOf(bindings, address, { hazardType, villageCode });
   const { triage, alarm, level, reading } = await triaged({
     draftId: draft.id,
     numberKey: draft.numberKey,
     ownerSlot: draft.ownerSlot,
-    villageCode: draft.villageCode as string,
+    network,
+    villageCode,
     states,
     emergency: emergency !== null,
     lifeHeard: content.lifeHeard === true,
@@ -111,8 +116,9 @@ async function sendOnce(
       numberKey: draft.numberKey,
       ownerSlot: draft.ownerSlot,
       numberUnverified: principal.kind === "device",
-      hazardType: draft.hazardType as string,
-      villageCode: draft.villageCode as string,
+      network,
+      hazardType,
+      villageCode,
       sentAt: at,
       // The version holds what the summary showed: fields hidden by type or by a parent of 0 are left out.
       content: {
@@ -154,6 +160,7 @@ async function sendOnce(
 export async function sendDraft(
   bindings: ServiceBindings,
   principal: Principal,
+  address: string,
   draftId: string,
   revision: number,
   turnKey: string,
@@ -169,7 +176,9 @@ export async function sendDraft(
     return triaged;
   };
   try {
-    sent = await decide(() => sendOnce(bindings, principal, draftId, revision, turnKey, requestHash, triageOnce));
+    sent = await decide(() =>
+      sendOnce(bindings, principal, address, draftId, revision, turnKey, requestHash, triageOnce),
+    );
   } catch (error) {
     if (!(error instanceof SendFault)) throw error;
     return { kind: "failed", draft: await viewOf(bindings, owned.draft, [], turnKey) };

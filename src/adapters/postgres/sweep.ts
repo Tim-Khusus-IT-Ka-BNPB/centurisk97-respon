@@ -42,6 +42,9 @@ export async function pruneBatch(db: Database, cutoffs: SweepCutoffs, batch: num
       returning 1`,
     sql`delete from strike where ctid in (select ctid from strike where at < ${cutoffs.strikeBefore} limit ${batch})
       returning 1`,
+    sql`update report set network = null where ctid in (
+        select ctid from report where network is not null and sent_at < ${cutoffs.networkSentBefore} limit ${batch})
+      returning 1`,
     sql`delete from chat_block where ctid in (
         select ctid from chat_block where ends_at < ${cutoffs.strikeBefore} limit ${batch})
       returning 1`,

@@ -169,4 +169,30 @@ describe("the scheduled sweep", () => {
     expect(counts.pruned).toBeGreaterThanOrEqual(RETENTION.batch + 1);
     expect(await query`select 1 from rate_counter where subject_key = ${subject}`).toHaveLength(0);
   });
+
+  test("forgets the network a report was sent from after four days", async () => {
+    const sent = async (network: string | null, ms: number) => {
+      const id = `network-${crypto.randomUUID()}`;
+      await query`insert into report_draft (id, owner_slot, state, created_at, last_acted_at, ended_at)
+        values (${id}, ${id}, 'sent', ${new Date(ms)}, ${new Date(ms)}, ${new Date(ms)})`;
+      await query`insert into report (id, ticket_number, draft_id, number_key, owner_slot, number_unverified, hazard_type,
+          village_code, district_code, regency_code, province_code, sent_at, network)
+        values (${id}, ${`LA-011225-${Math.floor(Math.random() * 1e9) + 100}`}, ${id}, ${id}, ${id}, true, 'flood', ${village},
+          ${village.slice(0, 8)}, ${village.slice(0, 5)}, ${village.slice(0, 2)}, ${new Date(ms)}, ${network})`;
+      return id;
+    };
+    const kept = async (id: string) =>
+      (await query<{ network: string | null }>`select network from report where id = ${id}`)[0]?.network;
+    const now = clock.now();
+    const [old, fresh] = [
+      await sent("old", now - RETENTION.reportNetworkMs - MINUTE),
+      await sent("fresh", now - 3 * DAY),
+    ];
+    expect((await runSweep(db, bindings.photos, clock, bindings.log)).pruned).toBe(1);
+    expect([await kept(old), await kept(fresh)]).toEqual([null, "fresh"]);
+    for (const id of [old, fresh]) {
+      await query`delete from report where id = ${id}`;
+      await query`delete from report_draft where id = ${id}`;
+    }
+  });
 });

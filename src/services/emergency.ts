@@ -29,6 +29,7 @@ import { checkLimits, giveBack, type LimitRefusal } from "./limits";
 import { locatePlace } from "./places";
 import { senderOf } from "./reporters";
 import { contactOf, trackingOf, trackingToken } from "./tracking";
+import { networkOf } from "./triage";
 import { messageLimits } from "./turn";
 
 export type Reporter = Extract<Principal, { kind: "device" | "session" }>;
@@ -180,6 +181,8 @@ export async function oneTapEmergency(
     },
     null,
   );
+  // With no kind told, "other", which is never offered, stands for that alone.
+  const hazardType = reading.hazardType ?? "other";
   // It has no words for an AI to read, and nothing stands behind it yet.
   const nothingYet = { otherPhones: 0, freshPhoto: false, data: null };
   const report = {
@@ -190,8 +193,8 @@ export async function oneTapEmergency(
     numberKey: profile.number_key,
     ownerSlot: profile.owner_slot,
     numberUnverified: principal.kind !== "session",
-    // With no kind told, "other", which is never offered, stands for that alone.
-    hazardType: reading.hazardType ?? "other",
+    network: await networkOf(bindings, address, { hazardType, villageCode: place.villageCode }),
+    hazardType,
     villageCode: place.villageCode,
     sentAt: new Date(nowMs),
     content: { ...EMPTY_CONTENT, states },

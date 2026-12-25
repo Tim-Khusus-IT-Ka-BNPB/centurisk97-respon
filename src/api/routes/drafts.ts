@@ -147,6 +147,7 @@ export function addDraftRoutes(api: Api): void {
       const answer = await sendDraft(
         c.env,
         c.var.principal,
+        c.var.address,
         c.req.valid("param").draftId,
         body.revision,
         body.turnKey,

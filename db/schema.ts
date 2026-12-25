@@ -299,6 +299,9 @@ export const report = pgTable(
     alarm: text(),
     // When news told of a life at risk that no officer has opened since.
     news_alarm_at: at("news_alarm_at"),
+    // A keyed hash of the network it was sent from with its hazard and district, so that it ties nothing else together;
+    // gone after a few days.
+    network: text(),
   },
   (t) => [
     index("report_sends").on(t.number_key, t.owner_slot, t.sent_at),
@@ -308,6 +311,7 @@ export const report = pgTable(
     index("report_alarm").on(t.sent_at).where(sql`${t.alarm} is not null`),
     index("report_news_alarm").on(t.news_alarm_at).where(sql`${t.news_alarm_at} is not null`),
     index("report_reporter").on(t.reporter_id),
+    index("report_network").on(t.sent_at).where(sql`${t.network} is not null`),
     uniqueIndex("report_tracking_hash").on(t.tracking_hash).where(sql`${t.tracking_hash} is not null`),
     check("report_ticket_number", sql.raw(`ticket_number ~ '^LA-[0-9]{6}-[0-9]{2,}$'`)),
     check("report_emergency", oneOf("emergency", ["chat", "oneTap"])),

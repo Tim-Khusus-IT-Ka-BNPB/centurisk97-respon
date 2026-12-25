@@ -82,6 +82,7 @@ export type NewReport = {
   readonly numberKey: string;
   readonly ownerSlot: string;
   readonly numberUnverified: boolean;
+  readonly network: string;
   readonly hazardType: string;
   readonly villageCode: string;
   readonly sentAt: Date;
@@ -114,11 +115,12 @@ export function insertReport(report: NewReport): Query[] {
   return [
     sql`insert into report (id, ticket_number, draft_id, reporter_id, number_key, owner_slot, number_unverified, hazard_type,
         village_code, district_code, regency_code, province_code, sent_at, tracking_hash, emergency, emergency_victims,
-        alarm)
+        alarm, network)
       values (${reportId}, ${ticketNumber}, ${report.draftId}, ${report.reporterId}, ${report.numberKey},
         ${report.ownerSlot}, ${report.numberUnverified}, ${report.hazardType}, ${code}, ${code.slice(0, 8)},
         ${code.slice(0, 5)}, ${code.slice(0, 2)}, ${report.sentAt}, ${report.trackingHash},
-        ${report.emergency?.kind ?? null}, ${report.emergency?.victims ?? null}, ${report.alarm})`,
+        ${report.emergency?.kind ?? null}, ${report.emergency?.victims ?? null}, ${report.alarm},
+        ${report.network})`,
     sql`insert into report_version (report_id, version, fields, reporter_name, reporter_number, reporter_role,
         officer_regency, officer_position, privacy_version, consent_agreed_at, complete_percent, created_at)
       values (${reportId}, 1, ${report.content.states}, ${who.name}, ${who.number}, ${who.role},

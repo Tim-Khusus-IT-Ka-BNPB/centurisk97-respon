@@ -53,6 +53,7 @@ describe("what the folder counts in no list", () => {
       districtCode: district,
       sender,
       numberKey: "another-number",
+      network: "another-network",
       since,
       until: new Date(clock.now()),
     };

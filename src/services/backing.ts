@@ -47,7 +47,7 @@ const AROUND_MS = 2 * DAY_MS;
 
 type Sent = Pick<
   BackedReport,
-  "draftId" | "hazardType" | "districtCode" | "sender" | "numberKey" | "sentMs" | "states"
+  "draftId" | "hazardType" | "districtCode" | "sender" | "numberKey" | "network" | "sentMs" | "states"
 >;
 
 // How many other senders say the same in the same district within a day of it, and whether a photo was taken there
@@ -62,6 +62,7 @@ export async function behind(
       districtCode: report.districtCode,
       sender: report.sender,
       numberKey: report.numberKey,
+      network: report.network,
       since: new Date(report.sentMs - DAY_MS),
       until: new Date(report.sentMs + DAY_MS),
     }),

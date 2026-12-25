@@ -12,6 +12,7 @@ describe("retention", () => {
       deviceUnseenMs: 365 * day,
       emptiedDraftMs: 30 * day,
       strikeMs: 30 * day,
+      reportNetworkMs: 4 * day,
       closedReportMs: 730 * day,
       batch: 500,
     });
@@ -28,6 +29,7 @@ describe("retention", () => {
       deviceSeenBefore: new Date("2025-11-23T18:00:00.000Z"),
       draftEndedBefore: new Date("2026-10-24T18:00:00.000Z"),
       strikeBefore: new Date("2026-10-24T18:00:00.000Z"),
+      networkSentBefore: new Date("2026-11-19T18:00:00.000Z"),
       reportClosedBefore: new Date("2024-11-23T18:00:00.000Z"),
     });
   });
