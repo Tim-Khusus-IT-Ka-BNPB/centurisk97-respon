@@ -216,14 +216,10 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
     .filter((guess) => !named.has(guess.hazardType))
     .map((guess) => ({ ...guess, confidence: 0 }));
   const guessed = { ...model, hazardGuesses: [...own, ...guesses] };
-  if (!heard) return guessed;
+  if (!heard || model.lifeAtRisk === true) return guessed;
   // Before the model's own, which stand where they say something else.
   const people = words.fields.filter(({ field, value }) => PEOPLE_AT_RISK.includes(field) && value !== "0");
-  return {
-    ...guessed,
-    fields: [...people, ...listOf(model.fields)],
-    lifeAtRisk: words.lifeAtRisk || model.lifeAtRisk === true,
-  };
+  return { ...guessed, fields: [...people, ...listOf(model.fields)], lifeAtRisk: words.lifeAtRisk };
 }
 
 // Reads counts, hazard types and a life at risk from a message without the model, in the model's answer shape,

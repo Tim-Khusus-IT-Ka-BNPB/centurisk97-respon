@@ -79,6 +79,8 @@ describe("reading a message with no model", () => {
     ["murid smp 3 org md", { dead: 3 }],
     ["3 orang yang meninggal 5 orang yg luka", { dead: 3, injured: 5 }],
     ["2 meninggal 3 luka berat 4 luka ringan", { dead: 2, injured: 3 }],
+    ["luka dua meninggal tiga", { injured: 2, dead: 3 }],
+    ["masjid 2 luka, rumah rusak", { injured: 2 }],
     ["kapal karam 5 orang di laut, 3 MD 2 LL", { dead: 3, injured: 2 }],
     ["gunung setinggi 3.676 mdpl", {}],
     ["5 llama", {}],
@@ -474,12 +476,12 @@ describe("reading a message with no model", () => {
       fields: [{ field: "dead", value: "3" }, { field: "victims" }],
       lifeAtRisk: false,
     });
-    expect(read("3 orang meninggal", { lifeAtRisk: true }).lifeAtRisk).toBe(true);
     expect(read("tidak ada yang hilang, ibu saya terjebak")).toMatchObject({
       fields: [{ field: "victims" }, { field: "trapped", value: "seen" }],
     });
-    // Nobody in danger: the reading stays the model's.
+    // Nobody in danger, or the model heard it too: the reading stays the model's.
     expect(read("banjir, 2 orang luka")).not.toHaveProperty("fields");
+    expect(read("2 orang terjebak", { lifeAtRisk: true })).not.toHaveProperty("fields");
   });
 
   test("its raw proposal, before the checks", () => {
