@@ -1,10 +1,12 @@
-import { fireEvent, screen, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { expect, test, vi } from "vitest";
 import { envelope as apiEnvelope } from "../../../src/api/envelope";
 import type { Nation } from "../../../src/contract/outlook";
 import type { Watch } from "../../../src/contract/publicFeed";
+import { TextContext } from "../../lib/text";
 import { WATCH } from "../../testing/feed";
-import { renderPage } from "../../testing/render";
+import { renderPage, text } from "../../testing/render";
 import { WatchScreen } from "./WatchScreen";
 
 const NATION: Nation = {
@@ -111,6 +113,61 @@ test("those at Awas are open; Siaga and Waspada wait closed, by province in the 
   ]);
   expect(siaga?.contains(link(/Kota Bandung/))).toBe(true);
   expect(waspada?.contains(link(/Kab\. Baru/))).toBe(true);
+});
+
+test("Back brings the lists as they were left, open or closed; a new visit finds them closed", async () => {
+  // The router of the browser itself, whose history the open lists are kept in.
+  history.replaceState(null, "", "/feed");
+  const element = (
+    <WatchScreen load={{ kind: "watch", watch: ON_WATCH }} savedAt={{ utc: new Date().toISOString(), zone: "WIB" }} />
+  );
+  const router = createBrowserRouter([
+    { path: "/feed", element },
+    { path: "/info", element: <p>info</p> },
+  ]);
+  render(
+    <TextContext.Provider value={text}>
+      <RouterProvider router={router} />
+    </TextContext.Provider>,
+  );
+  const lists = () => [...document.querySelectorAll<HTMLDetailsElement>("[data-list]")];
+  const open = () => lists().flatMap((one) => (one.open ? one.dataset.list : []));
+  const press = async (name: string) => {
+    const list = lists().find((one) => one.dataset.list === name) as HTMLDetailsElement;
+    fireEvent.click(list.querySelector("summary") as HTMLElement);
+    await waitFor(() => expect(history.state.usr.open.includes(name)).toBe(list.open));
+  };
+  const away = () => act(() => router.navigate("/info"));
+  const back = async () => {
+    act(() => history.back());
+    await waitFor(() => expect(lists()).toHaveLength(5));
+  };
+  expect(open()).toEqual([]);
+  await press("2");
+  await press("2 Jawa Barat");
+  await away();
+  // Opened with the page itself, before it is scrolled to where it was; nothing new to write of that.
+  const written = vi.spyOn(history, "replaceState");
+  await back();
+  expect(open()).toEqual(["2", "2 Jawa Barat"]);
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  expect(written).not.toHaveBeenCalled();
+  written.mockRestore();
+  await press("2 Jawa Barat");
+  await away();
+  await back();
+  expect(open()).toEqual(["2"]);
+  // A jump to the volcanoes begins an entry of its own, which is left by a regency's row.
+  act(() => location.assign("#watch-volcanoes"));
+  await waitFor(() => expect(router.state.location.hash).toBe("#watch-volcanoes"));
+  await act(async () => screen.getByRole("link", { name: /Kab\. Bandung/, hidden: true }).click());
+  expect(router.state.location.pathname).toBe("/info");
+  await back();
+  expect([router.state.location.hash, open()]).toEqual(["#watch-volcanoes", ["2"]]);
+  await away();
+  await act(() => router.navigate("/feed"));
+  expect(open()).toEqual([]);
+  router.dispose();
 });
 
 test("the regency pointed at or reached by key is named on the map, and let go again", async () => {

@@ -1,6 +1,6 @@
 import { buttonStyles, Icon, Notice, StepNumber } from "@centurisk97/platform/kit";
-import { memo, useState } from "react";
-import { Link } from "react-router";
+import { memo, useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Nation } from "../../../src/contract/outlook";
 import type { Watch } from "../../../src/contract/publicFeed";
@@ -69,7 +69,7 @@ function LevelGroup({ level, regencies }: { readonly level: 1 | 2; readonly rege
   if (regencies.length === 0) return null;
   const provinces = [...new Set(regencies.map((one) => one.provinceName))].sort((a, b) => a.localeCompare(b, "id"));
   return (
-    <details className="group/level border-t border-line">
+    <details data-list={level} className="group/level border-t border-line">
       <summary className={cn(SUMMARY, "min-h-14 py-2 hover:text-primary")}>
         <LevelCount level={level} count={regencies.length} />
         <Icon name="chevronRight" className="size-5 shrink-0 rotate-90 text-muted group-open/level:-rotate-90" />
@@ -79,7 +79,7 @@ function LevelGroup({ level, regencies }: { readonly level: 1 | 2; readonly rege
           const mine = regencies.filter((one) => one.provinceName === name);
           return (
             <li key={name} className="border-t border-line first:border-t-0">
-              <details className="group/province">
+              <details data-list={`${level} ${name}`} className="group/province">
                 <summary className={cn(SUMMARY, "min-h-target py-2 hover:text-primary")}>
                   <span className="min-w-0 font-semibold">{name}</span>
                   <span className="flex shrink-0 items-center gap-2 text-meta tabular-nums">
@@ -101,6 +101,35 @@ function LevelGroup({ level, regencies }: { readonly level: 1 | 2; readonly rege
   );
 }
 
+const listsIn = (section: HTMLElement) => [...section.querySelectorAll<HTMLDetailsElement>("[data-list]")];
+
+// Which lists are open stays with their page in the browser's history, so Back brings them as they were left: opened
+// again before the page goes to where it was. Only a change is written, for WebKit stops a gliding scroll there.
+function useListsLeft() {
+  const section = useRef<HTMLElement>(null);
+  const { state } = useLocation();
+  useLayoutEffect(() => {
+    const box = section.current as HTMLElement;
+    const left: readonly unknown[] = state?.open ?? [];
+    for (const list of listsIn(box)) if (left.includes(list.dataset.list)) list.open = true;
+    const keep = () => {
+      const open = listsIn(box)
+        .filter((list) => list.open)
+        .map((list) => list.dataset.list);
+      if (String(open) !== String(history.state?.usr?.open ?? []))
+        history.replaceState({ ...history.state, usr: { ...history.state?.usr, open } }, "");
+    };
+    // Heard on its way down, for a list tells of itself alone. A row pressed is heard too: a jump within the page
+    // since then has begun a new entry.
+    const heard = ["toggle", "click"];
+    for (const event of heard) box.addEventListener(event, keep, true);
+    return () => {
+      for (const event of heard) box.removeEventListener(event, keep, true);
+    };
+  }, [state]);
+  return section;
+}
+
 // The regencies the outlook puts on watch: those at Awas open, the others by province. Pointing at one, or reaching
 // it by key, tells which, for its place on the map. It stays as it is while that changes.
 const Forecast = memo(function Forecast({
@@ -118,8 +147,10 @@ const Forecast = memo(function Forecast({
     onPoint((target as Element).closest<HTMLElement>("[data-code]")?.dataset.code ?? null);
   const at = (level: Regency["level"]) => forecast?.regencies.filter((one) => one.level === level) ?? [];
   const highest = at(3);
+  const section = useListsLeft();
   return (
     <section
+      ref={section}
       aria-labelledby="watch-forecast"
       onPointerOver={point}
       onPointerLeave={() => onPoint(null)}
