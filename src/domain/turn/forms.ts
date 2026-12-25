@@ -239,9 +239,16 @@ function withTold(steps: readonly (readonly string[])[], upTo: number, content: 
 const lastTold = (content: DraftContent) =>
   (content.storySteps?.picks ?? []).findLastIndex((pick) => pick !== null) + 1;
 
-// The reporter's own messages, oldest first: the story the chronology keeps in their words.
-const storyOf = (content: DraftContent): string | null =>
-  content.told?.length ? content.told.map(asSentence).join(" ") : null;
+// The reporter's own words in a chronology.
+export const noteOf = (state: FieldState | undefined): string | null =>
+  state?.state === "value" ? (state.value as ChronologyValue).note : null;
+
+// The reporter's own words, oldest first: the story the chronology keeps, answered again or not. News goes on from
+// what the report tells.
+function storyOf(content: DraftContent): string | null {
+  const words = [noteOf(content.followUp?.base.chronology), ...(content.told ?? []), content.note];
+  return words.flatMap((one) => (one ? [asSentence(one)] : [])).join(" ") || null;
+}
 
 const NO_CHRONOLOGY = {
   state: "value",
@@ -309,8 +316,8 @@ export function answerChronologyReview(answer: CardAnswer, content: DraftContent
   const { answers, story } = reviewedChronology(content);
   // A note typed is kept whichever button is pressed. A story told is kept before it.
   const typed = tidy(answer.values.note ?? "");
-  const words = [story, typed === "" ? null : maskText(typed, context.reporter)];
-  const note = words.filter((part) => part !== null).join(" ") || null;
+  const added = typed === "" ? null : maskText(typed, context.reporter);
+  const note = [story, added].filter((part) => part !== null).join(" ") || null;
   if (typed.length > LENGTHS.chronologyNote.max)
     return invalid({
       fieldId: "note",
@@ -325,6 +332,7 @@ export function answerChronologyReview(answer: CardAnswer, content: DraftContent
     kind: "applied",
     content: {
       ...withStates(content, { chronology: { state: "value", value, origin: "tappedOption" } }),
+      ...(added === null ? {} : { note: content.note ? `${asSentence(content.note)} ${added}` : added }),
       chronology: null,
       danger: firstWarning(hazardType, answers.steps, asked),
     },

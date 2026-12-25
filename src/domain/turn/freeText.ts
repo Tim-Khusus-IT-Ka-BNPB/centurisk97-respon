@@ -1,7 +1,6 @@
 import { checkEventTime, namesATime, parseEventTimeText } from "../eventTime";
 import type { Extraction, QuotedValue } from "../extraction";
 import {
-  type ChronologyValue,
   countOf,
   countState,
   type EventTimeValue,
@@ -21,7 +20,7 @@ import { folded, spoken, tidy, wordsOf } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
 import { versionChanges } from "../versions";
 import { type DraftContent, type Question, questionFields } from "./content";
-import { type AnswerContext, chronologyWithWords } from "./forms";
+import { type AnswerContext, chronologyWithWords, noteOf } from "./forms";
 import { nextQuestion } from "./next";
 
 export type FreeTextKind =
@@ -241,8 +240,7 @@ function tellsMore(message: MaskedText, answers: readonly { readonly quote: stri
 // Whether an answer now says something else than the words of it the chronology tells: the words that changed it
 // follow them there, or the chronology would hold the wrong figure alone.
 function outdatesStory(before: FieldStates, after: FieldStates): boolean {
-  const { chronology } = before;
-  const note = chronology?.state === "value" ? (chronology.value as ChronologyValue).note : null;
+  const note = noteOf(before.chronology);
   if (note === null) return false;
   return versionChanges(before, after).some(
     ({ from }) => from && "quote" in from && folded(note).includes(folded(from.quote)),

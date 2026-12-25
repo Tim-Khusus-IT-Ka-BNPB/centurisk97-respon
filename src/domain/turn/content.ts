@@ -97,6 +97,8 @@ export type DraftContent = {
   readonly quakes?: QuakePick | null;
   // The reporter's own messages, masked, newest last: what the guided steps are read from.
   readonly told?: readonly string[];
+  // Typed on "Kronologi tersusun", masked: kept when the chronology is answered again, or for another kind of disaster.
+  readonly note?: string;
   // Absent until the guided steps start; null when the reporter's words answer none of them.
   readonly storySteps?: StorySteps | null;
   // The AI heard someone in danger now in the reporter's words: the report never goes into the folder.

@@ -5,6 +5,7 @@ import { CURRENT_STATE } from "../fields/options";
 import { HAZARD_TYPE_IDS } from "../hazards";
 import { type AnswerContext, applyAnswer, type CardAnswer } from "./answer";
 import { type DraftContent, EMPTY_CONTENT, type Question } from "./content";
+import { reviewedChronology } from "./forms";
 
 const NOW = Date.parse("2026-11-23T03:00:00.000Z");
 const context: AnswerContext = {
@@ -278,6 +279,50 @@ describe("a story the reporter told", () => {
     const added = apply(review, answer(["add"], { note: "di jalan Uji Satu" }), answered);
     expect(added.kind === "applied" && added.content.states.chronology).toMatchObject({
       value: { note: "air naik. di jalan [nama pelapor]" },
+    });
+  });
+
+  describe("answered again", () => {
+    const review = { kind: "chronologyReview" } as const;
+    const contentOf = (result: ReturnType<typeof apply>) => {
+      if (result.kind !== "applied") throw new Error(result.kind);
+      return result.content;
+    };
+    const noteIn = (content: DraftContent) =>
+      content.states.chronology?.state === "value" && (content.states.chronology.value as { note: string | null }).note;
+
+    test("keeps every note typed before, also for another kind of disaster", () => {
+      const first = contentOf(apply(review, answer(["add"], { note: "Nenek Uji Satu di atap" }), with_(flood)));
+      expect(noteIn(first)).toBe("Nenek [nama pelapor] di atap");
+      expect(noteIn(contentOf(apply(review, answer(["done"]), first)))).toBe("Nenek [nama pelapor] di atap.");
+      expect(contentOf(apply(review, answer(["done"]), first)).note).toBe(first.note);
+      const more = contentOf(apply(review, answer(["add"], { note: "air naik" }), first));
+      expect(noteIn(more)).toBe("Nenek [nama pelapor] di atap. air naik");
+      // Another kind of disaster asks its own steps, and its review shows the words again.
+      const changed = contentOf(apply({ kind: "choice", fieldId: "hazardType" }, answer(["landslide"]), more));
+      expect(changed.states.chronology).toBeUndefined();
+      expect(reviewedChronology(changed).story).toBe("Nenek [nama pelapor] di atap. air naik.");
+      expect(noteIn(contentOf(apply(review, answer(["done"]), changed)))).toBe(
+        "Nenek [nama pelapor] di atap. air naik.",
+      );
+      // Beside words told in the chat, after them.
+      const told = contentOf(apply(review, answer(["done"]), { ...more, told: ["banjir"] }));
+      expect(noteIn(told)).toBe("banjir. Nenek [nama pelapor] di atap. air naik.");
+    });
+
+    test("in news goes on from what the report tells", () => {
+      const news = (chronology: FieldState | undefined, told?: readonly string[]) => {
+        const base = chronology ? { ...flood, chronology } : flood;
+        const followUp = { ticketNumber: "LA-251126-01", base, photosLeft: 4 };
+        return with_(base, { followUp, ...(told ? { told } : {}) });
+      };
+      const value = { steps: [], otherText: {}, note: "Air masuk rumah", text: "Air masuk rumah." };
+      const sent: FieldState = { state: "value", value, origin: "tappedOption" };
+      const done = (content: DraftContent) => noteIn(contentOf(apply(review, answer(["done"]), content)));
+      expect(done(news(sent))).toBe("Air masuk rumah.");
+      expect(done(news(sent, ["air surut"]))).toBe("Air masuk rumah. air surut.");
+      expect(done(news({ state: "confirmedUnknown", origin: "tappedOption" }))).toBeNull();
+      expect(done(news(undefined))).toBeNull();
     });
   });
 
