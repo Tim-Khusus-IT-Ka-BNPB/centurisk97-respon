@@ -1,19 +1,38 @@
 import { Button, buttonStyles, Field, FieldError, Icon, Input, Notice, Textarea } from "@centurisk97/platform/kit";
 import type { ReactNode } from "react";
-import { Form, Link } from "react-router";
+import { Form, Link, useActionData, useNavigation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { RELATIONS, SEXES } from "../../../src/domain/missingPerson";
 import { cn } from "../../lib/cn";
-import { problemOf, problemText } from "../../lib/envelope";
-import { useSubmitInMemory } from "../../lib/hooks";
+import { firstInvalid, problemOf, problemText } from "../../lib/envelope";
+import { useFocusOnChange, useSubmitInMemory } from "../../lib/hooks";
 import { SECTION_TITLE } from "../../lib/look";
 import type { MissingLoad, MissingVillage } from "../../lib/missingTypes";
 import { useText } from "../../lib/text";
+import { type Posted, postedValue } from "../../lib/turnForm";
 import { DangerPanel } from "./DangerPanel";
 import { NumberLines } from "./NumberLines";
 
 type FormLoad = Extract<MissingLoad, { kind: "form" }>;
-type Typed = Readonly<Record<string, string>>;
+
+// The fields as the form draws them: the first one refused takes the focus.
+const ORDER = [
+  "villageCode",
+  "name",
+  "nickname",
+  "relation",
+  "sex",
+  "age",
+  "clothes",
+  "marks",
+  "photo",
+  "lastSeenDate",
+  "lastSeenTime",
+  "contactNumber",
+  "personNumber",
+  "waitPlace",
+] as const;
+const takesFocus = (envelope: ErrorEnvelope | null, name: string) => firstInvalid(envelope, ORDER) === name;
 
 // A choice drawn as a tile: the whole tile takes the tap, and the picked one is marked by more than colour.
 const tile =
@@ -27,7 +46,7 @@ function Choices({
 }: {
   readonly name: "relation" | "sex";
   readonly options: readonly string[];
-  readonly typed: Typed;
+  readonly typed: Posted;
   readonly envelope: ErrorEnvelope | null;
 }) {
   const t = useText();
@@ -35,22 +54,25 @@ function Choices({
   return (
     <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby={problem ? `${name}-error` : undefined}>
       <legend className="mb-2 font-semibold">{t(`missing.field.${name}`)}</legend>
+      {/* Over the choices, beside the one that takes the focus: under a long list it would be off the screen. */}
+      <FieldError id={name} error={problemText(t, problem)} />
       {/* Three beside each other at the most, fewer as the text grows, so no word is cut. */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(9.75rem,30%)),1fr))] gap-2">
-        {options.map((option) => (
+        {options.map((option, index) => (
           <label key={option} className={tile}>
             <input
+              id={index === 0 ? name : undefined}
               type="radio"
               name={name}
               value={option}
-              defaultChecked={typed[name] === option}
+              defaultChecked={typed[name]?.includes(option)}
+              autoFocus={index === 0 && takesFocus(envelope, name)}
               className="size-5 shrink-0"
             />
             {t(`missing.${name}.${option}`)}
           </label>
         ))}
       </div>
-      <FieldError id={name} error={problemText(t, problem)} />
     </fieldset>
   );
 }
@@ -61,23 +83,26 @@ function VillageChoice({
   envelope,
 }: {
   readonly villages: readonly MissingVillage[];
-  readonly typed: Typed;
+  readonly typed: Posted;
   readonly envelope: ErrorEnvelope | null;
 }) {
   const t = useText();
   const problem = problemOf(envelope, "villageCode");
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="flex flex-col gap-2" aria-describedby={problem ? "villageCode-error" : undefined}>
       <legend className="mb-2 font-semibold">{t("missing.place.pick")}</legend>
+      <FieldError id="villageCode" error={problemText(t, problem)} />
       <div className="grid gap-2 @min-[34rem]:grid-cols-2">
-        {villages.map((village) => (
+        {villages.map((village, index) => (
           <label key={village.code} className={tile}>
             <input
+              id={index === 0 ? "villageCode" : undefined}
               type="radio"
               name="villageCode"
               value={village.code}
               required
-              defaultChecked={typed.villageCode === village.code || villages.length === 1}
+              defaultChecked={typed.villageCode?.includes(village.code) || villages.length === 1}
+              autoFocus={index === 0 && takesFocus(envelope, "villageCode")}
               className="size-5 shrink-0"
             />
             <span className="min-w-0">
@@ -90,7 +115,6 @@ function VillageChoice({
           </label>
         ))}
       </div>
-      <FieldError id="villageCode" error={problemText(t, problem)} />
     </fieldset>
   );
 }
@@ -102,6 +126,7 @@ function TextField({
   optional = false,
   hint = false,
   long = false,
+  max = 60,
   type = "text",
   inputMode,
   autoComplete = "off",
@@ -109,11 +134,13 @@ function TextField({
   inputClassName,
 }: {
   readonly name: string;
-  readonly typed: Typed;
+  readonly typed: Posted;
   readonly envelope: ErrorEnvelope | null;
   readonly optional?: boolean;
   readonly hint?: boolean;
   readonly long?: boolean;
+  // As many letters as the report keeps, so none typed is cut off after.
+  readonly max?: number;
   readonly type?: string;
   readonly inputMode?: "numeric" | "tel";
   readonly autoComplete?: string;
@@ -128,18 +155,19 @@ function TextField({
       unit={unitKey ? t(unitKey) : optional ? t("missing.optional") : null}
       hint={hint ? t(`missing.field.${name}Hint`) : undefined}
       error={problemText(t, problemOf(envelope, name))}
+      focus={takesFocus(envelope, name)}
     >
       {(control) =>
         long ? (
-          <Textarea {...control} defaultValue={typed[name] ?? ""} maxLength={300} />
+          <Textarea {...control} defaultValue={postedValue(typed, name, null)} maxLength={max} />
         ) : (
           <Input
             {...control}
             type={type}
             inputMode={inputMode}
             autoComplete={autoComplete}
-            defaultValue={typed[name] ?? ""}
-            maxLength={120}
+            defaultValue={postedValue(typed, name, null)}
+            maxLength={max}
             className={inputClassName}
           />
         )
@@ -169,7 +197,7 @@ export function MissingScreen({
 }: {
   readonly load: MissingLoad;
   readonly envelope: ErrorEnvelope | null;
-  readonly typed?: Typed;
+  readonly typed?: Posted;
 }) {
   const t = useText();
   return (
@@ -254,11 +282,15 @@ function Report({
 }: {
   readonly load: FormLoad;
   readonly envelope: ErrorEnvelope | null;
-  readonly typed: Typed;
+  readonly typed: Posted;
 }) {
   const t = useText();
   const submitInMemory = useSubmitInMemory();
-  const general = envelope !== null && envelope.fields.length === 0 ? envelope : null;
+  const sending = useNavigation().formMethod === "POST";
+  const general = envelope !== null && envelope.fields.length === 0 ? envelope.error : null;
+  const failed = general ? t(general.copyKey, general.params) : null;
+  useFocusOnChange(firstInvalid(envelope, ORDER) ?? (failed === null ? null : "missing-failed"), useActionData());
+  useFocusOnChange(load.sent ? "missing-sent" : null, load.sent);
   return (
     <>
       {load.sent ? (
@@ -267,7 +299,7 @@ function Report({
           className="flex flex-col gap-2 rounded-dock bg-shoal p-5 md:p-6"
           role="status"
         >
-          <h2 id="missing-sent" className="flex items-center gap-2.5 text-heading">
+          <h2 id="missing-sent" tabIndex={-1} autoFocus className="flex items-center gap-2.5 text-heading">
             <Icon name="circleCheck" className="size-6 shrink-0 text-primary" />
             {t("missing.sent.title")}
           </h2>
@@ -342,14 +374,11 @@ function Report({
           aria-label={t("missing.title")}
           noValidate
         >
-          <div className="flex flex-col gap-4">
-            {general ? <Notice kind="error">{t(general.error.copyKey, general.error.params)}</Notice> : null}
-            <VillageChoice villages={load.search.villages} typed={typed} envelope={envelope} />
-          </div>
+          <VillageChoice villages={load.search.villages} typed={typed} envelope={envelope} />
           <Part id="missing-person" title={t("missing.person.title")}>
             <div className="grid gap-4 @min-[34rem]:grid-cols-2">
-              <TextField name="name" typed={typed} envelope={envelope} />
-              <TextField name="nickname" typed={typed} envelope={envelope} optional />
+              <TextField name="name" typed={typed} envelope={envelope} max={80} />
+              <TextField name="nickname" typed={typed} envelope={envelope} max={40} optional />
             </div>
             <Choices name="relation" options={RELATIONS} typed={typed} envelope={envelope} />
             <div className="grid items-start gap-5 @min-[34rem]:grid-cols-[minmax(0,1fr)_auto]">
@@ -364,8 +393,8 @@ function Report({
               />
             </div>
             <div className="grid gap-4 @min-[34rem]:grid-cols-2">
-              <TextField name="clothes" typed={typed} envelope={envelope} optional hint long />
-              <TextField name="marks" typed={typed} envelope={envelope} optional hint long />
+              <TextField name="clothes" typed={typed} envelope={envelope} max={120} optional hint long />
+              <TextField name="marks" typed={typed} envelope={envelope} max={120} optional hint long />
             </div>
             <Field
               id="photo"
@@ -373,6 +402,7 @@ function Report({
               unit={t("missing.optional")}
               hint={t("missing.field.photoHint")}
               error={problemText(t, problemOf(envelope, "photo"))}
+              focus={takesFocus(envelope, "photo")}
             >
               {(control) => (
                 <input
@@ -412,11 +442,22 @@ function Report({
                 hint
               />
             </div>
-            <TextField name="waitPlace" typed={typed} envelope={envelope} hint long />
+            <TextField name="waitPlace" typed={typed} envelope={envelope} max={200} hint long />
           </Part>
           <div className="flex flex-col gap-5 border-t border-line pt-8 md:flex-row md:flex-wrap md:items-center md:justify-between">
             <p className="max-w-[52ch] text-meta text-muted md:flex-1 md:basis-72">{t("missing.privacy")}</p>
-            <Button type="submit" variant="primary" size="main" className="px-7">
+            {failed === null ? null : (
+              <div id="missing-failed" tabIndex={-1} autoFocus className="md:order-first md:basis-full">
+                <Notice kind="error">{failed}</Notice>
+              </div>
+            )}
+            <Button
+              type="submit"
+              variant="primary"
+              size="main"
+              className="px-7"
+              busyLabel={sending ? t("feed.comments.sending") : null}
+            >
               <Icon name="send" className="size-5" />
               {t("missing.submit")}
             </Button>

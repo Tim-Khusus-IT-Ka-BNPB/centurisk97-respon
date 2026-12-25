@@ -307,7 +307,11 @@ describe("public pages read on the server", () => {
     };
     const refused = unwrap(await posted(json(wrongName, 422)));
     expect(refused.init?.status).toBe(422);
-    expect(refused.data).toMatchObject({ typed: { name: "Uji", villageCode: "11.08.01.2001" } });
+    expect(refused.data).toMatchObject({ typed: { name: ["Uji"], villageCode: ["11.08.01.2001"] } });
+    // Only a photo weighs more than a send may hold, so that is what is told, on its field.
+    expect(unwrap(await posted(json(apiEnvelope("request.tooLarge"), 413))).data).toMatchObject({
+      envelope: { fields: [{ fieldId: "photo", copyKey: "fieldError.missing.photo" }] },
+    });
     renderPage(routeElement(MissingRoute, { loaderData: results, actionData: refused.data }), {
       path: "/missing",
     });

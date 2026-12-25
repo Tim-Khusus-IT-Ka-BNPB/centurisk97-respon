@@ -5,6 +5,7 @@ import type { ErrorEnvelope } from "../../src/contract/errors";
 import type { LanguageId } from "../../src/copy/languages";
 import type { MissingLoad, MissingMine, MissingSearch, MissingVillage } from "./missingTypes";
 import { PAGE_TEXTS, pickTexts } from "./texts.server";
+import { type Posted, postedOf } from "./turnForm";
 
 const villagesOf = (items: PlaceResults["items"]): MissingVillage[] =>
   items.flatMap((item) =>
@@ -48,15 +49,18 @@ export type MissingActed =
       readonly kind: "refused";
       readonly status: number;
       readonly envelope: ErrorEnvelope;
-      readonly typed: Readonly<Record<string, string>>;
+      readonly typed: Posted;
     };
 
 // POST /missing: the form as typed, its photo too, on to the service.
 export async function actOnMissing(form: FormData, api: ApiCall): Promise<MissingActed> {
   const response = await api("POST", "/missing", form);
   if (response.ok) return { kind: "sent" };
-  const typed = Object.fromEntries(
-    [...form].flatMap(([name, value]) => (typeof value === "string" ? [[name, value]] : [])),
-  );
-  return { kind: "refused", status: response.status, envelope: (await response.json()) as ErrorEnvelope, typed };
+  const answer = (await response.json()) as ErrorEnvelope;
+  // No words weigh that much: it is the photo that is too large.
+  const envelope =
+    response.status === 413
+      ? { ...answer, fields: [{ fieldId: "photo", copyKey: "fieldError.missing.photo", params: {} }] }
+      : answer;
+  return { kind: "refused", status: response.status, envelope, typed: postedOf(form) };
 }

@@ -37,6 +37,11 @@ test("a missing person is reported from the home's door, the desk of the region 
     .getByLabel(/^Cot Seumiyong, /)
     .first()
     .check();
+  // Sent with nothing else filled in, the page goes to the first field that is missing.
+  const send = form.getByRole("button", { name: "Kirim laporan orang hilang" });
+  await send.click();
+  await expect(form.getByLabel("Nama lengkap")).toBeFocused();
+  await expect(form.getByLabel("Nama lengkap")).toBeInViewport({ ratio: 1 });
   await form.getByLabel("Nama lengkap").fill(name);
   await form.getByLabel("Anak").check();
   await form.getByLabel("Pria").check();
@@ -45,7 +50,7 @@ test("a missing person is reported from the home's door, the desk of the region 
   await form.getByLabel("Nomor HP Anda").fill(number);
   await form.getByLabel("Tempat Anda menunggu kabar").fill("Posko Masjid Raya, Jalan Merdeka");
   await noSidewaysScroll(page);
-  await form.getByRole("button", { name: "Kirim laporan orang hilang" }).click();
+  await send.click();
   await expect(page.getByRole("status").getByText("Laporan orang hilang terkirim")).toBeVisible();
   const mine = page.getByRole("listitem").filter({ hasText: name });
   await expect(mine.getByText("Dicari", { exact: true })).toBeVisible();

@@ -168,7 +168,16 @@ export const PAGE_TEXTS = {
   language: [...SHELL],
   numbers: [...SHELL, "numbers.", "card.sent.numbers."],
   prepare: [...SHELL, "prepare.", "help.education.", "home.door.education.note"],
-  missing: [...SHELL, "missing.", "fieldError.missing.", "error.", "limit.", "card.sent.numbers."],
+  missing: [
+    ...SHELL,
+    "missing.",
+    "fieldError.missing.",
+    "error.",
+    "limit.",
+    "card.sent.numbers.",
+    // A report on its way.
+    "feed.comments.sending",
+  ],
   feed: [
     ...SHELL,
     ...NATION,
