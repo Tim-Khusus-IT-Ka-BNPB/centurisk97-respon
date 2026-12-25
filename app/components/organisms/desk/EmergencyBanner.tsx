@@ -131,14 +131,16 @@ export function EmergencyBanner({ initial }: { readonly initial: DeskEmergencies
   const total = now.ringing.total - own.length;
   if (total === 0) return null;
   const lesser = now.ringing.lesser - own.filter((one) => !isEmergency(one)).length;
+  // On a narrow screen the title takes a line of its own, and with large letters on a low one the bar scrolls away with
+  // the page: it would leave no room for the reports it leads to.
   return (
     <section
       aria-labelledby="desk-emergency"
-      className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex flex-wrap items-center gap-x-5 gap-y-2 bg-signal px-4 py-2.5 text-on-signal [--focus:var(--on-signal)] md:px-6 lg:top-0 lg:flex-nowrap lg:py-2"
+      className="top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex flex-wrap items-center gap-x-5 gap-y-2 bg-signal px-4 py-2.5 text-on-signal [--focus:var(--on-signal)] md:px-6 lg:top-0 lg:flex-nowrap lg:py-2 [@media(min-height:30em)]:sticky"
     >
       <h2
         id="desk-emergency"
-        className="inline-flex min-w-0 flex-1 items-center gap-2 font-bold lg:flex-none"
+        className="inline-flex min-w-0 flex-1 items-center gap-2 font-bold max-[24rem]:basis-full lg:flex-none"
         role="alert"
       >
         <Icon name="triangleAlert" className="size-5" />
