@@ -522,6 +522,20 @@ describe("one tap", () => {
     expect(report.offline).toEqual({ savedAt: null, late: false });
   });
 
+  test("one a phone kept while it knew its clock was wrong has no time saved and rings, unless its page measured hours", async () => {
+    for (const [ageMs, late] of [
+      [undefined, false],
+      [2 * 3_600_000 + 1, true],
+    ] as const) {
+      const kept = { sentAtMs: clock.now(), ageMs, clientId: crypto.randomUUID() };
+      const sent = await tap(await boundPhone(), { ...HERE, ...kept });
+      const ticket = (sent.json as { ticketNumber: string }).ticketNumber;
+      expect((await emergencies()).some((one) => one.ticketNumber === ticket)).toBe(!late);
+      const report = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticket}`)).json);
+      expect(report.offline).toEqual({ savedAt: null, late });
+    }
+  });
+
   test("one kept by a page that slept for hours is late for all that page measured, and holds back no tap now", async () => {
     const phone = await boundPhone();
     const takenAtMs = clock.now() - 5 * 3_600_000;

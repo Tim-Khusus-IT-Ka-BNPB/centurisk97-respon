@@ -67,6 +67,13 @@ describe("emergency reports that wait on this phone", () => {
     }
   });
 
+  test("one made while the phone's clock was wrong tells no time", async () => {
+    keep({ clockBehind: true });
+    draw();
+    expect(await screen.findByText("Laporan darurat belum terkirim")).toBeTruthy();
+    expect(screen.queryByText(/^Disimpan di ponsel ini pada/)).toBeNull();
+  });
+
   test("Kirim sekarang sends it, says its number in its place and reads the page again", async () => {
     keep();
     draw();

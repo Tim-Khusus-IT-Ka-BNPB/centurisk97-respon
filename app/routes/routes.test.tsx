@@ -62,6 +62,7 @@ describe("route modules", () => {
       indexable: false,
       theme: "dark",
       language: "id",
+      drawnAtMs: expect.any(Number),
     });
     // The language picked is the public pages' own; the desk stays Indonesian.
     for (const [path, language] of [

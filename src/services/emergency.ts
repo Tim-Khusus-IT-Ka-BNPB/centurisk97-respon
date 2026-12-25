@@ -73,7 +73,7 @@ export type OfflineDetails = {
   readonly hazardType?: HazardTypeId;
   readonly victims?: VictimAnswer;
   // When the phone saved it and when the phone sent it, by the phone's clock: present only for a
-  // report kept there with no signal.
+  // report kept there with no signal. A phone that knew its clock was wrong tells no time saved.
   readonly takenAtMs?: number;
   readonly sentAtMs?: number;
   // How long ago the page that sends it made it, by no clock that can be set; none from a page opened since.
@@ -132,7 +132,7 @@ export async function oneTapEmergency(
   };
   // The phone's clock is a note only: the event is placed at the time it reached the desk (LR-09).
   const { takenAtMs, sentAtMs, ageMs } = reading;
-  const mark = takenAtMs === undefined ? null : offlineMark(takenAtMs, sentAtMs, nowMs, ageMs);
+  const mark = (takenAtMs ?? sentAtMs) === undefined ? null : offlineMark(takenAtMs, sentAtMs, nowMs, ageMs);
   const late = mark?.late ?? false;
   const sender = strikeSubject({ ownerSlot: profile.owner_slot, numberKey: profile.number_key });
   const deviceOpens = async () => oneTapOpensAt(await lastOneTap(db, sender, late), nowMs);

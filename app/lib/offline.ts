@@ -1,6 +1,6 @@
 import type { OneTapSent } from "../../src/contract/emergency";
 import type { ErrorEnvelope } from "../../src/contract/errors";
-import { believable, keptTooLong, LATE_MS } from "../../src/domain/offline";
+import { believable, keptTooLong, LATE_MS, runsBehind } from "../../src/domain/offline";
 import { type Answer, postForm, postJson } from "./clientApi";
 import type { Position } from "./device";
 import { isLost, withinTimeout } from "./network";
@@ -22,6 +22,8 @@ export type OfflineReport = {
   readonly lon: number;
   readonly accuracyM: number;
   readonly takenAtMs: number;
+  // The phone's clock was behind the service's time when it was made, so the time above is no use.
+  readonly clockBehind?: boolean;
   // Who it was made under, by the service's mark of their number: it goes under nobody else. None from an earlier
   // version of the page.
   readonly sender?: string;
@@ -36,6 +38,20 @@ export type OfflineReport = {
 
 const KEY = "respon-offline-reports";
 
+// The latest time the service gave this phone, with a page it drew, the one that is open or one before it. None was
+// ever later than now, whatever the phone's own clock says.
+const SERVED_KEY = "respon-service-time";
+let servedMs = 0;
+export function noteServiceTime(ms: number): void {
+  servedMs = Math.max(servedMs, ms);
+  try {
+    servedMs = Math.max(servedMs, Number(localStorage.getItem(SERVED_KEY)) || 0);
+    localStorage.setItem(SERVED_KEY, String(servedMs));
+  } catch {
+    // A phone that stores nothing knows it for as long as this page is open.
+  }
+}
+
 // When each report of this page was made, by a measure no clock put right in between can change. It may stand still
 // while the phone sleeps.
 const madeAt = new Map<string, number>();
@@ -44,7 +60,7 @@ const madeAt = new Map<string, number>();
 export function newReport({ lat, lon, accuracy }: Position, sender: string): OfflineReport {
   const report = { clientId: crypto.randomUUID(), lat, lon, accuracyM: accuracy, takenAtMs: Date.now(), sender };
   madeAt.set(report.clientId, performance.now());
-  return report;
+  return runsBehind(report.takenAtMs, servedMs) ? { ...report, clockBehind: true } : report;
 }
 
 const measuredAge = (clientId: string): number | undefined => {
@@ -52,12 +68,17 @@ const measuredAge = (clientId: string): number | undefined => {
   return made === undefined ? undefined : Math.round(performance.now() - made);
 };
 // How long ago it was made, as the desk judges it: by the phone's clock, and by this page's measure where that clock
-// cannot be right about it.
-function ageOf({ clientId, takenAtMs }: OfflineReport): number {
+// cannot be right about it. One made by a clock known to be wrong is of now, unless this page measured it.
+function ageOf({ clientId, takenAtMs, clockBehind }: OfflineReport): number {
   const nowMs = Date.now();
+  if (clockBehind) return measuredAge(clientId) ?? 0;
   const measured = believable(takenAtMs, nowMs) ? undefined : measuredAge(clientId);
   return measured ?? nowMs - takenAtMs;
 }
+
+// Whether the time it was saved can be told: not where the phone's clock was wrong then, or is behind it now.
+export const hasTime = ({ takenAtMs, clockBehind }: OfflineReport): boolean =>
+  !clockBehind && !runsBehind(Date.now(), takenAtMs);
 
 // Whether it still tells of an emergency now: later than that it rings at no desk.
 export const isFresh = (one: OfflineReport): boolean => ageOf(one) <= LATE_MS;
@@ -345,10 +366,15 @@ const pressed = new Set<string>();
 let first: string | undefined;
 const tried = new Set<string>();
 
+// Kept for over 14 days by the phone's clock, and by the service's time too where that came after it was made: a clock
+// put far ahead since makes none too old.
+const isTooOld = (one: OfflineReport): boolean =>
+  keptTooLong(0, ageOf(one)) && (servedMs < one.takenAtMs || keptTooLong(one.takenAtMs, servedMs));
+
 // Whether one goes by itself: not once the desk turned it down, nor once it was kept here for over 14 days, unless its
 // reporter sends it or the desk has it and only its photos wait.
 export const goesByItself = (one: OfflineReport) =>
-  one.refused === undefined && (one.arrived !== undefined || pressed.has(one.clientId) || !keptTooLong(0, ageOf(one)));
+  one.refused === undefined && (one.arrived !== undefined || pressed.has(one.clientId) || !isTooOld(one));
 
 // One run at a time: a page that asks while one is on its way is told how that one ends. A press that came after that
 // one's last try has a run of its own.
@@ -405,7 +431,7 @@ async function postEmergency(body: {
 }
 
 // Sent at once it is no kept report: only its id goes with the point, so a repeat gives one ticket.
-export const postLive = ({ takenAtMs: _saved, ...point }: OfflineReport) => postEmergency(point);
+export const postLive = ({ takenAtMs: _saved, clockBehind: _clock, ...point }: OfflineReport) => postEmergency(point);
 
 // On its way at once by the press itself: no run sends it a second time meanwhile, and no page tells it as waiting.
 const live = new Set<string>();
@@ -439,9 +465,21 @@ export const turnsDownTap = (answer: Answer<unknown>): answer is Refusal =>
 
 // A report kept on the phone goes with when it was saved and when it is sent, both by the phone's
 // clock, and with how old it is by this page's own measure when it was made here, for a clock put right meanwhile: the
-// desk marks one more than 2 hours late and does not ring for it (LR-09).
-export const postKept = ({ photos: _photos, arrived: _arrived, refused: _refused, ...report }: OfflineReport) =>
-  postEmergency({ ...report, sentAtMs: Date.now(), ageMs: measuredAge(report.clientId) });
+// desk marks one more than 2 hours late and does not ring for it (LR-09). A clock known to be wrong tells no time saved.
+export const postKept = ({
+  photos: _photos,
+  arrived: _arrived,
+  refused: _refused,
+  clockBehind,
+  takenAtMs,
+  ...report
+}: OfflineReport) =>
+  postEmergency({
+    ...report,
+    takenAtMs: clockBehind ? undefined : takenAtMs,
+    sentAtMs: Date.now(),
+    ageMs: measuredAge(report.clientId),
+  });
 export const postKeptPhoto: PostPhoto = async (clientId, index, photo, savedAtMs) => {
   if (!isOver(photosWait)) return { kind: "unreachable" };
   const answer = await answered(

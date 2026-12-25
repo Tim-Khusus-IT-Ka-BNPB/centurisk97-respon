@@ -18,6 +18,10 @@ export function believable(ms: number | undefined, nowMs: number): ms is number 
   return at <= nowMs + AHEAD_MS && !keptTooLong(at, nowMs);
 }
 
+// Whether a phone's clock is over an hour behind a time it was given before: it is wrong, and by how much nobody can
+// say. One that is less behind makes no report of the last hour a late one, and still tells how long one waited.
+export const runsBehind = (phoneMs: number, givenMs: number): boolean => phoneMs < givenMs - HOUR_MS;
+
 export type OfflineMark = {
   // When the phone saved it, or null when its clock could not be believed.
   readonly savedAt: number | null;

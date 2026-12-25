@@ -812,6 +812,96 @@ describe("a wait the service asked for", () => {
   });
 });
 
+describe("a phone whose clock is wrong", () => {
+  const [HOUR, DAY] = [3_600_000, 86_400_000];
+  const at = { lat: 5.1, lon: 97, accuracy: 12, readAt: 1 };
+  // A page opened anew knows only what the phone stored, and when the service drew it.
+  const open = async (drawnAtMs: number) => {
+    vi.resetModules();
+    const page = await import("./offline");
+    page.noteServiceTime(drawnAtMs);
+    return page;
+  };
+  const told = async (send: () => Promise<unknown>) => {
+    const fetched = vi.fn(async (_url: string, _init: RequestInit) => Promise.reject(new TypeError("offline")));
+    vi.stubGlobal("fetch", fetched);
+    await send();
+    return JSON.parse(String(fetched.mock.calls[0]?.[1].body));
+  };
+  const now = Date.now();
+  afterEach(() => localStorage.clear());
+
+  test("behind the service's time, it makes a report that goes by itself, of now and with no time saved", async () => {
+    vi.useFakeTimers();
+    await open(now);
+    // The battery ran flat; the page opened with no signal was kept before the last one.
+    vi.setSystemTime(now - 30 * DAY);
+    const offline = await open(now - HOUR);
+    const made = offline.newReport(at, "sender-1");
+    expect(made.clockBehind).toBe(true);
+    offline.keepReport(made);
+    // Sent at once it tells no time, as any other.
+    expect(Object.keys(await told(() => offline.postLive(made))).sort()).toEqual(
+      ["accuracyM", "clientId", "lat", "lon", "sender"].sort(),
+    );
+    vi.advanceTimersByTime(2 * HOUR);
+    expect([offline.isFresh(made), offline.hasTime(made)]).toEqual([true, false]);
+    vi.advanceTimersByTime(1);
+    expect(offline.isFresh(made)).toBe(false);
+    // The clock is put right, and another page is opened.
+    vi.setSystemTime(now + 3 * HOUR);
+    const later = await open(now + 3 * HOUR);
+    const [kept] = later.keptReports() as [OfflineReport];
+    expect([later.goesByItself(kept), later.isFresh(kept), later.hasTime(kept)]).toEqual([true, true, false]);
+    const { clientId } = made;
+    expect(await told(() => later.postKept(kept))).toEqual({
+      ...{ clientId, lat: 5.1, lon: 97, accuracyM: 12, sender: "sender-1" },
+      sentAtMs: now + 3 * HOUR,
+    });
+  });
+
+  test("up to an hour behind it still tells how long one waited, as on a phone that was given no time", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now - HOUR);
+    localStorage.setItem("respon-service-time", "no time");
+    const page = await open(now);
+    expect(page.newReport(at, "sender-1").clockBehind).toBeUndefined();
+    vi.setSystemTime(now - HOUR - 1);
+    expect(page.newReport(at, "sender-1").clockBehind).toBe(true);
+    localStorage.clear();
+    expect((await open(0)).newReport(at, "sender-1").clockBehind).toBeUndefined();
+  });
+
+  test("a phone that stores nothing knows the time for as long as the page is open", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("refused");
+    });
+    const page = await open(now);
+    vi.setSystemTime(now - DAY);
+    expect(page.newReport(at, "sender-1").clockBehind).toBe(true);
+  });
+
+  test("put far ahead since, it holds back none the service's own time knows to be new", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now + 30 * DAY);
+    const made = report("ahead", now);
+    // Opened with no signal, the page was drawn before it was made: only the phone's clock can say.
+    expect((await open(now - HOUR)).goesByItself(made)).toBe(false);
+    expect((await open(now + HOUR)).goesByItself(made)).toBe(true);
+    expect((await open(now + 14 * DAY)).goesByItself(made)).toBe(true);
+    expect((await open(now + 14 * DAY + 1)).goesByItself(made)).toBe(false);
+  });
+
+  test("put right since it ran ahead, it tells no time still to come", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    const page = await open(now);
+    expect([now + HOUR, now + HOUR + 1].map((one) => page.hasTime(report("a", one)))).toEqual([true, false]);
+    expect(page.goesByItself(report("a", now + 30 * DAY))).toBe(true);
+  });
+});
+
 describe("a photo kept on the phone", () => {
   test("is kept as text and goes as a JPEG with its place, the phone's offset and its fix", async () => {
     const bytes = Uint8Array.from({ length: 70_000 }, (_, n) => n % 256);

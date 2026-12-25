@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { keptTooLong, LATE_MS, OFFLINE_PHOTOS, offlineMark, offlinePhotoClock } from "./offline";
+import { keptTooLong, LATE_MS, OFFLINE_PHOTOS, offlineMark, offlinePhotoClock, runsBehind } from "./offline";
 import { DAY_MS, MINUTE_MS } from "./time";
 
 const NOW = Date.UTC(2026, 10, 26, 3);
@@ -47,6 +47,11 @@ describe("a report kept on a phone with no signal", () => {
     const saved = NOW - 5 * LATE_MS;
     expect(offlineMark(saved, NOW, NOW, 1000)).toEqual({ savedAt: saved, late: true });
     expect(offlineMark(NOW - LATE_MS, NOW, NOW, LATE_MS + 1)).toEqual({ savedAt: NOW - LATE_MS, late: false });
+  });
+
+  test("a phone's clock runs behind once it is over an hour before a time given earlier", () => {
+    expect([runsBehind(NOW - LATE_MS / 2, NOW), runsBehind(NOW - LATE_MS / 2 - 1, NOW)]).toEqual([false, true]);
+    expect(runsBehind(NOW + DAY_MS, NOW)).toBe(false);
   });
 
   test("its photos, at most 3, are checked at the phone's save time and 2 minutes, or now with none", () => {

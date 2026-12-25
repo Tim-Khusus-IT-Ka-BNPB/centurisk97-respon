@@ -9,6 +9,7 @@ import {
   type DeskAnswer,
   goesByItself,
   hasNoSender,
+  hasTime,
   isStored,
   type OfflineReport,
   postKept,
@@ -141,7 +142,7 @@ function KeptReport({
       <h2 id={heading} className="text-heading">
         {t("emergency.kept.title")}
       </h2>
-      {isStored(report.clientId) ? (
+      {isStored(report.clientId) && hasTime(report) ? (
         <p className="tabular-nums">
           {t("emergency.kept.body", { date: longDate(t, at), time: clockTime(at), zone: at.zone })}
         </p>

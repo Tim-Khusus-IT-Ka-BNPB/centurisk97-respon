@@ -1,6 +1,6 @@
 import { colors } from "@centurisk97/platform/colors";
 import { useHydrated } from "@centurisk97/platform/kit";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useInsertionEffect } from "react";
 import {
   Links,
   Meta,
@@ -20,7 +20,7 @@ import { FailedScreen } from "./components/organisms/FailedScreen";
 import { NavProgress } from "./components/organisms/NavProgress";
 import { FAILED_TEXTS } from "./lib/failedTexts";
 import { useKept } from "./lib/kept";
-import { postKept, postKeptPhoto, sendKept, sendWhileOpen } from "./lib/offline";
+import { noteServiceTime, postKept, postKeptPhoto, sendKept, sendWhileOpen } from "./lib/offline";
 import { followLinksOffline } from "./lib/offlineLinks";
 import { openTappedWarnings } from "./lib/push";
 import { useBackToWhereRead, useScrollKey, useStillOpening } from "./lib/scrollKey";
@@ -42,14 +42,15 @@ export const links: Route.LinksFunction = () => [
 
 // The site's address, so every page's share links are absolute; the main address every canonical
 // link names, and whether a search engine may list pages here (production at the main address only);
-// the theme this browser picked, so the page is drawn in it from the first paint; and the language its
-// public pages are in (the desk is Indonesian).
+// the theme this browser picked, so the page is drawn in it from the first paint; the language its
+// public pages are in (the desk is Indonesian); and when the page was drawn, by the service's clock.
 export const loader = ({ request, context }: Route.LoaderArgs) => ({
   origin: context.origin,
   mainOrigin: context.mainOrigin,
   indexable: context.indexable,
   theme: themeFromCookie(request.headers.get("cookie")),
   language: new URL(request.url).pathname.startsWith("/desk") ? "id" : languageFrom(request.headers.get("cookie")),
+  drawnAtMs: Date.now(),
 });
 
 // Only a theme or a language picked changes them, and the page knows its own (lib/picked, its words). Left out of
@@ -134,7 +135,9 @@ function useKeptReportsSent() {
   }, [pathname, revalidate]);
 }
 
-export default function App() {
+export default function App({ loaderData: { drawnAtMs } }: Route.ComponentProps) {
+  // Before any part of the page looks at what waits here.
+  useInsertionEffect(() => noteServiceTime(drawnAtMs), [drawnAtMs]);
   useOfflinePages();
   useEffect(() => followLinksOffline(document), []);
   useEffect(() => openTappedWarnings(), []);
