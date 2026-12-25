@@ -211,6 +211,12 @@ describe("event time from typed words", () => {
     // Up to ten minutes ahead is still now.
     expect(at("tadi jam 4", 15, 50)).toBe("16:00");
     expect(at("tadi jam 4", 15, 49)).toBe("04:00");
+    // Written with a zero and its minutes it is of a 24-hour clock.
+    expect(at("hari ini pukul 04.12", 18, 30)).toBe("04:12");
+    expect(at("tadi jam 06:20", 18, 30)).toBe("06:20");
+    expect(at("tadi jam 6.20", 18, 30)).toBe("18:20");
+    expect(at("tadi jam 06", 18, 30)).toBe("18:00");
+    expect(at("tadi sore jam 04.12", 18, 30)).toBe("16:12");
     // A part of the day, noon, a 24-hour clock or another day keeps the hour as said.
     expect(at("tadi pagi jam 3", 15, 43)).toBe("03:00");
     expect(at("tadi jam 12", 15, 43)).toBe("12:00");
@@ -376,6 +382,29 @@ describe("event time from typed words", () => {
       expect(typedAt("05:00", zone)(`tadi ${part}`), part).toBe(`${DAY_BEFORE} -`);
       expect(typedAt("15:59", zone)(`tadi ${part}`), part).toBe(`${TODAY} -`);
     }
+    // "Sejak malam" is asked, so "sejak habis isya" is too.
+    for (const beside of [
+      "habis",
+      "abis",
+      "sehabis",
+      "setelah sholat",
+      "waktu",
+      "pas",
+      "menjelang",
+      "ba'da",
+      "sekitar habis",
+    ])
+      for (const part of evening)
+        for (const word of part.startsWith("isya") ? ["tadi"] : ["tadi", "sejak"]) {
+          const text = `banjir ${word} ${beside} ${part}`;
+          for (const clock of ["00:05", "08:00", "12:30"])
+            expect(typedAt(clock, zone)(text), `${clock} ${text}`).toBe(`${DAY_BEFORE} -`);
+          expect(typedAt("21:30", zone)(text), text).toBe(`${TODAY} -`);
+        }
+    expect(typedAt("08:00", zone)("tadi habis subuh")).toBe(`${TODAY} -`);
+    expect(typedAt("08:00", zone)("tadi habis isya jam 8")).toBe(`${DAY_BEFORE} 20:00`);
+    // Not of a part of the day, the word is the story's.
+    expect(typedAt("08:00", zone)("tadi habis hujan maghrib")).toBe(typedAt("08:00", zone)("tadi, hujan maghrib"));
     expect(typedAt("17:45", zone)("tadi maghrib")).toBe(`${TODAY} -`);
     expect(typedAt("05:00", zone)("sejak maghrib hujan")).toBe(`${DAY_BEFORE} -`);
     expect(typedAt("05:00", zone)("maghrib ini")).toBe(`${TODAY} -`);

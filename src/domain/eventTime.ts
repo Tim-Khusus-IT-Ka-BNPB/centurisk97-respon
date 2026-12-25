@@ -256,6 +256,8 @@ type HourTold = {
   readonly run: string;
   readonly hour: number;
   readonly minute: string;
+  // "04.12" is of a clock of 24 hours, where nobody writes half past four in the afternoon.
+  readonly whole: boolean;
   // The part of the day right beside the hour: "jam 3 pagi", or else "pagi jam 3".
   readonly part: Part | undefined;
 };
@@ -268,6 +270,7 @@ function hourIn(run: string): HourTold | null {
     run,
     hour: Number(found[1] ?? found[3]),
     minute: found[2] ?? "00",
+    whole: /^0\d/.test(found[1] ?? ""),
     part: after ?? partsOf(run.slice(0, found.index)).at(-1),
   };
 }
@@ -318,7 +321,7 @@ function timeTold(words: string, writtenMs: number | null, localNowMs: number): 
   const today = !written && relativeDay(said, localNowMs) === dayOf(localNowMs);
   const at = (part: Part | undefined) => {
     const time = `${pad(inPart(first.hour, part))}:${first.minute}`;
-    return part === undefined && today ? latestBareHour(time, localNowMs, isPastToday(said)) : time;
+    return part === undefined && today && !first.whole ? latestBareHour(time, localNowMs, isPastToday(said)) : time;
   };
   // With no part of the day beside it, the hour goes with the one told elsewhere, where only one hour can be meant.
   const elsewhere = partsOf(all.join());
@@ -355,13 +358,17 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bmagh?rib\b/g, "petang"],
   [/\bisyak?\b/g, "malam"],
 ];
+// "Tadi habis maghrib", "sejak sebelum subuh": the part of the day is what tells the day.
+const BESIDE_A_PART = new RegExp(
+  `(?<=\\b(?:tadi|sejak) )(?:(?:habis|abis|sehabis|setelah|sesudah|selepas|selesai|sebelum|menjelang|waktu|saat|ketika|pas|sekitar|hampir|pada|bakda|bada|ba da|sh?olat|salat) )+(?=(?:${PARTS})\\b)`,
+  "g",
+);
 // "Setengah 12" is half past eleven.
 const HALF_PAST = /\bsetengah (\d{1,2})\b/g;
 const dayWords = (text: string) =>
-  SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text)).replace(
-    HALF_PAST,
-    (_, hour) => `${(Number(hour) + 11) % 12 || 12}.30`,
-  );
+  SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text))
+    .replace(BESIDE_A_PART, "")
+    .replace(HALF_PAST, (_, hour) => `${(Number(hour) + 11) % 12 || 12}.30`);
 
 export function namesATime(text: string): boolean {
   const words = dayWords(text);
