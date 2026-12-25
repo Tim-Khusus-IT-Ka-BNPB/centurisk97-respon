@@ -27,6 +27,7 @@ describe("number forms", () => {
     expect(dead.getAttribute("inputmode")).toBe("numeric");
     expect(dead.getAttribute("placeholder")).toBeNull();
     expect(screen.getAllByText("orang")).toHaveLength(3);
+    expect((dead as HTMLInputElement).labels?.[0]?.textContent).toMatch(/\S orang$/);
     fireEvent.click(screen.getByRole("button", { name: "Tidak ada semua" }));
     await screen.findByRole("button", { name: "Menyimpan jawaban..." });
   });

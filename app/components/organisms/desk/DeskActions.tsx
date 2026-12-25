@@ -22,7 +22,7 @@ import type { DeskTyped } from "../../../lib/deskTypes";
 import { photoFix, preparePhoto } from "../../../lib/device";
 import { firstInvalid, problemOf, problemText } from "../../../lib/envelope";
 import { useFocusOnChange } from "../../../lib/hooks";
-import { useText } from "../../../lib/text";
+import { unitText, useText } from "../../../lib/text";
 import { type Status, StatusDot, when } from "./parts";
 
 type FormProps = {
@@ -306,7 +306,7 @@ function CheckForm({ report, envelope, typed }: FormProps) {
               key={fieldId}
               id={fieldId}
               label={t(`field.${fieldId}.label`)}
-              unit={t(`unit.${unit}`)}
+              unit={unitText(t(`unit.${unit}`))}
               error={problemText(t, problemOf(envelope, fieldId))}
               focus={problemOf(envelope, fieldId) !== null}
             >

@@ -296,6 +296,7 @@ describe("a check on site", () => {
     expect(dead.closest("fieldset[hidden]")).toBeNull();
     expect(dead.value).toBe("2");
     expect(dead.name).toBe("box.dead");
+    expect(dead.labels?.[0]?.textContent).toBe("Meninggal orang");
     const injured = screen.getByLabelText(/^Luka/) as HTMLInputElement;
     expect([injured.value, injured.placeholder]).toEqual(["", "belum didata"]);
   });

@@ -114,6 +114,15 @@ describe("the missing person page", () => {
     expect(most(/^Ciri khusus/)).toBe(120);
     expect(most("Tempat Anda menunggu kabar")).toBe(200);
   });
+
+  test("a field and what stands beside its name are read as words apart", async () => {
+    draw(FORM);
+    await screen.findByLabelText("Nama lengkap");
+    const names = [...document.querySelectorAll("label")].map((label) => label.textContent);
+    expect(names).toEqual(expect.arrayContaining(["Nama panggilan tidak wajib", "Umur tahun, tidak wajib"]));
+    expect(names.filter((name) => /\Stidak wajib/.test(name))).toEqual([]);
+    expect(names.filter((name) => / tidak wajib$/.test(name)).length).toBeGreaterThan(5);
+  });
 });
 
 const Page = () => {

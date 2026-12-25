@@ -4,7 +4,7 @@ import type { Card } from "../../../../src/contract/card";
 import { unitKeyOf } from "../../../../src/copy/units";
 import { problemOf, problemText } from "../../../lib/envelope";
 import { useBusy } from "../../../lib/hooks";
-import { useText } from "../../../lib/text";
+import { unitText, useText } from "../../../lib/text";
 import { postedValue } from "../../../lib/turnForm";
 import { CardShell, TurnForm, useDraftView, useFocusField, usePostedValue } from "./CardShell";
 
@@ -64,7 +64,7 @@ function NumberBox({ box, focus }: { readonly box: Box; readonly focus: boolean 
     <Field
       id={box.id}
       label={t(box.labelKey)}
-      unit={unit ? t(unit) : null}
+      unit={unit ? unitText(t(unit)) : null}
       definition={box.definitionKey ? t(box.definitionKey) : null}
       error={problemText(t, problemOf(envelope, box.id))}
       focus={focus}

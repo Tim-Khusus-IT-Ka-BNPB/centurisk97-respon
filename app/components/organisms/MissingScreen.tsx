@@ -9,7 +9,7 @@ import { firstInvalid, problemOf, problemText } from "../../lib/envelope";
 import { useFocusOnChange, useSearchField, useSubmitInMemory } from "../../lib/hooks";
 import { SECTION_TITLE } from "../../lib/look";
 import type { MissingLoad, MissingVillage } from "../../lib/missingTypes";
-import { useText } from "../../lib/text";
+import { unitText, useText } from "../../lib/text";
 import { type Posted, postedValue } from "../../lib/turnForm";
 import { DangerPanel } from "./DangerPanel";
 import { NumberLines } from "./NumberLines";
@@ -168,11 +168,12 @@ function TextField({
   readonly inputClassName?: string;
 }) {
   const t = useText();
+  const unit = unitKey ?? (optional ? "missing.optional" : null);
   return (
     <Field
       id={name}
       label={t(`missing.field.${name}`)}
-      unit={unitKey ? t(unitKey) : optional ? t("missing.optional") : null}
+      unit={unit && unitText(t(unit))}
       hint={hint ? t(`missing.field.${name}Hint`) : undefined}
       error={problemText(t, problemOf(envelope, name))}
       focus={takesFocus(envelope, name)}
@@ -475,7 +476,7 @@ function Report({
             <Field
               id="photo"
               label={t("missing.field.photo")}
-              unit={t("missing.optional")}
+              unit={unitText(t("missing.optional"))}
               hint={t("missing.field.photoHint")}
               error={problemText(t, problemOf(envelope, "photo"))}
               focus={takesFocus(envelope, "photo")}

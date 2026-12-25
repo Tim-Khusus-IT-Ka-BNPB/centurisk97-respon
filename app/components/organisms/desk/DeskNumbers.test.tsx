@@ -134,6 +134,7 @@ describe("the desk's BPBD numbers", () => {
     expect(scope.querySelector<HTMLInputElement>("input[id='change-1108-0-url']")?.value).toBe(
       "https://bpbd.example.go.id",
     );
+    expect(scope.querySelector("label[for='change-1108-0-url']")?.textContent).toBe("Halaman sumber boleh kosong");
     expect(scope.querySelectorAll<HTMLInputElement>("input[name=lama]")[0]?.checked).toBe(true);
     expect(scope.querySelector<HTMLSelectElement>("select[id='add-1108-jenis']")?.value).toBe("call_center");
     expect(screen.getByText("Halaman 2 dari 3")).toBeTruthy();

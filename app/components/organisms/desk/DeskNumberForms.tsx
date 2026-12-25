@@ -6,7 +6,7 @@ import { FACILITY_KINDS } from "../../../../src/domain/facilities";
 import { CONTACT_KINDS } from "../../../../src/domain/numbersEdit";
 import type { DeskTyped } from "../../../lib/deskTypes";
 import { firstInvalid, problemOf, problemText } from "../../../lib/envelope";
-import { useText } from "../../../lib/text";
+import { unitText, useText } from "../../../lib/text";
 
 // A form the server refused comes back with what was typed, named by its key.
 export type NumbersRefused = { readonly envelope: ErrorEnvelope; readonly typed: DeskTyped } | null;
@@ -118,7 +118,7 @@ export function NumberForm({
       <Field
         id={id("url")}
         label={t("desk.numbers.form.url")}
-        unit={t("desk.numbers.optional")}
+        unit={unitText(t("desk.numbers.optional"))}
         hint={t("desk.numbers.form.urlHint")}
         error={problemText(t, problemOf(envelope, "url"))}
         focus={focus === "url"}

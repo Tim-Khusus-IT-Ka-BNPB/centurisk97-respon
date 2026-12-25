@@ -6,7 +6,7 @@ import { localClockText, localShortDate } from "../../../../src/copy/time";
 import { MISSING_STATUSES, type MissingStatus, mayMoveMissing } from "../../../../src/domain/missingPerson";
 import type { DeskMissingOne } from "../../../lib/missingTypes";
 import { limitText } from "../../../lib/status";
-import { useText } from "../../../lib/text";
+import { unitText, useText } from "../../../lib/text";
 import { DeskShell } from "./DeskShell";
 import { ALL_FILTERS, spacedNumber, whenShort } from "./parts";
 
@@ -130,7 +130,7 @@ function Person({ one }: { readonly one: DeskMissingOne }) {
           <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5">
             <label htmlFor={`note-${one.id}`} className="font-semibold">
               {t("missing.desk.note")}
-              <span className="ms-2 font-normal text-muted">{t("missing.optional")}</span>
+              <span className="ms-2 font-normal text-muted">{unitText(t("missing.optional"))}</span>
             </label>
             <Input id={`note-${one.id}`} name="note" maxLength={300} />
           </div>

@@ -99,6 +99,7 @@ describe("the desk's missing persons", () => {
     expect(inside.getAllByText(/, oleh Petugas Uji$/)).toHaveLength(2);
     const moves = inside.getAllByRole("option").map((option) => option.textContent);
     expect(moves).toEqual(["Ditemukan selamat", "Ditemukan meninggal", "Diteruskan ke Basarnas", "Ditutup"]);
+    expect(inside.getByText("Catatan").textContent).toBe("Catatan tidak wajib");
   });
 
   test("a person whose reporter left no number shows only the person's", async () => {
