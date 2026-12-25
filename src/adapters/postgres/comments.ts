@@ -7,12 +7,12 @@ import { historyNotice } from "./news";
 
 export type ShownComment = { readonly id: string; readonly text: string; readonly createdAt: string };
 
-// A card's comments everyone may read, oldest first.
+// A card's comments everyone may read, newest first.
 export async function shownComments(db: Database, cardId: string): Promise<ShownComment[]> {
   const found = await rows<{ id: string; text: string; created_at: string }>(
     db,
     sql`select id, text, created_at from feed_comment where card_id = ${cardId} and status = 'shown'
-      order by created_at, id limit 200`,
+      order by created_at desc, id desc limit 200`,
   );
   return found.map((one) => ({ id: one.id, text: one.text, createdAt: one.created_at }));
 }

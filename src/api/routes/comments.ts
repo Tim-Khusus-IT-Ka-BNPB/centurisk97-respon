@@ -24,7 +24,7 @@ export function addCommentRoutes(api: Api): void {
       path: "/feed/cards/{cardId}/comments",
       request: { params: cardParams },
       responses: {
-        200: jsonResponse("A card's comments everyone may read, oldest first", commentsSchema),
+        200: jsonResponse("A card's comments everyone may read, newest first", commentsSchema),
         429: refusal("Too many opens from this address"),
       },
     }),

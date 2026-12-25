@@ -133,6 +133,16 @@ describe("a comment on a card", () => {
     });
   });
 
+  test("stands first on its card, over the older ones; the desk reads them in the order they came", async () => {
+    const { ticket, card, author } = await handled();
+    for (const text of ["air naik", "air tetap", "air surut"]) {
+      expect((await comment(author, card, text)).status).toBe(201);
+      tick();
+    }
+    expect((await shown(card)).map((one) => one.text)).toEqual(["air surut", "air tetap", "air naik"]);
+    expect((await read(ticket)).comments?.items.map((one) => one.text)).toEqual(["air naik", "air tetap", "air surut"]);
+  });
+
   test("is refused to a stranger, on a card not shown, and when empty or rude", async () => {
     const { card, author } = await handled();
     expect((await comment(browser(fetchApi), card, "halo")).status).toBe(401);
