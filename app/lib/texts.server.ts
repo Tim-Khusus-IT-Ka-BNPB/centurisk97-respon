@@ -161,8 +161,9 @@ export const PAGE_TEXTS = {
     "card.placeSearch.unavailable",
     "card.placeSearch.timeout",
     "card.placeSearch.unsupported",
-    // A district picked in the warnings' search.
+    // A district picked in the warnings' search, and warnings being saved.
     "feed.filter.selected",
+    "news.busy",
   ],
   language: [...SHELL],
   numbers: [...SHELL, "numbers.", "card.sent.numbers."],

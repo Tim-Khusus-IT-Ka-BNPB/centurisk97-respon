@@ -4,7 +4,7 @@ import { makeText } from "../../../src/copy/text";
 import type { PushBrowser } from "../../lib/push";
 import { TextContext } from "../../lib/text";
 import { PAGE_TEXTS, pickTexts } from "../../lib/texts.server";
-import { renderPage } from "../../testing/render";
+import { never, renderPage } from "../../testing/render";
 import { WarningPanel } from "./WarningPanel";
 
 const PHONE = {
@@ -89,6 +89,7 @@ const look = (word: string) => {
   fireEvent.click(screen.getByRole("button", { name: "Cari" }));
 };
 const ask = async () => fireEvent.click(await screen.findByRole("button", { name: "Nyalakan peringatan" }));
+const save = () => fireEvent.click(screen.getByRole("button", { name: "Nyalakan peringatan" }));
 const row = async (name: string) =>
   within((await screen.findByText(`Kec. ${name}, Aceh Utara`)) as HTMLElement).getByRole("button");
 const legend = () => screen.getByText(/^Kecamatan dipilih/);
@@ -128,7 +129,12 @@ describe("warnings to this phone", () => {
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Peringatan ke ponsel ini" }));
     fireEvent.click(screen.getByRole("button", { name: "Nyalakan peringatan" }));
     fireEvent.click(screen.getByRole("button", { name: "Nyalakan peringatan" }));
+    // Said over the field it wants, and the focus goes there.
     expect(await screen.findByText("Pilih paling sedikit satu kecamatan.")).toBeTruthy();
+    expect(document.activeElement).toBe(field());
+    expect(document.getElementById(field().getAttribute("aria-describedby") as string)?.textContent).toBe(
+      "Pilih paling sedikit satu kecamatan.",
+    );
     fireEvent.change(screen.getByRole("searchbox", { name: "Cari kecamatan atau desa" }), {
       target: { value: "aceh" },
     });
@@ -142,6 +148,7 @@ describe("warnings to this phone", () => {
     expect([add.textContent, add.ariaDisabled, document.activeElement]).toEqual(["dipilih", "true", add]);
     fireEvent.click(add);
     expect(screen.getByText("Kecamatan dipilih, 1 dari 3")).toBeTruthy();
+    expect(screen.queryByText("Pilih paling sedikit satu kecamatan.")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: "Asap" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Angin kencang" }));
     fireEvent.click(screen.getByRole("radio", { name: "Siaga" }));
@@ -167,6 +174,11 @@ describe("warnings to this phone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Simpan perubahan" }));
     expect(await screen.findByText("Pilih paling sedikit satu jenis ancaman.")).toBeTruthy();
     expect(calls.some((call) => call.init?.method === "PUT")).toBe(false);
+    const flood = screen.getByRole("checkbox", { name: "Banjir" });
+    expect(document.activeElement).toBe(flood);
+    // Put right, it is said no more.
+    fireEvent.click(flood);
+    expect(screen.queryByText("Pilih paling sedikit satu jenis ancaman.")).toBeNull();
   });
 
   test("a phone already warned sees what of, changes it, cancels, and stops", async () => {
@@ -255,8 +267,8 @@ describe("warnings to this phone", () => {
     expect(screen.getByText("Peringatan menyala untuk Baktiya, mulai tingkat Siaga.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
     fireEvent.click(screen.getByRole("button", { name: "Simpan perubahan" }));
-    await waitFor(() => expect(calls.some((call) => call.init?.method === "PUT")).toBe(true));
-    expect(screen.getByText(/^Belum tersimpan/)).toBeTruthy();
+    expect(await screen.findByText(/^Belum tersimpan/)).toBeTruthy();
+    expect(calls.some((call) => call.init?.method === "PUT")).toBe(true);
   });
 
   test("leave refused when asked: it says how to allow it", async () => {
@@ -289,7 +301,18 @@ describe("warnings to this phone", () => {
       within(await screen.findByText("Kec. Baktiya, Aceh Utara")).getByRole("button", { name: "Tambah" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Nyalakan peringatan" }));
-    expect(await screen.findByText(/^Izin notifikasi untuk situs ini ditolak/)).toBeTruthy();
+    // Beside the button pressed, which keeps the focus.
+    const button = screen.getByRole("button", { name: "Menyimpan..." });
+    button.focus();
+    const refused = await screen.findByText(/^Izin notifikasi untuk situs ini ditolak/);
+    expect(refused.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByRole("radio", { name: "Awas" }).compareDocumentPosition(refused)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect([button.textContent, document.activeElement]).toEqual(["Nyalakan peringatan", button]);
+    // Put away, the refusal goes with the form.
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(screen.queryByText(/^Izin notifikasi/)).toBeNull();
   });
 
   test.each([
@@ -379,5 +402,46 @@ describe("warnings to this phone", () => {
     expect([legend().textContent, document.activeElement]).toEqual(["Kecamatan dipilih, 2 dari 3", legend()]);
     // The list is there again, each row as it stands.
     expect([(await row("D01")).textContent, (await row("D02")).textContent]).toEqual(["dipilih", "Tambah"]);
+  });
+
+  test("while it is saved and while it is turned off the button says so, and nothing else can be pressed", async () => {
+    const asked = later();
+    draw(fakePush());
+    await waitFor(() => expect(asked("key")).toBeTruthy());
+    await asked("key").give({ publicKey: KEY });
+    await ask();
+    look("baktiya");
+    await asked("search").give(SEARCH);
+    fireEvent.click(await row("Baktiya"));
+    save();
+    const saving = screen.getByRole("button", { name: "Menyimpan..." });
+    fireEvent.click(saving);
+    expect((screen.getByRole("button", { name: "Batal" }) as HTMLButtonElement).disabled).toBe(true);
+    await asked("key").give({ publicKey: KEY });
+    await asked("/warnings").give(ON);
+    expect(calls.filter(({ init }) => init?.method === "PUT")).toHaveLength(1);
+    fireEvent.click(await screen.findByRole("button", { name: "Matikan peringatan" }));
+    expect(screen.getByRole("button", { name: "Menyimpan..." })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Ubah" }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(asked("stop")).toBeTruthy());
+    await asked("stop").give({});
+    expect(await screen.findByText("Peringatan dimatikan untuk ponsel ini.")).toBeTruthy();
+  });
+
+  test("a browser that breaks off, and a line that brings no answer, end as not saved", async () => {
+    answer({ ...KEYED, "GET /api/places/search": { status: 200, body: SEARCH } });
+    draw(fakePush({ subscribe: () => Promise.reject(new DOMException("no push service", "AbortError")) }));
+    await ask();
+    look("baktiya");
+    fireEvent.click(await row("Baktiya"));
+    save();
+    expect(await screen.findByText(/^Belum tersimpan/)).toBeTruthy();
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(never));
+    save();
+    expect(screen.queryByText(/^Belum tersimpan/)).toBeNull();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(15_000)));
+    expect(screen.getByText(/^Belum tersimpan/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Nyalakan peringatan" })).toBeTruthy();
   });
 });

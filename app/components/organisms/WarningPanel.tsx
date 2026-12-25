@@ -1,11 +1,11 @@
 import { Button, Icon, Notice } from "@centurisk97/platform/kit";
-import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import type { PlaceResults } from "../../../src/contract/card";
 import { ALL_HAZARDS, MAX_DISTRICTS, WARNING_HAZARDS } from "../../../src/domain/warnings";
 import { type Answer, getJson, postJson, postOnly, putJson } from "../../lib/clientApi";
 import { SECTION_TITLE } from "../../lib/look";
 import { isLost, withinTimeout } from "../../lib/network";
-import { devicePush, type PushBrowser, type PushPhone } from "../../lib/push";
+import { devicePush, type PushBrowser } from "../../lib/push";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 
@@ -18,13 +18,34 @@ type Panel =
   // Picking: a phone warned of nothing, or one changing what it has.
   | { readonly kind: "picking"; readonly before: View | null };
 
-type Said = "stopped" | "failed" | "needDistrict" | "needHazard" | "denied" | null;
+type Said = "stopped" | "failed" | "denied";
+type Wanted = { readonly districts: readonly string[]; readonly hazards: number; readonly threshold: number };
 
 // An answer that a dead line never brings is one that did not come.
 const inTime = async <T,>(asked: Promise<Answer<T>>): Promise<Answer<T>> => {
   const answer = await withinTimeout(asked);
   return isLost(answer) ? { kind: "unreachable" } : answer;
 };
+
+// The phone warned of what is wanted, as the service keeps it; null when it was not kept, or the phone's leave not given.
+async function keep(push: PushBrowser, wanted: Wanted): Promise<View | null> {
+  const key = await inTime(getJson<{ publicKey: string | null }>("/warnings/key"));
+  if (key.kind !== "ok" || key.body.publicKey === null) return null;
+  const subscribed = (await push.current()) ?? (await push.subscribe(key.body.publicKey));
+  if (subscribed === null) return null;
+  const kept = await inTime(putJson<View>("/warnings", { ...subscribed.phone, ...wanted }));
+  return kept.kind === "ok" ? kept.body : null;
+}
+
+// The phone warned no more. One that lost its subscription some other way is warned of nothing already.
+async function drop(push: PushBrowser): Promise<boolean> {
+  const current = await push.current();
+  if (current === null) return true;
+  const stopped = await inTime(postOnly("/warnings/stop", { endpoint: current.phone.endpoint }));
+  if (stopped.kind !== "ok") return false;
+  await current.stop();
+  return true;
+}
 
 type Found = District & { readonly regencyName: string };
 
@@ -50,10 +71,13 @@ function DistrictSearch({
   onPick,
   picked,
   field,
+  problem,
 }: {
   readonly onPick: (district: District) => void;
   readonly picked: readonly District[];
   readonly field: RefObject<HTMLInputElement | null>;
+  // The id of what is wrong with the choice, while something is.
+  readonly problem?: string;
 }) {
   const t = useText();
   const [query, setQuery] = useState("");
@@ -93,6 +117,7 @@ function DistrictSearch({
             type="search"
             value={query}
             maxLength={60}
+            aria-describedby={problem}
             onChange={(event) => {
               setQuery(event.target.value);
               settle(null);
@@ -149,31 +174,49 @@ function DistrictSearch({
   );
 }
 
+// What a choice still wants, over its fields and tied to the one the focus goes to.
+function Problem({ id, children }: { readonly id: string; readonly children: ReactNode }) {
+  return (
+    <p id={id} className="text-meta text-danger">
+      {children}
+    </p>
+  );
+}
+
 function Picker({
   before,
   onSave,
   onCancel,
-  said,
+  failure,
   busy,
 }: {
   readonly busy: boolean;
   readonly before: View | null;
-  readonly onSave: (districts: District[], hazards: number, threshold: number) => void;
+  readonly onSave: (wanted: Wanted) => void;
   readonly onCancel: () => void;
-  readonly said: Said;
+  // Why the last try was not saved, beside the button that sends it.
+  readonly failure: ReactNode;
 }) {
   const t = useText();
-  const [districts, setDistricts] = useState<District[]>(before?.districts ?? []);
+  const [districts, setDistricts] = useState<readonly District[]>(before?.districts ?? []);
   const [hazards, setHazards] = useState(before?.hazards ?? ALL_HAZARDS);
   const [threshold, setThreshold] = useState(before?.threshold ?? 1);
+  // Once it was sent with nothing chosen, each choice says so for as long as that is so.
+  const [tried, setTried] = useState(false);
+  const noDistrict = tried && districts.length === 0;
+  const noHazard = tried && hazards === 0;
+  const place = useRef<HTMLInputElement>(null);
+  const hazard = useRef<HTMLInputElement>(null);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSave(districts, hazards, threshold);
+    setTried(true);
+    if (districts.length === 0) place.current?.focus();
+    else if (hazards === 0) hazard.current?.focus();
+    else onSave({ districts: districts.map((district) => district.code), hazards, threshold });
   };
   // It opens in place of the button pressed, which held the focus.
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => form.current?.focus(), []);
-  const place = useRef<HTMLInputElement>(null);
   // Over the chosen ones, for the focus of a button that goes: one taken off, or the last that could be added.
   const chosen = useRef<HTMLLegendElement>(null);
   return (
@@ -189,6 +232,7 @@ function Picker({
         <legend ref={chosen} tabIndex={-1} className="mb-2 font-semibold">
           {t("info.warn.picked", { count: districts.length })}
         </legend>
+        {noDistrict ? <Problem id="info-warn-district">{t("info.warn.needDistrict")}</Problem> : null}
         {districts.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
             {districts.map((district) => (
@@ -213,27 +257,29 @@ function Picker({
         <DistrictSearch
           picked={districts}
           field={place}
+          problem={noDistrict ? "info-warn-district" : undefined}
           onPick={(district) => {
             setDistricts([...districts, district]);
             if (districts.length + 1 >= MAX_DISTRICTS) chosen.current?.focus();
           }}
         />
-        {said === "needDistrict" ? <p className="text-meta text-danger">{t("info.warn.needDistrict")}</p> : null}
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 font-semibold">{t("info.warn.hazards")}</legend>
-        {WARNING_HAZARDS.map(([code, bit]) => (
+        {noHazard ? <Problem id="info-warn-hazard">{t("info.warn.needHazard")}</Problem> : null}
+        {WARNING_HAZARDS.map(([code, bit], index) => (
           <label key={code} className="flex min-h-target-min items-center gap-3">
             <input
+              ref={index === 0 ? hazard : undefined}
               type="checkbox"
               className="size-5"
               checked={(hazards & bit) !== 0}
+              aria-describedby={noHazard ? "info-warn-hazard" : undefined}
               onChange={() => setHazards(hazards ^ bit)}
             />
             {t(`info.warn.hazard.${code}`)}
           </label>
         ))}
-        {said === "needHazard" ? <p className="text-meta text-danger">{t("info.warn.needHazard")}</p> : null}
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 font-semibold">{t("info.warn.threshold")}</legend>
@@ -250,14 +296,17 @@ function Picker({
           </label>
         ))}
       </fieldset>
-      <div className="col-span-full flex flex-wrap gap-3">
-        <Button type="submit" variant="primary" disabled={busy}>
-          <Icon name="bell" className="size-5" />
-          {before ? t("info.warn.update") : t("info.warn.save")}
-        </Button>
-        <Button type="button" variant="secondary" onClick={onCancel}>
-          {t("info.warn.cancel")}
-        </Button>
+      <div className="col-span-full flex flex-col gap-3">
+        {failure}
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" variant="primary" busyLabel={busy ? t("news.busy") : null}>
+            <Icon name="bell" className="size-5" />
+            {before ? t("info.warn.update") : t("info.warn.save")}
+          </Button>
+          <Button type="button" variant="secondary" disabled={busy} className="disabled:text-muted" onClick={onCancel}>
+            {t("info.warn.cancel")}
+          </Button>
+        </div>
       </div>
     </form>
   );
@@ -269,7 +318,7 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
   const t = useText();
   const [push] = useState(() => given ?? devicePush());
   const [panel, setPanel] = useState<Panel>({ kind: "checking" });
-  const [said, setSaid] = useState<Said>(null);
+  const [said, setSaid] = useState<Said | null>(null);
   const [busy, setBusy] = useState(false);
   // A phone warned of nothing sees one button; its questions come once it is pressed.
   const [asking, setAsking] = useState(false);
@@ -300,46 +349,24 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
     };
   }, [push]);
 
-  const save = async (districts: District[], hazards: number, threshold: number) => {
-    if (districts.length === 0) return setSaid("needDistrict");
-    if (hazards === 0) return setSaid("needHazard");
+  // What the phone or the service refuses by breaking off is not done either, and can be tried again.
+  const run = async <T,>(work: Promise<T>): Promise<T | null> => {
     setBusy(true);
     setSaid(null);
-    const key = await getJson<{ publicKey: string | null }>("/warnings/key");
-    const subscribed =
-      key.kind === "ok" && key.body.publicKey !== null
-        ? ((await push.current()) ?? (await push.subscribe(key.body.publicKey)))
-        : null;
-    if (subscribed === null) {
-      setBusy(false);
-      return setSaid(push.denied() ? "denied" : "failed");
-    }
-    const phone: PushPhone = subscribed.phone;
-    const kept = await putJson<View>("/warnings", {
-      ...phone,
-      districts: districts.map((district) => district.code),
-      hazards,
-      threshold,
-    });
+    const done = await work.catch(() => null);
     setBusy(false);
-    if (kept.kind !== "ok") return setSaid("failed");
-    setPanel({ kind: "on", view: kept.body });
+    return done;
+  };
+
+  const save = async (wanted: Wanted) => {
+    const view = await run(keep(push, wanted));
+    if (view === null) return setSaid(push.denied() ? "denied" : "failed");
+    setPanel({ kind: "on", view });
     toTitle();
   };
 
-  // A phone that lost its subscription some other way is warned of nothing already.
   const stop = async () => {
-    setBusy(true);
-    const current = await push.current();
-    if (current !== null) {
-      const stopped = await postOnly("/warnings/stop", { endpoint: current.phone.endpoint });
-      if (stopped.kind !== "ok") {
-        setBusy(false);
-        return setSaid("failed");
-      }
-      await current.stop();
-    }
-    setBusy(false);
+    if (!(await run(drop(push)))) return setSaid("failed");
     setSaid("stopped");
     setAsking(false);
     setPanel({ kind: "picking", before: null });
@@ -349,6 +376,9 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
   // Warnings this service cannot send are not offered at all (externally blocked features are removed).
   if (panel.kind === "checking" || panel.kind === "shut") return null;
   const closed = panel.kind === "picking" && panel.before === null && !asking;
+  const denied = <Notice kind="error">{t("info.warn.denied")}</Notice>;
+  const failure =
+    said === "denied" ? denied : said === "failed" ? <Notice kind="error">{t("info.warn.failed")}</Notice> : null;
   return (
     <section aria-labelledby="info-warn" aria-busy={busy} className="bg-shoal">
       <div className="mx-auto flex max-w-[72rem] flex-col gap-5 px-4 py-8 md:px-6 lg:py-10">
@@ -360,19 +390,22 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
             <p className="max-w-[65ch] text-pretty text-muted">{t("info.warn.lead")}</p>
           </div>
           {closed ? (
-            <Button
-              type="button"
-              variant="primary"
-              size="main"
-              className="md:justify-self-start"
-              onClick={() => {
-                setSaid(null);
-                setAsking(true);
-              }}
-            >
-              <Icon name="bell" className="size-5" />
-              {t("info.warn.save")}
-            </Button>
+            <div className="flex flex-col gap-3">
+              {said === "stopped" ? <Notice kind="info">{t("info.warn.stopped")}</Notice> : null}
+              <Button
+                type="button"
+                variant="primary"
+                size="main"
+                className="md:self-start"
+                onClick={() => {
+                  setSaid(null);
+                  setAsking(true);
+                }}
+              >
+                <Icon name="bell" className="size-5" />
+                {t("info.warn.save")}
+              </Button>
+            </div>
           ) : null}
           {panel.kind === "on" ? (
             <div className="flex flex-col gap-3">
@@ -382,11 +415,20 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
                   level: t(`info.warn.threshold.${panel.view.threshold}`),
                 })}
               </p>
+              {failure}
               <div className="flex flex-wrap gap-3">
-                <Button variant="secondary" onClick={() => setPanel({ kind: "picking", before: panel.view })}>
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  className="disabled:text-muted"
+                  onClick={() => {
+                    setSaid(null);
+                    setPanel({ kind: "picking", before: panel.view });
+                  }}
+                >
                   {t("info.warn.change")}
                 </Button>
-                <Button variant="secondary" disabled={busy} onClick={() => void stop()}>
+                <Button variant="secondary" busyLabel={busy ? t("news.busy") : null} onClick={() => void stop()}>
                   <Icon name="bellOff" className="size-5" />
                   {t("info.warn.stop")}
                 </Button>
@@ -395,16 +437,15 @@ export function WarningPanel({ push: given }: { readonly push?: PushBrowser }) {
           ) : null}
         </div>
         {panel.kind === "unsupported" ? <Notice kind="info">{t("info.warn.unsupported")}</Notice> : null}
-        {panel.kind === "denied" || said === "denied" ? <Notice kind="error">{t("info.warn.denied")}</Notice> : null}
-        {said === "failed" ? <Notice kind="error">{t("info.warn.failed")}</Notice> : null}
-        {said === "stopped" ? <Notice kind="info">{t("info.warn.stopped")}</Notice> : null}
+        {panel.kind === "denied" ? denied : null}
         {panel.kind === "picking" && !closed ? (
           <Picker
             before={panel.before}
-            said={said}
+            failure={failure}
             busy={busy}
-            onSave={(districts, hazards, threshold) => void save(districts, hazards, threshold)}
+            onSave={(wanted) => void save(wanted)}
             onCancel={() => {
+              setSaid(null);
               if (panel.before) setPanel({ kind: "on", view: panel.before });
               else setAsking(false);
               toTitle();
