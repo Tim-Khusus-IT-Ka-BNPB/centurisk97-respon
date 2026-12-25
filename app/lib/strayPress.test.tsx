@@ -49,8 +49,8 @@ const open = (path: string) => {
 };
 
 // Whether a press at that moment is let through; the test browser calls no one.
-function pressed(name: string, at: number, detail = 1) {
-  const event = new MouseEvent("click", { bubbles: true, cancelable: true, detail });
+function pressed(name: string, at: number, detail = 1, clientX = 0) {
+  const event = new MouseEvent("click", { bubbles: true, cancelable: true, detail, clientX });
   Object.defineProperty(event, "timeStamp", { value: at });
   let went = false;
   const read = (seen: Event) => {
@@ -62,6 +62,29 @@ function pressed(name: string, at: number, detail = 1) {
   window.removeEventListener("click", read);
   return went;
 }
+
+test("the second of two quick presses does nothing on the page the first one opened; one elsewhere or later works", async () => {
+  const { router } = open("/");
+  const heard = vi.fn();
+  document.body.addEventListener("click", heard);
+  const opened = async (path: string, at: number) => {
+    time = at;
+    await router.navigate(path);
+    await screen.findByText(path);
+  };
+  pressed("Isi", 10_000);
+  await opened("/missing", 10_050);
+  heard.mockClear();
+  expect(pressed("Isi", 10_200)).toBe(false);
+  expect(heard).not.toHaveBeenCalled();
+  // The next one is pressed on this page.
+  expect(pressed("Isi", 10_300)).toBe(true);
+  await opened("/feed", 10_350);
+  expect(pressed("Isi", 10_400, 1, 30)).toBe(true);
+  await opened("/help", 10_450);
+  expect(pressed("Isi", 10_400 + STRAY_MS, 1, 30)).toBe(true);
+  document.body.removeEventListener("click", heard);
+});
 
 test("a press that comes with a new page never calls; a later one does, and one by keyboard always", async () => {
   const { router } = open("/");

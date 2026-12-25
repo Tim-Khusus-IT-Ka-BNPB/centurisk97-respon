@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect } from "react";
 import { useLocation } from "react-router";
 
-// Longer than a double press takes.
+// Longer than a double press takes, and wider than its two lie apart.
 export const STRAY_MS = 600;
+const STRAY_PX = 30;
 
 // When the page in view took the place of another, on the clock a press is timed by; 0, the moment this page load was
 // asked for, until then.
@@ -10,6 +11,8 @@ let changed = 0;
 let drawn = false;
 // When a press closed what lay over the page, on the same clock.
 let uncovered = Number.NEGATIVE_INFINITY;
+// The press before, and the page it was on.
+let before = { at: Number.NEGATIVE_INFINITY, x: 0, y: 0, page: 0 };
 
 // The dialog or the kit's sheet that lies over the page now.
 const cover = () =>
@@ -17,9 +20,9 @@ const cover = () =>
     .querySelector("dialog[open], details[open] > .fixed, details[open] > [data-scrim]")
     ?.closest("dialog, details");
 
-// The second of two quick presses on a link lands on the page the first one opened, where a number to call may stand
-// under the finger. Such a press never calls; a later one does, and one by keyboard always. Beside a dialog or a sheet
-// it falls on what stood behind it, and does nothing at all.
+// The second of two quick presses on a link lands on the page the first one opened, on whatever stands under the finger
+// there, and beside a dialog or a sheet on what stood behind it: it does nothing at all. And nothing calls on a page
+// that just came, wherever it is pressed. A later press works, and one by keyboard always.
 export function useNoStrayPress(): void {
   const { pathname } = useLocation();
   // biome-ignore lint/correctness/useExhaustiveDependencies: each new address is a new page.
@@ -30,10 +33,14 @@ export function useNoStrayPress(): void {
   useEffect(() => {
     const hold = (event: MouseEvent) => {
       if (event.detail === 0) return;
-      const covered = event.timeStamp - uncovered < STRAY_MS;
-      if (covered) event.stopPropagation();
+      const { timeStamp: at, clientX: x, clientY: y } = event;
+      const again =
+        before.page !== changed && at - before.at < STRAY_MS && Math.hypot(x - before.x, y - before.y) < STRAY_PX;
+      before = { at, x, y, page: changed };
+      const stray = again || at - uncovered < STRAY_MS;
+      if (stray) event.stopPropagation();
       const calls = (event.target as Element).closest("a[href^='tel:']") !== null;
-      if (covered || (calls && event.timeStamp - changed < STRAY_MS)) event.preventDefault();
+      if (stray || (calls && at - changed < STRAY_MS)) event.preventDefault();
       const over = cover();
       if (over)
         setTimeout(() => {
