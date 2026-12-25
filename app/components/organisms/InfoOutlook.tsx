@@ -175,7 +175,10 @@ export function OutlookStage({
             <h1
               id="info-place"
               tabIndex={-1}
-              className={cn("text-balance", outlook.regencyName.length > 14 ? "text-display" : "text-headline")}
+              className={cn(
+                "text-balance wrap-break-word",
+                outlook.regencyName.length > 14 ? "text-display" : "text-headline",
+              )}
             >
               {outlook.regencyName}
             </h1>
