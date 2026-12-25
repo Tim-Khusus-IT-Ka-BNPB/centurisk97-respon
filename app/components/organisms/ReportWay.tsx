@@ -93,7 +93,7 @@ export function ReportWay({
   // What the list of steps is called.
   readonly heading: string;
   // A phone's line in place of the steps, for a page that has none.
-  readonly line?: string | null;
+  readonly line?: ReactNode;
   // The page was just opened: its name takes the focus, so what stands before the first question is read on the way.
   readonly opens?: boolean;
   readonly children?: ReactNode;

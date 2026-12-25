@@ -5,21 +5,22 @@ import { clockTime, longDate } from "../../../src/copy/time";
 import { toldOfDanger } from "../../lib/sigapPose";
 import { useText } from "../../lib/text";
 import { LifeLine } from "./LifeLine";
+import { WithTicket } from "./WithTicket";
 
 // Under the steps on a wide screen: how complete the report is, how long it is kept, the words that work in the
 // message box, the way to help, and 112, one tap on every step.
 export function DraftAside({ draft }: { readonly draft: DraftBody }) {
   const t = useText();
   const kept = draft.keptUntil;
-  const news = draft.followUpOf !== null;
+  const news = draft.followUpOf;
   const sorry = toldOfDanger(draft);
   return (
     <>
       <section aria-labelledby="aside-progress" className="flex flex-col gap-2">
-        {news ? (
+        {news !== null ? (
           <>
             <h2 id="aside-progress" className="text-body font-bold tabular-nums">
-              {t("followUp.aside", { ticketNumber: draft.followUpOf as string })}
+              <WithTicket words={t("followUp.aside", { ticketNumber: news })} ticketNumber={news} />
             </h2>
             <p>{t("followUp.asideLead")}</p>
           </>

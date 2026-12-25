@@ -19,6 +19,7 @@ import { Page } from "./Page";
 import { ReportFrame } from "./ReportFrame";
 import { ReportLand } from "./ReportLand";
 import { ReportWay } from "./ReportWay";
+import { WithTicket } from "./WithTicket";
 
 type Loaded = Extract<DraftPageData, { kind: "draft" }>;
 
@@ -101,7 +102,14 @@ function DraftParts({ view, quiet }: { readonly view: DraftView; readonly quiet:
           title={title}
           steps={draft.step === null || draft.flow === "news" ? null : { flow: draft.flow, n: draft.step.n }}
           heading="chat.aside.steps"
-          line={news ? t("followUp.aside", { ticketNumber: draft.followUpOf as string }) : null}
+          line={
+            draft.followUpOf === null ? null : (
+              <WithTicket
+                words={t("followUp.aside", { ticketNumber: draft.followUpOf })}
+                ticketNumber={draft.followUpOf}
+              />
+            )
+          }
         >
           <DraftAside draft={draft} />
         </ReportWay>

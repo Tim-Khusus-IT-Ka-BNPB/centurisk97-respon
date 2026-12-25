@@ -186,7 +186,7 @@ describe("news for a sent report", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ya, batalkan kabar" })).toBeTruthy();
     renderPage(<DraftAside draft={news()} />);
-    expect(await screen.findByText("Kabar untuk LA-231126-01")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Kabar untuk LA-231126-01" })).toBeTruthy();
     expect(screen.queryByText(/Lengkap/)).toBeNull();
     expect(screen.getByText(/^batal: membatalkan kabar/)).toBeTruthy();
   });
