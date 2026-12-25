@@ -1,4 +1,5 @@
 import { ActionRow, errorIdOf, Field, FieldError, Icon, Input, Textarea, TileCheck } from "@centurisk97/platform/kit";
+import { type FormEvent, useState } from "react";
 import type { Card } from "../../../../src/contract/card";
 import { rowParts } from "../../../../src/copy/values";
 import { problemOf, problemText } from "../../../lib/envelope";
@@ -28,6 +29,18 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
   const dateProblem = problemOf(envelope, "date");
   const dateTarget = focus === "date" ? dateFocusTarget(picked) : null;
   const refused = dateProblem ? errorIdOf("date") : undefined;
+  const [halfHour, setHalfHour] = useState(false);
+  // A box half filled in ("14:--") goes out as an empty one, so only the page can tell it from an hour not given.
+  const holdHalfHour = (event: FormEvent<HTMLFormElement>) => {
+    const form = event.currentTarget;
+    const box = form.elements.namedItem("hour") as HTMLInputElement;
+    const ids = new FormData(form).getAll("optionIds");
+    const half = box.validity.badInput && !ids.includes("hourUnknown") && !ids.includes("olderThan30Days");
+    setHalfHour(half);
+    if (!half) return;
+    event.preventDefault();
+    box.focus();
+  };
   const option = (id: string) => card.options.find((choice) => choice.id === id);
   const days = DAYS.flatMap((id) => card.options.filter((choice) => choice.id === id));
   return (
@@ -37,7 +50,7 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
       prompt={card.promptKey ? t(card.promptKey, card.params) : null}
       focusId={dateTarget ?? focus}
     >
-      <TurnForm>
+      <TurnForm onSubmit={holdHalfHour}>
         <fieldset className="flex min-w-0 flex-col gap-3">
           <legend className="sr-only">{t("card.timeCard.date")}</legend>
           <div className="grid grid-cols-1 gap-2 md:gap-3 @tiles:grid-cols-2">
@@ -81,7 +94,7 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
           <Field
             id="hour"
             label={t("card.timeCard.hour")}
-            error={problemText(t, problemOf(envelope, "hour"))}
+            error={halfHour ? t("fieldError.time.hourFormat") : problemText(t, problemOf(envelope, "hour"))}
             focus={focus === "hour"}
             className="dim-when-hour-unknown flex min-w-0 flex-col gap-1.5 transition-opacity duration-150 motion-reduce:transition-none"
           >

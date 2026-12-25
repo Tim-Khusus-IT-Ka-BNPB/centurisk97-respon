@@ -1,5 +1,5 @@
 import { buttonStyles, Icon, Notice, useMountFocus } from "@centurisk97/platform/kit";
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type FormEventHandler, type ReactNode, useContext } from "react";
 import { Form, Link, useLocation, useNavigation } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { DraftBody } from "../../../../src/contract/draft";
@@ -59,19 +59,29 @@ export function useFocusField(order: readonly string[]): string | null {
 }
 
 // The hidden part of every answer: which draft revision and card it answers, and the turn key
-// that makes a retry safe.
+// that makes a retry safe. The server checks every field and says what is wrong beside it; the browser's
+// own check would hold the answer back, without a word, over a field the card has hidden.
 export function TurnForm({
   children,
   kind = "answer",
   className,
+  onSubmit,
 }: {
   readonly children: ReactNode;
   readonly kind?: string;
   readonly className?: string;
+  readonly onSubmit?: FormEventHandler<HTMLFormElement>;
 }) {
   const { draft, turnKey } = useDraftView();
   return (
-    <Form method="post" replace preventScrollReset className={className ?? "flex min-w-0 flex-col gap-3 md:gap-4"}>
+    <Form
+      method="post"
+      replace
+      preventScrollReset
+      noValidate
+      onSubmit={onSubmit}
+      className={className ?? "flex min-w-0 flex-col gap-3 md:gap-4"}
+    >
       <input type="hidden" name="action" value="turn" />
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="cardId" value={draft.card.cardId} />

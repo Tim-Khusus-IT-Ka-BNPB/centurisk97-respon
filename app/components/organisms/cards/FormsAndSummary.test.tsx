@@ -134,6 +134,53 @@ describe("the time card", () => {
     await waitFor(() => expect(document.activeElement?.id).toBe(hourBox.id));
   });
 
+  const posts: FormData[] = [];
+  const taking = {
+    action: async ({ request }: { request: Request }) => {
+      posts.push(await request.formData());
+      return null;
+    },
+  };
+  const save = () => fireEvent.click(screen.getByRole("button", { name: "Simpan jawaban" }));
+
+  test("a date or an hour the answer picked has hidden never holds the save back", async () => {
+    draw(SAMPLE_DRAFTS.timeCard, taking);
+    fireEvent.click(await screen.findByLabelText("Tanggal lain"));
+    // Older than the box takes, so the browser's own check would refuse it.
+    fireEvent.change(screen.getByLabelText("Tanggal"), { target: { value: "2026-09-24" } });
+    fireEvent.click(screen.getByLabelText("Sudah lebih dari 30 hari"));
+    save();
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.getAll("optionIds")).toEqual(["olderThan30Days"]);
+  });
+
+  test("half an hour typed is told beside it and sends nothing, until it is whole or no longer asked", async () => {
+    posts.length = 0;
+    draw(SAMPLE_DRAFTS.timeCard, taking);
+    const hour = (await screen.findByLabelText("Jam")) as HTMLInputElement;
+    // The browser holds "14:--" as an empty box with bad input.
+    const half = vi.fn(() => ({ badInput: true }));
+    Object.defineProperty(hour, "validity", { get: half });
+    fireEvent.click(screen.getByLabelText("Hari ini"));
+    save();
+    expect((await screen.findByText(/^Jam belum terbaca/)).closest("p")?.id).toBe("hour-error");
+    expect(document.activeElement).toBe(hour);
+    expect(posts).toEqual([]);
+    // Said not to be known, or too long ago to ask, it is let go.
+    fireEvent.click(screen.getByLabelText("Tidak tahu jamnya"));
+    save();
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(screen.queryByText(/^Jam belum terbaca/)).toBeNull();
+    fireEvent.click(screen.getByLabelText("Tidak tahu jamnya"));
+    fireEvent.click(screen.getByLabelText("Sudah lebih dari 30 hari"));
+    save();
+    await waitFor(() => expect(posts).toHaveLength(2));
+    half.mockReturnValue({ badInput: false });
+    fireEvent.click(screen.getByLabelText("Hari ini"));
+    save();
+    await waitFor(() => expect(posts).toHaveLength(3));
+  });
+
   test("a time card with fewer choices and no date box still draws", async () => {
     const card = SAMPLE_DRAFTS.timeCard.card as Extract<Card, { kind: "timeCard" }>;
     const short = { ...card, fields: [], options: card.options.filter((option) => option.id === "today") };
