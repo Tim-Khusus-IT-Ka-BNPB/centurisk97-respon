@@ -212,6 +212,20 @@ describe("emergency reports that wait on this phone", () => {
     expect(keptReports()).toHaveLength(1);
   });
 
+  test("one that is gone though no word of it came leaves the page at a press, with nothing told as sent", async () => {
+    keep();
+    draw();
+    await screen.findByText("Laporan darurat belum terkirim");
+    const drawn = loader.mock.calls.length;
+    const gone = vi.spyOn(Storage.prototype, "getItem").mockReturnValue(null);
+    answer(() => Promise.reject(new Error("nothing to send")));
+    press("Kirim sekarang");
+    await waitFor(() => expect(screen.queryByText("Laporan darurat belum terkirim")).toBeNull());
+    expect(document.getElementById("kept-told")).toBeNull();
+    expect(loader.mock.calls.length).toBe(drawn);
+    gone.mockRestore();
+  });
+
   test("one that goes by itself is told in its place, and moves nobody", async () => {
     keep();
     draw();

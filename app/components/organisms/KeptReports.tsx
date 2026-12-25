@@ -228,6 +228,7 @@ export function KeptReports({ except = null }: { readonly except?: string | null
           key={report.clientId}
           report={report}
           onGone={(removed) => {
+            setWaiting(waitingReports());
             if (removed !== undefined) setBecame((last) => withLast(last, { clientId: report.clientId, removed }));
             setPressed((count) => count + 1);
           }}
