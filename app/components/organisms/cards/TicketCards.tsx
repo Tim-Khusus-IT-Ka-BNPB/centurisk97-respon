@@ -203,7 +203,8 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
           to="?rate"
           replace
           preventScrollReset
-          className="group/onward relative flex min-h-full w-full max-w-md flex-col items-center justify-center gap-4 text-center no-underline outline-none"
+          // The words say anywhere, so it takes a press on the whole screen.
+          className="group/onward relative flex min-h-full w-full max-w-md flex-col items-center justify-center gap-4 text-center no-underline outline-none before:fixed before:inset-0"
         >
           <span className="relative flex size-44 items-end justify-center">
             <span aria-hidden="true" className="absolute inset-x-4 bottom-1 h-6 rounded-full bg-black/25 blur-md" />
