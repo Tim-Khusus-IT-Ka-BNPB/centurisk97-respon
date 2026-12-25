@@ -38,7 +38,17 @@ export type Feed = z.infer<typeof feedSchema>;
 // The first few of them in short, for a page that only points to the feed.
 export const newestSchema = z.strictObject({
   entries: z
-    .array(feedEntrySchema.pick({ id: true, hazardType: true, status: true, place: true, centre: true }))
+    .array(
+      feedEntrySchema.pick({
+        id: true,
+        hazardType: true,
+        status: true,
+        place: true,
+        centre: true,
+        eventTime: true,
+        sentAt: true,
+      }),
+    )
     .max(3),
 });
 

@@ -2,8 +2,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import { FEED_ENTRY } from "../testing/feed";
 import { loadNewest } from "./newest.server";
 
-const { id, hazardType, status, place, centre } = FEED_ENTRY;
-const ENTRY = { id, hazardType, status, place, centre };
+const { id, hazardType, status, place, centre, eventTime, sentAt } = FEED_ENTRY;
+const ENTRY = { id, hazardType, status, place, centre, eventTime, sentAt };
 
 afterEach(() => vi.useRealTimers());
 

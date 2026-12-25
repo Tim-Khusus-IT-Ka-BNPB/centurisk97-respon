@@ -56,8 +56,11 @@ export const PAGE_TEXTS = {
     ...KEPT,
     // The way to the warnings, over the counts.
     "feed.mode.watch",
-    // How the newest events stand.
+    // How the newest events stand, and their day.
     "feed.status.",
+    "feed.event",
+    "feed.sent",
+    "value.eventTime.",
     "home.",
     // Laporan saya's summary row.
     "reports.kind.",

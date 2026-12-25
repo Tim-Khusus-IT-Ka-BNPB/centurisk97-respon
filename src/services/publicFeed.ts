@@ -204,9 +204,15 @@ export async function publicFeed(bindings: ServiceBindings, address: string, fil
 export async function newestEvents(bindings: ServiceBindings): Promise<Newest> {
   const { entries } = await feedOf(bindings, { hazardType: null, provinceCode: null, period: "all" });
   return {
-    entries: entries
-      .slice(0, NEWEST)
-      .map(({ id, hazardType, status, place, centre }) => ({ id, hazardType, status, place, centre })),
+    entries: entries.slice(0, NEWEST).map(({ id, hazardType, status, place, centre, eventTime, sentAt }) => ({
+      id,
+      hazardType,
+      status,
+      place,
+      centre,
+      eventTime,
+      sentAt,
+    })),
   };
 }
 

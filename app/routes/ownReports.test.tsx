@@ -16,8 +16,8 @@ const NATION: Nation = {
   marks: [{ code: "32.01", name: "Kab. Bogor", level: 3, threats: ["LSR"], x: 611, y: 653, label: null }],
   also: { code: "35.24", name: "Kab. Lamongan", level: 3, threats: ["BNJ"], ratio: 0.9 },
 };
-const { id, hazardType, status, place, centre } = FEED_ENTRY;
-const NEWEST = [{ id, hazardType, status, place, centre }];
+const { id, hazardType, status, place, centre, eventTime, sentAt } = FEED_ENTRY;
+const NEWEST = [{ id, hazardType, status, place, centre, eventTime, sentAt }];
 // The forecast over the country and the newest events, as the home asks for them beside Laporan saya.
 const forecast = { "GET /outlook/nation": json(NATION), "GET /feed/newest": json({ entries: NEWEST }) };
 

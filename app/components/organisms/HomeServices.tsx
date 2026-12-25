@@ -3,6 +3,8 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import type { Nation } from "../../../src/contract/outlook";
 import type { Newest } from "../../../src/contract/publicFeed";
 import { hazardKey } from "../../../src/copy/hazardKey";
+import type { Text } from "../../../src/copy/text";
+import { localShortDate, shortDate } from "../../../src/copy/time";
 import { onNation } from "../../../src/domain/nationProjection";
 import { useAway } from "../../lib/away";
 import { cn } from "../../lib/cn";
@@ -180,6 +182,10 @@ function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
 
 const STANDING = { in_handling: "circleDot", closed: "circleCheck" } as const;
 
+// The day it happened: an old event told as one of the newest is not taken for one of today.
+const eventDay = (t: Text, time: NonNullable<Newest["entries"][number]["eventTime"]>) =>
+  time.kind === "olderThan30Days" ? t("value.eventTime.olderThan30Days") : localShortDate(t, time.localDate);
+
 // What is happening: the newest events, each a spot on the country and named under it; with none, the country alone.
 // Each name leads to its own event, over the door's cover, which leads to all of them from the rest of the tile.
 function FeedTile({ newest }: { readonly newest: Newest["entries"] }) {
@@ -201,7 +207,7 @@ function FeedTile({ newest }: { readonly newest: Newest["entries"] }) {
       </NationMap>
       {newest.length === 0 ? null : (
         <ul className="mt-auto flex flex-col pt-5">
-          {newest.map(({ id, hazardType, status, place }) => (
+          {newest.map(({ id, hazardType, status, place, eventTime, sentAt }) => (
             <li key={id} className="group/event border-t border-map-edge">
               <SiteLink
                 href={`/feed/${id}`}
@@ -223,6 +229,11 @@ function FeedTile({ newest }: { readonly newest: Newest["entries"] }) {
                   </b>{" "}
                   <span>
                     {place.villageName}, {place.regencyName}
+                  </span>{" "}
+                  <span>
+                    {eventTime
+                      ? t("feed.event", { when: eventDay(t, eventTime) })
+                      : t("feed.sent", { when: shortDate(t, sentAt) })}
                   </span>{" "}
                   <span className="flex items-center gap-1.5">
                     <Icon name={STANDING[status]} className="size-4 shrink-0" />

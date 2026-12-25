@@ -295,12 +295,14 @@ describe("the public feed kept in the process", () => {
     const answer = await phone.call("GET", "/feed/newest");
     expect(answer.status).toBe(200);
     expect(newestSchema.parse(answer.json).entries).toEqual(
-      entries.slice(0, 3).map(({ id, hazardType, status, place, centre }) => ({
+      entries.slice(0, 3).map(({ id, hazardType, status, place, centre, eventTime, sentAt }) => ({
         id,
         hazardType,
         status,
         place,
         centre,
+        eventTime,
+        sentAt,
       })),
     );
     // Read from what the feed keeps: nothing was made for it, until the minute is over.
