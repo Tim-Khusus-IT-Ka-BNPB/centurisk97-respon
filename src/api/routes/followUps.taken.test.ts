@@ -318,7 +318,7 @@ describe("two at once", () => {
 });
 
 describe("on the desk", () => {
-  test("news marks the report until an officer acts on it; reading it or taking a copy is not acting", async () => {
+  test("news marks the report until an officer acts on it; reading it, taking a copy or showing its link is not acting", async () => {
     const { phone, ticket } = await sentReport();
     await onDesk(ticket, "view");
     expect((await read(ticket)).news).toBe(false);
@@ -333,7 +333,9 @@ describe("on the desk", () => {
     expect(await counted()).toBe((await listed()).length);
     await onDesk(ticket, "view");
     expect((await desk().file(`/desk/reports/${ticket}/documents`, { version: 2, format: "pdf" })).status).toBe(200);
-    expect((await read(ticket)).news).toBe(true);
+    expect((await desk().call("POST", `/desk/reports/${ticket}/tracking-link`)).status).toBe(200);
+    expect(await read(ticket)).toMatchObject({ news: true, newsVersions: [2] });
+    expect(await listed()).toContain(ticket);
     // Each news since is told by the version it made, until an officer acts.
     expect((await send(phone, await say(phone, await opened(phone, ticket), "tiga orang meninggal"))).status).toBe(201);
     expect((await read(ticket)).newsVersions.toSorted()).toEqual([2, 3]);

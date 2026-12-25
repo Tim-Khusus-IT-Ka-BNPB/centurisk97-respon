@@ -112,11 +112,11 @@ const OFFLINE = sql`(select o.kept from offline_send o where o.ticket_number = r
 // The values shown are the newest version's: a field check's corrections make one.
 const LATEST = sql`(select max(m.version) from report_version m where m.report_id = r.id)`;
 
-// News from the reporter that nothing was done about since (n): reading a report, or taking a copy of
-// it, is not acting on it.
+// News from the reporter that nothing was done about since (n): reading a report, taking a copy of it, or showing
+// its tracking link, is not acting on it.
 const UNDONE = sql`n.event = 'followUp'
     and not exists (select 1 from staff_action a where a.ticket_number = n.ticket_number and a.at > n.at
-      and a.action not in ('view', 'identityView', 'document'))`;
+      and a.action not in ('view', 'identityView', 'document', 'trackingLink'))`;
 const NEWS = sql`exists (select 1 from ticket_history n where n.ticket_number = r.ticket_number and ${UNDONE})`;
 const NEWS_VERSIONS = sql`(select coalesce(jsonb_agg(n.detail -> 'version'), '[]') from ticket_history n
     where n.ticket_number = r.ticket_number and ${UNDONE})`;
