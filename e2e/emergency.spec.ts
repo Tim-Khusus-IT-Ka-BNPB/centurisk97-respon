@@ -206,6 +206,11 @@ test("with no signal one tap is kept on the phone with a camera photo, and both 
   await desk.goto(`/desk/${ticket}`);
   const photos = desk.getByRole("region", { name: "Foto pelapor" });
   await expect(photos.getByRole("img")).toHaveCount(1);
+  // The picture itself opens, not only its place on the page.
+  await photos.getByRole("img").scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => photos.getByRole("img").evaluate((element) => (element as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
 });
 
 test("with no signal the emergency door opens the kept one-tap page, and a kept report goes from the home", async ({

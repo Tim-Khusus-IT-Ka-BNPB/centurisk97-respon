@@ -2,7 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { signOutStaff, staffCookieName } from "../../adapters/identity/auth";
 import { isSeededStaffCode, SESSION_COOKIE } from "../../adapters/identity/seeded";
-import { hazardTypeSchema } from "../../contract/common";
+import { hazardTypeSchema, photoIdSchema } from "../../contract/common";
 import {
   deskEmergenciesSchema,
   deskGallerySchema,
@@ -477,7 +477,7 @@ export function addDeskRoutes(api: Api): void {
     createRoute({
       method: "get",
       path: "/desk/photos/{photoId}",
-      request: { params: z.object({ photoId: z.uuid() }) },
+      request: { params: z.object({ photoId: photoIdSchema }) },
       responses: {
         200: jpegFile("A sent report's photo, metadata stripped"),
       },

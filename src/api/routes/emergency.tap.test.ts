@@ -291,6 +291,31 @@ describe("one tap", () => {
     expect((await photo(0, jpeg(savedAt))).error.error.code).toBe("limit.address.messages");
   });
 
+  test("a kept photo opens on the desk, one stored before under the old kind of id too, and it is never kept twice", async () => {
+    const phone = await boundPhone();
+    // This id's fingerprint has no version digits of its own, as most have not.
+    const clientId = "30cfeefa-90e2-4b24-b180-6115e2236b38";
+    const before = "5856a01d-9ace-2198-019e-f98064e4ccae";
+    const savedAt = clock.now() - 5 * 60_000;
+    const sent = await tap(phone, { ...HERE, takenAtMs: savedAt, sentAtMs: clock.now(), clientId });
+    const ticket = (sent.json as { ticketNumber: string }).ticketNumber;
+    const jpeg = cameraJpeg({ make: "Uji", model: "Kamera", dateTime: exifDateTime(savedAt, 420) });
+    const path = `/emergencies/${clientId}/photos`;
+    const shown = async () => {
+      const { photos } = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticket}`)).json);
+      return photos.map((one) => one.photoId);
+    };
+    expect((await phone.upload(path, keptPhoto(0, jpeg))).json).toEqual({ photos: 1 });
+    expect(await shown()).toEqual(["5856a01d-9ace-8198-819e-f98064e4ccae"]);
+    expect((await desk().file("/desk/photos/5856a01d-9ace-8198-819e-f98064e4ccae")).status).toBe(200);
+    // Stored before the ids were proper ones: it opens, and the phone sending it once more adds no copy.
+    await query`update draft_photo set id = ${before} where id = '5856a01d-9ace-8198-819e-f98064e4ccae'`;
+    expect((await desk().file(`/desk/photos/${before}`)).status).toBe(200);
+    expect((await phone.upload(path, keptPhoto(0, jpeg))).json).toEqual({ photos: 1 });
+    expect(await shown()).toEqual([before]);
+    expect((await desk().call("GET", "/desk/photos/nothing")).status).toBe(400);
+  });
+
   test("its photos are messages of its number; one sent again after a lost answer counts nothing", async () => {
     const phone = await boundPhone();
     const clientId = crypto.randomUUID();

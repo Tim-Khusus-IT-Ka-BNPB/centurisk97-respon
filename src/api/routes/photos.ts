@@ -1,4 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { photoIdSchema } from "../../contract/common";
 import { draftBodySchema } from "../../contract/draft";
 import { addPhoto, readPhoto, removePhoto } from "../../services/photos";
 import { refuse } from "../envelope";
@@ -7,7 +8,7 @@ import { answered, deviceFix, isSet, jpegFile, jpegSent, optionalBox, photoForm,
 
 const params = z.object({ draftId: z.string().max(64) });
 
-const photoParams = params.extend({ photoId: z.uuid() });
+const photoParams = params.extend({ photoId: photoIdSchema });
 
 const removeBody = z.object({ revision: z.number().int().nonnegative(), turnKey: z.uuid() });
 

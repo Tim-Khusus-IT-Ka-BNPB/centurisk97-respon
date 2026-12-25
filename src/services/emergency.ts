@@ -224,10 +224,13 @@ export type OfflinePhotoAnswer =
   | { readonly kind: "refused"; readonly rule: string }
   | { readonly kind: "limit"; readonly refusal: LimitRefusal };
 
-// The id of a kept photo, the same each time the phone sends it.
-async function keptPhotoId(clientId: string, index: number): Promise<string> {
-  const hex = (await sha256Hex(`${clientId}:${index}`)).slice(0, 32);
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+// The id of a kept photo, the same each time the phone sends it: a UUID of version 8, cut from a fingerprint. Before,
+// its version digits were the fingerprint's own; a photo stored under that id is the same photo.
+async function keptPhotoIds(clientId: string, index: number): Promise<{ id: string; before: string }> {
+  const hex = await sha256Hex(`${clientId}:${index}`);
+  const cut = (version: string, variant: string) =>
+    `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${version}${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  return { id: cut("8", "8"), before: cut(hex.charAt(12), hex.charAt(16)) };
 }
 
 // A photo kept with a report made with no signal, sent after the report (LR-06). Only the phone or
@@ -242,10 +245,10 @@ export async function addOfflinePhoto(
 ): Promise<OfflinePhotoAnswer> {
   const [profile, ticket] = await Promise.all([reporterOf(bindings, principal), offlineTicket(bindings.db, clientId)]);
   if (profile === null || ticket === null || ticket.ownerSlot !== profile.owner_slot) return { kind: "notFound" };
-  const id = await keptPhotoId(clientId, photo.index);
+  const { id, before } = await keptPhotoIds(clientId, photo.index);
   const kept = await draftPhotos(bindings.db, ticket.draftId);
   // The phone sends every kept photo again on each try until the last has gone: one kept before is no new message.
-  if (kept.some((one) => one.id === id)) return { kind: "kept", photos: kept.length };
+  if (kept.some((one) => one.id === id || one.id === before)) return { kind: "kept", photos: kept.length };
   const nowMs = bindings.clock.now();
   const counted = messageLimits(principal, address, ticket);
   const refusal = await checkLimits(bindings, counted, nowMs);

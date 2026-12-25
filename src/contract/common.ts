@@ -7,6 +7,10 @@ export const zoneSchema = z.enum(["WIB", "WITA", "WIT"]);
 // Every time travels as a UTC instant plus the zone label it is shown in.
 export const timeSchema = z.object({ utc: z.iso.datetime(), zone: zoneSchema });
 
+// A photo's own id. Photos kept with no signal were once given ids without the version digits of a proper UUID;
+// they open like any other.
+export const photoIdSchema = z.guid();
+
 // Values that fill {param} placeholders of a copy key.
 export const paramsSchema = z.record(z.string(), z.union([z.string(), z.number()]));
 
