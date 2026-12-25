@@ -121,14 +121,20 @@ function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
         <NationMap className="mt-6 lg:absolute lg:start-[8%] lg:-bottom-6 lg:-z-1 lg:mt-0 lg:w-[120%]" />
       ) : (
         <>
-          <div className="mt-6 h-60 lg:absolute lg:start-[36%] lg:-end-6 lg:top-[15rem] lg:-bottom-14 lg:-z-1 lg:mt-0 lg:h-auto">
+          {/* Its land leads there as its name does, over the door's cover; read out and reached by keyboard once. */}
+          <SiteLink
+            href={`/info?regency=${regency.code}`}
+            aria-hidden="true"
+            tabIndex={-1}
+            className="relative mt-6 h-60 lg:absolute lg:start-[36%] lg:-end-6 lg:top-[15rem] lg:-bottom-14 lg:mt-0 lg:h-auto"
+          >
             <RegencyMap
               code={regency.code}
               ratio={regency.ratio}
               level={regency.level}
               className="size-full [&>use:last-child]:stroke-[4px]"
             />
-          </div>
+          </SiteLink>
           <SiteLink
             href={`/info?regency=${regency.code}`}
             className="relative z-1 mt-auto flex min-h-target-min flex-col justify-end self-start pt-3 text-meta leading-snug text-map-text no-underline underline-offset-4 hover:underline"

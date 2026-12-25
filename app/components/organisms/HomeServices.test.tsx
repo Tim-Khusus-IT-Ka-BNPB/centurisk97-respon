@@ -47,7 +47,13 @@ test("Info daerah shows a regency on its own land, and leads to it; with none, t
   const page = draw(LAHAT);
   const way = await screen.findByRole("link", { name: "Kab. Lahat Awas, Longsor, Banjir" });
   expect(way.getAttribute("href")).toBe("/info?regency=16.04");
-  expect(page.container.querySelector('use[href^="/map/regency.svg?code=16.04"]')).toBeTruthy();
+  // Its land leads there too, though it is read out and reached by keyboard once.
+  const land = page.container.querySelector('use[href^="/map/regency.svg?code=16.04"]')?.closest("a");
+  expect(["href", "aria-hidden", "tabindex"].map((name) => land?.getAttribute(name))).toEqual([
+    "/info?regency=16.04",
+    "true",
+    "-1",
+  ]);
   expect(page.container.querySelectorAll(".nation-dots")).toHaveLength(1);
   page.unmount();
   const none = draw();
