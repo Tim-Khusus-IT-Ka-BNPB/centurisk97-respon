@@ -1,3 +1,4 @@
+import { errorIdOf } from "@centurisk97/platform/kit";
 import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type SubmitOptions, useNavigation, useSubmit } from "react-router";
 import { INTENT } from "./turnForm";
@@ -9,6 +10,15 @@ export function useBusy(value: string, name = INTENT): boolean {
   return navigation.state !== "idle" && navigation.formData?.getAll(name).includes(value) === true;
 }
 
+// Focuses a field with what is wrong with it, which stands under it, in sight too; in too little room, the field.
+function focusWithError(id: string): void {
+  const element = document.getElementById(id);
+  const error = document.getElementById(errorIdOf(id));
+  element?.focus({ preventScroll: error !== null });
+  if (error !== null)
+    for (const one of [error, element]) one?.scrollIntoView({ block: "nearest", behavior: "instant" });
+}
+
 // Moves focus to an element when the trigger changes after the first render. The first render
 // needs nothing: the server marked the same element with autofocus.
 export function useFocusOnChange(id: string | null, trigger: unknown): void {
@@ -16,7 +26,7 @@ export function useFocusOnChange(id: string | null, trigger: unknown): void {
   useEffect(() => {
     if (last.current === trigger) return;
     last.current = trigger;
-    if (id !== null) document.getElementById(id)?.focus();
+    if (id !== null) focusWithError(id);
   }, [trigger, id]);
 }
 

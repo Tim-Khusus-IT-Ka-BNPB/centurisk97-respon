@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import type { Card } from "../../../../src/contract/card";
 import { rowParts } from "../../../../src/copy/values";
 import { problemOf, problemText } from "../../../lib/envelope";
+import { useFocusOnChange } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
 import { CardShell, TurnForm, useDraftView, useFocusField, usePostedOptions, usePostedValue } from "./CardShell";
 import { OptionAction, SaveAction, useCharCount } from "./FormCards";
@@ -29,17 +30,17 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
   const dateProblem = problemOf(envelope, "date");
   const dateTarget = focus === "date" ? dateFocusTarget(picked) : null;
   const refused = dateProblem ? errorIdOf("date") : undefined;
-  const [halfHour, setHalfHour] = useState(false);
+  // One for each press, so each is answered.
+  const [halfHour, setHalfHour] = useState<object | null>(null);
+  useFocusOnChange(halfHour === null ? null : "hour", halfHour);
   // A box half filled in ("14:--") goes out as an empty one, so only the page can tell it from an hour not given.
   const holdHalfHour = (event: FormEvent<HTMLFormElement>) => {
     const form = event.currentTarget;
     const box = form.elements.namedItem("hour") as HTMLInputElement;
     const ids = new FormData(form).getAll("optionIds");
     const half = box.validity.badInput && !ids.includes("hourUnknown") && !ids.includes("olderThan30Days");
-    setHalfHour(half);
-    if (!half) return;
-    event.preventDefault();
-    box.focus();
+    setHalfHour(half ? {} : null);
+    if (half) event.preventDefault();
   };
   const option = (id: string) => card.options.find((choice) => choice.id === id);
   const days = DAYS.flatMap((id) => card.options.filter((choice) => choice.id === id));
@@ -94,7 +95,7 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
           <Field
             id="hour"
             label={t("card.timeCard.hour")}
-            error={halfHour ? t("fieldError.time.hourFormat") : problemText(t, problemOf(envelope, "hour"))}
+            error={halfHour !== null ? t("fieldError.time.hourFormat") : problemText(t, problemOf(envelope, "hour"))}
             focus={focus === "hour"}
             className="dim-when-hour-unknown flex min-w-0 flex-col gap-1.5 transition-opacity duration-150 motion-reduce:transition-none"
           >

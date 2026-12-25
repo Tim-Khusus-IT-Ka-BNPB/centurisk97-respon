@@ -49,6 +49,21 @@ describe("page hooks", () => {
     expect(document.activeElement?.id).toBe("a");
   });
 
+  test("a field with what is wrong with it brings both in sight, the field last", () => {
+    document.body.innerHTML = '<input id="hour"><p id="hour-error">Belum terbaca</p>';
+    const seen: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element, options) {
+      seen.push(this.id);
+      expect(options).toEqual({ block: "nearest", behavior: "instant" });
+    };
+    const { rerender } = renderHook(({ trigger }) => useFocusOnChange("hour", trigger), {
+      initialProps: { trigger: 1 },
+    });
+    rerender({ trigger: 2 });
+    expect(document.activeElement?.id).toBe("hour");
+    expect(seen).toEqual(["hour-error", "hour"]);
+  });
+
   test("sending waits until the retry time, then opens", () => {
     vi.useFakeTimers();
     const now = Date.now();

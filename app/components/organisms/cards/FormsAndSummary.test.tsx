@@ -165,6 +165,10 @@ describe("the time card", () => {
     save();
     expect((await screen.findByText(/^Jam belum terbaca/)).closest("p")?.id).toBe("hour-error");
     expect(document.activeElement).toBe(hour);
+    // Told at every press.
+    (document.activeElement as HTMLElement).blur();
+    save();
+    await waitFor(() => expect(document.activeElement).toBe(hour));
     expect(posts).toEqual([]);
     // Said not to be known, or too long ago to ask, it is let go.
     fireEvent.click(screen.getByLabelText("Tidak tahu jamnya"));
