@@ -162,6 +162,8 @@ describe("photo card", () => {
     vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) =>
       init?.method === "POST" ? new Promise<Response>(() => {}) : Response.json([]),
     );
+    // jsdom makes no address of a file it holds itself.
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
     const hold = vi.fn();
     const draft = { ...SAMPLE_DRAFTS.photos, card: { ...card, videos: true } as PhotosCard };
     renderPage(
@@ -181,6 +183,7 @@ describe("photo card", () => {
     fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     expect(next.getAttribute("aria-disabled")).toBeNull();
     expect(hold.mock.calls).toEqual([[true], [false]]);
+    vi.restoreAllMocks();
   });
 
   test("a reading older than 9 minutes is read again first", async () => {
