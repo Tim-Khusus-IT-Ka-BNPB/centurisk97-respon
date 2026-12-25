@@ -10,13 +10,15 @@ export function useBusy(value: string, name = INTENT): boolean {
   return navigation.state !== "idle" && navigation.formData?.getAll(name).includes(value) === true;
 }
 
-// Focuses a field with what is wrong with it, which stands under it, in sight too; in too little room, the field.
+// Focuses a field with what is wrong with it, which stands under it, and its name, over it, in sight too; in too little
+// room, the name and the field.
 function focusWithError(id: string): void {
-  const element = document.getElementById(id);
+  const element = document.getElementById(id) as HTMLInputElement | null;
   const error = document.getElementById(errorIdOf(id));
   element?.focus({ preventScroll: error !== null });
   if (error !== null)
-    for (const one of [error, element]) one?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    for (const one of [error, element, element?.labels?.[0]])
+      one?.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
 // A part of the page just opened comes into sight whole, and the field in it takes the focus.

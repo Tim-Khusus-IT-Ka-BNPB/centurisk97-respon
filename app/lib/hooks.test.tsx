@@ -49,8 +49,9 @@ describe("page hooks", () => {
     expect(document.activeElement?.id).toBe("a");
   });
 
-  test("a field with what is wrong with it brings both in sight, the field last", () => {
-    document.body.innerHTML = '<input id="hour"><p id="hour-error">Belum terbaca</p>';
+  test("a field with what is wrong with it brings both in sight, and its name last", () => {
+    document.body.innerHTML =
+      '<label id="hour-name" for="hour">Pukul</label><input id="hour"><p id="hour-error">Belum terbaca</p>';
     const seen: string[] = [];
     Element.prototype.scrollIntoView = function (this: Element, options) {
       seen.push(this.id);
@@ -61,7 +62,7 @@ describe("page hooks", () => {
     });
     rerender({ trigger: 2 });
     expect(document.activeElement?.id).toBe("hour");
-    expect(seen).toEqual(["hour-error", "hour"]);
+    expect(seen).toEqual(["hour-error", "hour", "hour-name"]);
   });
 
   test("sending waits until the retry time, then opens", () => {
