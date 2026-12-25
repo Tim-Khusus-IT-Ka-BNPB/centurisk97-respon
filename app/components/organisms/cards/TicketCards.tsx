@@ -1,6 +1,6 @@
 import { ActionRow, buttonStyles, FieldError, Icon, useHydrated, useMountFocus } from "@centurisk97/platform/kit";
-import { useEffect, useState } from "react";
-import { Form, Link, useNavigation, useNavigationType, useSearchParams } from "react-router";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Form, Link, useNavigate, useNavigation, useNavigationType, useSearchParams } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { Tracking } from "../../../../src/contract/tracking";
 import { qrModules, qrPath } from "../../../../src/domain/qr";
@@ -156,17 +156,31 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
   const pose = sigapPose(draft);
   const [search] = useSearchParams();
   const rating = search.has("rate");
+  const navigate = useNavigate();
+  // Drawn open for a page with no script; the browser's own way then keeps the keyboard and a screen reader inside it.
+  const over = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    if (typeof over.current?.showModal !== "function") return;
+    over.current.removeAttribute("open");
+    over.current.showModal();
+  }, []);
   // The whole of the thanks is one way on, so that takes the focus: a heading inside it would send the next Tab behind.
   const onward = useMountFocus<HTMLAnchorElement>(!rating);
   const question = useMountFocus<HTMLHeadingElement>(rating);
   const problem = problemOf(envelope, "rating");
   const sending = useNavigation().state !== "idle";
   return (
-    <div
+    <dialog
+      ref={over}
+      open
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="thanks-title"
-      className="fixed inset-0 z-50 flex items-center-safe justify-center overflow-y-auto navy p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-on-hero"
+      onCancel={(event) => {
+        event.preventDefault();
+        navigate("?lewati", { replace: true, preventScrollReset: true });
+      }}
+      className="fixed inset-0 z-50 m-0 flex size-full max-h-none max-w-none items-center-safe justify-center overflow-y-auto navy p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-on-hero"
     >
       <NationMap className="pointer-events-none absolute inset-x-0 bottom-[6%] opacity-50 md:opacity-20" />
       {rating ? (
@@ -227,7 +241,7 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
             </span>
           </span>
           <span className="pt-2 text-on-hero-muted">{t("card.sent.thanks.label")}</span>
-          <h2 id="thanks-title" className="text-display text-balance">
+          <h2 id="thanks-title" className="max-w-full text-display text-balance wrap-anywhere">
             {t("card.sent.thanks.title", { firstName: card.firstName })}
           </h2>
           <span className="my-1 flex flex-col gap-1">
@@ -247,7 +261,7 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
           </span>
         </Link>
       )}
-    </div>
+    </dialog>
   );
 }
 

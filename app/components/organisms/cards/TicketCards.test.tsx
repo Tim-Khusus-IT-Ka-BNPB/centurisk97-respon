@@ -203,6 +203,26 @@ describe("ticket card", () => {
     await waitFor(() => expect(document.activeElement).toBe(question));
   });
 
+  test("the thanks lie over the page by the browser's own way, and Escape skips them", async () => {
+    const shown = vi.fn(function (this: HTMLDialogElement) {
+      // As a browser does: one drawn open already is refused.
+      if (this.hasAttribute("open")) throw new DOMException("open", "InvalidStateError");
+      this.setAttribute("open", "");
+    });
+    Object.assign(HTMLDialogElement.prototype, { showModal: shown });
+    try {
+      draw(SAMPLE_DRAFTS.sent);
+      const dialog = await screen.findByRole("alertdialog");
+      expect(shown).toHaveBeenCalledOnce();
+      const pressed = new Event("cancel", { cancelable: true });
+      fireEvent(dialog, pressed);
+      expect(pressed.defaultPrevented).toBe(true);
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    } finally {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    }
+  });
+
   test("a rating posts the number and the choice, and a refused one says the allowed values", async () => {
     const posts: Record<string, FormDataEntryValue>[] = [];
     const action = async ({ request }: { request: Request }) => {
