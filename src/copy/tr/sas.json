@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Pencarian wilayah ndekman bise dijangkau mensak ini. Periksa sinyal, terus cobe malik.",
   "info.search.limit": "Jaringan internet sak side pakai sedeng tepake akeh pelapor, jari pencarian tempat lekan jaringan ni tebatasi {limit} per jam. Lanjutang mulai {retryTime}, atau pakai jaringan len.",
   "info.search.retry": "Cobe malik",
+  "info.threat.HJN": "Ujan",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",
   "info.threat.API": "Titik panas",

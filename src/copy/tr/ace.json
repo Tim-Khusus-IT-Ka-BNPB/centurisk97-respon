@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Pancarian wilayah mantöng hana jeuet geujangkoë jinoë. Periksa sinyal, laju cuba lom.",
   "info.search.limit": "Jaringan internet nyang droneuh pakek na geupakek le ureuëng pelapor, jadi pancari tempat nibak jaringan nyoe geuhad {limit} tiep jeum. Lanjut mulai {retryTime}, atawa pakek jaringan laén.",
   "info.search.retry": "Cuba lom",
+  "info.threat.HJN": "Ujeuën",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanoh longsor",
   "info.threat.API": "Titék panas",

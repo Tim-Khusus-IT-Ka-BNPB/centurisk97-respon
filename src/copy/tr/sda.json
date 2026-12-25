@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Pencarian wilayah tae' mala' dijangka wattu iate. Periksai sinyal, anna cobai ulang.",
   "info.search.limit": "Jaringan internet tipake kita' tipake buda to mellaporan, jadi pencarian tempat dio jaringan aya' tibatasi {limit} tiap jam. Lanjutkan mulai {retryTime}, ba'tu pake jaringan len.",
   "info.search.retry": "Cobai ulang",
+  "info.threat.HJN": "Uran",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",
   "info.threat.API": "Titik panas",

@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Pancarian wilayah alun bisa dijangkau kini. Periksa sinyal, lalu cubo lai.",
   "info.search.limit": "Jaringan internet nan sanak pakai sadang dipakai banyak pelapor, jadi pancarian tempat dari jaringan ko dibatasi {limit} per jam. Lanjuikan mulai {retryTime}, atau pakai jaringan lain.",
   "info.search.retry": "Cubo lai",
+  "info.threat.HJN": "Hujan",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",
   "info.threat.API": "Titiak paneh",

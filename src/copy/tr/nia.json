@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Wamalui wilayah lö tola ba zisi. Ila sinyal, ba fa'ohe'ö dania.",
   "info.search.limit": "Jaringan internet si tefake ya'ugö no tefake ba pelapor si tebai, ena'ö pencarian tempat börö ba jaringan andrö ni-batasi {limit} ba tiap jam. Lanjutkan börö {retryTime}, ma fake jaringan lain.",
   "info.search.retry": "Fa'ohe'ö dania",
+  "info.threat.HJN": "Udan",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanö longsor",
   "info.threat.API": "Titik panas",

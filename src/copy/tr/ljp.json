@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Pencarian wilayah belum bisa dijangkau sekarang. Periksa sinyal, kuwasa cuba lagi.",
   "info.search.limit": "Jaringan internet sai ikam pakai lagi dipakai banyak pelapor, jadi pencarian tempat jak jaringan ani dibatasi {limit} per jam. Lanjutkan mulai {retryTime}, atau pakai jaringan lain.",
   "info.search.retry": "Cuba lagi",
+  "info.threat.HJN": "Ujan",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanoh longsor",
   "info.threat.API": "Titik panas",

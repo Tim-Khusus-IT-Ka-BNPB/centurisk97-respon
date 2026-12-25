@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Pamilarian wilayah teu acan tiasa dijangkau ayeuna. Pariksa sinyal, teras cobian deui.",
   "info.search.limit": "Jaringan internét anu dianggo ku Bapa/Ibu nuju dianggo ku seueur pelapor, janten pamilarian tempat ti jaringan ieu diwatesan {limit} per jam. Tiasa diteruskeun ti {retryTime}, atanapi anggo jaringan sanés.",
   "info.search.retry": "Cobian deui",
+  "info.threat.HJN": "Hujan",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Taneuh longsor",
   "info.threat.API": "Titik panas",

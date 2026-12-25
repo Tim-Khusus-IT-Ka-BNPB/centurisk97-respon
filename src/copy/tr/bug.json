@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Pencarian wilayah de'pa weddingngi ricapai makkokkoe. Periksai sinyal, nainappa cobai paimeng.",
   "info.search.limit": "Jaringan internet iya ripakeki' engka ripake pallapo' maega, jadi pappaccarii onrong polé ri jaringan iyé ribatasi {limit} ri se'di jam. Lanjutkanni polé ri {retryTime}, iyaré pake jaringan laing.",
   "info.search.retry": "Cobai paimeng",
+  "info.threat.HJN": "Bosi",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tana longsor",
   "info.threat.API": "Titik panas",

@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Pancarian wilayah balum kawa dijangkau wayah ini. Periksa sinyal, lalu coba pulang.",
   "info.search.limit": "Jaringan internet nang pian pakai sadang dipakai banyak pelapor, jadi pancarian tampat dari jaringan ini dibatasi {limit} sajam. Sambung mulai {retryTime}, atau pakai jaringan nang lain.",
   "info.search.retry": "Coba pulang",
+  "info.threat.HJN": "Hujan",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",
   "info.threat.API": "Titik panas",

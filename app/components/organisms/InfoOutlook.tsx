@@ -2,6 +2,7 @@ import { Icon, type IconName } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
 import type { OutlookView } from "../../../src/contract/outlook";
 import { dateTimeText, weekdayText } from "../../../src/copy/time";
+import { dayLevel } from "../../../src/domain/forecast";
 import { cn } from "../../lib/cn";
 import { LEVEL_FILL, type Level } from "../../lib/levels";
 import { SECTION_TITLE } from "../../lib/look";
@@ -13,10 +14,6 @@ import { landOf, RegencyMap } from "./RegencyMap";
 
 type Day = OutlookView["days"][number];
 type Threat = Day["threats"][number];
-
-// A day's highest level, of its rain and its threats.
-const dayLevel = (day: Day): Level =>
-  Math.max(day.rainLevel ?? 0, ...day.threats.map((threat) => threat.level)) as Level;
 
 // Each threat of the three days once, at its highest level, highest first.
 function threatsOf(outlook: OutlookView): readonly Threat[] {

@@ -9,13 +9,13 @@ import {
 import { referenceFile } from "../adapters/postgres/reports";
 import type { Feed, FeedEntry, Newest, Watch } from "../contract/publicFeed";
 import type { Cluster } from "../domain/clusters";
+import { localDate } from "../domain/eventTime";
 import { FEED_MOST, type FeedPeriod, feedSince } from "../domain/feedPeriod";
 import type { EventTimeValue, PlaceValue } from "../domain/fieldState";
 import { checkForecastFile, warningsOf } from "../domain/forecast";
 import { impactOf } from "../domain/impact";
 import { regencyPoint } from "../domain/nationMap";
 import { checkVolcanoFile, volcanoSummary } from "../domain/volcano";
-import { warningsAhead } from "../domain/warnings";
 import { hmacKey } from "../platform/keys";
 import type { StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
@@ -237,12 +237,13 @@ export type WatchAnswer =
   | { readonly kind: "ok"; readonly watch: Watch }
   | { readonly kind: "limit"; readonly refusal: LimitRefusal };
 
-// What is on watch, for anyone: the outlook's regencies at Waspada or above, and the volcanoes at
-// Siaga or Awas, each from its upstream file as imported. The regencies are those the nation's map counts (maps.ts);
-// an outlook too old for the map is listed whole, under the time it was made.
+// What is on watch, for anyone: the outlook's regencies at Waspada or above today and the days ahead, and the volcanoes
+// at Siaga or Awas, each from its upstream file as imported. The regencies are those the nation's map counts (maps.ts);
+// an outlook too old for the map is still listed, under the time it was made, until its last day is over.
 export async function watchView(bindings: ServiceBindings, address: string): Promise<WatchAnswer> {
   const refusal = await checkLimits(bindings, [["address.feed", { kind: "address", bucket: address }]]);
   if (refusal) return { kind: "limit", refusal };
+  const today = localDate(bindings.clock.now(), "WIB");
   const [forecast, volcanoes] = await Promise.all([
     referenceFile(bindings.db, "forecast").then(checkForecastFile),
     referenceFile(bindings.db, "volcanoes").then(checkVolcanoFile),
@@ -251,11 +252,11 @@ export async function watchView(bindings: ServiceBindings, address: string): Pro
     kind: "ok",
     watch: {
       forecast:
-        forecast === null
+        forecast === null || !forecast.kode.HJN?.hari.some((date) => date >= today)
           ? null
           : {
               madeAt: forecast.dibuat,
-              regencies: (warningsAhead(forecast, bindings.clock.now()) ?? warningsOf(forecast)).map((one) => ({
+              regencies: warningsOf(forecast, today).map((one) => ({
                 ...one,
                 threats: [...one.threats],
                 at: regencyPoint(one.regencyCode),

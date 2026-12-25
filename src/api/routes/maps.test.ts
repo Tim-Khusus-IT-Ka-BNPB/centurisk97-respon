@@ -62,14 +62,16 @@ describe("the outlook over the country", () => {
     expect((await open(`${NATION}.svg`, next)).headers.get("x-version")).toBe(nation.version);
   });
 
-  test("the list of the regencies on watch counts the same days, and is whole once the outlook is too old", async () => {
+  test("the list of the regencies on watch counts the same days, and is not known once they are over", async () => {
     const levels = async (now: string) => {
       const response = await open("/feed/watch", testBindings({}, { clock: manualClock(now) }).bindings);
       return watchSchema.parse(await response.json()).forecast?.regencies.map((one) => one.level);
     };
     expect(await levels("2026-11-26T16:59:00Z")).toEqual([3, 2]);
     expect(await levels("2026-11-26T17:00:00Z")).toEqual([3, 1]);
-    expect(await levels("2026-12-24T08:00:00Z")).toEqual([3, 2]);
+    // Too old for the map, its last day is still told of.
+    expect(await levels("2026-11-28T16:59:00Z")).toEqual([3]);
+    expect(await levels("2026-11-28T17:00:00Z")).toBeUndefined();
   });
 
   test("none to read, or one too old, is null and no picture, never a calm map", async () => {

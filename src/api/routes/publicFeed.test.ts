@@ -365,6 +365,13 @@ describe("what is on watch", () => {
     expect((await phone.call("GET", "/feed/watch")).status).toBe(429);
   });
 
+  test("an outlook whose last day is over is cannot know, never calm", async () => {
+    const now = clock.now();
+    clock.set(Date.parse("2026-11-28T17:00:00Z"));
+    expect((await browser(fetchApi).call("GET", "/feed/watch")).json).toMatchObject({ forecast: null });
+    clock.set(now);
+  });
+
   test("a file missing is cannot know, never calm", async () => {
     await query`delete from reference_file where name in ('forecast', 'volcanoes')`;
     expect((await browser(fetchApi).call("GET", "/feed/watch")).json).toEqual({ forecast: null, volcanoes: null });

@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Pangaluluan wilayah dang boi saonari. Parhatiihon sinyal, laos cobai muse.",
   "info.search.limit": "Jaringan internet na dipakke hamu dipakke ni torop pelapor, gabe pandapotan tempat sian jaringan on dibatasi {limit} sajam. Lanjuthon sian {retryTime}, manang pakke jaringan na asing.",
   "info.search.retry": "Cobai muse",
+  "info.threat.HJN": "Udan",
   "info.threat.BNJ": "Bah",
   "info.threat.LSR": "Tano rubuh",
   "info.threat.API": "Titik panas",

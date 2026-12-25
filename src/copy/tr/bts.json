@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Panapihan wilayah lang dob boi ijalo sonari. Parsiksa sinyal, dob ai cuba muse.",
   "info.search.limit": "Jaringan internet na ipakei Ham ipakei buei pamanlapor, gabe pangindo-indo hutanan humbani jaringan on ibatasi {limit} bani sada jam. Lanjuthon hun {retryTime}, atap pakei jaringan na legan.",
   "info.search.retry": "Cuba muse",
+  "info.threat.HJN": "Udan",
   "info.threat.BNJ": "Bah",
   "info.threat.LSR": "Tanoh longsor",
   "info.threat.API": "Titik panas",

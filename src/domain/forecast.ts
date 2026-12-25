@@ -101,6 +101,12 @@ type OutlookDay = {
   readonly threats: readonly { readonly code: string; readonly label: string; readonly level: Level }[];
 };
 
+// A day's highest level, of its rain and its threats: the one rule for a regency's page, the map and the list.
+export const dayLevel = (day: {
+  readonly rainLevel: Level | null;
+  readonly threats: readonly { readonly level: Level }[];
+}): Level => Math.max(day.rainLevel ?? 0, ...day.threats.map((threat) => threat.level)) as Level;
+
 export type Outlook = {
   readonly regencyName: string;
   readonly provinceName: string;
@@ -109,9 +115,9 @@ export type Outlook = {
   readonly advice: readonly { readonly date: string; readonly text: string }[];
 };
 
-// A regency's three days ("11.08"), or null when the file has none for it. The days are the rain's; another hazard may
-// have been made for other days, so its figures are found by their date.
-export function outlookOf(file: ForecastFile, regencyCode: string): Outlook | null {
+// A regency's three days ("11.08"), or those from a date on; null when the file has none for it. The days are the
+// rain's; another hazard may have been made for other days, so its figures are found by their date.
+export function outlookOf(file: ForecastFile, regencyCode: string, from = ""): Outlook | null {
   const regency = file.kab.find((one) => one.id === regencyCode.replace(".", ""));
   if (regency === undefined) return null;
   const rain = file.kode.HJN as ForecastFile["kode"][string];
@@ -135,10 +141,11 @@ export function outlookOf(file: ForecastFile, regencyCode: string): Outlook | nu
     regencyName: regency.nama,
     provinceName: regency.pn,
     madeAt: file.dibuat,
-    days,
-    advice: file.waspada
-      .filter((one) => one.kab === regency.id && rain.hari[one.tenggang - 1] !== undefined)
-      .map((one) => ({ date: rain.hari[one.tenggang - 1] as string, text: one.maka })),
+    days: days.filter((day) => day.date >= from),
+    advice: file.waspada.flatMap((one) => {
+      const date = rain.hari[one.tenggang - 1];
+      return one.kab === regency.id && date !== undefined && date >= from ? [{ date, text: one.maka }] : [];
+    }),
   };
 }
 
@@ -146,30 +153,28 @@ export type RegencyWarning = {
   readonly regencyCode: string;
   readonly regencyName: string;
   readonly provinceName: string;
-  // The highest level of its threats over the days, and the codes of the threats at that level.
+  // The highest level over the days, and the codes of the threats at that level, or the rain's when it stands above them.
   readonly level: Exclude<Level, 0>;
   readonly threats: readonly string[];
 };
 
-// Upstream's Peringatan view (DP-11): every regency whose threats reach Waspada or above on any of
-// the days, or of those from a date on, highest first, then by name.
+// Upstream's Peringatan view (DP-11), its rain counted as a regency's own page counts it: every regency at Waspada or
+// above on any of the days, or of those from a date on, highest first, then by name.
 export function warningsOf(file: ForecastFile, from = ""): readonly RegencyWarning[] {
   return file.kab
     .flatMap((regency) => {
       const code = `${regency.id.slice(0, 2)}.${regency.id.slice(2)}`;
-      const threats = (outlookOf(file, code) as Outlook).days
-        .filter((day) => day.date >= from)
-        .flatMap((day) => day.threats);
-      const level = Math.max(0, ...threats.map((one) => one.level));
+      const { days } = outlookOf(file, code, from) as Outlook;
+      const level = Math.max(0, ...days.map(dayLevel));
       if (level === 0) return [];
-      const top = [...new Set(threats.filter((one) => one.level === level).map((one) => one.code))];
+      const threats = days.flatMap((day) => day.threats).filter((one) => one.level === level);
       return [
         {
           regencyCode: code,
           regencyName: regency.nama,
           provinceName: regency.pn,
           level: level as Exclude<Level, 0>,
-          threats: top,
+          threats: threats.length === 0 ? ["HJN"] : [...new Set(threats.map((one) => one.code))],
         },
       ];
     })

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import SEED from "../../db/reference/forecast.json";
-import { cellLevel, checkForecastFile, type ForecastFile, outlookOf, warningsOf } from "./forecast";
+import { cellLevel, checkForecastFile, type ForecastFile, type Outlook, outlookOf, warningsOf } from "./forecast";
 
 describe("the outlook file", () => {
   test("the seed passes its contract; a file without rain, regencies or a date does not", () => {
@@ -179,6 +179,23 @@ describe("the regencies on watch", () => {
       { regencyCode: "11.03", regencyName: "Kab. Alfa", provinceName: "Uji", level: 1, threats: ["BNJ"] },
       { regencyCode: "11.02", regencyName: "Kab. Beta", provinceName: "Uji", level: 1, threats: ["BNJ", "LSR"] },
     ]);
+  });
+
+  test("rain above every threat makes the level and is named; at a threat's own level the threat is", () => {
+    const uji = regency("1101", "Kab. Uji", [1, 0, 0], [0, 0, 0]);
+    const rain = (tot: number) => ({ ...uji, HJN: [[tot], [0], [0]] });
+    const wet = (tot: number) =>
+      warningsOf({ ...file(rain(tot)), kode: { ...SEED.kode, HJN: { ...SEED.kode.HJN, kol: ["tot"] } } } as never).map(
+        (one) => [one.level, one.threats],
+      );
+    expect([wet(10), wet(30), wet(60)]).toEqual([[[1, ["BNJ"]]], [[1, ["BNJ"]]], [[2, ["HJN"]]]]);
+  });
+
+  test("a regency's own page from a date on holds that day, the days after it and their advice", () => {
+    const from = outlookOf(SEED as never, "11.08", "2026-11-27") as Outlook;
+    expect([from.days.map((day) => day.date), from.advice]).toEqual([["2026-11-27", "2026-11-28"], []]);
+    expect(outlookOf(SEED as never, "11.08", "2026-11-26")?.advice).toHaveLength(1);
+    expect(outlookOf(SEED as never, "11.08", "2026-11-29")?.days).toEqual([]);
   });
 
   test("from a date on, only what that day and the days after it hold", () => {

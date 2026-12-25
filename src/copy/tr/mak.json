@@ -2041,6 +2041,7 @@
   "info.search.unreachable": "Pa'kaluru wilayah tenapa kulle nijangkau kamma-kammaya. Periksai sinyal, nampa cobai ulang.",
   "info.search.limit": "Jaringang internet nipaketa nipake ero pelapor lompo, jari pencarian tempat battu ri jaringang anne nibatasi {limit} tiap jam. Ammuko pole battu ri {retryTime}, yareka pakei jaringang lain.",
   "info.search.retry": "Cobai ulang",
+  "info.threat.HJN": "Bosi",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tana longsor",
   "info.threat.API": "Titik bambang",

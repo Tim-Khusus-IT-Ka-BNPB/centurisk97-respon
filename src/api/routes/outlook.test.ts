@@ -1,11 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { outlookSchema } from "../../contract/outlook";
 import { type Database, run, sql } from "../../platform/database";
-import { browser, failingDatabase, query, testBindings, testDatabase } from "../../testing/api";
+import { browser, failingDatabase, manualClock, query, testBindings, testDatabase } from "../../testing/api";
 import { api } from "../app";
 import type { ApiBindings } from "../context";
 
-const { bindings } = testBindings();
+// The day the seed's outlook was made, in the morning.
+const MADE = "2026-11-26T03:00:00Z";
+const clock = manualClock(MADE);
+const { bindings } = testBindings({}, { clock });
 let db: Database = testDatabase();
 const fetchApi = (request: Request) => api.app.fetch(request, { ...bindings, db } satisfies ApiBindings);
 const open = (query: string) => browser(fetchApi).call("GET", `/outlook${query}`);
@@ -32,6 +35,20 @@ describe("a regency's outlook", () => {
         { code: "LSR", label: "Longsor", level: 1 },
       ],
     });
+  });
+
+  test("a day that is over is not shown, nor its advice; with none left it is cannot know", async () => {
+    const at = async (time: string) => {
+      clock.set(Date.parse(time));
+      const read = await open("?regency=11.08");
+      const { days, advice } = read.status === 200 ? outlookSchema.parse(read.json) : { days: [], advice: [] };
+      return [read.status, days.map((day) => day.date), advice.length];
+    };
+    // The day turns at midnight in Jakarta.
+    expect(await at("2026-11-26T16:59:00Z")).toEqual([200, ["2026-11-26", "2026-11-27", "2026-11-28"], 1]);
+    expect(await at("2026-11-26T17:00:00Z")).toEqual([200, ["2026-11-27", "2026-11-28"], 0]);
+    expect(await at("2026-11-28T17:00:00Z")).toEqual([503, [], 0]);
+    clock.set(Date.parse(MADE));
   });
 
   test("with no BPBD of its own, the national line", async () => {
