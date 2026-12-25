@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { createRoutesStub, useActionData, useLoaderData, useNavigate, useRevalidator } from "react-router";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Nation } from "../../../src/contract/outlook";
 import { TextContext } from "../../lib/text";
 import { OUTLOOK } from "../../testing/outlook";
@@ -16,6 +16,7 @@ const NATION: Nation = {
   counts: { awas: 1, siaga: 2, waspada: 3 },
   marks: [{ code: "11.08", name: "Kab. Uji", level: 3, threats: ["BNJ"], x: 100, y: 100, label: null }],
 };
+const NONE: InfoLoad = { kind: "none", query: "" };
 const OUTLOOK_LOAD = { kind: "outlook", code: "11.08", outlook: OUTLOOK } as const;
 const draw = (load: InfoLoad) => renderPage(<InfoScreen load={load} savedAt={SAVED} />, { path: "/info" });
 // The page as its route draws it, what it reads changing under it.
@@ -267,9 +268,17 @@ const Served = () => (
 );
 
 describe("the phone's place opens its regency", () => {
+  const shown = vi.fn();
+  beforeEach(() => {
+    shown.mockClear();
+    Element.prototype.scrollIntoView = function (this: Element, how) {
+      shown(this.textContent, how);
+    };
+  });
   const geolocation = (outcome: { readonly lat: number } | { readonly code: number }) =>
     vi.stubGlobal("navigator", {
       ...navigator,
+      onLine: true,
       geolocation: {
         getCurrentPosition(ok: PositionCallback, fail: PositionErrorCallback) {
           if ("code" in outcome) fail({ code: outcome.code } as GeolocationPositionError);
@@ -321,6 +330,49 @@ describe("the phone's place opens its regency", () => {
         .map((one) => one.textContent)
         .join(" "),
     ).toMatch(/\S/);
+  });
+
+  test("a place that cannot be sent is told in sight on the page as it stands, and told anew at each press", async () => {
+    geolocation({ lat: 5.14705 });
+    const regencies = [{ code: "11.08", name: "Kab. Aceh Utara", provinceName: "Aceh", via: null }];
+    let answer = async (): Promise<unknown> => ({ located: "lost" });
+    pages({ "?q=aceh": { kind: "results", query: "aceh", regencies } }, () => answer());
+    const button = await screen.findByRole("button", { name: "Pakai lokasi saat ini" });
+    const field = screen.getByRole("searchbox") as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "Ponti" } });
+    fireEvent.click(button);
+    const words = "Pencarian wilayah belum bisa dijangkau sekarang. Periksa sinyal, lalu coba lagi.";
+    expect((await screen.findByRole("alert")).textContent).toBe(words);
+    expect(shown.mock.calls).toEqual([[words, { block: "nearest" }]]);
+    // What was typed and what was found before both stay.
+    expect(field.value).toBe("Ponti");
+    expect(screen.getByRole("link", { name: "Kab. Aceh Utara, Aceh" })).toBeTruthy();
+    // While it is tried again the old answer is gone.
+    answer = never;
+    fireEvent.click(button);
+    expect(await screen.findByRole("button", { name: "Membaca lokasi..." })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  test("a place read after another was searched for opens nothing", async () => {
+    let found: PositionCallback = () => {};
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      onLine: true,
+      geolocation: { getCurrentPosition: (ok: PositionCallback) => (found = ok) },
+    });
+    const posted = vi.fn(async () => null);
+    pages({ "": { kind: "start", query: "" }, "?regency=11.08": OUTLOOK_LOAD, "?q=ab": NONE }, posted);
+    fireEvent.click(await screen.findByRole("button", { name: "Pakai lokasi saat ini" }));
+    expect(screen.getByRole("button", { name: "Membaca lokasi..." })).toBeTruthy();
+    await act(async () => router.go("/info?q=ab"));
+    expect(screen.getByRole("button", { name: "Pakai lokasi saat ini" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Pakai lokasi saat ini" }));
+    await act(async () => router.go("/info?regency=11.08"));
+    const at = { coords: { latitude: 5, longitude: 97, accuracy: 12 }, timestamp: 0 } as GeolocationPosition;
+    await act(async () => found(at));
+    expect(posted).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { level: 1, name: "Kab. Aceh Utara" })).toBeTruthy();
   });
 
   test("with no script the page offers the search alone", () => {

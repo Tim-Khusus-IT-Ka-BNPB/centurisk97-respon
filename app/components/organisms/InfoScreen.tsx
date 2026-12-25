@@ -85,29 +85,42 @@ function Results({ regencies }: { readonly regencies: readonly Regency[] }) {
   );
 }
 
-// What reading the phone's place came to on the server: no place of the data, or place data unreadable.
-export type Located = "none" | "unavailable";
+// What sending the phone's place came to: no place of the data, place data unreadable, or no answer at all.
+const LOCATED = { none: "info.locate.none", unavailable: "info.unavailable", lost: "info.search.unreachable" } as const;
+export type Located = keyof typeof LOCATED;
 
 type Reading = { readonly kind: "idle" | "reading" } | { readonly kind: "failed"; readonly reason: string };
+const IDLE: Reading = { kind: "idle" };
 
 // Reads the phone's place and opens its regency's three days; the reading goes in a post, never in the address.
 function useLocate() {
   const submit = useSubmit();
-  const sending = useNavigation().formData?.get("action") === "locate";
-  const [reading, setReading] = useState<Reading>({ kind: "idle" });
+  const here = useLocation();
+  const { location: next, formData } = useNavigation();
+  const sending = formData?.get("action") === "locate";
+  const [reading, setReading] = useState<Reading>(IDLE);
+  // A search sent or a page opened since is the later wish: what the phone reads after it goes nowhere.
+  const { key } = next ?? here;
+  const wish = useRef(key);
+  useEffect(() => {
+    wish.current = key;
+    setReading(IDLE);
+    return () => {
+      wish.current = "";
+    };
+  }, [key]);
   const read = async () => {
     setReading({ kind: "reading" });
     const result = await readPosition();
+    if (wish.current !== key) return;
     if (result.kind !== "read") {
       setReading({ kind: "failed", reason: result.kind });
       return;
     }
-    setReading({ kind: "idle" });
+    setReading(IDLE);
     const { lat, lon, accuracy } = result.position;
-    submit(
-      { action: "locate", lat: String(lat), lon: String(lon), accuracy: String(accuracy) },
-      { method: "post", action: "/info" },
-    );
+    // To the page's own address, which keeps the search it shows.
+    submit({ action: "locate", lat: String(lat), lon: String(lon), accuracy: String(accuracy) }, { method: "post" });
   };
   return {
     read,
@@ -142,8 +155,12 @@ function SearchStage({
   // Reading the place needs script, so a page without it keeps the search alone.
   const hydrated = useHydrated();
   const { read, busy, failed } = useLocate();
-  const untold = located === null ? null : located === "none" ? "info.locate.none" : "info.unavailable";
-  const told = failed === null ? untold : `card.placeSearch.${failed}`;
+  const answered = located === null || busy ? null : LOCATED[located];
+  const told = failed === null ? answered : `card.placeSearch.${failed}`;
+  // From under a long list of places the notice is out of sight.
+  useEffect(() => {
+    if (told !== null) document.getElementById("info-located")?.scrollIntoView({ block: "nearest" });
+  }, [told]);
   const found = load.kind === "results" && load.regencies.length > 0;
   return (
     <section className="navy overflow-x-clip">

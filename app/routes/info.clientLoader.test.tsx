@@ -36,14 +36,16 @@ beforeEach(async () => {
 const read = (query: string, serverLoader: () => Promise<unknown>) =>
   info.clientLoader({ request: new Request(`http://x/info${query}`), serverLoader } as Args);
 
-// The page in a browser, opened at the first load, and what the server answers a search with.
-function open(load: InfoLoad, answers: { search?: () => Promise<unknown> }) {
+// The page in a browser, opened at the first load; what the server answers a search and a reading with.
+function open(load: InfoLoad, answers: { search?: () => Promise<unknown>; place?: () => Promise<unknown> }) {
   const search = answers.search ?? (async () => page(load));
   const Stub = createRoutesStub([
     {
       path: "/info",
       Component: info.default as never,
       loader: ({ request }) => info.clientLoader({ request, serverLoader: search } as Args),
+      action: () => info.clientAction({ serverAction: answers.place } as Args),
+      shouldRevalidate: info.shouldRevalidate,
     },
   ]);
   return render(<Stub initialEntries={["/info"]} hydrationData={{ loaderData: { "0": page(load) } }} />);
@@ -89,5 +91,43 @@ describe("a search that does not come back", () => {
     await expect(read("?regency=61.71", offline)).rejects.toBeInstanceOf(TypeError);
     unmount();
     await expect(read("?q=pontianak", reload)).rejects.toBeInstanceOf(Response);
+  });
+});
+
+describe("the phone's place, sent", () => {
+  const locate = async (place: () => Promise<unknown>) => {
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      onLine: true,
+      geolocation: {
+        getCurrentPosition: (ok: PositionCallback) =>
+          ok({ coords: { latitude: 5.1, longitude: 97, accuracy: 12 }, timestamp: 0 } as GeolocationPosition),
+      },
+    });
+    const search = vi.fn(async () => page({ kind: "start", query: "" }));
+    open({ kind: "start", query: "" }, { search, place });
+    fireEvent.change(field(), { target: { value: "Ponti" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pakai lokasi saat ini" }));
+    const words = (await screen.findByRole("alert")).textContent;
+    vi.unstubAllGlobals();
+    // Nothing of the page is asked for again, for which there may be no signal either.
+    expect(search).not.toHaveBeenCalled();
+    expect(field().value).toBe("Ponti");
+    return words;
+  };
+
+  test("with no answer the page stays as it is, what is typed included, and says so", async () => {
+    expect(await locate(offline)).toMatch(UNREACHABLE);
+  });
+
+  test("a place of no regency is told as the service answers it", async () => {
+    expect(await locate(async () => ({ located: "none" }))).toMatch(/^Lokasi Anda belum cocok/);
+  });
+
+  test("any other read of the page goes on as the router has it", () => {
+    const asked = (actionResult: unknown, defaultShouldRevalidate: boolean) =>
+      info.shouldRevalidate({ actionResult, defaultShouldRevalidate } as Args);
+    expect([asked(undefined, true), asked(undefined, false), asked(null, true)]).toEqual([true, false, true]);
   });
 });

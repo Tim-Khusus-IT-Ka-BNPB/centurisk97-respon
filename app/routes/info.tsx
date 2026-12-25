@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { data, redirect } from "react-router";
+import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { PlaceResults } from "../../src/contract/card";
 import type { ErrorEnvelope } from "../../src/contract/errors";
 import type { OutlookView } from "../../src/contract/outlook";
@@ -117,6 +117,16 @@ export async function clientLoader({ request, serverLoader }: Route.ClientLoader
   const answer = await withinTimeout(serverLoader().catch(reloadAsLost));
   return isLost(answer) || answer.load.kind === "unreachable" ? keptWith(drawn, query.trim()) : answer;
 }
+
+// With script a reading that gets no answer leaves the page as it is, and what is typed on it.
+export async function clientAction({ serverAction }: Route.ClientActionArgs): Promise<{ readonly located: Located }> {
+  const answer = await withinTimeout(serverAction());
+  return isLost(answer) ? { located: "lost" } : answer;
+}
+
+// A reading that opened no regency changes nothing the page has read.
+export const shouldRevalidate = ({ actionResult, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) =>
+  actionResult?.located === undefined && defaultShouldRevalidate;
 
 export default function InfoRoute({ loaderData, actionData }: Route.ComponentProps) {
   const { load, nation, texts, savedAt } = loaderData;
