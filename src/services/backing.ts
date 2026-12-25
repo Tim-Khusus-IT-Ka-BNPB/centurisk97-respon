@@ -45,7 +45,10 @@ const READ_TRIES = 3;
 // Farther than the quake rule looks to either side of the report's time.
 const AROUND_MS = 2 * DAY_MS;
 
-type Sent = Pick<BackedReport, "draftId" | "hazardType" | "districtCode" | "sender" | "sentMs" | "states">;
+type Sent = Pick<
+  BackedReport,
+  "draftId" | "hazardType" | "districtCode" | "sender" | "numberKey" | "sentMs" | "states"
+>;
 
 // How many other senders say the same in the same district within a day of it, and whether a photo was taken there
 // and then.
@@ -58,6 +61,7 @@ export async function behind(
       hazardType: report.hazardType,
       districtCode: report.districtCode,
       sender: report.sender,
+      numberKey: report.numberKey,
       since: new Date(report.sentMs - DAY_MS),
       until: new Date(report.sentMs + DAY_MS),
     }),

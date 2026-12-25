@@ -52,6 +52,7 @@ describe("what the folder counts in no list", () => {
       hazardType: report.hazardType,
       districtCode: district,
       sender,
+      numberKey: "another-number",
       since,
       until: new Date(clock.now()),
     };

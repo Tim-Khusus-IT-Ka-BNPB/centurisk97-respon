@@ -29,6 +29,7 @@ export type BackedReport = {
   readonly districtCode: string;
   readonly sentMs: number;
   readonly sender: StrikeSubject;
+  readonly numberKey: string;
   readonly states: FieldStates;
   // Its own point, else its village's centre; null when neither is known.
   readonly point: Point | null;
@@ -112,6 +113,7 @@ export const backedOf = (found: BackedRow): BackedReport => ({
   districtCode: found.district_code,
   sentMs: Date.parse(found.sent_at),
   sender: strikeSubject({ ownerSlot: found.owner_slot, numberKey: found.number_key }),
+  numberKey: found.number_key,
   states: found.fields as FieldStates | null as FieldStates,
   point: found.lat === null || found.lon === null ? null : { lat: found.lat, lon: found.lon },
   triage: { tier: found.triage_tier, base: found.triage_base, reasons: found.triage_reasons },

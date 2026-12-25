@@ -135,7 +135,12 @@ export function insertReport(report: NewReport): Query[] {
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, at)
       values (${ticketNumber}, null, 'new', 'system', ${report.sentAt})`,
     freshFromOthers(
-      { hazardType: report.hazardType, districtCode: code.slice(0, 8), sender: strikeSubject(report) },
+      {
+        hazardType: report.hazardType,
+        districtCode: code.slice(0, 8),
+        sender: strikeSubject(report),
+        numberKey: report.numberKey,
+      },
       new Date(report.sentAt.getTime() - DAY_MS),
       report.sentAt,
     ),

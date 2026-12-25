@@ -12,23 +12,26 @@ export const sentBy = (sender: StrikeSubject): Query =>
     ? sql`(r.number_key = ${sender.key} and r.owner_slot = ${SESSION_SLOT})`
     : sql`r.owner_slot = ${sender.key}`;
 
-// Other senders who reported the same hazard in the same district in that time, none found not to be true
-// and none in the folder.
+// Other people who reported the same hazard in the same district in that time, none found not to be true and none in
+// the folder. One person can type many numbers on a phone, and one number on many phones: as many as there are of
+// both, and none under this report's own number.
 export async function otherReporters(
   db: Database,
   report: {
     readonly hazardType: string;
     readonly districtCode: string;
     readonly sender: StrikeSubject;
+    readonly numberKey: string;
     readonly since: Date;
     readonly until: Date;
   },
 ): Promise<number> {
   const found = await row<{ count: number }>(
     db,
-    sql`select count(distinct ${SENDER})::int as count from report r join ticket t on t.report_id = r.id
+    sql`select least(count(distinct ${SENDER}), count(distinct r.number_key))::int as count
+      from report r join ticket t on t.report_id = r.id
       where r.hazard_type = ${report.hazardType} and r.district_code = ${report.districtCode}
-        and not ${sentBy(report.sender)} and t.status <> 'invalid' and not t.doubted
+        and not ${sentBy(report.sender)} and r.number_key <> ${report.numberKey} and t.status <> 'invalid' and not t.doubted
         and r.sent_at > ${report.since} and r.sent_at <= ${report.until}`,
   );
   return (found as { count: number }).count;

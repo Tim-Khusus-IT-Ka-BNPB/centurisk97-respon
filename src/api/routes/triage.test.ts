@@ -20,7 +20,7 @@ let villages: string[] = [];
 beforeAll(async () => {
   const found = await query<{ code: string }>`
     select min(v.code) as code from place_village v join place_snapshot s on s.id = v.snapshot_id and s.active
-    where v.regency_code = '11.08' group by substr(v.code, 1, 8) order by 1 limit 4`;
+    where v.regency_code = '11.08' group by substr(v.code, 1, 8) order by 1 limit 5`;
   villages = found.map((one) => one.code);
 });
 
@@ -61,6 +61,20 @@ describe("a report is judged by the device or account it came from, not by the n
     expect(await reasonsOf(third)).not.toContain("otherReporters");
     const other = await send(browser(fetchApi), freshNumber().typed);
     expect(await reasonsOf(other)).toContain("otherReporters");
+  });
+
+  test("one number typed on several phones is one reporter", async () => {
+    const send = sendIn(villages[4] as string);
+    const number = freshNumber();
+    const first = await send(browser(fetchApi), number.typed);
+    await send(browser(fetchApi), number.typed);
+    expect(await reasonsOf(await send(browser(fetchApi), number.typed))).not.toContain("otherReporters");
+    // Beside another's report the three are one, whichever phone they came from.
+    const other = await send(browser(fetchApi), freshNumber().typed);
+    const [{ level, supports }] = (await query`select level, level_reasons -> 'supports' as supports from ticket
+      where ticket_number = ${other}`) as [{ level: string; supports: string[] }];
+    expect([level, supports.includes("otherPhones")]).toEqual(["belumTerkonfirmasi", false]);
+    expect(first).not.toBe(other);
   });
 
   test("a report found not true is no other reporter", async () => {

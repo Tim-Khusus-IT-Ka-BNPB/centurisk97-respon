@@ -263,7 +263,8 @@ describe("what comes to a report in the folder", () => {
       { hazard: string; name: string },
     ];
     const tell = (key: string, waitMs = 0) => {
-      const report = { hazardType: hazard, districtCode: district, sender: { subject: "device", key } as const };
+      const sender = { subject: "device", key } as const;
+      const report = { hazardType: hazard, districtCode: district, sender, numberKey: key };
       const at = new Date(clock.now());
       return atomically(testDatabase(), [
         inTurn(key),

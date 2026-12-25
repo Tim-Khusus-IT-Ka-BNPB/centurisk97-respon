@@ -91,10 +91,15 @@ export const freshFromData = (reportId: string, state: BackingState, at: Date): 
       and ticket_number = (select r.ticket_number from report r where r.id = ${reportId})
       and exists (select 1 from report_backing b where b.report_id = ${reportId} and not b.state in ('data', ${state}))`;
 
-// Another sender's report of the same hazard in the same district, sent within a day after it. One already told so is
+// Another person's report of the same hazard in the same district, sent within a day after it. One already told so is
 // left alone, and the rest are taken in one order, so that people who send in the same moment never wait in a circle.
 export const freshFromOthers = (
-  report: { readonly hazardType: string; readonly districtCode: string; readonly sender: StrikeSubject },
+  report: {
+    readonly hazardType: string;
+    readonly districtCode: string;
+    readonly sender: StrikeSubject;
+    readonly numberKey: string;
+  },
   since: Date,
   at: Date,
 ): Query =>
@@ -103,6 +108,7 @@ export const freshFromOthers = (
       select d.ticket_number from report_doubt d join report r on r.ticket_number = d.ticket_number
       where d.state = 'in' and not d.fresh_kinds @> '["otherPhone"]' and r.hazard_type = ${report.hazardType}
         and r.district_code = ${report.districtCode} and r.sent_at > ${since} and not ${sentBy(report.sender)}
+        and r.number_key <> ${report.numberKey}
       order by d.ticket_number for update of d)`;
 
 // A life told at risk in the reporter's news: out of the folder at once.
