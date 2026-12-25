@@ -84,7 +84,8 @@ export async function actOnStart(
   // "Ganti" on the read-back is the way back to the form, with focus on the number.
   if (action === "changeNumber") form.set("action", "declineBack");
   const result = await startStepAction(form, api, emergency, villageCode, back);
-  if (result.kind === "redirect" && action === "removeProfile")
+  // Not found is gone already: the first answer was lost, and "Kirim lagi" asked again.
+  if (action === "removeProfile" && (result.kind === "redirect" || result.status === 404))
     return { kind: "render", status: 200, data: rendered("list", form, null, { removed: masked }) };
   if (result.kind === "redirect") return result;
   const removeFailed = action === "removeProfile" && result.envelope !== null ? masked : null;
@@ -124,7 +125,7 @@ const turn = (api: ApiCall, draftId: string, revision: number, kind: "cancel" | 
   api("POST", `/drafts/${encodeURIComponent(draftId)}/turns`, { revision, turnKey: crypto.randomUUID(), kind });
 
 // A new report from the home's resume offer: nobody has said who reports yet, so the open draft
-// is cancelled (its content removed, as "Batal" does) and the reporter goes to the identity choice.
+// is cancelled (its content removed, as "Batal" does) and the reporter goes to the identity choice, told what is gone.
 async function discardOpenDraft(draftId: string, form: FormData, api: ApiCall): Promise<StartActed> {
   let response = await api("GET", `/drafts/${encodeURIComponent(draftId)}`);
   for (const kind of ["cancel", "confirm"] as const) {
@@ -132,7 +133,17 @@ async function discardOpenDraft(draftId: string, form: FormData, api: ApiCall): 
     const { revision } = (await response.json()) as DraftBody;
     response = await turn(api, draftId, revision, kind);
   }
-  if (response.ok) return { kind: "redirect", location: "/report", headers: new Headers({ location: "/report" }) };
+  if (response.ok) {
+    const { card } = (await response.json()) as DraftBody;
+    const gone =
+      card.kind === "cancelled"
+        ? "report"
+        : card.kind === "followUpEnded" && card.outcome === "cancelled"
+          ? "news"
+          : null;
+    const location = gone === null ? "/report" : `/report?discarded=${gone}`;
+    return { kind: "redirect", location, headers: new Headers({ location }) };
+  }
   const envelope = (await response.json()) as ErrorEnvelope;
   return { kind: "render", status: response.status, data: rendered("list", form, envelope, {}) };
 }

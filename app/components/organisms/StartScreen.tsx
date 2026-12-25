@@ -112,12 +112,13 @@ function KnownRow({ profile }: { readonly profile: Profile }) {
 function KnownList({
   me,
   acted,
-  opens,
+  asks,
   notices,
 }: {
   readonly me: MeResponse;
   readonly acted: StartAnswer | null;
-  readonly opens: boolean;
+  // Its question takes the focus, for nothing else does.
+  readonly asks: boolean;
   readonly notices: ReactNode;
 }) {
   const t = useText();
@@ -128,7 +129,7 @@ function KnownList({
       pose={useStartPose("sapa")}
       title={t("known.title")}
       lead={t("known.lead")}
-      focusHeading={acted?.removed == null && !opens}
+      focusHeading={acted?.removed == null && asks}
       notices={notices}
     >
       {acted?.removed ? (
@@ -266,12 +267,20 @@ function StaffSession() {
   );
 }
 
+// What "Hapus dan buat baru" on the home removed, in its own words, until the next press.
+function useDiscarded(acted: StartAnswer | null): string | null {
+  const gone = useSearchParams()[0].get("discarded");
+  if (acted !== null) return null;
+  return gone === "report" ? "card.cancelled.body" : gone === "news" ? "followUp.saved.cancelled" : null;
+}
+
 type StartProps = { readonly page: StartPageData; readonly acted: StartAnswer | null };
 
 // Whether the page was just opened, with nothing pressed yet. Its name then takes the focus, not its first question:
 // 112 stands between the two and is not to be passed over.
 function useOpens({ me, view, editing }: StartPageData, acted: StartAnswer | null): boolean {
-  const further = useSearchParams()[0].has("new") || editing || me?.session?.kind === "staff";
+  const [params] = useSearchParams();
+  const further = params.has("new") || params.has("discarded") || editing || me?.session?.kind === "staff";
   return acted === null && !further && (view === "list" || view === "form");
 }
 
@@ -316,6 +325,7 @@ export function StartFrame({ page, acted, children }: StartProps & { readonly ch
 export function StartScreen({ page, acted }: StartProps) {
   const t = useText();
   const opens = useOpens(page, acted);
+  const discarded = useDiscarded(acted);
   const sure = useStartPose("tunjuk");
   const step = useStep();
   const view = acted?.view ?? page.view;
@@ -330,9 +340,14 @@ export function StartScreen({ page, acted }: StartProps) {
     <NotSent>
       <SendAgain unsent={unsent} />
     </NotSent>
+  ) : discarded !== null ? (
+    <Notice kind="info">
+      <ToldLine answer={discarded}>{t(discarded)}</ToldLine>
+    </Notice>
   ) : null;
   if (page.me?.session?.kind === "staff") return <StaffSession />;
-  if (view === "list" && page.me) return <KnownList me={page.me} acted={acted} opens={opens} notices={notices} />;
+  if (view === "list" && page.me)
+    return <KnownList me={page.me} acted={acted} asks={!opens && discarded === null} notices={notices} />;
   if (view === "confirm" && profile)
     return (
       <AskCard

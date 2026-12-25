@@ -126,6 +126,23 @@ describe("numbers known on this device", () => {
     expect(await screen.findByText(/belum terhapus/)).toBeTruthy();
   });
 
+  test("an open report just deleted from the home is told, until the next press; news leaves its report", async () => {
+    const at = (gone: string, answer: StartActionData | null = null) =>
+      renderPage(<StartScreen page={page()} acted={answer} />, { path: "/report", entry: `/report?discarded=${gone}` });
+    const view = at("report");
+    const told = await screen.findByText("Isi laporan sudah dihapus. Tidak ada yang terkirim.");
+    await waitFor(() => expect(document.activeElement).toBe(told));
+    view.unmount();
+    at("news");
+    expect(await screen.findByText("Kabar dibatalkan. Laporan ini tidak berubah.")).toBeTruthy();
+    at("report", acted({ view: "removeConfirm", profileId: profile.profileId }));
+    expect(await screen.findByRole("heading", { name: "Hapus Uji Satu dari perangkat ini?" })).toBeTruthy();
+    expect(screen.queryByText(/Isi laporan sudah dihapus/)).toBeNull();
+    at("other");
+    await waitFor(() => expect(screen.getAllByRole("heading", { name: "Pilih pelapor" })).toHaveLength(2));
+    expect(screen.queryByText(/Isi laporan sudah dihapus/)).toBeNull();
+  });
+
   test("a picked number asks to confirm, with Ganti first and Ya last", async () => {
     draw(page({ view: "confirm", profileId: profile.profileId }));
     expect(await screen.findByRole("heading", { name: "Melapor sebagai Uji Satu (Warga)?" })).toBeTruthy();

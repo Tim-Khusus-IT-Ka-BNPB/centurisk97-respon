@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
+import type { DraftBody } from "../../src/contract/draft";
 import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
 import { actOnDraft, loadDraftPage } from "./draftPage.server";
 import { actOnStart, loadStartPage, posterVillageCode } from "./startPage.server";
@@ -292,6 +293,12 @@ describe("the start step", () => {
       status: 503,
       data: { view: "list", removeFailed: "0800****0001" },
     });
+    // Asked again after its answer was lost, it is gone already.
+    const gone = fakeApi({ [`DELETE /me/profiles/${PROFILE}`]: json(SAMPLE_FIELD_ERROR, 404) });
+    expect(await actOnStart(form(entries), gone.api)).toMatchObject({
+      status: 200,
+      data: { view: "list", removed: "0800****0001", removeFailed: null },
+    });
   });
 
   test("Ganti on the read-back draws the form again with focus on the number", async () => {
@@ -310,25 +317,41 @@ describe("the start step", () => {
     });
   });
 
-  test("the home's new report removes the open draft by cancelling it, then goes to the identity choice", async () => {
-    const turns: unknown[] = [];
-    const { api } = fakeApi({
-      [`GET /drafts/${DRAFT}`]: json({ ...SAMPLE_DRAFTS.numberForm, revision: 3 }),
-      [`POST /drafts/${DRAFT}/turns`]: () => {
-        const revision = 4 + turns.length;
-        turns.push(revision);
-        return Response.json({ ...SAMPLE_DRAFTS.numberForm, revision });
+  test("the home's new report cancels the open draft, then goes to the identity choice, which says what is gone", async () => {
+    const discard = async (ended: DraftBody) => {
+      const turns: unknown[] = [];
+      const { api } = fakeApi({
+        [`GET /drafts/${DRAFT}`]: json({ ...SAMPLE_DRAFTS.numberForm, revision: 3 }),
+        [`POST /drafts/${DRAFT}/turns`]: () => {
+          const revision = 4 + turns.length;
+          turns.push(revision);
+          return Response.json({ ...(turns.length === 1 ? SAMPLE_DRAFTS.numberForm : ended), revision });
+        },
+      });
+      const acted = await actOnStart(
+        form([
+          ["action", "discardOpenDraft"],
+          ["draftId", DRAFT],
+        ]),
+        api,
+      );
+      expect(turns).toHaveLength(2);
+      return acted.kind === "redirect" && [acted.location, acted.headers.get("location")];
+    };
+    const news = (outcome: "cancelled" | "sent"): DraftBody => ({
+      ...SAMPLE_DRAFTS.numberForm,
+      card: {
+        ...SAMPLE_DRAFTS.cancelled.card,
+        kind: "followUpEnded",
+        ticketNumber: "LA-231126-01",
+        outcome,
       },
     });
-    const acted = await actOnStart(
-      form([
-        ["action", "discardOpenDraft"],
-        ["draftId", DRAFT],
-      ]),
-      api,
-    );
-    expect(acted).toMatchObject({ kind: "redirect", location: "/report" });
-    expect(turns).toHaveLength(2);
+    const told = (what: string) => [`/report?discarded=${what}`, `/report?discarded=${what}`];
+    expect(await discard(SAMPLE_DRAFTS.cancelled)).toEqual(told("report"));
+    expect(await discard(news("cancelled"))).toEqual(told("news"));
+    // Sent from another tab in the meantime: nothing went, so nothing is said to be gone.
+    expect(await discard(news("sent"))).toEqual(["/report", "/report"]);
   });
 
   test("a draft that cannot be discarded is told on the list", async () => {

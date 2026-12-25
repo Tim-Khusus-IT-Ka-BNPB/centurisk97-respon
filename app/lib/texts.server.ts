@@ -91,6 +91,8 @@ export const PAGE_TEXTS = {
     "resume.",
     "start.",
     "draft.retry",
+    "card.cancelled.body",
+    "followUp.saved.cancelled",
     "card.confirm.",
     "fieldError.",
     "error.",
