@@ -182,9 +182,12 @@ function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
 
 const STANDING = { in_handling: "circleDot", closed: "circleCheck" } as const;
 
-// The day it happened: an old event told as one of the newest is not taken for one of today.
+// The day it happened: an old event told as one of the newest is not taken for one of today. "Over 30 days ago" is a
+// sentence of its own.
 const eventDay = (t: Text, time: NonNullable<Newest["entries"][number]["eventTime"]>) =>
-  time.kind === "olderThan30Days" ? t("value.eventTime.olderThan30Days") : localShortDate(t, time.localDate);
+  time.kind === "olderThan30Days"
+    ? t("value.eventTime.olderThan30Days")
+    : t("feed.event", { when: localShortDate(t, time.localDate) });
 
 // What is happening: the newest events, each a spot on the country and named under it; with none, the country alone.
 // Each name leads to its own event, over the door's cover, which leads to all of them from the rest of the tile.
@@ -230,11 +233,7 @@ function FeedTile({ newest }: { readonly newest: Newest["entries"] }) {
                   <span>
                     {place.villageName}, {place.regencyName}
                   </span>{" "}
-                  <span>
-                    {eventTime
-                      ? t("feed.event", { when: eventDay(t, eventTime) })
-                      : t("feed.sent", { when: shortDate(t, sentAt) })}
-                  </span>{" "}
+                  <span>{eventTime ? eventDay(t, eventTime) : t("feed.sent", { when: shortDate(t, sentAt) })}</span>{" "}
                   <span className="flex items-center gap-1.5">
                     <Icon name={STANDING[status]} className="size-4 shrink-0" />
                     {t(`feed.status.${status}`)}

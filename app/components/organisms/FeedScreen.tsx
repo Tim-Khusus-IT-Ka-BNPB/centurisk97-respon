@@ -5,6 +5,7 @@ import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Nation } from "../../../src/contract/outlook";
 import type { Feed, FeedEntry } from "../../../src/contract/publicFeed";
 import { hazardKey } from "../../../src/copy/hazardKey";
+import type { Text } from "../../../src/copy/text";
 import { dateTimeText, type Instant } from "../../../src/copy/time";
 import { FEED_MOST, type FeedPeriod } from "../../../src/domain/feedPeriod";
 import { NATION, onNation } from "../../../src/domain/nationProjection";
@@ -64,6 +65,10 @@ const STANDING = {
   in_handling: { icon: "circleDot", ink: "text-primary" },
   closed: { icon: "circleCheck", ink: "text-muted" },
 } as const;
+
+// "Over 30 days ago" is a sentence of its own; a day or an hour is told as the event's.
+const eventWhen = (t: Text, time: NonNullable<FeedEntry["eventTime"]>) =>
+  time.kind === "olderThan30Days" ? eventShort(t, time) : t("feed.event", { when: eventShort(t, time) });
 
 // One event: what and where it was, how it stands, what it did and when, then to follow it or to read the
 // residents' news. No box of its own: a line parts one from the next.
@@ -143,7 +148,7 @@ export function FeedCard({
             })}
           </p>
           <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-meta text-muted">
-            {entry.eventTime ? <span>{t("feed.event", { when: eventShort(t, entry.eventTime) })}</span> : null}
+            {entry.eventTime ? <span>{eventWhen(t, entry.eventTime)}</span> : null}
             <span>{t("feed.sent", { when: whenShort(t, entry.sentAt) })}</span>
           </p>
           {entry.reporters ? (

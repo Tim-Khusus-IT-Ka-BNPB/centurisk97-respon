@@ -231,6 +231,22 @@ describe("the public feed page", () => {
     expect(within(entry).getByRole("heading", { level: 3 }).textContent).toBe("Angin kencang");
   });
 
+  test("an event of over 30 days ago says so in its own words", async () => {
+    const old = { ...FEED_ENTRY, eventTime: { kind: "olderThan30Days" as const } };
+    renderPage(
+      <FeedScreen
+        load={{ kind: "feed", feed: { entries: [old] } }}
+        hazard={null}
+        period="all"
+        nation={null}
+        savedAt={SAVED}
+      />,
+      { path: "/feed" },
+    );
+    expect(await screen.findByText("Sudah lebih dari 30 hari")).toBeTruthy();
+    expect(screen.queryByText(/Kejadian Sudah/)).toBeNull();
+  });
+
   test("the entry pointed at or reached by key is told to the map, and let go again", async () => {
     renderPage(<FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [FEED_ENTRY] } }} hazard={null} />, {
       path: "/feed",

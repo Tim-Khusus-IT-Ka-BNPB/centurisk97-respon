@@ -131,10 +131,7 @@ test("Situasi terkini names the newest events and their day, each the way to its
   ).toEqual([
     ["Banjir Uji Satu, Aceh Utara Kejadian 24 Nov 2026 Selesai ditangani", `/feed/${FEED_ENTRY.id}`],
     ["Gempa bumi Uji Satu, Aceh Utara Dilaporkan 24 Nov 2026 Sedang ditangani", `/feed/${FEED_ALONE.id}`],
-    [
-      expect.stringMatching(/Uji Satu, Aceh Utara Kejadian Sudah lebih dari 30 hari Sedang ditangani$/),
-      `/feed/${old.id}`,
-    ],
+    [expect.stringMatching(/Uji Satu, Aceh Utara Sudah lebih dari 30 hari Sedang ditangani$/), `/feed/${old.id}`],
   ]);
   // Each is pressed over the tile's own cover, which leads to all of them.
   for (const way of within(tile).getAllByRole("link").slice(1))
