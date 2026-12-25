@@ -20,6 +20,8 @@ export type OfflineReport = {
   readonly hazardType?: string;
   readonly victims?: "yes" | "no" | "unknown";
   readonly photos?: readonly KeptPhoto[];
+  // The desk has it, and was told so: only its photos still wait.
+  readonly arrived?: true;
 };
 
 const KEY = "respon-offline-reports";
@@ -135,8 +137,9 @@ type Run = {
 // Sends what is kept, oldest first, each report with its photos. A refused report is dropped; one
 // the network did not carry, or one sent too soon after the last, stays for the next time, and so
 // does one that arrived without all its photos: sent again, it is the same ticket and each photo is kept once.
-// Photos that wait never hold back the reports after theirs.
-async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
+// Photos that wait never hold back the reports after theirs. One that arrives is told at once, not after its photos.
+type OnArrived = (clientId: string, sent: OneTapSent) => void;
+async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): Promise<Run> {
   const sent: OneTapSent[] = [];
   const refused: { clientId: string; envelope: ErrorEnvelope }[] = [];
   let photosRefused = 0;
@@ -144,8 +147,13 @@ async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
     const answer = await post(report);
     if (answer.kind === "ok") {
       sent.push(answer.body);
+      if (!report.arrived) onArrived(report.clientId, answer.body);
       const photos = await sendPhotos(report.clientId, postPhoto);
-      if (photos === null) continue;
+      if (photos === null) {
+        const now = keptReports().find((one) => one.clientId === report.clientId);
+        keepReport({ ...(now ?? report), arrived: true });
+        continue;
+      }
       photosRefused += photos;
     } else if (answer.kind === "refused" && !waits(answer))
       refused.push({ clientId: report.clientId, envelope: answer.envelope });
@@ -157,8 +165,8 @@ async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
 
 // One run at a time: a page that asks while one is on its way is told how that one ends.
 let running: Promise<Run> | null = null;
-export function sendKept(post: Post, postPhoto: PostPhoto): Promise<Run> {
-  running ??= sendAll(post, postPhoto).finally(() => {
+export function sendKept(post: Post, postPhoto: PostPhoto, onArrived: OnArrived = () => undefined): Promise<Run> {
+  running ??= sendAll(post, postPhoto, onArrived).finally(() => {
     running = null;
   });
   return running;
@@ -194,7 +202,7 @@ export const keepsTap = ({ status, envelope }: Extract<Answer<unknown>, { kind: 
 
 // A report kept on the phone goes with when it was saved and when it is sent, both by the phone's
 // clock: the desk marks one more than 2 hours late and does not ring for it (LR-09).
-export const postKept = ({ photos: _photos, ...report }: OfflineReport) =>
+export const postKept = ({ photos: _photos, arrived: _arrived, ...report }: OfflineReport) =>
   postEmergency({ ...report, sentAtMs: Date.now() });
 export async function postKeptPhoto(clientId: string, index: number, photo: KeptPhoto): Promise<Answer<unknown>> {
   if (Date.now() < photosQuietUntilMs) return { kind: "unreachable" };

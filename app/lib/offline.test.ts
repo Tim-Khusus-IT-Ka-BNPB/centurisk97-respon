@@ -115,10 +115,13 @@ describe("reports kept on the phone", () => {
       if (index === 1) return refusedWith(422);
       return index === 2 && !line ? { kind: "unreachable" as const } : { kind: "ok" as const, body: { photos: 1 } };
     });
-    // The report is with the desk, and is told so, while its photos still wait here.
-    expect(await sendKept(post, postPhoto)).toEqual({ sent: [SENT], refused: [], photosRefused: 0, left: 1 });
+    // The report is with the desk, and is told so at once and once, while its photos still wait here.
+    const arrived = vi.fn(() => expect(postPhoto).not.toHaveBeenCalled());
+    expect(await sendKept(post, postPhoto, arrived)).toEqual({ sent: [SENT], refused: [], photosRefused: 0, left: 1 });
+    expect(arrived.mock.calls).toEqual([["a", SENT]]);
     line = true;
-    expect(await sendKept(post, postPhoto)).toEqual({ sent: [SENT], refused: [], photosRefused: 1, left: 0 });
+    expect(await sendKept(post, postPhoto, arrived)).toEqual({ sent: [SENT], refused: [], photosRefused: 1, left: 0 });
+    expect(arrived).toHaveBeenCalledTimes(1);
     expect(sent).toEqual(["a:0", "a:1", "a:2", "a:0", "a:1", "a:2"]);
   });
 

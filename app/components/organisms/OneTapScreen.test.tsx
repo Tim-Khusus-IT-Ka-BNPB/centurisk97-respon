@@ -165,6 +165,12 @@ function Served() {
   );
 }
 
+const moved = vi.fn();
+Element.prototype.scrollIntoView = function (this: Element, options) {
+  moved(this.id, options);
+};
+afterEach(() => moved.mockClear());
+
 const WAITING = /^Laporan belum terkirim karena jaringan atau layanan sedang padat/;
 
 describe("with no signal", () => {
@@ -206,13 +212,17 @@ describe("with no signal", () => {
       button.focus();
       fireEvent.click(button);
       expect(button.textContent).toBe("Mengirim titik lokasi...");
+      // The words of the try before are off while this one goes, their room kept under the button.
+      if (told) expect(told.parentElement?.className).toBe("invisible");
       fireEvent.click(button);
       expect(screen.getByRole("status").textContent).toContain("Mengirim titik lokasi...");
       await waitFor(() => expect(button.textContent).toBe("Kirim sekarang"));
       expect(calls.length).toBe(sent + 1);
       const alert = screen.getByRole("alert");
       expect(alert.textContent).toMatch(WAITING);
-      expect(alert.nextElementSibling).toBe(button);
+      expect(alert.parentElement?.nextElementSibling).toBe(button);
+      // What failed pushes the button down: it comes back into sight with the words.
+      expect(moved).toHaveBeenLastCalledWith("send-point", { block: "nearest" });
       // Said anew each time, for one who hears the page, and once on it.
       expect(alert).not.toBe(told);
       expect(screen.getAllByText(WAITING)).toHaveLength(1);
@@ -267,6 +277,54 @@ describe("with no signal", () => {
     await act(async () => void dispatchEvent(new Event("online")));
     expect(await screen.findByText(/Titik ini di luar Indonesia/)).toBeTruthy();
     expect(screen.queryByText(WAITING)).toBeNull();
+  });
+
+  test("the point is told as sent as soon as it is in, its photos still going; one kept before never answers for a new press", async () => {
+    const kept = (clientId: string, extra = {}) => ({
+      clientId,
+      lat: 5,
+      lon: 97,
+      accuracyM: 9,
+      takenAtMs: 1,
+      ...extra,
+    });
+    localStorage.setItem(
+      "respon-offline-reports",
+      JSON.stringify([kept("a", { photos: [{ jpeg: "AQ==", fix: null }] })]),
+    );
+    let photo: (response: Response) => void = () => {};
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.endsWith("/photos")
+        ? new Promise<Response>((resolve) => {
+            photo = resolve;
+          })
+        : Response.json(SENT, { status: 201 }),
+    );
+    const { unmount } = draw();
+    expect(await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+    expect(screen.getByText("Mengirim foto...")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => photo(Response.json({ photos: 1 }, { status: 201 })));
+    expect(screen.queryByText("Mengirim foto...")).toBeNull();
+    expect(screen.getByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+    unmount();
+
+    // A new press is being sent when an older kept report arrives, and is then turned down.
+    localStorage.setItem("respon-offline-reports", JSON.stringify([kept("older")]));
+    let older: (response: Response) => void = () => {};
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) =>
+      JSON.parse(String(init.body)).clientId === "older"
+        ? new Promise<Response>((resolve) => {
+            older = resolve;
+          })
+        : Response.json(envelope("request.refused"), { status: 409 }),
+    );
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    await screen.findByRole("button", { name: "Coba lagi" });
+    await act(async () => older(Response.json(SENT, { status: 201 })));
+    expect(screen.queryByText(/^Terkirim ke meja BNPB/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Coba lagi" })).toBeTruthy();
   });
 
   test("a report kept before goes as soon as the page opens with signal", async () => {

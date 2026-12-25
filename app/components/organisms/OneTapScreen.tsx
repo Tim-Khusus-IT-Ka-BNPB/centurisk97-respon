@@ -189,11 +189,22 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     setStep(await sendPoint(() => setStep({ kind: "sending" })));
   }, []);
   const [photosRefused, setPhotosRefused] = useState(0);
+  const [photosGoing, setPhotosGoing] = useState(false);
   const flush = useCallback(async () => {
-    const { sent, refused, photosRefused: lost } = await sendKept(postKept, postKeptPhoto);
+    // Told as soon as the point is in, its photos still on their way. One kept before never takes the place of the
+    // answer to a new press.
+    const arrived = (clientId: string, sent: OneTapSent) => {
+      setPhotosGoing((keptReports().find((one) => one.clientId === clientId)?.photos ?? []).length > 0);
+      setStep((now) =>
+        now.kind === "ready" || (now.kind === "kept" && now.report.clientId === clientId)
+          ? { kind: "sent", sent }
+          : now,
+      );
+    };
+    const { refused, photosRefused: lost } = await sendKept(postKept, postKeptPhoto, arrived);
+    setPhotosGoing(false);
     setPhotosRefused(lost);
     setStep((now) => {
-      if (sent[0]) return { kind: "sent", sent: sent[0] };
       // Turned down by the desk, it waits no more, and the page says why.
       const turnedDown = refused.find((one) => now.kind === "kept" && one.clientId === now.report.clientId);
       return turnedDown ? { kind: "refused", envelope: turnedDown.envelope } : now;
@@ -231,6 +242,12 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   const waiting = t(online ? "emergency.offline.waiting" : "emergency.offline.kept");
   // The button pressed is gone once the point is sent.
   useFocusOnChange(step.kind === "sent" ? "point-sent" : null, step.kind);
+  // What went wrong stands over the button and pushes it down: both stay in sight, or the last of it with the button.
+  const failed = step.kind === "refused" || step.kind === "noPosition" || (step.kind === "kept" && tries > 0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each try that fails is told again.
+  useEffect(() => {
+    if (failed) document.getElementById("send-point")?.scrollIntoView({ block: "nearest" });
+  }, [failed, tries]);
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-display">{t("emergency.title")}</h1>
@@ -271,6 +288,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
                 <Icon name="circleCheck" className="mt-0.5 size-5 text-primary" />
                 {t("emergency.sent", { ticketNumber: step.sent.ticketNumber })}
               </p>
+              {photosGoing ? <p>{t("card.photos.sending")}</p> : null}
               <p>{t("emergency.sentNext")}</p>
               {photosRefused > 0 ? <p>{t("emergency.offline.photosRefused", { count: photosRefused })}</p> : null}
             </>
@@ -298,14 +316,19 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
         ) : (
           <>
             {step.kind === "kept" && tries > 0 ? (
-              <Notice key={tries} kind="error">
-                <p>{waiting}</p>
-              </Notice>
+              // Another try takes the words off, not their room, so the button stays under the finger.
+              <div className={trying ? "invisible" : undefined}>
+                <Notice key={tries} kind="error">
+                  <p>{waiting}</p>
+                </Notice>
+              </div>
             ) : null}
             {hydrated ? (
               <Button
+                id="send-point"
                 variant="danger"
                 size="main"
+                className="scroll-mb-4"
                 busyLabel={trying ? t("emergency.sending") : BUSY.includes(step.kind) ? t("emergency.busy") : null}
                 onClick={() => void (step.kind === "kept" ? sendNow() : send())}
               >

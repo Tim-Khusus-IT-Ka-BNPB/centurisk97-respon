@@ -75,6 +75,7 @@ export const PAGE_TEXTS = {
     "error.",
     "hazard.",
     "card.emergency.victims.",
+    "card.photos.sending",
   ],
   start: [
     ...SHELL,
