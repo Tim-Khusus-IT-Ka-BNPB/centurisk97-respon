@@ -108,8 +108,9 @@ function OpenBox() {
   const waiting = useWaitingUntil(retryAt) || held;
   const problem = problemOf(envelope, "text");
   const refused = problem !== null || isLimit(envelope);
-  // The box stays when its message is refused, so autofocus alone would not bring anyone back to it.
-  useFocusOnChange(refused ? "text" : null, envelope);
+  // The box stays when its message is refused, so autofocus alone would not bring anyone back to it. A card's answer
+  // over the same limit leaves the focus on the card.
+  useFocusOnChange(problem !== null || (refused && posted?.kind?.[0] === "freeText") ? "text" : null, envelope);
   return (
     <div className="dock z-10 border-t border-line bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:border-t-0 lg:bg-shoal lg:pb-5 lg:in-data-[theme=dark]:bg-bg lg:shadow-none">
       <Form

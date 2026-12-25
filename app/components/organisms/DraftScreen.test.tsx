@@ -260,6 +260,26 @@ describe("the draft page", () => {
           notices: [{ kind: "resumed", copyKey: "notice.resumed", params: {}, retryAt: null }],
         })}
         acted={null}
+  test("a card's answer over the limit leaves the focus on the card, a message over it brings it to the box", async () => {
+    const refuse = (posted: DraftActionData["posted"]) => ({ envelope: { ...limit }, posted, networkLost: false });
+    renderPage(<LivePage />, {
+      loader: () => page(SAMPLE_DRAFTS.numberForm),
+      action: async ({ request }) => {
+        const form = await request.formData();
+        return refuse({ kind: [String(form.get("kind"))], ...(form.has("text") && { text: ["tolong"] }) });
+      },
+    });
+    const pressed = await screen.findByRole("button", { name: "Tidak ada semua" });
+    pressed.focus();
+    fireEvent.click(pressed);
+    await screen.findAllByText(/20 pesan per menit/);
+    expect(document.activeElement).toBe(pressed);
+    const box = screen.getByRole("textbox", { name: "Pesan" }) as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "tolong" } });
+    fireEvent.submit(box.form as HTMLFormElement);
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
       />,
     );
     await screen.findByTestId("ticket-number");
