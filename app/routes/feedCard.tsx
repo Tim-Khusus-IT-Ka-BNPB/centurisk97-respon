@@ -1,4 +1,5 @@
 import { buttonStyles, Icon } from "@centurisk97/platform/kit";
+import { useEffect } from "react";
 import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Comments } from "../../src/contract/comments";
 import type { MeResponse } from "../../src/contract/draft";
@@ -24,12 +25,15 @@ export const meta = (args: Route.MetaArgs) =>
     index: false,
   });
 
+// What was just posted, as the address says after it.
+const doneOf = (search: URLSearchParams) =>
+  search.has("sent") ? ("sent" as const) : search.has("reported") ? ("reported" as const) : null;
+
 // One card of the Alun-alun with the residents' news on it (row 30), read on the server. A card no
 // longer shown answers 404; one that could not be read now says so and offers to try again.
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const texts = pickTexts(PAGE_TEXTS.feedCard, null, languageOf(request));
-  const search = new URL(request.url).searchParams;
-  const done = search.has("sent") ? ("sent" as const) : search.has("reported") ? ("reported" as const) : null;
+  const done = doneOf(new URL(request.url).searchParams);
   const card = encodeURIComponent(params.cardId);
   const [found, comments, me] = await Promise.all([
     context.api("GET", `/feed/cards/${card}`),
@@ -45,6 +49,23 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const entry = (await found.json()) as FeedEntry;
   const known = me.ok ? ((await me.json()) as MeResponse).knownReporters.length > 0 : false;
   return { kind: "card" as const, entry, comments: ((await comments.json()) as Comments).comments, known, done, texts };
+}
+
+type Loaded = Awaited<ReturnType<Route.ClientLoaderArgs["serverLoader"]>>;
+type Shown = Extract<Loaded, { kind: "card" }>;
+// The event on screen, in the browser only: a post that was taken keeps it, though the page after it does not come.
+let shown: Shown | null = null;
+
+export async function clientLoader({
+  request,
+  serverLoader,
+}: Route.ClientLoaderArgs): Promise<Loaded | (Shown & { readonly unread: true })> {
+  const kept = shown;
+  const done = doneOf(new URL(request.url).searchParams);
+  if (kept === null || done === null) return serverLoader();
+  // The service worker answers a lost read with an order to load the page whole, which is no answer here.
+  const answer = await withinTimeout(serverLoader().catch(() => LOST));
+  return isLost(answer) || answer.kind === "unavailable" ? { ...kept, done, unread: true } : answer;
 }
 
 // The comment a post reports, or null and the words of one written.
@@ -123,12 +144,19 @@ function Card({ loaderData, actionData, params }: Pick<Route.ComponentProps, "lo
         mayComment={loaderData.known}
         refused={actionData ?? null}
         done={actionData ? null : loaderData.done}
+        unread={"unread" in loaderData}
       />
     </AtlasStage>
   );
 }
 
 export default function FeedCardRoute({ loaderData, actionData, params }: Route.ComponentProps) {
+  useEffect(() => {
+    shown = loaderData.kind === "card" ? loaderData : null;
+    return () => {
+      shown = null;
+    };
+  }, [loaderData]);
   return (
     <Page texts={loaderData.texts} bleed>
       <Card loaderData={loaderData} actionData={actionData} params={params} />

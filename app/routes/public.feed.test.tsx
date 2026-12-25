@@ -3,8 +3,9 @@ import { describe, expect, test } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
 import { envelope as apiEnvelope } from "../../src/api/envelope";
 import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
+import { PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import { FEED_ENTRY, WATCH } from "../testing/feed";
-import { renderPage } from "../testing/render";
+import { ALL_TEXTS, renderPage } from "../testing/render";
 import { type Args, api, json, post, routeElement } from "../testing/routes";
 import FeedRoute, * as feed from "./feed";
 import FeedCardRoute, * as feedCard from "./feedCard";
@@ -176,7 +177,6 @@ describe("public pages read on the server", () => {
     // Every refusal has its words on this page: one it did not carry would take the page away.
     for (const [refusal, words] of [
       [null, /^Belum tersimpan\. Periksa sambungan internet/],
-      [apiEnvelope("auth.signInFirst"), /^Masuk dulu dengan nomor HP Anda/],
       [apiEnvelope("draft.notFound"), /^Laporan tidak ditemukan/],
       [apiEnvelope("request.unavailable"), /^Layanan sedang terganggu/],
       [apiEnvelope("comments.notShown"), /^Kejadian ini sudah tidak tampil/],
@@ -186,6 +186,12 @@ describe("public pages read on the server", () => {
       expect((await screen.findByRole("alert")).textContent).toMatch(words);
       told.unmount();
     }
+    const unknown = { commentId: null, typed: "Air surut", envelope: apiEnvelope("auth.signInFirst") };
+    const led = renderPage(routeElement(FeedCardRoute, { loaderData: read, actionData: unknown }), {
+      path: `/feed/${card}`,
+    });
+    expect(await screen.findByText(/^Untuk menulis kabar, kirim laporan sekali dulu/)).toBeTruthy();
+    led.unmount();
     const field = {
       fieldId: "text",
       copyKey: "fieldError.staffText.tooShort",
@@ -237,5 +243,37 @@ describe("public pages read on the server", () => {
     const again = (actionResult: unknown) =>
       feedCard.shouldRevalidate({ actionResult, defaultShouldRevalidate: true } as Args);
     expect([again(lost), again(answer), again(undefined)]).toEqual([false, true, true]);
+  });
+
+  test("a post on a card that was taken keeps the page, and says so, though the page after it does not come", async () => {
+    const card = { kind: "card", entry: FEED_ENTRY, comments: [], known: true, done: null, texts: ALL_TEXTS };
+    const down = { kind: "unavailable", envelope: null, texts: ALL_TEXTS };
+    const reading = (query: string, serverLoader: () => Promise<unknown>) =>
+      feedCard.clientLoader({ request: new Request(`http://localhost/feed/x${query}`), serverLoader } as Args);
+    const dropped = () => Promise.reject(new TypeError("Failed to fetch"));
+    // Nothing on screen to keep.
+    await expect(reading("?sent=1", dropped)).rejects.toThrow("Failed to fetch");
+    const view = renderPage(routeElement(FeedCardRoute, { loaderData: card, params: { cardId: "x" } }), {
+      path: "/feed/x",
+    });
+    await screen.findByRole("textbox");
+    expect(await reading("?sent=1", async () => card)).toBe(card);
+    expect(await reading("?sent=1", async () => down)).toEqual({ ...card, done: "sent", unread: true });
+    // Any other page that does not come is not this one.
+    await expect(reading("", dropped)).rejects.toThrow("Failed to fetch");
+    const kept = await reading("?reported=1", dropped);
+    expect(kept).toEqual({ ...card, done: "reported", unread: true });
+    view.unmount();
+    await expect(reading("?sent=1", dropped)).rejects.toThrow("Failed to fetch");
+    renderPage(
+      routeElement(FeedCardRoute, {
+        loaderData: { ...kept, texts: pickTexts(PAGE_TEXTS.feedCard) },
+        params: { cardId: "x" },
+      }),
+      {
+        path: "/feed/x",
+      },
+    );
+    expect((await screen.findByRole("status")).textContent).toMatch(/yang sudah terkirim tetap tersimpan\.$/);
   });
 });

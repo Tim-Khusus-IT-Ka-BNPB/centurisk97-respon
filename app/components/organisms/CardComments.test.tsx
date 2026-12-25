@@ -10,7 +10,7 @@ import {
   useNavigate,
   useRevalidator,
 } from "react-router";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { TextContext } from "../../lib/text";
 import { never, renderPage, text } from "../../testing/render";
@@ -83,6 +83,9 @@ describe("the residents' news on a card", () => {
     const reported = draw({ done: "reported" });
     expect((await screen.findByRole("status")).textContent).toMatch(/^Terima kasih, laporan Anda dicatat/);
     reported.unmount();
+    // Taken, with the list from before it.
+    draw({ done: "sent", unread: true });
+    expect((await screen.findByRole("status")).textContent).toMatch(/yang sudah terkirim tetap tersimpan\.$/);
   });
 
   test("a refusal stands by the form it answers, with no script too", async () => {
@@ -134,6 +137,20 @@ describe("the residents' news on a card", () => {
       refused: refused(envelope("comments.unknownReporter", "error.comments.unknownReporter")),
     });
     expect((await screen.findByRole("alert")).textContent).toMatch(/^Untuk berkomentar, kirim laporan sekali dulu/);
+  });
+
+  test("a phone no longer known is led to reporting first, with its words kept", async () => {
+    const unknown = envelope("auth.signInFirst", "error.auth.signInFirst");
+    const known = draw({ refused: refused(unknown, null, "Air naik") });
+    const box = (await screen.findByRole("textbox")) as HTMLTextAreaElement;
+    expect(box.value).toBe("Air naik");
+    const way = screen.getByRole("link", { name: "Laporkan kejadian" });
+    expect(document.activeElement?.contains(way)).toBe(true);
+    known.unmount();
+    // With no script the page is read again, and knows it too: the way is under the list, once.
+    draw({ mayComment: false, refused: refused(unknown) });
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Untuk berkomentar, kirim laporan sekali dulu/);
+    expect(screen.getAllByRole("link", { name: "Laporkan kejadian" })).toHaveLength(1);
   });
 
   test("with none yet, and for someone not known here, leads to reporting first", async () => {
@@ -202,6 +219,32 @@ describe("once a post is answered", () => {
       expect(screen.queryByRole("alert")).toBeNull();
       box().focus();
     }
+  });
+
+  test("while a post goes the refusal before it is not said, and its room stays", async () => {
+    let answer = (_: Response) => {};
+    live([
+      () => data(refused(null, null, "Air naik"), { status: 503 }),
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    ]);
+    await write("Air naik");
+    const said = (await screen.findByRole("alert")).parentElement as HTMLElement;
+    expect(said.className).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Kirim kabar" }));
+    await screen.findByRole("button", { name: "Mengirim..." });
+    expect(said.className).toBe("invisible");
+    // What is written meanwhile, after the words sent or in their place, stays, with the focus in it.
+    box().focus();
+    fireEvent.change(box(), { target: { value: "Air naik. Jalan putus" } });
+    const shown = vi.spyOn(Element.prototype, "scrollIntoView");
+    await act(async () => answer(redirect(`${PATH}?sent=1#news`)));
+    const told = await screen.findByRole("status");
+    expect([box().value, document.activeElement]).toEqual([". Jalan putus", box()]);
+    expect(shown.mock.contexts).toEqual([told]);
+    shown.mockRestore();
   });
 
   test("a comment reported leaves what is being written, though its list changes", async () => {

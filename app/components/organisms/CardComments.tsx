@@ -18,18 +18,48 @@ export type Refused = {
   readonly typed: string;
 };
 
-// Why a post was not taken, for all that is not of the text box: a limit, another refusal, or a lost signal.
-function Refusal({ envelope }: { readonly envelope: ErrorEnvelope | null }) {
+// A phone not known here, and the way for it to be.
+function KnownFirst() {
   const t = useText();
   return (
-    <div id="comments-refused" tabIndex={-1} autoFocus>
-      <Notice kind="error">
-        {envelope === null
-          ? t("info.warn.failed")
-          : isLimit(envelope)
-            ? limitText(t, envelope, Date.now())
-            : t(envelope.error.copyKey, envelope.error.params)}
-      </Notice>
+    <div className="flex flex-col items-start gap-4 rounded-card bg-shoal p-5">
+      <p className="max-w-[65ch] text-pretty">{t("feed.comments.knownFirst")}</p>
+      <Link to="/report" className={buttonStyles({ variant: "accent" })}>
+        {t("feed.comments.reportFirst")}
+      </Link>
+    </div>
+  );
+}
+
+// The phone is no longer known, as when its reporter was taken off it elsewhere.
+const UNKNOWN: readonly string[] = ["auth.signInFirst", "comments.unknownReporter"];
+
+// Why a post was not taken, for all that is not of the text box: a limit, another refusal, or a lost signal. Another
+// one on its way takes the words off, not their room, so the button stays under the finger.
+function Refusal({
+  envelope,
+  sending,
+  mayComment,
+}: {
+  readonly envelope: ErrorEnvelope | null;
+  readonly sending: boolean;
+  readonly mayComment: boolean;
+}) {
+  const t = useText();
+  const unknown = envelope !== null && UNKNOWN.includes(envelope.error.code);
+  return (
+    <div id="comments-refused" tabIndex={-1} autoFocus className={sending ? "invisible" : undefined}>
+      {unknown && mayComment ? (
+        <KnownFirst />
+      ) : (
+        <Notice kind="error">
+          {envelope === null
+            ? t("info.warn.failed")
+            : isLimit(envelope)
+              ? limitText(t, envelope, Date.now())
+              : t(unknown ? "error.comments.unknownReporter" : envelope.error.copyKey, envelope.error.params)}
+        </Notice>
+      )}
     </div>
   );
 }
@@ -42,33 +72,51 @@ export function CardComments({
   mayComment,
   refused,
   done,
+  unread = false,
 }: {
   readonly comments: Comments["comments"];
   readonly mayComment: boolean;
   readonly refused: Refused | null;
   readonly done: "sent" | "reported" | null;
+  // Taken, though the list after it did not come: it is the one from before.
+  readonly unread?: boolean;
 }) {
   const t = useText();
   const navigation = useNavigation();
   const posting = navigation.formData?.get("intent");
   const problem = problemOf(refused?.envelope ?? null, "text");
-  const refusal = refused === null || problem !== null ? null : <Refusal envelope={refused.envelope} />;
+  const refusal =
+    refused === null || problem !== null ? null : (
+      <Refusal envelope={refused.envelope} sending={posting != null} mayComment={mayComment} />
+    );
   // A page read again, with no script, may no longer hold the form: its refusal then stands over the list.
   const reported = refused?.commentId ?? null;
   const held = mayComment && (reported === null || comments.some((comment) => comment.id === reported));
-  // Once a post is answered, a comment kept leaves its box empty, and the keyboard goes on from the answer. The page
-  // goes to its news by the address, so the focus does not scroll there too. A jump within the page is no answer.
+  // Once a post is answered, a comment kept leaves its box, but not what was written there meanwhile, and the keyboard
+  // goes on from the answer. The page goes to its news by the address, so the answer is only brought on the screen where
+  // large words push it off. A jump within the page is no answer.
   const { key } = useLocation();
   const jumped = useNavigationType() === "POP";
   const answered = useRef(key);
   const form = useRef<HTMLFormElement>(null);
   const invalid = problem !== null;
+  const onItsWay = navigation.formData?.get("text");
+  const words = useRef("");
+  useEffect(() => {
+    if (onItsWay != null) words.current = String(onItsWay);
+  }, [onItsWay]);
   useEffect(() => {
     if (jumped || answered.current === key) return;
     answered.current = key;
-    if (done === "sent") form.current?.reset();
-    if (done !== null) document.getElementById("comments-done")?.focus({ preventScroll: true });
-    else document.getElementById(invalid ? "text" : "comments-refused")?.focus();
+    if (done === null) {
+      document.getElementById(invalid ? "text" : "comments-refused")?.focus();
+      return;
+    }
+    const box = form.current?.elements.namedItem("text") as HTMLTextAreaElement | undefined;
+    if (box && done === "sent") box.value = box.value.replace(words.current, "").trimStart();
+    const line = document.getElementById("comments-done") as HTMLElement;
+    if (done === "reported" || !box?.value) line.focus({ preventScroll: true });
+    line.scrollIntoView({ block: "nearest" });
   }, [jumped, key, done, invalid]);
   return (
     <section
@@ -85,7 +133,7 @@ export function CardComments({
       {held ? null : refusal}
       {done === null ? null : (
         <p id="comments-done" tabIndex={-1} role="status" className="font-semibold text-primary">
-          {t(done === "sent" ? "feed.comments.sent" : "feed.comments.reported")}
+          {t(unread ? "failed.lead" : done === "sent" ? "feed.comments.sent" : "feed.comments.reported")}
         </p>
       )}
       {comments.length === 0 ? (
@@ -147,12 +195,7 @@ export function CardComments({
           </Button>
         </Form>
       ) : (
-        <div className="flex flex-col items-start gap-4 rounded-card bg-shoal p-5">
-          <p className="max-w-[65ch] text-pretty">{t("feed.comments.knownFirst")}</p>
-          <Link to="/report" className={buttonStyles({ variant: "accent" })}>
-            {t("feed.comments.reportFirst")}
-          </Link>
-        </div>
+        <KnownFirst />
       )}
     </section>
   );
