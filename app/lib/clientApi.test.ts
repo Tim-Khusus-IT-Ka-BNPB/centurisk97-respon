@@ -63,5 +63,15 @@ describe("calls from the browser", () => {
     expect(await getJson("/x")).toEqual({ kind: "unreachable" });
     answer(() => new Response("<html>", { status: 502 }));
     expect(await getJson("/x")).toEqual({ kind: "unreachable" });
+    for (const body of [
+      null,
+      "bad",
+      { message: "Bad gateway" },
+      { error: { code: 502 } },
+      { error: { code: "bad" } },
+    ]) {
+      answer(() => Response.json(body, { status: 502 }));
+      expect(await getJson("/x"), JSON.stringify(body)).toEqual({ kind: "unreachable" });
+    }
   });
 });

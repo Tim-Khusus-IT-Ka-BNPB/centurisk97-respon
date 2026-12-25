@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { envelope } from "../../../src/api/envelope";
 import { makeText } from "../../../src/copy/text";
 import type { PushBrowser } from "../../lib/push";
 import { TextContext } from "../../lib/text";
@@ -361,10 +362,7 @@ describe("warnings to this phone", () => {
     answer(KEYED);
     look("baktiya");
     expect(await screen.findByText(/^Pencarian wilayah belum bisa dijangkau sekarang/)).toBeTruthy();
-    const limit = {
-      error: { code: "limit.address.searches", copyKey: "limit.address.searches", params: { limit: 60 } },
-      retryAt: null,
-    };
+    const limit = envelope("limit.address.searches", { params: { limit: 60 } });
     answer({ ...KEYED, "GET /api/places/search": { status: 429, body: limit } });
     look("baktiya");
     const limited = await screen.findByText(/pencarian tempat dari jaringan ini dibatasi 60 per jam/);

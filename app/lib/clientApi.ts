@@ -26,10 +26,14 @@ async function answerOf<T>(
   try {
     const response = await fetch(`${BASE}${path}`, init);
     if (response.ok) return { kind: "ok", body: await read(response) };
+    const envelope = (await response.json()) as ErrorEnvelope;
+    // Something between the phone and the service may answer in JSON of its own; one with no error at all is thrown out
+    // by this read.
+    if (typeof envelope.error.code !== "string" || !Array.isArray(envelope.fields)) return { kind: "unreachable" };
     return {
       kind: "refused",
       status: response.status,
-      envelope: (await response.json()) as ErrorEnvelope,
+      envelope,
       retryAfterMs: Number(response.headers.get("retry-after")) * 1000 || 0,
     };
   } catch {

@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { renderToString } from "react-dom/server";
 import { MemoryRouter, type NavigateFunction, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { envelope } from "../../../src/api/envelope";
 import type { Card } from "../../../src/contract/card";
 import type { Tracked } from "../../../src/contract/tracking";
 import { SAMPLE_DRAFTS } from "../../../src/testing/samples";
@@ -255,7 +256,7 @@ describe("tracking page", () => {
   });
 
   test("an unknown link says so and leads to Laporan saya and home; no link at all asks nothing", async () => {
-    answer(404, { error: { code: "tracking.notFound" } });
+    answer(404, envelope("tracking.notFound"));
     const { unmount } = draw();
     expect(
       await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan dari alamat ini." }),
@@ -295,7 +296,7 @@ describe("tracking page", () => {
   });
 
   test("another link pasted over this one is read at once, and the old report is gone from the page", async () => {
-    answer(404, { error: { code: "tracking.notFound" } });
+    answer(404, envelope("tracking.notFound"));
     draw();
     await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan dari alamat ini." });
     answer(200, tracking);
@@ -318,7 +319,7 @@ describe("tracking page", () => {
   });
 
   test("a token no link could carry is not found, not a service down", async () => {
-    answer(400, { error: { code: "request.refused" } });
+    answer(400, envelope("request.refused"));
     window.location.hash = `#t=${"x".repeat(65)}`;
     draw();
     expect(
@@ -328,13 +329,13 @@ describe("tracking page", () => {
 
   test("past the hourly limit it says how many minutes until it opens again", async () => {
     const retry = new Date(Date.now() + 25 * 60_000 - 1000).toISOString();
-    answer(429, { error: { params: { limit: 300 } }, retryAt: { utc: retry, zone: "WIB" } });
+    answer(429, envelope("limit.address.tracking", { params: { limit: 300 }, retryAt: { utc: retry, zone: "WIB" } }));
     const { unmount } = draw();
     expect(
       await screen.findByText(/sudah dibuka 300 kali dalam satu jam dari jaringan ini. Buka lagi dalam 25 menit/),
     ).toBeTruthy();
     unmount();
-    answer(429, { error: { params: { limit: 300 } }, retryAt: null });
+    answer(429, envelope("limit.address.tracking", { params: { limit: 300 } }));
     draw();
     expect(await screen.findByText(/Buka lagi dalam 1 menit/)).toBeTruthy();
   });
@@ -344,7 +345,7 @@ describe("tracking page", () => {
     answer(200, tracking);
     draw();
     await screen.findByRole("heading", { level: 1, name: "LA-231126-01" });
-    answer(429, { error: { params: { limit: 300 } }, retryAt: null });
+    answer(429, envelope("limit.address.tracking", { params: { limit: 300 } }));
     await vi.advanceTimersByTimeAsync(30_000);
     const told = await screen.findByRole("alert");
     expect(told.textContent).toMatch(/Buka lagi dalam 1 menit/);

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { envelope } from "../../../../src/api/envelope";
 import type { DeskSummary } from "../../../../src/contract/desk";
 import { FILTERS, list, queue, REPORT, renderDesk, SUMMARY } from "../../../testing/desk";
 import { FakeEventSource, line } from "../../../testing/eventSource";
@@ -42,10 +43,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (path: string) =>
       counts === null || path.endsWith("/emergencies")
-        ? Response.json(
-            { error: { code: "request.refused", copyKey: "error.request.refused", params: {} } },
-            { status: 429 },
-          )
+        ? Response.json(envelope("request.refused"), { status: 429 })
         : Response.json(counts),
     ),
   );
