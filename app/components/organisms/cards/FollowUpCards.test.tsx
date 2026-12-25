@@ -1,5 +1,6 @@
-import { fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { redirect, ScrollRestoration } from "react-router";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../../src/api/envelope";
 import type { Card } from "../../../../src/contract/card";
 import type { DraftBody } from "../../../../src/contract/draft";
@@ -37,6 +38,8 @@ function news(followUp: Partial<NonNullable<Summary["followUp"]>> = {}, card: Pa
 }
 const draw = (draft: DraftBody, options: Parameters<typeof renderDraft>[2] = {}) =>
   renderDraft(<CardView card={draft.card} />, draft, options);
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("news for a sent report", () => {
   test("names its report, what it holds by part, and each part's own way to change it", async () => {
@@ -81,6 +84,28 @@ describe("news for a sent report", () => {
     expect(new FormData(button.form as HTMLFormElement).get("action")).toBe("send");
     fireEvent.click(button);
     expect(await sent.findByRole("button", { name: "Mengirim kabar..." })).toBeTruthy();
+  });
+
+  test("sent from far down the page, it opens its report at the top; refused, the page stays where it stands", async () => {
+    const scrolled = vi.spyOn(window, "scrollTo").mockReturnValue(undefined);
+    const answers = [null, redirect("/report/d?saved=sent")];
+    const draft = news();
+    renderDraft(
+      <>
+        <CardView card={draft.card} />
+        <ScrollRestoration />
+      </>,
+      draft,
+      { action: () => answers.shift() },
+    );
+    const button = await screen.findByRole("button", { name: "Kirim kabar" });
+    scrolled.mockClear();
+    fireEvent.click(button);
+    await waitFor(() => expect(answers).toHaveLength(1));
+    await screen.findByRole("button", { name: "Kirim kabar" });
+    expect(scrolled).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    await waitFor(() => expect(scrolled).toHaveBeenCalledWith(0, 0));
   });
 
   test("words added to the story are shown alone; a story told differently, with what it said before", async () => {

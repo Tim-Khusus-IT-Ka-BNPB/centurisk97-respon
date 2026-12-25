@@ -1,4 +1,4 @@
-import { Button, buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
+import { Button, buttonStyles, Icon, Notice, useMountFocus } from "@centurisk97/platform/kit";
 import { Form, Link, useSearchParams } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { OwnReportDetail } from "../../../src/contract/ownReport";
@@ -26,6 +26,16 @@ const SAVED = {
   newsStop: "news.saved.stop",
   newsStart: "news.saved.start",
 } as const;
+
+// It takes the focus, as the button that was pressed stayed behind on the page before.
+function Saved({ children }: { readonly children: string }) {
+  const told = useMountFocus<HTMLDivElement>(true);
+  return (
+    <div role="status" ref={told} tabIndex={-1} className="outline-none">
+      <Notice kind="info">{children}</Notice>
+    </div>
+  );
+}
 
 // A refusal of news to be added is told beside its button, any other at the top.
 const isFollowUp = (envelope: ErrorEnvelope) => envelope.error.code.startsWith("followUp.");
@@ -254,9 +264,7 @@ export function OwnReportScreen({
       />
       <div className={cn(COLUMN, "flex flex-col gap-8 pt-2 pb-8 md:gap-10 md:pt-4 md:pb-10")}>
         {envelope === null && saved !== null && Object.hasOwn(SAVED, saved) ? (
-          <div role="status">
-            <Notice kind="info">{t(SAVED[saved as keyof typeof SAVED], { version: report.versions.length })}</Notice>
-          </div>
+          <Saved>{t(SAVED[saved as keyof typeof SAVED], { version: report.versions.length })}</Saved>
         ) : null}
         {envelope !== null && !isFollowUp(envelope) ? (
           <Notice kind={isLimit(envelope) ? "limit" : "error"}>

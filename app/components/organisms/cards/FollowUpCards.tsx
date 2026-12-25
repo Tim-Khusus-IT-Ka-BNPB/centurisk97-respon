@@ -49,7 +49,8 @@ function News({ card, followUp }: { readonly card: SummaryCard; readonly followU
         </p>
       )}
       {problem ? <Notice kind="error">{t(problem.copyKey, problem.params)}</Notice> : null}
-      <Form method="post" replace preventScrollReset className="flex flex-col">
+      {/* Sent, it leads to its report's page, which opens at its top; refused, this page stays where it stands. */}
+      <Form method="post" replace className="flex flex-col">
         <input type="hidden" name="action" value="send" />
         <input type="hidden" name="revision" value={draft.revision} />
         <input type="hidden" name="turnKey" value={turnKey} />
