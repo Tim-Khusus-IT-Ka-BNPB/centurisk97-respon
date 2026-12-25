@@ -209,6 +209,51 @@ describe("settings at start", () => {
   });
 });
 
+describe("what is read as the server starts", () => {
+  // How often the words of every village's name were gone through.
+  const counted = () => {
+    const real = testDatabase();
+    let reads = 0;
+    const db: Database = {
+      query: (text, values) => {
+        if (text.includes("unnest(string_to_array")) reads += 1;
+        return real.query(text, values);
+      },
+      batch: (queries) => real.batch(queries),
+    };
+    return { db, reads: () => reads };
+  };
+  const search = (running: ReturnType<typeof app>["running"]) =>
+    running.fetch(new Request(`${ORIGIN}/api/places/search?q=aceh`, { headers: { "x-client-address": "10.3.1.1" } }));
+
+  test("the words of the places' names, once, however many search meanwhile", async () => {
+    const { db, reads } = counted();
+    const { running, lines } = app(SETTINGS, db);
+    const [, ...answers] = await Promise.all([running.ready(), search(running), search(running)]);
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+    expect(reads()).toBe(1);
+    expect(lines.filter((line) => line.event !== "request")).toEqual([]);
+  });
+
+  test("with no place data yet there is nothing to read", async () => {
+    const { db, reads } = counted();
+    const none: Database = {
+      query: async (text, values) =>
+        text.includes("from place_snapshot") ? { rows: [], rowCount: 0 } : db.query(text, values),
+      batch: db.batch,
+    };
+    const { running, lines } = app(SETTINGS, none);
+    await running.ready();
+    expect([reads(), lines]).toEqual([0, []]);
+  });
+
+  test("a database away is logged, and the first search reads them itself", async () => {
+    const { running, lines } = app(SETTINGS, failingDatabase("no words near a sukamaju row", "42P01"));
+    await running.ready();
+    expect(lines).toEqual([{ event: "ready.failed", errorCode: "ready.failed", sqlState: "42P01" }]);
+  });
+});
+
 describe("the run every 15 minutes", () => {
   test("queues the warnings, then runs the sweep, and logs both", async () => {
     const { running, lines } = app();

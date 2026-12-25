@@ -77,17 +77,23 @@ async function withSnapshot<T>(
   }
 }
 
-// The place data's words, read once per snapshot: a new snapshot is a new key. A read that fails
-// fails the search, and the next one reads again.
-const KNOWN = new Map<number, KnownWords>();
+// The place data's words, read once per snapshot, by however many ask at the same time: a new snapshot is a new
+// key. A read that fails fails its searches, and the next one reads again.
+const KNOWN = new Map<number, Promise<KnownWords>>();
 
-async function knownWords(bindings: ServiceBindings, snapshotId: number): Promise<KnownWords> {
-  const cached = KNOWN.get(snapshotId);
-  if (cached) return cached;
-  const words = await placeWords(bindings.db, snapshotId);
-  const known = knownOf(words, SHORT_NAMES);
-  KNOWN.set(snapshotId, known);
-  return known;
+function knownWords(bindings: ServiceBindings, snapshotId: number): Promise<KnownWords> {
+  const reading =
+    KNOWN.get(snapshotId) ?? placeWords(bindings.db, snapshotId).then((words) => knownOf(words, SHORT_NAMES));
+  KNOWN.set(snapshotId, reading);
+  reading.catch(() => KNOWN.delete(snapshotId));
+  return reading;
+}
+
+// Reads the words before anyone searches: every village's name is gone through, and the first to search would wait
+// for it.
+export async function readyPlaces(bindings: ServiceBindings): Promise<void> {
+  const snapshot = await activeSnapshot(bindings.db);
+  if (snapshot !== null) await knownWords(bindings, snapshot.id);
 }
 
 // Regencies, districts and villages across the country that hold every typed word.
@@ -101,8 +107,7 @@ export function searchPlaces(
     if (read.words.length === 0 && read.province === null)
       return { kind: "ok", value: results({ items: [], total: 0 }, snapshot) };
     const search = (asked: PlaceQuery) => searchCountry(bindings.db, snapshot.id, asked, PLACE_RESULTS.country);
-    const known = await knownWords(bindings, snapshot.id);
-    const hits = await search(read);
+    const [known, hits] = await Promise.all([knownWords(bindings, snapshot.id), search(read)]);
     if (hits.total > 0) {
       // A word that only begins a name is asked about: "ponti" is likely Pontianak.
       const begun = suggestPlace(read, known, true);

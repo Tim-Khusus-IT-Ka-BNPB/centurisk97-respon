@@ -7,6 +7,7 @@ import type { EdgeCache } from "../ports/edgeCache";
 import type { PhotoStore } from "../ports/photoStore";
 import { runBacking } from "../services/backing";
 import { runEstimates } from "../services/estimating";
+import { readyPlaces } from "../services/places";
 import { syncSignals } from "../services/signals";
 import { runSweep } from "../services/sweep";
 import { deliverWarnings, queueWarnings } from "../services/warningSend";
@@ -140,6 +141,10 @@ export function createApp({
           return withPageHeaders(await pages(whole, context), indexable, policy);
         });
       return pagesKept === undefined ? draw(request) : keptPage(pagesKept, settings.appOrigin, request, draw);
+    },
+    // What the first visitors would wait for, read as the server starts. A failure is theirs to meet, as before.
+    async ready(): Promise<void> {
+      await readyPlaces(bindings).catch((error: unknown) => logFailed("ready", error));
     },
     // Outside data, what it says of the reports of late, the level that gives each, and which of them are set
     // aside or come back for it; then the SI's estimates. Away or failing, each is tried again next minute, and

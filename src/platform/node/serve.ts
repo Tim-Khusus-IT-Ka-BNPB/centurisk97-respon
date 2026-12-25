@@ -162,6 +162,8 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
     log.info({ event: "server.started" }),
   );
 
+  void apps[0]?.ready();
+
   // Warnings on their way are every process's: each takes its own, for as long as there are any.
   let telling: Promise<void> | undefined;
   const stopping = new AbortController();
