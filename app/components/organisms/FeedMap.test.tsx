@@ -1,5 +1,5 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { beforeAll, describe, expect, test, vi } from "vitest";
 import { makeText } from "../../../src/copy/text";
 import { feedMarkers } from "../../lib/deskMap";
 import type { takenBy } from "../../lib/seaMap";
@@ -92,6 +92,13 @@ vi.mock("maplibre-gl", () => ({
   },
 }));
 vi.mock("maplibre-gl/dist/maplibre-gl-worker.mjs?url", () => ({ default: "/assets/worker.mjs" }));
+
+// How high the map is drawn, which jsdom does not say.
+let height = 600;
+beforeAll(() => {
+  const high = vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(() => height);
+  return () => high.mockRestore();
+});
 
 const MAP = (entries = [FEED_ENTRY, FEED_ALONE], pointed: string | null = null) => (
   <TextContext.Provider value={makeText(ALL_TEXTS)}>
@@ -343,6 +350,21 @@ describe("the feed map", () => {
     expect([ring?.style.display, point?.style.display]).toEqual(["none", ""]);
     expect(document.activeElement).toBe(point);
     view.unmount();
+  });
+
+  test("a map as low as on a phone on its side leaves the country its room", async () => {
+    made.maps.length = 0;
+    height = 219;
+    try {
+      const view = draw([FEED_ENTRY]);
+      await vi.waitFor(() => expect(made.maps).toHaveLength(1));
+      made.maps[0]?.load?.();
+      const padding = { top: 28, right: 64, bottom: 40, left: 64 };
+      expect(made.maps[0]?.fitted[0]).toContainEqual({ padding, maxZoom: 11, duration: 0 });
+      view.unmount();
+    } finally {
+      height = 600;
+    }
   });
 
   test("with no village centre the map stays on Indonesia, and a card gone is no trouble", async () => {

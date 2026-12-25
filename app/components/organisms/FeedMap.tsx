@@ -22,7 +22,12 @@ type Placed = MapMarker & { readonly centre: NonNullable<MapMarker["centre"]> };
 // Zoomed out past this, a ring per province stands in for the points (upstream's map, row 27), and opens to them.
 const RING_ZOOM = 6;
 // Clear of the title above, and on a phone of the list docked below and of the sources, open over it at first.
-const FIT = { padding: { top: 52, right: 64, bottom: 96, left: 64 }, maxZoom: 11 };
+// A map as low as on a phone on its side has no such room: there the country comes first.
+const LOW = 220;
+const fitIn = ({ clientHeight }: HTMLElement) => ({
+  padding: { ...(clientHeight < LOW ? { top: 28, bottom: 40 } : { top: 52, bottom: 96 }), right: 64, left: 64 },
+  maxZoom: 11,
+});
 const SOURCES_MS = 5000;
 const ringSize = (total: number) => 44 + Math.min(total, 20);
 // A mark's own width with a little air, so that marks near one another part and each can be read and pressed.
@@ -123,7 +128,7 @@ export function FeedMap({
             ringed.delete(ring.provinceName);
             show();
             const own = placed.filter((marker) => marker.province === ring.provinceName);
-            map.fitBounds(boundsOf(own.map((marker) => marker.centre)) as LngLatBoundsLike, FIT);
+            map.fitBounds(boundsOf(own.map((marker) => marker.centre)) as LngLatBoundsLike, fitIn(element));
             // The ring that was pressed is gone, and the keyboard goes on from its first event.
             points
               .find((point) => point.province === ring.provinceName)
@@ -175,7 +180,7 @@ export function FeedMap({
           });
         }
         const bounds = boundsOf(placed.map((marker) => marker.centre));
-        if (bounds !== null) map.fitBounds(bounds, { ...FIT, duration: 0 });
+        if (bounds !== null) map.fitBounds(bounds, { ...fitIn(element), duration: 0 });
         // Far out the rings and the events alone in their province, near in every event.
         const show = () => {
           const far = map.getZoom() < RING_ZOOM;
