@@ -1,6 +1,7 @@
 import type { Card } from "../../src/contract/card";
 import { copy } from "../../src/copy";
 import { type LanguageId, languageFrom } from "../../src/copy/languages";
+import leaving from "../../src/copy/leaving.json";
 import type { Texts } from "../../src/copy/text";
 import { isWarning, SPEAKER_CHECKED } from "../../src/copy/translated";
 import { TRANSLATIONS } from "../../src/copy/translations";
@@ -344,13 +345,14 @@ function textIn(language: LanguageId): PhraseOf {
   return (key) => (checked || !isWarning(key) ? words[key] : undefined) ?? copy.text(key);
 }
 
-// The page's words, in the reporter's language.
+// The page's words, in the reporter's language. With them go the words the version before this one drew and this one
+// does not: a page left open while the server is switched asks this server for its next words, and one it does not
+// get takes the page away. In Indonesian alone, and out again with the version after this one (src/copy/leaving.json).
 export function pickTexts(prefixes: readonly string[], body: unknown = null, language: LanguageId = "id"): Texts {
   const extra = keysIn(body, new Set());
   const text = textIn(language);
-  return Object.fromEntries(
-    copy.keys.filter((key) => extra.has(key) || matches(key, prefixes)).map((key) => [key, text(key)]),
-  );
+  const picked = copy.keys.filter((key) => extra.has(key) || matches(key, prefixes)).map((key) => [key, text(key)]);
+  return { ...leaving, ...Object.fromEntries(picked) };
 }
 
 type ChronologyValue = Extract<Extract<Card, { kind: "chronologyReview" }>["chronology"], { kind: "chronology" }>;

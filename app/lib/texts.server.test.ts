@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { copy } from "../../src/copy";
 import { LANGUAGES } from "../../src/copy/languages";
+import leaving from "../../src/copy/leaving.json";
 import { isWarning } from "../../src/copy/translated";
 import { TRANSLATIONS } from "../../src/copy/translations";
 import { PAGE_TEXTS, pickTexts } from "./texts.server";
@@ -27,4 +28,10 @@ test("the warnings stay Indonesian in every regional language, a report's questi
 test("the warnings are in English for who reads English", () => {
   const texts = pickTexts(PAGE_TEXTS.draft, warnings, "en");
   for (const key of warnings) expect(texts[key], key).not.toBe(copy.text(key));
+});
+
+test("a page left open from the version before gets the words it draws, this version's own over them", () => {
+  for (const page of Object.values(PAGE_TEXTS))
+    for (const key of Object.keys(leaving)) expect(pickTexts(page)[key], key).toBeTruthy();
+  expect(pickTexts(PAGE_TEXTS.start, null, "en")["consent.agree"]).toBe(TRANSLATIONS.get("en")?.["consent.agree"]);
 });

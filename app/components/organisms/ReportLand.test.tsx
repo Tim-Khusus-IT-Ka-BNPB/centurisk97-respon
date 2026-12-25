@@ -29,8 +29,9 @@ describe("the land beside a report", () => {
   test.each([
     ["no village is known", { villageCode: null }],
     ["the place is not noted", { noted: [] }],
+    ["a server put back sends none noted", { noted: undefined }],
   ])("shows the whole country and Sigap's words while %s", async (_when, over) => {
-    renderPage(<ReportLand draft={{ ...draft, ...over }} />);
+    renderPage(<ReportLand draft={{ ...draft, ...over } as DraftBody} />);
     expect(await screen.findByText("Saya bantu sampai laporan lengkap")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Yang sudah dicatat" })).toBeNull();
   });

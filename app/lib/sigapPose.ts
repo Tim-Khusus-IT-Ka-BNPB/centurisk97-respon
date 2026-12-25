@@ -4,8 +4,9 @@ import { saysHurt } from "../../src/domain/hurt";
 import type { SigapPose } from "./sigap";
 
 // The 112 line also stands on a first card, on a draft opened again and on the summary: only after words or a tap
-// that told of it does it mean someone may be hurt. Once an answer says someone is, that holds to the end.
-export function toldOfDanger({ notices, transcript, card, noted }: DraftBody): boolean {
+// that told of it does it mean someone may be hurt. Once an answer says someone is, that holds to the end. A server put
+// back to the version before sends no answers noted: the report goes on without them.
+export function toldOfDanger({ notices, transcript, card, noted = [] }: DraftBody): boolean {
   if (card.kind === "sent") return card.grave === true;
   if (saysHurt(noted)) return true;
   const has = (kind: DraftBody["notices"][number]["kind"]) => notices.some((notice) => notice.kind === kind);

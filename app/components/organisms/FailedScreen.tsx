@@ -1,6 +1,7 @@
 import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigation, useRevalidator } from "react-router";
+import { Link, useLocation, useNavigation } from "react-router";
+import { getJson } from "../../lib/clientApi";
 import { FAILED_TEXTS } from "../../lib/failedTexts";
 import { keepsEmergency } from "../../lib/hooks";
 import { useNoStrayPress } from "../../lib/strayPress";
@@ -11,17 +12,24 @@ import { NavProgress } from "./NavProgress";
 import { WithTexts } from "./Page";
 import { SiteBand } from "./SiteBand";
 
-// A link, so it works with no script. With script it asks for the page again in place: with the
-// signal still gone, the browser's own error page would take this one and its numbers away.
+// A link, so it works with no script. With script the page is loaded whole, so one left open while the site changed
+// comes back as it is now, and only once the service answers: with the signal still gone, the browser's own error page
+// would take this one and its numbers away.
 function Reload() {
   const t = useText();
   const { pathname, search, key } = useLocation();
-  const { state, revalidate } = useRevalidator();
+  const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   // The home asked for from here may not come either.
   const [first] = useState(key);
   const moving = useNavigation().state !== "idle";
-  const busy = state === "loading";
+  const reload = async () => {
+    setBusy(true);
+    const answer = await getJson("/health");
+    if (answer.kind === "ok") return globalThis.location.reload();
+    setBusy(false);
+    setTried(true);
+  };
   return (
     <>
       <a
@@ -29,9 +37,7 @@ function Reload() {
         aria-disabled={busy ? true : undefined}
         onClick={(event) => {
           event.preventDefault();
-          if (busy) return;
-          setTried(true);
-          revalidate();
+          if (!busy) void reload();
         }}
         className={buttonStyles({ variant: "accent", size: "main", className: "px-7" })}
       >

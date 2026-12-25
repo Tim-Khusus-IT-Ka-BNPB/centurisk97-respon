@@ -18,6 +18,8 @@ describe("how Sigap stands beside the live question", () => {
     expect(pose(SAMPLE_DRAFTS.placeSearch)).toBe("teropong");
     expect(pose(SAMPLE_DRAFTS.choice)).toBe("pikir");
     expect(pose(SAMPLE_DRAFTS.numberForm)).toBe("tablet");
+    // As a server put back to the version before sends it.
+    expect(pose({ ...SAMPLE_DRAFTS.choice, noted: undefined } as unknown as DraftBody)).toBe("pikir");
   });
 
   test("grave once a danger was told, an emergency too, and else with his radio in an emergency", () => {

@@ -67,26 +67,33 @@ describe("a page that cannot be shown", () => {
     expect(screen.getByRole("status").textContent).toBe("");
   });
 
-  test("reloading asks once at a time, says when it is still not there, and shows the page when it is", async () => {
-    let answer: (value: unknown) => void = () => undefined;
-    const { asked, reload } = await failing([
-      lost,
-      lost,
-      () =>
-        new Promise((resolve) => {
-          answer = resolve;
+  test("reloading asks the service once at a time, says when it is still gone, and loads the page whole once it answers", async () => {
+    const answers: ((answer: Response | Error) => void)[] = [];
+    const ask = vi.fn(
+      (_path: string) =>
+        new Promise<Response>((resolve, reject) => {
+          answers.push((answer) => (answer instanceof Error ? reject(answer) : resolve(answer)));
         }),
-    ]);
+    );
+    const load = vi.fn();
+    vi.stubGlobal("fetch", ask);
+    vi.stubGlobal("location", { reload: load });
+    const { asked, reload } = await failing([lost]);
+    const status = screen.getByRole("status");
     fireEvent.click(reload);
-    expect(await screen.findByText(/^Masih belum bisa dibuka\./)).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "Muat ulang" }));
     const busy = await screen.findByRole("link", { name: "Memuat ulang..." });
     expect(busy.getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByRole("status").textContent).toBe("");
     fireEvent.click(busy);
-    expect(asked).toHaveLength(3);
-    await act(async () => answer(null));
-    expect(await screen.findByText("Laporan")).toBeTruthy();
+    expect(ask.mock.calls.map(([path]) => path)).toEqual(["/api/health"]);
+    expect(status.textContent).toBe("");
+    await act(async () => answers[0]?.(new TypeError("Load failed")));
+    expect(status.textContent).toMatch(/^Masih belum bisa dibuka\./);
+    expect(load).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("link", { name: "Muat ulang" }));
+    expect(status.textContent).toBe("");
+    await act(async () => answers[1]?.(Response.json({ ok: true })));
+    expect(load).toHaveBeenCalledOnce();
+    expect(asked).toHaveLength(1);
   });
 
   test("the way home shows the line at the top while it is on its way, and says when the home does not come either", async () => {

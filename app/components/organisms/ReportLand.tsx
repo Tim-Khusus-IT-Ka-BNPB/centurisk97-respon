@@ -53,7 +53,8 @@ export function QuietLand({ words = true }: { readonly words?: boolean }) {
 // its own card, not here.
 export function ReportLand({ draft }: { readonly draft: DraftBody }) {
   const t = useText();
-  const { villageCode, noted } = draft;
+  // None come from a server put back to the version before.
+  const { villageCode, noted = [] } = draft;
   const place = placeOf(noted);
   if (villageCode === null || place === null) return <QuietLand words={!toldOfDanger(draft)} />;
   const hazardType = hazardOf([{ groupId: "", rows: [...noted] }]);
