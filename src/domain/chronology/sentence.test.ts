@@ -73,6 +73,9 @@ describe("a message as a sentence", () => {
     expect(asSentence("air naik?")).toBe("air naik?");
     expect(asSentence("air naik.")).toBe("air naik.");
     expect(asSentence("hujan deras, ")).toBe("hujan deras.");
+    // One already ended keeps its one stop, whatever stands after it.
+    expect(asSentence("air naik. ")).toBe("air naik.");
+    expect(asSentence("air naik!,")).toBe("air naik!");
     expect(asSentence("hujan deras;")).toBe("hujan deras.");
     expect(asSentence("hujan deras:")).toBe("hujan deras.");
   });

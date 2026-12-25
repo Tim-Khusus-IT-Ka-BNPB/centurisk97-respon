@@ -20,8 +20,10 @@ export function joinChronology(sentences: readonly string[]): string {
 }
 
 // Words as a sentence of their own: a full stop for one they end without, in place of a trailing comma.
-export const asSentence = (text: string): string =>
-  ENDS_SENTENCE.test(text) ? text : `${text.replace(/[,;:\s]+$/, "")}.`;
+export function asSentence(text: string): string {
+  const words = text.replace(/[,;:\s]+$/, "");
+  return ENDS_SENTENCE.test(words) ? words : `${words}.`;
+}
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
