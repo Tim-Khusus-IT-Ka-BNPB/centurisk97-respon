@@ -220,6 +220,10 @@ describe("route modules", () => {
       ownReport.clientAction({ request: request(action), serverAction } as Args);
     const offline = () => Promise.reject(new TypeError("Failed to fetch"));
     expect(await acted("newsStop", async () => refused.data)).toBe(refused.data);
+    // Refused, nothing changed, so the page is not read again under the button that was pressed.
+    expect(ownReport.shouldRevalidate({ actionResult: refused.data, defaultShouldRevalidate: true } as Args)).toBe(
+      false,
+    );
     for (const [action, region, words] of [
       ["newsStop", "Kabar petugas", /^Belum tersimpan\./],
       ["followUp", "Tambah kabar", /^Sambungan internet mungkin terputus/],

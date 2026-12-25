@@ -38,9 +38,9 @@ export async function clientAction({ request, serverAction }: Route.ClientAction
   return isLost(answer) ? { action: String(form.get("action")), envelope: null, ...LOST } : answer;
 }
 
-// News marked as read keeps its marks on the page it was read on; an act that got no answer changed nothing here.
+// News marked as read keeps its marks on the page it was read on; an act refused, or with no answer, changed nothing.
 export const shouldRevalidate = ({ formData, actionResult, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) =>
-  formData?.get("action") === "newsRead" || isLost(actionResult) ? false : defaultShouldRevalidate;
+  formData?.get("action") === "newsRead" || actionResult ? false : defaultShouldRevalidate;
 
 export default function OwnReportRoute({ loaderData, actionData }: Route.ComponentProps) {
   const root = useRouteLoaderData<{ origin: string }>("root");
