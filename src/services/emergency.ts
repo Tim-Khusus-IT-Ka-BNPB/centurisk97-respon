@@ -15,6 +15,7 @@ import { evidenceOf, leveled, settle } from "../domain/level";
 import { OFFLINE_PHOTOS, offlineMark, offlinePhotoClock } from "../domain/offline";
 import { maskNumber } from "../domain/phoneNumber";
 import { checkPhoto, type DeviceFix } from "../domain/photoChecks";
+import { strikeSubject } from "../domain/strikes";
 import { formatTicketNumber, ticketDay } from "../domain/ticketNumber";
 import { MINUTE_MS } from "../domain/time";
 import { triage } from "../domain/triage";
@@ -121,8 +122,8 @@ export async function oneTapEmergency(
   // The phone's clock is a note only: the event is placed at the time it reached the desk (LR-09).
   const mark = reading.takenAtMs === undefined ? null : offlineMark(reading.takenAtMs, reading.sentAtMs, nowMs);
   const late = mark?.late ?? false;
-  const deviceOpens = async () =>
-    oneTapOpensAt(await lastOneTap(db, profile.number_key, profile.owner_slot, late), nowMs);
+  const sender = strikeSubject({ ownerSlot: profile.owner_slot, numberKey: profile.number_key });
+  const deviceOpens = async () => oneTapOpensAt(await lastOneTap(db, sender, late), nowMs);
   const tooSoon = await deviceOpens();
   if (tooSoon !== null)
     return (await twin(false)) ?? { kind: "limit", refusal: { limitId: "oneTap.device", retryAtMs: tooSoon } };

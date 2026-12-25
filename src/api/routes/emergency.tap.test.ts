@@ -470,6 +470,25 @@ describe("one tap", () => {
     expect((await tap(phone)).status).toBe(201);
   });
 
+  test("is once in 30 minutes for the phone, whatever number is typed on it; two at once send one", async () => {
+    const phone = await boundPhone();
+    expect((await tap(phone)).status).toBe(201);
+    await startDraft(phone, freshNumber().typed);
+    expect((await tap(phone)).error.error.code).toBe("limit.oneTap.device");
+    clock.advance(31 * 60_000);
+    // A third number is typed and taps just before this tap writes.
+    let other: Awaited<ReturnType<typeof tap>> | undefined;
+    const raced = racing(async (texts) => {
+      if (other === undefined && texts.some((text) => text.includes("insert into report ("))) {
+        await startDraft(phone, freshNumber().typed);
+        other = await tap(phone);
+      }
+      return "pass";
+    });
+    const lost = await tap(sameOn(phone, raced));
+    expect([other?.status, lost.error.error?.code]).toEqual([201, "limit.oneTap.device"]);
+  });
+
   test("is 3 a day for a number; an address holds a carrier's crowd up to its ceiling", async () => {
     const phone = await boundPhone();
     for (let n = 0; n < 3; n += 1) {
@@ -561,6 +580,11 @@ describe("one tap", () => {
     const { ticketNumber } = sent.json as { ticketNumber: string };
     const queue = deskQueueSchema.parse((await desk().call("GET", `/desk/reports?ticket=${ticketNumber}`)).json);
     expect(queue.items[0]).toMatchObject({ numberUnverified: false, emergency: { kind: "oneTap" } });
+    // It waits for its own taps alone, never for those of another signed-in number.
+    const other = signedIn(1);
+    await other.call("POST", "/consent", consentBody());
+    expect((await tap(other)).status).toBe(201);
+    expect((await tap(session)).error.error.code).toBe("limit.oneTap.device");
   });
 
   test("a reporter who agreed to the text before this one is not asked again; the report keeps that version", async () => {

@@ -1,0 +1,1 @@
+CREATE INDEX "report_phone" ON "report" USING btree ("owner_slot","sent_at");

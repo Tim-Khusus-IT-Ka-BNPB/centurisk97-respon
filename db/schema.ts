@@ -302,6 +302,7 @@ export const report = pgTable(
   },
   (t) => [
     index("report_sends").on(t.number_key, t.owner_slot, t.sent_at),
+    index("report_phone").on(t.owner_slot, t.sent_at),
     index("report_sent").on(t.sent_at),
     index("report_emergency").on(t.sent_at).where(sql`${t.emergency} is not null`),
     index("report_alarm").on(t.sent_at).where(sql`${t.alarm} is not null`),
