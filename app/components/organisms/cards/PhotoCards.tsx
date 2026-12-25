@@ -7,6 +7,7 @@ import { isRecentFile, type Position, photoFix, preparePhoto } from "../../../li
 import type { FieldProblem } from "../../../lib/envelope";
 import { problemOf, problemText } from "../../../lib/envelope";
 import { useBusy } from "../../../lib/hooks";
+import { useKeptFocus } from "../../../lib/keptFocus";
 import { useText } from "../../../lib/text";
 import { CardShell, TurnForm, useDraftView, useFocusField } from "./CardShell";
 import { VideoUpload } from "./VideoUpload";
@@ -46,7 +47,7 @@ function PhotoItem({ photo, n, draftId }: { readonly photo: Photo; readonly n: n
   const t = useText();
   const badge = photo.badge === "none" ? "circleDashed" : "mapPin";
   return (
-    <li className="flex min-w-0 flex-col gap-2 rounded-control border border-line p-2">
+    <li id={`photo-${n}`} tabIndex={-1} className="flex min-w-0 flex-col gap-2 rounded-control border border-line p-2">
       <img
         src={`${API_BASE}/drafts/${encodeURIComponent(draftId)}/photos/${photo.photoId}`}
         alt={t("card.photos.item", { n })}
@@ -81,6 +82,21 @@ function PhotoItem({ photo, n, draftId }: { readonly photo: Photo; readonly n: n
       ) : null}
       <RemovePhoto photo={photo} n={n} />
     </li>
+  );
+}
+
+// A photo taken back leaves the focus to the one that moves into its place, or to the count.
+function PhotoList({ photos, draftId }: { readonly photos: readonly Photo[]; readonly draftId: string }) {
+  const keepFocus = useKeptFocus(
+    (gone) => document.getElementById(gone.closest("li")?.id ?? "") ?? document.getElementById("photo-count"),
+  );
+  if (photos.length === 0) return null;
+  return (
+    <ul onFocus={keepFocus} className="grid gap-3 @tiles:grid-cols-2">
+      {photos.map((photo, index) => (
+        <PhotoItem key={photo.photoId} photo={photo} n={index + 1} draftId={draftId} />
+      ))}
+    </ul>
   );
 }
 
@@ -237,13 +253,7 @@ export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
       // Gone on before the phone has given its place, the photo would come too late for its card.
       busy={preparing.kind === "preparing"}
     >
-      {card.photos.length > 0 ? (
-        <ul className="grid gap-3 @tiles:grid-cols-2">
-          {card.photos.map((photo, index) => (
-            <PhotoItem key={photo.photoId} photo={photo} n={index + 1} draftId={draft.draftId} />
-          ))}
-        </ul>
-      ) : null}
+      <PhotoList photos={card.photos} draftId={draft.draftId} />
       <PhotoForm card={card} preparing={preparing} setPreparing={setPreparing} />
       {hydrated ? (
         <VideoUpload base={`/drafts/${encodeURIComponent(draft.draftId)}/videos`} resumeKey={draft.draftId} />

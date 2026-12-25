@@ -84,7 +84,7 @@ describe("a video of the scene", () => {
     // The press shows at once; the row takes its button with it, and the focus stays in this part.
     expect(remove.textContent).toBe("Menghapus...");
     await waitFor(() => expect(screen.queryByText("Video 1, 13 detik")).toBeNull());
-    expect(document.activeElement).toBe(title);
+    await waitFor(() => expect(document.activeElement).toBe(title));
   });
 
   test("the camera gives way to the count of parts, and the focus stays in this part", async () => {
@@ -99,7 +99,8 @@ describe("a video of the scene", () => {
     expect(button.className).toContain("has-focus-visible:outline-2");
     await pick();
     await screen.findByText("Mengirim video, bagian 0 dari 1...");
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Video kejadian" }));
+    const title = screen.getByRole("heading", { name: "Video kejadian" });
+    await waitFor(() => expect(document.activeElement).toBe(title));
   });
 
   test("a video not taken back says so under itself; one gone though its answer was lost goes from the list", async () => {
@@ -256,7 +257,7 @@ describe("a video of the scene", () => {
     await pick();
     fireEvent.click(await screen.findByRole("button", { name: "Lanjutkan mengirim" }));
     fireEvent.click(await screen.findByRole("button", { name: "Lanjutkan mengirim" }));
-    expect(await screen.findByText(/./, { selector: "p.text-danger" })).toBeTruthy();
+    expect(await screen.findByText(/./, { selector: ".text-danger p" })).toBeTruthy();
   });
 });
 

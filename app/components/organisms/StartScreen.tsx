@@ -19,6 +19,7 @@ import { LifeLine } from "./LifeLine";
 import { ReportFrame } from "./ReportFrame";
 import { QuietLand } from "./ReportLand";
 import { ReportWay } from "./ReportWay";
+import { ToldLine } from "./ToldLine";
 
 type Profile = MeResponse["knownReporters"][number];
 // Most who report are residents, so a new reporter starts as one; an officer changes it.
@@ -130,9 +131,15 @@ function KnownList({
       focusHeading={acted?.removed == null && !opens}
       notices={notices}
     >
-      {acted?.removed ? <Notice kind="info">{t("known.removed", { maskedNumber: acted.removed })}</Notice> : null}
+      {acted?.removed ? (
+        <Notice kind="info">
+          <ToldLine answer={acted}>{t("known.removed", { maskedNumber: acted.removed })}</ToldLine>
+        </Notice>
+      ) : null}
       {acted?.removeFailed ? (
-        <Notice kind="error">{t("known.error.removeFailed", { maskedNumber: acted.removeFailed })}</Notice>
+        <Notice kind="error">
+          <ToldLine answer={acted}>{t("known.error.removeFailed", { maskedNumber: acted.removeFailed })}</ToldLine>
+        </Notice>
       ) : null}
       <ul className="flex flex-col gap-3">
         {me.knownReporters.map((profile) => (

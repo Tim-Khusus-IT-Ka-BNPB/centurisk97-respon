@@ -215,13 +215,19 @@ export function VideoUpload({
         ) : null}
         {sending.kind === "broken" ? (
           <>
-            <p>{t("card.video.broken", { done: sending.upload.received.length, parts: sending.upload.parts })}</p>
+            <ToldLine answer={sending}>
+              {t("card.video.broken", { done: sending.upload.received.length, parts: sending.upload.parts })}
+            </ToldLine>
             <Button type="button" variant="primary" onClick={() => void resume(sending.file, sending.upload)}>
               {t("card.video.resume")}
             </Button>
           </>
         ) : null}
-        {sending.kind === "refused" ? <p className="text-danger">{t(sending.copyKey)}</p> : null}
+        {sending.kind === "refused" ? (
+          <div className="text-danger">
+            <ToldLine answer={sending}>{t(sending.copyKey)}</ToldLine>
+          </div>
+        ) : null}
         {sending.kind === "idle" && cutOff !== null ? <p>{t("card.video.cutOff")}</p> : null}
       </div>
       {sending.kind === "sending" || sending.kind === "broken" || kept.length >= 3 ? null : (

@@ -6,11 +6,13 @@ import type { DraftBody } from "../../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { cardProblem, firstInvalid } from "../../../lib/envelope";
 import { useFocusOnChange, useOnline } from "../../../lib/hooks";
+import { useKeptFocus } from "../../../lib/keptFocus";
 import { asksShort, sigapPose } from "../../../lib/sigapPose";
 import { useText } from "../../../lib/text";
 import { type Posted, postedValue } from "../../../lib/turnForm";
 import { AskCard } from "../AskCard";
 import { LifeLine } from "../LifeLine";
+import { ToldLine } from "../ToldLine";
 import { SendAgain } from "./SendAgain";
 
 // What every card of the draft page reads: the draft, this render's turn key, and the last refusal.
@@ -153,6 +155,8 @@ export function CardShell({
   const warnings = draft.notices.filter((notice) => notice.kind === "danger");
   // A refusal redrawn with script moves focus as the server's autofocus does with none.
   useFocusOnChange(focusId, envelope);
+  // "Kirim lagi" and "Cari lagi" go once they have worked, on a card that may stay.
+  const keepFocus = useKeptFocus(() => document.getElementById(headingIdOf(card)));
   // Any refusal keeps focus where it belongs: the refused field, the box, or the pressed control.
   const headingFocus = focusId === null && envelope === null && !networkLost;
   return (
@@ -167,9 +171,14 @@ export function CardShell({
       data-card-kind={card.kind}
       data-card-id={card.cardId}
       aria-busy={sending ? true : undefined}
+      onFocus={keepFocus}
       notices={
         <>
-          {problem ? <Notice kind={refusal ? "refusal" : "error"}>{t(problem.copyKey, problem.params)}</Notice> : null}
+          {problem ? (
+            <Notice kind={refusal ? "refusal" : "error"}>
+              <ToldLine answer={envelope}>{t(problem.copyKey, problem.params)}</ToldLine>
+            </Notice>
+          ) : null}
           {networkLost || searchLost ? (
             <NotSent search={searchLost}>
               {searchLost ? <SearchAgain /> : unsent ? <SendAgain unsent={unsent} /> : null}

@@ -119,7 +119,9 @@ describe("numbers known on this device", () => {
 
   test("after a removal the number removed is named; a failed removal says so", async () => {
     draw(page(), acted({ view: "list", removed: "0800****0009" }));
-    expect(await screen.findByText(/0800\*\*\*\*0009 sudah dihapus/)).toBeTruthy();
+    const gone = await screen.findByText(/0800\*\*\*\*0009 sudah dihapus/);
+    // The question it was pressed in is gone, so the focus is on what became of it.
+    await waitFor(() => expect(document.activeElement).toBe(gone));
     draw(page(), acted({ view: "list", removeFailed: "0800****0009" }));
     expect(await screen.findByText(/belum terhapus/)).toBeTruthy();
   });
@@ -199,6 +201,7 @@ describe("identity and consent", () => {
     ]);
     fireEvent.click(close);
     expect(details.open).toBe(false);
+    expect(document.activeElement).toBe(details.querySelector("summary"));
   });
 
   test("an empty position for an officer is refused under it, tied to it, focused; the values stay", async () => {

@@ -58,7 +58,11 @@ function ClosePrivacy() {
   return (
     <Button
       type="button"
-      onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}
+      onClick={(event) => {
+        const details = event.currentTarget.closest("details") as HTMLDetailsElement;
+        details.open = false;
+        details.querySelector("summary")?.focus();
+      }}
       className="self-start"
     >
       {t("consent.privacyClose")}

@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { createRoutesStub, redirect, useLoaderData } from "react-router";
+import { createRoutesStub, redirect, useActionData, useLoaderData } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { DraftBody } from "../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { SAMPLE_DRAFTS, SAMPLE_STALE_TURN } from "../../../src/testing/samples";
-import type { DraftActionData, DraftPageData } from "../../lib/draftTypes";
+import type { DraftActionData, DraftAnswer, DraftPageData } from "../../lib/draftTypes";
 import { TextContext } from "../../lib/text";
 import { ALL_TEXTS, never, renderPage, text } from "../../testing/render";
 import { lineKeys } from "./ChatLog";
@@ -17,7 +17,10 @@ const column = () => within(document.querySelector("[data-card-kind]")?.parentEl
 const Nothing = () => null;
 const Drawn = () => (
   <TextContext.Provider value={text}>
-    <DraftScreen page={page(useLoaderData() as DraftBody)} acted={null} />
+    <DraftScreen
+      page={page(useLoaderData() as DraftBody)}
+      acted={(useActionData() as DraftAnswer | undefined) ?? null}
+    />
   </TextContext.Provider>
 );
 
@@ -281,8 +284,8 @@ describe("what a photo or an answer leaves in place", () => {
     card: { ...card, cardId: `c-${revision}`, photos },
     ...extra,
   });
-  // The page in its router, each post leading to the next of these.
-  const open = (drafts: DraftBody[]) => {
+  // The page in its router, each post told the next of these answers, then leading to the next of these drafts.
+  const open = (drafts: DraftBody[], answers: DraftAnswer[] = []) => {
     const Stub = createRoutesStub([
       {
         path: "/report/d",
@@ -290,6 +293,8 @@ describe("what a photo or an answer leaves in place", () => {
         HydrateFallback: Nothing,
         loader: () => drafts[0],
         action: () => {
+          const answer = answers.shift();
+          if (answer) return answer;
           drafts.shift();
           return redirect("/report/d");
         },
@@ -298,18 +303,35 @@ describe("what a photo or an answer leaves in place", () => {
     render(<Stub initialEntries={["/report/d"]} />);
   };
   const box = () => screen.getByRole("textbox", { name: "Pesan" }) as HTMLTextAreaElement;
+  // As a finger or a key does: the button has the focus as it is pressed.
+  const press = (name: string) => {
+    const button = screen.getByRole("button", { name });
+    button.focus();
+    fireEvent.click(button);
+  };
 
   test("a photo taken back leaves its card and the words being written; a message sent empties the box", async () => {
     open([at(3, [first, second]), at(4, [second]), at(5, [second])]);
     const region = await screen.findByRole("region", { name: "Foto kejadian" });
     fireEvent.change(box(), { target: { value: "air naik" } });
-    fireEvent.click(screen.getByRole("button", { name: "Hapus foto 1" }));
+    press("Hapus foto 1");
     await screen.findByText("1 dari 10 foto");
     expect(screen.getByRole("region", { name: "Foto kejadian" })).toBe(region);
     expect(box().value).toBe("air naik");
+    // Its "Hapus" went with it: the photo now in its place has the focus.
+    const next = screen.getByRole("img", { name: "Foto 1" }).closest("li");
+    await waitFor(() => expect(document.activeElement).toBe(next));
     fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
     await waitFor(() => expect(box().value).toBe(""));
     expect(screen.getByRole("region", { name: "Foto kejadian" })).not.toBe(region);
+  });
+
+  test("the last photo taken back leaves the focus to the count", async () => {
+    open([at(3, [first]), at(4, [])]);
+    await screen.findByText("1 dari 10 foto");
+    press("Hapus foto 1");
+    const count = await screen.findByText("0 dari 10 foto");
+    await waitFor(() => expect(document.activeElement).toBe(count));
   });
 
   test("a photo that came is brought into sight with its count and the camera, which takes a focus let go", async () => {
@@ -322,17 +344,43 @@ describe("what a photo or an answer leaves in place", () => {
     const camera = screen.getByLabelText("Ambil foto") as HTMLInputElement;
     const lanjut = screen.getByRole("button", { name: "Lanjut" });
     camera.focus();
+    scrolled.length = 0;
     // The answer to any post is the next draft, here with a photo more.
     fireEvent.click(lanjut);
     const count = await screen.findByText("1 dari 10 foto");
-    expect(scrolled).toEqual([camera.form]);
+    await waitFor(() => expect(scrolled).toEqual([camera.form]));
     expect(camera.form?.contains(count)).toBe(true);
     expect(document.activeElement).toBe(camera);
     camera.blur();
     fireEvent.click(lanjut);
     await screen.findByText("2 dari 10 foto");
+    await waitFor(() => expect(document.activeElement).toBe(count));
     expect(scrolled).toEqual([camera.form, camera.form]);
-    expect(document.activeElement).toBe(count);
+    vi.restoreAllMocks();
+  });
+
+  test("a refusal is brought into sight over a long card; an answer sent again leaves the focus on its card", async () => {
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+    const again = new FormData();
+    again.set("action", "turn");
+    open(
+      [at(3, [first]), at(4, [first])],
+      [
+        { envelope: { ...SAMPLE_STALE_TURN, draft: null }, posted: {}, networkLost: false },
+        { envelope: null, posted: {}, networkLost: true, unsent: again },
+      ],
+    );
+    await screen.findByRole("heading", { name: "Foto kejadian" });
+    press("Lanjut");
+    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(scrolled.mock.contexts).toContain(alert.querySelector("p")));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Lanjut" }));
+    press("Lanjut");
+    await screen.findByRole("button", { name: "Kirim lagi" });
+    press("Kirim lagi");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    const heading = screen.getByRole("heading", { name: "Foto kejadian" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     vi.restoreAllMocks();
   });
 
@@ -343,7 +391,7 @@ describe("what a photo or an answer leaves in place", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
     const heading = await screen.findByRole("heading", { name: "Korban" });
     expect(box().value).toBe("air naik");
-    expect(document.activeElement).toBe(heading);
+    await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 });
 
