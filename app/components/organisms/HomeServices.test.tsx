@@ -57,19 +57,22 @@ test("Info daerah shows a regency on its own land, and leads to it; with none, t
   expect(none.container.querySelectorAll(".nation-dots")).toHaveLength(2);
 });
 
-test("Situasi terkini names the newest events and marks each where it is; with none, the country at rest", async () => {
+test("Situasi terkini names the newest events, each the way to its own, and marks where it is; with none, the country at rest", async () => {
   const old = { ...FEED_ALONE, id: "0000000000000000", hazardType: "other" as const };
   const page = draw(undefined, [FEED_ENTRY, FEED_ALONE, old]);
   const tile = (await screen.findByRole("link", { name: "Situasi terkini" })).closest("article") as HTMLElement;
   expect(
     within(tile)
       .getAllByRole("listitem")
-      .map((one) => one.textContent),
+      .map((one) => [one.textContent, one.querySelector("a")?.getAttribute("href")]),
   ).toEqual([
-    "Banjir Uji Satu, Aceh Utara Selesai ditangani",
-    "Gempa bumi Uji Satu, Aceh Utara Sedang ditangani",
-    expect.stringMatching(/Uji Satu, Aceh Utara Sedang ditangani$/),
+    ["Banjir Uji Satu, Aceh Utara Selesai ditangani", `/feed/${FEED_ENTRY.id}`],
+    ["Gempa bumi Uji Satu, Aceh Utara Sedang ditangani", `/feed/${FEED_ALONE.id}`],
+    [expect.stringMatching(/Uji Satu, Aceh Utara Sedang ditangani$/), `/feed/${old.id}`],
   ]);
+  // Each is pressed over the tile's own cover, which leads to all of them.
+  for (const way of within(tile).getAllByRole("link").slice(1))
+    for (const look of ["relative", "z-1"]) expect(way.classList).toContain(look);
   // One whose village has no centre is named and has no spot.
   expect(tile.querySelectorAll(".bg-map-here")).toHaveLength(1);
   page.unmount();

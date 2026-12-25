@@ -148,7 +148,7 @@ function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
 const STANDING = { in_handling: "circleDot", closed: "circleCheck" } as const;
 
 // What is happening: the newest events, each a spot on the country and named under it; with none, the country alone.
-// Its words lie under the door's own cover, so the whole tile leads to the feed.
+// Each name leads to its own event, over the door's cover, which leads to all of them from the rest of the tile.
 function FeedTile({ newest }: { readonly newest: Newest["entries"] }) {
   const t = useText();
   return (
@@ -169,27 +169,34 @@ function FeedTile({ newest }: { readonly newest: Newest["entries"] }) {
       {newest.length === 0 ? null : (
         <ul className="mt-auto flex flex-col pt-5">
           {newest.map(({ id, hazardType, status, place }) => (
-            <li key={id} className="flex items-center gap-3.5 border-t border-map-edge py-3 last:pb-0">
-              <span
-                aria-hidden="true"
-                className="flex size-12 shrink-0 items-center justify-center rounded-control border-[1.5px] border-current [--plate:var(--hero)]"
+            <li key={id} className="group/event border-t border-map-edge">
+              <SiteLink
+                href={`/feed/${id}`}
+                className="group relative z-1 flex items-center gap-3.5 py-3 text-on-hero no-underline group-last/event:pb-0"
               >
-                {hasSign(hazardType) ? (
-                  <HazardPictogram hazard={hazardType} className="size-8" />
-                ) : (
-                  <Icon name={hazardIcon(hazardType)} className="size-7" />
-                )}
-              </span>
-              <p className="flex min-w-0 flex-col text-meta leading-snug text-map-text wrap-anywhere">
-                <b className="text-body leading-snug text-white">{t(hazardKey(hazardType))}</b>{" "}
-                <span>
-                  {place.villageName}, {place.regencyName}
-                </span>{" "}
-                <span className="flex items-center gap-1.5">
-                  <Icon name={STANDING[status]} className="size-4 shrink-0" />
-                  {t(`feed.status.${status}`)}
+                <span
+                  aria-hidden="true"
+                  className="flex size-12 shrink-0 items-center justify-center rounded-control border-[1.5px] border-current [--plate:var(--hero)]"
+                >
+                  {hasSign(hazardType) ? (
+                    <HazardPictogram hazard={hazardType} className="size-8" />
+                  ) : (
+                    <Icon name={hazardIcon(hazardType)} className="size-7" />
+                  )}
                 </span>
-              </p>
+                <span className="flex min-w-0 flex-col text-meta leading-snug text-map-text wrap-anywhere">
+                  <b className="text-body leading-snug text-white underline-offset-4 group-hover:underline">
+                    {t(hazardKey(hazardType))}
+                  </b>{" "}
+                  <span>
+                    {place.villageName}, {place.regencyName}
+                  </span>{" "}
+                  <span className="flex items-center gap-1.5">
+                    <Icon name={STANDING[status]} className="size-4 shrink-0" />
+                    {t(`feed.status.${status}`)}
+                  </span>
+                </span>
+              </SiteLink>
             </li>
           ))}
         </ul>
