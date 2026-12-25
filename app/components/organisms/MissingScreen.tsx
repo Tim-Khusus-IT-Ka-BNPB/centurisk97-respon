@@ -499,7 +499,13 @@ function Report({
           <div className="flex flex-col gap-5 border-t border-line pt-8 md:flex-row md:flex-wrap md:items-center md:justify-between">
             <p className="max-w-[52ch] text-meta text-muted md:flex-1 md:basis-72">{t("missing.privacy")}</p>
             {failed === null ? null : (
-              <div id="missing-failed" tabIndex={-1} autoFocus className="md:order-first md:basis-full">
+              // Another try takes the words off, not their room, so the button stays under the finger.
+              <div
+                id="missing-failed"
+                tabIndex={-1}
+                autoFocus
+                className={cn("md:order-first md:basis-full", sending && "invisible")}
+              >
                 <Notice kind="error">{failed}</Notice>
               </div>
             )}

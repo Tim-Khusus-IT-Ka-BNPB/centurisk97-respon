@@ -219,10 +219,18 @@ describe("a report sent", () => {
     expect(person().value).toBe("Uji Hilang");
     expect(photo().files?.[0]).toBe(picture);
     expect(reads).toEqual(["?q=dua"]);
-    // Lost once more, it is said once more.
+    // Lost once more, it is said once more, and not while it is on its way.
     person().focus();
+    let lose = () => {};
+    sending = () =>
+      new Promise((_, reject) => {
+        lose = () => reject(new TypeError("Failed to fetch"));
+      });
     send();
     await waitFor(() => expect(posts).toBe(2));
+    expect(told.className).toContain("invisible");
+    await act(async () => lose());
+    expect(told.className).not.toContain("invisible");
     await waitFor(() => expect(document.activeElement).toBe(told));
   });
 
