@@ -92,6 +92,17 @@ describe("the draft page", () => {
     expect(screen.getByRole("status").textContent).toBe("");
   });
 
+  test("one step back within the report is not told as a report opened again", async () => {
+    const resumed = {
+      ...SAMPLE_DRAFTS.regencyVillages,
+      notices: [{ kind: "resumed" as const, copyKey: "notice.resumed", params: {}, retryAt: null }],
+    };
+    renderPage(<DraftScreen page={page(resumed)} acted={null} />);
+    expect(await screen.findByText("Laporan dilanjutkan dari jawaban terakhir Anda.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Cari tempat lain" }));
+    await waitFor(() => expect(screen.queryByText("Laporan dilanjutkan dari jawaban terakhir Anda.")).toBeNull());
+  });
+
   test("between steps, with no notice from the read, the 112 line is not repeated", async () => {
     const midway = { ...SAMPLE_DRAFTS.numberForm, transcript: [...SAMPLE_DRAFTS.numberForm.transcript, reporterLine] };
     renderPage(

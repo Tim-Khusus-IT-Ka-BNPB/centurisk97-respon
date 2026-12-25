@@ -19,7 +19,7 @@ import { useBusy, useFocusOnChange } from "../../../lib/hooks";
 import { areaName, type PlaceItem, rowText, searchStatus } from "../../../lib/place";
 import { useText } from "../../../lib/text";
 import { LifeLine } from "../LifeLine";
-import { CardShell, headingIdOf, TurnForm, useDraftView } from "./CardShell";
+import { CardShell, headingIdOf, ONE_STEP, TurnForm, useDraftView } from "./CardShell";
 
 const row =
   "flex min-h-target-main w-full min-w-0 items-center gap-3 rounded-control border border-control bg-surface px-4 py-2 text-start text-ink hover:border-ink hover:bg-sunken";
@@ -266,14 +266,16 @@ function DidYouMean({ suggestion }: { readonly suggestion: { readonly text: stri
   );
 }
 
+// A search on its way.
+function useSearching(): boolean {
+  const { state, formMethod, location } = useNavigation();
+  return state === "loading" && formMethod !== "POST" && new URLSearchParams(location.search).has("q");
+}
+
 function Results({ card }: { readonly card: SearchCard }) {
   const t = useText();
-  const navigation = useNavigation();
   const { searchLost } = useDraftView();
-  const searching =
-    navigation.state === "loading" &&
-    navigation.formMethod !== "POST" &&
-    new URLSearchParams(navigation.location.search).has("q");
+  const searching = useSearching();
   // What a search found comes up from under the message box; with nothing found the box stays in view. Focus
   // stays in the box, or comes here when the link that asked is gone.
   const status = useRef<HTMLParagraphElement>(null);
@@ -356,6 +358,7 @@ export function PlaceCard({ card }: { readonly card: SearchCard }) {
   const { envelope } = useDraftView();
   const problem = problemOf(envelope, "q");
   const unavailable = envelope?.error.code === "place.unavailable";
+  const searching = useSearching();
   // A place the reporter named is searched for them: the card arrives as any other, keyboard closed.
   const typed = card.query !== null && !(card.kind === "placeSearch" && card.named === true);
   const searched = typed || unavailable || problem !== null;
@@ -376,7 +379,8 @@ export function PlaceCard({ card }: { readonly card: SearchCard }) {
           id={boxId}
           label={t(area ? "card.regencyVillages.prompt" : "card.placeSearch.input")}
           hint={area ? null : t("card.placeSearch.hintMin")}
-          error={problemText(t, problem)}
+          // What was wrong with the word before is not said of the one asked for now.
+          error={searching ? null : problemText(t, problem)}
           focus={searched}
         >
           {(control) => (
@@ -401,7 +405,7 @@ export function PlaceCard({ card }: { readonly card: SearchCard }) {
       </Form>
       {unavailable ? <LifeLine /> : <Results card={card} />}
       {area ? (
-        <Link to="?" replace className={buttonStyles({ variant: "quiet" })}>
+        <Link to="?" replace state={ONE_STEP} className={buttonStyles({ variant: "quiet" })}>
           {t("card.regencyVillages.back")}
         </Link>
       ) : null}

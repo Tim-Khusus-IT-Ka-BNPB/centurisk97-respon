@@ -1,11 +1,11 @@
 import { buttonStyles, Icon, Notice, useMountFocus } from "@centurisk97/platform/kit";
-import { createContext, type FormEventHandler, type ReactNode, useContext } from "react";
+import { createContext, type FormEventHandler, type ReactNode, useContext, useMemo } from "react";
 import { Form, Link, useLocation, useNavigation } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { DraftBody } from "../../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { cardProblem, firstInvalid } from "../../../lib/envelope";
-import { useFocusOnChange, useOnline } from "../../../lib/hooks";
+import { useFocusOnChange } from "../../../lib/hooks";
 import { useKeptFocus } from "../../../lib/keptFocus";
 import { asksShort, sigapPose } from "../../../lib/sigapPose";
 import { useText } from "../../../lib/text";
@@ -35,6 +35,9 @@ export type DraftView = {
   readonly held?: boolean;
   readonly hold?: (held: boolean) => void;
 };
+
+// A link that goes one step back within the report: its page says no word of a report opened again.
+export const ONE_STEP = { step: true } as const;
 
 export const DraftContext = createContext<DraftView | null>(null);
 
@@ -116,15 +119,18 @@ export const REFUSALS = new Set(["draft.nothingToUndo", "draft.backLimit"]);
 function SearchAgain({ onFocus }: { readonly onFocus: ReturnType<typeof useKeptFocus> }) {
   const t = useText();
   const { search } = useLocation();
+  const asking = useNavigation().state !== "idle";
   return (
     <Link
       to={search === "" ? "?" : search}
       replace
       onFocus={onFocus}
+      aria-disabled={asking ? true : undefined}
+      onClick={(event) => asking && event.preventDefault()}
       className={buttonStyles({ variant: "secondary", className: "self-start" })}
     >
-      <Icon name="rotateCw" />
-      {t("draft.retrySearch")}
+      <Icon name="rotateCw" className={asking ? "animate-spin motion-reduce:animate-none" : undefined} />
+      {t(asking ? "card.placeSearch.loading" : "draft.retrySearch")}
     </Link>
   );
 }
@@ -133,19 +139,26 @@ function SearchAgain({ onFocus }: { readonly onFocus: ReturnType<typeof useKeptF
 // answers so far are kept and the page stays. The way to send again is the caller's.
 export function NotSent({ search = false, children }: { readonly search?: boolean; readonly children: ReactNode }) {
   const t = useText();
-  const online = useOnline();
+  const { key } = useLocation();
+  // As it was when the answer did not go: a signal that comes back since changes nothing of why.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each try brings a key of its own.
+  const online = useMemo(() => navigator.onLine !== false, [key]);
   const words = search ? "error.place.offline" : online ? "error.network.slow" : "error.network.lost";
+  const again = useNavigation().state !== "idle";
   // Told at once (an alert), and focus moves to its line so the retry is the next Tab stop.
   const line = useMountFocus<HTMLParagraphElement>(true);
   // Another try that does not go either is told again: each brings a key of its own.
-  useFocusOnChange("not-sent", useLocation().key);
+  useFocusOnChange("not-sent", key);
   return (
-    <Notice kind="error">
-      <p id="not-sent" ref={line} tabIndex={-1}>
-        {t(words)}
-      </p>
-      {children}
-    </Notice>
+    // While it goes again only its button shows, where it was pressed: nothing has failed yet.
+    <div className={again ? "invisible [&_:is(a,button)]:visible" : undefined}>
+      <Notice kind="error">
+        <p id="not-sent" ref={line} tabIndex={-1}>
+          {t(words)}
+        </p>
+        {children}
+      </Notice>
+    </div>
   );
 }
 

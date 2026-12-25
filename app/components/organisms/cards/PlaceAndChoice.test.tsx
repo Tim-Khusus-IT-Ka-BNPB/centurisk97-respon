@@ -174,6 +174,41 @@ describe("place search", () => {
     expect(moved).not.toHaveBeenCalled();
   });
 
+  test("what was wrong with the word before is not said of the one being looked for", async () => {
+    const problem = envelope("request.invalidFields", "error.request.invalidFields", [
+      { fieldId: "q", copyKey: "fieldError.query.tooShort", params: {} },
+    ]);
+    renderDraft(<CardView card={empty} />, withCard(empty), {
+      envelope: problem,
+      loader: ({ request }) => (new URL(request.url).searchParams.has("q") ? never() : null),
+    });
+    const box = (await screen.findByRole("searchbox")) as HTMLInputElement;
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.input(box, { target: { value: "sukamaju" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cari tempat" }));
+    await screen.findByText("Mencari tempat...");
+    expect(box.getAttribute("aria-invalid")).not.toBe("true");
+  });
+
+  test("Cari lagi shows that it searches, once however often it is pressed, and its words stand down", async () => {
+    let asked = 0;
+    renderPage(<Live />, {
+      entry: "/report/d?q=sukamaju",
+      loader: () => {
+        asked += 1;
+        return asked === 1 ? ({ card: empty, searchLost: true } as Loaded) : never();
+      },
+    });
+    const again = await screen.findByRole("link", { name: "Cari lagi" });
+    const words = document.getElementById("not-sent") as HTMLElement;
+    fireEvent.click(again);
+    await waitFor(() => expect(again.textContent).toBe("Mencari tempat..."));
+    expect(again.getAttribute("aria-disabled")).toBe("true");
+    expect(words.closest(".invisible")).toBeTruthy();
+    expect(fireEvent.click(again)).toBe(false);
+    expect(asked).toBe(2);
+  });
+
   test("the name asked about is searched as if typed: it stands in the box, its places in view and in focus", async () => {
     const offered = { ...placeCard, places: { ...results, suggestion: { text: "Pontianak", listed: false } } };
     live(offered, (search) => ({ ...placeCard, query: search.get("q") }));

@@ -10,7 +10,7 @@ import { limitText, statusText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { CardView } from "./CardView";
 import { ChatLog } from "./ChatLog";
-import { DraftContext, type DraftView } from "./cards/CardShell";
+import { DraftContext, type DraftView, type ONE_STEP } from "./cards/CardShell";
 import { EndCard } from "./cards/SummaryCards";
 import { DraftAside } from "./DraftAside";
 import { LifeLine } from "./LifeLine";
@@ -116,7 +116,8 @@ function DraftParts({ view, quiet }: { readonly view: DraftView; readonly quiet:
 
 export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly acted: DraftAnswer | null }) {
   const envelope = acted?.envelope ?? page.envelope;
-  const quiet = acted !== null || page.searching;
+  const stepped = (useLocation().state as Partial<typeof ONE_STEP> | null)?.step === true;
+  const quiet = acted !== null || page.searching || stepped;
   const [held, hold] = useState(false);
   const view = useMemo<DraftView>(() => {
     // A refusal that carries the draft (stale tab, limit) is drawn from that draft.
