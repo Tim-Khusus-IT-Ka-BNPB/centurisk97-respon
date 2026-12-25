@@ -294,6 +294,11 @@ describe("the desk", () => {
       expect.objectContaining({ action: "accept", fieldId: "dead", reason: "dicek ke kades" }),
     ]);
     expect((await decide(ticket, `comment-figures/${dead}`, { accept: true })).status).toBe(409);
+    // It is the officer's, never news of the reporter's.
+    expect(after.versions.map((one) => [one.version, one.madeBy])).toEqual([
+      [2, "officer"],
+      [1, "reporter"],
+    ]);
 
     const level = await decide(ticket, `comment-figures/${houses}`, { accept: true });
     expect([level.status, level.error.fields]).toEqual([

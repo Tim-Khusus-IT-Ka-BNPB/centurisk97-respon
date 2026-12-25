@@ -3,7 +3,8 @@ import type { FieldStates } from "../../domain/fieldState";
 import type { ReporterRole } from "../../domain/identityForm";
 import { type Database, row, rows, sql } from "../../platform/database";
 
-// Who made a version: the reporter by sending or adding news, or an officer by a check on site.
+// Who made a version: the reporter by sending or adding news, or an officer by a check on site or by taking a figure
+// from a comment.
 type VersionMaker = "reporter" | "officer";
 
 type VersionRow = {
@@ -13,15 +14,22 @@ type VersionRow = {
   readonly states: FieldStates;
 };
 
-type Stored = { version: number; created_at: string; fields: unknown; note: string | null };
+type Stored = { version: number; created_at: string; fields: unknown; by_officer: boolean };
 
-// The note of the check that made a version tells an officer's from a reporter's.
+// A figure taken from a comment is written with its version, at the same time.
+const officerMade = (version: "v" | "b") => {
+  const made = version === "v" ? sql`v.version` : sql`b.version`;
+  const at = version === "v" ? sql`v.created_at` : sql`b.created_at`;
+  return sql`(exists (select 1 from field_check c where c.ticket_number = r.ticket_number and c.version = ${made})
+    or exists (select 1 from ticket_history h where h.ticket_number = r.ticket_number and h.event = 'commentFigure'
+      and h.at = ${at}))`;
+};
 const CHECK_NOTE = sql`(select c.note from field_check c where c.ticket_number = r.ticket_number and c.version = v.version)`;
 
 const versionRow = (found: Stored): VersionRow => ({
   version: found.version,
   createdAt: new Date(found.created_at),
-  madeBy: found.note === null ? "reporter" : "officer",
+  madeBy: found.by_officer ? "officer" : "reporter",
   states: found.fields as FieldStates | null as FieldStates,
 });
 
@@ -31,7 +39,7 @@ const PHOTOS = sql`(select count(*)::int from draft_photo p
 const VIDEOS = sql`(select count(*)::int from draft_video d
   where d.draft_id = r.draft_id and d.received_at <= v.created_at and not exists (
     select 1 from report_version b where b.report_id = r.id and b.version < v.version and d.received_at <= b.created_at
-      and not exists (select 1 from field_check c where c.ticket_number = r.ticket_number and c.version = b.version)))`;
+      and not ${officerMade("b")}))`;
 
 // Every version of a report, the first one first, with the photos and videos its reporter sent with it.
 export async function reportVersions(
@@ -40,14 +48,14 @@ export async function reportVersions(
 ): Promise<(VersionRow & { readonly photos: number; readonly videos: number })[]> {
   const found = await rows<Stored & { photos: number; videos: number }>(
     db,
-    sql`select v.version, v.created_at, v.fields, ${CHECK_NOTE} as note, ${PHOTOS} as photos, ${VIDEOS} as videos
+    sql`select v.version, v.created_at, v.fields, ${officerMade("v")} as by_officer, ${PHOTOS} as photos, ${VIDEOS} as videos
       from report_version v join report r on r.id = v.report_id
       where r.ticket_number = ${ticketNumber} order by v.version`,
   );
   return found.map((one) => ({
     ...versionRow(one),
     photos: one.photos,
-    videos: one.note === null ? one.videos : 0,
+    videos: one.by_officer ? 0 : one.videos,
   }));
 }
 
@@ -63,6 +71,7 @@ type VersionDetail = VersionRow & {
 };
 
 type StoredDetail = Stored & {
+  note: string | null;
   reporter_role: ReporterRole;
   officer_regency: string | null;
   number_unverified: boolean;
@@ -81,7 +90,7 @@ export async function versionDetail(
 ): Promise<VersionDetail | null> {
   const found = await row<StoredDetail>(
     db,
-    sql`select v.version, v.created_at, v.fields, ${CHECK_NOTE} as note, v.reporter_role, v.officer_regency,
+    sql`select v.version, v.created_at, v.fields, ${officerMade("v")} as by_officer, ${CHECK_NOTE} as note, v.reporter_role, v.officer_regency,
         r.number_unverified, r.draft_id, r.village_code, r.sent_at, r.emergency, r.emergency_victims
       from report_version v join report r on r.id = v.report_id
       where r.ticket_number = ${ticketNumber} and v.version = ${version}`,
