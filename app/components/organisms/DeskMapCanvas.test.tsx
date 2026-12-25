@@ -33,7 +33,12 @@ class FakeMap {
     this.style = style;
     this.painted = options.transformStyle(undefined, { layers: [{ id: "land", type: "background" }] });
   }
-  once(event: "idle" | "load", listener: () => void) {
+  // The layers it has: its ground, and the base map's once those came.
+  layers = ["background"];
+  getLayersOrder() {
+    return this.layers;
+  }
+  once(event: "load", listener: () => void) {
     this[event] = listener;
   }
   resize() {
@@ -42,8 +47,8 @@ class FakeMap {
   zoom = 3;
   moved: (() => void) | null = null;
   eased: unknown[] = [];
-  on(event: "moveend", listener: () => void) {
-    if (event === "moveend") this.moved = listener;
+  on(event: "idle" | "moveend", listener: () => void) {
+    this[event === "idle" ? "idle" : "moved"] = listener;
   }
   getZoom() {
     return this.zoom;
@@ -141,6 +146,12 @@ describe("the desk map canvas", () => {
     expect(map.options).toMatchObject({
       center: [118, -2.5],
       attributionControl: { compact: true },
+      // Nothing of its first ground is asked of another host.
+      style: {
+        version: 8,
+        sources: {},
+        layers: [{ id: "background", type: "background", paint: { "background-color": "#f4f6f9" } }],
+      },
     });
     expect(map.controls).toHaveLength(2);
     expect(made.markers).toEqual([]);
@@ -164,10 +175,28 @@ describe("the desk map canvas", () => {
     ]);
     const region = view.getByRole("region", { name: "Peta laporan" });
     expect(region.dataset.ready).toBeUndefined();
+    // Its marks stand on the ground alone until the base map comes.
+    map.idle?.();
+    expect(region.dataset.ready).toBeUndefined();
+    map.layers = ["background", "water"];
     map.idle?.();
     expect(region.dataset.ready).toBe("true");
     view.unmount();
     expect(map.removed).toBe(true);
+  });
+
+  test("moved before it has its marks, it says nothing of what is in view", async () => {
+    made.maps.length = 0;
+    seen.mockClear();
+    draw(POINTS);
+    await waitFor(() => expect(made.maps).toHaveLength(1));
+    const map = made.maps[0] as FakeMap;
+    map.moved?.();
+    expect(seen).not.toHaveBeenCalled();
+    map.load?.();
+    map.moved?.();
+    expect(seen.mock.calls.map(([tickets]) => tickets.size)).toEqual([2, 2]);
+    cleanup();
   });
 
   test("a small map on its own page: one point in its middle, and nobody to tell what is in view", async () => {

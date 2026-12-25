@@ -9,6 +9,7 @@ import {
   clusterIndex,
   clusterList,
   fitControl,
+  groundStyle,
   INDONESIA,
   itemsIn,
   localStyle,
@@ -70,6 +71,8 @@ export function DeskMapCanvas({
       const map = new maplibre.Map({
         container: element,
         ...INDONESIA,
+        // The base map comes from another host, which an office's network may hold back: the marks wait for none of it.
+        style: groundStyle(),
         attributionControl: { compact: true },
       });
       const paint = () => map.setStyle(tileStyle(), { transformStyle: (_previous, next) => localStyle(next) });
@@ -83,8 +86,8 @@ export function DeskMapCanvas({
         "bottom-right",
       );
       // Set once the base map and markers have drawn, so a check or a picture waits for the tiles.
-      map.once("idle", () => {
-        element.dataset.ready = "true";
+      map.on("idle", () => {
+        if (map.getLayersOrder().length > 1) element.dataset.ready = "true";
       });
       // The base map follows the page's theme.
       const theme = new MutationObserver(paint);
@@ -120,7 +123,6 @@ export function DeskMapCanvas({
         );
         onView(new Set(holders.current.keys()));
       };
-      map.on("moveend", draw);
       const showPoints = (duration: number, bounds?: [[number, number], [number, number]]) => {
         index = clusterIndex(latest.current.points);
         drawnPoints.current = JSON.stringify(latest.current.points);
@@ -131,6 +133,8 @@ export function DeskMapCanvas({
       // and only then fit the points.
       map.once("load", () => {
         map.resize();
+        // Only now: a map moved before it has its marks would tell of none in view.
+        map.on("moveend", draw);
         // The reports when there are any; with none, a regional account's own region.
         showPoints(0, boundsOf(latest.current.points) ?? latest.current.home ?? undefined);
         show.current = (framed) => {

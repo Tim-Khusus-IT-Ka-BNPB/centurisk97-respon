@@ -42,6 +42,10 @@ export function localStyle<S extends { readonly layers: readonly TileLayer[] }>(
   return { ...style, layers };
 }
 
+// Its ground alone, which needs no other host: what stands on the map shows before the base map comes, and without it.
+export const groundStyle = () =>
+  localStyle({ version: 8 as const, sources: {}, layers: [{ id: "background", type: "background" as const }] });
+
 export const INDONESIA = { center: [118, -2.5] as [number, number], zoom: 3.6 };
 
 // Seven statuses read as three groups on a map, each by colour and by its ring, with a legend in words.
