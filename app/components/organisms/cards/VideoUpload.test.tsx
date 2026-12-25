@@ -45,6 +45,10 @@ const pick = async (bytes = 6) =>
   fireEvent.change(await screen.findByLabelText("Rekam video", {}, { timeout: 5000 }), {
     target: { files: [new File([new Uint8Array(bytes)], "kejadian.mp4", { type: "video/mp4" })] },
   });
+const GONE = {
+  status: 404,
+  body: { error: { code: "draft.notFound", copyKey: "error.draft.notFound", params: {} }, fields: [] },
+};
 const invalid = (copyKey: string) => ({
   status: 422,
   body: {
@@ -451,21 +455,57 @@ describe("a video of the scene", () => {
       [`GET ${BASE}`]: { status: 200, body: [] },
       [`POST ${BASE}`]: { status: 200, body: progress([]) },
       [`PUT ${BASE}/${ID}/parts/0`]: "drop",
-      [`GET ${BASE}/${ID}`]: [
-        "drop",
-        "drop",
-        {
-          status: 404,
-          body: { error: { code: "draft.notFound", copyKey: "error.draft.notFound", params: {} }, fields: [] },
-        },
-      ],
+      [`GET ${BASE}/${ID}`]: ["drop", "drop", GONE],
     });
     draw();
     await waitFor(() => expect(calls).toContain(`GET ${BASE}`));
     await pick();
     fireEvent.click(await screen.findByRole("button", { name: "Lanjutkan mengirim" }));
     fireEvent.click(await screen.findByRole("button", { name: "Lanjutkan mengirim" }));
-    expect(await screen.findByText(/./, { selector: ".text-danger p" })).toBeTruthy();
+    // Never that a report is not found: only this video did not go.
+    expect((await screen.findByText(/./, { selector: ".text-danger p" })).textContent).toMatch(/^Video belum terkirim/);
+  });
+
+  test("whole at the service though the answer was lost, it is shown as kept, never as unsent", async () => {
+    const whole = { status: 200, body: KEPT };
+    const none = { status: 200, body: [] };
+    const start = { [`POST ${BASE}`]: { status: 200, body: progress([0, 1]) } };
+    // The last answer is lost, and the list says it is there.
+    answer({ ...start, [`GET ${BASE}`]: [none, whole], [`POST ${BASE}/${ID}/complete`]: "drop" });
+    const first = draw();
+    await pick();
+    expect(await screen.findByText("Video 1, 13 detik")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Lanjutkan mengirim" })).toBeNull();
+    expect(openUpload(DRAFT)).toBeNull();
+    first.unmount();
+    // The list cannot be read either: "Lanjutkan" finds it.
+    answer({
+      ...start,
+      [`GET ${BASE}`]: [none, "drop", whole],
+      [`POST ${BASE}/${ID}/complete`]: "drop",
+      [`GET ${BASE}/${ID}`]: GONE,
+    });
+    const second = draw();
+    await pick();
+    fireEvent.click(await screen.findByRole("button", { name: "Lanjutkan mengirim" }));
+    expect(await screen.findByText("Video 1, 13 detik")).toBeTruthy();
+    second.unmount();
+    // The page was loaded again: it is in the list, and nothing asks for the rest of it.
+    keepUpload(DRAFT, { id: ID, size: 6, modified: 7 });
+    answer({ [`GET ${BASE}`]: whole });
+    const third = draw();
+    expect(await screen.findByText("Video 1, 13 detik")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/^Video sebelumnya belum selesai terkirim/)).toBeNull());
+    expect(openUpload(DRAFT)).toBeNull();
+    third.unmount();
+    // The list was not read at first, and the same file is picked again.
+    keepUpload(DRAFT, { id: ID, size: 6, modified: 7 });
+    answer({ [`GET ${BASE}`]: ["drop", whole], [`GET ${BASE}/${ID}`]: GONE });
+    draw();
+    fireEvent.change(await screen.findByLabelText("Rekam video"), {
+      target: { files: [new File([new Uint8Array(6)], "kejadian.mp4", { type: "video/mp4", lastModified: 7 })] },
+    });
+    expect(await screen.findByText("Video 1, 13 detik")).toBeTruthy();
   });
 });
 

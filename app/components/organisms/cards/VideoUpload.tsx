@@ -50,8 +50,12 @@ export function browserSeconds(file: File): Promise<number | null> {
   });
 }
 
-const refusalOf = (t: Text, envelope: ErrorEnvelope): string =>
-  isLimit(envelope) ? limitText(t, envelope, Date.now()) : t(envelope.fields[0]?.copyKey ?? envelope.error.copyKey);
+// An upload the service has no more is a video not sent, never a report not found.
+const refusalOf = (t: Text, envelope: ErrorEnvelope): string => {
+  if (isLimit(envelope)) return limitText(t, envelope, Date.now());
+  if (envelope.error.code === "draft.notFound") return t("card.video.failed");
+  return t(envelope.fields[0]?.copyKey ?? envelope.error.copyKey);
+};
 
 // A video kept, with the way to take it back; what kept it from going stands under it.
 function KeptVideo({
@@ -132,8 +136,15 @@ export function VideoUpload({
   const [cutOff, setCutOff] = useState<OpenUpload | null>(null);
 
   useEffect(() => {
-    void getJson<Kept[]>(base).then((answer) => answer.kind === "ok" && setKept(answer.body));
     setCutOff(openUpload(resumeKey));
+    void getJson<Kept[]>(base).then((answer) => {
+      if (answer.kind !== "ok") return;
+      setKept(answer.body);
+      // Cut off after it was whole, it is among them.
+      if (!answer.body.some((one) => one.id === openUpload(resumeKey)?.id)) return;
+      dropUpload(resumeKey);
+      setCutOff(null);
+    });
   }, [base, resumeKey]);
 
   const going = sending.kind === "sending";
@@ -153,6 +164,15 @@ export function VideoUpload({
       setCutOff(null);
     }
     setSending(next);
+  };
+
+  // Whether the service keeps it already, whole, though the answer that said so was lost.
+  const arrived = async (id: string): Promise<boolean> => {
+    const list = await getJson<Kept[]>(base);
+    if (list.kind !== "ok" || !list.body.some((one) => one.id === id)) return false;
+    holds(list.body);
+    settle({ kind: "idle" });
+    return true;
   };
 
   // The send on its way. "Batal" stops it, and what it is told after that changes nothing here.
@@ -203,8 +223,9 @@ export function VideoUpload({
     if (whole.kind === "ok") {
       holds(whole.body);
       settle({ kind: "idle" });
-    } else if (whole.kind === "unreachable") setSending({ kind: "broken", file, upload: { ...upload, received: [] } });
-    else settle({ kind: "refused", text: refusalOf(t, whole.envelope) });
+    } else if (whole.kind === "unreachable") {
+      if (!(await arrived(upload.id))) setSending({ kind: "broken", file, upload: { ...upload, received: [] } });
+    } else settle({ kind: "refused", text: refusalOf(t, whole.envelope) });
   };
 
   const picked = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -218,6 +239,7 @@ export function VideoUpload({
       const now = await getJson<Progress>(`${base}/${cutOff.id}`);
       if (stop.aborted) return giveUp(cutOff.id);
       if (now.kind === "ok") return send(file, now.body, stop);
+      if (now.kind === "refused" && (await arrived(cutOff.id))) return;
     }
     await Promise.all([...untold.current].map(giveUp));
     const started = await postJson<Progress>(base, { bytes: file.size, seconds: await readSeconds(file) });
@@ -238,6 +260,7 @@ export function VideoUpload({
     const now = await getJson<Progress>(`${base}/${upload.id}`);
     if (stop.aborted) return;
     if (now.kind === "ok") return send(file, now.body, stop);
+    if (now.kind === "refused" && (await arrived(upload.id))) return;
     settle(
       now.kind === "unreachable"
         ? { kind: "broken", file, upload }
