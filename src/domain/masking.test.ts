@@ -55,6 +55,34 @@ describe("masking before the model and before storage", () => {
     expect(maskText("8000 0001 x", { name: null, number: "Dihapus" })).toBe("8000 0001 x");
   });
 
+  test("an own number of another country with brackets, dots and dashes as people write them", () => {
+    const american = { name: null, number: "+14155550100" };
+    for (const written of [
+      ...["+1 (415) 555-0100", "(415) 555-0100", "+1(415)555-0100", "1 (415) 555 0100", "001 (415) 555-0100"],
+      ...["+1.415.555.0100", "415.555.0100", "+1 - 415 - 555 - 0100", "(+1) 415 555 0100", "(+1) (415) 555-0100"],
+      ...["(+1 415) 555-0100", "+1 415\u2010555\u20130100", "415 - 555 - 0100", "(415)5550100"],
+    ])
+      expect(maskText(`hubungi ${written}.`, american), written).toBe("hubungi [nomor HP].");
+    const british = { name: null, number: "+442079460958" };
+    for (const written of ["+44 (0)20 7946 0958", "+44 (0) 20 7946 0958", "(020) 7946 0958", "0044 20 7946 0958"])
+      expect(maskText(`hubungi ${written} ya`, british), written).toBe("hubungi [nomor HP] ya");
+    // A whole number in brackets keeps them both.
+    expect(maskText("saya (+1 415 555 0100) di sini", american)).toBe("saya ([nomor HP]) di sini");
+    expect(maskText("saya (4155550100)", american)).toBe("saya ([nomor HP])");
+    // Four marks between two digits, or a word, are no part of a number.
+    expect(maskText("415 -- 555 0100", american)).toBe("415 -- 555 0100");
+    expect(maskText("415 rumah, 555 orang, 0100", american)).toBe("415 rumah, 555 orang, 0100");
+    expect(maskText("(415) 555-01001", american)).toBe("(415) 555-01001");
+  });
+
+  test("a short own number is masked with its code or a 0, and a count of the same digits stays", () => {
+    const niue = { name: null, number: "+68340012" };
+    expect(maskText("+683 40012 dan 00683-40012 dan 040012", niue)).toBe("[nomor HP] dan [nomor HP] dan [nomor HP]");
+    expect(maskText("ada 40012 rumah, 40.012 orang", niue)).toBe("ada 40012 rumah, 40.012 orang");
+    const seven = { name: null, number: "+2471234567" };
+    expect(maskText("hubungi 123 4567", seven)).toBe("hubungi [nomor HP]");
+  });
+
   test("a longer digit run that only starts like the own number stays a count list", () => {
     expect(maskText("80000000001234 x", { name: null, number: "+6280000000001" })).toBe("80000000001234 x");
     expect(maskText("980000000001 x", { name: null, number: "+6280000000001" })).toBe("980000000001 x");

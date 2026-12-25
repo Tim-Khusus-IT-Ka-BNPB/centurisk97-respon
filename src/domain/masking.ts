@@ -24,13 +24,18 @@ function ownNamePattern(name: string | null): RegExp | null {
   return new RegExp(`(?<![${LETTER_OR_DIGIT}])${words.map(literal).join("\\s+")}(?![${LETTER_OR_DIGIT}])`, "giu");
 }
 
+// What stands between the digits of a number as people write it: "(415) 555-0100", "12 - 345".
+const BETWEEN = "[ ().\u2010-\u2015-]{0,3}";
+
 // The stored number is + and the country's code, then the national digits. Any written form of those digits, with or
-// without 0 or that code in front (62, +62, 0062) and with single separators, is the reporter's own number.
+// without 0 or that code in front (62, +62, 0062, +44 (0)), is the reporter's own number. Fewer than 7 digits need one
+// of those in front, since "12345 rumah" is a count. A bracket is taken with the number only when it closes inside it.
 function ownNumberPattern(number: string | null): RegExp | null {
   const [code, ...groups] = numberGroups(String(number));
   if (groups.length === 0) return null;
-  const national = [...groups.join("")].join("[ .-]?");
-  return new RegExp(`(?<![\\d+])(?:(?:(?:\\+|00)?${code.slice(1)}|0)[ .-]?)?${national}(?!\\d)`, "g");
+  const national = [...groups.join("")];
+  const lead = `(?:(?:\\+|00)?${code.slice(1)}${BETWEEN}(?:0${BETWEEN})?|0${BETWEEN})${national.length < 7 ? "" : "?"}`;
+  return new RegExp(`(?<![\\d+])(?:\\((?=[^)]{1,7}\\)))?${lead}${national.join(BETWEEN)}(?!\\d)`, "g");
 }
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
