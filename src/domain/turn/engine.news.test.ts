@@ -49,6 +49,20 @@ describe("news for a sent report", () => {
     content: followUpContent({ ticketNumber: "LA-251126-01", base, photosLeft: 4 }),
   };
 
+  test("a step back with nothing told in it undoes nothing, and says so; the limit is told only once steps are lost", () => {
+    const nothing = { kind: "backRefused", code: "draft.nothingToUndo" };
+    expect(run(followUp, { kind: "back" })).toEqual(nothing);
+    const told = next(followUp, story("air makin tinggi sampai atap"));
+    const undone = next(told.draft, { kind: "back" });
+    expect(undone.draft.content).toEqual(followUp.content);
+    expect(run(undone.draft, { kind: "back" })).toEqual(nothing);
+    // The first of thirteen is no step any more.
+    let many = followUp;
+    for (let line = 0; line < 13; line += 1) many = next(many, story(`air makin tinggi ${line}`)).draft;
+    for (let step = 0; step < 12; step += 1) many = next(many, { kind: "back" }).draft;
+    expect(run(many, { kind: "back" })).toEqual({ kind: "backRefused", code: "draft.backLimit" });
+  });
+
   test("its photos are opened from the review and can be gone back from, for news and a report of its own", () => {
     const opened = next(followUp, { kind: "editGroup", groupId: "photos" });
     expect(opened.question).toEqual({ kind: "photos" });

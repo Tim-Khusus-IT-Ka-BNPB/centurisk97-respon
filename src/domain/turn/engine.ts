@@ -7,6 +7,7 @@ import { BACK_STEPS } from "../limits";
 import type { MaskedText } from "../masking";
 import { OFF_TOPIC_LIMIT, type TopicVerdict } from "../topicGate";
 import { riskTold } from "../triage";
+import { versionChanges } from "../versions";
 import { type AnswerContext, applyAnswer, type CardAnswer } from "./answer";
 import type { AskedCounts, DraftContent, PlaceReading, Question } from "./content";
 import { applyStory } from "./freeText";
@@ -95,8 +96,11 @@ function remembered(draft: TurnDraft, content: DraftContent): TurnDraft {
 // Photos skipped earlier can still be added from the review.
 const withPhotosAgain = (content: DraftContent): DraftContent => ({ ...content, photosDone: null });
 
-const hasAnswers = (content: DraftContent) =>
-  Object.keys(content.states).length > 0 || (content.chronology?.steps.length ?? 0) > 0;
+// Something told that no step takes back any more. News starts from what the sent report holds, which it did not tell.
+const hasAnswers = ({ states, chronology, followUp }: DraftContent) =>
+  followUp
+    ? versionChanges(followUp.base, states).length > 0
+    : Object.keys(states).length > 0 || (chronology?.steps.length ?? 0) > 0;
 
 // The overlay is closed only while it still asks something of its own. An "Ubah" whose questions are all answered
 // shows what is there without it, so a step back undoes its last answer.
