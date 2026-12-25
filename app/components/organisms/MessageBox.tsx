@@ -91,7 +91,7 @@ const unsent = new Map<string, string>();
 
 function OpenBox() {
   const t = useText();
-  const { draft, turnKey, envelope, posted } = useDraftView();
+  const { draft, turnKey, envelope, posted, held = false } = useDraftView();
   const { draftId } = draft;
   const text = postedValue(posted, "text", unsent.get(draftId) ?? "");
   const count = useCharCount(text);
@@ -105,7 +105,7 @@ function OpenBox() {
   }, [onItsWay, posted, undo, draftId]);
   const busy = useBusy("message");
   const retryAt = envelope?.retryAt ? Date.parse(envelope.retryAt.utc) : null;
-  const waiting = useWaitingUntil(retryAt);
+  const waiting = useWaitingUntil(retryAt) || held;
   const problem = problemOf(envelope, "text");
   const refused = problem !== null || isLimit(envelope);
   // The box stays when its message is refused, so autofocus alone would not bring anyone back to it.

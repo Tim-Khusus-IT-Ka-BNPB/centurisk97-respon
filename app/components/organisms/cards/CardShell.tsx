@@ -31,6 +31,9 @@ export type DraftView = {
   readonly lifeLine: boolean;
   // The site's own address, for absolute links such as the tracking link's QR code.
   readonly origin: string;
+  // While a photo is made ready no message goes: it would take the turn the photo is to go under.
+  readonly held?: boolean;
+  readonly hold?: (held: boolean) => void;
 };
 
 export const DraftContext = createContext<DraftView | null>(null);

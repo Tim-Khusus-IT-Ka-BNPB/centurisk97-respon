@@ -242,17 +242,23 @@ function PhotoForm({
 
 export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
   const t = useText();
-  const { draft } = useDraftView();
+  const { draft, hold } = useDraftView();
   const hydrated = useHydrated();
   const [preparing, setPreparing] = useState<Preparing>({ kind: "idle" });
   return (
     <CardShell
+  const busy = preparing.kind === "preparing";
+  useEffect(() => {
+    if (!busy || !hold) return;
+    hold(true);
+    return () => hold(false);
+  }, [busy, hold]);
       card={card}
       title={t(card.titleKey, card.params)}
       prompt={card.promptKey && t(card.promptKey, card.params)}
       focusId={useFocusField(["photo"])}
       // Gone on before the phone has given its place, the photo would come too late for its card.
-      busy={preparing.kind === "preparing"}
+      busy={busy}
     >
       <PhotoList photos={card.photos} draftId={draft.draftId} />
       <PhotoForm card={card} preparing={preparing} setPreparing={setPreparing} />

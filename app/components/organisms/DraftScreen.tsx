@@ -117,6 +117,7 @@ function DraftParts({ view, quiet }: { readonly view: DraftView; readonly quiet:
 export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly acted: DraftAnswer | null }) {
   const envelope = acted?.envelope ?? page.envelope;
   const quiet = acted !== null || page.searching;
+  const [held, hold] = useState(false);
   const view = useMemo<DraftView>(() => {
     // A refusal that carries the draft (stale tab, limit) is drawn from that draft.
     const draft = envelope?.draft ?? page.draft;
@@ -130,8 +131,10 @@ export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly a
       searchLost: acted === null && page.searchLost === true,
       lifeLine: pageNotices(draft.notices, draft.card, quiet).lifeLine,
       origin: page.origin,
+      held,
+      hold,
     };
-  }, [page, envelope, acted, quiet]);
+  }, [page, envelope, acted, quiet, held]);
   const { card } = view.draft;
   return (
     <DraftContext.Provider value={view}>

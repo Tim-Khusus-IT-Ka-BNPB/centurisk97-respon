@@ -455,6 +455,27 @@ describe("what a photo leaves in place", () => {
     camera.blur();
     fireEvent.click(lanjut);
     await screen.findByText("2 dari 10 foto");
+  test("while a photo is made ready no message goes: it would take the photo's turn", async () => {
+    // The phone never says where it is.
+    vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition: () => {} } });
+    open([at(3, []), at(4, [])]);
+    const camera = await screen.findByLabelText("Ambil foto");
+    const send = screen.getByRole("button", { name: "Kirim pesan" });
+    const take = (type: string) =>
+      fireEvent.change(camera, { target: { files: [new File([new Uint8Array(4)], "foto", { type })] } });
+    take("image/png");
+    await screen.findByText(/^Foto tidak terbaca/);
+    await waitFor(() => expect(send.getAttribute("aria-disabled")).toBeNull());
+    take("image/jpeg");
+    await waitFor(() => expect(send.getAttribute("aria-disabled")).toBe("true"));
+    fireEvent.change(box(), { target: { value: "air naik" } });
+    fireEvent.click(send);
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(send.getAttribute("aria-label")).toBe("Kirim pesan");
+    expect(box().value).toBe("air naik");
+    vi.unstubAllGlobals();
+  });
+
     await waitFor(() => expect(document.activeElement).toBe(count));
     expect(scrolled).toEqual([camera.form, camera.form]);
     vi.restoreAllMocks();
