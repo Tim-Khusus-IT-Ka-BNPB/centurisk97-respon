@@ -287,6 +287,8 @@ export function applyStory(
       time = correctedTime(eventTime as FieldState, words, besideOthers, context);
   }
   if (time) offered.eventTime = { state: "value", value: time, origin: "quote", quote: message };
+  const told = offered.eventTime as { readonly value: EventTimeValue } | undefined;
+  const alone = JSON.stringify(told?.value) === JSON.stringify(timeIn(words, context));
   const corrected =
     onReview || (correction && Object.keys(offered).some((id) => isSettled(content.states[id as FieldId])));
   const base = content.followUp?.base;
@@ -327,6 +329,7 @@ export function applyStory(
       guesses,
       overlay,
       danger: null,
+      ...(told && { timeRead: alone ? { words, atMs: context.nowMs } : null }),
       told: isDirect ? (content.told ?? []) : [...(content.told ?? []), message].slice(-TOLD_KEPT),
     },
     changed,

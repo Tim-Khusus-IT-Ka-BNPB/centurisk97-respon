@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { context, nothing, said, tapped } from "../../testing/turn";
+import { context, nothing, placed, said, tapped } from "../../testing/turn";
 import { type Extraction, validateExtraction } from "../extraction";
-import type { FieldStates } from "../fieldState";
+import type { FieldStates, PlaceValue } from "../fieldState";
+import { applyAnswer } from "./answer";
 import { type DraftContent, EMPTY_CONTENT } from "./content";
 import { applyStory, isCorrection } from "./freeText";
 
@@ -132,6 +133,82 @@ describe("a story applied", () => {
         context,
       ),
     ).toMatchObject({ kind: "applied", content: { states: {}, told: ["my leg is sore"] } });
+  });
+
+  describe("a time told before the place", () => {
+    const village = (villageCode: string) => ({ ...(placed.place as { value: PlaceValue }).value, villageCode });
+    const [JAVA, BALI, PAPUA] = ["32.01.01.2001", "51.01.01.2001", "91.01.01.2001"];
+    const place = (content: DraftContent, villageCode: string, reading = false) => {
+      const answer = { optionIds: reading ? ["confirm"] : [], values: {} };
+      const placeReading = reading ? { village: village(villageCode), nearby: [], showNearby: false } : null;
+      const at = { kind: reading ? "placeConfirm" : "place" } as const;
+      // Chosen an hour after the words were typed.
+      const later = { ...context, nowMs: context.nowMs + 3_600_000 };
+      const result = applyAnswer(
+        at,
+        answer,
+        { ...content, placeReading },
+        later,
+        reading ? null : village(villageCode),
+      );
+      if (result.kind !== "applied") throw new Error(result.kind);
+      expect(result.content.states.place).toMatchObject({ value: { villageCode } });
+      return result.content.states.eventTime;
+    };
+    const tell = (text: string, at: string, indonesian: string | null = null, before: Partial<DraftContent> = {}) => {
+      const typed = { ...context, nowMs: Date.parse(at) };
+      const start = { ...EMPTY_CONTENT, ...before };
+      const told = applyStory({ kind: "place" }, start, said(text), { ...nothing, indonesian }, typed);
+      if (told.kind !== "applied") throw new Error(told.kind);
+      return told.content;
+    };
+
+    test.each([
+      // 09.00 and 00.30 in Papua, 09.00 in Bali.
+      ["banjir tadi jam 3 pagi", "2026-11-19T09:00+09:00", PAPUA, "2026-11-19 03:00 WIT"],
+      ["tadi jam 10 malam", "2026-11-19T00:30+09:00", PAPUA, "2026-11-18 22:00 WIT"],
+      ["barusan", "2026-11-19T00:30+09:00", PAPUA, "2026-11-19 - WIT"],
+      ["tadi jam 7 pagi", "2026-11-19T09:00+08:00", BALI, "2026-11-19 07:00 WITA"],
+      ["tadi jam 7 pagi", "2026-11-19T09:00+07:00", JAVA, "2026-11-19 07:00 WIB"],
+    ])("%s, typed at %s, is read again in the zone of the place", (text, at, code, expected) => {
+      for (const reading of [false, true]) {
+        const time = place(tell(text, at), code, reading);
+        expect(time).toMatchObject({ state: "value", origin: "quote", quote: text });
+        const value = (time as { value: { localDate: string; localTime?: string; zone: string } }).value;
+        expect(`${value.localDate} ${value.localTime ?? "-"} ${value.zone}`).toBe(expected);
+      }
+    });
+
+    test("in another language it is read again from its translation", () => {
+      const told = tell("caah tadi peuting", "2026-11-19T09:00+08:00", "banjir tadi malam");
+      expect(place(told, BALI)).toMatchObject({ value: { localDate: "2026-11-18", zone: "WITA" } });
+    });
+
+    test("it is asked where its words no longer tell it", () => {
+      // 23.30 in Java is 01.30 in Papua, where this night or the one before could be meant.
+      expect(place(tell("kemarin malam", "2026-11-19T23:30+07:00"), PAPUA)).toBeUndefined();
+      // Told by words put right since, or in a draft that kept no moment.
+      const told = tell("tadi malam jam 10", "2026-11-19T09:00+07:00");
+      const corrected = tell("ralat jam 9 malam", "2026-11-19T09:01+07:00", null, told);
+      expect(corrected.states.eventTime).toMatchObject({ value: { localDate: "2026-11-18", localTime: "21:00" } });
+      expect(place(corrected, PAPUA)).toBeUndefined();
+      expect(place(corrected, JAVA)).toEqual(corrected.states.eventTime);
+      const { timeRead: _moment, ...old } = told;
+      expect(place(old, PAPUA)).toBeUndefined();
+      expect(place(old, JAVA)).toEqual(told.states.eventTime);
+    });
+
+    test("more of the story leaves it as told, and one set on the card stays", () => {
+      const told = tell("tadi malam jam 10", "2026-11-19T09:00+07:00");
+      const more = tell("rumah terendam", "2026-11-19T09:01+07:00", null, told);
+      expect(place(more, BALI)).toMatchObject({ value: { localDate: "2026-11-18", localTime: "22:00", zone: "WITA" } });
+      const card = { state: "value", value: { kind: "dateOnly", localDate: "2026-11-18", zone: "WIB" } } as const;
+      const set = { eventTime: { ...card, origin: "tappedOption" } } as const;
+      expect(place({ ...told, states: set }, PAPUA)).toEqual(set.eventTime);
+      expect(place(EMPTY_CONTENT, PAPUA)).toBeUndefined();
+      const unknown = { eventTime: { state: "confirmedUnknown", origin: "quote", quote: "lupa" } } as const;
+      expect(place({ ...EMPTY_CONTENT, states: unknown }, PAPUA)).toEqual(unknown.eventTime);
+    });
   });
 
   test("never replaces a settled answer, except on the summary or in a reopened group", () => {

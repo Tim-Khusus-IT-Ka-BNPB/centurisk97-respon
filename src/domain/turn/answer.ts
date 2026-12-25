@@ -1,4 +1,5 @@
 import { isVictimAnswer } from "../emergency";
+import { parseEventTimeText, provinceZone, type Zone } from "../eventTime";
 import type { FieldState, PlaceValue } from "../fieldState";
 import { fieldsForHazard } from "../fields/applicable";
 import type { FieldId } from "../fields/catalogue";
@@ -35,11 +36,24 @@ const applied = (content: DraftContent): Applied => ({ kind: "applied", content 
 type FieldStatesPatch = { -readonly [Id in FieldId]?: FieldState };
 const NEIGHBOURHOOD_BOX = /^\d{1,3}$/;
 
+// The report's place, and the time its reporter told in words before it was known: read again in the zone of the place,
+// as of when they were typed. Where those words no longer tell it, the time card asks. A time set on the card stays.
+function atPlace(content: DraftContent, value: PlaceValue): DraftContent {
+  const placed = withStates(content, { place: { state: "value", value, origin: "tappedOption" } });
+  const { eventTime, ...states } = placed.states;
+  const zone = provinceZone(value.villageCode.slice(0, 2));
+  if (eventTime?.state !== "value" || eventTime.origin !== "quote") return placed;
+  if ((eventTime.value as { readonly zone: Zone }).zone === zone) return placed;
+  const read = content.timeRead ? parseEventTimeText(content.timeRead.words, content.timeRead.atMs, zone) : null;
+  if (read === null || "error" in read) return { ...placed, states };
+  return withStates(placed, { eventTime: { ...eventTime, value: read.value } });
+}
+
 function answerPlace(answer: CardAnswer, content: DraftContent, village: PlaceValue | null): Applied {
   if (answer.optionIds.length > 0) return STALE;
   if (village === null)
     return invalid({ fieldId: "villageCode", rule: "required", params: { label: "field.place.label" } });
-  return applied(withStates(content, { place: { state: "value", value: village, origin: "tappedOption" } }));
+  return applied(atPlace(content, village));
 }
 
 // "Benar" takes the village read from GPS, "Bukan" opens the nearby list, and a village of that
@@ -49,11 +63,7 @@ function answerPlaceConfirm(answer: CardAnswer, content: DraftContent, village: 
   const reading = content.placeReading as PlaceReading;
   const [option, ...rest] = answer.optionIds;
   if (rest.length > 0) return STALE;
-  const placed = (value: PlaceValue) =>
-    applied({
-      ...withStates(content, { place: { state: "value", value, origin: "tappedOption" } }),
-      placeReading: null,
-    });
+  const placed = (value: PlaceValue) => applied({ ...atPlace(content, value), placeReading: null });
   if (village !== null && option === undefined) return reading.showNearby ? placed(village) : STALE;
   // "Benar" and "Bukan" are on screen only until the nearby list opens.
   if (reading.showNearby) return STALE;
