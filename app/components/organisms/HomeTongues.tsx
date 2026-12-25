@@ -1,5 +1,5 @@
 import { Icon } from "@centurisk97/platform/kit";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useRef } from "react";
 import { LANGUAGES, type LanguageId } from "../../../src/copy/languages";
 import { NATION } from "../../../src/domain/nationProjection";
 import type { NotedFact } from "../../../src/domain/turn/acknowledge";
@@ -123,7 +123,16 @@ const FRAME = cn(
 const PLACED =
   "@min-[18rem]:absolute @min-[18rem]:top-[calc(var(--y)*var(--w)*18/47)] @min-[18rem]:left-[calc(var(--o)+var(--x)*var(--w))]";
 
-function Pick({ example, first }: { readonly example: (typeof EXAMPLES)[number]; readonly first: boolean }) {
+function Pick({
+  example,
+  first,
+  onPick,
+}: {
+  readonly example: (typeof EXAMPLES)[number];
+  readonly first: boolean;
+  // The one picked already is pressed too: its example may be out of sight.
+  readonly onPick: () => void;
+}) {
   const [nearX, nearY] = share(example.near);
   const [x, y] = share(example.name);
   return (
@@ -142,6 +151,7 @@ function Pick({ example, first }: { readonly example: (typeof EXAMPLES)[number];
         name="tongue"
         value={example.lang}
         defaultChecked={first}
+        onClick={onPick}
         className="sr-only"
       />
       {NAMES.get(example.lang)}
@@ -150,7 +160,7 @@ function Pick({ example, first }: { readonly example: (typeof EXAMPLES)[number];
 }
 
 // The country as a quiet map, each language named where it is spoken. Four can be picked to read an example in them.
-function TongueMap() {
+function TongueMap({ onPick }: { readonly onPick: () => void }) {
   const t = useText();
   return (
     <div className="@container mx-[calc(50%-50vw)]">
@@ -197,7 +207,7 @@ function TongueMap() {
           className="flex flex-wrap gap-2 px-4 pt-4 @min-[18rem]:block @min-[18rem]:p-0"
         >
           {EXAMPLES.map((example, index) => (
-            <Pick key={example.lang} example={example} first={index === 0} />
+            <Pick key={example.lang} example={example} first={index === 0} onPick={onPick} />
           ))}
         </fieldset>
       </div>
@@ -251,6 +261,7 @@ function Example({ example }: { readonly example: (typeof EXAMPLES)[number] }) {
 // examples share one cell, so nothing under them moves as they change.
 export function HomeTongues() {
   const t = useText();
+  const examples = useRef<HTMLDivElement>(null);
   return (
     <section
       aria-labelledby="tongues"
@@ -259,8 +270,9 @@ export function HomeTongues() {
       <h2 id="tongues" className="text-display text-balance">
         {t("home.tongues.title")}
       </h2>
-      <TongueMap />
-      <div aria-live="polite" className="grid grid-cols-[minmax(0,1fr)]">
+      {/* The example picked comes up from under the screen, where the map had left it. */}
+      <TongueMap onPick={() => examples.current?.scrollIntoView({ block: "nearest" })} />
+      <div ref={examples} aria-live="polite" className="grid scroll-mb-4 grid-cols-[minmax(0,1fr)]">
         {EXAMPLES.map((example) => (
           <Example key={example.lang} example={example} />
         ))}

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { LANGUAGES } from "../../../src/copy/languages";
 import { makeText } from "../../../src/copy/text";
 import { TextContext } from "../../lib/text";
@@ -8,7 +8,13 @@ import { HomeTongues } from "./HomeTongues";
 
 // Only the words the home page is given, so an example that needs another fails here.
 const text = makeText(pickTexts(PAGE_TEXTS.home));
+// jsdom scrolls nothing.
+const scrolled = vi.fn();
 beforeEach(() => {
+  scrolled.mockClear();
+  Element.prototype.scrollIntoView = function (this: Element, options) {
+    scrolled(this, options);
+  };
   render(
     <TextContext.Provider value={text}>
       <HomeTongues />
@@ -61,8 +67,15 @@ test("the languages are picked on the map by plain radios, the first one to begi
     ["min", false],
     ["en", false],
   ]);
+  expect(scrolled).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("radio", { name: "Minang" }));
   expect(picks.map((pick) => pick.checked)).toEqual([false, false, true, false]);
+  // Under the map, its example may lie below the screen: it comes up, and no further.
+  const shown = [examples()[2]?.parentElement, { block: "nearest" }];
+  expect(scrolled.mock.calls).toEqual([shown]);
+  // Pressed again, after the page was moved, it does the same.
+  fireEvent.click(screen.getByText("Minang", { selector: "label" }));
+  expect(scrolled.mock.calls).toEqual([shown, shown]);
   // The stylesheet shows an example by its own radio's id, and hides every other; all share one cell, so nothing
   // under them moves as they change.
   for (const [index, figure] of examples().entries()) {
