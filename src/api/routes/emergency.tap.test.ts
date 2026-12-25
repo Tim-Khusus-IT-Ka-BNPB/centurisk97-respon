@@ -522,18 +522,50 @@ describe("one tap", () => {
     expect(report.offline).toEqual({ savedAt: null, late: false });
   });
 
-  test("one a phone kept while it knew its clock was wrong has no time saved and rings, unless its page measured hours", async () => {
-    for (const [ageMs, late] of [
-      [undefined, false],
-      [2 * 3_600_000 + 1, true],
+  test("one a phone kept while its clock was behind has no time saved, and is late by that clock or its page's measure", async () => {
+    const HOUR = 3_600_000;
+    for (const [behindMs, ageMs, late] of [
+      // The clock is as wrong as it was: the report waited 5 hours by it.
+      [72 * HOUR, undefined, true],
+      // Put right since, only the page that made it can tell.
+      [0, undefined, false],
+      [0, 2 * HOUR + 1, true],
     ] as const) {
-      const kept = { sentAtMs: clock.now(), ageMs, clientId: crypto.randomUUID() };
-      const sent = await tap(await boundPhone(), { ...HERE, ...kept });
+      const sentAtMs = clock.now() - behindMs;
+      const kept = { takenAtMs: clock.now() - 77 * HOUR, sentAtMs, clockBehind: true, ageMs };
+      const sent = await tap(await boundPhone(), { ...HERE, ...kept, clientId: crypto.randomUUID() });
       const ticket = (sent.json as { ticketNumber: string }).ticketNumber;
       expect((await emergencies()).some((one) => one.ticketNumber === ticket)).toBe(!late);
       const report = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticket}`)).json);
       expect(report.offline).toEqual({ savedAt: null, late });
     }
+  });
+
+  test("one of no known time rings and holds back no tap now, that hour or that day; another such one waits for it", async () => {
+    const phone = await boundPhone();
+    const kept = () => ({
+      ...HERE,
+      takenAtMs: clock.now() - 72 * 3_600_000,
+      sentAtMs: clock.now(),
+      clockBehind: true,
+      clientId: crypto.randomUUID(),
+    });
+    for (let n = 0; n < 3; n += 1) {
+      clock.advance(31 * 60_000);
+      const sent = await tap(phone, kept());
+      const { ticketNumber } = sent.json as { ticketNumber: string };
+      expect((await emergencies()).some((one) => one.ticketNumber === ticketNumber)).toBe(true);
+      expect((await tap(phone, kept())).error.error.code).toBe("limit.oneTap.device");
+    }
+    const now = await tap(phone, { ...HERE, clientId: crypto.randomUUID() });
+    expect(now.status, JSON.stringify(now.json)).toBe(201);
+    // One whose time is known, a tap now or one just kept, holds back the next as ever.
+    const known = { ...HERE, takenAtMs: clock.now(), sentAtMs: clock.now(), clientId: crypto.randomUUID() };
+    expect((await tap(phone, known)).error.error.code).toBe("limit.oneTap.device");
+    clock.advance(31 * 60_000);
+    expect((await tap(phone, kept())).error.error.code).toBe("limit.oneTap.number");
+    expect((await tap(phone, { ...known, takenAtMs: clock.now(), sentAtMs: clock.now() })).status).toBe(201);
+    expect((await tap(phone)).error.error.code).toBe("limit.oneTap.device");
   });
 
   test("one kept by a page that slept for hours is late for all that page measured, and holds back no tap now", async () => {

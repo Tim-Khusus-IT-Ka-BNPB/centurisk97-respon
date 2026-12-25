@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { keptTooLong, LATE_MS, OFFLINE_PHOTOS, offlineMark, offlinePhotoClock, runsBehind } from "./offline";
+import { keptTooLong, LATE_MS, OFFLINE_PHOTOS, offlineMark, offlinePhotoClock, runsBehind, sameClock } from "./offline";
 import { DAY_MS, MINUTE_MS } from "./time";
 
 const NOW = Date.UTC(2026, 10, 26, 3);
@@ -52,6 +52,29 @@ describe("a report kept on a phone with no signal", () => {
   test("a phone's clock runs behind once it is over an hour before a time given earlier", () => {
     expect([runsBehind(NOW - LATE_MS / 2, NOW), runsBehind(NOW - LATE_MS / 2 - 1, NOW)]).toEqual([false, true]);
     expect(runsBehind(NOW + DAY_MS, NOW)).toBe(false);
+  });
+
+  test("a phone goes by the same wrong clock while that is behind, and not before the time it saved a report at", () => {
+    const saved = NOW - 3 * DAY_MS;
+    expect([sameClock(saved, saved, NOW), sameClock(saved, saved - 1, NOW)]).toEqual([true, false]);
+    expect([sameClock(saved, NOW - LATE_MS / 2 - 1, NOW), sameClock(saved, NOW - LATE_MS / 2, NOW)]).toEqual([
+      true,
+      false,
+    ]);
+  });
+
+  test.each([3, 30])("by a clock %d days behind all along it tells how long it waited, and no time saved", (days) => {
+    const sent = NOW - days * DAY_MS;
+    const mark = (saved: number, sentMs: number | undefined, ageMs?: number) =>
+      offlineMark(saved, sentMs, NOW, ageMs, true);
+    expect(mark(sent - LATE_MS, sent)).toEqual({ savedAt: null, late: false });
+    expect(mark(sent - LATE_MS - 1, sent)).toEqual({ savedAt: null, late: true });
+    // Put right since, or set back once more, its two times are of two clocks: it rings, unless its page measured hours.
+    for (const other of [NOW, undefined, sent - 2 * LATE_MS]) {
+      expect(mark(sent, other)).toEqual({ savedAt: null, late: false });
+      expect(mark(sent, other, LATE_MS + 1)).toEqual({ savedAt: null, late: true });
+    }
+    expect(offlineMark(undefined, sent, NOW, undefined, true)).toEqual({ savedAt: null, late: false });
   });
 
   test("its photos, at most 3, are checked at the phone's save time and 2 minutes, or now with none", () => {

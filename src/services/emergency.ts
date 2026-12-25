@@ -73,9 +73,10 @@ export type OfflineDetails = {
   readonly hazardType?: HazardTypeId;
   readonly victims?: VictimAnswer;
   // When the phone saved it and when the phone sent it, by the phone's clock: present only for a
-  // report kept there with no signal. A phone that knew its clock was wrong tells no time saved.
+  // report kept there with no signal. With whether the phone knew that clock was behind when it saved it.
   readonly takenAtMs?: number;
   readonly sentAtMs?: number;
+  readonly clockBehind?: boolean;
   // How long ago the page that sends it made it, by no clock that can be set; none from a page opened since.
   readonly ageMs?: number;
   readonly clientId?: string;
@@ -131,15 +132,15 @@ export async function oneTapEmergency(
     return first;
   };
   // The phone's clock is a note only: the event is placed at the time it reached the desk (LR-09).
-  const { takenAtMs, sentAtMs, ageMs } = reading;
-  const mark = (takenAtMs ?? sentAtMs) === undefined ? null : offlineMark(takenAtMs, sentAtMs, nowMs, ageMs);
-  const late = mark?.late ?? false;
+  const { takenAtMs, sentAtMs, ageMs, clockBehind } = reading;
+  const mark =
+    (takenAtMs ?? sentAtMs) === undefined ? null : offlineMark(takenAtMs, sentAtMs, nowMs, ageMs, clockBehind);
   const sender = strikeSubject({ ownerSlot: profile.owner_slot, numberKey: profile.number_key });
-  const deviceOpens = async () => oneTapOpensAt(await lastOneTap(db, sender, late), nowMs);
+  const deviceOpens = async () => oneTapOpensAt(await lastOneTap(db, sender, mark), nowMs);
   const tooSoon = await deviceOpens();
   if (tooSoon !== null)
     return (await twin(false)) ?? { kind: "limit", refusal: { limitId: "oneTap.device", retryAtMs: tooSoon } };
-  const tooMany = oneTapDayOpensAt(await oneTapsOfDay(db, profile.number_key, profile.owner_slot, nowMs, late), nowMs);
+  const tooMany = oneTapDayOpensAt(await oneTapsOfDay(db, profile.number_key, profile.owner_slot, nowMs, mark), nowMs);
   if (tooMany !== null)
     return (await twin(false)) ?? { kind: "limit", refusal: { limitId: "oneTap.number", retryAtMs: tooMany } };
   const refusal = await checkLimits(bindings, [counted], nowMs);

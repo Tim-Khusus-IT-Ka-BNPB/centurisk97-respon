@@ -1,6 +1,6 @@
 import type { OneTapSent } from "../../src/contract/emergency";
 import type { ErrorEnvelope } from "../../src/contract/errors";
-import { believable, keptTooLong, LATE_MS, runsBehind } from "../../src/domain/offline";
+import { believable, keptTooLong, LATE_MS, runsBehind, sameClock } from "../../src/domain/offline";
 import { type Answer, postForm, postJson } from "./clientApi";
 import type { Position } from "./device";
 import { isLost, withinTimeout } from "./network";
@@ -22,7 +22,8 @@ export type OfflineReport = {
   readonly lon: number;
   readonly accuracyM: number;
   readonly takenAtMs: number;
-  // The phone's clock was behind the service's time when it was made, so the time above is no use.
+  // The phone's clock was behind the service's time when it was made: the time above tells how long it waited while the
+  // phone still goes by that clock, and never when it was made.
   readonly clockBehind?: boolean;
   // Who it was made under, by the service's mark of their number: it goes under nobody else. None from an earlier
   // version of the page.
@@ -68,20 +69,20 @@ const measuredAge = (clientId: string): number | undefined => {
   return made === undefined ? undefined : Math.round(performance.now() - made);
 };
 // How long ago it was made, as the desk judges it: by the phone's clock, and by this page's measure where that clock
-// cannot be right about it. One made by a clock known to be wrong is of now, unless this page measured it.
-function ageOf({ clientId, takenAtMs, clockBehind }: OfflineReport): number {
+// cannot be right about it. None can tell it of one an earlier page made by a wrong clock that was put right since.
+function ageOf({ clientId, takenAtMs, clockBehind }: OfflineReport): number | undefined {
   const nowMs = Date.now();
-  if (clockBehind) return measuredAge(clientId) ?? 0;
-  const measured = believable(takenAtMs, nowMs) ? undefined : measuredAge(clientId);
-  return measured ?? nowMs - takenAtMs;
+  const byClock = nowMs - takenAtMs;
+  if (clockBehind) return sameClock(takenAtMs, nowMs, servedMs) ? byClock : measuredAge(clientId);
+  return believable(takenAtMs, nowMs) ? byClock : (measuredAge(clientId) ?? byClock);
 }
 
 // Whether the time it was saved can be told: not where the phone's clock was wrong then, or is behind it now.
 export const hasTime = ({ takenAtMs, clockBehind }: OfflineReport): boolean =>
   !clockBehind && !runsBehind(Date.now(), takenAtMs);
 
-// Whether it still tells of an emergency now: later than that it rings at no desk.
-export const isFresh = (one: OfflineReport): boolean => ageOf(one) <= LATE_MS;
+// Whether it still tells of an emergency now, as far as anyone can know: later than that it rings at no desk.
+export const isFresh = (one: OfflineReport): boolean => (ageOf(one) ?? Number.POSITIVE_INFINITY) <= LATE_MS;
 
 // Those a phone would not store (a private window, or no room left), and the photos of stored ones that gave their
 // room to a report: kept for as long as this page is open.
@@ -367,9 +368,9 @@ let first: string | undefined;
 const tried = new Set<string>();
 
 // Kept for over 14 days by the phone's clock, and by the service's time too where that came after it was made: a clock
-// put far ahead since makes none too old.
+// put far ahead since makes none too old, nor does one put right.
 const isTooOld = (one: OfflineReport): boolean =>
-  keptTooLong(0, ageOf(one)) && (servedMs < one.takenAtMs || keptTooLong(one.takenAtMs, servedMs));
+  keptTooLong(0, ageOf(one) ?? 0) && (servedMs < one.takenAtMs || keptTooLong(one.takenAtMs, servedMs));
 
 // Whether one goes by itself: not once the desk turned it down, nor once it was kept here for over 14 days, unless its
 // reporter sends it or the desk has it and only its photos wait.
@@ -465,21 +466,10 @@ export const turnsDownTap = (answer: Answer<unknown>): answer is Refusal =>
 
 // A report kept on the phone goes with when it was saved and when it is sent, both by the phone's
 // clock, and with how old it is by this page's own measure when it was made here, for a clock put right meanwhile: the
-// desk marks one more than 2 hours late and does not ring for it (LR-09). A clock known to be wrong tells no time saved.
-export const postKept = ({
-  photos: _photos,
-  arrived: _arrived,
-  refused: _refused,
-  clockBehind,
-  takenAtMs,
-  ...report
-}: OfflineReport) =>
-  postEmergency({
-    ...report,
-    takenAtMs: clockBehind ? undefined : takenAtMs,
-    sentAtMs: Date.now(),
-    ageMs: measuredAge(report.clientId),
-  });
+// desk marks one more than 2 hours late and does not ring for it (LR-09). It goes with whether that clock was known to be
+// behind: the service, which knows the time now, tells whether it still is.
+export const postKept = ({ photos: _photos, arrived: _arrived, refused: _refused, ...report }: OfflineReport) =>
+  postEmergency({ ...report, sentAtMs: Date.now(), ageMs: measuredAge(report.clientId) });
 export const postKeptPhoto: PostPhoto = async (clientId, index, photo, savedAtMs) => {
   if (!isOver(photosWait)) return { kind: "unreachable" };
   const answer = await answered(

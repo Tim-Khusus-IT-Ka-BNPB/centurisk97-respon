@@ -22,6 +22,11 @@ export function believable(ms: number | undefined, nowMs: number): ms is number 
 // say. One that is less behind makes no report of the last hour a late one, and still tells how long one waited.
 export const runsBehind = (phoneMs: number, givenMs: number): boolean => phoneMs < givenMs - HOUR_MS;
 
+// Whether a phone whose clock was behind when it saved a report still goes by that same clock: its two times then tell
+// how long the report waited, though never when it was saved. Put right or set again since, they tell nothing.
+export const sameClock = (savedMs: number, phoneMs: number, givenMs: number): boolean =>
+  phoneMs >= savedMs && runsBehind(phoneMs, givenMs);
+
 export type OfflineMark = {
   // When the phone saved it, or null when its clock could not be believed.
   readonly savedAt: number | null;
@@ -35,7 +40,13 @@ export function offlineMark(
   // How long ago it was made, as the page it was made in measured it. That measure may stand still while the phone
   // sleeps, so it tells only of a report whose saved time is no use.
   ageMs?: number,
+  // Whether the phone knew, when it saved it, that its clock was behind.
+  clockBehind = false,
 ): OfflineMark {
+  if (clockBehind) {
+    const waited = sameClock(savedMs ?? nowMs, sentByPhoneMs ?? nowMs, nowMs) ? savedMs : undefined;
+    return { ...offlineMark(waited, sentByPhoneMs, nowMs, ageMs), savedAt: null };
+  }
   if (!believable(savedMs, nowMs)) {
     if (ageMs !== undefined) return { savedAt: null, late: ageMs > LATE_MS };
     const at = savedMs ?? nowMs;

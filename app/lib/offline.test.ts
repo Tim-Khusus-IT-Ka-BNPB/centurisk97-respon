@@ -848,16 +848,38 @@ describe("a phone whose clock is wrong", () => {
     expect([offline.isFresh(made), offline.hasTime(made)]).toEqual([true, false]);
     vi.advanceTimersByTime(1);
     expect(offline.isFresh(made)).toBe(false);
-    // The clock is put right, and another page is opened.
+    // The clock is put right, and another page is opened: nobody can say how old it is. It goes, and leaves the button
+    // to an emergency now.
     vi.setSystemTime(now + 3 * HOUR);
     const later = await open(now + 3 * HOUR);
     const [kept] = later.keptReports() as [OfflineReport];
-    expect([later.goesByItself(kept), later.isFresh(kept), later.hasTime(kept)]).toEqual([true, true, false]);
+    expect([later.goesByItself(kept), later.isFresh(kept), later.hasTime(kept)]).toEqual([true, false, false]);
     const { clientId } = made;
+    // The service, which knows the time, is told both of the phone's times and that the first was wrong.
     expect(await told(() => later.postKept(kept))).toEqual({
       ...{ clientId, lat: 5.1, lon: 97, accuracyM: 12, sender: "sender-1" },
+      takenAtMs: now - 30 * DAY,
+      clockBehind: true,
       sentAtMs: now + 3 * HOUR,
     });
+  });
+
+  test("still as far behind, it tells how long one waited, on a page opened since too", async () => {
+    vi.useFakeTimers();
+    const kept = { ...report("a", now - 3 * DAY), clockBehind: true };
+    const page = async (waitedMs: number, servedMs = now + waitedMs) => {
+      vi.setSystemTime(kept.takenAtMs + waitedMs);
+      return open(servedMs);
+    };
+    expect((await page(2 * HOUR)).isFresh(kept)).toBe(true);
+    expect((await page(2 * HOUR + 1)).isFresh(kept)).toBe(false);
+    // With no signal it knows the time of the page before.
+    expect((await page(5 * HOUR, now)).isFresh(kept)).toBe(false);
+    expect((await page(14 * DAY)).goesByItself(kept)).toBe(true);
+    expect((await page(14 * DAY + 1)).goesByItself(kept)).toBe(false);
+    // Set back once more, it tells nothing.
+    const again = await page(-HOUR);
+    expect([again.isFresh(kept), again.goesByItself(kept)]).toEqual([false, true]);
   });
 
   test("up to an hour behind it still tells how long one waited, as on a phone that was given no time", async () => {

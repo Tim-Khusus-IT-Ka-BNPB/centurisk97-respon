@@ -47,6 +47,7 @@ export function addEmergencyRoutes(api: Api): void {
             victims: z.enum(VICTIM_ANSWERS).optional(),
             takenAtMs: z.number().int().nonnegative().optional(),
             sentAtMs: z.number().int().nonnegative().optional(),
+            clockBehind: z.boolean().optional(),
             ageMs: z.number().int().nonnegative().optional(),
             clientId: z.uuid().optional(),
             sender: z.string().max(64).optional(),

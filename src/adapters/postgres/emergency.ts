@@ -10,17 +10,26 @@ import { RANG_AT, RINGING, RINGS_FOR_LESS, regionCondition } from "./deskShared"
 import { insertReport, type NewReport } from "./send";
 import { SENDER, sentBy } from "./triage";
 
-// The taps one waits for. A report kept on a phone and sent late rings at no desk, so it never stands in the way of an
-// emergency now: only another late one waits for it.
-const waitsFor = (late: boolean): Query =>
-  late ? empty : sql` and not exists (select 1 from offline_send o where o.ticket_number = r.ticket_number and o.late)`;
+// The taps one waits for. A report kept on a phone and sent late rings at no desk, and one whose time cannot be told may
+// be days old: neither stands in the way of an emergency now. One of no known time waits for the others like it, and a
+// late one for all.
+const waitsFor = (mark: OfflineMark | null): Query => {
+  if (mark?.late) return empty;
+  const untimed = mark?.savedAt === null ? empty : sql` or (o.kept and o.saved_at is null)`;
+  return sql` and not exists (select 1 from offline_send o
+    where o.ticket_number = r.ticket_number and (o.late${untimed}))`;
+};
 
 // When this phone, whatever number is typed on it, or this signed-in number last raised an alarm by one tap.
-export async function lastOneTap(db: Database, sender: StrikeSubject, late: boolean): Promise<number | null> {
+export async function lastOneTap(
+  db: Database,
+  sender: StrikeSubject,
+  mark: OfflineMark | null,
+): Promise<number | null> {
   const found = (await row<{ at: string | null }>(
     db,
     sql`select max(sent_at) as at from report r
-      where ${sentBy(sender)} and emergency = 'oneTap'${waitsFor(late)}`,
+      where ${sentBy(sender)} and emergency = 'oneTap'${waitsFor(mark)}`,
   )) as { at: string | null };
   return found.at === null ? null : Date.parse(found.at);
 }
@@ -32,12 +41,12 @@ export async function oneTapsOfDay(
   numberKey: string,
   ownerSlot: string,
   nowMs: number,
-  late: boolean,
+  mark: OfflineMark | null,
 ): Promise<number[]> {
   const found = await rows<{ sent_at: string }>(
     db,
     sql`select sent_at from report r where number_key = ${numberKey} and owner_slot = ${ownerSlot}
-      and emergency = 'oneTap' and sent_at > ${new Date(nowMs - DAY_MS)}${waitsFor(late)} order by sent_at`,
+      and emergency = 'oneTap' and sent_at > ${new Date(nowMs - DAY_MS)}${waitsFor(mark)} order by sent_at`,
   );
   return found.map((one) => Date.parse(one.sent_at));
 }
@@ -53,12 +62,12 @@ export async function sendOneTap(
   offline: { readonly clientId: string; readonly mark: OfflineMark | null } | null = null,
 ): Promise<boolean> {
   const since = new Date(report.sentAt.getTime() - ONE_TAP.deviceEveryMs);
-  const late = offline?.mark?.late ?? false;
+  const mark = offline?.mark ?? null;
   const sender = strikeSubject(report);
   const done = await atomically(db, [
     inTurn(`one tap ${sender.key}`),
     holds(sql`not exists (select 1 from report r
-      where ${sentBy(sender)} and emergency = 'oneTap' and sent_at > ${since}${waitsFor(late)})`),
+      where ${sentBy(sender)} and emergency = 'oneTap' and sent_at > ${since}${waitsFor(mark)})`),
     sql`insert into report_draft (id, reporter_id, profile_id, owner_slot, state, village_code, created_at,
         last_acted_at, ended_at, end_reason)
       values (${report.draftId}, ${report.reporterId}, ${profileId}, ${report.ownerSlot}, 'sent',
@@ -68,8 +77,8 @@ export async function sendOneTap(
       ? []
       : [
           sql`insert into offline_send (client_id, ticket_number, at, kept, saved_at, late)
-            values (${offline.clientId}, ${report.ticketNumber}, ${report.sentAt}, ${offline.mark !== null},
-              ${offline.mark?.savedAt == null ? null : new Date(offline.mark.savedAt)}, ${late})`,
+            values (${offline.clientId}, ${report.ticketNumber}, ${report.sentAt}, ${mark !== null},
+              ${mark?.savedAt == null ? null : new Date(mark.savedAt)}, ${mark?.late ?? false})`,
         ]),
   ]);
   return done !== null;
