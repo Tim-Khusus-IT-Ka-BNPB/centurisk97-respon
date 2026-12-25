@@ -27,8 +27,15 @@ const NEW_REPORT = "card.expired.new";
 // told it was not found, and the page carries no other refusal's words.
 export function refusedWords(code: string): RefusedWords {
   if (code === "draft.expired") return { title: "card.expired.title", body: "card.expired.body", action: NEW_REPORT };
+  // Asked from a phone that sent no report the API asks to sign in, but a reporter signs in nowhere: to them it is a
+  // report this phone does not have.
   if (code === "auth.signInFirst")
-    return { title: "error.auth.signInFirst", body: "error.auth.signInFirst.hint", action: NEW_REPORT };
+    return {
+      title: "error.draft.notFound.title",
+      body: "error.auth.signInFirst.hint",
+      action: NEW_REPORT,
+      reports: "reports.link.title",
+    };
   if (code === "draft.notFound")
     return { title: "error.draft.notFound.title", body: "error.draft.notFound.body", action: NEW_REPORT };
   if (code === "report.notFound")

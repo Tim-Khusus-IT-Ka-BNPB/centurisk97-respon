@@ -394,10 +394,13 @@ describe("a draft that cannot be opened", () => {
     expect(screen.getByRole("link", { name: "Buat laporan baru" })).toBeTruthy();
   });
 
-  test("no reporter yet: sign in first, with the way forward", async () => {
+  test("a phone that sent no report is told it has none, with both ways on and no word of a sign-in", async () => {
     draw(refused("auth.signInFirst", "error.auth.signInFirst"));
-    expect(await screen.findByRole("heading", { level: 1, name: "Masuk dulu dengan nomor HP Anda." })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan" })).toBeTruthy();
     expect(screen.getByText(/Buka laporan dari perangkat/)).toBeTruthy();
+    expect(screen.queryByText(/Masuk dulu/)).toBeNull();
+    for (const name of ["Laporan dari perangkat lain", "Buat laporan baru"])
+      expect(screen.getByRole("link", { name })).toBeTruthy();
   });
 
   test("not found, and a read limit, are named as they are", async () => {
