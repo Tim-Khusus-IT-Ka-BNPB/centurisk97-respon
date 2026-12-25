@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { checkFacilityFile, FACILITY_KINDS } from "../../src/domain/facilities.ts";
+import { facilityPhone } from "./facilityPhone.ts";
 
 // Builds the facility numbers file from upstream's per-province files (public/data/osm_nasional/
 // <province>.json): the hospitals, health centres, police and fire stations that have a number.
@@ -14,8 +15,11 @@ const fasilitas: unknown[] = [];
 for (const name of (await readdir(folder)).filter((one) => /^\d{2}\.json$/.test(one)).sort()) {
   const province = JSON.parse(await readFile(join(folder, name), "utf8")) as Record<string, unknown[][]>;
   for (const kind of FACILITY_KINDS)
-    for (const [lat, lon, title, phone] of province[kind] ?? [])
-      if (typeof phone === "string" && phone !== "") fasilitas.push([kind, lat, lon, title, phone]);
+    for (const [lat, lon, title, given] of province[kind] ?? []) {
+      if (typeof given !== "string" || given === "") continue;
+      const phone = facilityPhone(String(title), Number(lat), Number(lon), given);
+      if (phone !== null) fasilitas.push([kind, lat, lon, title, phone]);
+    }
 }
 const file = {
   dibuat: new Date().toISOString().slice(0, 10),
