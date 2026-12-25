@@ -11,6 +11,7 @@ import { type DraftContent, type FollowUpOf, followUpContent } from "../domain/t
 import { versionChanges } from "../domain/versions";
 import { atomically, decide, sql } from "../platform/database";
 import type { Principal } from "../ports/identity";
+import { relevel } from "./backing";
 import type { ServiceBindings } from "./bindings";
 import { LIFE_LINE } from "./draftView";
 import { checkLimits, type LimitRefusal } from "./limits";
@@ -158,6 +159,8 @@ export async function sendFollowUp(
       },
       at,
     );
-    return done ? { kind: "ok", status: 201, body: sentBody(ticketNumber, report.sentAt) } : null;
+    if (!done) return null;
+    await relevel(bindings, ticketNumber);
+    return { kind: "ok", status: 201, body: sentBody(ticketNumber, report.sentAt) };
   });
 }

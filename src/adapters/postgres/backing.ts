@@ -198,6 +198,10 @@ export const keepBacking = (
     on conflict (report_id) do update set checked_at = excluded.checked_at, rules = excluded.rules,
       state = excluded.state, result = excluded.result`;
 
+// The people alone, beside what the data last said; a report no data was asked about yet keeps none.
+export const keepPeople = (reportId: string, people: People): Query =>
+  sql`update report_backing set result = jsonb_set(result, '{people}', ${people}::jsonb) where report_id = ${reportId}`;
+
 // How sure the report is, with what the data and the AI say now; unless news changed it since it was read.
 export function keepScore({ reportId, triage }: BackedReport, answer: ReportAnswer): Query {
   const now = rescored(triage, { ...answer, state: answer.backing.state });

@@ -395,6 +395,63 @@ describe("what comes later", () => {
   });
 });
 
+describe("what respon judges itself", () => {
+  // Inside the outline of the village these reports name.
+  const HERE = { lat: 5.14705, lon: 97.0482 };
+  const backing = async (ticket: string) => (await read(ticket)).backing;
+
+  test("a photo taken at the place counts once its news is sent, beside what data-processor said before", async () => {
+    data.says.state = "danger";
+    const { phone, ticket } = await tappedOn();
+    await look();
+    const before = await backing(ticket);
+    expect(before).toMatchObject({ state: "danger", freshPhoto: false });
+    data.says.away = true;
+    data.questions.length = 0;
+    await addNews(phone, ticket, pictured(phone, HERE));
+    // The reporter waits for no answer about it.
+    expect(data.questions).toEqual([]);
+    expect(await kept(ticket)).toMatchObject({
+      level: "terkonfirmasi",
+      reasons: { supports: ["freshPhoto", "dataDanger"], missing: ["noWords", "noOtherPhones"] },
+    });
+    expect(await backing(ticket)).toEqual({ ...before, freshPhoto: true });
+    // Nor does a later look with no answer take any of it back.
+    expect(await look(16 * MINUTE_MS)).toEqual([]);
+    expect((await kept(ticket))?.reasons?.supports).toEqual(["freshPhoto", "dataDanger"]);
+  });
+
+  test("one data-processor never answered about goes by it alone, and words in news are told as not read yet", async () => {
+    data.says.away = true;
+    const { phone, ticket } = await tappedOn();
+    await addNews(phone, ticket, async (draft) =>
+      said(phone, "ada 12 keluarga terdampak")(await pictured(phone, HERE)(draft)),
+    );
+    expect(await kept(ticket)).toMatchObject({
+      level: "terkonfirmasi",
+      reasons: { supports: ["freshPhoto"], missing: ["noReading", "noOtherPhones", "noData"] },
+    });
+    expect(await backing(ticket)).toBeNull();
+  });
+
+  test("with data-processor silent it is asked once, and every report due still counts who else told the same", async () => {
+    const reports = [await tapped(), await tapped(), await tapped()];
+    await look();
+    const district = districtOf(reports[0] as string);
+    for (const ticket of reports)
+      await query`update report set district_code = ${district} where ticket_number = ${ticket}`;
+    data.says.away = true;
+    clock.advance(16 * MINUTE_MS);
+    data.questions.length = 0;
+    await runBacking(on);
+    expect(data.questions).toHaveLength(1);
+    for (const ticket of reports) {
+      expect((await kept(ticket))?.reasons?.supports, ticket).toEqual(["otherPhones"]);
+      expect((await backing(ticket))?.otherPhones, ticket).toBe(true);
+    }
+  });
+});
+
 describe("the level on the desk", () => {
   const item = async (ticket: string, search = `?ticket=${ticket}`) =>
     deskQueueSchema
