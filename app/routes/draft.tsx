@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
+import { useEffect, useRef } from "react";
+import { data, redirect, type ShouldRevalidateFunctionArgs, useLocation } from "react-router";
 import { languageFrom } from "../../src/copy/languages";
 import { DraftScreen, RefusedScreen } from "../components/organisms/DraftScreen";
 import { Page } from "../components/organisms/Page";
@@ -80,6 +80,20 @@ export function shouldRevalidate({ actionResult, defaultShouldRevalidate }: Shou
   return isLost(actionResult) ? false : defaultShouldRevalidate;
 }
 
+// What did not go, its photo too, waits for "Kirim lagi" while the page is read again in place, for a language picked or
+// a kept report that went by itself: the router drops the answer there. One that got through after all waits no more.
+function useAnswer(page: DraftPageData, answer: DraftAnswer | undefined): DraftAnswer | null {
+  const { key } = useLocation();
+  const lost = useRef<{ readonly key: string; readonly answer: DraftAnswer } | null>(null);
+  const kept = lost.current?.key === key ? lost.current.answer : null;
+  const still = page.kind === "draft" && kept?.posted.revision?.[0] === String(page.draft.revision);
+  const drawn = answer ?? (still ? kept : null);
+  useEffect(() => {
+    lost.current = isLost(drawn) ? { key, answer: drawn } : null;
+  });
+  return drawn;
+}
+
 export default function DraftRoute({ loaderData, actionData }: Route.ComponentProps) {
   // The page drawn from the server is the first good one a later search may fall back to; an effect,
   // so it is kept in the browser only.
@@ -87,11 +101,12 @@ export default function DraftRoute({ loaderData, actionData }: Route.ComponentPr
     if (loaderData.kind === "draft" && !loaderData.searchLost && !lastGood.has(loaderData.draft.draftId))
       keep(loaderData);
   }, [loaderData]);
+  const acted = useAnswer(loaderData, actionData);
   if (loaderData.kind === "refused")
     return (
       <Page texts={loaderData.texts} publicPage={false} callSheet>
         <RefusedScreen envelope={loaderData.envelope} transient={loaderData.transient} />
       </Page>
     );
-  return <DraftScreen page={loaderData} acted={actionData ?? null} />;
+  return <DraftScreen page={loaderData} acted={acted} />;
 }

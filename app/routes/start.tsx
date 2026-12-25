@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
+import { data, redirect, type ShouldRevalidateFunctionArgs, useLocation } from "react-router";
 import { languageFrom } from "../../src/copy/languages";
 import { Page } from "../components/organisms/Page";
 import { StartFrame, StartScreen } from "../components/organisms/StartScreen";
@@ -53,12 +53,16 @@ export function shouldRevalidate({ actionResult, defaultShouldRevalidate }: Shou
   return !isLost(actionResult) && (actionResult.view === "list" || actionResult.view === "replaceConfirm");
 }
 
-// A step that did not go leaves the page at the step it was, with what was just typed.
+// A step that did not go leaves the page at the step it was, with what was just typed. A page read again in place, for
+// a language picked or a kept report that went by itself, stays at its step too: the router drops the answer there,
+// under the same key, where a step, a link or Back brings another.
 function useAnswer(page: StartPageData, answer: StartActionData | Unsent | undefined): StartAnswer | null {
-  const last = useRef<StartAnswer | null>(null);
-  const drawn = isLost(answer) ? stayed(page, last.current, answer.unsent) : (answer ?? null);
+  const { key } = useLocation();
+  const last = useRef<{ readonly key: string; readonly drawn: StartAnswer | null }>({ key, drawn: null });
+  const kept = last.current.key === key ? last.current.drawn : null;
+  const drawn = isLost(answer) ? stayed(page, last.current.drawn, answer.unsent) : (answer ?? kept);
   useEffect(() => {
-    last.current = drawn;
+    last.current = { key, drawn };
   });
   return drawn;
 }

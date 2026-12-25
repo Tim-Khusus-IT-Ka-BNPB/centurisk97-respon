@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentType } from "react";
-import { createRoutesStub } from "react-router";
+import { createRoutesStub, Outlet, useRevalidator } from "react-router";
 import { expect, test } from "vitest";
 import { SAMPLE_ME } from "../../src/testing/samples";
 import type { StartActionData, StartPageData } from "../lib/startTypes";
@@ -32,25 +32,38 @@ const answer = (extra: Partial<StartActionData>): StartActionData => ({
 
 const Nothing = () => null;
 
+// The page read again in place, as after a language is picked.
+let readAgain = () => {};
+function Page() {
+  const { revalidate } = useRevalidator();
+  readAgain = () => void revalidate();
+  return <Outlet />;
+}
+
 // The start page in its router; each post meets the next of these, "lost" being a connection that drops.
 function open(data: StartPageData, answers: (StartActionData | "lost")[]) {
   let read = 0;
   const Stub = createRoutesStub([
     {
-      path: "/report",
-      Component: StartRoute as unknown as ComponentType,
-      HydrateFallback: Nothing,
-      loader: () => {
-        read += 1;
-        return data;
-      },
-      action: ({ request }) => {
-        const next = answers.shift();
-        const serverAction = () =>
-          next === "lost" ? Promise.reject(new TypeError("Failed to fetch")) : Promise.resolve(next);
-        return start.clientAction({ request, serverAction } as Args);
-      },
-      shouldRevalidate: start.shouldRevalidate,
+      Component: Page,
+      children: [
+        {
+          path: "/report",
+          Component: StartRoute as unknown as ComponentType,
+          HydrateFallback: Nothing,
+          loader: () => {
+            read += 1;
+            return data;
+          },
+          action: ({ request }) => {
+            const next = answers.shift();
+            const serverAction = () =>
+              next === "lost" ? Promise.reject(new TypeError("Failed to fetch")) : Promise.resolve(next);
+            return start.clientAction({ request, serverAction } as Args);
+          },
+          shouldRevalidate: start.shouldRevalidate,
+        },
+      ],
     },
   ]);
   render(<Stub initialEntries={["/report"]} />);
@@ -80,6 +93,26 @@ test("a form that did not go stays as typed, says so beside its buttons, and goe
   expect(screen.getByRole("button", { name: "Kirim lagi" })).toBeTruthy();
   expect((document.querySelector('input[name="number"]') as HTMLInputElement).value).toBe("80000000001");
   expect(reads()).toBe(1);
+});
+
+test("the page read again in place stays at its step, with what was typed and what did not go", async () => {
+  const { reads } = open(page, [answer({ view: "readBack", readBack: "+62 800 0000 0001" }), "lost", "lost"]);
+  fireEvent.change(await screen.findByLabelText("Nama"), { target: { value: "Uji Satu" } });
+  fireEvent.click(screen.getByRole("button", { name: "Setuju" }));
+  await screen.findByText("+62 800 0000 0001");
+  await act(async () => readAgain());
+  expect(reads()).toBe(2);
+  expect(screen.getByText("+62 800 0000 0001")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Ya" }));
+  const line = await alert();
+  await act(async () => readAgain());
+  expect(reads()).toBe(3);
+  expect(screen.getByRole("button", { name: "Kirim lagi" })).toBeTruthy();
+  // Told again when the next try does not go either: the button pressed had the focus.
+  const again = screen.getByRole("button", { name: "Kirim lagi" });
+  again.focus();
+  fireEvent.click(again);
+  await waitFor(() => expect(document.activeElement).toBe(line));
 });
 
 test("a step from the numbers known here stays at its question when it does not go", async () => {

@@ -137,9 +137,11 @@ export function NotSent({ search = false, children }: { readonly search?: boolea
   const words = search ? "error.place.offline" : online ? "error.network.slow" : "error.network.lost";
   // Told at once (an alert), and focus moves to its line so the retry is the next Tab stop.
   const line = useMountFocus<HTMLParagraphElement>(true);
+  // Another try that does not go either is told again: each brings a key of its own.
+  useFocusOnChange("not-sent", useLocation().key);
   return (
     <Notice kind="error">
-      <p ref={line} tabIndex={-1}>
+      <p id="not-sent" ref={line} tabIndex={-1}>
         {t(words)}
       </p>
       {children}
