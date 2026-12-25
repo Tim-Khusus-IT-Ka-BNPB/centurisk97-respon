@@ -32,6 +32,7 @@ const MARGIN = 16;
 export function SigapTour({ onClose }: { readonly onClose: () => void }) {
   const t = useText();
   const dialog = useRef<HTMLDialogElement>(null);
+  const ways = useRef<HTMLDivElement>(null);
   const [steps] = useState(() => TOUR.filter((step) => step.target === null || shown(step.target) !== null));
   const [at, setAt] = useState(0);
   const light = useRef<HTMLDivElement>(null);
@@ -42,6 +43,8 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
   const step = steps[at] as Step;
   useEffect(() => {
     dialog.current?.showModal();
+    // On the way forward: left alone the browser takes the first button, which is Sigap himself.
+    ways.current?.querySelector("button")?.focus();
   }, []);
   useEffect(() => {
     const target = step.target === null ? null : shown(step.target);
@@ -89,6 +92,7 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
     <dialog
       ref={dialog}
       aria-labelledby="tour-title"
+      aria-describedby="tour-text"
       onClose={onClose}
       className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-transparent"
     >
@@ -109,22 +113,25 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
             scene={step.scene}
             className="size-24 max-sm:@max-[20rem]:size-16 sm:size-28 @max-[15rem]:hidden"
           />
-          {/* Read out as it changes: the focus stays on the button that changed it. */}
           <section
             ref={card}
-            aria-live="polite"
             className="flex max-h-[calc(100dvh-32px)] min-w-0 flex-1 flex-col rounded-2xl rounded-bl-sm bg-surface text-ink shadow-xl"
           >
-            <div key={step.key} className="flex min-h-0 flex-col gap-2 overflow-y-auto px-4 pt-4 pb-2">
-              <p className="text-meta text-muted tabular-nums">
-                {t("sigap.tour.of", { n: at + 1, total: steps.length })}
-              </p>
-              <h2 id="tour-title" className="text-card font-bold wrap-break-word">
-                {t(`sigap.tour.${step.key}.title`)}
-              </h2>
-              <p className="text-meta wrap-break-word">{t(`sigap.tour.${step.key}.text`)}</p>
+            {/* Read out as it changes, its buttons not: the focus stays on the one that changed it. */}
+            <div aria-live="polite" className="flex min-h-0 flex-col">
+              <div key={step.key} className="flex min-h-0 flex-col gap-2 overflow-y-auto px-4 pt-4 pb-2">
+                <p className="text-meta text-muted tabular-nums">
+                  {t("sigap.tour.of", { n: at + 1, total: steps.length })}
+                </p>
+                <h2 id="tour-title" className="text-card font-bold wrap-break-word">
+                  {t(`sigap.tour.${step.key}.title`)}
+                </h2>
+                <p id="tour-text" className="text-meta wrap-break-word">
+                  {t(`sigap.tour.${step.key}.text`)}
+                </p>
+              </div>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-1 pb-4">
+            <div ref={ways} className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-1 pb-4">
               <Button
                 type="button"
                 variant="primary"

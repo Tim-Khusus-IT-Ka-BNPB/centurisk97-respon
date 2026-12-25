@@ -65,6 +65,8 @@ test("the home's tour lights each part it can show, back and on, and ends or is 
   const tour = () => within(document.querySelector("dialog") as HTMLElement);
   expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledOnce();
   expect(tour().getByRole("heading").textContent).toBe("Selamat datang di Respon Bencana");
+  // It opens on the way forward, not on Sigap himself.
+  expect(document.activeElement).toBe(tour().getByRole("button", { name: "Lanjut" }));
   // The hidden language is not shown, nor Laporan saya with nothing sent: the doors all are.
   expect(tour().getByText("1 dari 7")).toBeTruthy();
   expect(tour().queryByRole("button", { name: "Kembali" })).toBeNull();
@@ -72,7 +74,9 @@ test("the home's tour lights each part it can show, back and on, and ends or is 
   expect(tour().getByRole("heading").textContent).toBe("Lapor bencana");
   expect(scrolled).toEqual(["door-report"]);
   // The focus stays on the button pressed, so the new words are read out by themselves.
-  expect(tour().getByRole("heading").closest("[aria-live=polite]")?.textContent).toMatch(/^2 dari 7Lapor bencana/);
+  const told = tour().getByRole("heading").closest("[aria-live=polite]") as HTMLElement;
+  expect(told.textContent).toMatch(/^2 dari 7Lapor bencana/);
+  expect(within(told).queryByRole("button")).toBeNull();
   const light = document.querySelector("dialog .ring-4") as HTMLElement;
   expect([light.style.top, light.style.left, light.style.width, light.style.height]).toEqual([
     "94px",
