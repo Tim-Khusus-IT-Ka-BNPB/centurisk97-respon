@@ -168,8 +168,9 @@ export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly a
       hold,
     };
   }, [page, opened, envelope, acted, quiet, held]);
+  // A refusal adds the words the page lacks and changes none it has.
   const told = acted?.texts;
-  const texts = useMemo(() => ({ ...page.texts, ...told }), [page.texts, told]);
+  const texts = useMemo(() => ({ ...told, ...page.texts }), [page.texts, told]);
   const { card } = view.draft;
   return (
     <DraftContext.Provider value={view}>

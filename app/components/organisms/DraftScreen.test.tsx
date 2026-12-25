@@ -140,6 +140,32 @@ describe("the draft page", () => {
     }
   });
 
+  test("a refused message leaves the page's words in its own language", async () => {
+    const texts = pickTexts(PAGE_TEXTS.draft, SAMPLE_DRAFTS.placeSearch, "en");
+    const [hint, noted] = [texts["card.placeSearch.locateHint"] as string, texts["reply.noted"] as string];
+    // The words kept for the version before are Indonesian in every answer.
+    const answer = pickTexts([], limit, "en");
+    expect([answer["card.placeSearch.locateHint"], answer["reply.noted"]]).not.toEqual([hint, noted]);
+    const at = SAMPLE_DRAFTS.placeSearch.keptUntil;
+    const heard = {
+      speaker: "assistant" as const,
+      copyKey: "reply.noted",
+      params: { facts: "[]" },
+      cardKind: null,
+      at,
+    };
+    const transcript = [...SAMPLE_DRAFTS.placeSearch.transcript, reporterLine, heard];
+    const envelope = { ...limit, draft: null };
+    renderPage(
+      <DraftScreen
+        page={page({ ...SAMPLE_DRAFTS.placeSearch, transcript }, { texts })}
+        acted={{ envelope, posted: { text: ["flood"] }, networkLost: false, texts: answer }}
+      />,
+    );
+    expect(await screen.findByText(hint)).toBeTruthy();
+    expect(screen.getByText(noted)).toBeTruthy();
+  });
+
   test("a limit keeps the box open with the text, names the retry time and holds sending until then", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const acted: DraftActionData = { envelope: limit, posted: { text: ["tolong"] }, networkLost: false };
