@@ -36,3 +36,13 @@ export function leavesPage(event: Event, here: string): boolean {
   const [to, from] = [new URL(link.getAttribute("href") as string, here), new URL(here)];
   return to.origin === from.origin && (to.pathname !== from.pathname || to.search !== from.search || to.hash === "");
 }
+
+// The address a press leads to, as its link names it; a form sent has none.
+export const linkOf = (event: Event) => (event.target as Element).closest("a")?.getAttribute("href") ?? null;
+
+// Whether a press would make the browser start again while the page at that address is on its way: one on the same link.
+// In the iPhone app any press or form that leads to a page would, as the app shows its page for no signal in place of a
+// load cut short. In a browser a reader who thinks better of it still gets the last page asked for. Never a call.
+export const startsAgain = (event: Event, here: string, coming: string | null): boolean =>
+  leavesPage(event, here) &&
+  (document.documentElement.dataset.shell === "ios" || (coming !== null && linkOf(event) === coming));

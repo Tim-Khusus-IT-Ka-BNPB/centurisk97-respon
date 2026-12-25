@@ -1,10 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { AWAY_MS, leavesPage, useAway } from "./away";
+import { AWAY_MS, leavesPage, linkOf, startsAgain, useAway } from "./away";
 
 afterEach(() => {
   vi.useRealTimers();
   document.body.replaceChildren();
+  delete document.documentElement.dataset.shell;
 });
 
 describe("on the way to another page", () => {
@@ -85,5 +86,54 @@ describe("whether a press takes the browser to another page", () => {
       return leaves;
     };
     expect([sent("get"), sent("post"), sent("dialog")]).toEqual([true, true, false]);
+  });
+});
+
+describe("while the numbers are on their way", () => {
+  const HERE = "http://localhost/";
+  // Whether a press on that link, or that form sent, would make the browser start again.
+  const again = (html: string, coming: string | null = "/numbers") => {
+    document.body.innerHTML = html;
+    const thing = document.body.firstElementChild as Element;
+    let starts: boolean | undefined;
+    const read = (event: Event) => {
+      starts = startsAgain(event, HERE, coming);
+      event.preventDefault();
+    };
+    const type = thing.tagName === "FORM" ? "submit" : "click";
+    window.addEventListener(type, read, { once: true });
+    thing.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+    return starts;
+  };
+
+  test.each([
+    ['<a href="/numbers">x</a>', true, true],
+    ['<a href="/prepare">x</a>', false, true],
+    ['<form method="get"></form>', false, true],
+    ['<a href="tel:112">x</a>', false, false],
+    ['<a href="#main">x</a>', false, false],
+    ["<button type='button'>x</button>", false, false],
+  ])("%s starts again in a browser: %s, in the iPhone app: %s", (html, browser, app) => {
+    expect(again(html)).toBe(browser);
+    document.documentElement.dataset.shell = "ios";
+    expect(again(html)).toBe(app);
+  });
+
+  test("a form on its way holds no other back in a browser", () => {
+    expect([again('<form method="get"></form>', null), again('<a href="/numbers">x</a>', null)]).toEqual([
+      false,
+      false,
+    ]);
+  });
+
+  test("the link pressed is read from what lies in it", () => {
+    document.body.innerHTML = '<a href="/numbers"><b>x</b></a><i>y</i>';
+    const read = (selector: string) => {
+      let link: string | null = "";
+      window.addEventListener("click", (event) => (link = linkOf(event)), { once: true });
+      document.querySelector(selector)?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      return link;
+    };
+    expect([read("b"), read("i")]).toEqual(["/numbers", null]);
   });
 });
