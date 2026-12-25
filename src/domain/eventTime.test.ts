@@ -156,8 +156,15 @@ describe("event time from typed words", () => {
       value: { kind: "dateTime", localDate: "2026-11-19", localTime: "07:00", zone: "WIB" },
     });
     expect(value("tdi siang")).toEqual({ value: { kind: "dateOnly", localDate: "2026-11-19", zone: "WIB" } });
-    for (const word of ["kmrn sore", "kmren", "kmarin malam", "smlm"])
-      expect(value(word)).toEqual({ value: { kind: "dateOnly", localDate: "2026-11-18", zone: "WIB" } });
+    for (const word of [
+      ...["kmrn sore", "kmren", "kmarin malam", "kemaren", "kemren", "kmrin", "kemrn", "smlm", "semlm", "smalam"],
+      ...["smalem", "semalem", "tdi mlm", "td mlam", "tadi malem"],
+    ])
+      expect(value(word), word).toEqual({ value: { kind: "dateOnly", localDate: "2026-11-18", zone: "WIB" } });
+    for (const night of ["td mlm jam 11", "tadi jm 11 mlm", "tdi jam 11mlm"])
+      expect(value(night), night).toEqual({
+        value: { kind: "dateTime", localDate: "2026-11-18", localTime: "23:00", zone: "WIB" },
+      });
     // Only the whole short word: "tdk" and "atd" are not "tadi".
     expect(value("tdk tahu")).toEqual({ error: "dateRequired" });
     expect(namesATime("td pagi")).toBe(true);

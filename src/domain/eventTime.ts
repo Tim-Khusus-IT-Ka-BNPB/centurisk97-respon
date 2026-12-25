@@ -121,7 +121,7 @@ const MEASURE =
 const UNIT = " ?(?:%|(?:[ckm]?m|m[23]|mtr|meter(?:an)?|ha|hektare?|kg|ton|liter|juta|jt|persen)\\b)";
 const CLOCK = new RegExp(`(?<![\\d.,-]|${MEASURE})(\\d{1,2})[.:](\\d{2})(?!\\d|${UNIT})`);
 // "Hujan 1 jam 15 menit" is how long, not when.
-const SPOKEN_HOUR = /(?:jam|pukul|pkl)\s*(\d{1,2})(?!\d| ?menit)/;
+const SPOKEN_HOUR = /(?:jam|pukul|pkl)\s*(\d{1,2})(?!\d| menit)/;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -217,11 +217,14 @@ const TIME_WORDS =
   /\b(?:besok|lusa|kemarin|tadi|semalam|barusan|sekarang|pagi|siang|sore|malam|subuh|jam|pukul|pkl|tanggal|tgl|hari|minggu|bulan|tahun|senin|selasa|rabu|kamis|jumat|sabtu|ahad|lalu)\b/;
 
 // Whether typed words try to say when at all: an hour, a date, a day or a time of day, read or not.
-// Texting short forms of the day words: "td pagi", "kmrn sore", "smlm".
+// Texting short forms of the time words: "td pagi", "kmrn sore", "smlm", "tdi jm 11mlm".
 const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
+  [/(?<=\d)(?=[a-z])/g, " "],
   [/\b(?:td|tdi)\b/g, "tadi"],
-  [/\b(?:kmrn|kmren|kmarin)\b/g, "kemarin"],
-  [/\bsmlm\b/g, "semalam"],
+  [/\bke?ma?r[ei]?n\b/g, "kemarin"],
+  [/\b(?:mlm|mlam|malem)\b/g, "malam"],
+  [/\b(?:se?mlm|smalam|se?malem)\b/g, "semalam"],
+  [/\bjm\b/g, "jam"],
 ];
 const dayWords = (text: string) => SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text));
 
