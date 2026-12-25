@@ -123,7 +123,7 @@ const NO_PHONE = [
   "8(?:[.:][0-5]\\d ?[\u2010-\u2015-] ?| )[0-2]?\\d[.:][0-5]\\d(?:(?![ .-]?\\d)| \\d{1,6} ?\\p{L})",
 ].join("|");
 // Nor is that of a report's own number: "LA-081226-15".
-const PHONE = mobile(`(?<![\\d+]|\\bLA-)(?:\\+?62${AFTER_CODE}|0(?!${NO_PHONE})[ .-]?)`);
+const PHONE = mobile(`(?<![\\d+]|\\bLA-(?=\\d{6}-\\d{1,4}(?![\\d-])))(?:\\+?62${AFTER_CODE}|0(?!${NO_PHONE})[ .-]?)`);
 const PHONE_IN_BRACKETS = new RegExp(
   `\\((?:\\+62|62|0)[ .-]?8\\d{1,3}\\)(?:${BRACKETED})?\\d{3,4}(?:(?:${BRACKETED})?\\d{3,5}${WHOLE_BEFORE}|${upToFigure(BRACKETED, "\\d{2,5}", "{1,2}")})`,
   "giu",

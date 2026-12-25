@@ -172,6 +172,7 @@ describe("masking before the model and before storage", () => {
       ...["UTC+7 25-12-2026", "25-12-2026 10.00 (+7)", "2026-12-25T10:00:00+07:00", "jam 00.30 12-12-2026"],
       ...["23.00 12-12-2026", "3.0012345678", "00:15 25/12/2026", "12-12-2026 dan 13.12.2026"],
       ...["LA-251226-63", "LA-00125122663", "#00123456789", "TKT00123456789", "12/00123456789", "tiket 00123456789"],
+      ...["LA-081226-1534", "la-081226-7"],
       ...[
         "Nomor laporan: 00123456789",
         "resi 00123456789",
@@ -182,6 +183,11 @@ describe("masking before the model and before storage", () => {
       ],
     ])
       expect(maskText(text, nobody), text).toBe(text);
+  });
+
+  test("a mobile number after the letters of a report number is still one", () => {
+    for (const number of ["081234567890", "0812-3456-7890", "0812 3456 7890", "081234-567890", "081234-5678-90"])
+      expect(maskText(`hubungi LA-${number}`, nobody), number).not.toMatch(/\d/);
   });
 
   test("short or non mobile digit runs are not phone numbers", () => {
