@@ -187,6 +187,25 @@ describe("route modules", () => {
     expect(await screen.findByRole("heading", { name: "Ringkasan laporan" })).toBeTruthy();
   });
 
+  test("a report being filled in and one that is sent each have their title", async () => {
+    const titleOf = async (sample: unknown, status = 200) => {
+      const { data } = unwrap(
+        await draft.loader({
+          params: { draftId: DRAFT },
+          request: visit(`/report/${DRAFT}`),
+          context: { api: api({ [`GET /drafts/${DRAFT}`]: json(sample, status) }) },
+        } as Args),
+      );
+      return draft.meta({ data, matches: [] } as Args)[0];
+    };
+    const filling = { title: "Laporan sedang diisi, Respon Bencana BNPB" };
+    expect(await titleOf(SAMPLE_DRAFTS.summary)).toEqual(filling);
+    expect(await titleOf(SAMPLE_DRAFTS.sent)).toEqual({ title: "Laporan terkirim, Respon Bencana BNPB" });
+    // One that cannot be opened, and a page that failed before it had its words.
+    expect(await titleOf(SAMPLE_FIELD_ERROR, 404)).toEqual(filling);
+    expect(draft.meta({ data: undefined, matches: [] } as Args)).toEqual([]);
+  });
+
   test("a draft that cannot be opened is drawn as its card", async () => {
     const context = {
       api: api({

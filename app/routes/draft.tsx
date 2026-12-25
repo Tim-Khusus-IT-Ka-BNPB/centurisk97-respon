@@ -12,9 +12,12 @@ import type { Route } from "./+types/draft";
 
 export const headers = () => ({ "cache-control": "private, no-store" });
 
+// Once sent, the thanks, the question about the app and the ticket all say so.
+const isSent = (page: DraftPageData | undefined) => page?.kind === "draft" && page.draft.card.kind === "sent";
+
 export const meta = (args: Route.MetaArgs) =>
   pageMeta(args, {
-    title: "page.draft.title",
+    title: isSent(args.data) ? "page.sent.title" : "page.draft.title",
     description: "meta.draft.description",
     path: "/report",
     index: false,
