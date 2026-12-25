@@ -98,8 +98,11 @@ test("the home's tour lights each part it can show, back and on, and ends or is 
   expect(tour().queryByRole("button", { name: "Lewati tur" })).toBeNull();
   fireEvent.click(tour().getByRole("button", { name: "Selesai" }));
   expect(document.querySelector("dialog")).toBeNull();
+  // The page is brought back to where the tour was started, and the focus with it.
+  const start = screen.getByRole("button", { name: "Lihat tur singkat" });
+  expect([scrolled.at(-1), document.activeElement]).toEqual(["Lihat tur singkat", start]);
 
-  fireEvent.click(screen.getByRole("button", { name: "Lihat tur singkat" }));
+  fireEvent.click(start);
   fireEvent.click(tour().getByRole("button", { name: "Lewati tur" }));
   expect(document.querySelector("dialog")).toBeNull();
 });

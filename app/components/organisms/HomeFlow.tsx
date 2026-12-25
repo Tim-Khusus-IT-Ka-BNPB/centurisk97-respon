@@ -1,5 +1,5 @@
 import { buttonStyles, Icon, useHydrated } from "@centurisk97/platform/kit";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
 import { SigapTour } from "./SigapTour";
@@ -120,15 +120,28 @@ function Tour() {
   const t = useText();
   const hydrated = useHydrated();
   const [touring, setTouring] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  // The tour leaves the page at the last part it lit. Its end leads back here, where the focus goes too: the dialog
+  // gives it back without a scroll, and not at all in Safari, which focuses no button that is pressed.
+  const close = () => {
+    setTouring(false);
+    button.current?.focus({ preventScroll: true });
+    button.current?.scrollIntoView({ block: "center" });
+  };
   return (
     <div className="min-h-12.5">
       {hydrated ? (
-        <button type="button" onClick={() => setTouring(true)} className={buttonStyles({ variant: "secondary" })}>
+        <button
+          ref={button}
+          type="button"
+          onClick={() => setTouring(true)}
+          className={buttonStyles({ variant: "secondary" })}
+        >
           <Icon name="circleHelp" className="size-5" />
           {t("sigap.home.tour")}
         </button>
       ) : null}
-      {touring ? <SigapTour onClose={() => setTouring(false)} /> : null}
+      {touring ? <SigapTour onClose={close} /> : null}
     </div>
   );
 }
