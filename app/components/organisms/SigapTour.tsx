@@ -92,7 +92,11 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
       )}
       <div className={cn("fixed inset-x-4 mx-auto flex max-w-md items-end gap-2", above ? "top-4" : "bottom-4")}>
         <Sigap key={step.key} scene={step.scene} className="size-24 sm:size-28" />
-        <section className="mb-2 flex min-w-0 flex-1 flex-col gap-2 rounded-2xl rounded-bl-sm bg-surface p-4 text-ink shadow-xl">
+        {/* Read out as it changes: the focus stays on the button that changed it. */}
+        <section
+          aria-live="polite"
+          className="mb-2 flex min-w-0 flex-1 flex-col gap-2 rounded-2xl rounded-bl-sm bg-surface p-4 text-ink shadow-xl"
+        >
           <p className="text-meta text-muted tabular-nums">{t("sigap.tour.of", { n: at + 1, total: steps.length })}</p>
           <h2 id="tour-title" className="text-card font-bold">
             {t(`sigap.tour.${step.key}.title`)}

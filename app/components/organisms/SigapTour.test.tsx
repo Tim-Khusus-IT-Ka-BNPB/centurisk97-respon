@@ -70,6 +70,8 @@ test("the home's tour lights each part it can show, back and on, and ends or is 
   fireEvent.click(tour().getByRole("button", { name: "Lanjut" }));
   expect(tour().getByRole("heading").textContent).toBe("Lapor bencana");
   expect(scrolled).toEqual(["door-report"]);
+  // The focus stays on the button pressed, so the new words are read out by themselves.
+  expect(tour().getByRole("heading").closest("[aria-live=polite]")?.textContent).toMatch(/^2 dari 7Lapor bencana/);
   const light = document.querySelector("dialog .ring-4") as HTMLElement;
   expect([light.style.top, light.style.left, light.style.width, light.style.height]).toEqual([
     "94px",
