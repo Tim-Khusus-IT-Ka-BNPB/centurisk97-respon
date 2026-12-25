@@ -24,6 +24,7 @@ import { postKept, postKeptPhoto, sendKept, sendWhileOpen } from "./lib/offline"
 import { followLinksOffline } from "./lib/offlineLinks";
 import { usePicked } from "./lib/picked";
 import { openTappedWarnings } from "./lib/push";
+import { useScrollKey } from "./lib/scrollKey";
 import { useNoStrayCalls } from "./lib/strayPress";
 import { themeFromCookie } from "./lib/theme";
 import { useTheme } from "./lib/themeSwitch";
@@ -67,6 +68,7 @@ const useScript = () =>
 export function Layout({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const script = useScript();
+  const scrollKey = useScrollKey();
   const loaded = useRouteLoaderData<typeof loader>("root");
   const language = usePicked().language ?? loaded?.language ?? "id";
   // Marked once the script has taken the page over, with all it draws only for script in place.
@@ -95,7 +97,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {/* Behind a phone's status bar, in the header's colour, when the page reaches the top edge (the iOS app). */}
         <div aria-hidden="true" className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-header" />
         {children}
-        {script ? <ScrollRestoration /> : null}
+        {script ? <ScrollRestoration getKey={scrollKey} /> : null}
         {script ? <Scripts /> : null}
       </body>
     </html>
