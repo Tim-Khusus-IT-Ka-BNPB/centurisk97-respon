@@ -252,6 +252,26 @@ describe("what is read as the server starts", () => {
     await running.ready();
     expect(lines).toEqual([{ event: "ready.failed", errorCode: "ready.failed", sqlState: "42P01" }]);
   });
+
+  test("read again by the next search when the first read failed", async () => {
+    const { db, reads } = counted();
+    let away = true;
+    const once: Database = {
+      query: async (text, values) => {
+        // A snapshot of its own, whose words nothing has read yet.
+        if (text.includes("from place_snapshot"))
+          return { rows: [{ id: 990_001, data_date: "2026-01-01" }], rowCount: 1 };
+        if (away && text.includes("unnest(string_to_array")) throw new Error("away");
+        return db.query(text, values);
+      },
+      batch: db.batch,
+    };
+    const { running, lines } = app(SETTINGS, once);
+    await running.ready();
+    expect(lines).toEqual([{ event: "ready.failed", errorCode: "ready.failed" }]);
+    away = false;
+    expect([(await search(running)).status, (await search(running)).status, reads()]).toEqual([200, 200, 1]);
+  });
 });
 
 describe("the run every 15 minutes", () => {
