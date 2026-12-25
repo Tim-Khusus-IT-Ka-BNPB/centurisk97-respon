@@ -1,5 +1,6 @@
 import { Button, Field, Icon, Notice, Textarea } from "@centurisk97/platform/kit";
-import { Form } from "react-router";
+import { useEffect } from "react";
+import { Form, useNavigation } from "react-router";
 import type { DraftBody } from "../../../src/contract/draft";
 import { retryText } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
@@ -84,11 +85,22 @@ export function MessageBox() {
   );
 }
 
+// What is typed and not sent, by draft: every answer taken draws a new box, and a card tapped meanwhile must not
+// cost the words. Written in the browser only, and gone with the page.
+const unsent = new Map<string, string>();
+
 function OpenBox() {
   const t = useText();
   const { draft, turnKey, envelope, posted } = useDraftView();
-  const text = postedValue(posted, "text", null);
+  const { draftId } = draft;
+  const text = postedValue(posted, "text", unsent.get(draftId) ?? "");
   const count = useCharCount(text);
+  const onItsWay = String(useNavigation().formData?.get("text") ?? "");
+  // A message on its way is unsent no longer; one that was not taken is so again, as the box holds it.
+  useEffect(() => {
+    if (onItsWay !== "") unsent.delete(draftId);
+    else if (posted?.text) unsent.set(draftId, (document.getElementById("text") as HTMLTextAreaElement).value);
+  }, [onItsWay, posted, draftId]);
   const busy = useBusy("message");
   const retryAt = envelope?.retryAt ? Date.parse(envelope.retryAt.utc) : null;
   const waiting = useWaitingUntil(retryAt);
@@ -123,7 +135,10 @@ function OpenBox() {
                 {...control}
                 rows={1}
                 defaultValue={text}
-                onInput={count.onInput}
+                onInput={(event) => {
+                  count.onInput(event);
+                  unsent.set(draftId, event.currentTarget.value.replace(onItsWay, ""));
+                }}
                 onKeyDown={(event) => {
                   if (!sendsOnEnter(event.nativeEvent, hasFinePointer())) return;
                   event.preventDefault();

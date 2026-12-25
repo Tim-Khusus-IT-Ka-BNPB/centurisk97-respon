@@ -176,6 +176,55 @@ describe("the draft page", () => {
     expect(document.activeElement).toBe(box);
   });
 
+  test("words typed and not sent stay in the box while cards are answered; a message sent leaves it empty", async () => {
+    let revision = SAMPLE_DRAFTS.numberForm.revision;
+    let lost = false;
+    let hold: Promise<unknown> = Promise.resolve();
+    renderPage(<LivePage />, {
+      loader: () => page({ ...SAMPLE_DRAFTS.numberForm, revision }),
+      action: async ({ request }) => {
+        const posted = Object.fromEntries([...(await request.formData())].map(([name, value]) => [name, [`${value}`]]));
+        await hold;
+        if (lost) return { envelope: null, posted, networkLost: true } satisfies DraftActionData;
+        revision += 1;
+        return null;
+      },
+    });
+    const box = () => screen.getByRole("textbox", { name: "Pesan" }) as HTMLTextAreaElement;
+    const type = (value: string) => fireEvent.input(box(), { target: { value } });
+    // Every answer taken draws a new box.
+    const press = async (name: string) => {
+      const before = box();
+      fireEvent.click(screen.getByRole("button", { name }));
+      await waitFor(() => expect(box()).not.toBe(before));
+    };
+    await screen.findByRole("button", { name: "Kirim pesan" });
+    type("jembatan putus");
+    await press("Tidak ada semua");
+    expect(box().value).toBe("jembatan putus");
+    // More typed while it is on its way is what stays.
+    let release = () => {};
+    hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const sent = box();
+    fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
+    await screen.findByRole("button", { name: "Sedang mencatat..." });
+    type("jembatan putus, listrik mati");
+    release();
+    await waitFor(() => expect(box()).not.toBe(sent));
+    expect(box().value).toBe(", listrik mati");
+    // Not taken, it is unsent again, and a card answered after it leaves it there.
+    lost = true;
+    fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
+    await screen.findByRole("button", { name: "Kirim lagi" });
+    lost = false;
+    await press("Tidak ada semua");
+    expect(box().value).toBe(", listrik mati");
+    await press("Kirim pesan");
+    expect(box().value).toBe("");
+  });
+
   test("a sent draft has no box and no resumed notice", async () => {
     renderPage(
       <DraftScreen
