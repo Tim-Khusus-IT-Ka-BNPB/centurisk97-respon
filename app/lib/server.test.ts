@@ -315,16 +315,17 @@ describe("the start step", () => {
       ["confirm", "yes"],
       ["profileId", PROFILE],
       ["maskedNumber", "0800****0001"],
+      ["sender", "sender-1"],
     ] as const;
     expect(await actOnStart(form(entries), removed.api)).toMatchObject({
       kind: "render",
-      data: { view: "list", removed: "0800****0001", profileId: PROFILE },
+      data: { view: "list", removed: "0800****0001", removedSender: "sender-1", profileId: PROFILE },
     });
     const failed = fakeApi({ [`DELETE /me/profiles/${PROFILE}`]: json(SAMPLE_FIELD_ERROR, 503) });
     expect(await actOnStart(form(entries), failed.api)).toMatchObject({
       kind: "render",
       status: 503,
-      data: { view: "list", removeFailed: "0800****0001" },
+      data: { view: "list", removeFailed: "0800****0001", removedSender: null },
     });
     // Asked again after its answer was lost, it is gone already.
     const gone = fakeApi({ [`DELETE /me/profiles/${PROFILE}`]: json(SAMPLE_FIELD_ERROR, 404) });

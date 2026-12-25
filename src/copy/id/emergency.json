@@ -26,6 +26,7 @@
   "emergency.offline.waiting": "Laporan belum terkirim karena jaringan atau layanan sedang padat. Laporan tersimpan di ponsel ini dan dikirim ulang otomatis selama halaman ini terbuka. Bila nyawa terancam, telepon 112.",
   "emergency.offline.unstored": "Laporan belum terkirim dan tidak bisa disimpan di ponsel ini. Biarkan halaman ini terbuka supaya laporan dikirim saat ada sinyal. Bila nyawa terancam, telepon 112 sekarang.",
   "emergency.kept.alreadySent": "Laporan ini sudah terkirim ke petugas, jadi tidak bisa dihapus dari sini.",
+  "emergency.kept.goesWithNumber": "Laporan darurat dari nomor ini yang belum terkirim ikut dihapus.",
   "emergency.kept.noSender": "Laporan belum terkirim karena nomor pengirimnya sudah tidak ada di ponsel ini. Isi lagi nama dan nomor Anda di Lapor bencana. Bila nyawa terancam, telepon 112 sekarang.",
   "emergency.kept.title": "Laporan darurat belum terkirim",
   "emergency.kept.body": "Disimpan di ponsel ini pada {date}, {time} {zone}.",

@@ -38,6 +38,8 @@ export type StartActionData = {
   readonly envelope: ErrorEnvelope | null;
   // The masked number just removed from this device, or the one whose removal failed.
   readonly removed: string | null;
+  // With the mark its reports that wait on this phone have.
+  readonly removedSender: string | null;
   readonly removeFailed: string | null;
   // "Ganti" on the number read-back: the form comes back with focus on the number.
   readonly focusNumber: boolean;

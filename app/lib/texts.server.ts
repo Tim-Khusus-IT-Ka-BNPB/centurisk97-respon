@@ -108,6 +108,8 @@ export const PAGE_TEXTS = {
     "emergency.start",
     "emergency.startLead",
     "emergency.step.",
+    // Said where a number is removed that a waiting report was made under.
+    "emergency.kept.goesWithNumber",
     "home.report",
     "missing.title",
     "identity.",

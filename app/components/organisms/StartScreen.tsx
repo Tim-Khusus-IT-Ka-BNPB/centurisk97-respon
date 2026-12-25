@@ -1,5 +1,5 @@
 import { ActionRow, Button, buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
-import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Form, Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
 import type { Text } from "../../../src/copy/text";
@@ -7,6 +7,7 @@ import { clockTime } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { useBusy, useOnline } from "../../lib/hooks";
 import { wholeLoadProps } from "../../lib/nav";
+import { dropKeptOf, waitingReports, watchKept } from "../../lib/offline";
 import { REPORT_BACK } from "../../lib/reportBack";
 import type { IdentityValues, StartAnswer, StartPageData } from "../../lib/startTypes";
 import { useText } from "../../lib/text";
@@ -248,6 +249,18 @@ function UseProfile({
   );
 }
 
+// A report of this number that waits on the phone goes with it, which only the phone knows of.
+function KeptGoes({ sender }: { readonly sender: string }) {
+  const t = useText();
+  const [goes, setGoes] = useState(false);
+  useLayoutEffect(() => {
+    const read = () => setGoes(waitingReports().some((one) => one.sender === sender));
+    read();
+    return watchKept(read);
+  }, [sender]);
+  return goes ? <p className="font-semibold">{t("emergency.kept.goesWithNumber")}</p> : null;
+}
+
 // Takes one press: a second while the first is on its way would find nothing left to remove.
 function Remove({ action, children }: { readonly action: string; readonly children: ReactNode }) {
   const t = useText();
@@ -425,9 +438,11 @@ export function StartScreen({ page, acted }: StartProps) {
   const discarded = useDiscarded(acted);
   // Gone from this device, their tracking link goes with them.
   const removed = acted?.removed != null;
+  const removedSender = acted?.removedSender ?? null;
   useEffect(() => {
     if (removed) dropLink();
-  }, [removed]);
+    if (removedSender !== null) dropKeptOf(removedSender);
+  }, [removed, removedSender]);
   const sure = useStartPose("tunjuk");
   const step = useStep();
   const view = acted?.view ?? page.view;
@@ -544,9 +559,11 @@ export function StartScreen({ page, acted }: StartProps) {
         body={t("card.confirm.removeProfile.body", { maskedNumber: profile.maskedNumber })}
         notices={notices}
       >
+        <KeptGoes sender={profile.sender} />
         <Form method="post" className="flex flex-col">
           <input type="hidden" name="profileId" value={profile.profileId} />
           <input type="hidden" name="maskedNumber" value={profile.maskedNumber} />
+          <input type="hidden" name="sender" value={profile.sender} />
           <input type="hidden" name="confirm" value="yes" />
           <Remove action="removeProfile">
             <Icon name="circleX" />

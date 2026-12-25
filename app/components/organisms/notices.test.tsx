@@ -197,6 +197,7 @@ const acted = (extra: Partial<StartActionData>): StartActionData => ({
   readBack: null,
   envelope: null,
   removed: null,
+  removedSender: null,
   removeFailed: null,
   focusNumber: false,
   ...extra,

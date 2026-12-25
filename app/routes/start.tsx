@@ -93,6 +93,7 @@ function stayed(page: StartPageData, last: StartAnswer | null, unsent: FormData)
     },
     envelope: null,
     removed: null,
+    removedSender: null,
     removeFailed: null,
     focusNumber: false,
     unsent,

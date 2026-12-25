@@ -210,6 +210,14 @@ export async function removeReport(clientId: string): Promise<boolean> {
   return true;
 }
 
+// Takes all that waits under a number off this phone, once the number itself is.
+export function dropKeptOf(sender: string): void {
+  for (const { clientId } of keptReports().filter((one) => one.sender === sender)) {
+    removed.add(clientId);
+    dropReport(clientId);
+  }
+}
+
 type Post = (body: OfflineReport) => Promise<Answer<OneTapSent>>;
 type PostPhoto = (clientId: string, index: number, photo: KeptPhoto, savedAtMs: number) => Promise<Answer<unknown>>;
 

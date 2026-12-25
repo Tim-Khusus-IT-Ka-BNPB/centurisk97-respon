@@ -5,6 +5,7 @@ import { createRoutesStub, Link, useLocation } from "react-router";
 import { describe, expect, test, vi } from "vitest";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../../src/testing/samples";
+import { dropKeptOf, keepReport, keptReports } from "../../lib/offline";
 import type { StartActionData, StartPageData } from "../../lib/startTypes";
 import { TextContext } from "../../lib/text";
 import { keepLink, keptLink } from "../../lib/trackedLink";
@@ -37,6 +38,7 @@ const acted = (extra: Partial<StartActionData>): StartActionData => ({
   readBack: null,
   envelope: null,
   removed: null,
+  removedSender: null,
   removeFailed: null,
   focusNumber: false,
   ...extra,
@@ -172,6 +174,31 @@ describe("numbers known on this device", () => {
     expect(keptLink()).toBeNull();
     draw(page(), acted({ view: "list", removeFailed: "0800****0009" }));
     expect(await screen.findByText(/belum terhapus/)).toBeTruthy();
+  });
+
+  test("a removal says that a report of that number still waits, and takes it off once the number is gone", async () => {
+    const at = { lat: 5, lon: 97, accuracyM: 9, takenAtMs: Date.now() };
+    const words = "Laporan darurat dari nomor ini yang belum terkirim ikut dihapus.";
+    const ids = () => keptReports().map((one) => one.clientId);
+    const asks = acted({ view: "removeConfirm", profileId: profile.profileId });
+    keepReport({ ...at, clientId: "theirs", sender: "another" });
+    const first = draw(page(), asks);
+    await screen.findByRole("button", { name: "Hapus nomor ini" });
+    expect(screen.queryByText(words)).toBeNull();
+    // One that comes to wait while the question stands is told too.
+    keepReport({ ...at, clientId: "own", sender: profile.sender });
+    act(() => void dispatchEvent(new StorageEvent("storage")));
+    expect(screen.getByText(words)).toBeTruthy();
+    first.unmount();
+    // Not removed: it stays.
+    draw(page(), acted({ view: "list", removeFailed: "0800****0001" }));
+    await screen.findByText(/belum terhapus/);
+    expect(ids()).toEqual(["theirs", "own"]);
+    cleanup();
+    draw(page(), acted({ view: "list", removed: "0800****0001", removedSender: profile.sender }));
+    await screen.findByText(/sudah dihapus/);
+    expect(ids()).toEqual(["theirs"]);
+    dropKeptOf("another");
   });
 
   test("an open report just deleted from the home is told, until the next press; news leaves its report", async () => {

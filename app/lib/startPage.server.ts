@@ -94,7 +94,11 @@ export async function actOnStart(
   const result = await startStepAction(form, api, emergency, villageCode, back);
   // Not found is gone already: the first answer was lost, and "Kirim lagi" asked again.
   if (action === "removeProfile" && (result.kind === "redirect" || result.status === 404))
-    return { kind: "render", status: 200, data: rendered("list", form, null, { removed: masked }) };
+    return {
+      kind: "render",
+      status: 200,
+      data: rendered("list", form, null, { removed: masked, removedSender: text(form, "sender") }),
+    };
   if (result.kind === "redirect") return result;
   const removeFailed = action === "removeProfile" && result.envelope !== null ? masked : null;
   const refused = result.envelope !== null && result.view === "form" && text(form, "editProfile") !== "1";
@@ -115,7 +119,7 @@ function rendered(
   view: StartView,
   form: FormData,
   envelope: StartActionData["envelope"],
-  notes: Partial<Pick<StartActionData, "removed" | "removeFailed">>,
+  notes: Partial<Pick<StartActionData, "removed" | "removedSender" | "removeFailed">>,
 ): StartActionData {
   const profileId = text(form, "profileId");
   return {
@@ -126,6 +130,7 @@ function rendered(
     readBack: null,
     envelope,
     removed: notes.removed ?? null,
+    removedSender: notes.removedSender ?? null,
     removeFailed: notes.removeFailed ?? null,
     focusNumber: false,
   };

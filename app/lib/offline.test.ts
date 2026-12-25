@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { envelope } from "../../src/api/envelope";
 import {
   type DeskAnswer,
+  dropKeptOf,
   dropReport,
   hasNoSender,
   isAtDesk,
@@ -490,6 +491,17 @@ describe("what a tap that was not taken becomes", () => {
     vi.stubGlobal("fetch", async () => Response.json(envelope("emergency.noSender"), { status: 404 }));
     await sendLive(report("live"));
     expect([waitingReports().length, hasNoSender("live")]).toEqual([1, true]);
+  });
+
+  test("all made under a number go with it, those whose photos still wait too, and no other", () => {
+    keepReport({ ...report("one-a"), sender: "a" });
+    keepReport({ ...report("two-a"), sender: "a", arrived: true, photos: [{ jpeg: "AQ==", fix: null }] });
+    keepReport({ ...report("one-b"), sender: "b" });
+    keepReport(report("before"));
+    dropKeptOf("a");
+    expect(keptReports().map((one) => one.clientId)).toEqual(["one-b", "before"]);
+    // An answer still on its way brings nothing back.
+    expect(keepReport({ ...report("one-a"), sender: "a" })).toBe(false);
   });
 
   test("it is kept before it goes, so a page closed without an answer loses nothing, and dropped at a final answer", async () => {
