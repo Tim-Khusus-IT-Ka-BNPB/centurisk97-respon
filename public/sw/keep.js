@@ -140,10 +140,16 @@ const keepable = (url) => (url.pathname !== "/help" || url.search === "") && !ur
 // that address: never another place's forecast. Every other page is kept by its path alone.
 const BY_ADDRESS = new Set(["/info", "/feed"]);
 const keptKey = (url) => (BY_ADDRESS.has(url.pathname) ? `${url.pathname}${url.search}` : url.pathname);
-// When each copy was kept, for as long as this worker runs: read this lately, a page is not read whole again
-// beside a tap's data. A new language or theme (answer.js) makes every copy an old one.
+// When each copy kept was asked for, for as long as this worker runs: read this lately, a page is not read whole
+// again beside a tap's data. A new language or theme (answer.js) makes every copy asked for before it an old one.
 const RECENT_MS = 10 * 60_000;
 const keptAt = new Map();
+let pickedAt = 0;
+const pickedAnew = () => {
+  pickedAt = Date.now();
+  keptAt.clear();
+};
+const isRecent = (at) => at >= pickedAt && Date.now() - at < RECENT_MS;
 async function keepCopy(url, response, since) {
   // The whole page first: a line dropped mid-page leaves the copy kept before in place.
   const body = await response
@@ -152,10 +158,13 @@ async function keepCopy(url, response, since) {
     .catch(() => null);
   if (body === null) return;
   const cache = await caches.open(KEPT);
+  const key = keptKey(url);
+  // Asked for before the one kept, it comes late: the page in the theme or language left behind.
+  if (since < keptAt.get(key)) return;
+  keptAt.set(key, since);
   // WebKit lists a copy kept again in its first place: dropped and put anew, it is the newest.
-  await cache.delete(keptKey(url));
-  await keepAt(cache, keptKey(url), response, since);
-  keptAt.set(keptKey(url), Date.now());
+  await cache.delete(key);
+  await keepAt(cache, key, response, since);
   if (BY_ADDRESS.has(url.pathname)) await dropOldViews(cache, url.pathname);
   // Its build's map after the page, in its own time: a weak line on the map or a route file never keeps
   // the page from being kept (R4, R9).
@@ -167,7 +176,7 @@ async function keepCopy(url, response, since) {
 // but for the pages that name this phone's reporters: what they say changes with each report.
 async function keepWhole(page) {
   const key = keptKey(page);
-  if (!PERSONAL.includes(key) && Date.now() - keptAt.get(key) < RECENT_MS && (await caches.match(key))) return;
+  if (!PERSONAL.includes(key) && isRecent(keptAt.get(key)) && (await caches.match(key))) return;
   await inTime(async (signal) => {
     const since = Date.now();
     const response = await fetch(page.href, { credentials: "same-origin", signal }).catch(() => null);
@@ -179,4 +188,4 @@ async function keepWhole(page) {
 // The worker's parts share its one scope: what this part offers the others.
 Object.assign(self, { inTime, fetchWhole, fetchOwn, keepAssets, REMOVED, keepAt, keepPage, keepAdvice, keptBefore });
 Object.assign(self, { keepMissing, keepEmergency, keepable, keptKey, keptAt, keepCopy, keepWhole, dropOldViews });
-Object.assign(self, { isOfItsAddress });
+Object.assign(self, { pickedAnew, isOfItsAddress });

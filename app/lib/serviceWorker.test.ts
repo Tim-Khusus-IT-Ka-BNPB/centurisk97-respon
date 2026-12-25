@@ -116,6 +116,35 @@ test("tapped again soon, a page is not read whole again; one that names a report
   expect(await tapped("/help.data")).toEqual(["/help"]);
 });
 
+test("a theme picked while a page is still being kept: the copy kept is the one in the new theme, whichever comes last", async () => {
+  for (const late of ["old", "new"]) {
+    let theme = "light";
+    const landed: { [name: string]: () => void } = {};
+    sw.network = async (url) => {
+      if (url.endsWith(".data")) return new Response("data");
+      const html = `<p>${theme}</p>`;
+      await new Promise<void>((land) => {
+        landed[theme] = land;
+      });
+      return page(html);
+    };
+    const opened = ask("/help.data");
+    await vi.waitUntil(() => landed.light);
+    await new Promise((later) => setTimeout(later, 2));
+    theme = "dark";
+    await post("/theme", { theme });
+    const anew = ask("/help.data");
+    await vi.waitUntil(() => landed.dark);
+    const [first, second] = late === "old" ? (["dark", "light"] as const) : (["light", "dark"] as const);
+    landed[first]?.();
+    await (first === "dark" ? anew : opened);
+    landed[second]?.();
+    await Promise.all([opened, anew]);
+    expect(await kept("/help"), `the ${late} one last`).toBe("<p>dark</p>");
+    await (await caches.open(PAGES)).delete("/help");
+  }
+});
+
 test("a part of the map the router asked for first never stops the whole map and its files", async () => {
   const part = { "routes/info": { module: "/assets/info.js" } };
   const whole = { ...part, "routes/numbers": { module: "/assets/numbers.js" } };

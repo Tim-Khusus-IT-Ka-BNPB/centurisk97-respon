@@ -133,7 +133,7 @@ function answer(event) {
   const url = new URL(request.url);
   if (request.method === "POST" && (url.pathname === "/report" || url.pathname === "/report.data"))
     event.waitUntil(forgetRemoved(request.clone()));
-  if (request.method === "POST" && /^\/(?:language|theme)(?:\.data)?$/.test(url.pathname)) keptAt.clear();
+  if (request.method === "POST" && /^\/(?:language|theme)(?:\.data)?$/.test(url.pathname)) pickedAnew();
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate" && !KEEPABLE.has(url.pathname)) {
     event.respondWith(fetch(request).then((response) => (noPage(response) ? unreached() : response), unreached));
