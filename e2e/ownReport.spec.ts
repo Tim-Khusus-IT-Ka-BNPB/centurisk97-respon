@@ -117,6 +117,7 @@ test("a sent report is downloaded, added to, and answered by staff, each on its 
   await paced(() => news.getByRole("button", { name: "Kirim kabar" }).click());
   await expect(page.getByRole("heading", { level: 1, name: ticket })).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Kabar terkirim. Laporan ini sekarang versi 2.");
+  await expect(page.getByRole("status")).toBeInViewport();
   await expect(documents.getByText("Ada korban: belum didata menjadi Ya, ada")).toBeVisible();
   await noSidewaysScroll(page);
 
@@ -146,7 +147,10 @@ test("a sent report is downloaded, added to, and answered by staff, each on its 
   const card = page.getByRole("listitem").filter({ has: open });
   await expect(card).toContainText("3 kabar baru");
   await open.click();
+  await expect(page.getByRole("link", { name: "3 kabar baru" })).toBeInViewport();
+  await page.getByRole("link", { name: "3 kabar baru" }).click();
   const own = page.getByRole("region", { name: /^Kabar petugas/ });
+  await expect(own.getByRole("heading", { level: 2 })).toBeInViewport();
   await expect(own.getByText("Terima kasih, tim kami berangkat.")).toBeVisible();
   await expect(own.getByText("Baru", { exact: true })).toHaveCount(3);
   await page.screenshot({ path: info.outputPath("own.png"), fullPage: true });
@@ -159,14 +163,18 @@ test("a sent report is downloaded, added to, and answered by staff, each on its 
   await page.goto(`/reports/${ticket}`);
   await own.getByRole("button", { name: "Hentikan kabar" }).click();
   await expect(page.getByRole("status")).toHaveText("Kabar untuk laporan ini dihentikan.");
+  await expect(page.getByRole("status")).toBeInViewport();
   await own.getByRole("button", { name: "Nyalakan kabar" }).click();
   await expect(page.getByRole("status")).toHaveText("Kabar untuk laporan ini dinyalakan lagi.");
   await noSidewaysScroll(page);
 
-  // Another phone is told there is no such report.
+  // Another phone is told there is no such report, and where its tracking link opens it.
   const stranger = await browser.newContext({ baseURL: baseURL as string });
   await ownAddress(stranger);
   const other = await stranger.newPage();
   const answer = await other.goto(`/reports/${ticket}`);
   expect(answer?.status()).toBe(401);
+  await expect(other.getByRole("heading", { level: 1 })).toHaveText("Laporan tidak ditemukan");
+  await other.getByRole("link", { name: "Laporan dari perangkat lain" }).click();
+  await expect(other.getByLabel("Tautan lacak laporan")).toBeInViewport();
 });

@@ -93,15 +93,18 @@ test("a sent report thanks, asks a rating, shows its ticket, and its link opens 
   const text = (await tab.locator("body").textContent()) as string;
   expect(text).not.toContain("Uji");
   expect(text).not.toContain(number.slice(0, 7));
+  // The way back from a language or a theme is the address without its link: the report stays, and the address is whole.
+  await tab.goto("/track");
+  await expect(tab.getByRole("heading", { level: 1, name: ticketNumber })).toBeVisible();
+  await expect(tab).toHaveURL(new RegExp(`${link}$`));
   const token = link.split("=")[1] as string;
   expect(addresses.filter((address) => address.includes(token))).toEqual([]);
   await noSidewaysScroll(tab);
   await tab.screenshot({ path: test.info().outputPath("tracking.png"), fullPage: true });
 
-  // One character changed: not found.
+  // One character changed, pasted over the open one: read at once, and not found.
   const changed = `${link.slice(0, -1)}${link.endsWith("0") ? "1" : "0"}`;
   const answer = tab.waitForResponse((response) => response.url().endsWith("/api/tracking"));
-  await tab.goto("/");
   await tab.goto(changed);
   expect((await answer).status()).toBe(404);
   await expect(tab.getByRole("heading", { level: 1, name: "Laporan tidak ditemukan dari alamat ini." })).toBeVisible();
