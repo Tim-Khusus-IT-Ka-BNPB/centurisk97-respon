@@ -297,6 +297,10 @@ describe("a kept report taken off the phone by its reporter", () => {
     const post = async () => ({ kind: "ok" as const, body: SENT });
     const postPhoto = async () => {
       expect(ids()).toEqual([]);
+      // Nor by the page opened next, should this one be closed now.
+      expect(JSON.parse(localStorage.getItem("respon-offline-reports") as string)).toMatchObject([
+        { clientId: "seen", photos: [photo], arrived: true },
+      ]);
       return { kind: "unreachable" as const };
     };
     await sendKept(post, postPhoto);

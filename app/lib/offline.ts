@@ -223,15 +223,14 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
       sent.push(answer.body);
       if (!report.arrived) {
         going = { clientId: report.clientId, arrived: true };
+        // Stored at once: a page closed while its photos go never tells it as waiting again.
+        const now = keptReports().find((one) => one.clientId === report.clientId);
+        keepReport({ ...report, ...now, arrived: true });
         onArrived(report.clientId, answer.body);
         tell({ sent: answer.body });
       }
       const photos = await sendPhotos(report.clientId, postPhoto);
-      if (photos === null) {
-        const now = keptReports().find((one) => one.clientId === report.clientId);
-        keepReport({ ...report, ...now, arrived: true });
-        continue;
-      }
+      if (photos === null) continue;
       photosRefused += photos;
     } else if (answer.kind === "refused" && !waits(answer)) {
       refused.push({ clientId: report.clientId, envelope: answer.envelope });
