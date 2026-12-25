@@ -12,6 +12,8 @@ export const RETENTION = {
   emptiedDraftMs: 30 * DAY_MS,
   // Strikes, and chat blocks once ended; a week is all the repeat rule reads back.
   strikeMs: 30 * DAY_MS,
+  // A report whose handling ended, counted from the last thing that happened to it.
+  closedReportMs: 2 * 365 * DAY_MS,
   batch: 500,
 } as const;
 
@@ -25,6 +27,7 @@ export type SweepCutoffs = {
   readonly deviceSeenBefore: Date;
   readonly draftEndedBefore: Date;
   readonly strikeBefore: Date;
+  readonly reportClosedBefore: Date;
 };
 
 export function sweepCutoffs(nowMs: number): SweepCutoffs {
@@ -36,5 +39,6 @@ export function sweepCutoffs(nowMs: number): SweepCutoffs {
     deviceSeenBefore: new Date(nowMs - RETENTION.deviceUnseenMs),
     draftEndedBefore: new Date(nowMs - RETENTION.emptiedDraftMs),
     strikeBefore: new Date(nowMs - RETENTION.strikeMs),
+    reportClosedBefore: new Date(nowMs - RETENTION.closedReportMs),
   };
 }

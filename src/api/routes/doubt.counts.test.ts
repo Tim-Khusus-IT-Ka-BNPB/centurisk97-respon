@@ -195,6 +195,41 @@ describe("a report nobody decided for ninety days", () => {
     expect((await phone.call("GET", `/reports/${ticket}`)).status).toBe(404);
   });
 
+  test("one whose handling ended two years ago loses the same; one opened again, or with news since, does not", async () => {
+    data.says.readings = [CLEAR];
+    const [closed, invalid, opened, told] = [
+      await reportFrom(),
+      await reportFrom(),
+      await reportFrom(),
+      await reportFrom(),
+    ];
+    const at = (days: number) => new Date(clock.now() + days * DAY_MS);
+    for (const [{ ticket }, status, days] of [
+      [closed, "closed", 0],
+      [invalid, "invalid", 0],
+      [opened, "under_review", 0],
+      [told, "closed", 3],
+    ] as const)
+      await query`update ticket set status = ${status}, updated_at = ${at(days)} where ticket_number = ${ticket}`;
+    const mine = [closed, invalid, opened, told].map((one) => one.ticket);
+    const names = async () =>
+      (
+        await query<{ ticket_number: string }>`select r.ticket_number from report r
+          join report_version v on v.report_id = r.id where v.reporter_name = 'Dihapus'`
+      )
+        .map((one) => one.ticket_number)
+        .filter((ticket) => mine.includes(ticket))
+        .sort();
+    const sweep = () => runSweep(testDatabase(), testBucket(), clock, on.log);
+    clock.advance(729 * DAY_MS);
+    await sweep();
+    expect(await names()).toEqual([]);
+    clock.advance(2 * DAY_MS);
+    expect((await sweep()).closedErased).toBeGreaterThanOrEqual(2);
+    expect(await names()).toEqual([closed.ticket, invalid.ticket].sort());
+    expect((await sweep()).closedErased).toBe(0);
+  });
+
   test("a report's versions take no other change", async () => {
     const { ticket } = await inFolder();
     const [{ id }] = (await query<{ id: string }>`select id from report where ticket_number = ${ticket}`) as [

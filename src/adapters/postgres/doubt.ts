@@ -290,8 +290,7 @@ type DueReport = { ticket_number: string; report_id: string; draft_id: string };
 // What is left of a report's personal values once erased: marked as such, never blank by accident.
 const ERASED = "Dihapus";
 
-// Undecided reports in the folder since before a time: their reporter's name, number, words and photos go,
-// and the report stays with its kind, place, time and counts.
+// Undecided reports in the folder since before a time.
 export async function eraseUndecided(
   db: Database,
   before: Date,
@@ -305,31 +304,66 @@ export async function eraseUndecided(
       from report_doubt d join report r on r.ticket_number = d.ticket_number
       where d.state = 'in' and d.erased_at is null and d.entered_at < ${before} order by d.entered_at limit ${limit}`,
   );
-  for (const one of due) {
-    const versions = await rows<{ version: number; fields: unknown }>(
-      db,
-      sql`select version, fields from report_version where report_id = ${one.report_id}`,
-    );
-    const drafts = sql`(select ${one.draft_id}::text union all select d.id from report_draft d where d.follow_up_of = ${one.report_id})`;
-    await atomically(db, [
+  for (const one of due)
+    await erase(db, one, withoutWords, [
       sql`update report_doubt set erased_at = ${at} where ticket_number = ${one.ticket_number} and state = 'in'
         and erased_at is null`,
       changedOne,
-      sql`select set_config('respon.erasing', 'on', true)`,
-      ...versions.map(
-        ({ version, fields }) =>
-          sql`update report_version set reporter_name = ${ERASED}, reporter_number = ${ERASED}, officer_regency = null,
-              officer_position = null, fields = ${withoutWords(fields as FieldStates)}
-            where report_id = ${one.report_id} and version = ${version}`,
-      ),
-      sql`delete from draft_message where draft_id in ${drafts}`,
-      sql`delete from report_reading where report_id = ${one.report_id}`,
-      sql`delete from report_estimate where report_id = ${one.report_id}`,
-      sql`delete from draft_photo where draft_id in ${drafts}`,
-      sql`delete from draft_video where draft_id in ${drafts}`,
-      sql`update report set reporter_id = null, number_key = ${ERASED}, owner_slot = ${ERASED} where id = ${one.report_id}`,
-      sql`update report_draft set reporter_id = null, profile_id = null, owner_slot = ${ERASED} where id in ${drafts}`,
     ]);
-  }
   return due.length;
+}
+
+// Reports whose handling ended, with nothing new since before a time.
+export async function eraseClosed(
+  db: Database,
+  before: Date,
+  limit: number,
+  withoutWords: (states: FieldStates) => FieldStates,
+): Promise<number> {
+  const due = await rows<DueReport>(
+    db,
+    sql`select t.ticket_number, r.id as report_id, r.draft_id from ticket t join report r on r.id = t.report_id
+      where t.status in ('closed', 'invalid') and t.updated_at < ${before} and r.owner_slot <> ${ERASED}
+      order by t.updated_at limit ${limit}`,
+  );
+  for (const one of due)
+    await erase(db, one, withoutWords, [
+      // Opened again since it was read, it stays.
+      sql`update ticket set revision = revision + 1 where ticket_number = ${one.ticket_number}
+        and status in ('closed', 'invalid') and updated_at < ${before}`,
+      changedOne,
+    ]);
+  return due.length;
+}
+
+// The reporter's name, number, words, photos and videos go, and the report stays with its kind, place, time and
+// counts. First the change that says it is still due.
+async function erase(
+  db: Database,
+  one: DueReport,
+  withoutWords: (states: FieldStates) => FieldStates,
+  still: readonly Query[],
+): Promise<void> {
+  const versions = await rows<{ version: number; fields: unknown }>(
+    db,
+    sql`select version, fields from report_version where report_id = ${one.report_id}`,
+  );
+  const drafts = sql`(select ${one.draft_id}::text union all select d.id from report_draft d where d.follow_up_of = ${one.report_id})`;
+  await atomically(db, [
+    ...still,
+    sql`select set_config('respon.erasing', 'on', true)`,
+    ...versions.map(
+      ({ version, fields }) =>
+        sql`update report_version set reporter_name = ${ERASED}, reporter_number = ${ERASED}, officer_regency = null,
+            officer_position = null, fields = ${withoutWords(fields as FieldStates)}
+          where report_id = ${one.report_id} and version = ${version}`,
+    ),
+    sql`delete from draft_message where draft_id in ${drafts}`,
+    sql`delete from report_reading where report_id = ${one.report_id}`,
+    sql`delete from report_estimate where report_id = ${one.report_id}`,
+    sql`delete from draft_photo where draft_id in ${drafts}`,
+    sql`delete from draft_video where draft_id in ${drafts}`,
+    sql`update report set reporter_id = null, number_key = ${ERASED}, owner_slot = ${ERASED} where id = ${one.report_id}`,
+    sql`update report_draft set reporter_id = null, profile_id = null, owner_slot = ${ERASED} where id in ${drafts}`,
+  ]);
 }

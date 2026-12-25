@@ -1,4 +1,4 @@
-import { eraseUndecided } from "../adapters/postgres/doubt";
+import { eraseClosed, eraseUndecided } from "../adapters/postgres/doubt";
 import { anonymiseMissing } from "../adapters/postgres/missingPersons";
 import { clearRemovals, queuedRemovals } from "../adapters/postgres/photos";
 import {
@@ -27,6 +27,8 @@ export type SweepCounts = {
   readonly missingAnonymised: number;
   // Reports nobody decided for 90 days, which lose their reporter's name, number, words and photos.
   readonly doubtedErased: number;
+  // Reports whose handling ended two years ago, which lose the same.
+  readonly closedErased: number;
   readonly photoFilesRemoved: number;
   readonly videoUploadsDropped: number;
   // BPBD follow-up files whose personal data ended five years after their closing was accepted.
@@ -57,8 +59,8 @@ async function drain(step: () => Promise<number>): Promise<number> {
 
 // The scheduled run, every 15 minutes: expire drafts 24 hours after the reporter last acted,
 // prune stored replies, counters and model usage, remove old devices and emptied drafts, then
-// anonymise missing persons closed two years ago and reports in the folder nobody decided for 90 days, then
-// delete the files of photos that left with their drafts or reports, and end expired desk sessions.
+// anonymise missing persons closed two years ago, reports in the folder nobody decided for 90 days and reports whose
+// handling ended two years ago, then delete the files of photos that left with their drafts or reports, and end expired desk sessions.
 // Safe to run again at any time: each step only touches rows that are still due.
 export async function runSweep(db: Database, photos: PhotoStore, clock: Clock, log: Logger): Promise<SweepCounts> {
   const started = Date.now();
@@ -75,6 +77,7 @@ export async function runSweep(db: Database, photos: PhotoStore, clock: Clock, l
     doubtedErased: await drain(() =>
       eraseUndecided(db, new Date(nowMs - ERASE_AFTER_MS), new Date(nowMs), RETENTION.batch, withoutWords),
     ),
+    closedErased: await drain(() => eraseClosed(db, cutoffs.reportClosedBefore, RETENTION.batch, withoutWords)),
     photoFilesRemoved: await drain(() => removePhotoFiles(db, photos, RETENTION.batch)),
     videoUploadsDropped: await sweepVideoUploads({ db, photos, clock }),
     caseFilesErased: await erasePersonalData({ db, photos, clock }),
