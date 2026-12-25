@@ -33,10 +33,10 @@ test("a missing person is reported from the home's door, the desk of the region 
   await page.getByLabel("Cari desa atau kelurahan").fill("cot seumiyong");
   await page.getByRole("button", { name: "Cari desa" }).click();
   const form = page.getByRole("form", { name: "Lapor orang hilang" });
-  await form
-    .getByLabel(/^Cot Seumiyong, /)
-    .first()
-    .check();
+  // The villages found come on screen by themselves.
+  const village = form.getByLabel(/^Cot Seumiyong, /).first();
+  await expect(village).toBeInViewport({ ratio: 1 });
+  await village.check();
   // Sent with nothing else filled in, the page goes to the first field that is missing.
   const send = form.getByRole("button", { name: "Kirim laporan orang hilang" });
   await send.click();

@@ -1,5 +1,5 @@
 import { Button, buttonStyles, Field, FieldError, Icon, Input, Notice, Textarea } from "@centurisk97/platform/kit";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Form, Link, useActionData, useNavigation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { RELATIONS, SEXES } from "../../../src/domain/missingPerson";
@@ -90,7 +90,15 @@ function VillageChoice({
   const problem = problemOf(envelope, "villageCode");
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={problem ? "villageCode-error" : undefined}>
-      <legend className="mb-2 font-semibold">{t("missing.place.pick")}</legend>
+      {/* What a search is for: with no script the browser goes to it by its autofocus. */}
+      <legend
+        id="missing-villages"
+        tabIndex={-1}
+        autoFocus={envelope === null}
+        className="mb-2 scroll-mt-40 font-semibold lg:scroll-mt-24"
+      >
+        {t("missing.place.pick")}
+      </legend>
       <FieldError id="villageCode" error={problemText(t, problem)} />
       <div className="grid gap-2 @min-[34rem]:grid-cols-2">
         {villages.map((village, index) => (
@@ -275,6 +283,70 @@ function WhoFirst() {
   );
 }
 
+// The village search, a GET form so it works with no script. Its answer is brought on screen, clear of the bars: the
+// villages to pick from, or the field to type in again and the line that says why.
+function PlaceSearch({ load }: { readonly load: FormLoad }) {
+  const t = useText();
+  const { kind } = load.search;
+  const busy = useNavigation().formMethod === "GET";
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!asked.current) return;
+    asked.current = false;
+    const found = load.search.kind === "results";
+    document.getElementById(found ? "missing-villages" : "missing-q")?.focus({ preventScroll: true });
+    document
+      .getElementById(found ? "missing-villages" : "missing-said")
+      ?.scrollIntoView({ block: found ? "start" : "center" });
+  }, [load]);
+  return (
+    <section aria-labelledby="missing-place" className="flex flex-col gap-4">
+      <h2 id="missing-place" className="text-heading">
+        {t("missing.place.title")}
+      </h2>
+      <Form
+        method="get"
+        action="/missing"
+        preventScrollReset
+        onSubmit={() => {
+          asked.current = true;
+        }}
+        className="flex flex-wrap items-end gap-3"
+      >
+        <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5">
+          <label htmlFor="missing-q" className="font-semibold">
+            {t("missing.place.label")}
+          </label>
+          <p id="missing-q-hint" className="text-meta text-muted">
+            {t("missing.place.hint")}
+          </p>
+          <Input
+            // Drawn anew with its villages, so after Back it names the search they are of.
+            key={load.query}
+            id="missing-q"
+            name="q"
+            type="search"
+            aria-describedby="missing-q-hint missing-said"
+            defaultValue={load.query}
+            autoFocus={kind !== "start" && kind !== "results"}
+            minLength={3}
+            maxLength={60}
+          />
+        </div>
+        <Button variant="secondary" busyLabel={busy ? t("common.loading") : null}>
+          <Icon name="search" className="size-5" />
+          {t("missing.place.submit")}
+        </Button>
+      </Form>
+      <div id="missing-said" className="empty:hidden">
+        {kind === "short" ? <p className="text-meta text-danger">{t("missing.place.short")}</p> : null}
+        {kind === "none" ? <p className="text-meta text-muted">{t("missing.place.none")}</p> : null}
+        {kind === "unavailable" ? <Notice kind="error">{t("missing.place.unavailable")}</Notice> : null}
+      </div>
+    </section>
+  );
+}
+
 function Report({
   load,
   envelope,
@@ -287,6 +359,10 @@ function Report({
   const t = useText();
   const submitInMemory = useSubmitInMemory();
   const sending = useNavigation().formMethod === "POST";
+  // The form stays once drawn, with all typed in it, whatever the next search comes to; a report sent ends it.
+  const [kept, keep] = useState<readonly MissingVillage[] | null>(null);
+  const villages = load.search.kind === "results" ? load.search.villages : load.sent ? null : kept;
+  if (villages !== kept) keep(villages);
   const general = envelope !== null && envelope.fields.length === 0 ? envelope.error : null;
   const failed = general ? t(general.copyKey, general.params) : null;
   useFocusOnChange(firstInvalid(envelope, ORDER) ?? (failed === null ? null : "missing-failed"), useActionData());
@@ -333,38 +409,8 @@ function Report({
           </ul>
         </section>
       ) : null}
-      <section aria-labelledby="missing-place" className="flex flex-col gap-4">
-        <h2 id="missing-place" className="text-heading">
-          {t("missing.place.title")}
-        </h2>
-        <Form method="get" action="/missing" className="flex flex-wrap items-end gap-3">
-          <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5">
-            <label htmlFor="missing-q" className="font-semibold">
-              {t("missing.place.label")}
-            </label>
-            <p id="missing-q-hint" className="text-meta text-muted">
-              {t("missing.place.hint")}
-            </p>
-            <Input
-              id="missing-q"
-              name="q"
-              type="search"
-              aria-describedby="missing-q-hint"
-              defaultValue={load.query}
-              minLength={3}
-              maxLength={60}
-            />
-          </div>
-          <Button variant="secondary">
-            <Icon name="search" className="size-5" />
-            {t("missing.place.submit")}
-          </Button>
-        </Form>
-        {load.search.kind === "short" ? <p className="text-meta text-danger">{t("missing.place.short")}</p> : null}
-        {load.search.kind === "none" ? <p className="text-meta text-muted">{t("missing.place.none")}</p> : null}
-        {load.search.kind === "unavailable" ? <Notice kind="error">{t("missing.place.unavailable")}</Notice> : null}
-      </section>
-      {load.search.kind === "results" ? (
+      <PlaceSearch load={load} />
+      {villages ? (
         <Form
           method="post"
           encType="multipart/form-data"
@@ -374,7 +420,7 @@ function Report({
           aria-label={t("missing.title")}
           noValidate
         >
-          <VillageChoice villages={load.search.villages} typed={typed} envelope={envelope} />
+          <VillageChoice villages={villages} typed={typed} envelope={envelope} />
           <Part id="missing-person" title={t("missing.person.title")}>
             <div className="grid gap-4 @min-[34rem]:grid-cols-2">
               <TextField name="name" typed={typed} envelope={envelope} max={80} />

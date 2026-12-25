@@ -1,8 +1,11 @@
+import { useEffect } from "react";
 import { data, redirect } from "react-router";
 import { MissingAside, MissingScreen } from "../components/organisms/MissingScreen";
 import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
 import { actOnMissing, loadMissingPage } from "../lib/missingPage.server";
+import type { MissingLoad } from "../lib/missingTypes";
+import { isLost, LOST, withinTimeout } from "../lib/network";
 import { languageOf } from "../lib/texts.server";
 import type { Route } from "./+types/missing";
 
@@ -26,7 +29,33 @@ export async function action({ request, context }: Route.ActionArgs) {
   return data({ envelope: acted.envelope, typed: acted.typed }, { status: acted.status });
 }
 
+// The form on screen, in the browser only: a search that does not come back leaves it there, with all typed in it.
+let shown: Extract<MissingLoad, { kind: "form" }> | null = null;
+
+export async function clientLoader({ request, serverLoader }: Route.ClientLoaderArgs): Promise<MissingLoad> {
+  const kept = shown;
+  if (kept === null) return serverLoader();
+  // The service worker answers a lost read with an order to load the page whole, which is no answer here.
+  const answer = await withinTimeout(serverLoader().catch(() => LOST));
+  if (!isLost(answer)) return answer;
+  const asked = new URL(request.url).searchParams;
+  const query = asked.get("q");
+  return {
+    ...kept,
+    query: query ?? "",
+    search: { kind: query === null ? "start" : "unavailable" },
+    // The report was taken, though the page after it did not come.
+    sent: asked.has("sent"),
+  };
+}
+
 export default function MissingRoute({ loaderData, actionData }: Route.ComponentProps) {
+  useEffect(() => {
+    shown = loaderData.kind === "form" ? loaderData : null;
+    return () => {
+      shown = null;
+    };
+  }, [loaderData]);
   return (
     <Page texts={loaderData.texts} banner={{ title: "missing.title", lead: "missing.lead" }} aside={<MissingAside />}>
       <MissingScreen load={loaderData} envelope={actionData?.envelope ?? null} typed={actionData?.typed} />

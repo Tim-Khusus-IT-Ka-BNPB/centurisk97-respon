@@ -121,7 +121,7 @@ const Page = () => {
   return <MissingScreen load={load} envelope={problem} />;
 };
 
-test("with no script the browser goes by itself to what the send came to", () => {
+test("with no script the browser goes by itself to what the search or the send came to", () => {
   // The one element the page opens at: its id and where it stands.
   const opensAt = (load: MissingLoad, problem: ReturnType<typeof envelope> | null = null) => {
     const Stub = createRoutesStub([{ id: "missing", path: "/missing", Component: Page, loader: () => null }]);
@@ -138,6 +138,9 @@ test("with no script the browser goes by itself to what the send came to", () =>
     fields: fields.map((fieldId) => ({ fieldId, copyKey: "fieldError.missing.choose", params: {} })),
   });
   expect(opensAt({ ...FORM, search: { kind: "start" } })).toEqual([]);
+  expect(opensAt(FORM)).toEqual(["missing-villages"]);
+  for (const kind of ["short", "none", "unavailable"] as const)
+    expect(opensAt({ ...FORM, search: { kind } })).toEqual(["missing-q"]);
   expect(opensAt({ ...FORM, search: { kind: "start" }, sent: true })).toEqual(["missing-sent"]);
   // The first one wrong in the order of the form, whatever the order of the answer.
   for (const first of ["villageCode", "name", "relation", "sex", "photo", "lastSeenDate", "contactNumber"])

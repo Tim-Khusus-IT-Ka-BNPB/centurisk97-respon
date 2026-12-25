@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { FC } from "react";
-import { createRoutesStub, redirect } from "react-router";
+import { createElement, type FC } from "react";
+import { createRoutesStub, redirect, ScrollRestoration, useNavigate } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { envelope } from "../../src/api/envelope";
 import type { MissingLoad, MissingVillage } from "../lib/missingTypes";
 import { ALL_TEXTS, never } from "../testing/render";
-import MissingRoute from "./missing";
+import type { Args } from "../testing/routes";
+import MissingRoute, * as missing from "./missing";
 
 // jsdom's form cannot carry a file to a request; that the photo goes too is hooks.test's to prove.
 vi.mock("../lib/uploads", () => ({
@@ -40,16 +41,35 @@ const read = (url: URL): MissingLoad => {
   return page(query, { kind: "none" });
 };
 
+const lostRead = () => Promise.reject(new TypeError("offline"));
+let reading: (url: URL) => MissingLoad | Promise<MissingLoad>;
 let sending: () => Promise<unknown>;
 let posts: number;
+const scrolled: [string, unknown][] = [];
 
 beforeEach(() => {
+  reading = read;
   sending = never;
   posts = 0;
+  scrolled.length = 0;
+  // jsdom draws nothing, so it scrolls nothing.
+  window.scrollTo = (...to: unknown[]) => void scrolled.push(["page", to]);
+  Element.prototype.scrollIntoView = function (this: Element, how) {
+    scrolled.push([this.id, how]);
+  };
 });
 
 const Nothing = () => null;
-const Shown = MissingRoute as unknown as FC;
+let go: ReturnType<typeof useNavigate>;
+function Shown(props: object) {
+  go = useNavigate();
+  return (
+    <>
+      {createElement(MissingRoute as unknown as FC<object>, props)}
+      <ScrollRestoration />
+    </>
+  );
+}
 
 // The page as the browser runs it, its server answering as each test says.
 async function open(entry: string) {
@@ -57,7 +77,11 @@ async function open(entry: string) {
     {
       path: "/missing",
       Component: Shown,
-      loader: ({ request }) => read(new URL(request.url)),
+      loader: ({ request }) =>
+        missing.clientLoader({
+          request,
+          serverLoader: async () => reading(new URL(request.url)),
+        } as Args),
       action: () => {
         posts += 1;
         return sending();
@@ -66,13 +90,22 @@ async function open(entry: string) {
     },
     { path: "*", Component: Nothing },
   ]);
-  render(<Stub initialEntries={[entry]} />);
+  const view = render(<Stub initialEntries={[entry]} />);
   await screen.findByRole("heading", { level: 1, name: "Lapor orang hilang" });
+  // The router puts a page just opened at its top once it stands.
+  await act(async () => undefined);
+  scrolled.length = 0;
+  return view;
 }
 
+const box = () => screen.getByRole("searchbox") as HTMLInputElement;
 const person = () => screen.getByLabelText("Nama lengkap") as HTMLInputElement;
 const photo = () => screen.getByLabelText(/^Foto orang yang dicari/) as HTMLInputElement;
 const picture = new File(["foto"], "foto.jpg", { type: "image/jpeg" });
+const look = (words: string) => {
+  fireEvent.change(box(), { target: { value: words } });
+  fireEvent.click(screen.getByRole("button", { name: "Cari desa" }));
+};
 const fill = () => {
   fireEvent.change(person(), { target: { value: "Uji Hilang" } });
   fireEvent.change(photo(), { target: { files: [picture] } });
@@ -81,6 +114,71 @@ const send = () => fireEvent.click(screen.getByRole("button", { name: "Kirim lap
 const refusal = (fields: string[]) => ({
   ...envelope("request.invalidFields"),
   fields: fields.map((fieldId) => ({ fieldId, copyKey: "fieldError.missing.choose", params: {} })),
+});
+
+describe("the village search", () => {
+  test("says it is looking, then moves to the villages found", async () => {
+    await open("/missing");
+    let answer = (_: MissingLoad) => {};
+    reading = () => new Promise((resolve) => (answer = resolve));
+    look("uji");
+    expect(await screen.findByRole("button", { name: "Memuat..." })).toBeTruthy();
+    expect(scrolled).toEqual([]);
+    await act(async () => answer(read(new URL("http://x/missing?q=uji"))));
+    const heading = await screen.findByText("Pilih desa atau kelurahan");
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(scrolled).toEqual([["missing-villages", { block: "start" }]]);
+    // The same words asked again move there again.
+    box().focus();
+    reading = read;
+    look("uji");
+    await waitFor(() => expect(scrolled).toHaveLength(2));
+    expect(document.activeElement).toBe(heading);
+  });
+
+  test("that finds nothing moves to its line, the field ready, and leaves the form as it was filled", async () => {
+    await open("/missing?q=uji");
+    fill();
+    fireEvent.click(screen.getByLabelText("Uji 2, Baktiya, Aceh Utara"));
+    look("zzqqxx");
+    expect(await screen.findByText(/^Desa tidak ditemukan/)).toBeTruthy();
+    await waitFor(() => expect(scrolled).toEqual([["missing-said", { block: "center" }]]));
+    expect(document.activeElement).toBe(box());
+    expect(box().getAttribute("aria-describedby")).toBe("missing-q-hint missing-said");
+    expect(person().value).toBe("Uji Hilang");
+    expect(photo().files?.[0]).toBe(picture);
+    expect((screen.getByLabelText("Uji 2, Baktiya, Aceh Utara") as HTMLInputElement).checked).toBe(true);
+    // The next one found takes the place of the villages before, and nothing else.
+    look("dua");
+    expect(((await screen.findByLabelText("Uji 3, Baktiya, Aceh Utara")) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByLabelText("Uji 2, Baktiya, Aceh Utara")).toBeNull();
+    expect(person().value).toBe("Uji Hilang");
+  });
+
+  test("that does not come back leaves the form too, and says the search cannot be used", async () => {
+    await open("/missing?q=uji");
+    fill();
+    // As the service worker answers a read with no signal: an order to load the page whole.
+    reading = () => Promise.reject(redirect("/missing?q=dua", { headers: { "X-Remix-Reload-Document": "yes" } }));
+    look("dua");
+    expect(await screen.findByText(/^Pencarian desa sedang tidak bisa dipakai/)).toBeTruthy();
+    expect(box().value).toBe("dua");
+    expect(person().value).toBe("Uji Hilang");
+    expect(screen.getByLabelText("Uji 2, Baktiya, Aceh Utara")).toBeTruthy();
+  });
+
+  test("after Back the field names the search whose villages are shown", async () => {
+    await open("/missing?q=uji");
+    look("dua");
+    await screen.findByLabelText("Uji 3, Baktiya, Aceh Utara");
+    expect(box().value).toBe("dua");
+    scrolled.length = 0;
+    await act(async () => go(-1));
+    expect(await screen.findByLabelText("Uji 1, Baktiya, Aceh Utara")).toBeTruthy();
+    expect(box().value).toBe("uji");
+    // Back puts the page where it was: it is not a search.
+    expect(scrolled).toEqual([["page", [0, 0]]]);
+  });
 });
 
 describe("a report sent", () => {
@@ -113,13 +211,36 @@ describe("a report sent", () => {
     expect(document.activeElement?.textContent).toMatch(/^Nomor ini sudah mengirim 5 laporan/);
   });
 
-  test("that is taken is said in the form's place", async () => {
-    await open("/missing?q=dua");
-    fill();
-    sending = () => Promise.reject(redirect("/missing?sent=1", 303));
-    send();
-    const heading = await screen.findByRole("heading", { name: "Laporan orang hilang terkirim" });
-    await waitFor(() => expect(document.activeElement).toBe(heading));
-    expect(screen.queryByRole("button", { name: "Kirim laporan orang hilang" })).toBeNull();
+  test("that is taken is said in the form's place, though the page after it does not come", async () => {
+    for (const after of [read, lostRead]) {
+      const view = await open("/missing?q=dua");
+      fill();
+      sending = () => Promise.reject(redirect("/missing?sent=1", 303));
+      reading = after;
+      send();
+      const heading = await screen.findByRole("heading", { name: "Laporan orang hilang terkirim" });
+      await waitFor(() => expect(document.activeElement).toBe(heading));
+      expect(screen.queryByRole("button", { name: "Kirim laporan orang hilang" })).toBeNull();
+      expect(screen.queryByText(/^Pencarian desa sedang tidak bisa dipakai/)).toBeNull();
+      expect(box().value).toBe("");
+      // The next report starts empty.
+      reading = read;
+      look("dua");
+      await screen.findByLabelText("Uji 3, Baktiya, Aceh Utara");
+      expect(person().value).toBe("");
+      view.unmount();
+    }
   });
+});
+
+test("opened for the first time, a page that does not come is no form to keep", async () => {
+  const asked = { request: new Request("http://x/missing"), serverLoader: lostRead } as Args;
+  await expect(missing.clientLoader(asked)).rejects.toThrow("offline");
+  // Nor after the page was left, or while it asks who reports first.
+  const form = await open("/missing?q=uji");
+  form.unmount();
+  await expect(missing.clientLoader(asked)).rejects.toThrow("offline");
+  reading = () => ({ kind: "whoFirst", texts: ALL_TEXTS });
+  await open("/missing");
+  await expect(missing.clientLoader(asked)).rejects.toThrow("offline");
 });
