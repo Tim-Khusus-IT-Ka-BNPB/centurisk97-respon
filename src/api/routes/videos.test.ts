@@ -6,7 +6,7 @@ import { VIDEO } from "../../domain/video";
 import { hmacKey } from "../../platform/keys";
 import { sweepVideoUploads } from "../../services/videos";
 import { browser, freshNumber, manualClock, query, TEST_ORIGIN, testBindings, testDatabase } from "../../testing/api";
-import { walkTo } from "../../testing/walk";
+import { sendDraft, turn, walkTo } from "../../testing/walk";
 import { api } from "../app";
 import type { ApiBindings } from "../context";
 import { rangeOf } from "./videos";
@@ -313,6 +313,64 @@ describe("whose and when", () => {
     expect((await phone.call("POST", `${base}/${fourth.id}/complete`)).error.fields[0]?.copyKey).toBe(
       "fieldError.video.tooMany",
     );
+  });
+});
+
+describe("a video sent as news", () => {
+  test("is news by itself, reaches the officers with the report's own, and three a report stay the most", async () => {
+    const { phone, draft } = await atPhotos();
+    const film = async (draftId: string) => {
+      const one = await upload(phone, draftId, movie(4000));
+      return phone.call("POST", `/drafts/${draftId}/videos/${one.id}/complete`);
+    };
+    const now = async (draftId: string) => (await phone.call("GET", `/drafts/${draftId}`)).draft;
+    const news = async () => {
+      tick();
+      const { draftId } = (await phone.call("POST", `/reports/${ticket}/follow-ups`)).json as { draftId: string };
+      tick();
+      const body = turn(await now(draftId), { kind: "editGroup", groupId: "photos" });
+      return (await phone.call("POST", `/drafts/${draftId}/turns`, body)).draft;
+    };
+    const told = async () => {
+      const own = (await phone.call("GET", `/reports/${ticket}`)).json as { tracking: { videoCount: number } };
+      const staff = browser(fetchApi);
+      staff.cookies.set("seeded_session", (SEEDED_SESSIONS[2] as { token: string }).token);
+      const report = (await staff.call("GET", `/desk/reports/${ticket}`)).json as { videos: unknown[] };
+      return [own.tracking.videoCount, report.videos.length];
+    };
+    expect((draft.card as { options: { id: string }[] }).options.map(({ id }) => id)).toEqual(["cannotSend"]);
+    expect((await film(draft.draftId)).status).toBe(200);
+    const filmed = await now(draft.draftId);
+    expect((filmed.card as { options: { id: string }[] }).options.map(({ id }) => id)).toEqual(["continue"]);
+    const ticket = await sendDraft(phone, filmed, VILLAGE, { tick });
+    expect(await told()).toEqual([1, 1]);
+
+    const open = await news();
+    expect((await film(open.draftId)).status).toBe(200);
+    // The button of a card drawn before the video was in: it goes on all the same, and the conversation says "Lanjut".
+    tick();
+    const on = await phone.call("POST", `/drafts/${open.draftId}/turns`, turn(open, { optionIds: ["cannotSend"] }));
+    expect(on.draft.card).toMatchObject({
+      kind: "summary",
+      videos: 1,
+      photos: { count: 0 },
+      followUp: { changes: [] },
+    });
+    expect(on.draft.transcript.filter((line) => line.speaker === "reporter").at(-1)).toMatchObject({
+      textMasked: "Lanjut",
+    });
+    tick();
+    const sent = await phone.call("POST", `/drafts/${open.draftId}/send`, {
+      revision: on.draft.revision,
+      turnKey: crypto.randomUUID(),
+    });
+    expect(sent.status, JSON.stringify(sent.json)).toBe(201);
+    expect(await told()).toEqual([2, 2]);
+
+    const more = await news();
+    expect((await film(more.draftId)).status).toBe(200);
+    const fourth = await phone.call("POST", `/drafts/${more.draftId}/videos`, { bytes: 4000, seconds: null });
+    expect(fourth.error.fields[0]?.copyKey).toBe("fieldError.video.tooMany");
   });
 });
 

@@ -12,6 +12,7 @@ import {
   staleUploads,
   type UploadRow,
   uploadOf,
+  videosSoFar,
 } from "../adapters/postgres/videos";
 import { HOUR_MS } from "../domain/time";
 import { checkVideo, partBytes, partsOf, VIDEO, type VideoRefusal } from "../domain/video";
@@ -75,8 +76,7 @@ export async function startVideo(
   if (step.kind !== "owned") return step;
   if (video.bytes < VIDEO.minBytes || video.bytes > VIDEO.maxBytes) return { kind: "refused", rule: "video.tooBig" };
   if (video.seconds !== null && video.seconds > VIDEO.maxSeconds + 1) return { kind: "refused", rule: "video.tooLong" };
-  if ((await draftVideos(bindings.db, draftId)).length >= VIDEO.perReport)
-    return { kind: "refused", rule: "video.tooMany" };
+  if ((await videosSoFar(bindings.db, draftId)) >= VIDEO.perReport) return { kind: "refused", rule: "video.tooMany" };
   if ((await openUploads(bindings.db, draftId)) >= VIDEO.openUploads) return { kind: "refused", rule: "video.busy" };
   const id = crypto.randomUUID();
   const storeKey = `videos/${draftId}/${id}`;
@@ -175,7 +175,7 @@ export async function completeVideo(
     browserSeconds: upload.browser_seconds,
   });
   if (checked.kind !== "ok") return drop(checked.kind, true);
-  if ((await draftVideos(bindings.db, draftId)).length >= VIDEO.perReport) return drop("tooMany", true);
+  if ((await videosSoFar(bindings.db, draftId)) >= VIDEO.perReport) return drop("tooMany", true);
   const nowMs = bindings.clock.now();
   // A made time from before phones filmed, or ahead of now, is not believed.
   const made =

@@ -75,6 +75,16 @@ export const draftVideos = (db: Database, draftId: string) =>
     sql`select id, seconds, container from draft_video where draft_id = ${draftId} order by received_at, id`,
   );
 
+// The videos a report would hold with this draft's: for news, those it holds already count too. A count always answers.
+export async function videosSoFar(db: Database, draftId: string): Promise<number> {
+  const found = await row<{ n: number }>(
+    db,
+    sql`select count(*) as n from draft_video where draft_id = ${draftId} or draft_id = (
+      select r.draft_id from report_draft d join report r on r.id = d.follow_up_of where d.id = ${draftId})`,
+  );
+  return (found as { n: number }).n;
+}
+
 export const removeVideo = (db: Database, draftId: string, id: string) =>
   run(db, sql`delete from draft_video where draft_id = ${draftId} and id = ${id}`);
 

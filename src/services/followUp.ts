@@ -2,6 +2,7 @@ import { type DraftRecord, endDraft, isLive, loadDraft, openDraftOf, storedReply
 import { createFollowUp, followUpState, sendFollowUpDraft, sentBody } from "../adapters/postgres/followUp";
 import { draftPhotos } from "../adapters/postgres/photos";
 import { profileBySlot } from "../adapters/postgres/reporters";
+import { draftVideos } from "../adapters/postgres/videos";
 import { neverDoubted } from "../domain/doubt";
 import { chosenHazardType, completePercent } from "../domain/fields/applicable";
 import { type FollowUpRefusal, followUpPhotos, followUpRefusal, newsOf, withNews } from "../domain/followUp";
@@ -126,8 +127,8 @@ export async function sendFollowUp(
     if (reason !== null) return { kind: "followUpClosed", reason, draft: await view() };
     const content = now.content as DraftContent;
     const states = withNews(report.states, newsOf((content.followUp as FollowUpOf).base, content.states));
-    const photos = await draftPhotos(db, now.id);
-    if (versionChanges(report.states, states).length === 0 && photos.length === 0)
+    const [photos, videos] = await Promise.all([draftPhotos(db, now.id), draftVideos(db, now.id)]);
+    if (versionChanges(report.states, states).length === 0 && photos.length + videos.length === 0)
       return { kind: "invalid", code: "followUp.nothingNew", errors: [], draft: await view() };
     // News of a life at risk rings, and takes a report out of the folder: one it did not tell of before, or one the
     // AI heard in these words, which no question follows up. What was told before kept a report out of there.

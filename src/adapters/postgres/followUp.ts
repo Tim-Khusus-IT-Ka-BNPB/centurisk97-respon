@@ -110,7 +110,7 @@ type News = {
   readonly requestHash: string;
 };
 
-// The new version, its history row, its photos and the end of its draft together, or nothing: false
+// The new version, its history row, its photos and videos and the end of its draft together, or nothing: false
 // when the draft, the ticket or the newest version moved after they were read. The ticket's
 // revision grows, so a check an officer makes on the older values is refused.
 export async function sendFollowUpDraft(db: Database, news: News, at: Date): Promise<boolean> {
@@ -136,6 +136,7 @@ export async function sendFollowUpDraft(db: Database, news: News, at: Date): Pro
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, at, event, detail)
       values (${ticketNumber}, ${report.status}, ${report.status}, 'reporter', ${at}, 'followUp', ${{ version }})`,
     sql`update draft_photo set draft_id = ${report.draftId}, version = ${version} where draft_id = ${draftId}`,
+    sql`update draft_video set draft_id = ${report.draftId} where draft_id = ${draftId}`,
     ...(news.rings && report.doubted ? leaveFolder(ticketNumber, at) : []),
     ...(news.backed ? [freshPhoto(ticketNumber, at)] : []),
     ...endDraft(draftId, "sent", at),
