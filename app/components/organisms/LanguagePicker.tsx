@@ -4,8 +4,8 @@ import { matchPath, useLocation, useNavigate, useRevalidator } from "react-route
 import { LANGUAGE_GROUPS, type LanguageId, OFFERED } from "../../../src/copy/languages";
 import { cn } from "../../lib/cn";
 import { backHere } from "../../lib/help";
-import { pickLanguage } from "../../lib/picked";
-import { STRAY_MS } from "../../lib/strayPress";
+import { pickLanguage, readAnew } from "../../lib/picked";
+import { STRAY_MS, strayUntilLater } from "../../lib/strayPress";
 import { useText } from "../../lib/text";
 import { NotKept } from "./NotKept";
 
@@ -15,7 +15,16 @@ const shortName = (name: string) => name.replace(/^Bahasa /, "");
 // The languages with words of their own, grouped by where each is spoken. Each name is the button that keeps its
 // language, so one tap applies it: the header's dialog stays until the page behind it is in that language, the
 // chooser's own page goes back to where the reader was. Until then no other name is taken.
-function Languages({ back, page = false }: { readonly back: string; readonly page?: boolean }) {
+function Languages({
+  back,
+  page = false,
+  onLost,
+}: {
+  readonly back: string;
+  readonly page?: boolean;
+  // A language not kept once its dialog was closed, or another tried.
+  readonly onLost?: ((lost: boolean) => void) | undefined;
+}) {
   const t = useText();
   // The header's dialog and the page can both be drawn, so each names its groups by its own ids.
   const own = useId();
@@ -35,16 +44,19 @@ function Languages({ back, page = false }: { readonly back: string; readonly pag
     const language = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement).value as LanguageId;
     setAsked(language);
     setFailed(false);
+    onLost?.(false);
     // The second of two quick presses still lands on the list, never on what stands behind it.
     const pressed = new Promise((resolve) => setTimeout(resolve, STRAY_MS));
-    const kept = await pickLanguage(language);
-    if (kept) {
+    // Words that cannot be read now are not asked of the router: it would put the page that says so in this one's place.
+    const come = (await pickLanguage(language)) && (page || (await readAnew(back)));
+    if (come) {
       await Promise.all([pressed, page ? null : revalidate()]);
       if (page) await navigate(back);
       else dialog?.close();
     }
     setAsked(null);
-    setFailed(!kept);
+    setFailed(!come);
+    if (!come && dialog?.open === false) onLost?.(true);
   };
   return (
     <form
@@ -89,10 +101,14 @@ function Languages({ back, page = false }: { readonly back: string; readonly pag
           </div>
         </fieldset>
       ))}
-      {/* At the screen's foot however far the list is scrolled, so it is seen from the name pressed. */}
+      {/* At the screen's foot however far the list is scrolled, so it is seen from the name pressed. The dialog's list
+          has room of its own under it. */}
       <NotKept
         failed={failed}
-        className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 rounded-control border border-line bg-surface p-3 shadow-float"
+        className={cn(
+          "sticky z-10 rounded-control border border-line bg-surface p-3 shadow-float",
+          page ? "bottom-[calc(1rem+env(safe-area-inset-bottom))]" : "bottom-0",
+        )}
       />
     </form>
   );
@@ -102,7 +118,15 @@ function Languages({ back, page = false }: { readonly back: string; readonly pag
 export const LanguagePage = ({ back }: { readonly back: string }) => <Languages back={back} page />;
 
 // The chooser in the header's dialog, under its own title.
-export function LanguageChooser({ back, onClose }: { readonly back: string; readonly onClose: ReactNode }) {
+export function LanguageChooser({
+  back,
+  onClose,
+  onLost,
+}: {
+  readonly back: string;
+  readonly onClose: ReactNode;
+  readonly onLost?: ((lost: boolean) => void) | undefined;
+}) {
   const t = useText();
   return (
     <div className="flex max-h-full min-h-0 flex-col overflow-hidden rounded-card bg-surface">
@@ -113,7 +137,7 @@ export function LanguageChooser({ back, onClose }: { readonly back: string; read
         </h2>
         {onClose}
       </div>
-      <Languages back={back} />
+      <Languages back={back} onLost={onLost} />
     </div>
   );
 }
@@ -148,7 +172,13 @@ export function LanguageLink({ className }: { readonly className: string }) {
 // The site's language, in the header of every public page: it says the language in use and opens the
 // chooser in a dialog, or with no script as a page of its own. Shown only when there is a choice, and not over the
 // chooser's own page.
-export function LanguagePicker({ className }: { readonly className?: string }) {
+export function LanguagePicker({
+  className,
+  onLost,
+}: {
+  readonly className?: string | undefined;
+  readonly onLost?: (lost: boolean) => void;
+}) {
   const t = useText();
   const dialog = useRef<HTMLDialogElement>(null);
   const { back, href, current } = useChooser();
@@ -179,13 +209,18 @@ export function LanguagePicker({ className }: { readonly className?: string }) {
       <dialog
         ref={dialog}
         aria-labelledby="language-title"
-        onClose={() => setTimes(times + 1)}
+        onClose={() => {
+          // The second of two quick presses beside it falls on nothing.
+          strayUntilLater();
+          setTimes(times + 1);
+        }}
         onClick={(event) => (event.target === event.currentTarget ? event.currentTarget.close() : undefined)}
         className="m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100%-2rem))] overflow-hidden rounded-card bg-transparent p-0 shadow-2xl backdrop:bg-[color-mix(in_oklab,var(--ink),transparent_45%)] backdrop:backdrop-blur-sm open:flex open:flex-col"
       >
         <LanguageChooser
           key={times}
           back={back}
+          onLost={onLost}
           onClose={
             <form method="dialog">
               <button

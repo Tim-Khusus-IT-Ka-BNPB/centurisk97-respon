@@ -1,4 +1,5 @@
 import { BrandLockup, Icon, NumbersSheet, SiteHeader, ThemeSwitch } from "@centurisk97/platform/kit";
+import { useState } from "react";
 import { useLocation } from "react-router";
 import { callNowRows, INFORMATION } from "../../lib/numbers";
 import { RouterLink } from "../../lib/routerLink";
@@ -56,6 +57,7 @@ export function SiteBand({
 }) {
   const t = useText();
   const themeSwitch = useThemeSwitch();
+  const [languageLost, setLanguageLost] = useState(false);
   const { pathname } = useLocation();
   return (
     <div className={nav || sheet ? LOW : "contents"}>
@@ -65,7 +67,9 @@ export function SiteBand({
         brand={<BrandLockup name={t("app.brand")} organisation={t("home.contact.organisation")} />}
         link={RouterLink}
       >
-        {languages ? <LanguagePicker className={nav ? "hidden lg:inline-flex" : undefined} /> : null}
+        {languages ? (
+          <LanguagePicker className={nav ? "hidden lg:inline-flex" : undefined} onLost={setLanguageLost} />
+        ) : null}
         {nav ? <CallLink /> : null}
         {sheet ? (
           <div className={CALL_OPENER}>
@@ -88,7 +92,7 @@ export function SiteBand({
       </SiteHeader>
       {/* A line of its own under the band, ending where its switch stands. */}
       <NotKept
-        failed={themeSwitch.failed}
+        failed={themeSwitch.failed || languageLost}
         className="border-b border-line bg-header px-[max(1rem,calc((100%-72rem)/2+1.5rem))] py-2 text-end"
       />
     </div>

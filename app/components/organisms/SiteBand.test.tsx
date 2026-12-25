@@ -117,3 +117,18 @@ test("a theme that could not be kept is said right under the band, and the page 
   expect(within(header).getByRole("button", { name: "Pakai tema gelap" })).toBeTruthy();
   vi.unstubAllGlobals();
 });
+
+test("so is a language not kept once its list was closed, until another is tried", async () => {
+  vi.stubGlobal("fetch", async () => ({ type: "basic", status: 503 }));
+  renderPage(<SiteBand nav />, { path: "/help" });
+  const header = await band();
+  const dialog = document.querySelector("dialog") as HTMLDialogElement;
+  const name = within(dialog).getByRole("button", { name: "English", hidden: true });
+  await act(async () => fireEvent.click(name));
+  const said = header.nextElementSibling as HTMLElement;
+  expect([said.textContent, said.hidden]).toEqual([text("info.warn.failed"), false]);
+  vi.stubGlobal("fetch", () => new Promise(() => undefined));
+  await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "English", hidden: true })));
+  expect(said.hidden).toBe(true);
+  vi.unstubAllGlobals();
+});

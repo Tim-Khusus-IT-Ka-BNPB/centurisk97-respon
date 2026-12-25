@@ -54,10 +54,16 @@ function Here() {
 const FAILED = "Belum tersimpan. Periksa sambungan internet, lalu coba lagi.";
 const busy = () => document.querySelector(".nav-progress");
 const said = () => document.querySelector("p[role=status]")?.textContent;
+// The page's data, read before the page is drawn anew.
+const read = { asked: [] as string[], answer: (): Response => new Response() };
 // The service's answers to the languages posted, given when the test says so.
 function service() {
   const posts: { body: string; answer: (type: string) => void; drop: () => void }[] = [];
-  vi.stubGlobal("fetch", (_path: string, init: RequestInit) => {
+  vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+    if (path.includes(".data")) {
+      read.asked.push(path);
+      return read.answer();
+    }
     const { promise, resolve, reject } = Promise.withResolvers<unknown>();
     posts.push({
       body: String(init.body),
@@ -69,8 +75,8 @@ function service() {
   return posts;
 }
 // The header's dialog, open; the test browser has none of its own.
-async function openDialog(loader = () => null as unknown) {
-  renderPage(<LanguagePicker />, { path: "/help", loader });
+async function openDialog(loader = () => null as unknown, onLost?: (lost: boolean) => void, path = "/help") {
+  renderPage(<LanguagePicker {...(onLost && { onLost })} />, { path, loader });
   await screen.findByRole("link", { name: /Bahasa Indonesia/ });
   const dialog = document.querySelector("dialog") as HTMLDialogElement;
   dialog.open = true;
@@ -84,6 +90,8 @@ async function openDialog(loader = () => null as unknown) {
 
 describe("a language pressed", () => {
   afterEach(() => {
+    read.asked.length = 0;
+    read.answer = () => new Response();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -147,6 +155,45 @@ describe("a language pressed", () => {
     expect([close.mock.calls.length, said()]).toEqual([1, ""]);
   });
 
+  test("kept, but with a page that cannot be read now, the page and the dialog stay, and it says so", async () => {
+    const posts = service();
+    let drawn = 0;
+    const { dialog, close, name } = await openDialog(
+      () => {
+        drawn++;
+        return null;
+      },
+      undefined,
+      "/",
+    );
+    const failing: (() => Response)[] = [
+      () => new Response(null, { status: 503 }),
+      // The service worker's answer for a lost one.
+      () => new Response(null, { status: 204, headers: { "X-Remix-Reload-Document": "true" } }),
+    ];
+    for (const [index, answer] of failing.entries()) {
+      read.answer = answer;
+      fireEvent.click(name("English"));
+      await act(async () => posts[index]?.answer("opaqueredirect"));
+      expect(await within(dialog).findByText(FAILED)).toBeTruthy();
+    }
+    expect([read.asked, drawn, close.mock.calls.length]).toEqual([["/_root.data", "/_root.data"], 1, 0]);
+  });
+
+  test("one not kept once its dialog was closed is said on the page", async () => {
+    const posts = service();
+    const onLost = vi.fn();
+    const { dialog, name } = await openDialog(undefined, onLost);
+    fireEvent.click(name("English"));
+    fireEvent.click(dialog);
+    await act(async () => posts[0]?.drop());
+    expect(onLost.mock.calls).toEqual([[false], [true]]);
+    // Another try takes it back.
+    dialog.open = true;
+    fireEvent.click(name("English"));
+    expect(onLost).toHaveBeenLastCalledWith(false);
+  });
+
   test("on the chooser's own page it goes back to where the reader was, or says there that it was not kept", async () => {
     const posts = service();
     renderPage(
@@ -161,7 +208,7 @@ describe("a language pressed", () => {
     expect(busy()).not.toBeNull();
     await act(async () => posts[0]?.drop());
     // At the foot of the screen, however far down the list the name stands.
-    expect((await screen.findByText(FAILED)).className).toContain("sticky bottom-");
+    expect((await screen.findByText(FAILED)).className).toMatch(/sticky .* bottom-\[/);
     expect(screen.getByText("/language")).toBeTruthy();
     fireEvent.click(name);
     await act(async () => posts[1]?.answer("opaqueredirect"));
