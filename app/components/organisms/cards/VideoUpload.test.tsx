@@ -12,7 +12,7 @@ const PART = 4;
 const KEPT = [{ id: ID, seconds: 13, container: "mp4" }];
 const progress = (received: number[]) => ({ id: ID, parts: 2, partBytes: PART, received });
 
-type Answer = { status: number; body?: unknown } | "drop" | "hang";
+type Answer = { status: number; body?: unknown } | "drop" | "hang" | Promise<Response>;
 const calls: string[] = [];
 // Answers by method and path; a list of answers is used in turn, its last one kept.
 function answer(routes: Record<string, Answer | Answer[]>) {
@@ -25,7 +25,11 @@ function answer(routes: Record<string, Answer | Answer[]>) {
       const next = Array.isArray(found) ? (found.length > 1 ? found.shift() : found[0]) : found;
       if (next === undefined) return new Response("{}", { status: 404 });
       if (next === "drop") throw new TypeError("network lost");
-      if (next === "hang") return new Promise<Response>(() => {});
+      if (next === "hang")
+        return new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("stopped", "AbortError")));
+        });
+      if (next instanceof Promise) return next;
       return new Response(next.body === undefined ? null : JSON.stringify(next.body), { status: next.status });
     }),
   );
@@ -188,6 +192,35 @@ describe("a video of the scene", () => {
     fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     await waitFor(() => expect(calls.filter((call) => call === `DELETE ${BASE}/${ID}`)).toHaveLength(2));
     expect(screen.getByLabelText("Rekam video")).toBeTruthy();
+  });
+
+  test.each([
+    ["to a video it does not take", "POST"],
+    ["to what landed before the line broke", "GET"],
+    ["to what landed, asked for again", "resume"],
+  ])("an answer that comes after Batal, %s, says nothing any more", async (_what, late) => {
+    let come: (response: Response) => void = () => {};
+    const slow = new Promise<Response>((resolve) => {
+      come = resolve;
+    });
+    const landed = { status: 200, body: progress([]) };
+    answer({
+      [`GET ${BASE}`]: { status: 200, body: [] },
+      [`POST ${BASE}`]: late === "POST" ? slow : landed,
+      [`PUT ${BASE}/${ID}/parts/0`]: "drop",
+      [`GET ${BASE}/${ID}`]: late === "GET" ? slow : [landed, slow],
+      [`DELETE ${BASE}/${ID}`]: { status: 200, body: [] },
+    });
+    draw();
+    await pick();
+    if (late === "resume") fireEvent.click(await screen.findByRole("button", { name: "Lanjutkan mengirim" }));
+    const asked = late === "POST" ? `POST ${BASE}` : `GET ${BASE}/${ID}`;
+    await waitFor(() => expect(calls.filter((call) => call === asked)).toHaveLength(late === "resume" ? 2 : 1));
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    await act(async () => come(late === "POST" ? Response.json({}, { status: 503 }) : Response.json(progress([]))));
+    expect(screen.queryByText(/^Mengirim video|^Sinyal putus|^Video belum/)).toBeNull();
+    expect(screen.getByLabelText("Rekam video")).toBeTruthy();
+    expect(calls.at(-1)).toBe(late === "POST" ? asked : `DELETE ${BASE}/${ID}`);
   });
 
   test("with every part up there is nothing left to stop", async () => {

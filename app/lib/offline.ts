@@ -151,7 +151,7 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
       const photos = await sendPhotos(report.clientId, postPhoto);
       if (photos === null) {
         const now = keptReports().find((one) => one.clientId === report.clientId);
-        keepReport({ ...(now ?? report), arrived: true });
+        keepReport({ ...report, ...now, arrived: true });
         continue;
       }
       photosRefused += photos;

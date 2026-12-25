@@ -163,7 +163,6 @@ export function VideoUpload({
     const missing = [...Array(upload.parts).keys()].filter((n) => !upload.received.includes(n));
     let done = upload.parts - missing.length;
     for (const n of missing) {
-      if (stop.aborted) return;
       setSending({ kind: "sending", done, parts: upload.parts });
       const part = await inMemory(file.slice(n * upload.partBytes, (n + 1) * upload.partBytes));
       let landed = false;
