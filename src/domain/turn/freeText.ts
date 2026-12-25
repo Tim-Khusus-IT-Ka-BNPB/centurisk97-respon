@@ -132,7 +132,7 @@ function storyState(fieldId: FieldId, value: QuotedValue): FieldState {
   return { state: "value", value: { optionIds: value.optionIds, otherText: null }, ...source };
 }
 
-const VICTIM_COUNTS: readonly FieldId[] = ["dead", "missing", "injured"];
+const VICTIM_COUNTS: readonly FieldId[] = ["dead", "missing", "injured", "injuredInpatient"];
 const RESCUE_NEEDED: Readonly<Partial<Record<FieldId, readonly string[]>>> = {
   trapped: ["seen", "heardOf"],
   medicalHelp: ["seriousInjuries", "suddenIllness", "both"],
@@ -269,14 +269,18 @@ export function applyStory(
   const offered: Partial<Record<FieldId, FieldState>> = {};
   for (const [id, value] of Object.entries(extraction.fields)) {
     const fieldId = id as FieldId;
-    if (!correcting && isSettled(content.states[fieldId])) continue;
-    offered[fieldId] = storyState(fieldId, value);
+    const state = storyState(fieldId, value);
+    // Words of victims are taken on any card, against a "Tidak ada" too.
+    const victims = fieldId === "victims" && state.state === "value";
+    if (!correcting && !victims && isSettled(content.states[fieldId])) continue;
+    offered[fieldId] = state;
   }
   Object.assign(offered, direct);
-  // A Ya stays; a none or a not known gives way to words of victims where words correct answers.
-  const known = content.states.victims?.state === "value" || (!correcting && isSettled(content.states.victims));
-  const victims = known || offered.victims ? null : victimsTold(offered);
-  if (victims) offered.victims = victims;
+  // A Ya stays as it was told; a none or a not known gives way to words of victims, on any card, as does an
+  // emergency's own answer.
+  const victims = offered.victims?.state === "value" ? offered.victims : victimsTold(offered);
+  if (victims && content.states.victims?.state === "value") delete offered.victims;
+  else if (victims) offered.victims = victims;
   // A story that says when ("tadi malam jam 10") answers the time card too, and a correction the time told.
   const { eventTime, chronology } = content.states;
   let time: EventTimeValue | null = null;
@@ -328,6 +332,7 @@ export function applyStory(
       states: { ...content.states, ...states },
       guesses,
       overlay,
+      ...(victims && content.emergency ? { emergency: { victims: "yes" } } : {}),
       danger: null,
       ...(told && { timeRead: alone ? { words, atMs: context.nowMs } : null }),
       told: isDirect ? (content.told ?? []) : [...(content.told ?? []), message].slice(-TOLD_KEPT),

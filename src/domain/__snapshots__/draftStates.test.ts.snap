@@ -31,6 +31,7 @@ exports[`draft states > the state map as agreed 1`] = `
     "expired",
   ],
   "photos": [
+    "asking",
     "summary",
     "cancelled",
     "expired",

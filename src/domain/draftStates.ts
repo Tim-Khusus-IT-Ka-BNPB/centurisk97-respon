@@ -10,7 +10,8 @@ export const DRAFT_MOVES = {
   // News added to a sent report tells its chronology and its photos straight from the summary.
   guided_chronology: ["asking", "photos", "summary", "cancelled", "expired"],
   free_story: ["asking", "photos", "cancelled", "expired"],
-  photos: ["summary", "cancelled", "expired"],
+  // Words of victims typed at the photos ask who is still trapped.
+  photos: ["asking", "summary", "cancelled", "expired"],
   summary: ["sent", "asking", "guided_chronology", "photos", "cancelled", "expired"],
   sent: [],
   cancelled: [],

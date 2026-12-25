@@ -229,7 +229,7 @@ describe("a story applied", () => {
       quote: "tiga meninggal",
     });
     const answered = { dead: { state: "notYetKnown" }, victims: { state: "none", origin: "tappedOption" } };
-    expect(apply(answered as FieldStates, "tiga meninggal", fields)).toMatchObject({ changed: ["dead"] });
+    expect(apply(answered as FieldStates, "tiga meninggal", fields)).toMatchObject({ changed: ["dead", "victims"] });
     // Nobody trapped is no victim; someone needing help now is.
     const nobody = {
       trapped: { kind: "options", optionIds: ["noneKnown"], quote: "tidak ada", translation: null },
@@ -267,6 +267,60 @@ describe("a story applied", () => {
       { overlay: { kind: "edit", groupId: "victims", done: [] } },
     );
     expect(elsewhere).toMatchObject({ content: { overlay: { done: [] } } });
+  });
+
+  test("words of victims turn Ada korban to a Ya on any card, and a Ya stays as it was told", () => {
+    const missing = { missing: { kind: "count", count: 3, quote: "3 orang hilang", translation: null } } as const;
+    const yes = { victims: { kind: "options", optionIds: ["yes"], quote: "hanyut", translation: null } } as const;
+    const no = { victims: { kind: "options", optionIds: ["noVictims"], quote: "aman", translation: null } } as const;
+    const none = { victims: { state: "none", origin: "tappedOption" } } as FieldStates;
+    const told = { state: "value", value: "yes", origin: "quote" };
+    for (const at of [{ kind: "photos" }, { kind: "cancelConfirm" }, { kind: "summary" }] as const) {
+      for (const states of [none, { victims: { state: "confirmedUnknown", origin: "tappedOption" } } as FieldStates]) {
+        expect(apply(states, "ada 3 orang hilang", missing, {}, at)).toMatchObject({
+          content: { states: { victims: { ...told, quote: "3 orang hilang" } } },
+        });
+        expect(apply(states, "adik hanyut", yes, {}, at)).toMatchObject({
+          content: { states: { victims: { ...told, quote: "hanyut" } } },
+        });
+        // A figure told beside a none says otherwise.
+        expect(apply(states, "aman, 3 orang hilang", { ...missing, ...no }, {}, at)).toMatchObject({
+          content: { states: { victims: { ...told, quote: "3 orang hilang" } } },
+        });
+      }
+      const tappedYes = { victims: { state: "value", value: "yes", origin: "tappedOption" } } as FieldStates;
+      const again = apply(tappedYes, "adik hanyut", yes, {}, at);
+      expect(again).toMatchObject({ changed: [] });
+      expect(again.kind === "applied" && again.content.states).toEqual(tappedYes);
+    }
+    // So do those in hospital, and not those who fled: they are no victims.
+    const counted = (quote: string) => ({ kind: "count", count: 5, quote, translation: null }) as const;
+    const inpatient = { injuredInpatient: counted("5 orang dirawat inap") };
+    expect(apply(none, "5 orang dirawat inap", inpatient, {}, { kind: "photos" })).toMatchObject({
+      content: { states: { victims: { ...told, quote: "5 orang dirawat inap" } } },
+    });
+    const fled = { displacedPeople: counted("5 orang mengungsi") };
+    expect(apply(none, "5 orang mengungsi", fled, {}, { kind: "photos" })).toMatchObject({
+      content: { states: { victims: { state: "none" } } },
+    });
+    const settledYes = { victims: { state: "value", value: "yes", origin: "tappedOption" } } as FieldStates;
+    expect(apply(settledYes, "aman", no, {}, { kind: "photos" })).toMatchObject({ changed: [] });
+    expect(apply(settledYes, "aman", no, {}, { kind: "summary" })).toMatchObject({
+      content: { states: { victims: { state: "none" } } },
+    });
+  });
+
+  test("an emergency's own answer about victims follows the words too", () => {
+    const missing = { missing: { kind: "count", count: 3, quote: "3 orang hilang", translation: null } } as const;
+    const photos = { kind: "photos" } as const;
+    for (const victims of [null, "no", "unknown", "yes"] as const) {
+      const told = apply({}, "3 orang hilang", missing, { emergency: { victims } }, photos);
+      expect(told).toMatchObject({ content: { emergency: { victims: "yes" } } });
+      const plain = apply({}, "air naik", {}, { emergency: { victims } }, photos);
+      expect(plain).toMatchObject({ content: { emergency: { victims } } });
+    }
+    const report = apply({}, "3 orang hilang", missing, { emergency: null }, photos);
+    expect(report).toMatchObject({ content: { emergency: null } });
   });
 
   test("a none from a quote, a text value, guesses kept first, and values of a type the draft is not keep out", () => {

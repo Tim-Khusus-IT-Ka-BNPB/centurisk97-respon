@@ -273,6 +273,26 @@ describe("a turn", () => {
     expect(tap("noneKnown").notices).toEqual([]);
   });
 
+  test("people missing told at the photos or the cancel question, after a Tidak ada, ask who is trapped", () => {
+    const missing = story("ada 3 orang hilang", {
+      fields: { missing: { kind: "count", count: 3, quote: "3 orang hilang", translation: null } },
+    });
+    const none = { state: "none", origin: "tappedOption" } as const;
+    const photos = draft(
+      { ...floodSummary().content.states, victims: none },
+      { state: "photos" },
+      { photosDone: null },
+    );
+    expect(currentQuestion(photos)).toEqual({ kind: "photos" });
+    const opened = next(photos, missing);
+    expect(opened.question).toEqual({ kind: "choice", fieldId: "trapped" });
+    expect(opened.draft.state).toBe("asking");
+    const asked = next(photos, { kind: "cancel" });
+    const told = next(asked.draft, missing);
+    expect(told.question).toEqual({ kind: "cancelConfirm" });
+    expect(next(told.draft, { kind: "back" }).question).toEqual({ kind: "choice", fieldId: "trapped" });
+  });
+
   test("a refused message counts; the third turns the draft to templates once, with its own line", () => {
     const first = next(draft(placed), { kind: "refused", topic: "offTopic" });
     expect(first.notices).toEqual([{ kind: "refusal", copyKey: "refusal.offTopic" }]);
