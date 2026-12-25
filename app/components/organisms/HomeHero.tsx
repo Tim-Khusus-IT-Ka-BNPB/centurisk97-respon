@@ -121,10 +121,15 @@ const COUNTRY_ROW = cn(
   "col-1 row-2 max-lg:my-3 max-lg:flex max-lg:flex-col max-lg:justify-center",
   "short:my-0 short:h-0 short:min-h-full short:flex-wrap short:overflow-hidden short:before:w-full short:*:mb-2.5",
 );
-// It names a regency at the end of a line, which needs a map of its full size and the room for its words.
-const NAMES = "max-lg:[@media(min-height:52.5rem)]:*:first:min-h-[calc(100cqw*18/47)]";
-const LONG_NAMELESS = "max-lg:[@media(max-height:59.99rem)]:**:data-named:hidden";
-const NAMELESS = "max-lg:[@media(max-height:52.49rem)]:**:data-named:hidden";
+// It names a regency at the end of a line, which needs a map of its full size: only where the row, as the words leave
+// it, is high enough for that map and the name under it, on a tablet with the margins' help. A short phone has no such
+// room.
+const NAMES = cn(
+  "short:**:data-named:hidden max-lg:[@media(min-height:48.01rem)]:[container-type:size]",
+  "max-md:[@container_(min-aspect-ratio:197/100)]:**:data-named:hidden",
+  "md:[@container_(min-aspect-ratio:240/100)]:**:data-named:hidden",
+  "[@container_(max-aspect-ratio:240/100)]:*:first:min-h-[calc(100cqw*18/47)]",
+);
 // On a wide screen the country is as wide as it can be with the question and the panel under it on one screen, but
 // never too small to name regencies on.
 const COUNTRY = "lg:mx-auto lg:w-[min(97vw,max(64rem,calc((100svh-118px-19.5rem)*2.61)))]";
@@ -157,7 +162,7 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
         <Actions closed={nation !== null} />
       </div>
       <div className="contents lg:relative lg:order-1 lg:flex lg:flex-1 lg:flex-col lg:pt-3 lg:max-[66rem]:pb-8">
-        <NationMap nation={nation} className={cn(COUNTRY, COUNTRY_ROW, long ? LONG_NAMELESS : [NAMES, NAMELESS])} />
+        <NationMap nation={nation} className={cn(COUNTRY, COUNTRY_ROW, NAMES)} />
         {nation === null ? null : (
           <Link
             to="/feed?mode=peringatan"
