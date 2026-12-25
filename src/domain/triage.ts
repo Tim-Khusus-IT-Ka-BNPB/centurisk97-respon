@@ -176,7 +176,7 @@ const RISKS: readonly ((states: FieldStates) => boolean)[] = [
   ),
 ];
 // And anyone missing, dead or hurt.
-const RISK_COUNTS = ["missing", "dead", "injured"] as const;
+export const RISK_COUNTS: readonly FieldId[] = ["missing", "dead", "injured"];
 
 // The later values tell of a life at risk that the earlier ones did not, or of more people missing, dead or hurt.
 // Those hurt do not count once they are told to need no more help: "Tidak ada, sudah tertangani".

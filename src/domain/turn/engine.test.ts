@@ -295,6 +295,16 @@ describe("a turn", () => {
     expect(next(told.draft, { kind: "back" }).question).toEqual({ kind: "choice", fieldId: "trapped" });
   });
 
+  test("more people dead than told before bring 112, though the figure stays", () => {
+    const told = floodSummary();
+    const dead = { state: "value", value: 3, origin: "quote", quote: "3 orang meninggal" } as const;
+    const from = { ...told, content: { ...told.content, states: { ...told.content.states, dead } } };
+    const fields = { dead: { kind: "count", count: 2, quote: "2 orang meninggal", translation: null } } as const;
+    const more = next(from, story("tambah 2 orang meninggal lagi", { fields }));
+    expect(more.notices).toContainEqual({ kind: "lifeLine" });
+    expect(more.draft.content).toMatchObject({ lifeHeard: true, states: { dead } });
+  });
+
   test("words to Sigap himself leave the draft as it was, with nothing to undo", () => {
     for (const from of [floodSummary(), draft(placed)]) {
       const said = next(from, { kind: "chatter" });

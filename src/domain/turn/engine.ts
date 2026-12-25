@@ -178,7 +178,7 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       const result = applyStory(question, draft.content, input.message, input.extraction, context);
       if (result.kind === "invalid") return result;
       const content = photos ? withPhotosAgain(result.content) : result.content;
-      if (input.extraction.lifeAtRisk)
+      if (input.extraction.lifeAtRisk || result.moreAtRisk)
         return settle(remembered(draft, { ...content, lifeHeard: true }), [{ kind: "lifeLine" }]);
       // An answer the words changed brings 112 as the same answer tapped does.
       const risk = riskTold(draft.content.states, content.states);

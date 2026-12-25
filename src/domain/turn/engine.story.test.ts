@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { context, nothing, placed, said, tapped } from "../../testing/turn";
+import { context, nothing, placed, said, tapped, unknown } from "../../testing/turn";
 import { type Extraction, validateExtraction } from "../extraction";
-import type { FieldStates, PlaceValue } from "../fieldState";
+import type { FieldState, FieldStates, PlaceValue } from "../fieldState";
+import type { FieldId } from "../fields/catalogue";
 import { applyAnswer } from "./answer";
 import { type DraftContent, EMPTY_CONTENT } from "./content";
 import { applyStory, isChatter, isCorrection } from "./freeText";
@@ -163,6 +164,39 @@ describe("a story applied", () => {
     });
     const time = apply(settled, "kemarin jam 9", {}, {}, { kind: "eventTime" });
     expect(time.kind === "applied" && time.content.states.chronology).toEqual(settled.chronology);
+  });
+
+  test("how many more leaves the figure told before, and joins the story", () => {
+    const more = (id: FieldId, text: string, before?: FieldState, indonesian: string | null = null) => {
+      const fields = { [id]: { kind: "count", count: 2, quote: "2", translation: null } } as Extraction["fields"];
+      const chronology = {
+        state: "value",
+        value: { steps: [], otherText: {}, note: null, text: "" },
+        origin: "quote",
+        quote: "",
+      } as const;
+      const states = { hazardType: tapped("flood"), chronology, ...(before && { [id]: before }) } as FieldStates;
+      const told = applyStory(
+        { kind: "summary" },
+        { ...EMPTY_CONTENT, states },
+        said(text),
+        { ...nothing, fields, indonesian },
+        context,
+      );
+      if (told.kind !== "applied") throw new Error(told.kind);
+      const { [id]: now, chronology: story } = told.content.states;
+      return [now?.state === "value" && now.value, (story as typeof chronology).value.note, told.moreAtRisk];
+    };
+    const three = { state: "value", value: 3, origin: "quote", quote: "3 orang meninggal" } as const;
+    const text = "tambah 2 orang meninggal lagi";
+    expect(more("dead", text, three)).toEqual([3, `${text}.`, true]);
+    expect(more("dead", "two more dead bodies", three, text)).toEqual([3, "two more dead bodies.", true]);
+    // More houses are no more lives at risk.
+    expect(more("housesHeavy", "tambah 2 rumah rusak berat", three)).toEqual([3, "tambah 2 rumah rusak berat.", false]);
+    // A figure of all is taken, and so is one beside none told before.
+    expect(more("dead", "sekarang 2 orang meninggal", three)).toMatchObject({ 0: 2, 2: false });
+    for (const before of [undefined, unknown, { state: "none", origin: "boxEntry" } as const])
+      expect(more("dead", text, before)).toMatchObject({ 0: 2, 2: false });
   });
 
   test("only words that are not the card's own answer are kept as the story", () => {

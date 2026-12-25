@@ -16,9 +16,10 @@ import type { HazardTypeId } from "../hazards";
 import type { FieldError } from "../identityForm";
 import { LENGTHS } from "../limits";
 import { type MaskedText, withoutTokens } from "../masking";
-import { isCorrecting, refusedFields, withoutRefused } from "../templateParse";
+import { isCorrecting, refusedFields, tellsMoreOf, withoutRefused } from "../templateParse";
 import { folded, spoken, tidy, wordsOf } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
+import { RISK_COUNTS } from "../triage";
 import { versionChanges } from "../versions";
 import { type DraftContent, type Question, questionFields } from "./content";
 import { type AnswerContext, chronologyWithWords, noteOf } from "./forms";
@@ -109,7 +110,13 @@ export function isChatter(question: Question, text: string): boolean {
 }
 
 export type StoryResult =
-  | { readonly kind: "applied"; readonly content: DraftContent; readonly changed: readonly FieldId[] }
+  | {
+      readonly kind: "applied";
+      readonly content: DraftContent;
+      readonly changed: readonly FieldId[];
+      // More people missing, dead or hurt than a figure told before, which no answer holds.
+      readonly moreAtRisk: boolean;
+    }
   | { readonly kind: "invalid"; readonly errors: readonly FieldError[] };
 
 // The reporter's messages kept for the story, newest last; the steps are read from the last few.
@@ -302,8 +309,14 @@ export function applyStory(
   const onReview = wordsCorrect(question, content);
   const correcting = correction || onReview;
   const offered: Partial<Record<FieldId, FieldState>> = {};
+  let moreAtRisk = false;
   for (const [id, value] of Object.entries(extraction.fields)) {
     const fieldId = id as FieldId;
+    // Beside a figure told before, how many more is no figure of all: the one told stands, and the words are the story's.
+    if (countOf(content.states[fieldId]) && tellsMoreOf(words, (value as { readonly count: number }).count)) {
+      moreAtRisk ||= RISK_COUNTS.includes(fieldId);
+      continue;
+    }
     const state = storyState(fieldId, value);
     // Words of victims are taken on any card, against a "Tidak ada" too.
     const victims = fieldId === "victims" && state.state === "value";
@@ -380,5 +393,6 @@ export function applyStory(
       told: isDirect ? (content.told ?? []) : [...(content.told ?? []), message].slice(-TOLD_KEPT),
     },
     changed,
+    moreAtRisk,
   };
 }

@@ -1,7 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { validateExtraction } from "./extraction";
 import { maskText } from "./masking";
-import { declinedParse, refusedFields, templateParse, withoutRefused, withWordGuesses } from "./templateParse";
+import {
+  declinedParse,
+  refusedFields,
+  tellsMoreOf,
+  templateParse,
+  withoutRefused,
+  withWordGuesses,
+} from "./templateParse";
 
 const read = (text: string) => {
   const message = maskText(text, { name: null, number: null });
@@ -161,6 +168,31 @@ describe("reading a message with no model", () => {
     ["rumah terendam 50.", { housesFlooded: 50 }],
   ])("a figure that measures, tells when or names a place is no count: %s", (text, told) => {
     expect(counts(text)).toEqual(told);
+  });
+
+  test.each([
+    ["Tambah 2 orang meninggal *lagi*", 2, true],
+    ["bertambah dua orang meninggal", 2, true],
+    ["ada lagi 2 orang meninggal", 2, true],
+    ["2 orang lagi meninggal", 2, true],
+    ["meninggal 2 lagi", 2, true],
+    ["korban meninggal bertambah 2 orang jadi 5", 2, true],
+    ["ada tambahan korban meninggal 2 orang", 2, true],
+    ["2 korban tambahan meninggal", 2, true],
+    ["3 orang meninggal, tambah 2 orang lagi", 2, true],
+    ["bertambah sekitar 1.200 orang mengungsi", 1200, true],
+    ["korban meninggal bertambah jadi 5 orang", 5, false],
+    ["bertambah 2 orang jadi 5 orang meninggal", 5, false],
+    ["yang hilang tinggal 2 orang lagi", 2, false],
+    ["sisa 2 orang lagi yang hilang", 2, false],
+    ["5 orang meninggal air naik lagi", 5, false],
+    ["air naik lagi, 5 rumah terendam", 5, false],
+    ["air naik lagi [nomor HP] 5 rumah terendam", 5, false],
+    ["air bertambah tinggi 5 rumah terendam", 5, false],
+    ["3 orang meninggal, tambah 2 orang lagi", 3, false],
+    ["2 orang meninggal", 2, false],
+  ])("%s tells of %i more: %s", (text, count, more) => {
+    expect(tellsMoreOf(text, count)).toBe(more);
   });
 
   test("only people count as missing, before or after the word", () => {

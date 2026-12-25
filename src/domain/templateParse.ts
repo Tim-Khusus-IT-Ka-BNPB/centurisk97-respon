@@ -56,6 +56,18 @@ const NO_COUNT =
 // Nor does one that only names a place or an hour: "jam 5 sekolah terendam", "di rt 3 rumah terendam".
 const NAMED_BY = "(?<!\\d[.:/]?|\\b(?:jam|pukul|pkl|tanggal|tgl|rt|rw|km|lantai|nomor|no|blok|gang)[ .:]*)";
 
+// How many more, not how many in all: "tambah 2 orang meninggal lagi", "ada 2 lagi yang hilang". "Bertambah jadi 5" and
+// "tinggal 2 orang lagi" tell of all.
+const BESIDE_MORE = `(?: (?:${UNITS}|${COUNT_WORDS.map(([, words]) => words).join("|")}|korban|dunia|yang|yg|ada|lagi|sebanyak|sekitar))*`;
+const MORE = new RegExp(
+  `\\b(?:(?:ber|di|ke)?tambah(?:an)?|nambah|lagi)${BESIDE_MORE} ${NUMBER}|(?<!\\b(?:tinggal|sisa) )${NUMBER}${BESIDE_MORE} (?:lagi|tambahan)\\b`,
+  "g",
+);
+export const tellsMoreOf = (message: string, count: number): boolean =>
+  [...withoutTokens(folded(message)).matchAll(MORE)].some(([, after, before]) =>
+    findNumbers(String(after ?? before)).has(count),
+  );
+
 // The words of a correction that only say it is one: "maaf, yang tadi salah ketik, maksud saya".
 const CORRECTING = [
   "(?:koreksi|ralat|maksud|harus|seharus|benar|bener|sebenar|sebener|jumlah|total|data|laporan|korban|tulisan)(?:nya|ku)?",
