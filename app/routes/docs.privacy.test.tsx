@@ -20,15 +20,17 @@ async function drawPrivacy(cookie?: string) {
 }
 
 describe("the privacy page", () => {
-  test("version 9 with what changed, the summary first, then the text and its index", async () => {
+  test("version 10 with what changed, the summary first, then the text and its index", async () => {
     const { loaderData, nav, summary } = await drawPrivacy();
     expect(screen.getByRole("heading", { level: 2, name: "11. Hak Anda" })).toBeTruthy();
-    expect(screen.getByText("22 Desember 2026")).toBeTruthy();
+    expect(screen.getByText("26 Desember 2026")).toBeTruthy();
     // The version line reads the constant's number and date: the catalogue or the constant bumped alone fails.
     expect(screen.getByText(`Versi ${PRIVACY.version}, berlaku ${localDateText(PRIVACY.effectiveDate)}`)).toBeTruthy();
     expect(screen.queryByText(/draf uji coba/i)).toBeNull();
     // The change note names this version and what it says anew (its words are Maya's).
-    expect(loaderData.texts["privacy.changed.body"]).toMatch(new RegExp(`^Versi ${PRIVACY.version} .*perkiraan SI`));
+    expect(loaderData.texts["privacy.changed.body"]).toMatch(
+      new RegExp(`^Versi ${PRIVACY.version} .*tidak menambah pemakaian data`),
+    );
     // What the SI estimates, who reads it, and what is sent for it.
     expect(
       screen.getByText(
@@ -38,10 +40,12 @@ describe("the privacy page", () => {
     expect(
       screen.getByText(/laporan lain, foto di tempat kejadian, .*apakah posisi HP Anda cocok dengan desa/),
     ).toBeTruthy();
-    // And that none of it is sent of a report under an older consent.
-    expect(loaderData.texts["privacy.changed.body"]).toMatch(
-      /posisi HP Anda cocok dengan desa yang dilaporkan, hanya untuk laporan yang dikirim dengan persetujuan versi ini\./,
-    );
+    // Every kind of personal data the service takes is named, with who reads it and how long it is kept.
+    for (const kind of [/^Laporan orang hilang: /, /^Kabar warga: /]) expect(screen.getAllByText(kind)).toHaveLength(3);
+    expect(screen.getAllByText(/^Pesan yang ditolak asisten SI/)).toHaveLength(2);
+    expect(screen.getByText(/^Data lanjutan yang dicatat petugas BPBD/)).toBeTruthy();
+    expect(screen.getByText(/^Data pribadi di data lanjutan BPBD: 5 tahun/)).toBeTruthy();
+    expect(screen.getByText(/^Laporan terkirim: 2 tahun sesudah selesai ditangani/)).toBeTruthy();
     // What the machine does of words that are no report, and how long one nobody made a report again is kept.
     expect(screen.getByText(/Petugas yang memutuskan, bukan SI\./)).toBeTruthy();
     expect(screen.getByText(/disisihkan dan tidak masuk daftar kerja petugas/)).toBeTruthy();
