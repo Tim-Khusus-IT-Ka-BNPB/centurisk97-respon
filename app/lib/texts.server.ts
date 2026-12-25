@@ -236,7 +236,8 @@ export const PAGE_TEXTS = {
     "hazardSubtype.",
     "value.eventTime.",
     "card.sent.contact.",
-    // A retry that did not reach the report either.
+    // The way to try again, and that it did not reach the report either.
+    "failed.reload",
     "failed.still",
     "error.network.lost",
   ],

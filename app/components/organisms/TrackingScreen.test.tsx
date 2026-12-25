@@ -331,7 +331,7 @@ describe("tracking page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Lacak laporan" })).toBeTruthy();
     expect(screen.queryByText("Laporan tidak ditemukan dari alamat ini.")).toBeNull();
     answer(200, tracking);
-    screen.getByRole("button", { name: "Coba lagi" }).click();
+    screen.getByRole("button", { name: "Muat ulang" }).click();
     expect(await screen.findByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
   });
 
@@ -349,7 +349,7 @@ describe("tracking page", () => {
     expect(screen.getByText(/^Disimpan di perangkat ini/)).toBeTruthy();
     // A retry keeps the report while it reads, and the note goes once it is read.
     answer(200, tracking);
-    screen.getByRole("button", { name: "Coba lagi" }).click();
+    screen.getByRole("button", { name: "Muat ulang" }).click();
     expect(screen.getByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/layanan sedang terganggu/)).toBeNull());
     kept = false;
@@ -362,7 +362,7 @@ describe("tracking page", () => {
     await screen.findByRole("heading", { level: 1, name: "LA-231126-01" });
     answer(503, {});
     await vi.advanceTimersByTimeAsync(30_000);
-    const button = await screen.findByRole("button", { name: "Coba lagi" });
+    const button = await screen.findByRole("button", { name: "Muat ulang" });
     expect(screen.queryByText(/^Masih belum bisa dibuka/)).toBeNull();
     let fail: () => void = () => {};
     vi.stubGlobal("fetch", () => new Promise((_, reject) => (fail = () => reject(new TypeError("offline")))));
@@ -372,7 +372,7 @@ describe("tracking page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
     await act(async () => fail());
     expect(screen.getByRole("alert").textContent).toMatch(/^Masih belum bisa dibuka\./);
-    expect(button.textContent).toBe("Coba lagi");
+    expect(button.textContent).toBe("Muat ulang");
     expect(document.activeElement).toBe(button);
     // Read at last: the note goes, and the keyboard goes on to the page, not back to its start.
     answer(200, tracking);

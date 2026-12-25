@@ -256,7 +256,7 @@ export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
               {retried === "failed" ? <p role="alert">{t("failed.still")}</p> : null}
               <Button type="button" onClick={retry} busyLabel={retried === "reading" ? t("tracking.loading") : null}>
                 <Icon name="rotateCw" className="size-5" />
-                {t("tracking.retry")}
+                {t("failed.reload")}
               </Button>
             </div>
           </Notice>
