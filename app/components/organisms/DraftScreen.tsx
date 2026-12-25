@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { isFinalCard, pageNotices, refusedWords } from "../../lib/cards";
-import type { DraftActionData, DraftPageData } from "../../lib/draftTypes";
+import type { DraftAnswer, DraftPageData } from "../../lib/draftTypes";
 import { isLimit } from "../../lib/envelope";
 import { limitText, statusText } from "../../lib/status";
 import { useText } from "../../lib/text";
@@ -94,7 +94,7 @@ function DraftParts({ view, quiet }: { readonly view: DraftView; readonly quiet:
   );
 }
 
-export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly acted: DraftActionData | null }) {
+export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly acted: DraftAnswer | null }) {
   const envelope = acted?.envelope ?? page.envelope;
   const quiet = acted !== null || page.searching;
   const view = useMemo<DraftView>(() => {
@@ -106,6 +106,7 @@ export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly a
       envelope,
       posted: acted?.posted ?? null,
       networkLost: acted?.networkLost ?? false,
+      unsent: acted?.unsent ?? null,
       searchLost: acted === null && page.searchLost === true,
       lifeLine: pageNotices(draft.notices, draft.card, quiet).lifeLine,
       origin: page.origin,

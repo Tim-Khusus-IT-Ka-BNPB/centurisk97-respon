@@ -59,6 +59,7 @@ type DraftOptions = Options & {
   readonly envelope?: ErrorEnvelope | null;
   readonly posted?: Posted | null;
   readonly networkLost?: boolean;
+  readonly unsent?: FormData;
   readonly lifeLine?: boolean;
   readonly turnKey?: string;
 };
@@ -70,6 +71,7 @@ export function draftView(draft: DraftBody, options: DraftOptions = {}): DraftVi
     envelope: options.envelope ?? null,
     posted: options.posted ?? null,
     networkLost: options.networkLost ?? false,
+    unsent: options.unsent ?? null,
     lifeLine: options.lifeLine ?? false,
     origin: "http://localhost:5173",
   };

@@ -214,7 +214,16 @@ describe("route modules", () => {
       request,
       serverAction: () => Promise.reject(new TypeError("offline")),
     } as Args);
-    expect(lost).toEqual({ envelope: null, posted: { text: ["air naik"] }, networkLost: true });
+    expect(lost).toMatchObject({ envelope: null, posted: { text: ["air naik"] }, networkLost: true });
+    // The whole form is kept for "Kirim lagi", so a photo goes again with its file.
+    const taken = new FormData();
+    taken.set("photo", new File(["jpeg"], "foto.jpg", { type: "image/jpeg" }));
+    const kept = await draft.clientAction({
+      // This test browser cannot post a real file, so the request hands over the form itself.
+      request: { clone: () => ({ formData: async () => taken }) },
+      serverAction: () => Promise.reject(new TypeError("offline")),
+    } as Args);
+    expect(kept.unsent).toBe(taken);
     const answered = { envelope: null, posted: {}, networkLost: false };
     expect(
       await draft.clientAction({ request: post("http://x/", []), serverAction: async () => answered } as Args),

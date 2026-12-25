@@ -11,6 +11,7 @@ import { useText } from "../../../lib/text";
 import { type Posted, postedValue } from "../../../lib/turnForm";
 import { AskCard } from "../AskCard";
 import { LifeLine } from "../LifeLine";
+import { SendAgain } from "./SendAgain";
 
 // What every card of the draft page reads: the draft, this render's turn key, and the last refusal.
 export type DraftView = {
@@ -20,6 +21,8 @@ export type DraftView = {
   // The values of a refused post, drawn again so nothing typed is lost.
   readonly posted: Posted | null;
   readonly networkLost: boolean;
+  // The answer that did not go, whole, for "Kirim lagi".
+  readonly unsent?: FormData | null;
   // A place search whose page did not come in time, or met a passing refusal: the conversation is kept.
   readonly searchLost?: boolean;
   // The 112 line the read carries, drawn inside the live card under its heading so it is in view.
@@ -91,22 +94,6 @@ type ShellProps = {
 
 const REFUSALS = new Set(["draft.nothingToUndo", "draft.backLimit"]);
 
-// An answer that did not go: sent again as it was, under the same turn key, so it is recorded once.
-function SendAgain({ posted }: { readonly posted: Posted }) {
-  const t = useText();
-  return (
-    <Form method="post" replace preventScrollReset>
-      {Object.entries(posted).flatMap(([name, values]) =>
-        values.map((value) => <input key={`${name}-${value}`} type="hidden" name={name} value={value} />),
-      )}
-      <button type="submit" className={buttonStyles({ variant: "secondary", className: "self-start" })}>
-        <Icon name="rotateCw" />
-        {t("draft.retry")}
-      </button>
-    </Form>
-  );
-}
-
 // A place search that did not come back: the words typed stay in the field, and "Cari lagi" asks again.
 function SearchAgain() {
   const t = useText();
@@ -124,8 +111,8 @@ function SearchAgain() {
 }
 
 // What a failed send tells: the signal is gone, or the answer did not come in time; either way the
-// answers so far are kept and the page stays.
-function NotSent({ posted, search }: { readonly posted: Posted | null; readonly search: boolean }) {
+// answers so far are kept and the page stays. The way to send again is the caller's.
+export function NotSent({ search = false, children }: { readonly search?: boolean; readonly children: ReactNode }) {
   const t = useText();
   const online = useOnline();
   const words = search ? "error.place.offline" : online ? "error.network.slow" : "error.network.lost";
@@ -136,7 +123,7 @@ function NotSent({ posted, search }: { readonly posted: Posted | null; readonly 
       <p ref={line} tabIndex={-1}>
         {t(words)}
       </p>
-      {search ? <SearchAgain /> : posted && Object.keys(posted).length > 0 ? <SendAgain posted={posted} /> : null}
+      {children}
     </Notice>
   );
 }
@@ -144,7 +131,7 @@ function NotSent({ posted, search }: { readonly posted: Posted | null; readonly 
 // One live card: a section named by its heading, which takes focus when the card arrives.
 export function CardShell({ card, title, prompt, progress, focusId, ownProblem = false, children }: ShellProps) {
   const t = useText();
-  const { draft, envelope, networkLost, searchLost = false, lifeLine, posted } = useDraftView();
+  const { draft, envelope, networkLost, searchLost = false, lifeLine, unsent } = useDraftView();
   // While an answer is on its way the card says so, and a second tap sends nothing.
   const navigation = useNavigation();
   // From the tap until the page read after the answer lands, as the send button's own spinner.
@@ -172,7 +159,11 @@ export function CardShell({ card, title, prompt, progress, focusId, ownProblem =
       notices={
         <>
           {problem ? <Notice kind={refusal ? "refusal" : "error"}>{t(problem.copyKey, problem.params)}</Notice> : null}
-          {networkLost || searchLost ? <NotSent posted={posted} search={searchLost} /> : null}
+          {networkLost || searchLost ? (
+            <NotSent search={searchLost}>
+              {searchLost ? <SearchAgain /> : unsent ? <SendAgain unsent={unsent} /> : null}
+            </NotSent>
+          ) : null}
         </>
       }
     >

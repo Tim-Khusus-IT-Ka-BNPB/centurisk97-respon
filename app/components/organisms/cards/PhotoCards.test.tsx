@@ -29,7 +29,7 @@ vi.mock("react-router", async (importOriginal) => {
       const formData = new FormData();
       if (router.sending) formData.set("action", "photo");
       else formData.set("photoId", router.removing);
-      return { ...navigation, state: "submitting", formData };
+      return { ...navigation, state: "submitting", formMethod: "POST", formData };
     },
   };
 });
@@ -131,6 +131,29 @@ describe("photo card", () => {
     });
     expect((sent.photo as File).size).toBe(file.size);
     expect(router.options[0]).toMatchObject({ method: "post", encType: "multipart/form-data" });
+  });
+
+  test("a photo that did not go goes again as it was, file and turn key with it, and the press shows at once", async () => {
+    stubGeolocation();
+    const unsent = new FormData();
+    for (const [name, value] of Object.entries({ action: "photo", revision: "7", turnKey: "k-1", lat: "5.14705" }))
+      unsent.set(name, value);
+    unsent.set("photo", photoFile());
+    const { unmount } = draw({}, { networkLost: true, unsent });
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim lagi" }));
+    expect(router.submitted).toEqual([Object.fromEntries(unsent)]);
+    expect(router.submitted[0]?.photo).toBe(unsent.get("photo"));
+    expect(router.options[0]).toMatchObject({
+      encType: "multipart/form-data",
+      replace: true,
+      preventScrollReset: true,
+    });
+    unmount();
+    router.sending = true;
+    draw({}, { networkLost: true, unsent });
+    // Pressed again while it is on its way, it sends nothing more.
+    fireEvent.click(await screen.findByRole("button", { name: "Menyimpan jawaban..." }));
+    expect(router.submitted).toHaveLength(1);
   });
 
   test("a reading older than 9 minutes is read again first", async () => {

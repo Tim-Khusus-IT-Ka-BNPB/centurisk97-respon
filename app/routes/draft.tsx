@@ -4,7 +4,7 @@ import { languageFrom } from "../../src/copy/languages";
 import { DraftScreen, RefusedScreen } from "../components/organisms/DraftScreen";
 import { Page } from "../components/organisms/Page";
 import { actOnDraft, loadDraftPage } from "../lib/draftPage.server";
-import type { DraftActionData, DraftPageData } from "../lib/draftTypes";
+import type { DraftAnswer, DraftPageData } from "../lib/draftTypes";
 import { pageMeta } from "../lib/meta";
 import { isLost, LOST, withinTimeout } from "../lib/network";
 import { postedOf } from "../lib/turnForm";
@@ -41,10 +41,10 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 }
 
 // With script a turn that takes over 15 s, or whose connection drops, keeps the page as it is.
-export async function clientAction({ request, serverAction }: Route.ClientActionArgs): Promise<DraftActionData> {
-  const posted = postedOf(await request.clone().formData());
+export async function clientAction({ request, serverAction }: Route.ClientActionArgs): Promise<DraftAnswer> {
+  const unsent = await request.clone().formData();
   const answer = await withinTimeout(serverAction());
-  return isLost(answer) ? { envelope: null, posted, ...LOST } : answer;
+  return isLost(answer) ? { envelope: null, posted: postedOf(unsent), unsent, ...LOST } : answer;
 }
 
 // The last draft this tab drew, so a search that does not come back keeps the conversation on screen.

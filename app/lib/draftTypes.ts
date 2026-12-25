@@ -32,3 +32,7 @@ export type DraftActionData = {
   readonly posted: Posted;
   readonly networkLost: boolean;
 };
+
+// What the page is drawn from. The whole form of an answer that did not go, its photo too, stays in this tab's memory
+// alone, and the router drops it with the next answer.
+export type DraftAnswer = DraftActionData & { readonly unsent?: FormData };
