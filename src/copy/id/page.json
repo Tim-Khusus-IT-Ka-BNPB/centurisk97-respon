@@ -5,6 +5,7 @@
   "page.about.title": "Tentang, {appName}",
   "page.privacy.title": "Kebijakan privasi, {appName}",
   "page.draft.title": "Laporan sedang diisi, {appName}",
+  "page.draftMissing.title": "Laporan tidak ditemukan, {appName}",
   "page.sent.title": "Laporan terkirim, {appName}",
   "page.notFound.title": "Halaman tidak ditemukan, {appName}",
   "page.tracking.title": "Lacak laporan, {appName}",

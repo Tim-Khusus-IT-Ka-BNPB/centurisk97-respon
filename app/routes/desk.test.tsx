@@ -144,6 +144,10 @@ describe("desk routes", () => {
       path: "/desk/x",
     });
     expect(await screen.findByRole("heading", { name: "LA-241126-01" })).toBeTruthy();
+    expect(deskReport.meta({ data: read.data, matches: [] } as Args)[0]).toEqual({
+      title: "LA-241126-01, Meja laporan, Respon Bencana BNPB",
+    });
+    expect(deskReport.meta({ data: undefined, matches: [] } as Args)).toEqual([]);
     cleanup();
     const signIn = await load(json(signInFirst, 401));
     renderPage(routeElement(DeskReportRoute, { loaderData: signIn.data, actionData: undefined }), {

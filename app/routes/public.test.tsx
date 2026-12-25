@@ -63,9 +63,13 @@ describe("public pages read on the server", () => {
   });
 
   test("the regional outlook: a search by regency, an outlook, one the file has not, and one that cannot be read", async () => {
-    expect(info.meta({ data: { texts: pickTexts(PAGE_TEXTS.info) }, matches: [] } as Args)[0]).toEqual({
-      title: "Info daerah, Respon Bencana BNPB",
+    const titled = (load: unknown) =>
+      info.meta({ data: { load, texts: pickTexts(PAGE_TEXTS.info) }, matches: [] } as Args)[0];
+    expect(titled({ kind: "start", query: "" })).toEqual({ title: "Info daerah, Respon Bencana BNPB" });
+    expect(titled({ kind: "outlook", code: "11.08", outlook: OUTLOOK })).toEqual({
+      title: `${OUTLOOK.regencyName}, Info daerah, Respon Bencana BNPB`,
     });
+    expect(info.meta({ data: undefined, matches: [] } as Args)).toEqual([]);
     const place = (level: string, code: string, name: string) => ({
       level,
       code,

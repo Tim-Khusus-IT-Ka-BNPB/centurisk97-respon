@@ -5,19 +5,26 @@ import { DraftScreen, RefusedScreen } from "../components/organisms/DraftScreen"
 import { Page } from "../components/organisms/Page";
 import { actOnDraft, loadDraftPage } from "../lib/draftPage.server";
 import type { DraftAnswer, DraftPageData } from "../lib/draftTypes";
-import { pageMeta } from "../lib/meta";
+import { type PageMetaKeys, pageMeta } from "../lib/meta";
 import { isLost, LOST, withinTimeout } from "../lib/network";
 import { postedOf } from "../lib/turnForm";
 import type { Route } from "./+types/draft";
 
 export const headers = () => ({ "cache-control": "private, no-store" });
 
-// Once sent, the thanks, the question about the app and the ticket all say so.
-const isSent = (page: DraftPageData | undefined) => page?.kind === "draft" && page.draft.card.kind === "sent";
+// Once sent, the thanks, the question about the app and the ticket all say so. A draft that could only not be read just
+// now is still being filled.
+function titleOf(page: DraftPageData | undefined): Pick<PageMetaKeys, "title" | "name"> {
+  if (page?.kind === "draft" && page.draft.card.kind === "sent") return { title: "page.sent.title" };
+  if (page?.kind !== "refused" || page.transient) return { title: "page.draft.title" };
+  return page.envelope.error.code === "draft.expired"
+    ? { title: "page.home.title", name: "card.expired.title" }
+    : { title: "page.draftMissing.title" };
+}
 
 export const meta = (args: Route.MetaArgs) =>
   pageMeta(args, {
-    title: isSent(args.data) ? "page.sent.title" : "page.draft.title",
+    ...titleOf(args.data),
     description: "meta.draft.description",
     path: "/report",
     index: false,

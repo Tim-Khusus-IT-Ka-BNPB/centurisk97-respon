@@ -11,6 +11,8 @@ type MetaArgs = {
 
 export type PageMetaKeys = {
   readonly title: string;
+  // What the page is about, in front of its title: a regency, a ticket, or the key of its words.
+  readonly name?: string | null | undefined;
   readonly description: string;
   // The page's preferred address; a draft points at the start step so its own address never leaves.
   readonly path: string;
@@ -41,7 +43,8 @@ const headWords = (texts: Texts) => {
 export function pageMeta({ data, matches }: MetaArgs, keys: PageMetaKeys) {
   if (data?.texts === undefined) return [];
   const t = headWords(data.texts);
-  const title = t(keys.title);
+  const { name } = keys;
+  const title = name ? `${data.texts[name] ?? name}, ${t(keys.title)}` : t(keys.title);
   const description = t(keys.description);
   const root = rootOf(matches);
   const origin = root.origin ?? "";

@@ -136,8 +136,9 @@ describe("route modules", () => {
     );
     expect(loaded.init?.status).toBe(200);
     expect(ownReport.meta({ data: loaded.data, matches: [] } as Args)).toContainEqual({
-      title: "Laporan saya, Respon Bencana BNPB",
+      title: "LA-231126-01, Laporan saya, Respon Bencana BNPB",
     });
+    expect(ownReport.meta({ data: undefined, matches: [] } as Args)).toEqual([]);
     renderPage(routeElement(OwnReportRoute, { loaderData: loaded.data }), { path: "/reports/LA-231126-01" });
     expect(await screen.findByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
     cleanup();
@@ -152,6 +153,10 @@ describe("route modules", () => {
         } as Args),
       );
       expect(load.init?.status).toBe(status);
+      const [title] = ownReport.meta({ data: load.data, matches: [] } as Args);
+      expect(title).toEqual({
+        title: `${status < 500 ? "Laporan tidak ditemukan" : "Laporan saya"}, Respon Bencana BNPB`,
+      });
       return renderPage(routeElement(OwnReportRoute, { loaderData: load.data }), { path });
     };
     // Not this device's, or a device with no report at all: the way on is a tracking link, pasted in Laporan saya.

@@ -13,7 +13,12 @@ import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/info";
 
 export const meta = (args: Route.MetaArgs) =>
-  pageMeta(args, { title: "page.info.title", description: "meta.info.description", path: "/info" });
+  pageMeta(args, {
+    title: "page.info.title",
+    name: args.data?.load.kind === "outlook" ? args.data.load.outlook.regencyName : null,
+    description: "meta.info.description",
+    path: "/info",
+  });
 
 const REGENCY = /^\d{2}\.\d{2}$/;
 

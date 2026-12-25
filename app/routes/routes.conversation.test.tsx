@@ -187,7 +187,7 @@ describe("route modules", () => {
     expect(await screen.findByRole("heading", { name: "Ringkasan laporan" })).toBeTruthy();
   });
 
-  test("a report being filled in and one that is sent each have their title", async () => {
+  test("a report being filled in, one that is sent and one that cannot be opened each have their title", async () => {
     const titleOf = async (sample: unknown, status = 200) => {
       const { data } = unwrap(
         await draft.loader({
@@ -201,8 +201,15 @@ describe("route modules", () => {
     const filling = { title: "Laporan sedang diisi, Respon Bencana BNPB" };
     expect(await titleOf(SAMPLE_DRAFTS.summary)).toEqual(filling);
     expect(await titleOf(SAMPLE_DRAFTS.sent)).toEqual({ title: "Laporan terkirim, Respon Bencana BNPB" });
-    // One that cannot be opened, and a page that failed before it had its words.
-    expect(await titleOf(SAMPLE_FIELD_ERROR, 404)).toEqual(filling);
+    // One that is not found, one that ran out, one that may open in a moment, and a page that failed before it had its
+    // words.
+    expect(await titleOf(apiEnvelope("draft.notFound"), 404)).toEqual({
+      title: "Laporan tidak ditemukan, Respon Bencana BNPB",
+    });
+    expect(await titleOf(apiEnvelope("draft.expired"), 410)).toEqual({
+      title: "Laporan sudah kedaluwarsa, Respon Bencana BNPB",
+    });
+    expect(await titleOf(apiEnvelope("request.unavailable"), 503)).toEqual(filling);
     expect(draft.meta({ data: undefined, matches: [] } as Args)).toEqual([]);
   });
 

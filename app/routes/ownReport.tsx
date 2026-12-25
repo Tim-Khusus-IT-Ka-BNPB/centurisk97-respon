@@ -10,9 +10,16 @@ import type { Route } from "./+types/ownReport";
 
 export const headers = () => ({ "cache-control": "private, no-store", "x-robots-tag": "noindex" });
 
+// The service failing, or too many reads: the same address may answer in a moment.
+const isPassing = (status: number) => status >= 500 || status === 429;
+
 export const meta = (args: Route.MetaArgs) =>
   pageMeta(args, {
-    title: "page.ownReport.title",
+    title:
+      args.data?.kind === "refused" && !isPassing(args.data.status)
+        ? "page.draftMissing.title"
+        : "page.ownReport.title",
+    name: args.data?.kind === "report" ? args.data.report.tracking.ticketNumber : null,
     description: "meta.ownReport.description",
     path: "/",
     index: false,
@@ -49,10 +56,7 @@ export default function OwnReportRoute({ loaderData, actionData }: Route.Compone
       {loaderData.kind === "report" ? (
         <OwnReportScreen report={loaderData.report} origin={root?.origin ?? ""} refusal={actionData ?? null} />
       ) : (
-        <RefusedScreen
-          envelope={loaderData.envelope}
-          transient={loaderData.status >= 500 || loaderData.status === 429}
-        />
+        <RefusedScreen envelope={loaderData.envelope} transient={isPassing(loaderData.status)} />
       )}
     </Page>
   );
