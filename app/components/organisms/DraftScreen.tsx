@@ -19,6 +19,7 @@ import { Page } from "./Page";
 import { ReportFrame } from "./ReportFrame";
 import { ReportLand } from "./ReportLand";
 import { ReportWay } from "./ReportWay";
+import { ToldLine } from "./ToldLine";
 import { WithTicket } from "./WithTicket";
 
 type Loaded = Extract<DraftPageData, { kind: "draft" }>;
@@ -71,7 +72,9 @@ function DraftBodyView({
       {/* A closed chat says so where the box was; its limit is not said twice. */}
       {envelope !== null && isLimit(envelope) && draft.chatClosedUntil === null ? (
         <>
-          <Notice kind="limit">{limitText(t, envelope, now)}</Notice>
+          <Notice kind="limit">
+            <ToldLine answer={envelope}>{limitText(t, envelope, now)}</ToldLine>
+          </Notice>
           <LifeLine />
         </>
       ) : null}
