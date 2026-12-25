@@ -49,7 +49,10 @@ export default function OwnReportRoute({ loaderData, actionData }: Route.Compone
       {loaderData.kind === "report" ? (
         <OwnReportScreen report={loaderData.report} origin={root?.origin ?? ""} refusal={actionData ?? null} />
       ) : (
-        <RefusedScreen envelope={loaderData.envelope} />
+        <RefusedScreen
+          envelope={loaderData.envelope}
+          transient={loaderData.status >= 500 || loaderData.status === 429}
+        />
       )}
     </Page>
   );

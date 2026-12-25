@@ -164,8 +164,13 @@ describe("route modules", () => {
       expect(screen.getByText(/lewat tautan lacak\.$/)).toBeTruthy();
       const way = screen.getByRole("link", { name: "Laporan dari perangkat lain" });
       expect(way.getAttribute("href")).toBe("/reports#reports-link");
+      expect(screen.queryByRole("link", { name: "Muat ulang" })).toBeNull();
       page.unmount();
     }
+    // A service that fails for a moment: the same address again.
+    await refused("request.unavailable", 503);
+    expect((await screen.findByRole("link", { name: "Muat ulang" })).getAttribute("href")).toBe(path);
+    expect(screen.queryByRole("link", { name: "Laporan dari perangkat lain" })).toBeNull();
   });
 
   test("news is started by a post that leads to its draft, or drawn with its refusal", async () => {

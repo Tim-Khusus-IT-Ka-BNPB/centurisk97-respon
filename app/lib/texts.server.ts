@@ -99,8 +99,6 @@ export const PAGE_TEXTS = {
   ],
   draft: [
     ...SHELL,
-    // A passing refusal offers a reload of the same address.
-    "failed.reload",
     "home.report",
     // The victims card points to the missing person form.
     "home.door.missing",
@@ -139,7 +137,13 @@ export const PAGE_TEXTS = {
     "emergency.step.",
   ],
   // A draft that cannot be opened needs only its card's words.
-  refused: [...SHELL, "card.expired.new", "common.retryTime."],
+  refused: [
+    ...SHELL,
+    "card.expired.new",
+    "common.retryTime.",
+    // A passing refusal offers a reload of the same address.
+    "failed.reload",
+  ],
   help: [...SHELL, "help."],
   poster: [...SHELL, "poster."],
   info: [
