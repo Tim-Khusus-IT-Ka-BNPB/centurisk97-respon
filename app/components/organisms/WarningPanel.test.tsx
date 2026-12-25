@@ -385,6 +385,7 @@ describe("warnings to this phone", () => {
     await asked("pontianak").give({ ...SEARCH, items: [place("61.71.01", "Pontianak")] });
     await first.give({ ...SEARCH, items: [place("35.24.01", "Lamongan")] });
     expect(await row("Pontianak")).toBeTruthy();
+    const shown = vi.spyOn(Element.prototype, "scrollIntoView");
     expect(screen.queryByText(/Kec\. Lamongan/)).toBeNull();
     look("babat");
     expect(screen.queryByText(/Kec\. Pontianak/)).toBeNull();

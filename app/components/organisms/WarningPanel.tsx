@@ -107,8 +107,13 @@ function DistrictSearch({
     settle(districts.length === 0 ? { kind: "said", words: t("info.warn.search.none") } : { kind: "found", districts });
   };
   if (picked.length >= MAX_DISTRICTS) return <p className="text-meta text-muted">{t("info.warn.full")}</p>;
+  // The answer comes under the field, which may stand right over the phone's bar.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (search !== null && search.kind !== "asked") box.current?.scrollIntoView({ block: "nearest" });
+  }, [search]);
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={box} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="font-semibold">{t("info.warn.search.label")}</span>
