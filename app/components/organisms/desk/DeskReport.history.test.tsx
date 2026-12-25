@@ -43,17 +43,24 @@ describe("a report on the desk", () => {
     const report = { ...REPORT, news: true, versions, history };
     const view = await renderDesk(<DeskReportView report={report} summary={SUMMARY} />, PATH);
     const news = within(screen.getByRole("region", { name: "Kabar baru dari pelapor, versi 2" }));
-    expect(news.getByRole("listitem").textContent).toBe("Mengungsi: belum didata menjadi 30 orang");
+    expect(news.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Mengungsi: belum didata menjadi 30 orang",
+      "1 foto baru",
+    ]);
     expect(screen.getByText("Kabar baru")).toBeTruthy();
     const told = within(screen.getByRole("region", { name: "Riwayat tiket" }));
     expect(told.getByText("Kabar tambahan, versi 2")).toBeTruthy();
     expect(told.getByText("Pelapor")).toBeTruthy();
     expect(told.getByText("30 orang")).toBeTruthy();
     view.unmount();
-    // Photos alone are news too; news with no version of its own draws nothing.
-    const photos = { ...report, versions: [{ ...(versions[0] as (typeof versions)[0]), changes: [] }] };
-    const second = await renderDesk(<DeskReportView report={photos} summary={SUMMARY} />, PATH);
-    expect(screen.getByText("Pelapor menambah foto. Tidak ada isian yang berubah.")).toBeTruthy();
+    // A video alone is news too; news with no version of its own draws nothing.
+    const video = { ...(versions[0] as (typeof versions)[0]), changes: [], photos: 0, videos: 1 };
+    const second = await renderDesk(
+      <DeskReportView report={{ ...report, versions: [video] }} summary={SUMMARY} />,
+      PATH,
+    );
+    const only = within(screen.getByRole("region", { name: "Kabar baru dari pelapor, versi 2" }));
+    expect(only.getByRole("listitem").textContent).toBe("1 video baru");
     second.unmount();
     await renderDesk(<DeskReportView report={{ ...report, versions: [] }} summary={SUMMARY} />, PATH);
     expect(screen.queryByRole("region", { name: /Kabar baru dari pelapor/ })).toBeNull();

@@ -342,11 +342,7 @@ function News({ report }: { readonly report: DeskReport }) {
         {t("desk.news.title", { version: added.version })}
       </h2>
       <p className="text-meta text-muted tabular-nums">{when(t, "desk.history.at", added.at)}</p>
-      {added.changes.length === 0 ? (
-        <p>{t("desk.news.photosOnly")}</p>
-      ) : (
-        <ChangeList changes={added.changes} hazardType={report.hazardType} />
-      )}
+      <ChangeList changes={added.changes} photos={added.photos} videos={added.videos} hazardType={report.hazardType} />
     </section>
   );
 }
