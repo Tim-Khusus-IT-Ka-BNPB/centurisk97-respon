@@ -1,8 +1,14 @@
 import { z } from "zod";
 import { contactSchema } from "./tracking";
 
-// Who a one-tap emergency goes under, and who to call before the phone's place is known.
-export const oneTapStartSchema = z.object({ name: z.string(), maskedNumber: z.string(), contact: contactSchema });
+// Who a one-tap emergency goes under, with the mark a report that has to wait keeps of them, and who to call before the
+// phone's place is known.
+export const oneTapStartSchema = z.object({
+  name: z.string(),
+  maskedNumber: z.string(),
+  sender: z.string(),
+  contact: contactSchema,
+});
 
 export type OneTapStart = z.infer<typeof oneTapStartSchema>;
 

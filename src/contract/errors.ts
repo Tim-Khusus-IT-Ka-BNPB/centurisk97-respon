@@ -16,6 +16,7 @@ const ERROR_CODES = [
   "draft.nothingToUndo",
   "draft.backLimit",
   "turn.keyReused",
+  "emergency.noSender",
   "place.unavailable",
   "send.failed",
   "tracking.notFound",
@@ -58,6 +59,7 @@ export function errorCopyKey(code: ErrorCode): string {
   if (code.startsWith("limit.")) return code;
   if (code === "draft.expired") return "card.expired.body";
   if (code === "draft.openExists") return "card.confirm.replaceDraft.body";
+  if (code === "emergency.noSender") return "emergency.kept.noSender";
   return `error.${code}`;
 }
 

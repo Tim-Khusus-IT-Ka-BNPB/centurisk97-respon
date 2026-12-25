@@ -282,6 +282,10 @@ export async function removeProfile(
 
 // GET /me: the numbers known on this device or in this session, each with its open draft, and
 // the reports sent from them.
+// A number as its own phone keeps it with a report that waits: the same once it is removed there and entered again.
+export const senderOf = (bindings: ServiceBindings, numberKey: string): Promise<string> =>
+  hmacKey(bindings.settings.keyHmacSecret, "sender", numberKey);
+
 export async function knownReporters(bindings: ServiceBindings, principal: Principal): Promise<MeResponse> {
   const nowMs = bindings.clock.now();
   const where =
@@ -293,23 +297,26 @@ export async function knownReporters(bindings: ServiceBindings, principal: Princ
   const rows = where === null ? [] : await knownProfiles(bindings.db, where, new Date(nowMs - DRAFT_LIFE_MS));
   return {
     reports: await myReports(bindings, principal),
-    knownReporters: rows.map((row) => ({
-      profileId: row.id,
-      name: row.name,
-      maskedNumber: maskNumber(row.number),
-      role: row.role,
-      lastUsedAt: shownAt(row.last_used_at, "WIB"),
-      openDraft:
-        row.draft_id === null
-          ? null
-          : {
-              draftId: row.draft_id,
-              hazardType: row.draft_hazard_type,
-              followUpOf: row.draft_follow_up_of,
-              kind: draftKind(row.draft_follow_up_of, row.draft_emergency),
-              lastActedAt: shownAt(row.draft_last_acted_at as Date, draftZone(row.draft_village_code)),
-            },
-    })),
+    knownReporters: await Promise.all(
+      rows.map(async (row) => ({
+        profileId: row.id,
+        name: row.name,
+        maskedNumber: maskNumber(row.number),
+        sender: await senderOf(bindings, row.number_key),
+        role: row.role,
+        lastUsedAt: shownAt(row.last_used_at, "WIB"),
+        openDraft:
+          row.draft_id === null
+            ? null
+            : {
+                draftId: row.draft_id,
+                hazardType: row.draft_hazard_type,
+                followUpOf: row.draft_follow_up_of,
+                kind: draftKind(row.draft_follow_up_of, row.draft_emergency),
+                lastActedAt: shownAt(row.draft_last_acted_at as Date, draftZone(row.draft_village_code)),
+              },
+      })),
+    ),
     privacyVersion: PRIVACY.version,
     session:
       principal.kind === "session" ? { kind: "reporter" } : principal.kind === "staff" ? { kind: "staff" } : null,

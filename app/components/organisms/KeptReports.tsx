@@ -8,6 +8,7 @@ import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import {
   type DeskAnswer,
   goesByItself,
+  hasNoSender,
   isStored,
   type OfflineReport,
   postKept,
@@ -119,6 +120,8 @@ function KeptReport({
   const [turnedDown, setTurnedDown] = useState(0);
   useFocusOnChange(why, turnedDown);
   const at = savedAt(report.takenAtMs);
+  // Told before any press: until its number is on this phone again, none gets it through.
+  const noSender = hasNoSender(report.clientId);
   const sendNow = async () => {
     setTrying(true);
     const [run] = await Promise.all([
@@ -142,8 +145,9 @@ function KeptReport({
         <p className="tabular-nums">
           {t("emergency.kept.body", { date: longDate(t, at), time: clockTime(at), zone: at.zone })}
         </p>
-      ) : failed === null && report.refused === undefined ? (
-        <p>{waitingText(t, online, null, report.clientId)}</p>
+      ) : null}
+      {failed === null && report.refused === undefined && (noSender || !isStored(report.clientId)) ? (
+        <p>{waitingText(t, online, noSender ? whyItWaits(report.clientId) : null, report.clientId)}</p>
       ) : null}
       {report.refused ? (
         <div id={why} tabIndex={-1}>

@@ -3,6 +3,7 @@ import { envelope } from "../../src/api/envelope";
 import {
   type DeskAnswer,
   dropReport,
+  hasNoSender,
   isAtDesk,
   isStored,
   type KeptPhoto,
@@ -20,6 +21,7 @@ import {
   sendKept,
   sendLive,
   sendWhileOpen,
+  turnsDownTap,
   waitingReports,
   watchKept,
   whyItWaits,
@@ -458,8 +460,36 @@ describe("what a tap that was not taken becomes", () => {
     [429, "limit.oneTap.device", false],
     [429, "limit.oneTap.number", false],
     [422, "request.invalidFields", false],
-  ] as const)("%i %s is kept: %s", (status, code, kept) => {
-    expect(keepsTap(refusal(status, code))).toBe(kept);
+    // Its number is not on this phone, nobody is known here, or the desk is signed in here.
+    [404, "emergency.noSender", false, true],
+    [401, "auth.signInFirst", false, true],
+    [404, "draft.notFound", false, true],
+    [404, "report.notFound", false],
+  ] as const)("%i %s keeps every report: %s", (status, code, all, itself: boolean = all) => {
+    expect(keepsTap(refusal(status, code))).toBe(all);
+    expect(turnsDownTap(refusal(status, code))).toBe(!itself);
+  });
+
+  test("one with nobody to go under waits, says why at once, and holds back none after it", async () => {
+    for (const id of ["theirs", "ours"]) keepReport(report(id));
+    const post = async (one: OfflineReport) =>
+      one.clientId === "theirs" ? refusal(401, "auth.signInFirst") : { kind: "ok" as const, body: SENT };
+    const told = vi.fn((_answer?: DeskAnswer) => hasNoSender("theirs"));
+    const leave = watchKept(told);
+    expect(await sendKept(post, vi.fn())).toMatchObject({ sent: [SENT], left: 1 });
+    expect(told.mock.results[0]?.value).toBe(true);
+    expect(waitingReports()).toEqual([expect.objectContaining({ clientId: "theirs" })]);
+    expect(whyItWaits("theirs")?.error).toMatchObject({ copyKey: "emergency.kept.noSender" });
+    // Its number entered again, it goes.
+    expect((await sendKept(async () => ({ kind: "ok" as const, body: SENT }), vi.fn())).left).toBe(0);
+    expect(hasNoSender("theirs")).toBe(false);
+    leave();
+  });
+
+  test("one sent at once with nobody to go under is kept with why", async () => {
+    vi.stubGlobal("fetch", async () => Response.json(envelope("emergency.noSender"), { status: 404 }));
+    await sendLive(report("live"));
+    expect([waitingReports().length, hasNoSender("live")]).toEqual([1, true]);
   });
 
   test("it is kept before it goes, so a page closed without an answer loses nothing, and dropped at a final answer", async () => {
@@ -588,8 +618,9 @@ describe("while a page is open", () => {
     vi.stubGlobal("fetch", fetched);
     const now = Date.now();
     vi.setSystemTime(now - 300 * 86_400_000);
-    const made = newReport({ lat: 5.1, lon: 97, accuracy: 12, readAt: 1 });
-    expect(made).toMatchObject({ lat: 5.1, lon: 97, accuracyM: 12, takenAtMs: now - 300 * 86_400_000 });
+    const made = newReport({ lat: 5.1, lon: 97, accuracy: 12, readAt: 1 }, "sender-1");
+    const told = { lat: 5.1, lon: 97, accuracyM: 12, sender: "sender-1" };
+    expect(made).toMatchObject({ ...told, takenAtMs: now - 300 * 86_400_000 });
     keepReport(made);
     vi.setSystemTime(now);
     vi.advanceTimersByTime(9000);

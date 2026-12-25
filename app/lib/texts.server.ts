@@ -45,8 +45,6 @@ const KEPT = [
   "limit.oneTap.",
   "limit.address.oneTap",
   "fieldError.emergency.",
-  "error.auth.signInFirst",
-  "error.draft.notFound",
   "error.report.notFound",
   "error.request.",
 ];

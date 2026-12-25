@@ -196,6 +196,22 @@ describe("emergency reports that wait on this phone", () => {
     await waitFor(() => expect(document.activeElement?.contains(lost)).toBe(true));
   });
 
+  test("one whose number is not on this phone says so before any press, and once after one", async () => {
+    keep({ sender: "sender-1" });
+    draw();
+    await screen.findByText("Laporan darurat belum terkirim");
+    const words = text("emergency.kept.noSender");
+    expect(screen.queryByText(words)).toBeNull();
+    answer(() => Response.json(envelope("emergency.noSender"), { status: 404 }));
+    await act(async () => void (await sendKept(postKept, vi.fn())));
+    expect(screen.getByText(words)).toBeTruthy();
+    expect(screen.getByText(/^Disimpan di ponsel ini pada/)).toBeTruthy();
+    press("Kirim sekarang");
+    expect((await screen.findByRole("alert")).textContent).toBe(words);
+    expect(screen.getAllByText(words)).toHaveLength(1);
+    expect(keptReports()).toHaveLength(1);
+  });
+
   test("one that goes by itself is told in its place, and moves nobody", async () => {
     keep();
     draw();

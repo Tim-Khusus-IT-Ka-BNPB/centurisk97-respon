@@ -24,7 +24,12 @@ vi.mock("../../lib/device", () => ({
 
 import { OneTapScreen } from "./OneTapScreen";
 
-const START = { name: "Uji Satu", maskedNumber: "0800****0001", contact: { level: "national" as const } };
+const START = {
+  name: "Uji Satu",
+  maskedNumber: "0800****0001",
+  sender: "sender-1",
+  contact: { level: "national" as const },
+};
 const SENT = {
   ticketNumber: "LA-241126-01",
   trackingToken: "0123456789abcdef0123456789abcdef",
@@ -84,7 +89,7 @@ describe("one tap", () => {
       {
         url: "/api/emergencies",
         // Sent at once, it carries its id but no phone time: it is no kept report.
-        body: { lat: 5.1, lon: 97, accuracyM: 12, clientId: expect.any(String) },
+        body: { lat: 5.1, lon: 97, accuracyM: 12, sender: "sender-1", clientId: expect.any(String) },
       },
     ]);
     expect(screen.getByRole("link", { name: "Lihat dan lengkapi laporan" }).getAttribute("href")).toBe(
@@ -495,6 +500,29 @@ describe("with no signal", () => {
     // Its own report is told once, by the page.
     expect(screen.getAllByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toHaveLength(2);
     expect(screen.getAllByRole("region", { name: "Laporan darurat belum terkirim" })).toHaveLength(1);
+  });
+
+  test("one made under another number has a card of its own, and one whose number is gone waits with why", async () => {
+    const at = { lat: 5, lon: 97, accuracyM: 9, takenAtMs: SAVED_AT };
+    const kept = [
+      { ...at, clientId: "own", sender: "sender-1" },
+      { ...at, clientId: "theirs", sender: "sender-2" },
+    ];
+    localStorage.setItem("respon-offline-reports", JSON.stringify(kept));
+    answer(() => Response.json(envelope("emergency.noSender"), { status: 404 }));
+    const view = draw();
+    const words = text("emergency.kept.noSender");
+    expect(await screen.findByRole("region", { name: "Laporan darurat belum terkirim" })).toBeTruthy();
+    await waitFor(() => expect(point().getByText(words)).toBeTruthy());
+    expect(calls.map(({ body }) => body)).toEqual(kept.map((one) => expect.objectContaining(one)));
+    view.unmount();
+    localStorage.clear();
+    // Pressed on a page opened before the number was taken off: kept, never told as refused.
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    expect(await point().findByText(words)).toBeTruthy();
+    expect(calls.at(-1)?.body).toMatchObject({ sender: "sender-1" });
+    expect(screen.getByRole("button", { name: "Kirim sekarang" })).toBeTruthy();
   });
 
   test("Kirim sekarang sends the one shown, before any that waited longer", async () => {

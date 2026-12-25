@@ -15,7 +15,6 @@ import {
   isAtDesk,
   isFresh,
   keepReport,
-  keepsTap,
   keptReports,
   newReport,
   type OfflineReport,
@@ -25,6 +24,7 @@ import {
   sendKept,
   sendLive,
   sendWhileOpen,
+  turnsDownTap,
   waitingReports,
   watchKept,
   whyItWaits,
@@ -62,10 +62,10 @@ const BUSY: readonly Step["kind"][] = ["reading", "sending"];
 
 // The phone's point to the desk. Nothing is sent without one. With no signal, or a service that does not take it
 // now, it is kept on the phone, with the moment it was made and an id of its own, and sent again until it is taken.
-async function sendPoint(onSending: (clientId: string) => void): Promise<Step> {
+async function sendPoint(sender: string, onSending: (clientId: string) => void): Promise<Step> {
   const read = await readPosition();
   if (read.kind !== "read") return { kind: "noPosition", reason: read.kind };
-  const report = newReport(read.position);
+  const report = newReport(read.position, sender);
   const kept = { kind: "kept", report, limit: null } as const;
   if (navigator.onLine === false) {
     keepReport(report);
@@ -75,8 +75,8 @@ async function sendPoint(onSending: (clientId: string) => void): Promise<Step> {
   onSending(clientId);
   const answer = await sendLive(report);
   if (answer.kind === "ok") return { kind: "sent", clientId, sent: answer.body };
-  if (answer.kind === "refused" && !keepsTap(answer)) return { kind: "refused", clientId, envelope: answer.envelope };
-  return kept;
+  if (turnsDownTap(answer)) return { kind: "refused", clientId, envelope: answer.envelope };
+  return { ...kept, limit: whyItWaits(clientId) };
 }
 
 // What a kept report tells now, from what it told before: a photo is read while the rest is filled in.
@@ -206,10 +206,11 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   const tapped = search.has("ketuk");
   const [step, setStep] = useState<Step>({ kind: "ready" });
   const started = useRef(false);
+  const { sender } = start;
   const send = useCallback(async () => {
     setStep({ kind: "reading" });
-    setStep(await sendPoint((clientId) => setStep({ kind: "sending", clientId })));
-  }, []);
+    setStep(await sendPoint(sender, (clientId) => setStep({ kind: "sending", clientId })));
+  }, [sender]);
   // The report whose photos are on their way.
   const [photosGoing, setPhotosGoing] = useState<string | null>(null);
   const flush = useCallback(async (pressedId?: string) => {
@@ -238,11 +239,13 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     [],
   );
   // One kept before the page was left still waits: it is told again, with the button that sends it. An older one has its
-  // card below: here it would stand in the way of an emergency now.
+  // card below, as one of another number has: here it would stand in the way of an emergency now.
   useEffect(() => {
-    const report = waitingReports().findLast((one) => isFresh(one) && one.refused === undefined);
+    const report = waitingReports().findLast(
+      (one) => isFresh(one) && one.refused === undefined && (one.sender ?? sender) === sender,
+    );
     if (report) setStep({ kind: "kept", report, limit: whyItWaits(report.clientId) });
-  }, []);
+  }, [sender]);
   // "Kirim sekarang": the button says it is on its way, and what did not go again is told beside it.
   const [trying, setTrying] = useState(false);
   const [tries, setTries] = useState(0);

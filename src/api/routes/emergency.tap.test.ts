@@ -93,6 +93,43 @@ describe("one tap", () => {
     expect([again.status, again.error.error.code]).toEqual([429, "limit.oneTap.device"]);
   });
 
+  test("a kept report goes under the number it was made with alone, and waits while that is not on the phone", async () => {
+    const phone = browser(fetchApi);
+    const number = freshNumber().typed;
+    await startDraft(phone, number, "Uji Lama");
+    const me = async () =>
+      (await phone.call("GET", "/me")).json as {
+        knownReporters: { profileId: string; sender: string; name: string }[];
+      };
+    const [own] = (await me()).knownReporters;
+    const { sender } = (await phone.call("GET", "/emergencies/start")).json as { sender: string };
+    expect(own).toMatchObject({ name: "Uji Lama", sender });
+    const kept = { ...HERE, clientId: crypto.randomUUID(), takenAtMs: clock.now(), sentAtMs: clock.now(), sender };
+    await phone.call("DELETE", `/me/profiles/${own?.profileId}`, { confirm: true });
+    // Nobody known, then somebody else: it goes under neither.
+    for (const _known of ["nobody", "another"]) {
+      const waits = await tap(phone, kept);
+      expect([waits.status, waits.error.error]).toMatchObject([
+        404,
+        { code: "emergency.noSender", copyKey: "emergency.kept.noSender" },
+      ]);
+      await startDraft(phone, freshNumber().typed, "Orang Lain");
+    }
+    // Its number entered again, another one used after it.
+    await startDraft(phone, number, "Uji Lama");
+    clock.advance(60_000);
+    await startDraft(phone, freshNumber().typed, "Orang Lain");
+    expect((await me()).knownReporters[0]?.name).toBe("Orang Lain");
+    const sent = await tap(phone, kept);
+    expect(sent.status, JSON.stringify(sent.json)).toBe(201);
+    const { ticketNumber } = sent.json as { ticketNumber: string };
+    expect(
+      await query`select v.reporter_name from report_version v join report r on r.id = v.report_id
+        where r.ticket_number = ${ticketNumber}`,
+    ).toEqual([{ reporter_name: "Uji Lama" }]);
+    expect((await tap(phone, kept)).json).toMatchObject({ ticketNumber });
+  });
+
   test("sends the phone's point under the reporter known there, with nothing else told", async () => {
     const phone = await boundPhone();
     const start = await phone.call("GET", "/emergencies/start");

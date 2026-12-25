@@ -27,16 +27,21 @@ import type { ServiceBindings } from "./bindings";
 import { at, draftZone } from "./draftView";
 import { checkLimits, giveBack, type LimitRefusal } from "./limits";
 import { locatePlace } from "./places";
+import { senderOf } from "./reporters";
 import { contactOf, trackingOf, trackingToken } from "./tracking";
 import { messageLimits } from "./turn";
 
 export type Reporter = Extract<Principal, { kind: "device" | "session" }>;
 
 // The reporter last used on this phone or in this session. One tap reports under a reporter who
-// has agreed before; nobody else is known here, and nothing is kept of them.
-async function reporterOf(bindings: ServiceBindings, principal: Reporter): Promise<ProfileRow | null> {
+// has agreed before; nobody else is known here, and nothing is kept of them. A report that names who made it goes under
+// them alone, and under nobody while their number is not on this phone.
+async function reporterOf(bindings: ServiceBindings, principal: Reporter, sender?: string): Promise<ProfileRow | null> {
   const where = principal.kind === "device" ? { deviceId: principal.deviceId } : { reporterId: principal.reporterId };
-  return (await knownProfiles(bindings.db, where, new Date(bindings.clock.now())))[0] ?? null;
+  const known = await knownProfiles(bindings.db, where, new Date(bindings.clock.now()));
+  if (sender === undefined) return known[0] ?? null;
+  for (const one of known) if ((await senderOf(bindings, one.number_key)) === sender) return one;
+  return null;
 }
 
 export async function oneTapStart(bindings: ServiceBindings, principal: Reporter): Promise<OneTapStart | null> {
@@ -47,6 +52,7 @@ export async function oneTapStart(bindings: ServiceBindings, principal: Reporter
   return {
     name: profile.name,
     maskedNumber: maskNumber(profile.number),
+    sender: await senderOf(bindings, profile.number_key),
     contact: report === null ? { level: "national" } : (await trackingOf(bindings, report)).contact,
   };
 }
@@ -72,6 +78,8 @@ export type OfflineDetails = {
   // How long ago the page that sends it made it, by no clock that can be set; none from a page opened since.
   readonly ageMs?: number;
   readonly clientId?: string;
+  // Who it was made under. A report kept by an earlier version of the page names nobody.
+  readonly sender?: string;
 };
 
 // The report sent before under this id, answered again only to its own number on its own phone. To any
@@ -103,7 +111,7 @@ export async function oneTapEmergency(
   reading: PlacePoint & OfflineDetails,
 ): Promise<OneTapAnswer> {
   const db = bindings.db;
-  const profile = await reporterOf(bindings, principal);
+  const profile = await reporterOf(bindings, principal, reading.sender);
   const consent = profile === null ? null : await latestConsent(db, profile.id);
   if (profile === null || consent === null) return { kind: "unknownReporter" };
   // Before anything is counted: a repeat is answered with its ticket, another reporter's id refused.

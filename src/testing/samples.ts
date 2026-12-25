@@ -469,6 +469,7 @@ export const SAMPLE_ME: MeResponse = {
       profileId: "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
       name: "Uji Satu",
       maskedNumber: "0800****0001",
+      sender: "sender-1",
       role: "citizen",
       lastUsedAt: at("2026-11-23T01:00:00.000Z"),
       openDraft: {

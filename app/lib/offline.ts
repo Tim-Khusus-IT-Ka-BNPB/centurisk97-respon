@@ -22,6 +22,9 @@ export type OfflineReport = {
   readonly lon: number;
   readonly accuracyM: number;
   readonly takenAtMs: number;
+  // Who it was made under, by the service's mark of their number: it goes under nobody else. None from an earlier
+  // version of the page.
+  readonly sender?: string;
   readonly hazardType?: string;
   readonly victims?: "yes" | "no" | "unknown";
   readonly photos?: readonly KeptPhoto[];
@@ -36,9 +39,9 @@ const KEY = "respon-offline-reports";
 // When each report of this page was made, by a measure no clock put right in between can change.
 const madeAt = new Map<string, number>();
 
-// A report of the point the phone read now, under an id of its own.
-export function newReport({ lat, lon, accuracy }: Position): OfflineReport {
-  const report = { clientId: crypto.randomUUID(), lat, lon, accuracyM: accuracy, takenAtMs: Date.now() };
+// A report of the point the phone read now, under an id of its own and the one who reports.
+export function newReport({ lat, lon, accuracy }: Position, sender: string): OfflineReport {
+  const report = { clientId: crypto.randomUUID(), lat, lon, accuracyM: accuracy, takenAtMs: Date.now(), sender };
   madeAt.set(report.clientId, performance.now());
   return report;
 }
@@ -210,10 +213,21 @@ export async function removeReport(clientId: string): Promise<boolean> {
 type Post = (body: OfflineReport) => Promise<Answer<OneTapSent>>;
 type PostPhoto = (clientId: string, index: number, photo: KeptPhoto, savedAtMs: number) => Promise<Answer<unknown>>;
 
-// Not carried, too soon after the last, or the service down: it waits for the next time. Anything else the desk
-// turned down for good.
+type Refusal = Extract<Answer<unknown>, { kind: "refused" }>;
+
+// The number it was made under is not on this phone now, or nobody is known here: it waits until they are.
+const NO_SENDER: readonly ErrorEnvelope["error"]["code"][] = [
+  "auth.signInFirst",
+  "emergency.noSender",
+  "draft.notFound",
+];
+const lacksSender = ({ envelope }: Refusal) => NO_SENDER.includes(envelope.error.code);
+
+// Not carried, too soon after the last, the service down, or nobody to go under: it waits for the next time. Anything
+// else the desk turned down for good.
 const waits = (answer: Answer<unknown>) =>
-  answer.kind === "unreachable" || (answer.kind === "refused" && (answer.status === 429 || answer.status >= 500));
+  answer.kind === "unreachable" ||
+  (answer.kind === "refused" && (answer.status === 429 || answer.status >= 500 || lacksSender(answer)));
 
 // The first of a report's photos that has not gone yet; the same picture taken twice is two.
 function nextPhoto(photos: readonly KeptPhoto[], gone: readonly string[]): KeptPhoto | undefined {
@@ -246,9 +260,17 @@ type Run = {
   readonly left: number;
 };
 
-// Why the desk made one wait at its last try: a limit of the phone or the number itself, in the service's own words.
+// Why the desk made one wait at its last try: a limit of the phone or the number itself, in the service's own words, or
+// that its number is not on this phone.
 const reasons = new Map<string, ErrorEnvelope>();
 export const whyItWaits = (clientId: string): ErrorEnvelope | null => reasons.get(clientId) ?? null;
+export const hasNoSender = (clientId: string): boolean =>
+  whyItWaits(clientId)?.error.copyKey === "emergency.kept.noSender";
+function noteWhy(clientId: string, refusal: Refusal): void {
+  const { envelope } = refusal;
+  const error = { ...envelope.error, copyKey: "emergency.kept.noSender" };
+  reasons.set(clientId, lacksSender(refusal) ? { ...envelope, error } : envelope);
+}
 
 // Sends what is kept, oldest first, each report with its photos. A refused report stays with why, on whatever page it
 // was turned down, and goes no more; one the network did not carry, or one sent too soon after the last, stays for the next time, and so
@@ -291,7 +313,8 @@ async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
       }
     } else {
       if (answer.kind === "unreachable" || keepsTap(answer)) break;
-      reasons.set(report.clientId, answer.envelope);
+      noteWhy(report.clientId, answer);
+      tell();
       continue;
     }
     dropReport(report.clientId);
@@ -376,15 +399,19 @@ export async function sendLive(report: OfflineReport): Promise<Answer<OneTapSent
     keepReport({ ...report, arrived });
     tell({ clientId: report.clientId, sent: arrived });
   }
-  if (answer.kind === "ok" || (answer.kind === "refused" && !keepsTap(answer))) dropReport(report.clientId);
+  if (answer.kind === "refused" && lacksSender(answer)) noteWhy(report.clientId, answer);
+  if (answer.kind === "ok" || turnsDownTap(answer)) dropReport(report.clientId);
   else tell();
   return answer;
 }
 
-// Whether a tap refused now is kept and sent again by itself: the service failed, or the network this phone shares
-// with others sent too many. A limit of the phone or the number itself is told instead.
-export const keepsTap = ({ status, envelope }: Extract<Answer<unknown>, { kind: "refused" }>) =>
+// Whether every report waits now: the service failed, or the network this phone shares with others sent too many.
+export const keepsTap = ({ status, envelope }: Refusal) =>
   status >= 500 || envelope.error.code === "limit.address.oneTap";
+// Whether a tap refused now is told instead of kept and sent again by itself, as at a limit of the phone or the number
+// itself.
+export const turnsDownTap = (answer: Answer<unknown>): answer is Refusal =>
+  answer.kind === "refused" && !keepsTap(answer) && !lacksSender(answer);
 
 // A report kept on the phone goes with when it was saved and when it is sent, both by the phone's
 // clock, and with how old it is by this page's own measure when it was made here: the desk marks one more than 2 hours

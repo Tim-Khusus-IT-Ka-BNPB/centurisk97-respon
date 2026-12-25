@@ -70,6 +70,8 @@ export const meResponseSchema = z.object({
       profileId: z.uuid(),
       name: z.string(),
       maskedNumber: z.string(),
+      // Its mark for a report that waits on this phone: the same whenever this number is entered.
+      sender: z.string(),
       role: reporterRoleSchema,
       lastUsedAt: timeSchema,
       openDraft: z
