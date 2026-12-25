@@ -30,8 +30,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   return data({ envelope: acted.envelope, typed: acted.typed }, { status: acted.status });
 }
 
-// A photo of 5 MB takes its time on a weak signal.
-const SEND_TIMEOUT_MS = 60_000;
+// A photo takes its time on a weak signal.
+const SEND_TIMEOUT_MS = 120_000;
 
 // With script a report that does not get through keeps the form as it is, and the page says so by the button.
 export async function clientAction({ request, serverAction }: Route.ClientActionArgs) {

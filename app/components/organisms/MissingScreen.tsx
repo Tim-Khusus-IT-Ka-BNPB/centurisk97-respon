@@ -4,6 +4,7 @@ import { Form, Link, useActionData, useNavigation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { RELATIONS, SEXES } from "../../../src/domain/missingPerson";
 import { cn } from "../../lib/cn";
+import { preparePhoto } from "../../lib/device";
 import { firstInvalid, problemOf, problemText } from "../../lib/envelope";
 import { useFocusOnChange, useSubmitInMemory } from "../../lib/hooks";
 import { SECTION_TITLE } from "../../lib/look";
@@ -33,6 +34,16 @@ const ORDER = [
   "waitPlace",
 ] as const;
 const takesFocus = (envelope: ErrorEnvelope | null, name: string) => firstInvalid(envelope, ORDER) === name;
+
+// The photo drawn smaller, as the report's own are, so it gets through on a weak line; one this phone cannot draw goes
+// as it is, for the service to judge.
+async function withSmallPhoto(form: FormData): Promise<FormData> {
+  const photo = form.get("photo");
+  if (!(photo instanceof File) || photo.size === 0) return form;
+  const small = await preparePhoto(photo).catch(() => null);
+  if (small !== null) form.set("photo", new File([new Uint8Array(small)], photo.name, { type: "image/jpeg" }));
+  return form;
+}
 
 // A choice drawn as a tile: the whole tile takes the tap, and the picked one is marked by more than colour.
 const tile =
@@ -362,7 +373,7 @@ function Report({
   readonly lost: boolean;
 }) {
   const t = useText();
-  const submitInMemory = useSubmitInMemory();
+  const submitInMemory = useSubmitInMemory({}, withSmallPhoto);
   const sending = useNavigation().formMethod === "POST";
   // The form stays once drawn, with all typed in it, whatever the next search comes to; a report sent ends it.
   const [kept, keep] = useState<readonly MissingVillage[] | null>(null);

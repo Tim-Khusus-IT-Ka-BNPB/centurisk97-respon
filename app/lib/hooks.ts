@@ -104,7 +104,11 @@ export function useOfflineEmergency(): boolean {
 
 // The submit of a form with a file input: the files go as copies in memory (see uploads.ts). Pressed again while it
 // is on its way, it does nothing. With no script the browser posts the form itself.
-export function useSubmitInMemory(options: SubmitOptions = {}): (event: FormEvent<HTMLFormElement>) => void {
+export function useSubmitInMemory(
+  options: SubmitOptions = {},
+  // The last hand on the copy before it goes.
+  ready: (copy: FormData) => FormData | Promise<FormData> = (copy) => copy,
+): (event: FormEvent<HTMLFormElement>) => void {
   const submit = useSubmit();
   const sending = useRef(false);
   return (event) => {
@@ -125,3 +129,4 @@ export function useSubmitInMemory(options: SubmitOptions = {}): (event: FormEven
       });
   };
 }
+      .then(ready)

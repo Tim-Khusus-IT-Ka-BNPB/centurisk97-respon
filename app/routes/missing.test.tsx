@@ -8,13 +8,20 @@ import { ALL_TEXTS, never } from "../testing/render";
 import type { Args } from "../testing/routes";
 import MissingRoute, * as missing from "./missing";
 
-// jsdom's form cannot carry a file to a request; that the photo goes too is hooks.test's to prove.
+// jsdom's form cannot carry a file to a request; that the photo goes too is hooks.test's to prove. The copy stands in
+// for one that holds the photo picked, and what becomes of that photo is told in `carried`.
+const carried = vi.hoisted(() => ({ photo: null as File | null, sent: [] as unknown[] }));
 vi.mock("../lib/uploads", () => ({
   withFilesInMemory: async (form: FormData) => {
     form.delete("photo");
+    const { get } = form;
+    form.get = (name) => (name === "photo" ? carried.photo : get.call(form, name));
+    form.set = (name, value) => void carried.sent.push([name, value]);
     return form;
   },
 }));
+const preparePhoto = vi.hoisted(() => vi.fn());
+vi.mock("../lib/device", async (actual) => ({ ...(await actual<typeof import("../lib/device")>()), preparePhoto }));
 
 const village = (n: number): MissingVillage => ({
   code: `11.08.01.200${n}`,
@@ -51,6 +58,9 @@ const scrolled: [string, unknown][] = [];
 beforeEach(() => {
   reading = read;
   sending = never;
+  carried.photo = null;
+  carried.sent.length = 0;
+  preparePhoto.mockReset();
   reads = [];
   posts = 0;
   scrolled.length = 0;
@@ -207,6 +217,35 @@ describe("a report sent", () => {
   test("that does not get through keeps the whole form, the photo too, and says so by the button", async () => {
     await open("/missing?q=dua");
     fill();
+  test("carries the photo drawn smaller, or as it is where this phone cannot draw it", async () => {
+    await open("/missing?q=dua");
+    fill();
+    // What the form holds with no photo picked.
+    for (const [photo, drawn] of [
+      [new File([], ""), async () => new Uint8Array([9])],
+      [picture, async () => null],
+      [picture, () => Promise.reject(new Error("no canvas"))],
+      [picture, async () => new Uint8Array([9, 9])],
+    ] as const) {
+      carried.photo = photo;
+      preparePhoto.mockImplementation(drawn);
+      const before = posts;
+      sending = async () => ({ envelope: refusal(["name"]), typed: {} });
+      send();
+      await waitFor(() => expect(posts).toBe(before + 1));
+      await screen.findByRole("button", { name: "Kirim laporan orang hilang" });
+    }
+    expect(preparePhoto).toHaveBeenCalledTimes(3);
+    const [name, small] = carried.sent[0] as [string, File];
+    expect([carried.sent.length, name, small.name, small.type, small.size]).toEqual([
+      1,
+      "photo",
+      "foto.jpg",
+      "image/jpeg",
+      2,
+    ]);
+  });
+
     sending = lostRead;
     // Nothing else could be read either.
     reading = lostRead;
@@ -285,7 +324,7 @@ test("opened for the first time, a page that does not come is no form to keep", 
   await expect(missing.clientLoader(asked)).rejects.toThrow("offline");
 });
 
-test("a report has a minute to get through, for a photo on a weak signal", async () => {
+test("a report has two minutes to get through, for a photo on a weak signal", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {
     const body = new FormData();
@@ -301,7 +340,7 @@ test("a report has a minute to get through, for a photo on a weak signal", async
       } as Args);
       void came.then(() => (ended = true));
     });
-    await vi.advanceTimersByTimeAsync(59_000);
+    await vi.advanceTimersByTimeAsync(119_000);
     expect(ended).toBe(false);
     await vi.advanceTimersByTimeAsync(1_000);
     expect(await answer.came).toEqual({ envelope: null, typed: { name: ["Uji Hilang"] }, networkLost: true });
