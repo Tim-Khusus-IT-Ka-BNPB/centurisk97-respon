@@ -1,4 +1,5 @@
 import { makeText, type Texts } from "../../src/copy/text";
+import { FAILED_TEXTS } from "./failedTexts";
 
 // The one share picture of every page, served from the static files.
 const SHARE_IMAGE = { path: "/og/respon.png", width: "1200", height: "630", type: "image/png" } as const;
@@ -23,20 +24,32 @@ type RootData = { readonly origin?: string; readonly mainOrigin?: string; readon
 const rootOf = (matches: MetaArgs["matches"]): RootData =>
   (matches.find((match) => match?.id === "root")?.data as RootData | undefined) ?? {};
 
+// A page left open while the site changed may be handed words that lack one named here. The head is drawn outside the
+// page that says so (FailedScreen), so the site's name, which ships with the script, stands in for it.
+const headWords = (texts: Texts) => {
+  const t = makeText(texts);
+  return (key: string) => {
+    try {
+      return t(key, { appName: "app.name" });
+    } catch {
+      return FAILED_TEXTS["app.name"] as string;
+    }
+  };
+};
+
 // Title, description, canonical address, search directive and share card of a page, all from the catalogue.
 export function pageMeta({ data, matches }: MetaArgs, keys: PageMetaKeys) {
   if (data?.texts === undefined) return [];
-  const t = makeText(data.texts);
-  const params = { appName: "app.name" };
-  const title = t(keys.title, params);
-  const description = t(keys.description, params);
+  const t = headWords(data.texts);
+  const title = t(keys.title);
+  const description = t(keys.description);
   const root = rootOf(matches);
   const origin = root.origin ?? "";
   // Every address names the main one as the page's own, so a search engine lists that address alone.
   const url = `${root.mainOrigin ?? origin}${keys.path}`;
   const image = `${origin}${SHARE_IMAGE.path}`;
   const index = root.indexable === true && keys.index !== false;
-  const imageAlt = t("meta.image.alt", params);
+  const imageAlt = t("meta.image.alt");
   return [
     { title },
     { name: "description", content: description },

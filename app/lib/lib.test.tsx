@@ -91,6 +91,16 @@ describe("copy for a page", () => {
     expect(robots(undefined)).toEqual({ name: "robots", content: "noindex, nofollow" });
   });
 
+  test("a word the page left open does not have leaves the site's name in its place, never a broken page", () => {
+    const tags = pageMeta(
+      { data: { texts: { "app.name": "Pantau", "page.help.title": "Bantuan, {newName}" } }, matches: [] },
+      { title: "page.help.title", description: "meta.help.description", path: "/help" },
+    );
+    expect(tags[0]).toEqual({ title: "Respon Bencana BNPB" });
+    expect(tags[1]).toEqual({ name: "description", content: "Respon Bencana BNPB" });
+    expect(tags).toContainEqual({ property: "og:site_name", content: "Pantau" });
+  });
+
   test("a private page is not indexed, and nothing is said before the page has copy", () => {
     const texts = {
       "app.name": "Pantau",
