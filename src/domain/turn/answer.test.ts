@@ -336,6 +336,7 @@ describe("the same event", () => {
     offers: [
       { ...offer, hazardType: "flood" as const, hazardSubtype: "flashFlood", eventTime: timed },
       { ...offer, ticketNumber: "LA-231126-02", hazardType: "drought" as const },
+      { ...offer, ticketNumber: "LA-231126-03", hazardType: "other" as const, eventTime: timed },
     ],
   };
   const pick = (...optionIds: string[]) => apply({ kind: "sameEvent" }, answer(optionIds), with_({}, { sameEvent }));
@@ -356,6 +357,16 @@ describe("the same event", () => {
 
   test("a report with no subtype or time gives only its kind", () => {
     expect(states(pick("drought"))).toEqual({ hazardType: tapped("drought") });
+  });
+
+  test("a report whose kind is not known yet is joined without one, so the kind is asked", () => {
+    expect(pick("other")).toEqual({
+      kind: "applied",
+      content: with_(
+        { eventTime: { state: "value", value: timed, origin: "system" } },
+        { sameEvent: { ...sameEvent, answered: true, joined: "LA-231126-03" } },
+      ),
+    });
   });
 
   test("no is a report of its own", () => {

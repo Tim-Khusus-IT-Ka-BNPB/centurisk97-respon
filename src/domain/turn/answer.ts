@@ -79,14 +79,17 @@ function answerVictims(answer: CardAnswer, content: DraftContent): Applied {
 }
 
 // The same event as a report nearby: its kind, subtype and time are taken from it, the rest asked as
-// usual. "none" goes on as a report of its own.
+// usual, and so is a kind that report does not know yet. "none" goes on as a report of its own.
 function answerSameEvent(answer: CardAnswer, content: DraftContent): Applied {
   const [picked, ...rest] = answer.optionIds;
   const sameEvent = content.sameEvent as SameEvent;
   const offer = sameEvent.offers.find((one) => one.hazardType === picked);
   if (rest.length > 0 || (offer === undefined && picked !== "none")) return STALE;
   if (offer === undefined) return applied({ ...content, sameEvent: { ...sameEvent, answered: true } });
-  const taken: FieldStatesPatch = { hazardType: { state: "value", value: offer.hazardType, origin: "tappedOption" } };
+  const taken: FieldStatesPatch =
+    offer.hazardType === "other"
+      ? {}
+      : { hazardType: { state: "value", value: offer.hazardType, origin: "tappedOption" } };
   if (offer.hazardSubtype !== null)
     taken.hazardSubtype = { state: "value", value: offer.hazardSubtype, origin: "system" };
   if (offer.eventTime !== null) taken.eventTime = { state: "value", value: offer.eventTime, origin: "system" };

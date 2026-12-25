@@ -330,7 +330,12 @@ function sameEventCard(base: CardBase, sameEvent: SameEvent, zone: Zone): Card {
     fieldId: "sameEvent",
     options: [
       ...sameEvent.offers.map((offer) =>
-        option(offer.hazardType, `card.sameEvent.yes.${offer.hazardType}`, "card.sameEvent.yesNote"),
+        option(
+          offer.hazardType,
+          `card.sameEvent.yes.${offer.hazardType}`,
+          // A report whose kind is not known yet has none to give.
+          offer.hazardType === "other" ? null : "card.sameEvent.yesNote",
+        ),
       ),
       option("none", "card.sameEvent.no", "card.sameEvent.noNote"),
     ],

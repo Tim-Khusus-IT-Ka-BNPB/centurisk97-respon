@@ -146,4 +146,23 @@ describe("the same event", () => {
     expect((await reachOffer(village)).draft.card).toMatchObject({ fieldId: "hazardType" });
     expect(old).not.toBe(closed);
   });
+
+  test("a one-tap report whose kind nobody knows yet is joined, and the kind is asked", async () => {
+    const first = browser(fetchApi);
+    await startDraft(first, freshNumber().typed);
+    const tap = await first.call("POST", "/emergencies", { lat: 5.14705, lon: 97.0482, accuracyM: 12 });
+    expect(tap.status, JSON.stringify(tap.json)).toBe(201);
+    clock.advance(HOUR);
+    const { phone, draft } = await reachOffer("11.08.03.2031");
+    expect((draft.card as { options: { id: string; noteKey: string | null }[] }).options).toMatchObject([
+      { id: "other", noteKey: null },
+      { id: "none", noteKey: "card.sameEvent.noNote" },
+    ]);
+    const joined = await answer(phone, draft, ["other"]);
+    expect(joined.status).toBe(200);
+    expect(joined.draft.card).toMatchObject({ fieldId: "hazardType" });
+    expect(joined.draft.transcript.map((line) => ("copyKey" in line ? line.copyKey : ""))).not.toContain(
+      "safety.other",
+    );
+  });
 });
