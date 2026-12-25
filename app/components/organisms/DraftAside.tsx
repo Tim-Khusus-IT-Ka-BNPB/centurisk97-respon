@@ -2,6 +2,7 @@ import { Icon, ProgressBar } from "@centurisk97/platform/kit";
 import { Link } from "react-router";
 import type { DraftBody } from "../../../src/contract/draft";
 import { clockTime, longDate } from "../../../src/copy/time";
+import { openInSight } from "../../lib/hooks";
 import { toldOfDanger } from "../../lib/sigapPose";
 import { useText } from "../../lib/text";
 import { LifeLine } from "./LifeLine";
@@ -44,7 +45,7 @@ export function DraftAside({ draft }: { readonly draft: DraftBody }) {
       <div className="flex flex-col border-t border-line pt-1">
         {/* With the chat closed there is no box to type them in. */}
         {draft.chatClosedUntil === null ? (
-          <details className="group">
+          <details className="group" onToggle={openInSight}>
             <summary className="flex min-h-target-min list-none items-center justify-between gap-2 font-semibold [&::-webkit-details-marker]:hidden">
               {t("about.words.title")}
               <Icon name="chevronRight" className="size-4 shrink-0 rotate-90 group-open:-rotate-90" />

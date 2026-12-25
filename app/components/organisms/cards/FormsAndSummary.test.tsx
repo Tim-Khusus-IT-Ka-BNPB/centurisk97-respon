@@ -256,6 +256,20 @@ describe("the chronology review", () => {
     expect(await screen.findByText("0 dari 0 huruf")).toBeTruthy();
     expect(document.querySelector("details")?.open).toBe(false);
   });
+
+  test("Tambah keterangan opens the box in sight with the focus in it; closed again, nothing moves", async () => {
+    draw(SAMPLE_DRAFTS.chronologyReview);
+    await screen.findByText("0 dari 300 huruf");
+    const part = document.querySelector("details") as HTMLDetailsElement;
+    const seen = vi.spyOn(part, "scrollIntoView").mockImplementation(() => {});
+    part.open = true;
+    fireEvent(part, new Event("toggle"));
+    expect(document.activeElement).toBe(screen.getByRole("textbox"));
+    expect(seen).toHaveBeenCalledTimes(1);
+    part.open = false;
+    fireEvent(part, new Event("toggle"));
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("summary and the end of a draft", () => {

@@ -105,6 +105,15 @@ describe("Sigap beside the conversation", () => {
     await screen.findByRole("link", { name: "Telepon 112" });
     expect(screen.queryByText("Turut prihatin") !== null).toBe(sorry);
   });
+
+  test("the words that work in the box come into sight when opened, above the 112 line", async () => {
+    renderPage(<DraftAside draft={SAMPLE_DRAFTS.choice} />);
+    const part = (await screen.findByText("Kata yang bisa Anda ketik")).closest("details") as HTMLDetailsElement;
+    const seen = vi.spyOn(part, "scrollIntoView").mockImplementation(() => {});
+    part.open = true;
+    fireEvent(part, new Event("toggle"));
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
 });
 
 // The step's words are one line with its name in bold.

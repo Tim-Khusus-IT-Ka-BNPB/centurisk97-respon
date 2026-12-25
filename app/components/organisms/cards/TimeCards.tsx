@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 import type { Card } from "../../../../src/contract/card";
 import { rowParts } from "../../../../src/copy/values";
 import { problemOf, problemText } from "../../../lib/envelope";
-import { useFocusOnChange } from "../../../lib/hooks";
+import { openInSight, useFocusOnChange } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
 import { CardShell, TurnForm, useDraftView, useFocusField, usePostedOptions, usePostedValue } from "./CardShell";
 import { OptionAction, SaveAction, useCharCount } from "./FormCards";
@@ -198,6 +198,8 @@ export function ChronologyReviewCard({ card }: { readonly card: Extract<Card, { 
   const { envelope } = useDraftView();
   const focus = useFocusField(["note"]);
   const note = usePostedValue("note", null);
+  // Drawn open, it is what the reporter was at: the page is at its field already.
+  const open = focus === "note" || note !== "";
   const count = useCharCount(note);
   const box = card.fields[0];
   const max = box?.maxLength ?? 0;
@@ -211,8 +213,12 @@ export function ChronologyReviewCard({ card }: { readonly card: Extract<Card, { 
     >
       <p className="rounded-control bg-shoal px-4 py-3">{text}</p>
       <TurnForm>
-        <details open={focus === "note" || note !== ""} className="group flex flex-col gap-3">
-          <summary className="flex min-h-target cursor-pointer items-center rounded-control border border-control bg-surface px-4 font-semibold">
+        <details
+          open={open}
+          onToggle={open ? undefined : (event) => openInSight(event, "note")}
+          className="group flex flex-col gap-3"
+        >
+          <summary className="flex min-h-target cursor-pointer items-center rounded-control border border-control bg-surface px-4 font-semibold group-open:border-primary">
             {t("card.chronologyReview.add")}
           </summary>
           <div className="mt-3 flex flex-col gap-3">

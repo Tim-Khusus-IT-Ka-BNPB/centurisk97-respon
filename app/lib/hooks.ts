@@ -1,5 +1,5 @@
 import { errorIdOf } from "@centurisk97/platform/kit";
-import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type FormEvent, type SyntheticEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type SubmitOptions, useNavigation, useSubmit } from "react-router";
 import { INTENT } from "./turnForm";
 import { withFilesInMemory } from "./uploads";
@@ -17,6 +17,13 @@ function focusWithError(id: string): void {
   element?.focus({ preventScroll: error !== null });
   if (error !== null)
     for (const one of [error, element]) one?.scrollIntoView({ block: "nearest", behavior: "instant" });
+}
+
+// A part of the page just opened comes into sight whole, and the field in it takes the focus.
+export function openInSight({ currentTarget }: SyntheticEvent<HTMLDetailsElement>, fieldId?: string): void {
+  if (!currentTarget.open) return;
+  if (fieldId) document.getElementById(fieldId)?.focus({ preventScroll: true });
+  currentTarget.scrollIntoView({ block: "nearest" });
 }
 
 // Moves focus to an element when the trigger changes after the first render. The first render

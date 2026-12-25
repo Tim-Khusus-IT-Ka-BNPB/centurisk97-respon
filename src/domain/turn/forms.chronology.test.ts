@@ -12,7 +12,7 @@ const context: AnswerContext = {
   zone: "WIB",
   reporter: { name: "Uji Satu", number: "+6280000000001" },
   phraseOf: (key) => `phrase ${key.split(".").slice(-2, -1)[0]}`,
-  photoCount: 0,
+  takenCount: 0,
 };
 const tapped = (value: string): FieldState => ({ state: "value", value, origin: "tappedOption" });
 const with_ = (states: FieldStates, extra: Partial<DraftContent> = {}): DraftContent => ({
@@ -148,10 +148,15 @@ describe("guided chronology", () => {
   test("a note of 301 is refused and 300 passes; the sentences built from the taps are never refused", () => {
     const review = { kind: "chronologyReview" } as const;
     const answered = with_(flood, { chronology: { steps: [["heavyRain"]], otherText: {} } });
-    const label = "field.chronology.label";
     expect(apply(review, answer([], { note: "a".repeat(301) }), answered)).toEqual({
       kind: "invalid",
-      errors: [{ fieldId: "note", rule: "text.tooLong", params: { label, length: 301, max: 300 } }],
+      errors: [
+        {
+          fieldId: "note",
+          rule: "text.tooLong",
+          params: { label: "card.chronologyReview.add", length: 301, max: 300 },
+        },
+      ],
     });
     // A reporter cannot shorten what the app wrote from their taps: a long story still goes on.
     const long = { ...context, phraseOf: () => "b".repeat(599) };

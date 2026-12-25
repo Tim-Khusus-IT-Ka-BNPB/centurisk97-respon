@@ -299,12 +299,11 @@ export function answerChronologyReview(answer: CardAnswer, content: DraftContent
   const typed = option === "done" ? "" : tidy(answer.values.note ?? "");
   const words = [story, typed === "" ? null : maskText(typed, context.reporter)];
   const note = words.filter((part) => part !== null).join(" ") || null;
-  const label = "field.chronology.label";
   if (typed.length > LENGTHS.chronologyNote.max)
     return invalid({
       fieldId: "note",
       rule: "text.tooLong",
-      params: { label, length: typed.length, max: LENGTHS.chronologyNote.max },
+      params: { label: "card.chronologyReview.add", length: typed.length, max: LENGTHS.chronologyNote.max },
     });
   const text = chronologyText(hazardType, answers, note, context.phraseOf);
   const value = { steps: answers.steps, otherText: answers.otherText, note, text };
