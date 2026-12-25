@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { keepUpload, openUpload } from "../../../lib/videoResume";
 import { renderPage } from "../../../testing/render";
@@ -12,7 +12,7 @@ const PART = 4;
 const KEPT = [{ id: ID, seconds: 13, container: "mp4" }];
 const progress = (received: number[]) => ({ id: ID, parts: 2, partBytes: PART, received });
 
-type Answer = { status: number; body?: unknown } | "drop";
+type Answer = { status: number; body?: unknown } | "drop" | "hang";
 const calls: string[] = [];
 // Answers by method and path; a list of answers is used in turn, its last one kept.
 function answer(routes: Record<string, Answer | Answer[]>) {
@@ -25,6 +25,7 @@ function answer(routes: Record<string, Answer | Answer[]>) {
       const next = Array.isArray(found) ? (found.length > 1 ? found.shift() : found[0]) : found;
       if (next === undefined) return new Response("{}", { status: 404 });
       if (next === "drop") throw new TypeError("network lost");
+      if (next === "hang") return new Promise<Response>(() => {});
       return new Response(next.body === undefined ? null : JSON.stringify(next.body), { status: next.status });
     }),
   );
@@ -119,6 +120,19 @@ describe("a video of the scene", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     await waitFor(() => expect(screen.queryByText("Video 2, 5 detik")).toBeNull());
     expect(screen.getByText("Video 1, 13 detik")).toBeTruthy();
+  });
+
+  test("a removal that gets no answer is given up after a while, and can be pressed again", async () => {
+    answer({ [`GET ${BASE}`]: { status: 200, body: KEPT }, [`DELETE ${BASE}/${ID}`]: "hang" });
+    draw();
+    const remove = await screen.findByRole("button", { name: "Hapus" });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    fireEvent.click(remove);
+    expect(remove.textContent).toBe("Menghapus...");
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    vi.useRealTimers();
+    expect(screen.getByRole("alert").textContent).toMatch(/^Video 1 belum terhapus/);
+    expect(remove.textContent).toBe("Hapus");
   });
 
   test("a line that breaks after three tries says how much landed; Lanjutkan sends only the rest", async () => {

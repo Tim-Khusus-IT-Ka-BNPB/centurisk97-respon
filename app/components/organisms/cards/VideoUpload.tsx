@@ -3,6 +3,7 @@ import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { deleteJson, getJson, postJson, putBytes } from "../../../lib/clientApi";
 import { useKeptFocus } from "../../../lib/keptFocus";
+import { isLost, withinTimeout } from "../../../lib/network";
 import { useText } from "../../../lib/text";
 import { inMemory } from "../../../lib/uploads";
 import { dropUpload, keepUpload, type OpenUpload, openUpload, sameFile } from "../../../lib/videoResume";
@@ -61,10 +62,12 @@ function KeptVideo({
   const [state, setState] = useState<"kept" | "removing" | "failed">("kept");
   const remove = async () => {
     setState("removing");
-    const answer = await deleteJson<Kept[]>(`${base}/${video.id}`);
     // The answer may be lost with the video gone all the same: the list itself says.
-    const list = answer.kind === "ok" ? answer : await getJson<Kept[]>(base);
-    if (list.kind === "ok" && !list.body.some((one) => one.id === video.id)) onGone(list.body);
+    const asked = deleteJson<Kept[]>(`${base}/${video.id}`).then((answer) =>
+      answer.kind === "ok" ? answer : getJson<Kept[]>(base),
+    );
+    const list = await withinTimeout(asked);
+    if (!isLost(list) && list.kind === "ok" && !list.body.some((one) => one.id === video.id)) onGone(list.body);
     else setState("failed");
   };
   return (
