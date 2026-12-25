@@ -201,8 +201,13 @@ describe("photo card", () => {
       retryAt: null,
       draft: null,
     } as ErrorEnvelope;
-    draw({}, { envelope: refused });
+    const { unmount } = draw({}, { envelope: refused });
     await screen.findByText(/Tangkapan layar dan gambar hasil sunting/);
+    // The page opens at it, where the browser drew the page anew.
+    expect(document.activeElement).toBe(document.getElementById("photo"));
+    unmount();
+    draw();
+    expect(document.activeElement).not.toBe(await screen.findByLabelText("Ambil foto"));
   });
 
   test("while a photo is on its way the camera says so and takes no other, and keeps the focus", async () => {

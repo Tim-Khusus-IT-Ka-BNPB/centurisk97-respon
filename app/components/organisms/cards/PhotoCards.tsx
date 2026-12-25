@@ -216,6 +216,8 @@ function PhotoForm({
             accept="image/jpeg"
             capture="environment"
             required
+            // With no script the page comes anew, and opens at what is wrong with its photo.
+            autoFocus={serverProblem !== null}
             aria-disabled={busy ? true : undefined}
             onClick={(event) => busy && event.preventDefault()}
             onFocus={() => part.current?.scrollIntoView({ block: "nearest" })}
@@ -245,14 +247,14 @@ export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
   const { draft, hold } = useDraftView();
   const hydrated = useHydrated();
   const [preparing, setPreparing] = useState<Preparing>({ kind: "idle" });
-  return (
-    <CardShell
   const busy = preparing.kind === "preparing";
   useEffect(() => {
     if (!busy || !hold) return;
     hold(true);
     return () => hold(false);
   }, [busy, hold]);
+  return (
+    <CardShell
       card={card}
       title={t(card.titleKey, card.params)}
       prompt={card.promptKey && t(card.promptKey, card.params)}
