@@ -25,7 +25,7 @@ const SECTION = '<a href="#a" data-section-link="a">Janji</a>';
 test("a section the keyboard moves to slides in whole, sideways alone; one pressed stays under the finger", () => {
   const link = focus(SECTION, true);
   expect(slid.mock.contexts).toEqual([link]);
-  expect(slid).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
+  expect(slid).toHaveBeenCalledWith({ block: "nearest", inline: "start" });
   focus(SECTION, false);
   focus('<a href="#b">Lain</a>', true);
   expect(slid).toHaveBeenCalledTimes(1);
