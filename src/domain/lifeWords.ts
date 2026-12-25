@@ -246,6 +246,17 @@ function safeAgain(before: string, after: string, word: Word): boolean {
   );
 }
 
+// "Warga belum kembali ke rumah masing-masing" tells of people who were evacuated. Someone's own, one of them, or
+// whoever went to sea, up a mountain, to work or to school may be in danger.
+const isCrowd = listed("warga|wrg|penduduk|pengungsi|korban|orang|org|jiwa|kk|rt");
+const CROWD = new RegExp(`\\bpengungsi\\b|(?<!\\b(?:${NUMBER}|ada|beberapa|orang|org) )\\b(?:warga|wrg|penduduk)\\b`);
+const ELSEWHERE = /\b(?:me)?laut\b|\b(?:sungai|kali|hutan|gunung|kerja|sekolah)\b/;
+const isEvacuated = (text: string, before: string, next: string): boolean =>
+  /^ ke (?:rumah|rmh)/.test(next) &&
+  !ELSEWHERE.test(text) &&
+  wordsOf(before).every((word) => !isOther(word) || isCrowd(word)) &&
+  (next.includes("masing") || CROWD.test(before));
+
 const isHearsay = listed("kabar|kata|info|dengar|denger|konon");
 const CLAUSE = /[,.;:!?]/;
 
@@ -316,6 +327,7 @@ export function lifeWords(message: string): readonly LifeWords[] {
     const { said, before, after, next } = around(text, match);
     if (denied(said, after) || FIGURE_OF_SPEECH.test(after)) return [];
     if (inside && SHELTER.test(after) && !FAILED.test(FLED.test(before) ? next : text)) return [];
+    if (away && isEvacuated(text, before, next)) return [];
     if (!word.held && isFeared(text.slice(0, match.index), after)) return [];
     if (dead === undefined) {
       const following = holding === undefined && thingAfter(wordsOf(next), word);
