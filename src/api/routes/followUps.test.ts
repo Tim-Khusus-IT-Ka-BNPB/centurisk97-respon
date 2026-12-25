@@ -263,12 +263,28 @@ describe("news for a sent report", () => {
     expect(followUpOf(draft)?.mayAddPhotos).toBe(false);
   });
 
-  test("nothing new is nothing sent: an empty box or a value told again changes nothing", async () => {
+  test("words that change no answer are news of their own: Sigap says they are kept, and they are sent and shown", async () => {
+    const { phone, ticket } = await sentReport();
+    const draft = await say(phone, await opened(phone, ticket), "air sudah mulai surut, tetapi listrik masih padam");
+    expect(draft.transcript.filter((line) => line.speaker === "assistant").at(-2)).toMatchObject({
+      copyKey: "reply.kept",
+    });
+    const added = "air sudah mulai surut, tetapi listrik masih padam.";
+    expect(followUpOf(draft)?.changes.map(({ fieldId }) => fieldId)).toEqual(["chronology"]);
+    expect(JSON.stringify(followUpOf(draft)?.changes[0]?.to)).toContain(added);
+    expect((await send(phone, draft)).status).toBe(201);
+    expect(await versions(ticket)).toHaveLength(2);
+    expect(JSON.stringify((await read(ticket)).versions)).toContain(added);
+    // Told again once sent, words are told again: the officers read when.
+    expect((await send(phone, await say(phone, await opened(phone, ticket), "listrik masih padam"))).status).toBe(201);
+    expect(await versions(ticket)).toHaveLength(3);
+  });
+
+  test("nothing new is nothing sent: an empty box changes nothing", async () => {
     const { phone, ticket } = await sentReport();
     let draft = await say(phone, await opened(phone, ticket), "dua orang meninggal");
     expect((await send(phone, draft)).status).toBe(201);
     draft = await opened(phone, ticket);
-    draft = await say(phone, draft, "dua orang meninggal");
     draft = await taken(phone, draft, { kind: "editGroup", groupId: "victims" });
     draft = await taken(phone, draft, { optionIds: ["yes"] });
     // The figure the words told comes back to be put right; left empty it takes nothing back.

@@ -36,10 +36,10 @@ export function notedFacts(before: FieldStates, after: FieldStates): readonly No
   return facts;
 }
 
-// Words that changed no answer still go to the desk with the report: Sigap says so, rather than
-// asking the same question again as if nothing had been said.
+// Words that changed no answer still go to the desk with the report, in its story or beside it: Sigap says so,
+// rather than asking the same question again as if nothing had been said.
 export function changedNothing(before: FieldStates, after: FieldStates): boolean {
-  return JSON.stringify(before) === JSON.stringify(after);
+  return FIELDS.every(({ id }) => id === "chronology" || JSON.stringify(before[id]) === JSON.stringify(after[id]));
 }
 
 // The boxes or options shown are asked again after words that answered something else: Sigap says so, or the same

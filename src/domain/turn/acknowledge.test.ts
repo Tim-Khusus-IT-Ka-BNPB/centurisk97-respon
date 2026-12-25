@@ -119,4 +119,13 @@ describe("words that changed nothing", () => {
     expect(changedNothing(before, { dead: { state: "value", value: 2, ...quote } })).toBe(false);
     expect(changedNothing(before, { ...before, injured: { state: "confirmedUnknown", ...quote } })).toBe(false);
   });
+
+  test("words added to the story alone changed no answer", () => {
+    const told = (note: string): FieldStates => ({
+      dead: { state: "value", value: 1, ...quote },
+      chronology: { state: "value", value: { steps: [], otherText: {}, note, text: note }, ...quote },
+    });
+    expect(changedNothing(told("Air naik."), told("Air naik. Listrik mati."))).toBe(true);
+    expect(changedNothing(told("Air naik."), { ...told("Air naik. Listrik mati."), dead: tapped("2") })).toBe(false);
+  });
 });

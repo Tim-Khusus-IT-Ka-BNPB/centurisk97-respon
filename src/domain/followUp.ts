@@ -59,6 +59,10 @@ export function withNews(latest: FieldStates, news: FieldStates): FieldStates {
   );
 }
 
+// Whether a turn changes what the news would send.
+export const changesNews = (base: FieldStates, before: FieldStates, after: FieldStates): boolean =>
+  versionChanges(withNews(base, newsOf(base, before)), withNews(base, newsOf(base, after))).length > 0;
+
 // Fields the news opened: they apply now, did not before, and were never asked.
 export const openedBy = (base: FieldStates, now: FieldStates): readonly FieldId[] => {
   const before = new Set(applicableFields(base).map((field) => field.id));

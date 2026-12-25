@@ -115,17 +115,72 @@ describe("news for a sent report", () => {
     expect(answeredFor(opened, more)).toBe(opened.states);
   });
 
+  const chronology: FieldState = {
+    state: "value",
+    value: { steps: [["houses"]], otherText: {}, note: "Air masuk rumah.", text: "Air masuk rumah." },
+    origin: "tappedOption",
+  };
+  const holding = (states: FieldStates): TurnDraft => ({
+    ...followUp,
+    content: followUpContent({ ticketNumber: "LA-251126-01", base: states, photosLeft: 4 }),
+  });
+  const noteOf = (told: { readonly draft: TurnDraft }) => {
+    const state = told.draft.content.states.chronology;
+    return state?.state === "value" ? (state.value as { readonly note: string | null }).note : null;
+  };
+
+  describe("words that change nothing that is sent", () => {
+    const held: FieldStates = {
+      ...base,
+      chronology,
+      victims: tapped("yes"),
+      dead: { state: "none", origin: "boxEntry" },
+    };
+    const dead = (count: number, quote: string) =>
+      story(quote, { fields: { dead: { kind: "count", count, quote, translation: null } } });
+
+    test("join the story, which is what sends them: plain news, and a figure the report holds already", () => {
+      expect(noteOf(next(holding(held), story("air sudah surut")))).toBe("Air masuk rumah. air sudah surut.");
+      expect(noteOf(next(holding(held), dead(0, "tidak ada yang meninggal")))).toBe(
+        "Air masuk rumah. tidak ada yang meninggal.",
+      );
+      // Beside news told before in this draft too.
+      const first = next(holding(held), dead(2, "dua orang meninggal"));
+      expect(noteOf(first)).toBe("Air masuk rumah.");
+      const second = next(first.draft, story("air naik"));
+      expect(noteOf(second)).toBe("Air masuk rumah. air naik.");
+    });
+
+    test("so do words of what news may not change, which stays as it was, and words the report cannot show yet", () => {
+      const eventTime: FieldState = { state: "value", value: { kind: "olderThan30Days" }, origin: "tappedOption" };
+      const when = next(holding({ ...held, eventTime }), story("kejadiannya kemarin jam 8 pagi"));
+      expect(when.draft.content.states.eventTime).toEqual(eventTime);
+      expect(noteOf(when)).toBe("Air masuk rumah. kejadiannya kemarin jam 8 pagi.");
+      // How many are in a hospital shows once someone is hurt.
+      const inpatient = { kind: "count" as const, count: 2, quote: "dua dirawat", translation: null };
+      const nursed = next(holding(held), story("dua dirawat", { fields: { injuredInpatient: inpatient } }));
+      expect(nursed.draft.content.states.injuredInpatient).toMatchObject({ value: 2 });
+      expect(noteOf(nursed)).toBe("Air masuk rumah. dua dirawat.");
+    });
+
+    test("typed while the cancel is asked about they are kept, and the question stays", () => {
+      const asked = next(holding(held), { kind: "cancel" });
+      const told = next(asked.draft, story("air sudah surut"));
+      expect(told.question).toEqual({ kind: "cancelConfirm" });
+      expect(noteOf(told)).toBe("Air masuk rumah. air sudah surut.");
+    });
+
+    test("words that answer the question asked are its answer, not the story's", () => {
+      const asking = holding({ ...held, displacedPeople: { state: "value", value: 5, origin: "boxEntry" } });
+      const opened = next(asking, { kind: "editGroup", groupId: "displacement" });
+      const told = next(opened.draft, story("belum tahu"));
+      expect(told.draft.content.states.displacedPeople).toMatchObject({ state: "confirmedUnknown" });
+      expect(noteOf(told)).toBe("Air masuk rumah.");
+    });
+  });
+
   describe("words of a danger", () => {
     const cry = story("tolong, kami masih di atap", { lifeAtRisk: true });
-    const chronology: FieldState = {
-      state: "value",
-      value: { steps: [["houses"]], otherText: {}, note: "Air masuk rumah.", text: "Air masuk rumah." },
-      origin: "tappedOption",
-    };
-    const holding = (states: FieldStates): TurnDraft => ({
-      ...followUp,
-      content: followUpContent({ ticketNumber: "LA-251126-01", base: states, photosLeft: 4 }),
-    });
 
     test("join the story, so they can be sent though they change no answer", () => {
       const told = next(holding({ ...base, chronology }), cry);
@@ -156,9 +211,7 @@ describe("news for a sent report", () => {
       }
     });
 
-    test("are no part of it where none is in danger, or in the review of a report not sent yet", () => {
-      const calm = next(holding({ ...base, chronology }), story("air sudah surut"));
-      expect(calm.draft.content.states.chronology).toEqual(chronology);
+    test("are no part of it in the review of a report not sent yet", () => {
       const review = { ...followUp, content: { ...followUp.content, states: { ...base, chronology }, followUp: null } };
       for (const followUpOf of [null, undefined]) {
         const content = { ...review.content, followUp: followUpOf, emergency: { victims: "no" as const } };

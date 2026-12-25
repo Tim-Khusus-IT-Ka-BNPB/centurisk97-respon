@@ -144,7 +144,8 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       const kept = Object.keys(input.extraction.fields).length + input.extraction.hazardGuesses.length;
       if (input.extraction.topic !== "disaster" && kept === 0)
         return refuse(draft, input.extraction.topic === "dataRequest" ? "dataRequest" : "offTopic");
-      if (question.kind === "cancelConfirm") return settle(draft, []);
+      // The question stays as it was. News keeps the words all the same: what it holds is all it sends.
+      if (question.kind === "cancelConfirm" && !draft.content.followUp) return settle(draft, []);
       const result = applyStory(question, draft.content, input.message, input.extraction, context);
       if (result.kind === "invalid") return result;
       if (!input.extraction.lifeAtRisk) return settle(remembered(draft, result.content), []);

@@ -11,6 +11,7 @@ import {
 } from "../fieldState";
 import { chosenHazardType, keepableFields } from "../fields/applicable";
 import { type FieldId, fieldById } from "../fields/catalogue";
+import { changesNews, isLocked } from "../followUp";
 import type { HazardTypeId } from "../hazards";
 import type { FieldError } from "../identityForm";
 import { LENGTHS } from "../limits";
@@ -247,22 +248,25 @@ export function applyStory(
       time = correctedTime(eventTime as FieldState, words, besideOthers, context);
   }
   if (time) offered.eventTime = { state: "value", value: time, origin: "quote", quote: message };
-  // More of the story after the chronology is settled joins it, unless it puts an answer right. In news, words of
-  // a danger join it always: they may change no answer, and then could not be sent.
-  const cry = content.followUp != null && extraction.lifeAtRisk;
   const corrected =
     onReview || (correction && Object.keys(offered).some((id) => isSettled(content.states[id as FieldId])));
-  if (!isDirect && (cry || (!corrected && chronology?.state === "value")))
-    offered.chronology = chronologyWithWords(
+  const base = content.followUp?.base;
+  const applicable = new Set(keepableFields({ ...content.states, ...offered }).map((field) => field.id));
+  const states = Object.fromEntries(
+    Object.entries(offered).filter(([id]) => applicable.has(id) && !(base && isLocked(base, id as FieldId))),
+  ) as Partial<Record<FieldId, FieldState>>;
+  // More of the story after the chronology is settled joins it, unless it puts an answer right. In news, words of
+  // a danger join it always, and so do words that change nothing else: they could not be sent otherwise.
+  const joins =
+    (!corrected && chronology?.state === "value") ||
+    (base && (extraction.lifeAtRisk || !changesNews(base, content.states, { ...content.states, ...states })));
+  if (!isDirect && joins)
+    states.chronology = chronologyWithWords(
       chronology,
       message,
       chosenHazardType(content.states) as HazardTypeId,
       context.phraseOf,
     );
-  const applicable = new Set(keepableFields({ ...content.states, ...offered }).map((field) => field.id));
-  const states = Object.fromEntries(Object.entries(offered).filter(([fieldId]) => applicable.has(fieldId))) as Partial<
-    Record<FieldId, FieldState>
-  >;
   const guesses = [...new Set([...extraction.hazardGuesses.map((guess) => guess.hazardType), ...content.guesses])];
   const changed = Object.keys(states) as FieldId[];
   let overlay = content.overlay;
