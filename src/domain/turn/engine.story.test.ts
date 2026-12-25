@@ -381,6 +381,68 @@ describe("a story applied", () => {
       ).toBeUndefined();
     });
 
+    describe("put right before the place is known", () => {
+      const at = "2026-11-19T08:01+09:00";
+      const told = tell("gempa tadi jam 7 pagi", "2026-11-19T08:00+09:00");
+      const hourIn = (content: DraftContent, code: string) => {
+        const time = place(content, code) as { value: { localDate: string; localTime?: string } } | undefined;
+        return time && `${time.value.localDate} ${time.value.localTime}`;
+      };
+
+      test.each([
+        ["bukan jam 7, tapi jam 5 pagi", "2026-11-19 05:00"],
+        ["bukan jam 7 tapi tadi jam 5 pagi", "2026-11-19 05:00"],
+        ["maaf salah, jam 6.30 pagi", "2026-11-19 06:30"],
+        ["ralat, kemarin jam 9 malam", "2026-11-18 21:00"],
+        ["ralat, jam 7.30 pagi", "2026-11-19 07:30"],
+        ["bukan 3 orang tapi 2 orang", "2026-11-19 07:00"],
+        ["koreksi, kejadiannya di jalan mawar", "2026-11-19 07:00"],
+        ["bukan jam 7", undefined],
+        ["salah, jam 11 siang", undefined],
+      ])("%s", (text, expected) => {
+        const righted = tell(text, at, null, told);
+        expect(hourIn(righted, PAPUA)).toBe(expected);
+        if (expected && !expected.endsWith("07:00"))
+          expect(place(righted, PAPUA)).toMatchObject({ value: { zone: "WIT" }, quote: text });
+      });
+
+      test("the hour read there is read in any other zone too, where it has gone by", () => {
+        const righted = tell("salah, jam 5 pagi", at, null, told);
+        expect([hourIn(righted, JAVA), hourIn(righted, BALI)]).toEqual(["2026-11-19 05:00", "2026-11-19 05:00"]);
+        expect(hourIn(tell("salah, jam 7.30 pagi", at, null, told), JAVA)).toBeUndefined();
+      });
+
+      test("an hour that had come in the west gives way to one that has come in the east alone", () => {
+        const early = tell("gempa tadi jam 5 pagi", "2026-11-19T08:00+09:00");
+        const righted = tell("ralat, jam 7 pagi", at, null, early);
+        expect(place(righted, PAPUA)).toMatchObject({
+          value: { localDate: "2026-11-19", localTime: "07:00", zone: "WIT" },
+          quote: "ralat, jam 7 pagi",
+        });
+        // Still to come in Java, where the one told stays.
+        expect(place(righted, JAVA)).toEqual(early.states.eventTime);
+      });
+
+      test("where none was kept, what is refused is not read", () => {
+        const once = tell("gempa tadi bukan jam 5 tapi jam 7 pagi", "2026-11-19T08:00+09:00");
+        expect(hourIn(once, PAPUA)).toBe("2026-11-19 07:00");
+        expect(once.timeRead?.words).toBe("gempa tadi tapi jam 7 pagi");
+        const about = tell("gempa bukan sekitar jam 5 tapi tadi jam 7 pagi", "2026-11-19T08:00+09:00");
+        expect(hourIn(about, PAPUA)).toBe("2026-11-19 07:00");
+        const gone = tell("gempa bukan jam 5 tapi tadi jam 3 pagi", "2026-11-19T08:00+09:00");
+        expect([hourIn(gone, PAPUA), hourIn(gone, JAVA)]).toEqual(["2026-11-19 03:00", "2026-11-19 03:00"]);
+        for (const time of ["pukul 5", "pkl 5", "tanggal 18", "tgl 18", "hari ini", "kemarin", "tadi malam", "semalam"])
+          expect(tell(`bukan ${time}, tadi jam 7 pagi`, "2026-11-19T08:00+09:00").timeRead?.words).toBe(
+            ", tadi jam 7 pagi",
+          );
+        // Only what refuses a time goes.
+        const both = tell("gempa bukan hanya jam 3 pagi tadi", "2026-11-19T08:00+09:00");
+        expect(hourIn(both, JAVA)).toBe("2026-11-19 03:00");
+        const other = tell("ralat, bukan 3 orang meninggal tadi jam 3 pagi", "2026-11-19T08:00+09:00");
+        expect(hourIn(other, JAVA)).toBe("2026-11-19 03:00");
+      });
+    });
+
     test("more of the story leaves it as told, and one set on the card stays", () => {
       const told = tell("tadi malam jam 10", "2026-11-19T09:00+07:00");
       const more = tell("rumah terendam", "2026-11-19T09:01+07:00", null, told);

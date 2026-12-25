@@ -52,7 +52,9 @@ function atPlace(content: DraftContent, value: PlaceValue): DraftContent {
     });
   if (eventTime?.state !== "value" || eventTime.origin !== "quote") return placed;
   if ((eventTime.value as { readonly zone: Zone }).zone === zone) return placed;
-  return told === null ? { ...placed, states } : withStates(placed, { eventTime: { ...eventTime, value: told } });
+  if (told === null) return { ...placed, states };
+  const { quote = eventTime.quote } = timeRead as { readonly quote?: string };
+  return withStates(placed, { eventTime: { ...eventTime, value: told, quote } });
 }
 
 function answerPlace(answer: CardAnswer, content: DraftContent, village: PlaceValue | null): Applied {

@@ -245,6 +245,7 @@ export const isCorrection = (message: string): boolean => CORRECTION.test(withou
 
 // The half of a correction that is not so: "bukan jam 6".
 const NOT_SO = /\bbukan\b.*?(?=\b(?:tapi|tetapi|melainkan)\b|[,;]|\.(?!\d)|$)/gi;
+const REFUSES_TIME = /bukan (?:\p{L}+ )?(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\b/iu;
 // Words that say when it happened, not merely "tadi pagi saya salah tulis".
 const SAYS_HOUR = /\b(?:jam|pukul|pkl)\s*\d/i;
 // Beside another answer put right, an hour in the middle of a clause tells of something else: "ambulans datang jam 8".
@@ -253,6 +254,8 @@ const SAYS_WHEN = /\b(?:tanggal|tgl)\s*\d|\b(?:waktu|kejadian)(?:nya)?\b/i;
 // On the summary, words that say when it happened change the time without calling it wrong.
 const HAPPENED =
   /\b(?:(?:ke|ter)jadi(?:an)?(?:nya)?|waktunya) (?:\p{L}+ ){0,2}(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\b/iu;
+
+const dayInWords = (localDate: string): string => localDate.split("-").reverse().join("/");
 
 const timeIn = (words: string, context: AnswerContext): EventTimeValue | null => {
   const read = parseEventTimeText(words, context.nowMs, context.zone);
@@ -266,23 +269,21 @@ const mayTellInTheEast = (words: string, content: DraftContent, { nowMs }: Answe
   !isSettled(content.states.eventTime) &&
   (["WITA", "WIT"] as const).some((zone) => "value" in parseEventTimeText(words, nowMs, zone));
 
-// The time as corrected, or null when the words correct something else. "Jam 8, bukan jam 6" keeps the day
-// already told, and "kejadiannya kemarin" its hour.
+// The time as corrected: null where the words tell none that can be read, undefined when they correct something else.
+// "Jam 8, bukan jam 6" keeps the day already told, and "kejadiannya kemarin" its hour.
 function correctedTime(
-  told: FieldState,
+  before: EventTimeValue | null,
   message: string,
   besideOthers: boolean,
   context: AnswerContext,
-): EventTimeValue | null {
+): EventTimeValue | null | undefined {
   const words = String(message.split(NOT_SO));
   const hour = SAYS_HOUR.test(words);
   const saysHour = besideOthers ? HOUR_FIRST.test(words) : hour;
-  if (!saysHour && !SAYS_WHEN.test(words) && !message.match(NOT_SO)?.some(namesATime)) return null;
+  if (!saysHour && !SAYS_WHEN.test(words) && !message.match(NOT_SO)?.some(namesATime)) return undefined;
   const read = timeIn(words, context);
-  const before = told.state === "value" ? (told.value as EventTimeValue) : null;
   if (before === null || before.kind === "olderThan30Days") return read;
-  if (read === null)
-    return hour ? timeIn(`${before.localDate.split("-").reverse().join("/")} ${words}`, context) : null;
+  if (read === null) return hour ? timeIn(`${dayInWords(before.localDate)} ${words}`, context) : null;
   if (read.kind !== "dateOnly") return read;
   const sameHour = { ...before, localDate: read.localDate };
   return checkEventTime(sameHour, context.nowMs) === null ? sameHour : read;
@@ -359,16 +360,28 @@ export function applyStory(
   else if (victims) offered.victims = victims;
   // A story that says when ("tadi malam jam 10") answers the time card too, and a correction the time told.
   const { eventTime, chronology } = content.states;
-  let time: EventTimeValue | null = null;
-  if (!isDirect && !isSettled(eventTime)) time = timeIn(words, context);
-  else if (!isDirect) {
-    const besideOthers = Object.keys(offered).some((id) => isSettled(content.states[id as FieldId]));
-    if (correction || (onReview && HAPPENED.test(words)))
-      time = correctedTime(eventTime as FieldState, words, besideOthers, context);
+  const besideOthers = Object.keys(offered).some((id) => isSettled(content.states[id as FieldId]));
+  let time: EventTimeValue | null | undefined;
+  let timeWords: string = words;
+  if (!isDirect && !isSettled(eventTime)) {
+    // "Bukan jam 7, tapi tadi jam 5" tells of five.
+    if (correction) timeWords = words.replace(NOT_SO, (half) => (REFUSES_TIME.test(half) ? "" : half));
+    time = timeIn(timeWords, context);
+  } else if (!isDirect && (correction || (onReview && HAPPENED.test(words)))) {
+    const held = eventTime as FieldState;
+    const before = held.state === "value" ? (held.value as EventTimeValue) : null;
+    time = correctedTime(before, words, besideOthers, context);
   }
+  // Put right as the west reads no hour, one kept until the place is known is put right as the east does.
+  const { timeRead } = content;
+  const east = { ...context, zone: "WIT" } as const;
+  const right =
+    correction && timeRead
+      ? correctedTime(timeIn(timeRead.words, { ...east, nowMs: timeRead.atMs }), words, besideOthers, east)
+      : undefined;
   if (time) offered.eventTime = { state: "value", value: time, origin: "quote", quote: message };
   const told = offered.eventTime as { readonly value: EventTimeValue } | undefined;
-  const alone = JSON.stringify(told?.value) === JSON.stringify(timeIn(words, context));
+  const alone = JSON.stringify(told?.value) === JSON.stringify(timeIn(timeWords, context));
   const corrected =
     onReview || (correction && Object.keys(offered).some((id) => isSettled(content.states[id as FieldId])));
   const base = content.followUp?.base;
@@ -408,12 +421,15 @@ export function applyStory(
   const own = questionFields(question);
   if (overlay?.kind === "edit" && changed.some((fieldId) => own.includes(fieldId)))
     overlay = { ...overlay, done: [...overlay.done, ...own] };
-  const kept: Pick<DraftContent, "timeRead"> =
-    told !== undefined
-      ? { timeRead: alone ? { words, atMs: context.nowMs } : null }
-      : !isDirect && !content.timeRead && mayTellInTheEast(words, content, context)
-        ? { timeRead: { words, atMs: context.nowMs, quote: message } }
-        : {};
+  let kept: Pick<DraftContent, "timeRead"> = {};
+  const typed = { atMs: context.nowMs, quote: message };
+  if (told !== undefined) kept = { timeRead: alone ? { words: timeWords, atMs: context.nowMs } : null };
+  else if (right?.kind === "dateTime")
+    kept = { timeRead: { words: `${dayInWords(right.localDate)} jam ${right.localTime}`, ...typed } };
+  // The hour told was wrong, and no other can be read: it is asked.
+  else if (right === null && namesATime(words)) kept = { timeRead: null };
+  else if (!isDirect && !timeRead && mayTellInTheEast(timeWords, content, context))
+    kept = { timeRead: { words: timeWords, ...typed } };
   return {
     kind: "applied",
     content: {
