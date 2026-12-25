@@ -179,6 +179,19 @@ describe("emergency reports that wait on this phone", () => {
     expect(card.textContent).not.toMatch(/disimpan di ponsel ini/i);
   });
 
+  test("one the desk had already, under who this phone was before, is off the phone and told as sent", async () => {
+    keep();
+    draw();
+    await screen.findByText("Laporan darurat belum terkirim");
+    answer(() => Response.json(envelope("report.notFound"), { status: 409 }));
+    press("Kirim sekarang");
+    const told = await screen.findByText(/^Laporan ini sudah terkirim ke petugas/);
+    expect(cards()).toEqual([]);
+    expect(keptReports()).toEqual([]);
+    expect(screen.queryByText(/^(?:Laporan tidak ditemukan|Terkirim ke meja BNPB)/)).toBeNull();
+    await waitFor(() => expect(told.closest("[tabindex]")).toBe(document.activeElement));
+  });
+
   test("photos the desk did not take are told with its number", async () => {
     keep({ photos: [{ jpeg: "AQ==", fix: null }] });
     renderPage(

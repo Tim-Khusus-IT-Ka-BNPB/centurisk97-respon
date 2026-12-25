@@ -153,16 +153,23 @@ describe("reports kept on the phone", () => {
     const answers = {
       a: { kind: "ok", body: SENT },
       b: refusedWith(422),
-      // Its id is another reporter's report: refused for good, it is not sent again and never holds up the ones behind.
+      // The desk has its id, under who this phone was before: it is off the phone, and holds up none behind it.
       taken: refusedWith(409),
       c: refusedWith(429),
     } as const;
     const post = vi.fn(async (one: OfflineReport) => answers[one.clientId as "a"] ?? { kind: "unreachable" as const });
     const none = vi.fn();
+    const told = vi.fn((_answer?: DeskAnswer) => undefined);
+    const leave = watchKept(told);
     expect(await sendKept(post as never, none)).toEqual({
       sent: [SENT],
-      left: 4,
+      left: 3,
     });
+    expect([isAtDesk("taken"), told.mock.calls.filter(([one]) => one)]).toEqual([
+      true,
+      [[{ clientId: "a", sent: TICKET }], [{ clientId: "taken", sent: null }]],
+    ]);
+    leave();
     // Too soon after the last: the page may say so.
     expect([whyItWaits("c"), whyItWaits("d")]).toEqual([envelope("request.refused"), null]);
     const why = envelope("request.refused");
@@ -170,13 +177,12 @@ describe("reports kept on the phone", () => {
       ["c", undefined],
       ["d", undefined],
       ["b", why],
-      ["taken", why],
     ]);
     dropReport("c");
     post.mockClear();
     expect(await sendKept(post as never, none)).toEqual({
       sent: [],
-      left: 3,
+      left: 2,
     });
     expect(post.mock.calls.map(([one]) => one.clientId)).toEqual(["d"]);
     expect(none).not.toHaveBeenCalled();
@@ -248,8 +254,14 @@ describe("reports kept on the phone", () => {
     // Each goes with when the report was saved, by the clock of the camera.
     expect(postPhoto.mock.calls).toEqual([["lost", 0, { jpeg: "AQ==", fix: null }, saved]]);
     const told = [vi.fn(), vi.fn()];
+    // Nor of one the desk had already, gone from here with no ticket.
+    keepReport(report("had"));
+    await sendKept(async () => refusedWith(409), postPhoto);
     for (const leave of told.map((one) => watchKept(one))) leave();
-    expect(told.map((one) => one.mock.calls)).toEqual([[[{ clientId: "lost", sent: TICKET, photosRefused: 1 }]], []]);
+    expect(told.map((one) => one.mock.calls)).toEqual([
+      [[{ clientId: "lost", sent: TICKET, photosRefused: 1 }], [{ clientId: "had", sent: null }]],
+      [],
+    ]);
   });
 
   test("a photo taken while its report is on its way goes with it", async () => {
@@ -282,7 +294,7 @@ describe("reports kept on the phone", () => {
     const photos = [{ jpeg: "AQ==", fix: null }];
     keepReport({ ...report("no"), photos });
     keepReport({ ...report("there"), photos, arrived: true });
-    const post = vi.fn(async (_one: OfflineReport) => refusedWith(409));
+    const post = vi.fn(async ({ clientId }: OfflineReport) => refusedWith(clientId === "no" ? 422 : 409));
     const postPhoto = vi.fn();
     const why = envelope("request.refused");
     expect(await sendKept(post, postPhoto, "no")).toMatchObject({

@@ -275,7 +275,7 @@ test("with no signal the emergency door opens the kept one-tap page, and a kept 
     .toBeNull();
 });
 
-test("a kept report whose id another reporter's report holds stays with why and is not sent again, and the next goes", async ({
+test("a kept report whose id another reporter's report holds is told as sent and not sent again, and the next goes", async ({
   page,
   browser,
   baseURL,
@@ -312,21 +312,12 @@ test("a kept report whose id another reporter's report holds stays with why and 
     (reports) => localStorage.setItem("respon-offline-reports", JSON.stringify(reports)),
     [kept(clientId), kept(crypto.randomUUID())],
   );
-  // On the home with signal: that one is refused for good, and this phone's own goes after it.
+  // On the home with signal: the desk has that one, and this phone's own goes after it.
   await page.goto("/");
-  const left = () =>
-    page.evaluate(() =>
-      (
-        JSON.parse(localStorage.getItem("respon-offline-reports") ?? "[]") as { clientId: string; refused?: object }[]
-      ).map((one) => [one.clientId, one.refused !== undefined]),
-    );
-  await expect.poll(left, { timeout: 40_000 }).toEqual([[clientId, true]]);
-  // It is told on the next page too, until its reporter takes it off.
-  await page.reload();
-  const card = page.getByRole("region", { name: "Laporan darurat belum terkirim" });
-  await expect(card.getByRole("button", { name: "Kirim sekarang" })).toHaveCount(0);
-  await card.getByRole("button", { name: "Hapus laporan ini" }).click();
-  await card.getByRole("button", { name: "Ya, hapus" }).click();
-  await expect(page.getByText("Laporan dihapus dari ponsel ini.")).toBeVisible();
-  expect(await left()).toEqual([]);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("respon-offline-reports")), { timeout: 40_000 })
+    .toBeNull();
+  await expect(page.getByText(/^Laporan ini sudah terkirim ke petugas/)).toBeVisible();
+  await expect(page.getByText(/^Terkirim ke meja BNPB dengan nomor LA-/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Laporan darurat belum terkirim" })).toHaveCount(0);
 });

@@ -373,6 +373,22 @@ describe("with no signal", () => {
     for (const card of cards()) expect(within(card).getByText(/Titik ini di luar Indonesia/)).toBeTruthy();
   });
 
+  test("one the desk had already is told as sent below, and the page is ready for the point now", async () => {
+    const kept = { clientId: "had", lat: 5, lon: 97, accuracyM: 9, takenAtMs: SAVED_AT };
+    localStorage.setItem("respon-offline-reports", JSON.stringify([kept]));
+    answer(() => {
+      throw new TypeError("no signal");
+    });
+    draw();
+    const button = await screen.findByRole("button", { name: "Kirim sekarang" });
+    answer(() => Response.json(envelope("report.notFound"), { status: 409 }));
+    fireEvent.click(button);
+    expect(await screen.findByText(/^Laporan ini sudah terkirim ke petugas/)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" })).toBeTruthy();
+    expect(screen.queryByText("Laporan darurat belum terkirim")).toBeNull();
+    expect(localStorage.getItem("respon-offline-reports")).toBeNull();
+  });
+
   test("one turned down is taken off the page that says why, and one from before is a card, not what the page tells", async () => {
     const refused = {
       ...envelope("request.invalidFields"),

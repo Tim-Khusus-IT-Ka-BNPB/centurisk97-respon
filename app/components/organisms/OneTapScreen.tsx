@@ -41,7 +41,7 @@ type Step =
   | { readonly kind: "kept"; readonly report: OfflineReport; readonly limit: ErrorEnvelope | null }
   | { readonly kind: "noPosition"; readonly reason: "denied" | "unavailable" | "timeout" | "unsupported" }
   | { readonly kind: "refused"; readonly clientId: string; readonly envelope: ErrorEnvelope }
-  | ({ readonly kind: "sent" } & DeskAnswer);
+  | ({ readonly kind: "sent"; readonly sent: object } & DeskAnswer);
 
 // The report the page itself tells of; the others that wait here have a card of their own.
 const ownOf = (step: Step): string | null =>
@@ -226,14 +226,17 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
       watchKept((answer) => {
         const hasPhotos = (id: string | null) =>
           keptReports().some(({ clientId, photos = [] }) => clientId === id && photos.length > 0);
-        if (!answer) {
+        // One the desk had before has no number to tell: it has its line below, as the others have.
+        if (!answer?.sent) {
           setPhotosGoing((id) => (hasPhotos(id) ? id : null));
           return setStep(standsNow);
         }
-        const { clientId } = answer;
+        const { clientId, sent } = answer;
         if (hasPhotos(clientId)) setPhotosGoing(clientId);
         setStep((now) =>
-          (now.kind === "kept" || now.kind === "sent") && ownOf(now) === clientId ? { kind: "sent", ...answer } : now,
+          (now.kind === "kept" || now.kind === "sent") && ownOf(now) === clientId
+            ? { ...answer, kind: "sent", sent }
+            : now,
         );
       }),
     [],

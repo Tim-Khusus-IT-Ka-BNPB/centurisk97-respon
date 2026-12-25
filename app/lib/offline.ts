@@ -101,15 +101,16 @@ const atDesk = new Set<string>();
 export const isAtDesk = (clientId: string): boolean =>
   atDesk.has(clientId) || keptReports().some((one) => one.clientId === clientId && one.arrived !== undefined);
 
-// Told when what waits here changes, with the ticket when the desk took one, and how many of its photos it did not.
-// That those are lost is told to the next page that listens when none does now.
-export type DeskAnswer = { readonly clientId: string; readonly sent: Ticket; readonly photosRefused?: number };
+// Told when what waits here changes, with the ticket when the desk took one, and how many of its photos it did not; with
+// no ticket for one it had already, under another number or phone than this one is now.
+// That photos are lost, or a report is gone with no ticket, is told to the next page that listens when none does now.
+export type DeskAnswer = { readonly clientId: string; readonly sent: Ticket | null; readonly photosRefused?: number };
 let untold: readonly DeskAnswer[] = [];
 type Watcher = (answer?: DeskAnswer) => void;
 const watchers = new Set<Watcher>();
 const tell: Watcher = (answer) => {
   if (answer) atDesk.add(answer.clientId);
-  if (answer?.photosRefused && watchers.size === 0) untold = [...untold, answer];
+  if (answer && (answer.sent === null || answer.photosRefused) && watchers.size === 0) untold = [...untold, answer];
   for (const watcher of watchers) watcher(answer);
 };
 export function watchKept(watcher: Watcher): () => void {
@@ -287,7 +288,7 @@ function noteWhy(clientId: string, refusal: Refusal): void {
 }
 
 // Sends what is kept, oldest first, each report with its photos. A refused report stays with why, on whatever page it
-// was turned down, and goes no more; one the network did not carry, or one sent too soon after the last, stays for the next time, and so
+// was turned down, and goes no more, unless the desk has it; one the network did not carry, or one sent too soon after the last, stays for the next time, and so
 // does one that arrived without all its photos: sent again, it is the same ticket and each photo is kept once. One that
 // waits for a limit of the phone itself leaves the next its try: an old one never holds back an emergency now.
 // Photos that wait never hold back the reports after theirs. One that arrives is told at once, not after its photos.
@@ -318,7 +319,9 @@ async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
       if (photosRefused === null) continue;
       if (photosRefused > 0) tell({ clientId: report.clientId, sent: arrived, photosRefused });
     } else if (answer.kind === "refused" && !waits(answer)) {
-      if (!report.arrived) {
+      // Turned down for its id alone, the desk has it: only the answer to an earlier send was lost.
+      if (!report.arrived && answer.status === 409) tell({ clientId: report.clientId, sent: null });
+      else if (!report.arrived) {
         // Unless another page of this phone took it off meanwhile.
         if (keptReports().some((one) => one.clientId === report.clientId))
           keepReport({ ...report, photos: undefined, refused: answer.envelope });
