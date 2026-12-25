@@ -12,7 +12,7 @@ import { wholeLoadProps } from "../../lib/nav";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { ContactBlock, QrCode, TrackingLinkText, trackingPath } from "./cards/TicketCards";
-import { OwnNews } from "./OwnNews";
+import { OwnNews, unreadIn } from "./OwnNews";
 import { TitleBand } from "./PageBanner";
 import { ReportEvent, ReportStatus } from "./ReportProgress";
 import { FileButtons, VersionList } from "./VersionList";
@@ -247,6 +247,7 @@ export function OwnReportScreen({
   const { tracking } = report;
   const [search] = useSearchParams();
   const saved = search.get("saved");
+  const unread = unreadIn(report.news);
   return (
     <>
       <TitleBand
@@ -272,6 +273,13 @@ export function OwnReportScreen({
           </Notice>
         ) : null}
         {search.get("refused") === "document" ? <Notice kind="error">{t("version.refused")}</Notice> : null}
+        {/* The news itself comes after the link and the stages, off a phone's first screen. */}
+        {unread === 0 ? null : (
+          <a href="#own-news" className={buttonStyles({ size: "main", className: "sm:self-start sm:px-6" })}>
+            <Icon name="bell" className="size-5" />
+            {t("home.reports.unread", { count: unread })}
+          </a>
+        )}
         {tracking.waiting ? <WaitingNotice /> : null}
         <OwnLink report={report} origin={origin} />
         <div className="grid gap-8 border-line md:gap-10 lg:grid-cols-2 lg:items-start lg:gap-x-12 lg:border-t lg:pt-8">

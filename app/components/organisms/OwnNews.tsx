@@ -116,14 +116,16 @@ function Switch({ stopped }: { readonly stopped: boolean }) {
   );
 }
 
+export const unreadIn = (news: OwnReportDetail["news"]) => news.items.filter((item) => item.isNew).length;
+
 // What staff answered and did, the newest first.
 export function OwnNews({ report }: { readonly report: OwnReportDetail }) {
   const t = useText();
   const { items, stopped } = report.news;
-  const unread = items.filter((item) => item.isNew).length;
+  const unread = unreadIn(report.news);
   return (
     <section aria-labelledby="own-news" className={REPORT_PART}>
-      <h2 id="own-news" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-heading">
+      <h2 id="own-news" className="flex scroll-mt-6 flex-wrap items-center gap-x-2 gap-y-1 text-heading">
         {t("news.title")}
         {unread === 0 ? null : (
           <span className="text-meta font-semibold text-muted">{t("news.unread", { count: unread })}</span>

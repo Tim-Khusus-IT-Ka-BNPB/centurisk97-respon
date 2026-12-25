@@ -42,6 +42,21 @@ describe("the reporter's own report", () => {
     expect(kept.getByText(/balasan petugas/)).toBeTruthy();
   });
 
+  test("news not yet read is counted at the top, before the tracking link, and leads to where it stands", async () => {
+    const at = { utc: "2026-11-23T05:00:00.000Z", zone: "WIB" as const };
+    const reply = (isNew: boolean) => ({ kind: "reply" as const, at, isNew, text: "Kami cek" });
+    const view = draw({ ...OWN_REPORT, news: { stopped: false, items: [reply(true), reply(true), reply(false)] } });
+    const way = await screen.findByRole("link", { name: "2 kabar baru" });
+    const link = screen.getByRole("region", { name: "Tautan lacak" });
+    expect(way.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(way.getAttribute("href")).toBe("#own-news");
+    expect(document.getElementById("own-news")?.textContent).toMatch(/^Kabar petugas/);
+    view.unmount();
+    draw({ ...OWN_REPORT, news: { stopped: false, items: [reply(false)] } });
+    await screen.findByText("Kami cek");
+    expect(screen.queryByRole("link", { name: /kabar baru/ })).toBeNull();
+  });
+
   test("every version has its maker, what it changed and its two files, by plain links", async () => {
     draw();
     const documents = within(await screen.findByRole("region", { name: "Dokumen laporan" }));

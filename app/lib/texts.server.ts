@@ -235,6 +235,8 @@ export const PAGE_TEXTS = {
     "followUp.",
     "resume.followUp.continue",
     "news.",
+    // The way to the news not yet read, as the home counts it.
+    "home.reports.unread",
     "common.retryTime.",
     "error.",
     "limit.",
