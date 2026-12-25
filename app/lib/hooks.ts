@@ -83,15 +83,26 @@ export function useOfflineEmergency(): boolean {
   return kept;
 }
 
-// The submit of a form with a file input: the files go as copies in memory (see uploads.ts). With no script
-// the browser posts the form itself.
+// The submit of a form with a file input: the files go as copies in memory (see uploads.ts). Pressed again while it
+// is on its way, it does nothing. With no script the browser posts the form itself.
 export function useSubmitInMemory(options: SubmitOptions = {}): (event: FormEvent<HTMLFormElement>) => void {
   const submit = useSubmit();
+  const sending = useRef(false);
   return (event) => {
     event.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
     const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
-    void withFilesInMemory(form).then((copy) =>
-      submit(copy, { method: "post", encType: "multipart/form-data", ...options }),
-    );
+    void withFilesInMemory(form)
+      .catch(() => {
+        // A photo the phone can no longer read goes as a broken one, and is refused on its field.
+        for (const [name, value] of [...form])
+          if (typeof value !== "string") form.set(name, new File(["?"], value.name, { type: value.type }));
+        return form;
+      })
+      .then((copy) => submit(copy, { method: "post", encType: "multipart/form-data", ...options }))
+      .finally(() => {
+        sending.current = false;
+      });
   };
 }

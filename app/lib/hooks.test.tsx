@@ -3,17 +3,28 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { keepsEmergency, useFocusOnChange, useSubmitInMemory, useWaitingUntil } from "./hooks";
 
 const submitted = vi.hoisted(() => [] as unknown[][]);
+// When the send has its answer.
+const answer = vi.hoisted(() => ({ come: Promise.resolve() }));
 vi.mock("react-router", async (actual) => ({
   ...(await actual<typeof import("react-router")>()),
   useSubmit:
     () =>
-    (...args: unknown[]) =>
-      submitted.push(args),
+    (...args: unknown[]) => {
+      submitted.push(args);
+      return answer.come;
+    },
 }));
 const copied = vi.hoisted(() => [] as FormData[]);
+// A picked photo the phone cannot read any more.
+const disk = vi.hoisted(() => ({ lost: null as File | null }));
 vi.mock("./uploads", () => ({
   withFilesInMemory: async (form: FormData) => {
     copied.push(form);
+    if (disk.lost !== null) {
+      // jsdom's form does not carry a picked file.
+      form.set("photo", disk.lost);
+      throw new DOMException("gone", "NotReadableError");
+    }
     const copy = new FormData();
     copy.set("copy", "1");
     return copy;
@@ -116,5 +127,32 @@ describe("a form with a file input", () => {
     fireEvent.click(getByRole("button"));
     await waitFor(() => expect(submitted).toHaveLength(1));
     expect(submitted[0]?.[1]).toEqual({ method: "post", encType: "multipart/form-data" });
+  });
+
+  test("pressed again while it is on its way it sends nothing; once answered it sends again", async () => {
+    let come = () => {};
+    answer.come = new Promise((resolve) => (come = resolve));
+    const { getByRole } = render(<Plain />);
+    fireEvent.click(getByRole("button"));
+    // While its files are copied, and after.
+    fireEvent.click(getByRole("button"));
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    fireEvent.click(getByRole("button"));
+    expect(copied).toHaveLength(1);
+    await act(async () => come());
+    fireEvent.click(getByRole("button"));
+    await waitFor(() => expect(submitted).toHaveLength(2));
+  });
+
+  test("a photo the phone can no longer read goes as a broken one, for the page to refuse", async () => {
+    disk.lost = new File(["a photo"], "foto.jpg", { type: "image/jpeg" });
+    const { getByRole } = render(<Photo />);
+    fireEvent.click(getByRole("button"));
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    disk.lost = null;
+    const form = submitted[0]?.[0] as FormData;
+    expect(form.get("recordId")).toBe("r1");
+    const photo = form.get("photo") as File;
+    expect([photo.name, photo.type, photo.size]).toEqual(["foto.jpg", "image/jpeg", 1]);
   });
 });
