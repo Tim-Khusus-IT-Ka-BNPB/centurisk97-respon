@@ -136,7 +136,7 @@ export function EmergencyBanner({ initial }: { readonly initial: DeskEmergencies
   return (
     <section
       aria-labelledby="desk-emergency"
-      className="top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex flex-wrap items-center gap-x-5 gap-y-2 bg-signal px-4 py-2.5 text-on-signal [--focus:var(--on-signal)] md:px-6 lg:top-0 lg:flex-nowrap lg:py-2 [@media(min-height:30em)]:sticky"
+      className="top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex flex-wrap items-center gap-x-5 gap-y-2 bg-signal px-4 py-2.5 text-on-signal [--focus:var(--on-signal)] md:px-6 lg:top-0 lg:flex-nowrap lg:py-2 [@media(min-height:24em)]:sticky"
     >
       <h2
         id="desk-emergency"
