@@ -20,9 +20,10 @@ import {
   postLive,
   sendKept,
   sendWhileOpen,
+  waitingReports,
 } from "../../lib/offline";
-import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
+import { PRESS_MS, RemoveKept, TurnedDown, waitingText } from "./KeptReports";
 import { NumberLines } from "./NumberLines";
 
 type Step =
@@ -53,9 +54,6 @@ async function sendPoint(onSending: () => void): Promise<Step> {
   if (answer.kind === "refused" && !keepsTap(answer)) return { kind: "refused", envelope: answer.envelope };
   return kept();
 }
-
-// A press of "Kirim sekarang" shows for at least this long: with no way out it fails before anyone could see it.
-const PRESS_MS = 600;
 
 // What a kept report tells now, from what it told before: a photo is read while the rest is filled in.
 type Change = (change: (now: OfflineReport) => OfflineReport) => boolean;
@@ -216,7 +214,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   useEffect(() => sendWhileOpen(flush), [flush]);
   // One kept before the page was left still waits: it is told again, with the button that sends it.
   useEffect(() => {
-    const report = keptReports().findLast((one) => !one.arrived);
+    const report = waitingReports().at(-1);
     if (report) setStep({ kind: "kept", report });
   }, []);
   // "Kirim sekarang": the button says it is on its way, and what did not go again is told beside it.
@@ -251,13 +249,16 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     void send();
   }, [tapped, setSearch, send]);
   const contact = step.kind === "sent" ? step.sent.contact : start.contact;
-  const problem = step.kind === "refused" ? step.envelope : null;
-  const waiting =
-    limit === null
-      ? t(online ? "emergency.offline.waiting" : "emergency.offline.kept")
-      : limitText(t, limit, Date.now());
-  // The button pressed is gone once the point is sent.
-  useFocusOnChange(step.kind === "sent" ? "point-sent" : null, step.kind);
+  const waiting = waitingText(t, online, limit);
+  const [removed, setRemoved] = useState(false);
+  const onRemoved = () => {
+    setRemoved(true);
+    setTries(0);
+    setLimit(null);
+    setStep({ kind: "ready" });
+  };
+  // The button pressed is gone once the point is sent, or taken off this phone.
+  useFocusOnChange({ sent: "point-sent", ready: "point-removed" }[step.kind as string] ?? null, step.kind);
   // What went wrong stands over the button and pushes it down: both stay in sight, or the last of it with the button.
   const failed = step.kind === "refused" || step.kind === "noPosition" || (step.kind === "kept" && tries > 0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each try that fails is told again.
@@ -293,6 +294,12 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
         <div role="status" className="flex flex-col gap-3">
           {step.kind === "reading" ? <p className="font-semibold">{t("emergency.reading")}</p> : null}
           {step.kind === "sending" ? <p className="font-semibold">{t("emergency.sending")}</p> : null}
+          {step.kind === "ready" && removed ? (
+            <p id="point-removed" tabIndex={-1} className="flex items-start gap-2 font-semibold">
+              <Icon name="circleCheck" className="mt-0.5 size-5 text-primary" />
+              {t("emergency.kept.removed")}
+            </p>
+          ) : null}
           {trying ? <p className="sr-only">{t("emergency.sending")}</p> : null}
           {step.kind === "kept" && tries === 0 ? (
             <p className="flex items-start gap-2 font-semibold">
@@ -318,15 +325,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
           </Notice>
         ) : null}
         {step.kind === "kept" ? <KeptDetails report={step.report} onChange={details(step.report)} /> : null}
-        {problem === null ? null : (
-          <Notice kind={problem.fields.length > 0 ? "error" : "limit"}>
-            <p>
-              {problem.fields[0]
-                ? t(problem.fields[0].copyKey, problem.fields[0].params)
-                : limitText(t, problem, Date.now())}
-            </p>
-          </Notice>
-        )}
+        {step.kind === "refused" ? <TurnedDown envelope={step.envelope} /> : null}
         {step.kind === "sent" ? (
           <a href={`/reports/${step.sent.ticketNumber}`} className={buttonStyles({ variant: "accent", size: "main" })}>
             {t("emergency.track")}
@@ -365,6 +364,13 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
             <Link to="/report?emergency=1" className={buttonStyles({ variant: "secondary", size: "main" })}>
               {t("emergency.chat")}
             </Link>
+            {step.kind === "kept" ? (
+              <RemoveKept
+                key={step.report.clientId}
+                clientId={step.report.clientId}
+                onAnswer={(gone) => gone && onRemoved()}
+              />
+            ) : null}
           </>
         )}
       </section>

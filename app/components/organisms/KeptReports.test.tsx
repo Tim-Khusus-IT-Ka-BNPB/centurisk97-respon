@@ -1,0 +1,174 @@
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { createRoutesStub } from "react-router";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { envelope } from "../../../src/api/envelope";
+import { dropReport, keepReport, keptReports, type OfflineReport, postKept, sendKept } from "../../lib/offline";
+import { TextContext } from "../../lib/text";
+import { renderPage, text } from "../../testing/render";
+import { KeptReports } from "./KeptReports";
+
+const SENT = { ticketNumber: "LA-241126-01", trackingToken: "t", contact: { level: "national" as const } };
+const SAVED = Date.UTC(2026, 10, 24, 7, 5);
+let count = 0;
+const keep = (more: Partial<OfflineReport> = {}): string => {
+  count += 1;
+  const clientId = `kept-${count}`;
+  keepReport({ clientId, lat: 5.1, lon: 97, accuracyM: 12, takenAtMs: SAVED, ...more });
+  return clientId;
+};
+const answer = (response: () => Response | Promise<Response>) => vi.stubGlobal("fetch", vi.fn(response));
+const sent = () => Response.json(SENT, { status: 201 });
+const loader = vi.fn(() => null);
+const draw = () => renderPage(<KeptReports />, { path: "/", loader });
+const cards = () => screen.queryAllByRole("region", { name: "Laporan darurat belum terkirim" });
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+beforeEach(() => vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(-420));
+afterEach(() => {
+  for (const one of keptReports()) dropReport(one.clientId);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  loader.mockClear();
+});
+
+const Drawn = () => (
+  <TextContext.Provider value={text}>
+    <KeptReports />
+  </TextContext.Provider>
+);
+
+describe("emergency reports that wait on this phone", () => {
+  test("none is drawn by the server, nor by a phone that keeps none the desk does not have", async () => {
+    keep();
+    const Stub = createRoutesStub([{ path: "/", Component: Drawn }]);
+    expect(renderToString(<Stub initialEntries={["/"]} />)).not.toContain("Laporan darurat");
+    for (const one of keptReports()) dropReport(one.clientId);
+    keep({ arrived: true });
+    const { container } = draw();
+    await waitFor(() => expect(loader).toHaveBeenCalled());
+    expect(container.textContent).toBe("");
+  });
+
+  test("each says when it was saved, by the phone's clock in its own zone", async () => {
+    for (const [offset, told] of [
+      [-420, "14.05 WIB"],
+      [-480, "15.05 WITA"],
+      [-540, "16.05 WIT"],
+      [0, "14.05 WIB"],
+    ] as const) {
+      vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(offset);
+      const id = keep();
+      const view = draw();
+      expect(await screen.findByText(`Disimpan di ponsel ini pada 24 November 2026, ${told}.`)).toBeTruthy();
+      view.unmount();
+      dropReport(id);
+    }
+  });
+
+  test("Kirim sekarang sends it, says its number in its place and reads the page again", async () => {
+    keep();
+    draw();
+    await screen.findByText("Laporan darurat belum terkirim");
+    const drawn = loader.mock.calls.length;
+    answer(sent);
+    press("Kirim sekarang");
+    expect(screen.getByRole("button", { name: "Mengirim titik lokasi..." })).toBeTruthy();
+    const told = await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.");
+    expect(cards()).toEqual([]);
+    // The button pressed went with its card: the line has the focus.
+    await waitFor(() => expect(told.closest("[tabindex]")).toBe(document.activeElement));
+    await waitFor(() => expect(loader.mock.calls.length).toBe(drawn + 1));
+  });
+
+  test("a send that does not get through says why under the button, anew at each try, and the report stays", async () => {
+    keep();
+    draw();
+    await screen.findByText("Laporan darurat belum terkirim");
+    const drawn = loader.mock.calls.length;
+    answer(() => Promise.reject(new TypeError("offline")));
+    press("Kirim sekarang");
+    const first = await screen.findByRole("alert");
+    expect(first.textContent).toMatch(/^Laporan belum terkirim karena jaringan atau layanan sedang padat/);
+    const retryAt = { utc: new Date(Date.now() + 60_000).toISOString(), zone: "WIB" as const };
+    answer(() => Response.json(envelope("limit.oneTap.device", { retryAt }), { status: 429 }));
+    press("Kirim sekarang");
+    expect(first.parentElement?.className).toBe("invisible");
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toMatch(/^Darurat sekali ketuk sudah terkirim dari ponsel ini/),
+    );
+    expect(screen.getByRole("alert")).not.toBe(first);
+    expect(cards()).toHaveLength(1);
+    expect(loader.mock.calls.length).toBe(drawn);
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    answer(() => Promise.reject(new TypeError("offline")));
+    press("Kirim sekarang");
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/^Tidak ada sinyal\. Laporan tersimpan/));
+  });
+
+  test("one the desk turns down goes, with why", async () => {
+    keep();
+    draw();
+    await screen.findByText("Laporan darurat belum terkirim");
+    const drawn = loader.mock.calls.length;
+    const fields = [{ fieldId: "place", copyKey: "fieldError.emergency.outside", params: {} }];
+    answer(() => Response.json(envelope("request.invalidFields", { fields }), { status: 422 }));
+    press("Kirim sekarang");
+    const why = await screen.findByText(/^Titik ini di luar Indonesia/);
+    expect(cards()).toEqual([]);
+    await waitFor(() => expect(why.closest("[tabindex]")).toBe(document.activeElement));
+    expect(loader.mock.calls.length).toBe(drawn);
+  });
+
+  test("one that goes by itself is told in its place, and moves nobody", async () => {
+    keep();
+    draw();
+    await screen.findByText("Laporan darurat belum terkirim");
+    answer(sent);
+    await act(async () => void (await sendKept(postKept, vi.fn())));
+    expect(screen.getByRole("status").textContent).toBe("Terkirim ke meja BNPB dengan nomor LA-241126-01.");
+    expect(cards()).toEqual([]);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test("Hapus laporan ini asks once more in its place; Tidak keeps it, Ya, hapus takes it off and says so", async () => {
+    keep();
+    const other = keep();
+    draw();
+    await waitFor(() => expect(cards()).toHaveLength(2));
+    const card = within(cards()[0] as HTMLElement);
+    fireEvent.click(card.getByRole("button", { name: "Hapus laporan ini" }));
+    const question = card.getByText("Hapus laporan yang belum terkirim ini dari ponsel?");
+    expect(document.activeElement).toBe(question);
+    expect(card.getByRole("group").getAttribute("aria-labelledby")).toBe(question.id);
+    press("Tidak");
+    expect(document.activeElement).toBe(card.getByRole("button", { name: "Hapus laporan ini" }));
+    expect(keptReports()).toHaveLength(2);
+    fireEvent.click(card.getByRole("button", { name: "Hapus laporan ini" }));
+    press("Ya, hapus");
+    const told = await screen.findByText("Laporan dihapus dari ponsel ini.");
+    expect(told.closest('[role="status"]')).toBeTruthy();
+    expect(keptReports().map((one) => one.clientId)).toEqual([other]);
+    expect(cards()).toHaveLength(1);
+    await waitFor(() => expect(told.closest("[tabindex]")).toBe(document.activeElement));
+  });
+
+  test("one on its way is not taken off before the desk's answer, which is what is told", async () => {
+    keep();
+    draw();
+    await screen.findByText("Laporan darurat belum terkirim");
+    const drawn = loader.mock.calls.length;
+    let arrive: (response: Response) => void = () => undefined;
+    answer(() => new Promise<Response>((resolve) => (arrive = resolve)));
+    press("Kirim sekarang");
+    press("Hapus laporan ini");
+    press("Ya, hapus");
+    expect(screen.getByRole("button", { name: "Tunggu sebentar..." })).toBeTruthy();
+    expect(cards()).toHaveLength(1);
+    await act(async () => arrive(sent()));
+    expect(await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+    // The press of the first button ends here too.
+    await waitFor(() => expect(loader.mock.calls.length).toBe(drawn + 1));
+    expect(screen.queryByText("Laporan dihapus dari ponsel ini.")).toBeNull();
+  });
+});

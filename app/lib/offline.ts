@@ -40,6 +40,34 @@ function storedReports(): OfflineReport[] {
 
 export const keptReports = (): OfflineReport[] => [...storedReports(), ...unstored];
 
+// The report whose turn it is in a run, and whether the desk has it while its photos are still on the way.
+let going: { readonly clientId: string; readonly arrived: boolean } | null = null;
+
+// Those the desk does not have yet, the oldest first.
+export const waitingReports = (): OfflineReport[] =>
+  keptReports().filter((one) => !one.arrived && !(going?.arrived && going.clientId === one.clientId));
+
+// Those their reporter took off this phone: nothing read for one later brings it back.
+const removed = new Set<string>();
+
+// Told when what waits here changes, with what the desk said when it answered for one.
+export type DeskAnswer = { readonly sent: OneTapSent } | { readonly refused: ErrorEnvelope };
+type Watcher = (answer?: DeskAnswer) => void;
+const watchers = new Set<Watcher>();
+const tell: Watcher = (answer) => {
+  for (const watcher of watchers) watcher(answer);
+};
+export function watchKept(watcher: Watcher): () => void {
+  // Another page of this phone sent it, or took it off.
+  const elsewhere = () => watcher();
+  watchers.add(watcher);
+  addEventListener("storage", elsewhere);
+  return () => {
+    watchers.delete(watcher);
+    removeEventListener("storage", elsewhere);
+  };
+}
+
 // Whether the phone stored them: storage refused or full stores nothing new.
 function store(reports: readonly OfflineReport[]): boolean {
   try {
@@ -56,6 +84,7 @@ const without = (reports: readonly OfflineReport[], clientId: string) =>
 
 // False when the phone has no room for what the report has now: it stays as it was stored before.
 export function keepReport(report: OfflineReport): boolean {
+  if (removed.has(report.clientId)) return false;
   const stored = storedReports();
   if (store([...without(stored, report.clientId), report])) {
     unstored = without(unstored, report.clientId);
@@ -91,6 +120,17 @@ export function keptPhotoForm(index: number, photo: KeptPhoto, offsetMinutes: nu
 export function dropReport(clientId: string): void {
   unstored = without(unstored, clientId);
   store(without(storedReports(), clientId));
+  tell();
+}
+
+// Takes one that waits off this phone. The desk may have one that is on its way: its answer comes first, and it stays
+// told as that answer says. False when there was nothing left to take off.
+export async function removeReport(clientId: string): Promise<boolean> {
+  if (going?.clientId === clientId) await running;
+  if (!waitingReports().some((one) => one.clientId === clientId)) return false;
+  removed.add(clientId);
+  dropReport(clientId);
+  return true;
 }
 
 type Post = (body: OfflineReport) => Promise<Answer<OneTapSent>>;
@@ -146,11 +186,21 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
   const refused: { clientId: string; envelope: ErrorEnvelope }[] = [];
   let photosRefused = 0;
   let waiting: Run["waits"] = null;
-  for (const report of keptReports()) {
+  const tried = new Set<string>();
+  for (;;) {
+    // Looked up as its turn comes: it may be taken off this phone while those before it go.
+    const report = keptReports().find((one) => !tried.has(one.clientId));
+    if (report === undefined) break;
+    tried.add(report.clientId);
+    going = { clientId: report.clientId, arrived: report.arrived === true };
     const answer = await post(report);
     if (answer.kind === "ok") {
       sent.push(answer.body);
-      if (!report.arrived) onArrived(report.clientId, answer.body);
+      if (!report.arrived) {
+        going = { clientId: report.clientId, arrived: true };
+        onArrived(report.clientId, answer.body);
+        tell({ sent: answer.body });
+      }
       const photos = await sendPhotos(report.clientId, postPhoto);
       if (photos === null) {
         const now = keptReports().find((one) => one.clientId === report.clientId);
@@ -158,9 +208,10 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
         continue;
       }
       photosRefused += photos;
-    } else if (answer.kind === "refused" && !waits(answer))
+    } else if (answer.kind === "refused" && !waits(answer)) {
       refused.push({ clientId: report.clientId, envelope: answer.envelope });
-    else {
+      tell({ refused: answer.envelope });
+    } else {
       if (answer.kind === "refused" && !keepsTap(answer))
         waiting = { clientId: report.clientId, envelope: answer.envelope };
       break;
@@ -175,6 +226,7 @@ let running: Promise<Run> | null = null;
 export function sendKept(post: Post, postPhoto: PostPhoto, onArrived: OnArrived = () => undefined): Promise<Run> {
   running ??= sendAll(post, postPhoto, onArrived).finally(() => {
     running = null;
+    going = null;
   });
   return running;
 }

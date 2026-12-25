@@ -10,6 +10,7 @@ import { useText } from "../../lib/text";
 import { HomeFlow } from "./HomeFlow";
 import { HomeServices } from "./HomeServices";
 import { HomeTongues } from "./HomeTongues";
+import { KeptReports } from "./KeptReports";
 import { ReportRow } from "./ReportRow";
 
 // Laporan saya in short: the newest report and the way to all of them. A device that sent nothing
@@ -71,6 +72,7 @@ export function HomeScreen({
   useOldListLink();
   return (
     <div className="-mb-8 flex flex-col gap-16 md:-mb-10 lg:gap-24">
+      <KeptReports />
       <Summary me={me} missing={missing} />
       <HomeFlow />
       <HomeTongues />

@@ -376,6 +376,52 @@ describe("with no signal", () => {
     expect(calls.at(-1)?.body).toMatchObject({ clientId: own.clientId });
   });
 
+  test("a kept one is taken off the phone after one more question, and its photo still being read brings nothing back", async () => {
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    answer(() => {
+      throw new TypeError("no signal");
+    });
+    let read: (bytes: Uint8Array) => void = () => undefined;
+    device.prepared = new Promise<Uint8Array>((resolve) => {
+      read = resolve;
+    }) as never;
+    draw();
+    expect(screen.queryByRole("button", { name: "Hapus laporan ini" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    await screen.findByText(/^Tidak ada sinyal/);
+    fireEvent.click(screen.getByRole("button", { name: "Kirim sekarang" }));
+    await screen.findByRole("alert");
+    const file = new File([Uint8Array.of(1)], "a.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByLabelText("Ambil foto"), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole("button", { name: "Hapus laporan ini" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ya, hapus" }));
+    const told = await screen.findByText("Laporan dihapus dari ponsel ini.");
+    expect(told.closest('[role="status"]')).toBeTruthy();
+    expect(document.activeElement).toBe(told);
+    expect(screen.queryByRole("alert")).toBeNull();
+    const tries = calls.length;
+    await act(async () => read(Uint8Array.of(0xff, 0xd8, 1)));
+    expect(localStorage.getItem("respon-offline-reports")).toBeNull();
+    expect(calls.length).toBe(tries);
+    // The page is as it opened: its button sends a new point, and what it told is over.
+    fireEvent.click(screen.getByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    expect(await screen.findByText(/^Tidak ada sinyal/)).toBeTruthy();
+    expect(screen.queryByText("Laporan dihapus dari ponsel ini.")).toBeNull();
+  });
+
+  test("one that reached the desk meanwhile is told as sent, not as taken off", async () => {
+    const own = { clientId: "00000000-0000-4000-8000-000000000001", lat: 5, lon: 97, accuracyM: 9, takenAtMs: 1 };
+    localStorage.setItem("respon-offline-reports", JSON.stringify([own]));
+    let arrive: (response: Response) => void = () => undefined;
+    vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (arrive = resolve)));
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Hapus laporan ini" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ya, hapus" }));
+    await act(async () => arrive(Response.json(SENT, { status: 201 })));
+    expect(await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+    expect(screen.queryByText("Laporan dihapus dari ponsel ini.")).toBeNull();
+  });
+
   test("a report kept before goes as soon as the page opens with signal", async () => {
     localStorage.setItem(
       "respon-offline-reports",

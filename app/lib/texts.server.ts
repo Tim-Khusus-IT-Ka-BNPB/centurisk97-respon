@@ -31,10 +31,29 @@ const SHELL = [
 // The nation's map and its counts (NationMap, NationLegend).
 const NATION = ["map.", "info.level.", "info.threat.", "info.outlook.madeAt"];
 
+// Emergency reports that wait on this phone (KeptReports), and what was said of one that was sent.
+const KEPT = [
+  "emergency.kept.",
+  "emergency.offline.sendNow",
+  "emergency.offline.waiting",
+  "emergency.offline.kept",
+  "emergency.busy",
+  "emergency.sending",
+  "emergency.sent",
+  "limit.oneTap.",
+  "limit.address.oneTap",
+  "fieldError.emergency.",
+  "error.auth.signInFirst",
+  "error.draft.notFound",
+  "error.report.notFound",
+  "error.request.",
+];
+
 export const PAGE_TEXTS = {
   home: [
     ...SHELL,
     ...NATION,
+    ...KEPT,
     // The way to the warnings, over the counts.
     "feed.mode.watch",
     // How the newest events stand.
@@ -280,6 +299,7 @@ export const PAGE_TEXTS = {
   ],
   reports: [
     ...SHELL,
+    ...KEPT,
     "reports.",
     "home.reports.",
     "missing.status.",

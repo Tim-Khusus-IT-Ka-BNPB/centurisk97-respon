@@ -12,6 +12,7 @@ import { wholeLoadProps } from "../../lib/nav";
 import { isLost } from "../../lib/network";
 import { ownEntries } from "../../lib/ownReports";
 import { useText } from "../../lib/text";
+import { KeptReports } from "./KeptReports";
 import { ReportRow } from "./ReportRow";
 import { SavedNotice } from "./SavedNotice";
 import { resumeLine } from "./StartScreen";
@@ -230,6 +231,7 @@ export function ReportsScreen({
   return (
     <div className="grid items-start gap-9 lg:grid-cols-[minmax(0,1fr)_var(--container-tiles)] lg:gap-12">
       <div className="flex min-w-0 flex-col gap-6">
+        <KeptReports />
         <SavedNotice savedAt={savedAt} />
         {failed ? (
           <Notice kind="error">

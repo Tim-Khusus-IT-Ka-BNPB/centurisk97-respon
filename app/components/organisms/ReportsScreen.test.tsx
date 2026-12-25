@@ -1,7 +1,11 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useActionData } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { makeText } from "../../../src/copy/text";
 import { SAMPLE_ME } from "../../../src/testing/samples";
+import { keepReport } from "../../lib/offline";
+import { TextContext } from "../../lib/text";
+import { PAGE_TEXTS, pickTexts } from "../../lib/texts.server";
 import { renderPage } from "../../testing/render";
 import { ReportsScreen } from "./ReportsScreen";
 
@@ -159,6 +163,22 @@ describe("Laporan saya", () => {
     button.focus();
     fireEvent.click(button);
     await waitFor(() => expect(document.activeElement).toBe(field));
+  });
+
+  test("an emergency report this phone could not send is over them all, with only the words the page is given", async () => {
+    keepReport({ clientId: "kept-reports", lat: 5.1, lon: 97, accuracyM: 12, takenAtMs: Date.now() });
+    renderPage(
+      <TextContext.Provider value={makeText(pickTexts(PAGE_TEXTS.reports))}>
+        <ReportsScreen me={SAMPLE_ME} missing={[]} savedAt={SAVED} pasted={null} />
+      </TextContext.Provider>,
+      { path: "/reports" },
+    );
+    const card = await screen.findByRole("region", { name: "Laporan darurat belum terkirim" });
+    const list = document.querySelector("ol") as HTMLElement;
+    expect(card.compareDocumentPosition(list)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    fireEvent.click(within(card).getByRole("button", { name: "Hapus laporan ini" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Ya, hapus" }));
+    expect(await screen.findByText("Laporan dihapus dari ponsel ini.")).toBeTruthy();
   });
 
   test("a copy the service worker answered from its kept copy says when it was kept", async () => {

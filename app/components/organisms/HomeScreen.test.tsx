@@ -1,8 +1,9 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { describe, expect, test } from "vitest";
 import { makeText } from "../../../src/copy/text";
 import { SAMPLE_ME } from "../../../src/testing/samples";
+import { keepReport } from "../../lib/offline";
 import { TextContext } from "../../lib/text";
 import { PAGE_TEXTS, pickTexts } from "../../lib/texts.server";
 import { renderPage, text } from "../../testing/render";
@@ -97,9 +98,16 @@ describe("the home", () => {
     await waitFor(() => expect(screen.getByText("Daftar")).toBeTruthy());
   });
 
-  test("draws with only the words the home page is given", async () => {
+  test("draws with only the words the home page is given, over a report this phone could not send", async () => {
+    keepReport({ clientId: "kept-home", lat: 5.1, lon: 97, accuracyM: 12, takenAtMs: Date.now() });
     const Stub = createRoutesStub([{ path: "/", Component: Given }]);
     render(<Stub initialEntries={["/"]} />);
     expect(await screen.findByText("Langkah 2 sampai 5")).toBeTruthy();
+    const kept = screen.getByRole("region", { name: "Laporan darurat belum terkirim" });
+    const summary = screen.getByRole("region", { name: "Laporan terbaru Anda" });
+    expect(kept.compareDocumentPosition(summary)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    fireEvent.click(within(kept).getByRole("button", { name: "Hapus laporan ini" }));
+    fireEvent.click(within(kept).getByRole("button", { name: "Ya, hapus" }));
+    expect(await screen.findByText("Laporan dihapus dari ponsel ini.")).toBeTruthy();
   });
 });

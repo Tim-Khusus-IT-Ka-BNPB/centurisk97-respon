@@ -12,8 +12,11 @@ import {
   postKept,
   postKeptPhoto,
   postLive,
+  removeReport,
   sendKept,
   sendWhileOpen,
+  waitingReports,
+  watchKept,
 } from "./offline";
 
 const report = (clientId: string): OfflineReport => ({ clientId, lat: 5.1, lon: 97, accuracyM: 12, takenAtMs: 1 });
@@ -193,6 +196,90 @@ describe("reports kept on the phone", () => {
     expect(first).toBe(second);
     expect(post).toHaveBeenCalledTimes(1);
     expect((await sendKept(post, vi.fn())).sent).toEqual([]);
+  });
+});
+
+describe("a kept report taken off the phone by its reporter", () => {
+  const photo = { jpeg: "AQ==", fix: null };
+  const ids = () => waitingReports().map((one) => one.clientId);
+
+  test("is gone for good: a photo read for it late brings nothing back, and pages that show it are told", async () => {
+    const told = vi.fn();
+    const leave = watchKept(told);
+    keepReport(report("off-1"));
+    keepReport(report("off-2"));
+    expect(await removeReport("off-1")).toBe(true);
+    expect(told.mock.calls).toEqual([[undefined]]);
+    expect(ids()).toEqual(["off-2"]);
+    expect(keepReport({ ...report("off-1"), photos: [photo], arrived: true })).toBe(false);
+    expect(keptReports().map((one) => one.clientId)).toEqual(["off-2"]);
+    expect(await removeReport("off-1")).toBe(false);
+    // Another page of this phone changed it.
+    dispatchEvent(new Event("storage"));
+    expect(told).toHaveBeenCalledTimes(2);
+    leave();
+    dispatchEvent(new Event("storage"));
+    dropReport("off-2");
+    expect(told).toHaveBeenCalledTimes(2);
+  });
+
+  test("one behind the report on its way is never sent", async () => {
+    keepReport(report("first"));
+    keepReport(report("behind"));
+    const post = vi.fn(async (_one: OfflineReport) => {
+      expect(await removeReport("behind")).toBe(true);
+      return { kind: "ok" as const, body: SENT };
+    });
+    expect((await sendKept(post, vi.fn())).left).toBe(0);
+    expect(post.mock.calls.map(([one]) => one.clientId)).toEqual(["first"]);
+  });
+
+  test("one on its way waits for the desk's answer: taken off only when the desk does not have it", async () => {
+    const answers = [
+      { kind: "ok" as const, body: SENT },
+      refusedWith(422),
+      { kind: "unreachable" as const },
+      // It arrived, though its photos wait here still.
+      { kind: "ok" as const, body: SENT },
+    ];
+    for (const [at, gone] of [false, false, true, false].entries()) {
+      const id = `going-${at}`;
+      keepReport({ ...report(id), photos: at === 3 ? [photo] : [] });
+      const told = vi.fn();
+      const leave = watchKept(told);
+      let removing: Promise<boolean> = Promise.resolve(false);
+      const post = async () => {
+        await Promise.resolve();
+        removing = removeReport(id);
+        await Promise.resolve();
+        expect(ids()).toEqual([id]);
+        return answers[at] as (typeof answers)[number];
+      };
+      await sendKept(post, async () => ({ kind: "unreachable" }));
+      expect(await removing, id).toBe(gone);
+      expect(told.mock.calls[0], id).toEqual([
+        [{ sent: SENT }, { refused: envelope("request.refused") }, undefined, { sent: SENT }][at],
+      ]);
+      expect(ids()).toEqual([]);
+      leave();
+    }
+    expect(keptReports().map((one) => one.clientId)).toEqual(["going-3"]);
+  });
+
+  test("one the desk has is no longer told as waiting while its photos go, nor told as sent again after", async () => {
+    keepReport({ ...report("seen"), photos: [photo] });
+    const told = vi.fn();
+    const leave = watchKept(told);
+    const post = async () => ({ kind: "ok" as const, body: SENT });
+    const postPhoto = async () => {
+      expect(ids()).toEqual([]);
+      return { kind: "unreachable" as const };
+    };
+    await sendKept(post, postPhoto);
+    await sendKept(post, postPhoto);
+    expect(told.mock.calls).toEqual([[{ sent: SENT }]]);
+    expect(ids()).toEqual([]);
+    leave();
   });
 });
 
