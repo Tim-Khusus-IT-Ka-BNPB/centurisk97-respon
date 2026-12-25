@@ -505,7 +505,7 @@
 }
 
 /* The kit's row of sections on a phone sticks below the status bar the page reaches under, not behind it. */
-@media (width < 64rem) {
+@media (width < 60rem) {
   [data-section-nav] {
     top: env(safe-area-inset-top);
   }
