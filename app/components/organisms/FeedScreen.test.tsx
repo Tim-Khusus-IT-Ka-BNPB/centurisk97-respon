@@ -1,9 +1,12 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { FeedEntry } from "../../../src/contract/publicFeed";
+import { TextContext } from "../../lib/text";
 import { FEED_ALONE, FEED_ENTRY } from "../../testing/feed";
-import { renderPage } from "../../testing/render";
+import { renderPage, text } from "../../testing/render";
 import { feedQuery } from "./FeedFilters";
 import { FeedScreen, ringsOf } from "./FeedScreen";
 
@@ -50,6 +53,118 @@ describe("following an event on this device", () => {
     fireEvent.click(within(cards()[0] as HTMLElement).getByRole("button", { name: "Diikuti" }));
     expect(cards()).toHaveLength(2);
     expect(screen.queryByRole("button", { name: /^Hanya yang diikuti/ })).toBeNull();
+    // The switch went, and is off when it comes back.
+    fireEvent.click(within(cards()[1] as HTMLElement).getByRole("button", { name: "Ikuti kejadian" }));
+    expect(cards()).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Hanya yang diikuti (1)" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("one let go from the list of those followed leaves the keyboard on the one beside it", async () => {
+    const third = { ...FEED_ENTRY, id: "00000000000000aa" };
+    const entries = [FEED_ENTRY, FEED_ALONE, third];
+    kept.follows = Object.fromEntries(entries.map((entry) => [entry.id, entry.status]));
+    renderPage(<FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries } }} hazard={null} />, {
+      path: "/feed",
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Hanya yang diikuti (3)" }));
+    const button = (id: string) => within(document.getElementById(`feed-${id}`) as HTMLElement).getByRole("button");
+    const letGo = (id: string) => {
+      button(id).focus();
+      fireEvent.click(button(id));
+    };
+    letGo(FEED_ALONE.id);
+    expect(document.activeElement).toBe(button(third.id));
+    letGo(third.id);
+    expect(document.activeElement).toBe(button(FEED_ENTRY.id));
+    // The last one let go brings every event back, with the keyboard where it was.
+    letGo(FEED_ENTRY.id);
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(document.activeElement).toBe(button(FEED_ENTRY.id));
+  });
+});
+
+describe("the switch of those followed and the browser's Back", () => {
+  // The router of the browser itself, whose history the switch is kept in.
+  const open = () => {
+    const all = [FEED_ENTRY, FEED_ALONE];
+    const feed = (entries: readonly FeedEntry[]) => (
+      <FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [...entries] } }} hazard={null} />
+    );
+    const router = createBrowserRouter([
+      { path: "/feed", element: feed(all) },
+      // The same page with another time picked: both events, or only the one that is not followed.
+      { path: "/feed/week", element: feed(all) },
+      { path: "/feed/day", element: feed([FEED_ALONE]) },
+      { path: "/away", element: <p>away</p> },
+    ]);
+    render(
+      <TextContext.Provider value={text}>
+        <RouterProvider router={router} />
+      </TextContext.Provider>,
+    );
+    return router;
+  };
+  const shown = () => screen.getAllByRole("article").length;
+  const pressed = () => screen.queryByRole("button", { name: /^Hanya yang diikuti/ })?.getAttribute("aria-pressed");
+  const back = async (check: () => void) => {
+    act(() => history.back());
+    await waitFor(check);
+  };
+  afterEach(() => history.replaceState(null, "", "/"));
+
+  test("Back brings the list as it was left; a new visit shows every event", async () => {
+    kept.follows = { [FEED_ENTRY.id]: "closed" };
+    history.replaceState(null, "", "/feed");
+    const router = open();
+    expect([shown(), pressed()]).toEqual([2, "false"]);
+    fireEvent.click(screen.getByRole("button", { name: "Hanya yang diikuti (1)" }));
+    expect([shown(), pressed()]).toEqual([1, "true"]);
+    // Another time picked goes on with it, and is left with it too.
+    await act(() => router.navigate("/feed/week"));
+    expect([shown(), pressed()]).toEqual([1, "true"]);
+    await act(() => router.navigate("/away"));
+    await back(() => expect([shown(), pressed()]).toEqual([1, "true"]));
+    // Turned off, it is left off.
+    fireEvent.click(screen.getByRole("button", { name: "Hanya yang diikuti (1)" }));
+    await act(() => router.navigate("/away"));
+    await back(() => expect([shown(), pressed()]).toEqual([2, "false"]));
+    await act(() => router.navigate("/away"));
+    await act(() => router.navigate("/feed"));
+    expect([shown(), pressed()]).toEqual([2, "false"]);
+    router.dispose();
+  });
+
+  test("a time with none of those followed turns it off, and the next one shows every event", async () => {
+    kept.follows = { [FEED_ENTRY.id]: "closed" };
+    history.replaceState({ usr: { onlyFollowed: true }, key: "left", idx: 0 }, "", "/feed");
+    const router = open();
+    expect([shown(), pressed()]).toEqual([1, "true"]);
+    await act(() => router.navigate("/feed/day"));
+    expect([shown(), pressed()]).toEqual([1, undefined]);
+    await act(() => router.navigate("/feed/week"));
+    expect([shown(), pressed()]).toEqual([2, "false"]);
+    router.dispose();
+  });
+
+  test("a page loaded whole is the server's own until it runs, and then as it was left", async () => {
+    kept.follows = { [FEED_ENTRY.id]: "closed" };
+    history.replaceState({ usr: { onlyFollowed: true }, key: "left", idx: 0 }, "", "/feed");
+    const router = open();
+    cleanup();
+    const page = (
+      <TextContext.Provider value={text}>
+        <RouterProvider router={router} />
+      </TextContext.Provider>
+    );
+    const container = document.body.appendChild(document.createElement("div"));
+    container.innerHTML = renderToString(page);
+    expect([shown(), pressed()]).toEqual([2, undefined]);
+    const told = vi.spyOn(console, "error");
+    render(page, { container, hydrate: true });
+    await waitFor(() => expect([shown(), pressed()]).toEqual([1, "true"]));
+    expect(told).not.toHaveBeenCalled();
+    told.mockRestore();
+    router.dispose();
   });
 });
 

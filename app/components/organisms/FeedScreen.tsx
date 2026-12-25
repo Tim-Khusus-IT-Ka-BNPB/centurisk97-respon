@@ -1,6 +1,6 @@
-import { buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
+import { buttonStyles, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Nation } from "../../../src/contract/outlook";
 import type { Feed, FeedEntry } from "../../../src/contract/publicFeed";
@@ -363,14 +363,37 @@ export function FeedScreen({
 }) {
   const t = useText();
   const all = load.kind === "feed" ? load.feed.entries : [];
-  // Read once the page runs in the browser: the server knows nothing of what this device follows.
+  const hydrated = useHydrated();
+  const { key, state } = useLocation();
+  const [read, setRead] = useState<string | null>(null);
   const [follows, setFollows] = useState<Followed | null>(null);
   const [onlyFollowed, setOnlyFollowed] = useState(false);
   const [pointed, setPointed] = useState<string | null>(null);
-  useEffect(() => setFollows(followed()), []);
+  // Read once the page runs in the browser, before it is drawn: the server knows nothing of what this device follows,
+  // nor of the switch, which stays with its page in the browser's history, so Back brings the list as it was left.
+  if (hydrated && read !== key) {
+    setRead(key);
+    setFollows(follows ?? followed());
+    setOnlyFollowed(state?.onlyFollowed ?? onlyFollowed);
+  }
+  useEffect(() => {
+    // Only a change is written: WebKit stops a gliding scroll there, and Back glides to where the page was.
+    if (read !== key || onlyFollowed === (history.state?.usr?.onlyFollowed ?? false)) return;
+    history.replaceState({ ...history.state, usr: { ...history.state?.usr, onlyFollowed } }, "");
+  }, [read, key, onlyFollowed]);
   const mine = follows === null ? [] : all.filter((entry) => follows[entry.id] !== undefined);
-  const entries = onlyFollowed && mine.length > 0 ? mine : all;
-  const follow = follows === null ? null : { follows, onToggle: setFollows };
+  // With none left the switch is gone from the page, and off: an event followed later leaves the list as it is.
+  if (onlyFollowed && mine.length === 0) setOnlyFollowed(false);
+  const entries = onlyFollowed ? mine : all;
+  const onToggle = (next: Followed) => {
+    // One let go leaves the list of those followed, and the keyboard goes on from the one beside it.
+    const at = mine.findIndex((entry) => next[entry.id] === undefined);
+    const beside = mine[at + 1] ?? mine[at - 1];
+    if (onlyFollowed && beside !== undefined)
+      document.querySelector<HTMLElement>(`#feed-${beside.id} button`)?.focus({ preventScroll: true });
+    setFollows(next);
+  };
+  const follow = follows === null ? null : { follows, onToggle };
   const media = useMedia();
   return (
     <AtlasStage title={t("feed.title")} lead={t("feed.lead")} map={<EntriesMap entries={entries} pointed={pointed} />}>
