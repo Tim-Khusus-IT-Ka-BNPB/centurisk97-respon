@@ -1,5 +1,5 @@
-import { useCallback } from "react";
-import { type Location, useLocation } from "react-router";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { type Location, useLocation, useNavigationType } from "react-router";
 
 // Under which name the router keeps how far each entry of the history was scrolled. A link to a section is the
 // browser's own, so its entry has no key: under the one name all of them shared, Back between sections found the
@@ -15,4 +15,41 @@ export function useScrollKey(): (to: Location) => string {
     },
     [pathname, search, hash],
   );
+}
+
+// A page just opened stands in its place at once, and so does the same page asked for with another search: only a jump
+// to a section glides. The router moves the page right after this, as its own part is drawn after the page's.
+export function useStillOpening(): void {
+  const { pathname, search } = useLocation();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each new address is a page just opened.
+  useLayoutEffect(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+  }, [pathname, search]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as above.
+  useEffect(() => {
+    document.documentElement.style.removeProperty("scroll-behavior");
+  }, [pathname, search]);
+}
+
+// Back from a section to the page as it was opened goes to where it was read. With no glide WebKit is at the section
+// before the router notes that place, so it is noted at the press, and gone to once the router has moved the page.
+export function useBackToWhereRead(): void {
+  const { pathname, search, hash } = useLocation();
+  const back = useNavigationType() === "POP";
+  const page = `${pathname}${search}`;
+  const read = useRef<{ readonly page: string; readonly y: number } | null>(null);
+  const section = useRef("");
+  useEffect(() => {
+    const note = (event: MouseEvent) => {
+      const toSection = (event.target as Element).closest("a[href^='#']") !== null;
+      if (toSection && location.hash === "") read.current = { page, y: scrollY };
+    };
+    document.addEventListener("click", note, true);
+    return () => document.removeEventListener("click", note, true);
+  }, [page]);
+  useEffect(() => {
+    if (back && hash === "" && section.current === page && read.current?.page === page) scrollTo(0, read.current.y);
+    if (hash === "") read.current = null;
+    section.current = hash === "" ? "" : page;
+  }, [back, page, hash]);
 }

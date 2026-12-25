@@ -24,7 +24,7 @@ import { postKept, postKeptPhoto, sendKept, sendWhileOpen } from "./lib/offline"
 import { followLinksOffline } from "./lib/offlineLinks";
 import { usePicked } from "./lib/picked";
 import { openTappedWarnings } from "./lib/push";
-import { useScrollKey } from "./lib/scrollKey";
+import { useBackToWhereRead, useScrollKey, useStillOpening } from "./lib/scrollKey";
 import { slideToSections } from "./lib/sectionRow";
 import { useNoStrayCalls } from "./lib/strayPress";
 import { themeFromCookie } from "./lib/theme";
@@ -70,6 +70,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const script = useScript();
   const scrollKey = useScrollKey();
+  useBackToWhereRead();
   const loaded = useRouteLoaderData<typeof loader>("root");
   const language = usePicked().language ?? loaded?.language ?? "id";
   // Marked once the script has taken the page over, with all it draws only for script in place.
@@ -134,6 +135,7 @@ export default function App() {
   useEffect(() => followLinksOffline(document), []);
   useEffect(() => openTappedWarnings(), []);
   useEffect(() => slideToSections(document), []);
+  useStillOpening();
   useNoStrayCalls();
   useKeptReportsSent();
   useKept();
