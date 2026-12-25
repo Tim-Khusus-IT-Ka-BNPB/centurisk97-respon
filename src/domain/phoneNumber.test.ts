@@ -125,6 +125,11 @@ describe("typed phone number", () => {
   test("an Indonesian number typed whole is held to the Indonesian rule", () => {
     expect(normaliseNumber("0062 800 0000 0001")).toBe("+6280000000001");
     expect(normaliseNumber("+62 (0)800 0000 0001")).toBe("+6280000000001");
+    // The 0 it is dialled with inside the country, left before it.
+    for (const typed of ["+62 0800 0000 0001", "62 0800 0000 0001", "0062 0800 0000 0001"])
+      expect(normaliseNumber(typed), typed).toBe("+6280000000001");
+    for (const typed of ["+62 00800 0000 0001", "00800 0000 0001", "+62 021 8000 0000"])
+      expect(normaliseNumber(typed), typed).toBeNull();
     expect(normaliseNumber("+62 21 8000 0000")).toBeNull();
     expect(normaliseNumber("+6262800000001")).toBeNull();
   });

@@ -1,7 +1,8 @@
 // An Indonesian phone number is typed starting with 08, 62 or +62, or with its 8 alone after a +62 the
 // form shows, and stored as +62 followed by 8 and 8 to 12 more digits (9 to 13 digits after +62). Any other
 // country's is typed whole, from its + or 00 on, and stored as + and its digits (E.164: 8 to 15, the
-// country's code first), where that code belongs to a country or a satellite phone. Spaces, dots, hyphens and brackets are ignored, and so is the 0 of "+44 (0)20".
+// country's code first), where that code belongs to a country or a satellite phone. Spaces, dots, hyphens
+// and brackets are ignored, and so is the 0 of "+44 (0)20" and of "+62 0812".
 const ALLOWED = /^\+?[\d\s().-]+$/;
 // 0809 is a line its caller pays more for.
 const NATIONAL = /^8(?!09)\d{8,12}$/;
@@ -24,7 +25,7 @@ export function normaliseNumber(typed: string): string | null {
   const digits = text.replace(/^00|\(0\)|\D/g, "");
   if (typedWhole(text) && !digits.startsWith("62"))
     return LENGTH_ABROAD.test(digits) && (COUNTRY.test(digits) || COUNTRY_OF_8.test(digits)) ? `+${digits}` : null;
-  const national = digits.replace(/^(?:0|62)/, "");
+  const national = digits.replace(/^(?:620?|0)/, "");
   return NATIONAL.test(national) ? `+62${national}` : null;
 }
 
