@@ -157,13 +157,26 @@ function useChooser() {
   };
 }
 
-// The language in a phone's menu, opening the chooser as a page, so the bar keeps one row.
+const CHOOSER = "language-chooser";
+
+// The language in a phone's menu. With script it opens the header's own chooser over the page, which so stays as it was
+// read; with none, or on a page whose header has no language, the chooser is a page.
 export function LanguageLink({ className }: { readonly className: string }) {
   const t = useText();
   const { href, current } = useChooser();
   if (OFFERED.length < 2) return null;
+  const open = (event: MouseEvent<HTMLAnchorElement>) => {
+    const chooser = document.getElementById(CHOOSER) as HTMLDialogElement | null;
+    if (typeof chooser?.showModal !== "function") return;
+    event.preventDefault();
+    // Closed first, with the focus on its opener, where the chooser gives it back.
+    const sheet = event.currentTarget.closest("details") as HTMLDetailsElement;
+    sheet.open = false;
+    sheet.querySelector("summary")?.focus();
+    chooser.showModal();
+  };
   return (
-    <a href={href} aria-label={t("app.language.open", { name: current })} className={className}>
+    <a href={href} onClick={open} aria-label={t("app.language.open", { name: current })} className={className}>
       <Icon name="globe" className="size-5" />
       <span className="flex min-w-0 flex-col">
         <span>{t("app.language.label")}</span>
@@ -212,6 +225,7 @@ export function LanguagePicker({
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: a press beside it closes it; by keyboard Escape does, by itself. */}
       <dialog
         ref={dialog}
+        id={CHOOSER}
         aria-labelledby="language-title"
         onClose={() => setTimes(times + 1)}
         onClick={(event) => (event.target === event.currentTarget ? event.currentTarget.close() : undefined)}

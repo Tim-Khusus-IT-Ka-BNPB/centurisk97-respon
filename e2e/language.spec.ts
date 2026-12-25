@@ -18,11 +18,11 @@ test("a language picked from the header is the whole public site's, the desk sta
     await bar.locator("summary", { hasText: "Lainnya" }).click();
     await bar.getByRole("link", { name: "Bahasa: Bahasa Indonesia. Ganti bahasa" }).click();
   }
-  // The header's opens a dialog with a script; the sheet's, and any with no script, a page of its own.
-  if (script && wide) await expect(page.getByRole("dialog", { name: "Pilih bahasa Anda" })).toBeVisible();
+  // With a script the chooser opens over the page, with none as a page of its own.
+  if (script) await expect(page.getByRole("dialog", { name: "Pilih bahasa Anda" })).toBeVisible();
   else await expect(page).toHaveURL(/\/language\?back=/);
   await expect(page.getByRole("group", { name: "Sumatra" })).toBeVisible();
-  // A whole page load from the sheet: measured once it has settled (WebKit can lay the header out once
+  // A whole page load with no script: measured once it has settled (WebKit can lay the header out once
   // before its container sizes are known).
   await page.waitForLoadState("load");
   await page.evaluate(() => document.fonts.ready);

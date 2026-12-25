@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { renderPage, text } from "../../testing/render";
+import { SiteBand } from "./SiteBand";
 import { TabBar } from "./TabBar";
 
 const bar = async () => screen.findByRole("navigation", { name: "Menu bawah" });
@@ -168,6 +169,51 @@ describe("the Lainnya sheet on the bar", () => {
     ).toContain("[&_button]:w-full");
     const privacy = screen.getByRole("link", { name: "Kebijakan privasi" });
     expect([privacy.getAttribute("aria-current"), privacy.getAttribute("data-discover")]).toEqual(["page", "true"]);
+  });
+
+  test("a place pressed on its own page leads to its top, also where the page is loaded again", async () => {
+    const moved = vi.spyOn(window, "scrollTo").mockReturnValue(undefined);
+    renderPage(<TabBar />, { path: "/numbers" });
+    const link = within(await bar()).getByRole("link", { name: "Nomor penting" });
+    const press = () => {
+      document.addEventListener("click", (event) => event.preventDefault(), { once: true });
+      fireEvent.click(link);
+    };
+    // On another page it is the way there.
+    press();
+    expect(moved).not.toHaveBeenCalled();
+    history.replaceState(null, "", "/numbers");
+    press();
+    expect(moved.mock.calls).toEqual([[{ top: 0, behavior: "instant" }]]);
+    history.replaceState(null, "", "/");
+  });
+
+  test("the language opens the header's chooser over the page and closes the sheet; with none it is a page", async () => {
+    const chosen = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    });
+    HTMLDialogElement.prototype.showModal = chosen;
+    const { unmount } = renderPage(
+      <>
+        <SiteBand nav />
+        <TabBar />
+      </>,
+      { path: "/help" },
+    );
+    const row = async () =>
+      within(await bar()).getByRole("link", { name: "Bahasa: Bahasa Indonesia. Ganti bahasa", hidden: true });
+    const link = await row();
+    sheet().open = true;
+    expect(fireEvent.click(link)).toBe(false);
+    expect([sheet().open, chosen.mock.contexts]).toEqual([false, [document.getElementById("language-chooser")]]);
+    expect(document.activeElement).toBe(sheet().querySelector("summary"));
+    unmount();
+    // A page kept for no signal has no language in its header.
+    renderPage(<TabBar />, { path: "/help" });
+    document.addEventListener("click", (event) => event.preventDefault(), { once: true });
+    fireEvent.click(await row());
+    expect(chosen).toHaveBeenCalledOnce();
+    expect((await row()).getAttribute("href")).toBe("/language?back=%2Fhelp");
   });
 
   test("it closes on each new page", async () => {
