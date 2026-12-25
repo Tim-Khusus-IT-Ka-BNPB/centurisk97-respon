@@ -226,7 +226,42 @@ describe("reading a message with no model", () => {
     ["pukul 14.30 jalan putus", {}],
     ["di rt. 5 rumah terendam semua", {}],
     ["lantai 2 rumah terendam", {}],
+    ["gempa kakek umur 70 meninggal", {}],
+    ["usia 70 meninggal", {}],
+    ["bapak umurnya 45 hilang", {}],
+    ["nenek berusia sekitar 80 luka", {}],
+    ["kakek umur kira-kira 70 meninggal", {}],
+    ["kakek umur tujuh puluh dua meninggal", {}],
+    ["siswa kelas 3 meninggal", {}],
+    ["sd 3 terendam", {}],
+    ["sdn 2 rusak berat", {}],
+    ["smp 1 terendam", {}],
+    ["smpn 1 terendam", {}],
+    ["sma 5 rusak ringan", {}],
+    ["smkn 5 rusak ringan", {}],
+    ["mts 1 terendam", {}],
+    ["mtsn 1 terendam", {}],
+    ["sd negeri 7 terendam", {}],
+    ["rugi rp 500.000 rumah rusak ringan", {}],
+    ["rugi Rp.500.000 rumah rusak ringan", {}],
+    ["banjir tahun 2020 rumah terendam", {}],
+    ["magnitudo 6 rumah rusak berat", {}],
+    ["jalan nomor 5 rumah terendam", {}],
+    ["no. 5 rumah terendam", {}],
+    ["km 5 jalan putus", {}],
     // The count beside it stays.
+    ["kakek umur 70 dan 2 orang lain meninggal, 3 orang luka", { injured: 3 }],
+    ["2 siswa sdn 3 meninggal, 4 siswa luka, 5 orang hilang", { missing: 5 }],
+    ["umur 70 tahun 2 orang meninggal", { dead: 2 }],
+    ["tahun 2020 warga mengungsi", {}],
+    ["dalam 2 tahun 1.200 orang mengungsi", { displacedPeople: 1200 }],
+    ["tahun 1998 rumah terendam", {}],
+    ["anak kelas 5 sd 2 orang meninggal", { dead: 2 }],
+    ["murid sma 1.200 jiwa mengungsi", { displacedPeople: 1200 }],
+    ["murid smp 3 warga meninggal", { dead: 3 }],
+    ["murid smp 3 korban meninggal", { dead: 3 }],
+    ["dekat sd 30 kk mengungsi", { displacedFamilies: 30 }],
+    ["dekat sd 30 keluarga mengungsi", { displacedFamilies: 30 }],
     ["50 rumah terendam 1 meter", { housesFlooded: 50 }],
     ["300 orang mengungsi 2 minggu", { displacedPeople: 300 }],
     ["air 50 cm 20 rumah terendam", { housesFlooded: 20 }],
@@ -240,6 +275,11 @@ describe("reading a message with no model", () => {
     ["rumah terendam 50.", { housesFlooded: 50 }],
   ])("a figure that measures, tells when or names a place is no count: %s", (text, told) => {
     expect(counts(text)).toEqual(told);
+  });
+
+  test("nor is one after any word that names it", () => {
+    for (const word of ["pukul", "pkl", "tanggal", "tgl", "rw", "blok", "gang"])
+      expect(counts(`${word} 3 rumah terendam`), word).toEqual({});
   });
 
   test.each([

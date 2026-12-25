@@ -44,7 +44,7 @@ const HAZARD_WORDS: readonly (readonly [HazardTypeId, RegExp])[] = [
 
 const WORD =
   "(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|belas|puluh|ratus|ribu)";
-const NUMBER = `((?<!\\d|\\d\\.)\\d[\\d.]*|${WORD}(?: ${WORD})*)`;
+const NUMBER = `((?<!\\d|\\d\\.)\\d[\\d.]*|(?<!${WORD} )${WORD}(?: ${WORD})*)`;
 const UNITS = "orang|jiwa|kk|keluarga|rumah|unit|titik|buah";
 
 // A figure that measures, says when or is told in thousands counts nothing as it stands: "terendam 50 cm", "hilang 3
@@ -52,8 +52,15 @@ const UNITS = "orang|jiwa|kk|keluarga|rumah|unit|titik|buah";
 const NO_COUNT =
   `(?:,\\d+)?(?:${MEASURE}|[/:]\\d|-\\d+-| ?(?:jam(?! ?\\d)|menit|hari(?! ini)|minggu|bulan|tahun|kali|lantai` +
   `|ribu|rb|ratus|puluh|${MONTH})\\b)`;
-// Nor does one that only names a place or an hour: "jam 5 sekolah terendam", "di rt 3 rumah terendam".
-const NAMED_BY = "(?=[\\da-z])(?<!\\d[.:/]?|\\b(?:jam|pukul|pkl|tanggal|tgl|rt|rw|km|lantai|nomor|no|blok|gang)[ .:]*)";
+// Nor does one that only names a place, a year or an hour: "jam 5 sekolah terendam", "di rt 3 rumah terendam".
+const NAMES = "jam|pukul|pkl|tanggal|tgl|rt|rw|km|lantai|nomor|no|blok|gang|tahun(?= (?:19|20)\\d\\d\\b)";
+// Or a school, an age, a price or a magnitude, unless people are counted by it: "kakek umur 70 meninggal", "sdn 2 rusak
+// berat", but "anak kelas 5 sd 2 orang meninggal".
+const NAMES_NOBODY =
+  "kelas|sdn?|sm[pak]n?|mtsn?|negeri|rp|magnitudo|(?:ber)?(?:umur|usia)(?:nya)?(?: (?:sekitar|kira-kira))?";
+const NAMED_BY =
+  `(?=[\\da-z])(?<!\\d[.:/]?|\\b(?:${NAMES})[ .:]*)` +
+  `(?:(?<!\\b(?:${NAMES_NOBODY})[ .:]*)|(?=[\\d.]+ (?:orang|jiwa|warga|korban|kk|keluarga)\\b))`;
 
 // How many more, not how many in all: "tambah 2 orang meninggal lagi", "ada 2 lagi yang hilang". "Bertambah jadi 5" and
 // "tinggal 2 orang lagi" tell of all.
