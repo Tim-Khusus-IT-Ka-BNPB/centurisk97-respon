@@ -112,6 +112,28 @@ describe("a story applied", () => {
     expect(timeless.kind === "applied" && timeless.content.states.eventTime).toBeUndefined();
   });
 
+  test("a time told in another language is read as it was translated, in the story and on the time card", () => {
+    const text = "caah tadi peuting";
+    for (const at of [question, { kind: "eventTime" }] as const)
+      expect(
+        applyStory(at, EMPTY_CONTENT, said(text), { ...nothing, indonesian: "banjir tadi malam" }, context),
+      ).toMatchObject({
+        content: {
+          states: { eventTime: { value: { kind: "dateOnly", localDate: "2026-11-22" }, origin: "quote", quote: text } },
+        },
+      });
+    // Words that look like a time only before they are translated are more of the story.
+    expect(
+      applyStory(
+        { kind: "eventTime" },
+        EMPTY_CONTENT,
+        said("my leg is sore"),
+        { ...nothing, indonesian: "kaki saya sakit" },
+        context,
+      ),
+    ).toMatchObject({ kind: "applied", content: { states: {}, told: ["my leg is sore"] } });
+  });
+
   test("never replaces a settled answer, except on the summary or in a reopened group", () => {
     const fields = { dead: { kind: "count", count: 3, quote: "tiga meninggal", translation: null } } as const;
     const settled = { dead: { state: "none", origin: "boxEntry" } } as FieldStates;

@@ -88,14 +88,15 @@ const NONE_WORDS = /^(?:tidak(?: ada)?|nihil)$/;
 function directAnswer(
   question: Question,
   message: MaskedText,
+  words: string,
   context: AnswerContext,
 ): Partial<Record<FieldId, FieldState>> | FieldError {
   const text = spoken(message);
   const fields = questionFields(question);
   if (question.kind === "eventTime") {
-    const parsed = parseEventTimeText(message, context.nowMs, context.zone);
+    const parsed = parseEventTimeText(words, context.nowMs, context.zone);
     // Words that do not try to say when are more of the story, not a time to refuse.
-    if ("error" in parsed && !namesATime(message)) return {};
+    if ("error" in parsed && !namesATime(words)) return {};
     if ("error" in parsed)
       return {
         fieldId: "date",
@@ -257,7 +258,9 @@ export function applyStory(
   extraction: Extraction,
   context: AnswerContext,
 ): StoryResult {
-  const direct = directAnswer(question, message, context);
+  // A time is read from Indonesian words, so words in another language are read as they were translated.
+  const words = extraction.indonesian ?? message;
+  const direct = directAnswer(question, message, words, context);
   if ("rule" in direct) return { kind: "invalid", errors: [direct as FieldError] };
   const isDirect = Object.keys(direct).length > 0;
   const correction = isCorrection(message) || extraction.correction;
@@ -277,10 +280,8 @@ export function applyStory(
   // A story that says when ("tadi malam jam 10") answers the time card too, and a correction the time told.
   const { eventTime, chronology } = content.states;
   let time: EventTimeValue | null = null;
-  if (!isDirect && !isSettled(eventTime)) time = timeIn(message, context);
+  if (!isDirect && !isSettled(eventTime)) time = timeIn(words, context);
   else if (!isDirect) {
-    // The time is read from Indonesian words, so words in another language are read as they were translated.
-    const words = extraction.indonesian ?? message;
     const besideOthers = Object.keys(offered).some((id) => isSettled(content.states[id as FieldId]));
     if (correction || (onReview && HAPPENED.test(words)))
       time = correctedTime(eventTime as FieldState, words, besideOthers, context);
