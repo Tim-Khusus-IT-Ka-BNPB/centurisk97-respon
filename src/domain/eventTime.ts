@@ -166,6 +166,8 @@ function relativeDay(text: string, localNowMs: number): number | null {
   const todayMs = dayOf(localNowMs);
   if (text.includes("kemarin lusa")) return todayMs - 2 * DAY_MS;
   if (text.includes("kemarin")) return todayMs - DAY_MS;
+  // "Semalam" is the night before, said in the evening too.
+  if (text.includes("semalam")) return todayMs - DAY_MS;
   // "Tadi malam" said before 18.00 means last night.
   if (NIGHT_WORDS.test(text)) return localNowMs - todayMs < 18 * HOUR_MS ? todayMs - DAY_MS : todayMs;
   if (
@@ -345,6 +347,11 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\b(?:se?mlm|smalam|se?malem)\b/g, "semalam"],
   [/\bdinihari\b/g, "dini hari"],
   [/\bjm\b/g, "jam"],
+  // The prayers are told as the part of the day they are said in.
+  [/\b(?:d[zh]?|z)uhur\b/g, "siang"],
+  [/\ba(?:sh|s)ar\b/g, "sore"],
+  [/\bmagh?rib\b/g, "petang"],
+  [/\bisyak?\b/g, "malam"],
 ];
 const dayWords = (text: string) => SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text));
 

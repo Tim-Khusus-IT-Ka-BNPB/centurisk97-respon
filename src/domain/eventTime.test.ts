@@ -355,6 +355,35 @@ describe("event time from typed words", () => {
     for (const [text, ...times] of table) expect([text, ...reads.map((read) => read(text))]).toEqual([text, ...times]);
   });
 
+  test.each(ZONES)("semalam is the night before, said in the evening too, in %s", (zone) => {
+    for (const clock of ["00:05", "05:00", "09:00", "19:00", "23:50"]) {
+      const read = typedAt(clock, zone);
+      for (const text of ["semalam", "hujan semalaman", "sejak smlm", "semalam habis maghrib"])
+        expect(read(text), `${clock} ${text}`).toBe(`${DAY_BEFORE} -`);
+      expect(read("semalam jam 11"), clock).toBe(`${DAY_BEFORE} 23:00`);
+      expect(read("semalam jam 6"), clock).toBe(`${DAY_BEFORE} 18:00`);
+    }
+  });
+
+  test.each(ZONES)("a prayer is told as its part of the day in %s", (zone) => {
+    const evening = ["maghrib", "magrib", "petang", "isya", "isyak"];
+    for (const clock of ["00:05", "05:00", "09:00", "15:59"])
+      for (const part of evening)
+        expect(typedAt(clock, zone)(`habis ${part} tadi`), `${clock} ${part}`).toBe(`${DAY_BEFORE} -`);
+    for (const clock of ["19:00", "23:50"])
+      for (const part of evening) expect(typedAt(clock, zone)(`tadi ${part}`), `${clock} ${part}`).toBe(`${TODAY} -`);
+    for (const part of ["dzuhur", "dhuhur", "duhur", "zuhur", "ashar", "asar"]) {
+      expect(typedAt("05:00", zone)(`tadi ${part}`), part).toBe(`${DAY_BEFORE} -`);
+      expect(typedAt("15:59", zone)(`tadi ${part}`), part).toBe(`${TODAY} -`);
+    }
+    expect(typedAt("17:45", zone)("tadi maghrib")).toBe(`${TODAY} -`);
+    expect(typedAt("05:00", zone)("sejak maghrib hujan")).toBe(`${DAY_BEFORE} -`);
+    expect(typedAt("05:00", zone)("maghrib ini")).toBe(`${TODAY} -`);
+    expect(typedAt("05:00", zone)("tadi maghrib jam 6")).toBe(`${DAY_BEFORE} 18:00`);
+    expect(typedAt("05:00", zone)("tadi jam 7 habis isya")).toBe(`${DAY_BEFORE} 19:00`);
+    expect(typedAt("05:00", zone)("tadi dzuhur jam 12")).toBe(`${DAY_BEFORE} 12:00`);
+  });
+
   test("the small hours end at four", () => {
     expect(typedAt("03:59")("kemarin hujan, malam banjir")).toBe(ASKED);
     expect(typedAt("03:59")("malam hari hujan sejak kemarin")).toBe(ASKED);
@@ -420,7 +449,7 @@ describe("event time from typed words", () => {
     for (const clock of ["09:00", "20:00"])
       for (const [text, day] of [
         ["hujan sejak kemarin sore, malamnya banjir", DAY_BEFORE],
-        ["tadi malam banjir, sampai pagi belum surut", clock === "09:00" ? DAY_BEFORE : TODAY],
+        ["semalam banjir, sampai pagi belum surut", DAY_BEFORE],
         ["tadi malam banjir hingga pagi ini", clock === "09:00" ? DAY_BEFORE : TODAY],
         ["banjir sejak kemarin sampai sekarang", DAY_BEFORE],
         ["sekarang", TODAY],
