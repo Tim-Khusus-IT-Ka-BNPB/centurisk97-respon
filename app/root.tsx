@@ -25,6 +25,7 @@ import { useKept } from "./lib/kept";
 import { postKept, postKeptPhoto, sendKept, sendWhileOpen } from "./lib/offline";
 import { followLinksOffline } from "./lib/offlineLinks";
 import { openTappedWarnings } from "./lib/push";
+import { useNoStrayCalls } from "./lib/strayPress";
 import { drawnTheme, type Theme, themeFromCookie } from "./lib/theme";
 
 // zod, on the desk's pages, tries to make code from text for speed, which a page's policy refuses. Told here, before it
@@ -138,6 +139,7 @@ export default function App() {
   useOfflinePages();
   useEffect(() => followLinksOffline(document), []);
   useEffect(() => openTappedWarnings(), []);
+  useNoStrayCalls();
   useKeptReportsSent();
   useKept();
   return (

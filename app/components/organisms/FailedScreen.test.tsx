@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { STRAY_MS } from "../../lib/strayPress";
 import { renderPage } from "../../testing/render";
 import { FailedScreen } from "./FailedScreen";
 
@@ -84,5 +85,18 @@ describe("a page that cannot be shown", () => {
     expect(asked).toHaveLength(3);
     await act(async () => answer(null));
     expect(await screen.findByText("Laporan")).toBeTruthy();
+  });
+
+  test("the second of two quick presses on the link that led here does not call", async () => {
+    const { reload } = await failing([lost]);
+    const call = document.querySelector('a[href="tel:112"]') as HTMLElement;
+    const press = (since: number) => {
+      const event = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 });
+      Object.defineProperty(event, "timeStamp", { value: since });
+      return call.dispatchEvent(event);
+    };
+    expect(reload).toBeTruthy();
+    expect(press(performance.now())).toBe(false);
+    expect(press(performance.now() + STRAY_MS)).toBe(true);
   });
 });
