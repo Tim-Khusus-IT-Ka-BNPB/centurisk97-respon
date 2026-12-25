@@ -50,32 +50,32 @@ function Calls({ contact, beside }: { readonly contact: OutlookView["contact"] |
   );
 }
 
-// The regencies a search found, each a way to its three days.
+// The regencies a search found, each a way to its three days: right under the search, where the eye is.
 function Results({ regencies }: { readonly regencies: readonly Regency[] }) {
   const t = useText();
   return (
-    <section aria-labelledby="info-results" className={cn(COLUMN, "flex flex-col gap-3 pt-6 lg:pt-10")}>
-      <h2 id="info-results" tabIndex={-1} className={SECTION_TITLE}>
+    <section aria-labelledby="info-results" className="flex flex-col gap-1">
+      <h2 id="info-results" tabIndex={-1} className="text-card font-semibold">
         {t("info.search.results")}
       </h2>
-      <ul className="grid gap-x-10 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="border-t border-map-edge">
         {regencies.map((regency) => (
-          <li key={regency.code} className="border-b border-line">
+          <li key={regency.code} className="border-b border-map-edge">
             <Link
               to={`/info?regency=${regency.code}`}
-              className="group/found flex h-full min-h-target-main items-center justify-between gap-3 py-2.5 text-ink no-underline"
+              className="group/found flex min-h-target-main items-center justify-between gap-3 py-2.5 text-on-hero no-underline"
             >
               <span className="flex min-w-0 flex-col">
                 <span className="font-semibold group-hover/found:underline">
                   {t("info.search.regency", { name: regency.name, province: regency.provinceName })}
                 </span>
                 {regency.via === null ? null : (
-                  <span className="text-meta text-muted">
+                  <span className="text-meta text-on-hero-muted">
                     {t(`info.search.via.${regency.via.level}`, { name: regency.via.name })}
                   </span>
                 )}
               </span>
-              <Icon name="chevronRight" className="size-5 shrink-0 text-muted" />
+              <Icon name="chevronRight" className="size-5 shrink-0 text-on-hero-muted" />
             </Link>
           </li>
         ))}
@@ -167,6 +167,7 @@ function SearchStage({
             {told === null ? null : <Said kind="error">{t(told)}</Said>}
             <InfoSearch query={load.query} unreachable={load.kind === "unreachable"} />
             <Told load={load} />
+            {found ? <Results regencies={load.regencies} /> : null}
             {/* Its room is kept until the script brings it, so that nothing under it moves. */}
             <div className="min-h-target-main noscript:hidden">
               {hydrated ? (
@@ -234,7 +235,6 @@ export function InfoScreen({
       ) : (
         <SearchStage load={load} located={located} nation={nation} />
       )}
-      {load.kind === "results" && load.regencies.length > 0 ? <Results regencies={load.regencies} /> : null}
       <div
         className={cn(
           COLUMN,

@@ -100,10 +100,25 @@ describe("public pages read on the server", () => {
     expect(await load("", none)).toEqual({ kind: "start", query: "" });
     expect(await load("?regency=1108", none)).toEqual({ kind: "start", query: "" });
     expect(await load("?q=ab", none)).toEqual({ kind: "short", query: "ab" });
-    expect(await load("?q=aceh", json(found))).toEqual({
+    // The one regency of the name opens at once, and the typed words are stored by no browser on the way.
+    const opened = (await load("?q=aceh", json(found)).catch((thrown: unknown) => thrown)) as Response;
+    expect([opened.status, opened.headers.get("location"), opened.headers.get("cache-control")]).toEqual([
+      303,
+      "/info?regency=11.08",
+      "private, no-store",
+    ]);
+    // A name only like the typed one is asked about, never opened.
+    const alone = {
       kind: "results",
-      query: "aceh",
       regencies: [{ code: "11.08", name: "Kab. Aceh Utara", provinceName: "Aceh", via: null }],
+    };
+    expect(await load("?q=acih", json({ ...found, similar: true }))).toMatchObject(alone);
+    const meant = (listed: boolean) => ({ ...found, suggestion: { text: "Aceh Utara", listed } });
+    expect(await load("?q=acih", json(meant(true)))).toMatchObject(alone);
+    expect(await load("?q=aceh", json(meant(false))).catch((thrown: Response) => thrown.status)).toBe(303);
+    // A village's name says whose it is before its regency opens.
+    expect(await load("?q=uji", json({ ...found, items: found.items.slice(2) }))).toMatchObject({
+      regencies: [{ code: "11.06", via: { level: "village", name: "Uji" } }],
     });
     // No regency of that name: each says which district or village matched, once.
     const within = { ...found, items: [...found.items.slice(1), place("village", "11.08.01.2001", "Uji")] };
@@ -139,9 +154,13 @@ describe("public pages read on the server", () => {
       null,
     ]);
     // A regency's page draws its own land, so the country's map is not asked for there.
-    expect(asked.filter((path) => path === "/outlook/nation")).toHaveLength(10);
+    expect(asked.filter((path) => path === "/outlook/nation")).toHaveLength(12);
     expect(asked.filter((path) => path !== "/outlook/nation")).toEqual([
       "/places/search?q=aceh",
+      "/places/search?q=acih",
+      "/places/search?q=acih",
+      "/places/search?q=aceh",
+      "/places/search?q=uji",
       "/places/search?q=uji",
       "/places/search?q=kota",
       "/places/search?q=aceh",

@@ -130,6 +130,11 @@ describe("the regional outlook", () => {
     expect(screen.getByRole("link", { name: /^Kab\. Aceh Besar, Aceh ?Kecamatan Baitussalam$/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /^Kab\. Aceh Selatan, Aceh ?Desa atau kelurahan Lhok$/ })).toBeTruthy();
     expect(found.getAttribute("href")).toBe("/info?regency=11.08");
+    // Right under the search, before anything else to press.
+    const after = [...document.querySelectorAll("main a, main button, a, button")].filter(
+      (one) => screen.getByRole("searchbox").compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(after.slice(0, 2)).toEqual([screen.getByRole("button", { name: "Cari" }), found]);
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("aceh");
     expect(phones()).toEqual(["tel:112", "tel:117"]);
   });

@@ -51,11 +51,18 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const response = await context.api("GET", `/places/search?q=${encodeURIComponent(query)}`);
     // Too many searches from this network says when to try again; any other failure, that the search
     // cannot be reached now.
-    load = response.ok
-      ? { kind: "results", query, regencies: regenciesOf(((await response.json()) as PlaceResults).items) }
-      : response.status === 429
-        ? { kind: "limit", query, envelope: (await response.json()) as ErrorEnvelope }
-        : { kind: "unreachable", query };
+    if (response.ok) {
+      const found = (await response.json()) as PlaceResults;
+      const regencies = regenciesOf(found.items);
+      // One regency of the name as typed is the one meant, and opens at once.
+      if (regencies.length === 1 && regencies[0]?.via === null && !found.similar && !found.suggestion?.listed)
+        throw redirect(`/info?regency=${regencies[0].code}`, { status: 303, headers: typedSearchHeaders(search) });
+      load = { kind: "results", query, regencies };
+    } else
+      load =
+        response.status === 429
+          ? { kind: "limit", query, envelope: (await response.json()) as ErrorEnvelope }
+          : { kind: "unreachable", query };
   } else if (query.length > 0) load = { kind: "short", query };
   // A read that failed answers 503, so the service worker keeps its good copy and shows that instead.
   const failed = load.kind === "unavailable" || load.kind === "unreachable" || load.kind === "limit";

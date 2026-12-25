@@ -8,7 +8,7 @@ test("a resident finds their regency and reads its three days and the numbers to
   await page.goto("/info");
   await page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" }).fill("Aceh Utara");
   await page.getByRole("button", { name: "Cari", exact: true }).click();
-  await page.getByRole("link", { name: "Kab. Aceh Utara, Aceh" }).first().click();
+  // The one regency of that name opens at once.
   await expect(page).toHaveURL(/\/info\?regency=11\.08$/);
   await expect(page.getByRole("heading", { name: "Tiga hari ke depan di Kab. Aceh Utara" })).toBeVisible();
   await expect(page.getByRole("radio", { name: /^Kamis, 26 November/ })).toBeVisible();
@@ -19,11 +19,14 @@ test("a resident finds their regency and reads its three days and the numbers to
   await expect(page.getByRole("main").locator('a[href^="tel:"]')).toHaveCount(3);
   await noSidewaysScroll(page);
   // Another place is searched for from the same page.
-  await page.getByPlaceholder("Ganti wilayah").fill("Aceh Utara");
+  await page.getByPlaceholder("Ganti wilayah").fill("Aceh");
   await page.getByRole("button", { name: "Cari", exact: true }).click();
-  await expect(page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" })).toHaveValue(
-    "Aceh Utara",
-  );
+  await expect(page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" })).toHaveValue("Aceh");
+  // More of them are listed right under the search, on the screen without scrolling.
+  const second = page.getByRole("region", { name: "Pilih kabupaten atau kota" }).getByRole("link").nth(1);
+  await expect(second).toBeInViewport({ ratio: 1 });
+  await second.click();
+  await expect(page).toHaveURL(/\/info\?regency=11\.\d\d$/);
 });
 
 // On a short phone the search field and its button are both on the first screen, above the bottom bar,
