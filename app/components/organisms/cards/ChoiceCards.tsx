@@ -1,5 +1,6 @@
 import {
   buttonStyles,
+  cn,
   errorIdOf,
   Field,
   FieldError,
@@ -31,6 +32,9 @@ const guessesFirst = (options: readonly Option[]) => [
   ...options.filter((option) => option.guess === true),
   ...options.filter((option) => option.guess !== true),
 ];
+
+// The name the server refuses the options under: a guided step's own, else the field the card asks.
+const optionsField = (card: ChoiceLike) => (card.kind === "chronologyStep" ? "options" : card.fieldId);
 
 const noteOf = (option: Option, t: Text) =>
   option.noteKey !== null && t.has(option.noteKey) ? t(option.noteKey) : null;
@@ -130,8 +134,10 @@ function CheckedTiles({
   const t = useText();
   const { envelope } = useDraftView();
   const posted = usePostedOptions();
-  const focus = useFocusField(["options", "other"]);
-  const refused = problemOf(envelope, "options") ? errorIdOf("options") : undefined;
+  const field = optionsField(card);
+  const focus = useFocusField([field, "other"]);
+  const problem = problemOf(envelope, field);
+  const refused = problem ? errorIdOf(field) : undefined;
   const exclusive = new Set(card.options.filter((option) => option.exclusive).map((option) => option.id));
   const other = card.options.find((option) => option.freeTextMaxLength !== null) ?? null;
   const change = (event: ChangeEvent<HTMLInputElement>) => {
@@ -144,7 +150,10 @@ function CheckedTiles({
       <fieldset className="flex min-w-0 flex-col gap-2 md:gap-3">
         <legend className="sr-only">{legend}</legend>
         {multiple ? <p className="text-meta text-muted">{t("card.multiChoice.hint")}</p> : null}
-        <TileGrid className={ROWS}>
+        {/* Over the tiles, beside the first one, which takes focus: under a long list it would be off the screen.
+            The scroll margin keeps it in view when the page goes up to that tile. */}
+        <FieldError id={field} error={problemText(t, problem)} />
+        <TileGrid className={cn(ROWS, "[&_input]:scroll-mt-24")}>
           {card.options.map((option, index) => (
             <TileCheck
               key={option.id}
@@ -153,7 +162,7 @@ function CheckedTiles({
               name="optionIds"
               value={option.id}
               checked={posted ? posted.includes(option.id) : option.guess === true}
-              autoFocus={focus === "options" && index === 0}
+              autoFocus={focus === field && index === 0}
               describedBy={refused}
               label={optionText(t, option)}
               note={noteOf(option, t)}
@@ -162,7 +171,6 @@ function CheckedTiles({
             />
           ))}
         </TileGrid>
-        <FieldError id="options" error={problemText(t, problemOf(envelope, "options"))} />
       </fieldset>
       {other ? <OtherText option={other} focus={focus === "other"} /> : null}
       <SaveAction />
@@ -210,7 +218,8 @@ export function ChoiceCard({ card }: { readonly card: ChoiceLike }) {
 function ChoiceList({ card }: { readonly card: ChoiceLike }) {
   const t = useText();
   const { envelope } = useDraftView();
-  const focus = useFocusField(["options", "other"]);
+  const field = optionsField(card);
+  const focus = useFocusField([field, "other"]);
   const multiple = card.kind === "multiChoice" || (card.kind === "chronologyStep" && card.multiple);
   const stepped = card.kind === "chronologyStep";
   const twoSteps = multiple || card.options.some((option) => option.freeTextMaxLength !== null);
@@ -222,7 +231,7 @@ function ChoiceList({ card }: { readonly card: ChoiceLike }) {
       title={title}
       prompt={stepped || card.promptKey === null ? null : questionText(t, card.promptKey, card.params)}
       progress={stepped ? t("card.chronologyStep.progress", card.params) : null}
-      focusId={focus === "options" ? `option-${guessesFirst(card.options)[0]?.id}` : focus}
+      focusId={focus === field ? `option-${guessesFirst(card.options)[0]?.id}` : focus}
     >
       {card.options.length === 0 ? (
         <Notice kind="error">{t("error.card.noOptions")}</Notice>
@@ -233,17 +242,17 @@ function ChoiceList({ card }: { readonly card: ChoiceLike }) {
           {hazardCard ? (
             <div className={SIGN_GRID}>
               {guessesFirst(card.options).map((option, index) => (
-                <HazardOption key={option.id} option={option} focus={focus === "options" && index === 0} />
+                <HazardOption key={option.id} option={option} focus={focus === field && index === 0} />
               ))}
             </div>
           ) : (
             <TileGrid className={ROWS}>
               {guessesFirst(card.options).map((option, index) => (
-                <OptionButton key={option.id} option={option} focus={focus === "options" && index === 0} />
+                <OptionButton key={option.id} option={option} focus={focus === field && index === 0} />
               ))}
             </TileGrid>
           )}
-          <FieldError id="options" error={problemText(t, problemOf(envelope, "options"))} />
+          <FieldError id={field} error={problemText(t, problemOf(envelope, field))} />
         </TurnForm>
       )}
       {card.kind === "choice" && card.fieldId === "victims" ? (

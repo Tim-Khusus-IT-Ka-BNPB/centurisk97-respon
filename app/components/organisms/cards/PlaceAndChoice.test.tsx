@@ -273,7 +273,7 @@ describe("choice cards", () => {
 
   test("a refused choice ties its error to the first tile and focuses it", async () => {
     const refused = envelope("request.invalidFields", "error.request.invalidFields", [
-      { fieldId: "options", copyKey: "fieldError.required", params: { label: "field.hazardType.label" } },
+      { fieldId: "hazardType", copyKey: "fieldError.required", params: { label: "field.hazardType.label" } },
     ]);
     renderDraft(<CardView card={hazard} />, SAMPLE_DRAFTS.choice, { envelope: refused });
     const first = await screen.findByRole("button", { name: /^Banjir/ });
@@ -284,7 +284,7 @@ describe("choice cards", () => {
   test("a choice that is no kind of disaster is plain tiles: its error is tied to the first, a tap says it is saving", async () => {
     const plain = { ...hazard, fieldId: "hazardSubtype" as const };
     const refused = envelope("request.invalidFields", "error.request.invalidFields", [
-      { fieldId: "options", copyKey: "fieldError.required", params: { label: "field.hazardType.label" } },
+      { fieldId: "hazardSubtype", copyKey: "fieldError.required", params: { label: "field.hazardType.label" } },
     ]);
     renderDraft(<CardView card={plain} />, withCard(plain), { envelope: refused, action: never });
     const first = await screen.findByRole("button", { name: /^Banjir/ });
@@ -389,15 +389,25 @@ describe("choice cards", () => {
 });
 
 describe("choice cards at the edges", () => {
-  test("a refused multiple choice focuses its first box and marks every box invalid", async () => {
-    const refused = envelope("request.invalidFields", "error.request.invalidFields", [
-      { fieldId: "options", copyKey: "fieldError.required", params: { label: "field.vulnerableGroups.label" } },
-    ]);
-    renderDraft(<CardView card={SAMPLE_DRAFTS.multiChoice.card} />, SAMPLE_DRAFTS.multiChoice, { envelope: refused });
-    const boxes = await screen.findAllByRole("checkbox");
-    await waitFor(() => expect(document.activeElement).toBe(boxes[0]));
-    expect(boxes.every((box) => box.getAttribute("aria-invalid") === "true")).toBe(true);
-  });
+  test.each([
+    ["multiple choice", SAMPLE_DRAFTS.multiChoice, "vulnerableGroups"],
+    ["guided step", SAMPLE_DRAFTS.chronologyStep, "options"],
+  ] as const)(
+    "a %s saved with nothing ticked says so, focuses its first box and marks every box invalid",
+    async (_kind, draft, fieldId) => {
+      // The server names a field's own card by the field, and a guided step by its options.
+      const refused = envelope("request.invalidFields", "error.request.invalidFields", [
+        { fieldId, copyKey: "fieldError.required", params: { label: "field.vulnerableGroups.label" } },
+      ]);
+      const card = draft.card.kind === "chronologyStep" ? { ...draft.card, multiple: true } : draft.card;
+      renderDraft(<CardView card={card} />, draft, { envelope: refused });
+      const boxes = await screen.findAllByRole("checkbox");
+      await waitFor(() => expect(document.activeElement).toBe(boxes[0]));
+      const line = screen.getByText(/ belum diisi\. Isi /).closest("p");
+      expect(boxes.every((box) => box.getAttribute("aria-describedby") === line?.id)).toBe(true);
+      expect(boxes.every((box) => box.getAttribute("aria-invalid") === "true")).toBe(true);
+    },
+  );
 
   test("a guided step with no question key falls back to its title; a legacy hazard has no icon", async () => {
     const step = SAMPLE_DRAFTS.chronologyStep.card as Extract<Card, { kind: "chronologyStep" }>;
