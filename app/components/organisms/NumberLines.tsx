@@ -9,7 +9,9 @@ export function EmergencyCall({ label }: { readonly label: string }) {
       className="@container flex flex-1 flex-col justify-between gap-3 rounded-dock bg-signal p-5 text-on-signal no-underline transition-colors duration-100 hover:bg-signal-deep motion-reduce:transition-none lg:p-7"
     >
       <span className="flex items-start justify-between gap-4">
-        <b className="text-[min(40cqi,10.5rem)] leading-[0.84] font-semibold tracking-[-0.05em]">112</b>
+        <b className="text-[5rem] supports-[font-size:1cqi]:text-[min(40cqi,10.5rem)] leading-[0.84] font-semibold tracking-[-0.05em]">
+          112
+        </b>
         <span
           aria-hidden="true"
           className="hidden size-12 shrink-0 items-center justify-center rounded-full bg-on-signal text-signal @min-[14rem]:flex lg:size-14"

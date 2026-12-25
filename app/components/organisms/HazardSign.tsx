@@ -53,7 +53,11 @@ export function HazardSign({ hazard, label, note = null, detail = null, tall = f
       >
         <HazardPictogram
           hazard={hazard}
-          className={tall ? "size-[clamp(3rem,48cqi,12.5rem)]" : "@[9rem]:size-10.5 @[13rem]:size-14"}
+          className={
+            tall
+              ? "size-20 supports-[width:1cqi]:size-[clamp(3rem,48cqi,12.5rem)]"
+              : "@[9rem]:size-10.5 @[13rem]:size-14"
+          }
         />
         <span className="flex min-w-0 flex-col gap-1 wrap-break-word">
           <span
