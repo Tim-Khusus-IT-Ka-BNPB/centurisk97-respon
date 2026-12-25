@@ -13,7 +13,7 @@ import {
   useRouteLoaderData,
 } from "react-router";
 import { languageFrom } from "../src/copy/languages";
-import { makeText } from "../src/copy/text";
+import { makeText, type Texts } from "../src/copy/text";
 import type { Route } from "./+types/root";
 import styles from "./app.css?url";
 import { FailedScreen } from "./components/organisms/FailedScreen";
@@ -22,7 +22,6 @@ import { FAILED_TEXTS } from "./lib/failedTexts";
 import { useKept } from "./lib/kept";
 import { postKept, postKeptPhoto, sendKept, sendWhileOpen } from "./lib/offline";
 import { followLinksOffline } from "./lib/offlineLinks";
-import { usePicked } from "./lib/picked";
 import { openTappedWarnings } from "./lib/push";
 import { useBackToWhereRead, useScrollKey, useStillOpening } from "./lib/scrollKey";
 import { slideToSections } from "./lib/sectionRow";
@@ -52,8 +51,8 @@ export const loader = ({ request, context }: Route.LoaderArgs) => ({
   language: new URL(request.url).pathname.startsWith("/desk") ? "id" : languageFrom(request.headers.get("cookie")),
 });
 
-// Only a theme or a language picked changes them, and the page knows its own (lib/picked). Left out of every
-// refresh, they stay when it fails, and so does the theme.
+// Only a theme or a language picked changes them, and the page knows its own (lib/picked, its words). Left out of
+// every refresh, they stay when it fails, and so does the theme.
 export const shouldRevalidate = () => false;
 
 // Every page has its own; this is what is left when the page cannot be shown.
@@ -72,7 +71,10 @@ export function Layout({ children }: { children: ReactNode }) {
   const scrollKey = useScrollKey();
   useBackToWhereRead();
   const loaded = useRouteLoaderData<typeof loader>("root");
-  const language = usePicked().language ?? loaded?.language ?? "id";
+  // The words in view name their own language: another tab, or a page that came late, may hold other words than the
+  // choice kept.
+  const drawn = useMatches().at(-1)?.loaderData as { readonly texts?: Texts } | undefined;
+  const language = drawn?.texts?.["app.lang"] ?? loaded?.language ?? "id";
   // Marked once the script has taken the page over, with all it draws only for script in place.
   const hydrated = useHydrated();
   return (

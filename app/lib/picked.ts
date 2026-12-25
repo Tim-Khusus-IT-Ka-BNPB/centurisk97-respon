@@ -4,7 +4,7 @@ import { isLost, withinTimeout } from "./network";
 import type { Theme } from "./theme";
 
 // What was picked on this page: newer than what the server said of it when the page came.
-type Picked = { readonly theme?: Theme | undefined; readonly language?: LanguageId };
+type Picked = { readonly theme?: Theme | undefined };
 
 let picked: Picked = {};
 const listeners = new Set<() => void>();
@@ -23,7 +23,7 @@ const show = (more: Picked) => {
 // Posts a choice as its form does with no script, but not through the router: with no signal the router cannot load
 // the route's own script, and a post that fails there takes the page's place. The service leads back to a page once
 // the choice is kept, and that is all this browser is told of it; any other answer, or none, is a choice not kept.
-async function keep(name: keyof Picked, choice: string): Promise<boolean> {
+async function keep(name: "theme" | "language", choice: string): Promise<boolean> {
   const stop = new AbortController();
   const body = new URLSearchParams({ [name]: choice });
   const answer = await withinTimeout(
@@ -58,9 +58,11 @@ export async function pickTheme(theme: Theme): Promise<boolean> {
   return kept;
 }
 
-// Shown only once the page's words can be read in it: until then the page is in the language it names.
+// Whether the page's words can be read in it now. If not, the choice is taken back: the page stays in the language it
+// is in, and so does the next one.
 export async function pickLanguage(language: LanguageId, page: string): Promise<boolean> {
-  const come = (await keep("language", language)) && (await readAnew(page));
-  if (come) show({ language });
-  return come;
+  const former = document.documentElement.lang;
+  if ((await keep("language", language)) && (await readAnew(page))) return true;
+  void keep("language", former);
+  return false;
 }

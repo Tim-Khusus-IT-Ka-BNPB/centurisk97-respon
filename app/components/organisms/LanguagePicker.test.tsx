@@ -66,6 +66,8 @@ function service() {
       return read.answer();
     }
     const { promise, resolve, reject } = Promise.withResolvers<unknown>();
+    // The language before, kept again after a choice that was not: picked.test's to prove.
+    if (String(init.body) === `language=${document.documentElement.lang}`) return promise;
     posts.push({
       body: String(init.body),
       answer: (type) => resolve({ type }),

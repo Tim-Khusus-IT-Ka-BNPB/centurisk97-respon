@@ -88,26 +88,36 @@ test("two quick presses go one after the other, and the last one is what stands"
   expect(result.current.theme).toBe("light");
 });
 
-test("a language shows only once it is kept and the page comes in it, beside the theme picked before", async () => {
+test("a language is picked only once it is kept and the page comes in it; if not, the one before is kept again", async () => {
+  document.documentElement.lang = "ace";
   const { result, unmount } = shown();
   const theme = picks.pickTheme("dark");
   await settle();
   posts[0]?.answer(LED_BACK);
   await theme;
+  const sent = () => posts.splice(0);
+  sent();
   const lost = picks.pickLanguage("jv", "/help");
-  posts[1]?.answer(REFUSED);
+  const [refused] = sent();
+  refused?.answer(REFUSED);
   expect(await lost).toBe(false);
+  // Taken back, whether it was kept or not: the next page comes in the language this one is in.
+  expect(sent().map(({ path, body }) => [path, body])).toEqual([["/language", "language=ace"]]);
+  const unread = picks.pickLanguage("jv", "/help");
+  sent()[0]?.answer(LED_BACK);
+  await settle();
+  sent()[0]?.answer({ status: 503, headers: new Headers() });
+  expect(await unread).toBe(false);
+  expect(sent().map(({ path, body }) => [path, body])).toEqual([["/language", "language=ace"]]);
   const kept = picks.pickLanguage("jv", "/help");
+  const [press] = sent();
+  expect([press?.path, press?.body]).toEqual(["/language", "language=jv"]);
+  press?.answer(LED_BACK);
   await settle();
-  expect(result.current).toEqual({ theme: "dark" });
-  posts[2]?.answer(LED_BACK);
-  await settle();
-  // The page still stands in the words of the language before.
-  expect([posts[3]?.path, result.current]).toEqual(["/help.data", { theme: "dark" }]);
-  posts[3]?.answer({ status: 200, headers: new Headers({ "X-Remix-Response": "yes" }) });
+  const [read] = sent();
+  expect(read?.path).toBe("/help.data");
+  read?.answer({ status: 200, headers: new Headers({ "X-Remix-Response": "yes" }) });
   expect(await kept).toBe(true);
-  await settle();
-  expect(result.current).toEqual({ theme: "dark", language: "jv" });
-  expect([posts[2]?.path, posts[2]?.body]).toEqual(["/language", "language=jv"]);
+  expect([sent(), result.current]).toEqual([[], { theme: "dark" }]);
   unmount();
 });
