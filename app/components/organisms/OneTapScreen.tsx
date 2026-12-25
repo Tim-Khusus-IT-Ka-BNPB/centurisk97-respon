@@ -9,6 +9,7 @@ import { keptTooLong, OFFLINE_PHOTOS } from "../../../src/domain/offline";
 import { isRecentFile, photoFix, preparePhoto, readPosition } from "../../lib/device";
 import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import { useKeptFocus } from "../../lib/keptFocus";
+import { bpbdRows } from "../../lib/numbers";
 import {
   keepReport,
   keepsTap,
@@ -278,9 +279,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
           rows={[
             { number: "112", label: t("emergency.call112") },
             { number: "117", label: t("emergency.call117") },
-            ...(contact.level === "national"
-              ? []
-              : [{ number: contact.phone, label: t("emergency.callBpbd", { name: contact.name }) }]),
+            ...bpbdRows(t, contact),
           ]}
         />
         {contact.level === "national" ? (

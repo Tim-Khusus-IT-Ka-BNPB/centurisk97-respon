@@ -198,6 +198,7 @@
   "card.sent.contact.missing": "Nomor BPBD daerah Anda belum tercatat.",
   "card.sent.contact.call": "Telepon {phone}",
   "card.sent.contact.dial": "Telepon",
+  "card.sent.contact.whatsapp": "WhatsApp {phone}",
   "card.sent.contactPromise": "Petugas kami akan menghubungi Anda bila perlu keterangan tambahan.",
   "card.sent.numbers.title": "Nomor penting",
   "card.sent.numbers.national": "Nomor darurat nasional",

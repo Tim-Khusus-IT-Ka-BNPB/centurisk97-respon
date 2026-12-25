@@ -135,6 +135,23 @@ describe("the regional outlook", () => {
     expect(phones()).toEqual(["tel:112", "tel:117", "tel:+6280011080001"]);
   });
 
+  test("a BPBD's WhatsApp is a chat of its own, after the number to ring or in its place", async () => {
+    const contact = { ...OUTLOOK.contact, whatsapp: "+62 800 1108 0009" };
+    const alone = { ...contact, messagesOnly: true as const };
+    const rows = () =>
+      screen
+        .getAllByRole("link", { name: /BPBD Kab\. Aceh Utara/ })
+        .map((link) => [link.textContent, link.getAttribute("href"), link.getAttribute("target")]);
+    const chat = ["WhatsApp +62 800 1108 0009 BPBD Kab. Aceh Utara", "https://wa.me/6280011080009", "_blank"];
+    const { unmount } = draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, contact } });
+    await screen.findByRole("link", { name: /WhatsApp/ });
+    expect(rows()).toEqual([["0800-1108-0001 BPBD Kab. Aceh Utara", "tel:080011080001", null], chat]);
+    unmount();
+    draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, contact: alone } });
+    await screen.findByRole("link", { name: /WhatsApp/ });
+    expect(rows()).toEqual([chat]);
+  });
+
   test("with no BPBD of its own and no threat: 112 and 117 alone, said by 117, and nothing to prepare for", async () => {
     const days = OUTLOOK.days.map((day) => ({ ...day, threats: [] }));
     draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, days, contact: { level: "national" } } });

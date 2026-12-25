@@ -28,6 +28,7 @@ export const HELP_TOPICS = [
     id: "before",
     questions: [
       "reporting.emergency",
+      "reporting.noVoice",
       "reporting.prepare",
       "reporting.steps",
       "reporting.free",

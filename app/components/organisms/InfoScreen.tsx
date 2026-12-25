@@ -7,6 +7,7 @@ import type { Instant } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { readPosition } from "../../lib/device";
 import { COLUMN, SECTION_TITLE } from "../../lib/look";
+import { bpbdRows } from "../../lib/numbers";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { OutlookAdvice, OutlookStage } from "./InfoOutlook";
@@ -48,10 +49,7 @@ function Calls({ contact, beside }: { readonly contact: OutlookView["contact"] |
     label: t(`card.sent.numbers.${number}`),
     note: number === "117" && contact?.level === "national" ? t("card.sent.contact.missing") : undefined,
   }));
-  const own =
-    contact === null || contact.level === "national"
-      ? []
-      : [{ number: contact.phone, label: t("emergency.callBpbd", { name: contact.name }) }];
+  const own = contact === null ? [] : bpbdRows(t, contact);
   return (
     <section aria-labelledby="info-call" className="flex flex-col gap-4 lg:gap-5">
       <h2 id="info-call" className={SECTION_TITLE}>

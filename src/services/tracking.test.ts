@@ -43,7 +43,7 @@ describe("tracking view", () => {
     expect(view).toMatchObject({
       hazardSubtype: null,
       eventTime: null,
-      contact: { level: "regency", phone: "0800-1108-0001" },
+      contact: { level: "regency", name: "Aceh Utara", phone: "0800-1108-0001" },
     });
   });
 

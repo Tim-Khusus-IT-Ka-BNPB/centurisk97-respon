@@ -37,11 +37,11 @@ const url = (search: string) => new URL(`http://x/help${search}`);
 const params = (search: string) => url(search).searchParams;
 
 describe("the help centre's topics", () => {
-  test("hold every question once, at most eight a topic, in the journey's order", () => {
+  test("hold every question once, at most nine a topic, in the journey's order", () => {
     const stems = HELP_TOPICS.flatMap((topic) => topic.questions);
     expect(new Set(stems).size).toBe(stems.length);
-    expect(stems).toHaveLength(38);
-    expect(Math.max(...HELP_TOPICS.map((topic) => topic.questions.length))).toBeLessThanOrEqual(8);
+    expect(stems).toHaveLength(39);
+    expect(Math.max(...HELP_TOPICS.map((topic) => topic.questions.length))).toBeLessThanOrEqual(9);
     expect(HELP_TOPICS.map((topic) => topic.id)).toEqual([
       "before",
       "while",

@@ -60,23 +60,29 @@ export function checkContactFile(json: unknown): ContactFile | null {
   return file as ContactFile;
 }
 
-// Upstream's order: the call centre first, then the operations room, WhatsApp, the office.
-const RANK: Readonly<Record<string, number>> = { call_center: 0, pusdalops: 1, wa: 2, kantor: 3 };
+// The number to ring: the call centre first, then the operations room, the office.
+const RANK: Readonly<Record<string, number>> = { call_center: 0, pusdalops: 1, kantor: 2 };
 
-export type BpbdContact =
-  | { readonly level: "regency" | "province"; readonly phone: string; readonly kind: string }
-  | { readonly level: "national" };
+// How a BPBD is reached. The phone is always there, so a page kept from before reads it as it did; one that takes only
+// messages says so, and a number listed for both stands in both.
+type Ways = { readonly phone: string; readonly whatsapp?: string; readonly messagesOnly?: true };
+
+export type BpbdContact = ({ readonly level: "regency" | "province" } & Ways) | { readonly level: "national" };
 
 // The number a reporter is shown: the regency's BPBD, else its province's, else BNPB's 117 (K88).
 // A number marked old, or with fewer than 6 digits, is never shown; none is ever made up.
 export function pickContact(file: ContactFile | null, villageCode: string): BpbdContact {
-  const usable = (key: string) =>
-    (file?.wilayah[key]?.bpbd ?? [])
+  const waysOf = (key: string): Ways | null => {
+    const usable = (file?.wilayah[key]?.bpbd ?? [])
       .filter((item) => item.lama !== true && item.nomor.replace(/\D/g, "").length >= 6)
-      .sort((a, b) => (RANK[a.jenis] ?? 4) - (RANK[b.jenis] ?? 4));
-  const regency = usable(villageCode.slice(0, 5).replace(".", ""))[0];
-  if (regency) return { level: "regency", phone: regency.nomor, kind: regency.jenis };
-  const province = usable(villageCode.slice(0, 2))[0];
-  if (province) return { level: "province", phone: province.nomor, kind: province.jenis };
-  return { level: "national" };
+      .sort((a, b) => (RANK[a.jenis] ?? 3) - (RANK[b.jenis] ?? 3));
+    const whatsapp = usable.find((item) => item.jenis === "wa")?.nomor;
+    const phone = usable.find((item) => item.jenis !== "wa")?.nomor;
+    if (phone) return whatsapp ? { phone, whatsapp } : { phone };
+    return whatsapp ? { phone: whatsapp, whatsapp, messagesOnly: true } : null;
+  };
+  const regency = waysOf(villageCode.slice(0, 5).replace(".", ""));
+  if (regency) return { level: "regency", ...regency };
+  const province = waysOf(villageCode.slice(0, 2));
+  return province ? { level: "province", ...province } : { level: "national" };
 }

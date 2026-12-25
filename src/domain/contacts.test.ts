@@ -11,25 +11,33 @@ const item = (nomor: string, jenis: string, extra: object = {}) => ({
 const file = (wilayah: object) => checkContactFile({ sumber: "uji", diperbarui: "2026-11-22", wilayah });
 
 describe("contact file", () => {
-  test("the regency's best number first, by kind; then the province; then BNPB", () => {
+  test("the regency's best number to ring first, by kind; then the province; then BNPB", () => {
     const contacts = file({
       "1108": { nama: "Kab. A", bpbd: [item("0800-1108-0002", "kantor"), item("0800-1108-0001", "call_center")] },
-      "1109": { nama: "Kab. B", bpbd: [item("0800-1109-0009", "lain"), item("0800-1109-0003", "wa")] },
-      "11": { nama: "Prov", bpbd: [item("0800-1100-0001", "pusdalops")] },
+      "1109": { nama: "Kab. B", bpbd: [item("0800-1109-0009", "lain"), item("0800-1109-0003", "kantor")] },
+      "11": { nama: "Prov", bpbd: [item("0800-1100-0002", "kantor"), item("0800-1100-0001", "pusdalops")] },
     });
-    expect(pickContact(contacts, "11.08.01.2001")).toEqual({
-      level: "regency",
-      phone: "0800-1108-0001",
-      kind: "call_center",
-    });
-    expect(pickContact(contacts, "11.09.01.2001")).toEqual({ level: "regency", phone: "0800-1109-0003", kind: "wa" });
-    expect(pickContact(contacts, "11.10.01.2001")).toEqual({
-      level: "province",
-      phone: "0800-1100-0001",
-      kind: "pusdalops",
-    });
+    expect(pickContact(contacts, "11.08.01.2001")).toEqual({ level: "regency", phone: "0800-1108-0001" });
+    expect(pickContact(contacts, "11.09.01.2001")).toEqual({ level: "regency", phone: "0800-1109-0003" });
+    expect(pickContact(contacts, "11.10.01.2001")).toEqual({ level: "province", phone: "0800-1100-0001" });
     expect(pickContact(contacts, "12.01.01.2001")).toEqual({ level: "national" });
     expect(pickContact(null, "11.08.01.2001")).toEqual({ level: "national" });
+  });
+
+  test("a WhatsApp number stands beside the one to ring, and is told to take only messages where it is alone", () => {
+    const wa = item("0800-1108-0009", "wa");
+    const pick = (...bpbd: object[]) =>
+      pickContact(file({ "1108": { nama: "Kab. A", bpbd }, "11": { nama: "Prov", bpbd: [wa] } }), "11.08.01.2001");
+    const office = item("0800-1108-0001", "kantor");
+    const both = { level: "regency", phone: "0800-1108-0001", whatsapp: "0800-1108-0009" };
+    expect(pick(wa, office)).toEqual(both);
+    expect(pick(office, wa, item("0800-1108-0008", "wa"))).toEqual(both);
+    expect(pick(wa, item("0800-1108-0009", "kantor"))).toEqual({ ...both, phone: "0800-1108-0009" });
+    const alone = { phone: "0800-1108-0009", whatsapp: "0800-1108-0009", messagesOnly: true };
+    expect(pick(wa)).toEqual({ level: "regency", ...alone });
+    expect(pick()).toEqual({ level: "province", ...alone });
+    // One marked old is no way to write either.
+    expect(pick(office, { ...wa, lama: true })).toEqual({ level: "regency", phone: "0800-1108-0001" });
   });
 
   test("an old number, a short one, or an unknown kind behind a known one is passed over", () => {
@@ -103,15 +111,15 @@ describe("contact file", () => {
       "11": { nama: "Aceh", bpbd: [item("0651-34783", "kantor")] },
     });
     expect(onlyFire).not.toBeNull();
-    expect(pickContact(onlyFire, "11.73.01.1001")).toEqual({ level: "province", phone: "0651-34783", kind: "kantor" });
+    expect(pickContact(onlyFire, "11.73.01.1001")).toEqual({ level: "province", phone: "0651-34783" });
     const both = file({ "1173": { nama: "Kota Lhokseumawe", damkar, bpbd: [item("0645-40001", "kantor")] } });
-    expect(pickContact(both, "11.73.01.1001")).toEqual({ level: "regency", phone: "0645-40001", kind: "kantor" });
+    expect(pickContact(both, "11.73.01.1001")).toEqual({ level: "regency", phone: "0645-40001" });
   });
 
   test("six digits is a number to show; five with a dash in them is not", () => {
     const one = (nomor: string) =>
-      pickContact(file({ "1108": { nama: "Kab. A", bpbd: [item(nomor, "wa")] } }), "11.08.01.2001");
-    expect(one("123456")).toEqual({ level: "regency", phone: "123456", kind: "wa" });
+      pickContact(file({ "1108": { nama: "Kab. A", bpbd: [item(nomor, "kantor")] } }), "11.08.01.2001");
+    expect(one("123456")).toEqual({ level: "regency", phone: "123456" });
     expect(one("12-345")).toEqual({ level: "national" });
   });
 });

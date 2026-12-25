@@ -38,6 +38,8 @@
   "help.group.info": "Info daerah dan nomor penting",
   "help.reporting.emergency.q": "Bagaimana melapor saat nyawa terancam?",
   "help.reporting.emergency.a": "Telepon 112 dulu. Lalu pilih Lapor darurat: pertanyaannya lebih sedikit, dan laporan tampil di meja petugas dengan tanda darurat. Bila ada korban, Anda akan ditanya apakah ada yang terjebak dan apakah ada yang butuh pertolongan medis.",
+  "help.reporting.noVoice.q": "Bagaimana bila saya tidak bisa menelepon?",
+  "help.reporting.noVoice.a": "Pilih Lapor darurat: laporan dan titik lokasi Anda langsung masuk ke BNPB dan BPBD tanpa perlu bicara. Sebagian BPBD juga menerima pesan WhatsApp. Nomornya tampil di Info daerah dan di laporan yang sudah terkirim. Bila ada orang di dekat Anda, minta mereka menelepon 112.",
   "help.reporting.media.q": "Bisakah saya mengirim foto dan video?",
   "help.reporting.media.a": "Bisa. Foto paling baik diambil langsung di lokasi. Video paling banyak 3 untuk satu laporan, setiap video paling lama 60 detik dan paling besar 30 MB. Bila sinyal putus saat mengirim video, ketuk Lanjutkan mengirim. Bagian yang sudah sampai tidak dikirim ulang.",
   "help.reporting.missing.q": "Bagaimana melapor orang hilang?",

@@ -11,12 +11,20 @@ export const ticketStatusSchema = z.enum([
   "invalid",
 ]);
 
-// Who to call: the regency's or province's BPBD from the contact file, else BNPB's 117.
+// Who to call: the regency's or province's BPBD from the contact file, else BNPB's 117. A BPBD that takes WhatsApp
+// messages has that number too; where it is the only one, the phone is the same and is not for ringing.
+const bpbd = {
+  name: z.string(),
+  phone: z.string(),
+  whatsapp: z.string().optional(),
+  messagesOnly: z.literal(true).optional(),
+};
 export const contactSchema = z.discriminatedUnion("level", [
-  z.object({ level: z.literal("regency"), name: z.string(), phone: z.string() }),
-  z.object({ level: z.literal("province"), name: z.string(), phone: z.string() }),
+  z.object({ level: z.literal("regency"), ...bpbd }),
+  z.object({ level: z.literal("province"), ...bpbd }),
   z.object({ level: z.literal("national") }),
 ]);
+export type Contact = z.infer<typeof contactSchema>;
 
 // The time of the event as the reporter gave it, in the report's zone.
 export const eventTimeSchema = z.discriminatedUnion("kind", [

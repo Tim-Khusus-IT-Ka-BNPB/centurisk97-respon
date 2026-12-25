@@ -121,6 +121,31 @@ describe("ticket card", () => {
     expect(screen.queryByText("117", { exact: true, selector: "#bpbd-contact ~ p" })).toBeNull();
   });
 
+  test("a BPBD that takes WhatsApp has a chat beside the call, or alone where its number is for messages only", async () => {
+    const contact = {
+      level: "regency" as const,
+      name: "Aceh Utara",
+      phone: "0800-1108-0001",
+      whatsapp: "0800-1108-0009",
+    };
+    const drawn = (one: typeof contact & { messagesOnly?: true }) =>
+      draw(withCard({ rating: 4, tracking: { ...sent.tracking, contact: one } }));
+    const { unmount } = drawn(contact);
+    const chat = await screen.findByRole("link", { name: "WhatsApp 0800-1108-0009" });
+    expect(["href", "target", "rel"].map((name) => chat.getAttribute(name))).toEqual([
+      "https://wa.me/6280011080009",
+      "_blank",
+      "noopener noreferrer",
+    ]);
+    expect(screen.getByRole("link", { name: "Telepon 0800-1108-0001" }).getAttribute("href")).toBe("tel:080011080001");
+    expect(screen.getByText("0800-1108-0001")).toBeTruthy();
+    unmount();
+    drawn({ ...contact, phone: contact.whatsapp, messagesOnly: true });
+    expect(await screen.findByRole("link", { name: "WhatsApp 0800-1108-0009" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Telepon 0800-1108-0009" })).toBeNull();
+    expect(screen.queryByText("0800-1108-0009")).toBeNull();
+  });
+
   test("Salin copies the number and says so", async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });

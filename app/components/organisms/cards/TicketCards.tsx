@@ -7,6 +7,7 @@ import { qrModules, qrPath } from "../../../../src/domain/qr";
 import { cn } from "../../../lib/cn";
 import { isLimit, problemOf, problemText } from "../../../lib/envelope";
 import { useBusy } from "../../../lib/hooks";
+import { whatsappLink } from "../../../lib/numbers";
 import { sigapSrc } from "../../../lib/sigap";
 import { sigapPose } from "../../../lib/sigapPose";
 import { limitText } from "../../../lib/status";
@@ -26,7 +27,8 @@ export const trackingPath = (token: string) => `/track#t=${token}`;
 // a number recorded (K88). A number is never made up.
 export function ContactBlock({ contact }: { readonly contact: Tracking["contact"] }) {
   const t = useText();
-  const phone = contact.level === "national" ? "117" : contact.phone;
+  const bpbd = contact.level === "national" ? null : contact;
+  const phone = bpbd?.phone ?? "117";
   return (
     // The section is the container; its row inside follows the section's width.
     <section aria-labelledby="bpbd-contact" className="@container rounded-dock bg-shoal p-4 md:p-5">
@@ -43,22 +45,37 @@ export function ContactBlock({ contact }: { readonly contact: Tracking["contact"
           {/* BNPB's own name carries its number already. */}
           {contact.level === "national" ? (
             <p className="text-meta text-muted">{t("card.sent.contact.missing")}</p>
-          ) : (
+          ) : contact.messagesOnly ? null : (
             <p className="text-page font-bold tabular-nums">{phone}</p>
           )}
         </div>
-        <a
-          href={`tel:${phone.replace(/[^\d+]/g, "")}`}
-          aria-label={t("card.sent.contact.call", { phone })}
-          className={buttonStyles({
-            variant: "primary",
-            size: "main",
-            className: "w-full shrink-0 @tiles:w-auto @tiles:px-6",
-          })}
-        >
-          <Icon name="phone" />
-          {t("card.sent.contact.dial")}
-        </a>
+        <div className="flex w-full shrink-0 flex-col gap-2 @tiles:w-auto">
+          {bpbd?.messagesOnly ? null : (
+            <a
+              href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+              aria-label={t("card.sent.contact.call", { phone })}
+              className={buttonStyles({ variant: "primary", size: "main", className: "w-full @tiles:px-6" })}
+            >
+              <Icon name="phone" />
+              {t("card.sent.contact.dial")}
+            </a>
+          )}
+          {bpbd?.whatsapp ? (
+            <a
+              href={whatsappLink(bpbd.whatsapp)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonStyles({
+                variant: bpbd.messagesOnly ? "primary" : "secondary",
+                size: "main",
+                className: "w-full @tiles:px-6",
+              })}
+            >
+              <Icon name="messageSquare" />
+              {t("card.sent.contact.whatsapp", { phone: bpbd.whatsapp })}
+            </a>
+          ) : null}
+        </div>
       </div>
     </section>
   );

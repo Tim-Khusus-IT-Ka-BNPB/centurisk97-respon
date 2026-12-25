@@ -47,9 +47,8 @@ export async function contactOf(
     });
   }
   const picked = pickContact(file, place.villageCode);
-  if (picked.level === "national") return { level: "national" };
-  const name = picked.level === "regency" ? place.regencyName : place.provinceName;
-  return { level: picked.level, name, phone: picked.phone };
+  if (picked.level === "national") return picked;
+  return { ...picked, name: picked.level === "regency" ? place.regencyName : place.provinceName };
 }
 
 const fieldValue = <T>(report: ReportRecord, field: string): T | null => {

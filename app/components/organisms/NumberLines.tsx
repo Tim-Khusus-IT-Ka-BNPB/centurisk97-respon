@@ -29,6 +29,8 @@ type NumberLine = {
   readonly label: string;
   // What to know of the number before relying on it.
   readonly note?: string | undefined;
+  // Where its messages are written, for a number that takes WhatsApp: the line opens the chat, and rings nobody.
+  readonly chat?: string;
 };
 
 const SIZE = {
@@ -53,10 +55,12 @@ export function NumberLines({
 }) {
   return (
     <ul className={cn("grid grid-cols-[minmax(0,1fr)] gap-x-8", className)}>
-      {rows.map(({ number, label, note }) => (
+      {rows.map(({ number, label, note, chat }) => (
         <li key={number} className="@container border-t border-line">
           <a
-            href={`tel:${number.replace(/[^\d+]/g, "")}`}
+            {...(chat
+              ? { href: chat, target: "_blank", rel: "noopener noreferrer" }
+              : { href: `tel:${number.replace(/[^\d+]/g, "")}` })}
             className={cn(
               "group grid min-h-target-main grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3.5 text-ink no-underline @max-[15rem]:grid-cols-[minmax(0,1fr)_auto]",
               size === "large" && "md:grid-cols-[minmax(0,1fr)_auto] md:py-5",
@@ -68,6 +72,7 @@ export function NumberLines({
                 "min-w-[2.2em] font-semibold decoration-3 underline-offset-6 group-hover:underline",
                 SIZE[size],
                 size === "small" && number.length > LONG && "text-[min(8.4vw,2rem)] leading-none",
+                chat && "text-[min(6vw,1.5rem)] leading-tight tracking-normal",
                 number === "112" && "text-signal-ink",
               )}
             >
@@ -82,7 +87,10 @@ export function NumberLines({
             >
               {label}
             </span>
-            <Icon name="phone" className={cn("size-5 text-primary", number === "112" && "text-signal-ink")} />
+            <Icon
+              name={chat ? "messageSquare" : "phone"}
+              className={cn("size-5 text-primary", number === "112" && "text-signal-ink")}
+            />
           </a>
           {note ? <p className="pb-5 text-meta text-muted">{note}</p> : null}
         </li>
