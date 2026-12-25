@@ -43,6 +43,11 @@ const limit: ErrorEnvelope = {
   draft: SAMPLE_DRAFTS.numberForm,
 };
 
+// The page as its route draws it: from what its loader and its last action answered.
+const LivePage = () => (
+  <DraftScreen page={useLoaderData<ReturnType<typeof page>>()} acted={useActionData<DraftActionData>() ?? null} />
+);
+
 describe("the draft page", () => {
   test("a fresh draft opens with the 112 line, the live card, the box, a silent log and one status", async () => {
     const fresh = SAMPLE_DRAFTS.placeSearch;
@@ -149,6 +154,26 @@ describe("the draft page", () => {
     expect(box.getAttribute("aria-describedby")).toContain("text-error");
     expect(document.activeElement).toBe(box);
     expect(screen.getByText("2.001 dari 2.000 huruf")).toBeTruthy();
+  });
+
+  test("a message with nothing in it is told under the box, which takes focus from the button pressed", async () => {
+    const empty: ErrorEnvelope = {
+      error: { code: "request.invalidFields", copyKey: "error.request.invalidFields", params: {} },
+      fields: [{ fieldId: "text", copyKey: "fieldError.required", params: { label: "chat.box.label" } }],
+      retryAt: null,
+      draft: null,
+    };
+    renderPage(<LivePage />, {
+      loader: () => page(SAMPLE_DRAFTS.numberForm),
+      action: () => ({ envelope: empty, posted: { text: [""] }, networkLost: false }) satisfies DraftActionData,
+    });
+    const send = await screen.findByRole("button", { name: "Kirim pesan" });
+    send.focus();
+    fireEvent.click(send);
+    const line = await screen.findByText("Pesan belum diisi. Isi Pesan untuk melanjutkan.");
+    const box = screen.getByRole("textbox", { name: "Pesan" });
+    expect(box.getAttribute("aria-describedby")).toContain(line.closest("p")?.id);
+    expect(document.activeElement).toBe(box);
   });
 
   test("a sent draft has no box and no resumed notice", async () => {

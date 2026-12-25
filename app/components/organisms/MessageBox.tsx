@@ -5,7 +5,7 @@ import { retryText } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { hasFinePointer, sendsOnEnter } from "../../lib/enterSends";
 import { isLimit, problemOf, problemText } from "../../lib/envelope";
-import { useBusy, useWaitingUntil } from "../../lib/hooks";
+import { useBusy, useFocusOnChange, useWaitingUntil } from "../../lib/hooks";
 import { useText } from "../../lib/text";
 import { postedValue } from "../../lib/turnForm";
 import { useDraftView } from "./cards/CardShell";
@@ -93,6 +93,9 @@ function OpenBox() {
   const retryAt = envelope?.retryAt ? Date.parse(envelope.retryAt.utc) : null;
   const waiting = useWaitingUntil(retryAt);
   const problem = problemOf(envelope, "text");
+  const refused = problem !== null || isLimit(envelope);
+  // The box stays when its message is refused, so autofocus alone would not bring anyone back to it.
+  useFocusOnChange(refused ? "text" : null, envelope);
   return (
     <div className="dock z-10 border-t border-line bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:border-t-0 lg:bg-shoal lg:pb-5 lg:in-data-[theme=dark]:bg-bg lg:shadow-none">
       <Form
@@ -110,7 +113,7 @@ function OpenBox() {
           label={t("chat.box.label")}
           hint={draft.freeTextAllowed ? null : t("chat.box.useCard")}
           error={problemText(t, problem)}
-          focus={problem !== null || isLimit(envelope)}
+          focus={refused}
           labelHidden
           className="flex min-w-0 flex-col gap-1"
         >

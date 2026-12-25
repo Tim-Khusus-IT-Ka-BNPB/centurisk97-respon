@@ -32,7 +32,7 @@ import { nearestFacilities } from "../domain/nearFacilities";
 import { ownsDraft } from "../domain/ownership";
 import { placeTries } from "../domain/placeText";
 import { strikeReason } from "../domain/strikes";
-import { visible } from "../domain/text";
+import { tidy, visible } from "../domain/text";
 import { topicGate } from "../domain/topicGate";
 import {
   changedNothing,
@@ -294,6 +294,9 @@ async function prepare(
   const reporter = { name: draft.name, number: draft.number };
   const content = draft.content as DraftContent;
   if (request.kind === "freeText") {
+    // Nothing written is no message: the box says so, and no bubble is drawn.
+    if (tidy(request.text) === "")
+      return { errors: [{ fieldId: "text", rule: "required", params: { label: "chat.box.label" } }] };
     const kind = classifyFreeText(request.text);
     if (kind.kind === "back" || kind.kind === "cancel") return { input: { kind: kind.kind }, messages: [] };
     if (kind.kind === "tooLong")

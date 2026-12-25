@@ -110,6 +110,19 @@ describe("revision and turn key", () => {
   });
 });
 
+test("a message with nothing in it is refused at the box: no line is drawn and the question stays", async () => {
+  const { phone, draft } = await start();
+  for (const text of ["", "  \n ", "\u200b"]) {
+    const empty = await post(phone, draft, { kind: "freeText", text });
+    expect(empty.status).toBe(422);
+    expect(empty.error.fields).toEqual([
+      { fieldId: "text", copyKey: "fieldError.required", params: { label: "chat.box.label" } },
+    ]);
+    expect(empty.error.draft?.revision).toBe(draft.revision);
+    expect(empty.error.draft?.transcript).toEqual(draft.transcript);
+  }
+});
+
 describe("kembali", () => {
   test("at the subtype after Banjir it shows the hazard type question again with no type stored", async () => {
     const { phone, draft } = await start();
