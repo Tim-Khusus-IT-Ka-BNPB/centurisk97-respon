@@ -1,4 +1,5 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { STRAY_MS } from "../../lib/strayPress";
 import { renderPage } from "../../testing/render";
@@ -22,6 +23,7 @@ async function failing(answers: (() => unknown)[]) {
   return { asked, reload };
 }
 
+const Nothing = () => null;
 const lost = () => {
   throw new TypeError("Load failed");
 };
@@ -85,6 +87,37 @@ describe("a page that cannot be shown", () => {
     expect(asked).toHaveLength(3);
     await act(async () => answer(null));
     expect(await screen.findByText("Laporan")).toBeTruthy();
+  });
+
+  test("the way home shows the line at the top while it is on its way, and says when the home does not come either", async () => {
+    let answer: (failed: Error) => void = () => undefined;
+    const home = () =>
+      new Promise((_, reject) => {
+        answer = reject;
+      });
+    // As on the site: one page stands in for any page that cannot be shown.
+    const Site = createRoutesStub([
+      {
+        ErrorBoundary: FailedScreen,
+        HydrateFallback: Nothing,
+        children: [
+          { path: "/", loader: home },
+          { path: "/reports", loader: lost },
+        ],
+      },
+    ]);
+    render(<Site initialEntries={["/reports"]} />);
+    const way = await screen.findByRole("link", { name: "Ke halaman awal" });
+    expect(document.querySelector(".nav-progress")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
+    for (const _press of ["from Laporan saya", "from the home itself"]) {
+      await act(async () => fireEvent.click(way));
+      expect(document.querySelector(".nav-progress")).toBeTruthy();
+      expect(screen.getByRole("status").textContent).toBe("");
+      await act(async () => answer(new TypeError("Load failed")));
+      expect(await screen.findByText(/^Masih belum bisa dibuka\./)).toBeTruthy();
+      expect(document.querySelector(".nav-progress")).toBeNull();
+    }
   });
 
   test("the second of two quick presses on the link that led here does not call", async () => {

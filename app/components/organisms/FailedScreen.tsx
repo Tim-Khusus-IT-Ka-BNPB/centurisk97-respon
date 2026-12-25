@@ -1,12 +1,13 @@
 import { buttonStyles, Icon } from "@centurisk97/platform/kit";
 import { useEffect, useState } from "react";
-import { Link, useLocation, useRevalidator } from "react-router";
+import { Link, useLocation, useNavigation, useRevalidator } from "react-router";
 import { FAILED_TEXTS } from "../../lib/failedTexts";
 import { keepsEmergency } from "../../lib/hooks";
 import { useNoStrayCalls } from "../../lib/strayPress";
 import { useText } from "../../lib/text";
 import { EmergencyPanel } from "./EmergencyPanel";
 import { NationMap } from "./NationMap";
+import { NavProgress } from "./NavProgress";
 import { WithTexts } from "./Page";
 import { SiteBand } from "./SiteBand";
 
@@ -14,9 +15,12 @@ import { SiteBand } from "./SiteBand";
 // signal still gone, the browser's own error page would take this one and its numbers away.
 function Reload() {
   const t = useText();
-  const { pathname, search } = useLocation();
+  const { pathname, search, key } = useLocation();
   const { state, revalidate } = useRevalidator();
   const [tried, setTried] = useState(false);
+  // The home asked for from here may not come either.
+  const [first] = useState(key);
+  const moving = useNavigation().state !== "idle";
   const busy = state === "loading";
   return (
     <>
@@ -35,7 +39,7 @@ function Reload() {
         {t(busy ? "failed.busy" : "failed.reload")}
       </a>
       <p role="status" className="order-last basis-full text-on-hero empty:hidden">
-        {tried && !busy ? t("failed.still") : null}
+        {(tried || key !== first) && !busy && !moving ? t("failed.still") : null}
       </p>
     </>
   );
@@ -89,6 +93,7 @@ export function FailedScreen() {
   useNoStrayCalls();
   return (
     <WithTexts texts={FAILED_TEXTS}>
+      <NavProgress />
       <Failed />
     </WithTexts>
   );
