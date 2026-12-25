@@ -1,4 +1,7 @@
 import { describe, expect, test } from "vitest";
+import { chronologySteps } from "../domain/chronology";
+import { chronologyText } from "../domain/chronology/sentence";
+import { HAZARD_TYPE_IDS } from "../domain/hazards";
 import { bannedWordHits, CopyError, copy, createCatalogue } from "./index";
 
 const fixture = createCatalogue({
@@ -60,5 +63,30 @@ describe("the banned safety word", () => {
 
   test("the real catalogue loads every file", () => {
     expect(copy.keys.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the guided chronology's own words", () => {
+  // Which step comes first depends on what is asked and told, so every step's sentence can begin the chronology.
+  test("each step says a whole sentence", () => {
+    for (const hazardType of HAZARD_TYPE_IDS)
+      chronologySteps(hazardType).forEach((step, index) => {
+        const base = `chronology.${hazardType}.step${index + 1}`;
+        const keys = step.prefix
+          ? [`${base}.prefix`]
+          : step.options.filter((option) => option.phrase).map((option) => `${base}.option.${option.id}.phrase`);
+        for (const key of keys) expect(copy.text(key), key).toMatch(/^\p{Lu}/u);
+      });
+  });
+
+  test("a building fire reads whole with its cause told and without", () => {
+    const text = (...steps: string[][]) =>
+      chronologyText("buildingFire", { steps, otherText: {} }, null, (key) => copy.text(key));
+    expect(text([], [], ["shopsOrMarket"], ["spreadingToNeighbours"])).toBe(
+      "Api menghanguskan toko, kios, atau pasar. Api merambat ke bangunan di sebelahnya.",
+    );
+    expect(text([], ["electricalShortCircuit"], ["homes"], ["oneBuilding"])).toBe(
+      "Kebakaran diduga akibat korsleting listrik. Api menghanguskan rumah tinggal. Api terbatas di satu bangunan.",
+    );
   });
 });
