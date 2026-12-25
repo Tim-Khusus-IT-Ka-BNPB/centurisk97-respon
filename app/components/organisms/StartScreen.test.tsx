@@ -80,6 +80,39 @@ describe("numbers known on this device", () => {
     expect(hrefs).toContain("/report?new=1&emergency=1");
   });
 
+  test("on 'Lapor darurat' both ways on with the report begun before make it that emergency; news stays news", async () => {
+    const urgent = (extra: Partial<StartPageData>) =>
+      renderPage(<StartScreen page={page({ emergency: true, ...extra })} acted={null} />, {
+        path: "/report",
+        entry: "/report?emergency=1",
+        action: never,
+      });
+    for (const [name, extra] of [
+      ["Lanjutkan laporan", {}],
+      ["Lanjutkan laporan lama", { view: "replaceConfirm", profileId: profile.profileId }],
+    ] as const) {
+      const { unmount } = urgent(extra);
+      const goOn = (await screen.findByRole("button", { name })) as HTMLButtonElement;
+      // A form of its own, so it goes with no script too.
+      const sent = new FormData(goOn.form as HTMLFormElement);
+      expect([goOn.form?.method, sent.get("action"), goOn.name, goOn.value]).toEqual([
+        "post",
+        "goOn",
+        "goOn",
+        withDraft.openDraft.draftId,
+      ]);
+      expect(screen.queryByRole("link", { name })).toBeNull();
+      fireEvent.click(goOn);
+      expect(await screen.findByRole("button", { name: "Menyimpan jawaban..." })).toBeTruthy();
+      unmount();
+    }
+    const openDraft = { ...withDraft.openDraft, followUpOf: "LA-231126-01" };
+    urgent({ me: { ...SAMPLE_ME, knownReporters: [{ ...withDraft, openDraft }] } });
+    expect((await screen.findByRole("link", { name: "Lanjutkan kabar" })).getAttribute("href")).toBe(
+      `/report/${withDraft.openDraft.draftId}`,
+    );
+  });
+
   test("the way back to a missing person's report stays through every step", async () => {
     renderPage(<StartScreen page={page()} acted={null} />, {
       path: "/report",

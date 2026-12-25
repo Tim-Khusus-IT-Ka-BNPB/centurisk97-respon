@@ -432,6 +432,30 @@ describe("the start step", () => {
     for (const code of codes) expect(texts[errorCopyKey(code)], code).toBeDefined();
   });
 
+  test("the report begun before goes on as an emergency, and one that cannot is told on the list", async () => {
+    const goOn = async (response: () => Response) => {
+      const { api, calls } = fakeApi({ [`POST /drafts/${DRAFT}/emergency`]: response });
+      const acted = await actOnStart(
+        form([
+          ["action", "goOn"],
+          ["goOn", DRAFT],
+        ]),
+        api,
+        true,
+      );
+      expect(calls).toHaveLength(1);
+      return acted;
+    };
+    const gone = await goOn(json(SAMPLE_DRAFTS.numberForm));
+    expect(gone).toMatchObject({ kind: "redirect", location: `/report/${DRAFT}` });
+    expect(gone.kind === "redirect" && gone.headers.get("location")).toBe(`/report/${DRAFT}`);
+    expect(await goOn(json(SAMPLE_FIELD_ERROR, 410))).toMatchObject({
+      kind: "render",
+      status: 410,
+      data: { view: "list", envelope: { error: { code: "request.invalidFields" } } },
+    });
+  });
+
   test("the home's offer opens its own confirm", async () => {
     const { api } = fakeApi({ "GET /me": json(SAMPLE_ME) });
     const at = (query: string) => loadStartPage(new URL(`http://x/report${query}`), api);

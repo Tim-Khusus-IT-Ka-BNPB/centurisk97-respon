@@ -4,7 +4,7 @@ import { GROUP_IDS } from "../../domain/fields/catalogue";
 import { checkReadLimits } from "../../services/limits";
 import { draftLand } from "../../services/maps";
 import { sendDraft } from "../../services/send";
-import { readDraft, type TurnRequest, takeTurn } from "../../services/turn";
+import { goOnAsEmergency, readDraft, type TurnRequest, takeTurn } from "../../services/turn";
 import { refuse } from "../envelope";
 import { type Api, addRoute, jsonBody, jsonResponse, refusal } from "../route";
 import { answered, limitRefused, requestHash, seenOf, svgFile, svgSent } from "./shared";
@@ -67,6 +67,26 @@ export function addDraftRoutes(api: Api): void {
       if (limited) return limitRefused(c, limited, null);
       const found = await draftLand(c.env, c.var.principal, c.req.valid("param").draftId);
       return found.kind === "land" ? svgSent(c, found.svg) : answered(c, found);
+    },
+  );
+
+  addRoute(
+    api,
+    "reporter",
+    createRoute({
+      method: "post",
+      path: "/drafts/{draftId}/emergency",
+      request: { params: draftParams },
+      responses: {
+        200: draft("The draft, an emergency from now on; one sent or cancelled meanwhile as it is"),
+        410: refusal("Expired, to its owner"),
+        429: refusal("A limit is reached"),
+      },
+    }),
+    async (c) => {
+      const limited = await checkReadLimits(c.env, c.var.principal, c.var.address);
+      if (limited) return limitRefused(c, limited, null);
+      return answered(c, await goOnAsEmergency(c.env, c.var.principal, c.req.valid("param").draftId));
     },
   );
 

@@ -18,6 +18,7 @@ import {
 } from "../adapters/postgres/drafts";
 import { draftPhotos, type PhotoRecord } from "../adapters/postgres/photos";
 import { activeVillage, villageCentre } from "../adapters/postgres/places";
+import { makeEmergency } from "../adapters/postgres/reporters";
 import { type ReportRecord, referenceFile, reportByDraft } from "../adapters/postgres/reports";
 import type { Seen } from "../adapters/postgres/strikes";
 import { draftVideos } from "../adapters/postgres/videos";
@@ -55,7 +56,7 @@ import {
 } from "../domain/turn/engine";
 import { classifyFreeText, wishesPhoto } from "../domain/turn/freeText";
 import { nextQuestion } from "../domain/turn/next";
-import { atomically, changedOne, inTurn, type Query, sql } from "../platform/database";
+import { atomically, changedOne, inTurn, type Query, run, sql } from "../platform/database";
 import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { cardFor } from "./cards";
@@ -176,6 +177,18 @@ export async function readDraft(bindings: ServiceBindings, principal: Principal,
   await touchDraft(bindings.db, draftId, new Date(bindings.clock.now()));
   const draft = (await loadDraft(bindings.db, draftId)) as DraftRecord;
   return { kind: "ok", status: 200, body: await viewOf(bindings, draft, notices, null) };
+}
+
+// "Lapor darurat" gone on with in the report begun before: it is that emergency from here, its answers kept.
+export async function goOnAsEmergency(
+  bindings: ServiceBindings,
+  principal: Principal,
+  draftId: string,
+): Promise<Answer> {
+  const owned = await ownedDraft(bindings, principal, draftId);
+  if (owned.kind !== "owned") return owned;
+  await run(bindings.db, makeEmergency(draftId));
+  return readDraft(bindings, principal, draftId);
 }
 
 // Every message counts against the number, the device and the address; a photo is a message.

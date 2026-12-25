@@ -52,18 +52,23 @@ async function deskPage(browser: Browser, code: string, baseURL: string): Promis
 const homeDoor = (page: Page) =>
   page.getByRole("link", { name: "Lapor darurat" }).and(page.locator('[aria-labelledby="door-emergency"]'));
 
-// "Lapor darurat" from the home: identity and consent as usual.
-async function startEmergency(page: Page): Promise<void> {
-  await page.goto("/");
-  // The home's own door; the footer's site map has a link of the same name.
-  await homeDoor(page).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Lapor darurat" })).toBeVisible();
+// Identity and consent, to the chat's first question.
+async function identify(page: Page): Promise<void> {
   await page.getByLabel("Warga").check();
   await page.getByLabel("Nama").fill("Uji Satu");
   await page.getByLabel("Nomor HP").fill(syntheticNumber());
   await page.getByRole("button", { name: "Setuju", exact: true }).click();
   await page.getByRole("button", { name: "Ya", exact: true }).click();
   await expect(liveCard(page)).toHaveAttribute("data-card-kind", "placeSearch");
+}
+
+// "Lapor darurat" from the home: identity and consent as usual.
+async function startEmergency(page: Page): Promise<void> {
+  await page.goto("/");
+  // The home's own door; the footer's site map has a link of the same name.
+  await homeDoor(page).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Lapor darurat" })).toBeVisible();
+  await identify(page);
 }
 
 test("an emergency takes a place, what happened, victims and a send, and the desk alarms for it", async ({
@@ -129,6 +134,19 @@ test("an emergency takes a place, what happened, victims and a send, and the des
   await expect(desk).toHaveURL(new RegExp(address));
   await expect(desk.locator("header").getByText("Darurat", { exact: true }).first()).toBeVisible();
   await expect(desk.locator(`section a[href="${address}"]`)).toHaveCount(0);
+});
+
+test("a report begun before and gone on with from 'Lapor darurat' asks what an emergency asks", async ({ page }) => {
+  await page.goto("/report");
+  await identify(page);
+  await page.goto("/report?emergency=1");
+  await paced(() => page.getByRole("button", { name: "Lanjutkan laporan", exact: true }).click());
+  await expect(page).toHaveURL(/\/report\/[0-9a-f-]{36}$/);
+  const cardId = await liveCard(page).getAttribute("data-card-id");
+  await searchPlace(page, "cot seumiyong");
+  await paced(() => liveCard(page).locator('button[name="villageCode"]').first().click());
+  await nextCard(page, cardId);
+  await expect(liveCard(page).getByText("Kejadian apa yang sedang terjadi?")).toBeVisible();
 });
 
 test("one tap shows who to call before the phone is read, and is for a reporter known here", async ({

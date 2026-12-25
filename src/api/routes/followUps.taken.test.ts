@@ -168,6 +168,9 @@ describe("when news is taken", () => {
   test("an emergency started over open news is an emergency; the news is dropped", async () => {
     const { phone, ticket, number } = await sentReport();
     const news = await say(phone, await opened(phone, ticket), "dua orang meninggal");
+    // News gone on with is news, whatever door it came by.
+    const same = await phone.call("POST", `/drafts/${news.draftId}/emergency`);
+    expect(same.draft).toMatchObject({ followUpOf: ticket, flow: news.flow, revision: news.revision });
     const answer = await phone.call("POST", "/consent", {
       role: "citizen",
       name: "Uji Satu",

@@ -123,10 +123,13 @@ export const createDraft = (
     values (${draftId}, (select id from reporter where number_key = ${numberKey}), ${profileIdOf}, ${ownerSlot},
       ${start.state}, ${content}, '[]', '{}', ${at}, ${at}, ${firstNotices}, ${start.villageCode})`;
 
-// An open draft turned into an emergency, its answers kept.
+// An open draft turned into an emergency, its answers kept, and every step back it can take is one of that emergency.
+// News for a sent report stays news.
 export const makeEmergency = (draftId: string): Query =>
-  sql`update report_draft set fields = jsonb_set(fields, '{emergency}', '{"victims":null}'), revision = revision + 1
-    where id = ${draftId} and fields is not null and (fields #>> '{emergency}') is null`;
+  sql`update report_draft set fields = jsonb_set(fields, '{emergency}', '{"victims":null}'), revision = revision + 1,
+      back_stack = coalesce((select jsonb_agg(jsonb_set(step, '{content,emergency}', '{"victims":null}') order by n)
+        from jsonb_array_elements(back_stack) with ordinality as steps(step, n)), '[]')
+    where id = ${draftId} and fields is not null and (fields #>> '{emergency}') is null and follow_up_of is null`;
 
 export type KnownRow = ProfileRow & {
   draft_id: string | null;

@@ -102,6 +102,36 @@ function useStep() {
 
 const POSTER_VILLAGE = /^\d{10}$/;
 
+// On with the draft left open. A report gone on with from "Lapor darurat" is that emergency from here, its answers kept:
+// that is written before it opens, by a form, so it needs no script. News for a sent report stays news.
+function GoOn({
+  draft,
+  accent = false,
+  children,
+}: {
+  readonly draft: NonNullable<Profile["openDraft"]>;
+  readonly accent?: boolean;
+  readonly children: ReactNode;
+}) {
+  const t = useText();
+  const emergency = useSearchParams()[0].has("emergency");
+  const busy = useBusy(draft.draftId, "goOn");
+  const look = accent ? ({ variant: "accent" } as const) : {};
+  const to = `/report/${draft.draftId}`;
+  return emergency && draft.followUpOf === null ? (
+    <Form method="post" className="flex flex-col">
+      <input type="hidden" name="action" value="goOn" />
+      <Button name="goOn" value={draft.draftId} {...look} busyLabel={busy ? t("common.saving") : null}>
+        {children}
+      </Button>
+    </Form>
+  ) : (
+    <StepLink to={to} {...wholeLoadProps(to)} className={buttonStyles(look)}>
+      {children}
+    </StepLink>
+  );
+}
+
 function KnownRow({ profile }: { readonly profile: Profile }) {
   const t = useText();
   const step = useStep();
@@ -130,13 +160,9 @@ function KnownRow({ profile }: { readonly profile: Profile }) {
       {profile.openDraft ? (
         <div className="flex flex-col gap-2 rounded-control bg-shoal p-3">
           <p className="tabular-nums">{resumeLine(t, profile.openDraft)}</p>
-          <StepLink
-            to={`/report/${profile.openDraft.draftId}`}
-            {...wholeLoadProps(`/report/${profile.openDraft.draftId}`)}
-            className={buttonStyles({ variant: "accent" })}
-          >
+          <GoOn draft={profile.openDraft} accent>
             {t(profile.openDraft.followUpOf === null ? "resume.continue" : "resume.followUp.continue")}
-          </StepLink>
+          </GoOn>
         </div>
       ) : null}
       <Form method="post" className="flex">
@@ -507,12 +533,7 @@ export function StartScreen({ page, acted }: StartProps) {
             {editing ? <HiddenValues values={values} withNumber={false} profileId={null} editing /> : null}
           </UseProfile>
         )}
-        <StepLink
-          to={`/report/${profile.openDraft.draftId}`}
-          {...wholeLoadProps(`/report/${profile.openDraft.draftId}`)}
-        >
-          {t("card.confirm.replaceDraft.back")}
-        </StepLink>
+        <GoOn draft={profile.openDraft}>{t("card.confirm.replaceDraft.back")}</GoOn>
       </Confirm>
     );
   if (view === "removeConfirm" && profile)

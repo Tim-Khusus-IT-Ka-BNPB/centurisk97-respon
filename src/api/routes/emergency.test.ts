@@ -4,6 +4,7 @@ import { deskEmergenciesSchema, deskMapSchema, deskReportSchema, deskSummarySche
 import type { DraftBody } from "../../contract/draft";
 import { windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
+import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
 import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
 import { startDraft, turn } from "../../testing/walk";
@@ -162,6 +163,48 @@ describe("an emergency told in the short conversation", () => {
     const [row] = await query<{ fields: { emergency: unknown } }>`
       select fields from report_draft where id = ${(started.json as DraftBody).draftId}`;
     expect(row?.fields.emergency).toEqual({ victims: null });
+  });
+});
+
+describe("'Lapor darurat' gone on with in the report begun before", () => {
+  const goOn = (phone: Phone, draftId: string) => phone.call("POST", `/drafts/${draftId}/emergency`);
+
+  test("it is that emergency from there, its answers kept, a step back too, and a second press changes nothing", async () => {
+    const phone = browser(fetchApi);
+    const first = await startDraft(phone, freshNumber().typed);
+    tick();
+    const path = `/drafts/${first.draftId}`;
+    const placed = await phone.call("POST", `${path}/turns`, turn(first, { villageCode: "11.08.03.2031" }));
+    const urgent = await goOn(phone, first.draftId);
+    expect([urgent.status, placed.draft.flow, urgent.draft.flow]).toEqual([200, "report", "emergency"]);
+    expect(urgent.draft.card).toMatchObject({ titleKey: "card.emergency.type.title" });
+    expect((await goOn(phone, first.draftId)).draft.revision).toBe(urgent.draft.revision);
+    tick();
+    const told = await phone.call("POST", `${path}/turns`, turn(urgent.draft, { optionIds: ["flood"] }));
+    expect(told.draft.card).toMatchObject({ titleKey: "card.emergency.victims.title" });
+    let draft = told.draft;
+    for (const kind of ["choice", "placeSearch"]) {
+      tick();
+      draft = (await phone.call("POST", `${path}/turns`, turn(draft, { kind: "back" }))).draft;
+      expect([draft.card.kind, draft.flow]).toEqual([kind, "emergency"]);
+    }
+  });
+
+  test("only on its own phone, as often as reports are opened; one cancelled stays as it is", async () => {
+    const phone = browser(fetchApi);
+    const draft = await startDraft(phone, freshNumber().typed);
+    expect((await goOn(await boundPhone(), draft.draftId)).status).toBe(404);
+    const key = await hmacKey(bindings.settings.keyHmacSecret, "address", addressBucket(phone.address) as string);
+    const window = new Date(windowStart("clockHour", clock.now())).toISOString();
+    await query`insert into rate_counter (limit_id, subject_key, window_start, count)
+      values ('address.draftReads', ${key}, ${window}, 100000)
+      on conflict (limit_id, subject_key, window_start) do update set count = excluded.count`;
+    expect((await goOn(phone, draft.draftId)).status).toBe(429);
+    await query`delete from rate_counter where subject_key = ${key}`;
+    const asked = await phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(draft, { kind: "cancel" }));
+    await phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(asked.draft, { kind: "confirm" }));
+    const left = await goOn(phone, draft.draftId);
+    expect([left.status, left.draft.card.kind]).toEqual([200, "cancelled"]);
   });
 });
 

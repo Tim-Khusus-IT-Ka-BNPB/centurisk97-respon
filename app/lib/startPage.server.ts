@@ -88,6 +88,7 @@ export async function actOnStart(
   const action = text(form, "action");
   const masked = text(form, "maskedNumber");
   if (action === "discardOpenDraft") return discardOpenDraft(text(form, "draftId"), form, api);
+  if (action === "goOn") return goOnAsEmergency(text(form, "goOn"), form, api);
   // "Ganti" on the read-back is the way back to the form, with focus on the number.
   if (action === "changeNumber") form.set("action", "declineBack");
   const result = await startStepAction(form, api, emergency, villageCode, back);
@@ -128,6 +129,18 @@ function rendered(
     removeFailed: notes.removeFailed ?? null,
     focusNumber: false,
   };
+}
+
+// On with the report begun before, as the emergency now told. One gone meanwhile is told where the numbers are listed.
+async function goOnAsEmergency(draftId: string, form: FormData, api: ApiCall): Promise<StartActed> {
+  const draft = encodeURIComponent(draftId);
+  const response = await api("POST", `/drafts/${draft}/emergency`);
+  if (response.ok) {
+    const location = `/report/${draft}`;
+    return { kind: "redirect", location, headers: new Headers({ location }) };
+  }
+  const envelope = (await response.json()) as ErrorEnvelope;
+  return { kind: "render", status: response.status, data: rendered("list", form, envelope, {}) };
 }
 
 const turn = (api: ApiCall, draftId: string, revision: number, kind: "cancel" | "confirm") =>

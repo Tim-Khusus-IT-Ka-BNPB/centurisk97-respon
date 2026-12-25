@@ -111,6 +111,7 @@ describe("route list", () => {
       { key: "POST /api/desk/session", policy: "public" },
       { key: "POST /api/desk/warnings", policy: "staff" },
       { key: "POST /api/drafts", policy: "reporter" },
+      { key: "POST /api/drafts/:draftId/emergency", policy: "reporter" },
       { key: "POST /api/drafts/:draftId/photos", policy: "reporter" },
       { key: "POST /api/drafts/:draftId/send", policy: "reporter" },
       { key: "POST /api/drafts/:draftId/turns", policy: "reporter" },

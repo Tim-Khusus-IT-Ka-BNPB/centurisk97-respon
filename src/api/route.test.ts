@@ -112,6 +112,7 @@ describe("response schemas and the OpenAPI document", () => {
       "/api/desk/warnings",
       "/api/drafts",
       "/api/drafts/{draftId}",
+      "/api/drafts/{draftId}/emergency",
       "/api/drafts/{draftId}/land.svg",
       "/api/drafts/{draftId}/photos",
       "/api/drafts/{draftId}/photos/{photoId}",
