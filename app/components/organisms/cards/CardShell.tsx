@@ -183,8 +183,8 @@ export function CardShell({
   // Nothing failed when there is nothing to undo: it is told as a refusal, not an error.
   const refusal = envelope !== null && REFUSALS.has(envelope.error.code);
   const warnings = draft.notices.filter((notice) => notice.kind === "danger");
-  // A refusal redrawn with script moves focus as the server's autofocus does with none.
-  useFocusOnChange(focusId, envelope);
+  // A refusal redrawn with script moves focus as the server's autofocus does with none; one that is gone moves nothing.
+  useFocusOnChange(envelope === null ? null : focusId, envelope);
   // "Kirim lagi" and "Cari lagi" go once they have worked, on a card that may stay.
   const keepFocus = useKeptFocus(() => document.getElementById(headingIdOf(card)));
   // Any refusal keeps focus where it belongs: the refused field, the box, or the pressed control.
