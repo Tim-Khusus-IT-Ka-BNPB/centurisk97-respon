@@ -25,11 +25,14 @@ export function tidy(text: string): string {
     .trim();
 }
 
+// A figure typed against its word: "2org", "3rumah".
+const GLUED = /(\d)(?=(?:orang|org|jiwa|warga|korban|anak|kk|rumah|rmh|unit|meninggal|hilang|luka)(?!\p{L}))/gu;
 // Lower case without emphasis marks and quote characters, for matching words.
 export function folded(text: string): string {
   return tidy(text)
     .toLowerCase()
-    .replace(/[*_~`"'‘’“”]/g, "");
+    .replace(/[*_~`"'‘’“”]/g, "")
+    .replace(GLUED, "$1 ");
 }
 
 // Letter and digit words of a text, case folded.
