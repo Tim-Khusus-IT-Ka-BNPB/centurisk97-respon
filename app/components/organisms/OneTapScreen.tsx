@@ -1,7 +1,7 @@
 import { Button, buttonStyles, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import type { OneTapSent, OneTapStart } from "../../../src/contract/emergency";
+import type { OneTapStart } from "../../../src/contract/emergency";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { SELECTABLE_HAZARD_TYPES } from "../../../src/domain/hazards";
@@ -11,6 +11,8 @@ import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import { useKeptFocus } from "../../lib/keptFocus";
 import { bpbdRows } from "../../lib/numbers";
 import {
+  type DeskAnswer,
+  isAtDesk,
   isFresh,
   keepReport,
   keepsTap,
@@ -24,6 +26,7 @@ import {
   sendLive,
   sendWhileOpen,
   waitingReports,
+  watchKept,
   whyItWaits,
 } from "../../lib/offline";
 import { useText } from "../../lib/text";
@@ -38,11 +41,22 @@ type Step =
   | { readonly kind: "kept"; readonly report: OfflineReport; readonly limit: ErrorEnvelope | null }
   | { readonly kind: "noPosition"; readonly reason: "denied" | "unavailable" | "timeout" | "unsupported" }
   | { readonly kind: "refused"; readonly clientId: string; readonly envelope: ErrorEnvelope }
-  | { readonly kind: "sent"; readonly clientId: string; readonly sent: OneTapSent };
+  | ({ readonly kind: "sent" } & DeskAnswer);
 
 // The report the page itself tells of; the others that wait here have a card of their own.
 const ownOf = (step: Step): string | null =>
   step.kind === "kept" ? step.report.clientId : "clientId" in step ? step.clientId : null;
+
+// A kept report as the phone has it now: turned down by the desk it goes no more, and the page says why; taken off by
+// another page, this one is ready for the next.
+function standsNow(step: Step): Step {
+  if (step.kind !== "kept") return step;
+  const { clientId } = step.report;
+  const report = keptReports().find((one) => one.clientId === clientId);
+  if (report === undefined) return { kind: "ready" };
+  if (report.refused) return { kind: "refused", clientId, envelope: report.refused };
+  return { ...step, limit: whyItWaits(clientId) };
+}
 
 const BUSY: readonly Step["kind"][] = ["reading", "sending"];
 
@@ -197,27 +211,32 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     setStep(await sendPoint((clientId) => setStep({ kind: "sending", clientId })));
   }, []);
   const [photosRefused, setPhotosRefused] = useState(0);
-  const [photosGoing, setPhotosGoing] = useState(false);
+  // The report whose photos are on their way.
+  const [photosGoing, setPhotosGoing] = useState<string | null>(null);
   const flush = useCallback(async (pressedId?: string) => {
-    // Told as soon as the point is in, its photos still on their way. One kept before never takes the place of the
-    // button that sends the point now, nor of the answer to a new press.
-    const arrived = (clientId: string, sent: OneTapSent) => {
-      setPhotosGoing((keptReports().find((one) => one.clientId === clientId)?.photos ?? []).length > 0);
-      setStep((now) =>
-        now.kind === "kept" && now.report.clientId === clientId ? { kind: "sent", clientId, sent } : now,
-      );
-    };
-    const { refused, photosRefused: lost } = await sendKept(postKept, postKeptPhoto, arrived, pressedId);
-    setPhotosGoing(false);
+    const { photosRefused: lost } = await sendKept(postKept, postKeptPhoto, pressedId);
+    setPhotosGoing(null);
     setPhotosRefused(lost);
-    setStep((now) => {
-      if (now.kind !== "kept") return now;
-      // Turned down by the desk, it goes no more, and the page says why.
-      const turnedDown = refused.find((one) => one.clientId === now.report.clientId);
-      return turnedDown ? { kind: "refused", ...turnedDown } : { ...now, limit: whyItWaits(now.report.clientId) };
-    });
+    setStep(standsNow);
   }, []);
   useEffect(() => sendWhileOpen(flush), [flush]);
+  // Told as soon as the point is in, its photos still on their way, whichever page of this phone sent it. One kept
+  // before never takes the place of the button that sends the point now, nor of the answer to a new press.
+  useEffect(
+    () =>
+      watchKept((answer) => {
+        const hasPhotos = (id: string | null) =>
+          keptReports().some(({ clientId, photos = [] }) => clientId === id && photos.length > 0);
+        if (!answer) {
+          setPhotosGoing((id) => (hasPhotos(id) ? id : null));
+          return setStep(standsNow);
+        }
+        const { clientId } = answer;
+        if (hasPhotos(clientId)) setPhotosGoing(clientId);
+        setStep((now) => (now.kind === "kept" && now.report.clientId === clientId ? { kind: "sent", ...answer } : now));
+      }),
+    [],
+  );
   // One kept before the page was left still waits: it is told again, with the button that sends it. An older one has its
   // card below: here it would stand in the way of an emergency now.
   useEffect(() => {
@@ -239,10 +258,15 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     (shown: OfflineReport): Change =>
     (change) => {
       const waits = keptReports().find((one) => one.clientId === shown.clientId);
+      // Taken off by another page of this phone: nothing told here brings it back.
+      if (!waits && !isAtDesk(shown.clientId)) {
+        setStep(standsNow);
+        return false;
+      }
       const report = change(waits ?? { ...shown, arrived: true });
       const kept = keepReport(report);
       if (kept && !waits) {
-        setPhotosGoing(true);
+        setPhotosGoing(shown.clientId);
         void flush();
       }
       if (kept) setStep((now) => (now.kind === "kept" ? { ...now, report } : now));
@@ -258,14 +282,19 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   const own = ownOf(step);
   const contact = step.kind === "sent" ? step.sent.contact : start.contact;
   const waiting = step.kind === "kept" ? waitingText(t, online, step.limit, step.report.clientId) : null;
-  const [removed, setRemoved] = useState(false);
-  const onRemoved = () => {
-    setRemoved(true);
+  // Whether the report its reporter asked to take off was: the desk may have it by now.
+  const [removed, setRemoved] = useState<boolean | null>(null);
+  const onRemoved = (gone: boolean) => {
+    setRemoved(gone);
+    if (!gone) return;
     setTries(0);
     setStep({ kind: "ready" });
   };
   // The button pressed is gone once the point is sent, or taken off this phone.
-  useFocusOnChange({ sent: "point-sent", ready: "point-removed" }[step.kind as string] ?? null, step.kind);
+  useFocusOnChange(
+    { sent: "point-sent", ready: "point-removed" }[step.kind as string] ?? null,
+    removed ? `${step.kind} removed` : step.kind,
+  );
   // What went wrong stands over the button and pushes it down: both stay in sight, or the last of it with the button.
   const failed = step.kind === "refused" || step.kind === "noPosition" || (step.kind === "kept" && tries > 0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each try that fails is told again.
@@ -323,7 +352,8 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
                 <Icon name="circleCheck" className="mt-0.5 size-5 text-primary" />
                 {t("emergency.sent", { ticketNumber: step.sent.ticketNumber })}
               </p>
-              {photosGoing ? <p>{t("card.photos.sending")}</p> : null}
+              {photosGoing === step.clientId ? <p>{t("card.photos.sending")}</p> : null}
+              {removed === false ? <p>{t("emergency.kept.alreadySent")}</p> : null}
               <p>{t("emergency.sentNext")}</p>
               {photosRefused > 0 ? <p>{t("emergency.offline.photosRefused", { count: photosRefused })}</p> : null}
             </>
@@ -375,7 +405,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
               {t("emergency.chat")}
             </Link>
             {own !== null && waitingReports().some((one) => one.clientId === own) ? (
-              <RemoveKept key={own} clientId={own} onAnswer={(gone) => gone && onRemoved()} />
+              <RemoveKept key={own} clientId={own} onAnswer={onRemoved} />
             ) : null}
           </>
         )}

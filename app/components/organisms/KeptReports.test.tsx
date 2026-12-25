@@ -226,6 +226,7 @@ describe("emergency reports that wait on this phone", () => {
     expect(cards()).toHaveLength(1);
     await act(async () => arrive(sent()));
     expect(await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+    expect(await screen.findByText(text("emergency.kept.alreadySent"))).toBeTruthy();
     // The press of the first button ends here too.
     await waitFor(() => expect(loader.mock.calls.length).toBe(drawn + 1));
     expect(screen.queryByText("Laporan dihapus dari ponsel ini.")).toBeNull();

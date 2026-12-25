@@ -554,7 +554,62 @@ describe("with no signal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ya, hapus" }));
     await act(async () => arrive(Response.json(SENT, { status: 201 })));
     expect(await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+    expect(await screen.findByText(text("emergency.kept.alreadySent"))).toBeTruthy();
     expect(screen.queryByText("Laporan dihapus dari ponsel ini.")).toBeNull();
+  });
+
+  // What another page of this phone does to the store is told to this one with what it wrote.
+  const elsewhere = async (change: (report: { clientId: string }) => object | null) => {
+    const key = "respon-offline-reports";
+    const oldValue = localStorage.getItem(key) as string;
+    const newValue = JSON.stringify(JSON.parse(oldValue).map(change).filter(Boolean));
+    localStorage.setItem(key, newValue);
+    await act(async () => void dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue })));
+  };
+  const keepOne = async () => {
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    answer(() => Response.json(SENT, { status: 201 }));
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    await screen.findByText(/^Tidak ada sinyal/);
+  };
+
+  test("one that another page of this phone sent is told as sent here too, with its photos until they are gone", async () => {
+    await keepOne();
+    const arrived = { ticketNumber: SENT.ticketNumber, contact: SENT.contact };
+    await elsewhere((one) => ({ ...one, arrived, photos: [{ jpeg: "AQ==", fix: null }] }));
+    expect(point().getByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /BPBD Aceh Utara/ })).toBeTruthy();
+    expect(point().getByText(text("card.photos.sending"))).toBeTruthy();
+    await elsewhere(() => null);
+    expect(point().queryByText(text("card.photos.sending"))).toBeNull();
+    expect(point().getByText(/^Terkirim ke meja BNPB/)).toBeTruthy();
+    expect(calls).toEqual([]);
+  });
+
+  test("one that another page took off leaves this one ready, and one turned down there says why", async () => {
+    await keepOne();
+    await elsewhere(() => null);
+    expect(screen.getByRole("button", { name: "Kirim titik lokasi sekarang" })).toBeTruthy();
+    expect(screen.queryByText(/dihapus dari ponsel/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    await screen.findByText(/^Tidak ada sinyal/);
+    await elsewhere((one) => ({ ...one, refused: envelope("request.refused") }));
+    expect(point().getByRole("alert").textContent).toBe(text("error.request.refused"));
+  });
+
+  test("nothing told here brings back one that is gone, though no word of it reached this page", async () => {
+    await keepOne();
+    localStorage.clear();
+    fireEvent.click(screen.getByRole("radio", { name: "Ya, ada" }));
+    expect(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" })).toBeTruthy();
+    expect(localStorage.getItem("respon-offline-reports")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    await screen.findByText(/^Tidak ada sinyal/);
+    localStorage.clear();
+    fireEvent.click(screen.getByRole("button", { name: "Kirim sekarang" }));
+    expect(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" })).toBeTruthy();
+    expect(calls).toEqual([]);
   });
 
   test("one kept for over 14 days leaves the page to an emergency now, and does not go by itself", async () => {

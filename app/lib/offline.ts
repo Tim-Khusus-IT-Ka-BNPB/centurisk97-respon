@@ -12,6 +12,10 @@ import { isLost, withinTimeout } from "./network";
 // when it was taken.
 export type KeptPhoto = { readonly jpeg: string; readonly fix: Position | null };
 
+// What the desk said of one it took. An earlier version of the page noted only that it did.
+type Ticket = Pick<OneTapSent, "ticketNumber" | "contact">;
+type Arrived = Ticket | true;
+
 export type OfflineReport = {
   readonly clientId: string;
   readonly lat: number;
@@ -21,8 +25,8 @@ export type OfflineReport = {
   readonly hazardType?: string;
   readonly victims?: "yes" | "no" | "unknown";
   readonly photos?: readonly KeptPhoto[];
-  // The desk has it, and was told so: only its photos still wait.
-  readonly arrived?: true;
+  // The desk has it, under this ticket, and was told so: only its photos still wait.
+  readonly arrived?: Arrived;
   // The desk turned it down for good, and why: it goes no more, and is told until its reporter takes it off this phone.
   readonly refused?: ErrorEnvelope;
 };
@@ -54,9 +58,9 @@ export const isFresh = (one: OfflineReport): boolean => ageOf(one) <= LATE_MS;
 let unstored: readonly OfflineReport[] = [];
 const spared = new Map<string, readonly KeptPhoto[]>();
 
-function storedReports(): OfflineReport[] {
+function storedReports(from: () => string | null = () => localStorage.getItem(KEY)): OfflineReport[] {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    const stored: unknown = JSON.parse(from() ?? "[]");
     return Array.isArray(stored) ? (stored as OfflineReport[]) : [];
   } catch {
     return [];
@@ -83,16 +87,32 @@ export const waitingReports = (): OfflineReport[] =>
 // Those their reporter took off this phone: nothing read for one later brings it back.
 const removed = new Set<string>();
 
+// Those the desk is known to have, from this page's send or another's.
+const atDesk = new Set<string>();
+export const isAtDesk = (clientId: string): boolean =>
+  atDesk.has(clientId) || keptReports().some((one) => one.clientId === clientId && one.arrived !== undefined);
+
 // Told when what waits here changes, with the ticket when the desk took one.
-export type DeskAnswer = { readonly clientId: string; readonly sent: OneTapSent };
+export type DeskAnswer = { readonly clientId: string; readonly sent: Ticket };
 type Watcher = (answer?: DeskAnswer) => void;
 const watchers = new Set<Watcher>();
 const tell: Watcher = (answer) => {
+  if (answer) atDesk.add(answer.clientId);
   for (const watcher of watchers) watcher(answer);
 };
 export function watchKept(watcher: Watcher): () => void {
-  // Another page of this phone sent it, or took it off.
-  const elsewhere = () => watcher();
+  // Another page of this phone sent it, or took it off. Its ticket is read from what that page stored then: by now it
+  // may be gone from here.
+  const elsewhere = ({ key, oldValue, newValue }: StorageEvent) => {
+    if (key !== null && key !== KEY) return;
+    const before = storedReports(() => oldValue);
+    for (const { clientId, arrived } of storedReports(() => newValue)) {
+      if (typeof arrived !== "object" || before.some((one) => one.clientId === clientId && one.arrived)) continue;
+      atDesk.add(clientId);
+      watcher({ clientId, sent: arrived });
+    }
+    watcher();
+  };
   watchers.add(watcher);
   addEventListener("storage", elsewhere);
   return () => {
@@ -171,10 +191,10 @@ export function dropReport(clientId: string): void {
 }
 
 // Takes one that waits off this phone. The desk may have one that is on its way: its answer comes first, and it stays
-// told as that answer says. False when there was nothing left to take off.
+// told as that answer says. False when the desk has it; one that another page took off is off this phone too.
 export async function removeReport(clientId: string): Promise<boolean> {
   if (going?.clientId === clientId) await running;
-  if (!waitingReports().some((one) => one.clientId === clientId)) return false;
+  if (isAtDesk(clientId)) return false;
   removed.add(clientId);
   dropReport(clientId);
   return true;
@@ -216,7 +236,6 @@ async function sendPhotos(clientId: string, postPhoto: PostPhoto): Promise<numbe
 
 type Run = {
   readonly sent: readonly OneTapSent[];
-  readonly refused: readonly { readonly clientId: string; readonly envelope: ErrorEnvelope }[];
   readonly photosRefused: number;
   readonly left: number;
 };
@@ -231,10 +250,8 @@ export const whyItWaits = (clientId: string): ErrorEnvelope | null => reasons.ge
 // waits for a limit of the phone itself leaves the next its try: an old one never holds back an emergency now.
 // Photos that wait never hold back the reports after theirs. One that arrives is told at once, not after its photos.
 // The one its reporter pressed goes before all: those that waited longer may use up what the phone may send.
-type OnArrived = (clientId: string, sent: OneTapSent) => void;
-async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): Promise<Run> {
+async function sendAll(post: Post, postPhoto: PostPhoto): Promise<Run> {
   const sent: OneTapSent[] = [];
-  const refused: { clientId: string; envelope: ErrorEnvelope }[] = [];
   let photosRefused = 0;
   tried.clear();
   for (;;) {
@@ -243,17 +260,17 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
     const report = left.find((one) => one.clientId === first) ?? left[0];
     if (report === undefined) break;
     tried.add(report.clientId);
-    going = { clientId: report.clientId, arrived: report.arrived === true };
+    going = { clientId: report.clientId, arrived: report.arrived !== undefined };
     const answer = await post(report);
     reasons.delete(report.clientId);
     if (answer.kind === "ok") {
+      const { ticketNumber, contact } = answer.body;
       sent.push(answer.body);
       if (!report.arrived) {
         going = { clientId: report.clientId, arrived: true };
         // Stored at once: a page closed while its photos go never tells it as waiting again.
         const now = keptReports().find((one) => one.clientId === report.clientId);
-        keepReport({ ...report, ...now, arrived: true });
-        onArrived(report.clientId, answer.body);
+        keepReport({ ...report, ...now, arrived: { ticketNumber, contact } });
         tell({ clientId: report.clientId, sent: answer.body });
       }
       const photos = await sendPhotos(report.clientId, postPhoto);
@@ -261,8 +278,9 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
       photosRefused += photos;
     } else if (answer.kind === "refused" && !waits(answer)) {
       if (!report.arrived) {
-        refused.push({ clientId: report.clientId, envelope: answer.envelope });
-        keepReport({ ...report, photos: undefined, refused: answer.envelope });
+        // Unless another page of this phone took it off meanwhile.
+        if (keptReports().some((one) => one.clientId === report.clientId))
+          keepReport({ ...report, photos: undefined, refused: answer.envelope });
         tell();
         continue;
       }
@@ -273,7 +291,7 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
     }
     dropReport(report.clientId);
   }
-  return { sent, refused, photosRefused, left: keptReports().length };
+  return { sent, photosRefused, left: keptReports().length };
 }
 
 // Those a reporter pressed to send, while the page is open; the one pressed last, until its run ends; and those this
@@ -285,27 +303,22 @@ const tried = new Set<string>();
 // Whether one goes by itself: not once the desk turned it down, nor once it was kept here for over 14 days, unless its
 // reporter sends it or the desk has it and only its photos wait.
 export const goesByItself = (one: OfflineReport) =>
-  one.refused === undefined && (one.arrived === true || pressed.has(one.clientId) || !keptTooLong(0, ageOf(one)));
+  one.refused === undefined && (one.arrived !== undefined || pressed.has(one.clientId) || !keptTooLong(0, ageOf(one)));
 
 // One run at a time: a page that asks while one is on its way is told how that one ends. A press that came after that
 // one's last try has a run of its own.
 let running: Promise<Run> | null = null;
-export async function sendKept(
-  post: Post,
-  postPhoto: PostPhoto,
-  onArrived: OnArrived = () => undefined,
-  pressedId?: string,
-): Promise<Run> {
+export async function sendKept(post: Post, postPhoto: PostPhoto, pressedId?: string): Promise<Run> {
   if (pressedId !== undefined) pressed.add(pressedId);
   first = pressedId ?? first;
-  running ??= sendAll(post, postPhoto, onArrived).finally(() => {
+  running ??= sendAll(post, postPhoto).finally(() => {
     running = null;
     going = null;
     first = undefined;
   });
   const run = await running;
   const missed = keptReports().some((one) => one.clientId === pressedId && !tried.has(one.clientId));
-  return missed ? sendKept(post, postPhoto, onArrived, pressedId) : run;
+  return missed ? sendKept(post, postPhoto, pressedId) : run;
 }
 
 // Until then the service asked this phone to wait with its reports, or with this one alone (Retry-After). Only a press
@@ -352,6 +365,12 @@ export async function sendLive(report: OfflineReport): Promise<Answer<OneTapSent
   keepReport(report);
   const answer = await postLive(report);
   live.delete(report.clientId);
+  if (answer.kind === "ok") {
+    const { ticketNumber, contact } = answer.body;
+    // Noted before it goes: another page of this phone reads its ticket there.
+    keepReport({ ...report, arrived: { ticketNumber, contact } });
+    tell({ clientId: report.clientId, sent: answer.body });
+  }
   if (answer.kind === "ok" || (answer.kind === "refused" && !keepsTap(answer))) dropReport(report.clientId);
   else tell();
   return answer;
@@ -365,7 +384,7 @@ export const keepsTap = ({ status, envelope }: Extract<Answer<unknown>, { kind: 
 // A report kept on the phone goes with when it was saved and when it is sent, both by the phone's
 // clock, and with how old it is by this page's own measure when it was made here: the desk marks one more than 2 hours
 // late and does not ring for it (LR-09).
-export const postKept = ({ photos: _photos, arrived: _arrived, ...report }: OfflineReport) =>
+export const postKept = ({ photos: _photos, arrived: _arrived, refused: _refused, ...report }: OfflineReport) =>
   postEmergency({ ...report, sentAtMs: Date.now(), ageMs: measuredAge(report.clientId) });
 export async function postKeptPhoto(clientId: string, index: number, photo: KeptPhoto): Promise<Answer<unknown>> {
   if (Date.now() < photosQuietUntilMs) return { kind: "unreachable" };

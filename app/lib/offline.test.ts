@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { envelope } from "../../src/api/envelope";
 import {
+  type DeskAnswer,
   dropReport,
+  isAtDesk,
   isStored,
   type KeptPhoto,
   keepReport,
@@ -151,10 +153,8 @@ describe("reports kept on the phone", () => {
     } as const;
     const post = vi.fn(async (one: OfflineReport) => answers[one.clientId as "a"] ?? { kind: "unreachable" as const });
     const none = vi.fn();
-    const refused = ["b", "taken"].map((clientId) => ({ clientId, envelope: envelope("request.refused") }));
     expect(await sendKept(post as never, none)).toEqual({
       sent: [SENT],
-      refused,
       photosRefused: 0,
       left: 4,
     });
@@ -171,7 +171,6 @@ describe("reports kept on the phone", () => {
     post.mockClear();
     expect(await sendKept(post as never, none)).toEqual({
       sent: [],
-      refused: [],
       photosRefused: 0,
       left: 3,
     });
@@ -182,7 +181,7 @@ describe("reports kept on the phone", () => {
   test("a report the service could not take for its own fault stays for next time", async () => {
     keepReport(report("down"));
     const post = vi.fn(async () => refusedWith(503));
-    expect(await sendKept(post, vi.fn())).toEqual({ sent: [], refused: [], photosRefused: 0, left: 1 });
+    expect(await sendKept(post, vi.fn())).toEqual({ sent: [], photosRefused: 0, left: 1 });
     expect(keptReports().map((one) => one.clientId)).toEqual(["down"]);
     dropReport("down");
   });
@@ -199,22 +198,23 @@ describe("reports kept on the phone", () => {
       return index === 2 && !line ? { kind: "unreachable" as const } : { kind: "ok" as const, body: { photos: 1 } };
     });
     // The report is with the desk, and is told so at once and once, while its photos still wait here.
-    const arrived = vi.fn(() => expect(postPhoto).not.toHaveBeenCalled());
-    expect(await sendKept(post, postPhoto, arrived)).toEqual({
+    const arrived = vi.fn((answer?: DeskAnswer) => answer && expect(postPhoto).not.toHaveBeenCalled());
+    const leave = watchKept(arrived);
+    expect(await sendKept(post, postPhoto)).toEqual({
       sent: [SENT],
-      refused: [],
       photosRefused: 0,
       left: 1,
     });
-    expect(arrived.mock.calls).toEqual([["a", SENT]]);
+    expect(arrived.mock.calls).toEqual([[{ clientId: "a", sent: SENT }]]);
     line = true;
-    expect(await sendKept(post, postPhoto, arrived)).toEqual({
+    expect(await sendKept(post, postPhoto)).toEqual({
       sent: [SENT],
-      refused: [],
       photosRefused: 1,
       left: 0,
     });
-    expect(arrived).toHaveBeenCalledTimes(1);
+    // Then only that nothing waits any more.
+    expect(arrived.mock.calls.slice(1)).toEqual([[undefined]]);
+    leave();
     expect(sent).toEqual(["a:0", "a:1", "a:2", "a:0", "a:1", "a:2"]);
   });
 
@@ -269,8 +269,8 @@ describe("reports kept on the phone", () => {
     const post = vi.fn(async (_one: OfflineReport) => refusedWith(409));
     const postPhoto = vi.fn();
     const why = envelope("request.refused");
-    expect(await sendKept(post, postPhoto, undefined, "no")).toMatchObject({
-      refused: [{ clientId: "no", envelope: why }],
+    expect(await sendKept(post, postPhoto, "no")).toMatchObject({
+      sent: [],
       left: 1,
     });
     expect(postPhoto).not.toHaveBeenCalled();
@@ -288,7 +288,7 @@ describe("reports kept on the phone", () => {
     const post = vi.fn(async (_one: OfflineReport) => ({ kind: "ok" as const, body: SENT }));
     const run = await sendKept(post, async () => refusedWith(429));
     expect(post.mock.calls.map(([one]) => one.clientId)).toEqual(["a", "b"]);
-    expect(run).toEqual({ sent: [SENT, SENT], refused: [], photosRefused: 0, left: 1 });
+    expect(run).toEqual({ sent: [SENT, SENT], photosRefused: 0, left: 1 });
     expect(keptReports().map((one) => one.clientId)).toEqual(["a"]);
   });
 
@@ -316,14 +316,52 @@ describe("a kept report taken off the phone by its reporter", () => {
     expect(ids()).toEqual(["off-2"]);
     expect(keepReport({ ...report("off-1"), photos: [photo], arrived: true })).toBe(false);
     expect(keptReports().map((one) => one.clientId)).toEqual(["off-2"]);
-    expect(await removeReport("off-1")).toBe(false);
+    // Asked again, it is off this phone all the same.
+    expect(await removeReport("off-1")).toBe(true);
     // Another page of this phone changed it.
-    dispatchEvent(new Event("storage"));
-    expect(told).toHaveBeenCalledTimes(2);
+    told.mockClear();
+    dispatchEvent(new StorageEvent("storage"));
+    expect(told).toHaveBeenCalledTimes(1);
     leave();
-    dispatchEvent(new Event("storage"));
+    dispatchEvent(new StorageEvent("storage"));
     dropReport("off-2");
-    expect(told).toHaveBeenCalledTimes(2);
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  test("what another page of this phone did is told here: its ticket once, and one the desk has is not taken off", async () => {
+    const ticket = { ticketNumber: "LA-241126-02", contact: { level: "national" as const } };
+    const told = vi.fn();
+    const leave = watchKept(told);
+    const stored = (...reports: readonly OfflineReport[]) => JSON.stringify(reports);
+    const elsewhere = (key: string, oldValue: string | null, newValue: string | null) => {
+      told.mockClear();
+      dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue }));
+      return told.mock.calls;
+    };
+    const key = "respon-offline-reports";
+    const [waiting, sent] = [report("there-1"), { ...report("there-1"), arrived: ticket }];
+    expect(elsewhere("another", null, stored(sent))).toEqual([]);
+    expect(isAtDesk("there-1")).toBe(false);
+    expect(elsewhere(key, null, stored(waiting))).toEqual([[]]);
+    // By now the page that sent it took it out of the store: the ticket is what it stored then.
+    expect(elsewhere(key, stored(waiting), stored(sent))).toEqual([[{ clientId: "there-1", sent: ticket }], []]);
+    expect(elsewhere(key, stored(sent), stored(sent, report("next")))).toEqual([[]]);
+    expect(await removeReport("there-1")).toBe(false);
+    leave();
+    // An earlier version noted no ticket.
+    keepReport({ ...report("there-2"), arrived: true });
+    expect([isAtDesk("there-2"), await removeReport("there-2")]).toEqual([true, false]);
+    expect(isAtDesk("there-3")).toBe(false);
+  });
+
+  test("one that another page took off while it was on its way is not brought back by a refusal", async () => {
+    keepReport(report("off-there"));
+    const post = async () => {
+      localStorage.clear();
+      return refusedWith(422);
+    };
+    expect(await sendKept(post, vi.fn())).toMatchObject({ left: 0 });
+    expect(keptReports()).toEqual([]);
   });
 
   test("one behind the report on its way is never sent", async () => {
@@ -378,7 +416,11 @@ describe("a kept report taken off the phone by its reporter", () => {
       expect(ids()).toEqual([]);
       // Nor by the page opened next, should this one be closed now.
       expect(JSON.parse(localStorage.getItem("respon-offline-reports") as string)).toMatchObject([
-        { clientId: "seen", photos: [photo], arrived: true },
+        {
+          clientId: "seen",
+          photos: [photo],
+          arrived: { ticketNumber: "LA-241126-01", contact: { level: "national" } },
+        },
       ]);
       return { kind: "unreachable" as const };
     };
@@ -413,7 +455,8 @@ describe("what a tap that was not taken becomes", () => {
     vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = resolve)));
     const stored = () => JSON.parse(localStorage.getItem("respon-offline-reports") ?? "[]").length;
     // The reporter may be on another page by the time it ends.
-    const shown = vi.fn(() => waitingReports().length);
+    const shown = vi.fn((_answer?: DeskAnswer) => waitingReports().length);
+    const writes = vi.spyOn(Storage.prototype, "setItem");
     const leave = watchKept(shown);
     for (const [status, body, left] of [
       [201, SENT, 0],
@@ -429,6 +472,16 @@ describe("what a tap that was not taken becomes", () => {
       answer(Response.json(body, { status }));
       expect((await sending).kind).toBe(status === 201 ? "ok" : "refused");
       expect([stored(), shown.mock.results.at(-1)?.value]).toEqual([left, left]);
+      // One the desk took is told here, and noted for the other pages of this phone before it goes.
+      const { ticketNumber, contact } = SENT;
+      expect(shown.mock.calls.filter(([one]) => one)).toEqual(
+        status === 201 ? [[{ clientId: "pressed", sent: SENT }]] : [],
+      );
+      expect(writes.mock.calls.some(([, value]) => value.includes(JSON.stringify({ ticketNumber, contact })))).toBe(
+        status === 201,
+      );
+      shown.mockClear();
+      writes.mockClear();
     }
     leave();
   });
@@ -507,7 +560,7 @@ describe("while a page is open", () => {
     expect(send).not.toHaveBeenCalled();
     expect(await sendKept(post, vi.fn())).toMatchObject({ left: 2 });
     expect(post).not.toHaveBeenCalled();
-    await sendKept(post, vi.fn(), undefined, "older");
+    await sendKept(post, vi.fn(), "older");
     expect(post.mock.calls.map(([one]) => one.clientId)).toEqual(["older"]);
     dispatchEvent(new Event("online"));
     expect(send).toHaveBeenCalledTimes(1);
@@ -552,12 +605,12 @@ describe("while a page is open", () => {
     keepReport(report("shown"));
     const post = vi.fn(async (_one: OfflineReport) => ({ kind: "unreachable" as const }));
     const tried = () => post.mock.calls.map(([one]) => one.clientId);
-    await sendKept(post, vi.fn(), undefined, "shown");
+    await sendKept(post, vi.fn(), "shown");
     expect(tried()).toEqual(["shown"]);
     await sendKept(post, vi.fn());
     expect(tried()).toEqual(["shown", "older"]);
     // Pressed while the older one is on its way, which then does not get through.
-    const [, pressed] = await Promise.all([sendKept(post, vi.fn()), sendKept(post, vi.fn(), undefined, "shown")]);
+    const [, pressed] = await Promise.all([sendKept(post, vi.fn()), sendKept(post, vi.fn(), "shown")]);
     expect(tried()).toEqual(["shown", "older", "older", "shown"]);
     expect(pressed.left).toBe(2);
   });
@@ -605,7 +658,7 @@ describe("a report the service asks to wait with", () => {
     keepReport(report("other"));
     dispatchEvent(new Event("online"));
     await vi.waitFor(() => expect(tried()).toEqual(["asked", "other"]));
-    await sendKept(post, vi.fn(), undefined, "asked");
+    await sendKept(post, vi.fn(), "asked");
     expect(tried()).toEqual(["asked", "other", "asked"]);
     vi.setSystemTime(Date.now() + 600_000);
     dispatchEvent(new Event("online"));

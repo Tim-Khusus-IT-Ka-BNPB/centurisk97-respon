@@ -46,8 +46,8 @@ export function TurnedDown({ envelope }: { readonly envelope: ErrorEnvelope }) {
   );
 }
 
-// The way to take a kept report off this phone, asked once more in its place. Whether it was taken off: one on its
-// way may have reached the desk meanwhile.
+// The way to take a kept report off this phone, asked once more in its place. Whether it was taken off: the desk may
+// have it by now.
 export function RemoveKept({
   clientId,
   onAnswer,
@@ -103,8 +103,8 @@ function KeptReport({
   onGone,
 }: {
   readonly report: OfflineReport;
-  // A press made it go: sent, or taken off this phone.
-  readonly onGone: (removed: boolean) => void;
+  // A press made it go: sent, or asked to be taken off this phone, with whether it was.
+  readonly onGone: (removed?: boolean) => void;
 }) {
   const t = useText();
   const online = useOnline();
@@ -122,14 +122,14 @@ function KeptReport({
   const sendNow = async () => {
     setTrying(true);
     const [run] = await Promise.all([
-      sendKept(postKept, postKeptPhoto, undefined, report.clientId),
+      sendKept(postKept, postKeptPhoto, report.clientId),
       new Promise((resolve) => setTimeout(resolve, PRESS_MS)),
     ]);
     setTrying(false);
     const left = waitingReports().find((one) => one.clientId === report.clientId);
     if (left?.refused) return setTurnedDown((count) => count + 1);
     if (left) return setFailed((last) => ({ limit: whyItWaits(report.clientId), tries: (last?.tries ?? 0) + 1 }));
-    onGone(false);
+    onGone();
     // Laporan saya lists it from here on.
     if (run.sent.length > 0) void revalidate();
   };
@@ -176,11 +176,11 @@ function KeptReport({
   );
 }
 
-// What became of one: it reached the desk, or its reporter took it off this phone.
-type Told = DeskAnswer | { readonly clientId: string; readonly removed: true };
+// What became of one: it reached the desk, or its reporter asked to take it off this phone, and whether it was.
+type Told = Partial<DeskAnswer> & { readonly clientId: string; readonly removed?: boolean };
 const withLast = (told: readonly Told[], one: Told): readonly Told[] => [
   ...told.filter(({ clientId }) => clientId !== one.clientId),
-  one,
+  { ...told.find(({ clientId }) => clientId === one.clientId), ...one },
 ];
 
 // Emergency reports that wait on this phone, which only the phone knows of: they are drawn once the page runs, before
@@ -210,11 +210,10 @@ export function KeptReports({ except = null }: { readonly except?: string | null
         <div id="kept-told" tabIndex={-1} className="flex flex-col gap-3">
           {told.map((one) => (
             <Notice key={one.clientId} kind="success">
-              <p>
-                {"removed" in one
-                  ? t("emergency.kept.removed")
-                  : t("emergency.sent", { ticketNumber: one.sent.ticketNumber })}
-              </p>
+              {one.sent ? <p>{t("emergency.sent", { ticketNumber: one.sent.ticketNumber })}</p> : null}
+              {one.removed === undefined ? null : (
+                <p>{t(one.removed ? "emergency.kept.removed" : "emergency.kept.alreadySent")}</p>
+              )}
             </Notice>
           ))}
         </div>
@@ -224,7 +223,7 @@ export function KeptReports({ except = null }: { readonly except?: string | null
           key={report.clientId}
           report={report}
           onGone={(removed) => {
-            if (removed) setBecame((last) => withLast(last, { clientId: report.clientId, removed }));
+            if (removed !== undefined) setBecame((last) => withLast(last, { clientId: report.clientId, removed }));
             setPressed((count) => count + 1);
           }}
         />
