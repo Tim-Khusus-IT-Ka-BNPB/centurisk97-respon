@@ -258,6 +258,26 @@ describe("the one polite status", () => {
     expect(statusText(t, { ...SAMPLE_DRAFTS.numberForm, transcript: [] }, null, now)).toBe("");
   });
 
+  test("the warnings an answer brings, and the 112 line, are told with it", () => {
+    const { numberForm, summary, sent } = SAMPLE_DRAFTS;
+    const notice = (kind: "lifeLine" | "danger" | "resumed", copyKey: string) => ({
+      kind,
+      copyKey,
+      params: {},
+      retryAt: null,
+    });
+    const notices = [notice("danger", "chronology.landslide.step5.warning"), notice("lifeLine", "notice.lifeLine")];
+    const [warning, call] = [t("chronology.landslide.step5.warning"), t("notice.lifeLine")];
+    const bare = { notices, transcript: [] };
+    expect(statusText(t, { ...numberForm, ...bare }, null, now)).toBe(`${call} ${warning}`);
+    // The summary has its 112 at every opening, and a sent report no warnings.
+    expect(statusText(t, { ...summary, ...bare }, null, now)).toBe(warning);
+    expect(statusText(t, { ...sent, ...bare }, null, now)).toBe("");
+    // A report opened again later has its 112 line on screen; no answer brought it.
+    const later = { notices: [notice("lifeLine", "notice.lifeLine"), notice("resumed", "notice.resumed")] };
+    expect(statusText(t, { ...numberForm, ...bare, ...later }, null, now)).toBe("");
+  });
+
   test("a limit and a search are told at each try; an answer once, by its turn", () => {
     const { numberForm, placeSearch } = SAMPLE_DRAFTS;
     const at = numberForm.transcript.at(-1)?.at.utc;
@@ -285,19 +305,19 @@ describe("the one polite status", () => {
       statusText(t, { ...draft, transcript: [says("reply.thanks"), typed, ...lines, says("card.x.title")] }, null, now);
     const { numberForm, placeSearch } = SAMPLE_DRAFTS;
     expect(answered(numberForm, says("reply.status.none"))).toBe("Dari nomor ini belum ada laporan yang terkirim.");
-    // What he took from it is a list on screen, and is read as one. The line on safety is the hazard's, not an answer.
+    // What he took from it is a list on screen, and is read as one. How to stay out of the hazard's way comes with it.
     const facts = JSON.stringify([
       { field: "housesFlooded", value: 50 },
       { field: "dead", value: null },
     ]);
     expect(answered(numberForm, says("reply.noted", { facts }), says("safety.flood"), says("reply.stillOpen"))).toBe(
-      "Terima kasih. Ini yang saya tangkap dari pesan Anda: 50 rumah terendam; Tidak ada orang meninggal. Kalau ada yang kurang tepat, tulis saja koreksinya di kotak pesan. Pertanyaan tadi belum terjawab, jadi saya tanyakan lagi.",
+      "Terima kasih. Ini yang saya tangkap dari pesan Anda: 50 rumah terendam; Tidak ada orang meninggal. Kalau ada yang kurang tepat, tulis saja koreksinya di kotak pesan. Jauhi arus air dan saluran yang meluap. Bila air mulai masuk rumah, matikan listrik dari meteran dan pindah ke tempat yang lebih tinggi. Pertanyaan tadi belum terjawab, jadi saya tanyakan lagi.",
     );
     // An answer to a press says nothing again of the words before it.
     const question = { ...says("card.y.title"), cardKind: "placeSearch" };
     expect(answered(numberForm, says("reply.kept"), question, says("refusal.offTopic"))).toBe(t("refusal.offTopic"));
     // The places found for one they named belong to the answer; a search of their own came after it.
-    const named = { ...placeSearch, card: { ...placeCard, named: true } };
+    const named = { ...placeSearch, notices: [], card: { ...placeCard, named: true } };
     const place = says("reply.notedPlace", { place: "Sukamaju" });
     expect(answered(named, place)).toMatch(/^Anda menyebut Sukamaju\. .* tempat cocok/);
     expect(answered(placeSearch, place)).toBe(searchStatus(placeCard, t));

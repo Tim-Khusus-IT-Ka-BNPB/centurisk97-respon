@@ -15,6 +15,8 @@ export function pageNotices(notices: DraftBody["notices"], card: Card, quiet: bo
     resumed: of("resumed") !== null,
     lifeLine: card.kind !== "summary" && of("lifeLine") !== null,
     limit: of("limit"),
+    // The warnings of the last answer, under the new question.
+    dangers: shown.filter((notice) => notice.kind === "danger"),
   };
 }
 
