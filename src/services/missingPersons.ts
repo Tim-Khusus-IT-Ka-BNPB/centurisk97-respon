@@ -27,13 +27,14 @@ import { at, draftZone } from "./draftView";
 
 type Reporter = Extract<Principal, { kind: "device" | "session" }>;
 
+type MissingWrong = { readonly field: MissingError["field"] | "villageCode" | "photo"; readonly rule: string };
+
 export type MissingSubmit =
   | { readonly kind: "sent"; readonly id: string }
   | { readonly kind: "unknownReporter" }
   | { readonly kind: "unknownPlace" }
   | { readonly kind: "tooMany" }
-  | { readonly kind: "badPhoto" }
-  | { readonly kind: "invalid"; readonly errors: readonly MissingError[] };
+  | { readonly kind: "invalid"; readonly errors: readonly MissingWrong[] };
 
 // A missing person, reported under the reporter last used on this phone or in this session, from the
 // village where they were last seen. One photo may come from the gallery, an old one too.
@@ -48,11 +49,17 @@ export async function reportMissing(
   const [profile] = await knownProfiles(bindings.db, where, new Date(nowMs));
   if (profile === undefined) return { kind: "unknownReporter" };
   const village = await activeVillage(bindings.db, input.villageCode);
-  if (village === null) return { kind: "unknownPlace" };
-  const person = readMissing(input, nowMs, draftZone(village.villageCode));
-  if (Array.isArray(person)) return { kind: "invalid", errors: person };
-  const clean = photo === null ? null : photo.length > MISSING_PHOTO_BYTES ? null : stripJpeg(photo);
-  if (photo !== null && clean === null) return { kind: "badPhoto" };
+  if (village === null && input.villageCode !== "") return { kind: "unknownPlace" };
+  // With no village picked its zone is not known: the one farthest ahead calls no time "not yet" by mistake.
+  const person = readMissing(input, nowMs, village === null ? "WIT" : draftZone(village.villageCode));
+  const clean = photo === null || photo.length > MISSING_PHOTO_BYTES ? null : stripJpeg(photo);
+  // All that is wrong is told at once.
+  const errors: MissingWrong[] = [
+    ...(village === null ? [{ field: "villageCode", rule: "missing.choose" } as const] : []),
+    ...(Array.isArray(person) ? (person as readonly MissingError[]) : []),
+    ...(photo !== null && clean === null ? [{ field: "photo", rule: "missing.photo" } as const] : []),
+  ];
+  if (village === null || errors.length > 0) return { kind: "invalid", errors };
   const id = crypto.randomUUID();
   const photoKey = clean === null ? null : `missing/${id}.jpg`;
   if (clean !== null) await bindings.photos.put(photoKey as string, clean);

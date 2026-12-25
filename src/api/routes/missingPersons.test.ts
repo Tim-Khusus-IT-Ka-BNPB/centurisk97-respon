@@ -145,8 +145,10 @@ describe("a missing person reported from a phone", () => {
       { fieldId: "age", copyKey: "fieldError.missing.age", params: {} },
       { fieldId: "waitPlace", copyKey: "fieldError.missing.waitPlace", params: {} },
     ]);
-    const nowhere = await phone.upload("/missing", form({ villageCode: "99.99.99.9999" }));
-    expect(nowhere.error.error.code).toBe("missing.placeUnknown");
+    for (const villageCode of ["99.99.99.9999", "x"]) {
+      const nowhere = await phone.upload("/missing", form({ villageCode }));
+      expect([nowhere.status, nowhere.error.error.code]).toEqual([404, "missing.placeUnknown"]);
+    }
     for (const bytes of [new Uint8Array([1, 2, 3]), new Uint8Array(MISSING_PHOTO_BYTES + 1)]) {
       const blurred = await phone.upload("/missing", form({}, bytes));
       expect(blurred.status).toBe(422);
@@ -160,6 +162,26 @@ describe("a missing person reported from a phone", () => {
     expect(gone.status).toBe(401);
     expect(gone.error.error.code).toBe("auth.signInFirst");
     expect(await phone.call("GET", "/missing/mine")).toMatchObject({ status: 200, json: [] });
+  });
+
+  test("no village picked is told on the villages, with all else that is wrong, the photo too", async () => {
+    const phone = await reporter();
+    const body = form({ name: "", age: "kira-kira 40 tahun" }, new Uint8Array([1, 2, 3]));
+    body.delete("villageCode");
+    const wrong = await phone.upload("/missing", body);
+    expect(wrong.status).toBe(422);
+    expect(wrong.error.fields).toEqual([
+      { fieldId: "villageCode", copyKey: "fieldError.missing.choose", params: {} },
+      { fieldId: "name", copyKey: "fieldError.missing.name", params: {} },
+      { fieldId: "age", copyKey: "fieldError.missing.age", params: {} },
+      { fieldId: "photo", copyKey: "fieldError.missing.photo", params: {} },
+    ]);
+    // 19:00 in Jayapura as it is 17:00 in Jakarta: not called ahead of now while the place is not known.
+    const today = await phone.upload(
+      "/missing",
+      form({ villageCode: "", lastSeenDate: "2026-11-26", lastSeenTime: "19:00" }),
+    );
+    expect(today.error.fields.map((field: { fieldId: string }) => field.fieldId)).toEqual(["villageCode"]);
   });
 
   test("five a day from one number; a sixth is refused and its photo not kept", async () => {

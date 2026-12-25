@@ -17,13 +17,14 @@ import { fieldErrors, jpegFile, jpegSent } from "./shared";
 
 const box = (max: number) => z.string().max(max).default("");
 
+// A box takes all the page lets in, and what is wrong with it is told on its field.
 const missingForm = z.object({
-  villageCode: z.string().regex(/^\d{2}\.\d{2}\.\d{2}\.\d{4}$/),
+  villageCode: box(20),
   name: box(200),
   nickname: box(100),
   relation: box(40),
   sex: box(40),
-  age: box(10),
+  age: box(60),
   clothes: box(300),
   marks: box(300),
   lastSeenDate: box(20),
@@ -66,10 +67,6 @@ export function addMissingPersonRoutes(api: Api): void {
       if (answer.kind === "unknownReporter") return refuse(c, 401, "auth.signInFirst");
       if (answer.kind === "unknownPlace") return refuse(c, 404, "missing.placeUnknown");
       if (answer.kind === "tooMany") return refuse(c, 429, "missing.tooMany");
-      if (answer.kind === "badPhoto")
-        return refuse(c, 422, "request.invalidFields", {
-          fields: fieldErrors([{ fieldId: "photo", rule: "missing.photo", params: {} }]),
-        });
       return refuse(c, 422, "request.invalidFields", {
         fields: fieldErrors(answer.errors.map((one) => ({ fieldId: one.field, rule: one.rule, params: {} }))),
       });
