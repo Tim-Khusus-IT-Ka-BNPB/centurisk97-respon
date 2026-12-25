@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import type { DraftBody } from "../../contract/draft";
 import { PRIVACY } from "../../domain/privacy";
-import { browser, freshNumber, manualClock, query, testBindings, unusedDay } from "../../testing/api";
+import { browser, freshNumber, manualClock, query, racing, testBindings, unusedDay } from "../../testing/api";
 import { walkTo } from "../../testing/walk";
 import { api } from "../app";
 
@@ -17,19 +17,44 @@ beforeAll(async () => {
 function world(day: string, overrides: Record<string, string> = {}) {
   const clock = manualClock(`${day}T03:00:00.000Z`);
   const { bindings } = testBindings(overrides, { clock });
-  const fetchApi = (request: Request) => api.app.fetch(request, bindings);
-  return { clock, fetchApi };
+  // What happens once, between what a send reads and what it writes.
+  let meanwhile: (() => Promise<unknown>) | null = null;
+  const db = racing(async (texts) => {
+    const first = texts.some((one) => one.includes("insert into report (")) ? meanwhile : null;
+    if (first !== null) meanwhile = null;
+    await first?.();
+    return "pass";
+  });
+  const fetchApi = (request: Request) => api.app.fetch(request, { ...bindings, db });
+  const overtake = (other: () => Promise<unknown>) => {
+    meanwhile = other;
+  };
+  return { clock, fetchApi, overtake };
 }
 
-async function atSummary(w: ReturnType<typeof world>, phone = browser(w.fetchApi), number = freshNumber().typed) {
+// The plain walk tells of victims; with these answers nobody is hurt, and the report is an ordinary one.
+const NOBODY = {
+  "choice:trapped": () => ({ optionIds: ["noneKnown"] }),
+  "choice:medicalHelp": () => ({ optionIds: ["handled"] }),
+  "choice:victims": () => ({ optionIds: ["noVictims"] }),
+};
+
+async function atSummary(
+  w: ReturnType<typeof world>,
+  phone = browser(w.fetchApi),
+  number = freshNumber().typed,
+  overrides: NonNullable<Parameters<typeof walkTo>[3]["overrides"]> = {},
+  emergency = false,
+) {
   const start = await phone.call("POST", "/consent", {
     role: "citizen",
     name: "Uji Satu",
     number,
     privacyVersion: PRIVACY.version,
     agree: true,
+    ...(emergency ? { emergency } : {}),
   });
-  const { draft } = await walkTo(phone, start.draft, village, { tick: () => w.clock.advance(4000) });
+  const { draft } = await walkTo(phone, start.draft, village, { overrides, tick: () => w.clock.advance(4000) });
   return { phone, draft };
 }
 
@@ -169,18 +194,18 @@ describe("send", () => {
     ).toBe(404);
   });
 
-  test("a number sends 5 in a rolling 24 hours; the sixth is refused with the time a send is allowed again", async () => {
+  test("a number sends 5 ordinary reports in a rolling 24 hours; the sixth is refused with the time a send is allowed again", async () => {
     const w = world(await unusedDay(0));
     const phone = browser(w.fetchApi);
     const number = freshNumber().typed;
     const firstSentAt = w.clock.now() + 0;
     // A report an hour, as a person sends them: the hourly message limit is not what is tested here.
     for (let index = 0; index < 5; index += 1) {
-      const { draft } = await atSummary(w, phone, number);
+      const { draft } = await atSummary(w, phone, number, NOBODY);
       expect((await send(phone, draft)).status).toBe(201);
       w.clock.advance(3_600_000);
     }
-    const { draft } = await atSummary(w, phone, number);
+    const { draft } = await atSummary(w, phone, number, NOBODY);
     const refused = await send(phone, draft);
     expect(refused.status).toBe(429);
     expect(refused.error.error).toEqual({
@@ -202,15 +227,149 @@ describe("send", () => {
     const phone = browser(w.fetchApi);
     const number = freshNumber().typed;
     for (let index = 0; index < 4; index += 1) {
-      const { draft } = await atSummary(w, phone, number);
+      const { draft } = await atSummary(w, phone, number, NOBODY);
       await send(phone, draft);
       w.clock.advance(3_600_000);
     }
-    const { draft } = await atSummary(w, phone, number);
+    const { draft } = await atSummary(w, phone, number, NOBODY);
     const tabs = await Promise.all([send(phone, draft), send(phone, draft)]);
     expect(tabs.map((tab) => tab.status).sort()).toEqual([200, 201]);
-    const { draft: sixth } = await atSummary(w, phone, number);
+    const { draft: sixth } = await atSummary(w, phone, number, NOBODY);
     expect((await send(phone, sixth)).status).toBe(429);
+  }, 60_000);
+
+  test("emergencies and reports of someone hurt never use up the 5, and still get through when they are", async () => {
+    const w = world(await unusedDay(0));
+    const phone = browser(w.fetchApi);
+    const number = freshNumber().typed;
+    const sendOne = async (answers: Parameters<typeof atSummary>[3], emergency = false) => {
+      const { draft } = await atSummary(w, phone, number, answers, emergency);
+      const answer = await send(phone, draft);
+      w.clock.advance(1_800_000);
+      return answer;
+    };
+    const ordinary = await sendOne(NOBODY);
+    // An emergency, victims told, a danger the AI alone heard: none counts as an ordinary one.
+    expect((await sendOne(NOBODY, true)).status).toBe(201);
+    expect((await sendOne({})).status).toBe(201);
+    const { draft: heard } = await atSummary(w, phone, number, NOBODY);
+    await query`update report_draft set fields = fields || '{"lifeHeard": true}' where id = ${heard.draftId}`;
+    expect((await send(phone, heard)).status).toBe(201);
+    for (let index = 0; index < 4; index += 1) expect((await sendOne(NOBODY)).status).toBe(201);
+    const sixth = await sendOne(NOBODY);
+    expect(sixth.error.error.code).toBe("limit.send.rolling");
+    // Its place opens a day after the first ordinary one was sent.
+    const firstSentAt = Date.parse((ordinary.json as { sentAt: { utc: string } }).sentAt.utc);
+    expect(Date.parse(sixth.error.retryAt?.utc as string)).toBe(firstSentAt + 86_400_000);
+    expect((await sendOne(NOBODY, true)).status).toBe(201);
+    expect((await sendOne({})).status).toBe(201);
+  }, 90_000);
+
+  // The same report again for its number, `count` times, one a minute from `minutesLater` on.
+  const copies = (ticketNumber: string, count: number, minutesLater: number) => query`
+    with old as (
+      select r.*, n, gen_random_uuid()::text as draft from report r, generate_series(1, ${count}::int) n
+      where ticket_number = ${ticketNumber}
+    ), drafts as (
+      insert into report_draft (id, reporter_id, owner_slot, state, created_at, last_acted_at, ended_at, end_reason)
+        select draft, reporter_id, owner_slot, 'sent', sent_at, sent_at, sent_at, 'sent' from old
+    ), sent as (
+      insert into report (id, ticket_number, draft_id, reporter_id, number_key, owner_slot, number_unverified,
+          hazard_type, village_code, district_code, regency_code, province_code, sent_at, tracking_hash, alarm)
+        select gen_random_uuid(), left(ticket_number, 10) || (1000 + ${minutesLater}::int + n), draft, reporter_id,
+          number_key, owner_slot, number_unverified, hazard_type, village_code, district_code, regency_code,
+          province_code, sent_at + make_interval(mins => ${minutesLater}::int + n), gen_random_uuid(), alarm
+        from old returning id, ticket_number
+    ), told as (
+      insert into report_version (report_id, version, fields, reporter_name, reporter_number, reporter_role,
+          privacy_version, consent_agreed_at, complete_percent, created_at)
+        select s.id, 1, v.fields, v.reporter_name, v.reporter_number, v.reporter_role, v.privacy_version,
+          v.consent_agreed_at, v.complete_percent, v.created_at
+        from sent s, report_version v join report r on r.id = v.report_id and r.ticket_number = ${ticketNumber}
+    )
+    insert into ticket (ticket_number, report_id, status, updated_at, assigned_area, triage_tier, triage_reasons, level,
+        level_reasons, level_order)
+      select s.ticket_number, s.id, 'new', t.updated_at, t.assigned_area, t.triage_tier, t.triage_reasons, t.level,
+        t.level_reasons, t.level_order
+      from sent s, ticket t where t.ticket_number = ${ticketNumber}`;
+
+  test("a number that has sent its 5 is told as it starts or comes back to an ordinary report, never an urgent one", async () => {
+    const w = world(await unusedDay(0));
+    const phone = browser(w.fetchApi);
+    const number = freshNumber().typed;
+    const sent = (await send(phone, (await atSummary(w, phone, number, NOBODY)).draft)).json as {
+      ticketNumber: string;
+      sentAt: { utc: string };
+    };
+    const start = async (emergency = false) => {
+      const me = (await phone.call("GET", "/me")).json as { knownReporters: { profileId: string }[] };
+      const profileId = me.knownReporters[0]?.profileId;
+      return open(
+        (await phone.call("POST", "/drafts", { profileId, replaceOpenDraft: true, emergency })).draft.draftId,
+      );
+    };
+    const open = async (draftId: string) => (await phone.call("GET", `/drafts/${draftId}`)).draft;
+    const kinds = (draft: DraftBody) => draft.notices.map((notice) => notice.kind);
+    await copies(sent.ticketNumber, 4, 0);
+    // News for a sent report is no report of its own.
+    const news = (await phone.call("POST", `/reports/${sent.ticketNumber}/follow-ups`)).json as { draftId: string };
+    expect(kinds(await open(news.draftId))).toEqual(["lifeLine"]);
+    const draft = await start();
+    expect(draft.notices[1]).toEqual({
+      kind: "limit",
+      copyKey: "limit.send.ahead",
+      params: { limit: 5 },
+      retryAt: { utc: new Date(Date.parse(sent.sentAt.utc) + 86_400_000).toISOString(), zone: "WIB" },
+    });
+    // Once told it is not told after each answer, only when the report is opened again.
+    const { draft: next } = await walkTo(phone, draft, village, {
+      stopAt: (one) => one.draftId === draft.draftId && one.revision > 0,
+      tick: () => w.clock.advance(4000),
+    });
+    const read = async () => kinds(await open(next.draftId));
+    expect(await read()).not.toContain("limit");
+    expect(await read()).toEqual(["lifeLine", "resumed", "limit"]);
+    await query`update report_draft set fields = fields || '{"lifeHeard": true}' where id = ${next.draftId}`;
+    expect(await read()).toEqual(["lifeLine", "resumed"]);
+    expect(kinds(await start(true))).toEqual(["lifeLine"]);
+  }, 60_000);
+
+  test("20 reports of any kind hold back an urgent one, told so in its own words", async () => {
+    const w = world(await unusedDay(0));
+    const phone = browser(w.fetchApi);
+    const number = freshNumber().typed;
+    const { draft } = await atSummary(w, phone, number);
+    const first = (await send(phone, draft)).json as { ticketNumber: string; sentAt: { utc: string } };
+    await copies(first.ticketNumber, 18, 0);
+    w.clock.advance(3_600_000);
+    expect((await send(phone, (await atSummary(w, phone, number)).draft)).status).toBe(201);
+    // One more than the limit, as ordinary ones beside 20 urgent ones make it.
+    await copies(first.ticketNumber, 1, 90);
+    w.clock.advance(3_600_000);
+    const refused = await send(phone, (await atSummary(w, phone, number)).draft);
+    expect([refused.status, refused.error.error]).toEqual([
+      429,
+      { code: "limit.send.urgent", copyKey: "limit.send.urgent", params: { limit: 20 } },
+    ]);
+    // Open again when 19 are left: a day after the second of the 21.
+    const second = Date.parse(first.sentAt.utc) + 60_000;
+    expect(Date.parse(refused.error.retryAt?.utc as string)).toBe(second + 86_400_000);
+  }, 60_000);
+
+  test("reports that land while one is being sent take the place it had, unless it is urgent", async () => {
+    for (const [kind, status] of [
+      [NOBODY, 429],
+      [{}, 201],
+    ] as const) {
+      const w = world(await unusedDay(0));
+      const phone = browser(w.fetchApi);
+      const number = freshNumber().typed;
+      const sent = await send(phone, (await atSummary(w, phone, number, NOBODY)).draft);
+      const { ticketNumber } = sent.json as { ticketNumber: string };
+      const { draft } = await atSummary(w, phone, number, kind);
+      w.overtake(() => copies(ticketNumber, 4, 0));
+      expect((await send(phone, draft)).status).toBe(status);
+    }
   }, 60_000);
 });
 

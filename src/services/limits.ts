@@ -1,5 +1,18 @@
+import type { DraftRecord } from "../adapters/postgres/drafts";
 import { hitCounter, lowerCounter } from "../adapters/postgres/limits";
-import { isOverLimit, LIMITS, type LimitId, retryAt, windowStart } from "../domain/limits";
+import { sendsFull } from "../adapters/postgres/send";
+import { neverDoubted } from "../domain/doubt";
+import {
+  isOverLimit,
+  LIMITS,
+  type LimitId,
+  retryAt,
+  rollingRetryAt,
+  type SendLimitId,
+  windowStart,
+} from "../domain/limits";
+import { DAY_MS } from "../domain/time";
+import type { DraftContent } from "../domain/turn/content";
 import { hmacKey } from "../platform/keys";
 import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
@@ -61,4 +74,20 @@ export function checkReadLimits(
 export async function giveBack(bindings: ServiceBindings, [limitId, subject]: LimitCheck, countedAtMs: number) {
   const key = await subjectKey(bindings.settings.keyHmacSecret, subject);
   await lowerCounter(bindings.db, limitId, key, new Date(windowStart(windowOf(limitId), countedAtMs)));
+}
+
+// An emergency, or a report that tells of a life at risk or of someone hurt, still gets through when the ordinary
+// ones of its number are used up.
+export const sendLimitOf = ({ emergency, states, lifeHeard }: DraftContent): SendLimitId =>
+  emergency || neverDoubted(states, lifeHeard === true ? ["lifeHeard"] : []) ? "send.urgent" : "send.rolling";
+
+// When a draft's number may send again under that limit; null while it may now.
+export async function sendOpensAt(
+  bindings: ServiceBindings,
+  limitId: SendLimitId,
+  draft: Pick<DraftRecord, "numberKey" | "ownerSlot">,
+  nowMs = bindings.clock.now(),
+): Promise<number | null> {
+  const full = await sendsFull(bindings.db, limitId, draft.numberKey, draft.ownerSlot, new Date(nowMs - DAY_MS));
+  return full && rollingRetryAt(full.getTime());
 }

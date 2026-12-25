@@ -21,7 +21,10 @@ export const LIMITS = {
   "message.hour": { subject: "numberSlot", window: "clockHour", max: 150, effect: "refuse" },
   "message.day": { subject: "numberSlot", window: "wibDay", max: 300, effect: "refuse" },
   "device.messageHour": { subject: "device", window: "clockHour", max: 150, effect: "refuse" },
+  // A report that is neither an emergency nor tells of a life at risk counts against the first; those that do never
+  // use it up, and are held only by the second, which counts every report the number sent.
   "send.rolling": { subject: "numberSlot", window: "rolling24h", max: 5, effect: "refuse" },
+  "send.urgent": { subject: "numberSlot", window: "rolling24h", max: 20, effect: "refuse" },
   "device.numbers": { subject: "device", window: "standing", max: 5, effect: "refuse" },
   // Typed messages from a device (or a signed-in number) kept from the chat after its warnings (strikes.ts).
   "chat.blocked": { subject: "device", window: "standing", max: 3, effect: "refuse" },
@@ -107,7 +110,10 @@ export function retryAt(window: FixedWindow, nowMs: number): number {
   return windowStart(window, nowMs) + WINDOW_LENGTH[window];
 }
 
-// For the rolling send limit: a send is allowed again 24 hours after the oldest send counted.
+// The limit a report is sent under.
+export type SendLimitId = "send.rolling" | "send.urgent";
+
+// For the rolling send limits: a send is allowed again 24 hours after the oldest of the sends that fill the limit.
 export function rollingRetryAt(oldestSentMs: number): number {
   return oldestSentMs + DAY_MS;
 }

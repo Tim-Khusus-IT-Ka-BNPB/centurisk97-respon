@@ -1,20 +1,14 @@
 import { pickedTie } from "../adapters/postgres/backing";
-import {
-  DRAFT_LIFE_MS,
-  type DraftRecord,
-  endDraft,
-  loadDraft,
-  storedReply,
-  storeReply,
-} from "../adapters/postgres/drafts";
+import { type DraftRecord, endDraft, loadDraft, storedReply, storeReply } from "../adapters/postgres/drafts";
 import { draftPhotos } from "../adapters/postgres/photos";
 import { latestConsent, profileById } from "../adapters/postgres/reporters";
-import { insertReport, linkReport, recentSends, sendsBelow, sentTicket, takeSequence } from "../adapters/postgres/send";
+import { insertReport, linkReport, sendsBelow, sentTicket, takeSequence } from "../adapters/postgres/send";
 import { emergencyStates, type VictimAnswer } from "../domain/emergency";
 import { applicableFields, completePercent } from "../domain/fields/applicable";
 import type { FieldId } from "../domain/fields/catalogue";
-import { LIMITS, rollingRetryAt } from "../domain/limits";
+import type { SendLimitId } from "../domain/limits";
 import { formatTicketNumber, ticketDay } from "../domain/ticketNumber";
+import { DAY_MS } from "../domain/time";
 import type { DraftContent } from "../domain/turn/content";
 import { atomically, changedOne, decide, holds, inTurn, row, sql } from "../platform/database";
 import { sha256Hex } from "../platform/keys";
@@ -22,6 +16,7 @@ import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { draftZone, LIFE_LINE } from "./draftView";
 import { type FollowUpSent, sendFollowUp } from "./followUp";
+import { sendLimitOf, sendOpensAt } from "./limits";
 import { trackingToken } from "./tracking";
 import { type SentTriage, triageOnSend } from "./triage";
 import { ownedDraft, viewOf } from "./turn";
@@ -44,7 +39,7 @@ type Sent =
   | { readonly kind: "changed" }
   // Removed with its number ("Hapus dari perangkat ini") before this send was written.
   | { readonly kind: "gone" }
-  | { readonly kind: "limit"; readonly retryAtMs: number };
+  | { readonly kind: "limit"; readonly limitId: SendLimitId; readonly retryAtMs: number };
 
 async function sendOnce(
   bindings: ServiceBindings,
@@ -67,11 +62,10 @@ async function sendOnce(
   if (ticket) return { kind: "already", body: ticketBody(ticket) };
   const profile = draft.profileId === null ? null : await profileById(db, draft.profileId);
   if (draft.state !== "summary" || draft.revision !== revision || profile === null) return { kind: "changed" };
-  const since = new Date(nowMs - DRAFT_LIFE_MS);
-  const max = LIMITS["send.rolling"].max;
-  const sends = await recentSends(db, draft.numberKey, draft.ownerSlot, since);
-  if (sends.count >= max) return { kind: "limit", retryAtMs: rollingRetryAt((sends.oldest as Date).getTime()) };
   const content = draft.content as DraftContent;
+  const limitId = sendLimitOf(content);
+  const opensAt = await sendOpensAt(bindings, limitId, draft, nowMs);
+  if (opensAt !== null) return { kind: "limit", limitId, retryAtMs: opensAt };
   const emergency = content.emergency ?? null;
   const states =
     emergency === null ? content.states : emergencyStates(content.states, nowMs, draftZone(draft.villageCode));
@@ -103,7 +97,7 @@ async function sendOnce(
     sql`update report_draft set revision = revision where id = ${draft.id} and revision = ${revision}
       and state = 'summary' and profile_id = ${profile.id}`,
     changedOne,
-    holds(sendsBelow(draft.numberKey, draft.ownerSlot, since, max)),
+    holds(sendsBelow(limitId, draft.numberKey, draft.ownerSlot, new Date(nowMs - DAY_MS))),
     ...insertReport({
       reportId,
       trackingHash,
@@ -188,7 +182,7 @@ export async function sendDraft(
   if (sent.kind === "limit")
     return {
       kind: "limit",
-      refusal: { limitId: "send.rolling", retryAtMs: sent.retryAtMs },
+      refusal: { limitId: sent.limitId, retryAtMs: sent.retryAtMs },
       draft: await viewOf(bindings, fresh, [LIFE_LINE], turnKey),
     };
   return { kind: "changed", draft: await viewOf(bindings, fresh, [], turnKey) };

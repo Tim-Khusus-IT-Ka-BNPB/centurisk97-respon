@@ -188,6 +188,12 @@ exports[`limits table > rows as agreed 1`] = `
     "subject": "numberSlot",
     "window": "rolling24h",
   },
+  "send.urgent": {
+    "effect": "refuse",
+    "max": 20,
+    "subject": "numberSlot",
+    "window": "rolling24h",
+  },
 }
 `;
 

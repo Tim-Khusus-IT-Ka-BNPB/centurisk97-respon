@@ -30,6 +30,7 @@ import { chosenHazardType } from "../domain/fields/applicable";
 import type { FieldId, GroupId } from "../domain/fields/catalogue";
 import { saysHurt } from "../domain/hurt";
 import type { FieldError, ReporterRole } from "../domain/identityForm";
+import { LIMITS } from "../domain/limits";
 import { maskText } from "../domain/masking";
 import { nearestFacilities } from "../domain/nearFacilities";
 import { ownsDraft } from "../domain/ownership";
@@ -60,9 +61,9 @@ import { atomically, changedOne, inTurn, type Query, run, sql } from "../platfor
 import type { Principal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { cardFor } from "./cards";
-import { draftView, draftZone, LIFE_LINE, type Notice, noticesOnRead, type SentTicket } from "./draftView";
+import { at, draftView, draftZone, LIFE_LINE, type Notice, noticesOnRead, type SentTicket } from "./draftView";
 import { answerLine, extractFrom } from "./extract";
-import { checkLimits, type LimitCheck, type LimitRefusal } from "./limits";
+import { checkLimits, type LimitCheck, type LimitRefusal, sendLimitOf, sendOpensAt } from "./limits";
 import { type ModelBudget, turnBudget } from "./modelCall";
 import { locatePlace, searchPlaces } from "./places";
 import { pressedInWords } from "./pressed";
@@ -166,6 +167,17 @@ export async function viewOf(
   });
 }
 
+// Told as a report is started or come back to, never first at its last step: its number has used up what it may send
+// in 24 hours. News of a sent report is no report of its own.
+async function sentEnough(bindings: ServiceBindings, draft: DraftRecord): Promise<Notice[]> {
+  const opened = draft.pendingNotices === null || draft.revision === 0;
+  if (!opened || draft.followUpOf !== null || sendLimitOf(draft.content as DraftContent) === "send.urgent") return [];
+  const opensAt = await sendOpensAt(bindings, "send.rolling", draft);
+  if (opensAt === null) return [];
+  const params = { limit: LIMITS["send.rolling"].max };
+  return [{ kind: "limit", copyKey: "limit.send.ahead", params, retryAt: at(opensAt, draftZone(draft.villageCode)) }];
+}
+
 // Opening a draft counts as acting on it, so its 24 hours start again. Every turn ends in a
 // redirect, so the notices the turn raised are shown by this read, once.
 export async function readDraft(bindings: ServiceBindings, principal: Principal, draftId: string): Promise<Answer> {
@@ -173,7 +185,7 @@ export async function readDraft(bindings: ServiceBindings, principal: Principal,
   if (owned.kind !== "owned") return owned;
   if (isFinal(owned.draft.state))
     return { kind: "ok", status: 200, body: await viewOf(bindings, owned.draft, [], null) };
-  const notices = noticesOnRead(owned.draft.pendingNotices);
+  const notices = [...noticesOnRead(owned.draft.pendingNotices), ...(await sentEnough(bindings, owned.draft))];
   await touchDraft(bindings.db, draftId, new Date(bindings.clock.now()));
   const draft = (await loadDraft(bindings.db, draftId)) as DraftRecord;
   return { kind: "ok", status: 200, body: await viewOf(bindings, draft, notices, null) };

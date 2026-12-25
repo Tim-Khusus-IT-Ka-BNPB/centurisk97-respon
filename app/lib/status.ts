@@ -8,7 +8,7 @@ import { searchStatus } from "./place";
 // A limit's words with its retry time filled in.
 export function limitText(
   t: Text,
-  envelope: ErrorEnvelope,
+  envelope: Pick<ErrorEnvelope, "retryAt"> & { readonly error: Pick<ErrorEnvelope["error"], "copyKey" | "params"> },
   nowMs: number,
   // Where the service's own words speak of a report that is not being written.
   key: Parameters<Text>[0] = envelope.error.copyKey,

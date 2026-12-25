@@ -1,11 +1,12 @@
 import type { Alarm } from "../../domain/alarm";
 import type { EmergencyKind, VictimAnswer } from "../../domain/emergency";
 import type { Leveled, Reading } from "../../domain/level";
+import { LIMITS, type SendLimitId } from "../../domain/limits";
 import { strikeSubject } from "../../domain/strikes";
 import { DAY_MS } from "../../domain/time";
 import type { Triage } from "../../domain/triage";
 import type { DraftContent } from "../../domain/turn/content";
-import { type Database, type Query, row, sql } from "../../platform/database";
+import { type Database, empty, type Query, row, sql } from "../../platform/database";
 import { freshFromOthers } from "./doubt";
 import { keepReading } from "./readings";
 
@@ -20,26 +21,40 @@ export async function sentTicket(
   return found ? { ticketNumber: found.ticket_number, sentAt: new Date(found.sent_at) } : null;
 }
 
-const sendsSince = (numberKey: string, ownerSlot: string, since: Date) =>
-  sql`from report where number_key = ${numberKey} and owner_slot = ${ownerSlot} and sent_at > ${since}`;
+// Its sender told of an emergency, a life at risk or someone hurt, as neverDoubted (src/domain/doubt.ts) says it.
+const URGENT = sql`(r.emergency is not null or t.triage_reasons ?| array['lifeAtRisk', 'lifeHeard']
+    or coalesce(v.fields #>> '{victims,value}' = 'yes', false))`;
 
-// Sends counted for the rolling limit: this number in this slot over the last 24 hours.
-export async function recentSends(
+// The sends that count against a limit: this number in this slot over the last 24 hours, urgent ones left out of the
+// ordinary limit.
+const sendsSince = (limitId: SendLimitId, numberKey: string, ownerSlot: string, since: Date) =>
+  sql`from report r${
+    limitId === "send.urgent"
+      ? empty
+      : sql` join ticket t on t.report_id = r.id join report_version v on v.report_id = r.id and v.version = 1`
+  } where r.number_key = ${numberKey} and r.owner_slot = ${ownerSlot} and r.sent_at > ${since}${
+    limitId === "send.urgent" ? empty : sql` and not ${URGENT}`
+  }`;
+
+// The oldest of the newest sends that fill the limit, which opens it again a day later; null while there is room.
+export async function sendsFull(
   db: Database,
+  limitId: SendLimitId,
   numberKey: string,
   ownerSlot: string,
   since: Date,
-): Promise<{ count: number; oldest: Date | null }> {
-  const found = (await row<{ count: number; oldest: string | null }>(
+): Promise<Date | null> {
+  const found = await row<{ sent_at: string }>(
     db,
-    sql`select count(*) as count, min(sent_at) as oldest ${sendsSince(numberKey, ownerSlot, since)}`,
-  )) as { count: number; oldest: string | null };
-  return { count: found.count, oldest: found.oldest === null ? null : new Date(found.oldest) };
+    sql`select r.sent_at ${sendsSince(limitId, numberKey, ownerSlot, since)}
+      order by r.sent_at desc offset ${LIMITS[limitId].max - 1} limit 1`,
+  );
+  return found && new Date(found.sent_at);
 }
 
 // The same count inside the send batch, so two sends of one number cannot both pass the limit.
-export const sendsBelow = (numberKey: string, ownerSlot: string, since: Date, max: number): Query =>
-  sql`(select count(*) ${sendsSince(numberKey, ownerSlot, since)}) < ${max}`;
+export const sendsBelow = (limitId: SendLimitId, numberKey: string, ownerSlot: string, since: Date): Query =>
+  sql`(select count(*) ${sendsSince(limitId, numberKey, ownerSlot, since)}) < ${LIMITS[limitId].max}`;
 
 // A sequence number at least two digits long: 01, 99, 100, 1000.
 const twoDigits = (n: Query): Query => sql`lpad(${n}::text, greatest(2, length(${n}::text)), '0')`;

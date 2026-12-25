@@ -7,11 +7,15 @@ export const isFinalCard = (card: Card) =>
 
 // Which page-level notices of the read to draw. A read after a refused post or inside a search
 // is no resume, so it shows neither the resumed notice nor its 112 line; the summary draws its
-// own 112 panel, and a closed draft draws none.
+// own 112 panel, and a closed draft draws none. A number that has sent all it may is told so with them.
 export function pageNotices(notices: DraftBody["notices"], card: Card, quiet: boolean) {
-  const has = (kind: DraftBody["notices"][number]["kind"]) => !quiet && notices.some((notice) => notice.kind === kind);
-  const open = !isFinalCard(card);
-  return { resumed: open && has("resumed"), lifeLine: open && card.kind !== "summary" && has("lifeLine") };
+  const shown = quiet || isFinalCard(card) ? [] : notices;
+  const of = (kind: DraftBody["notices"][number]["kind"]) => shown.find((notice) => notice.kind === kind) ?? null;
+  return {
+    resumed: of("resumed") !== null,
+    lifeLine: card.kind !== "summary" && of("lifeLine") !== null,
+    limit: of("limit"),
+  };
 }
 
 type RefusedWords = {

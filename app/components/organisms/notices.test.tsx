@@ -53,6 +53,22 @@ describe("notices the page read carries", () => {
     expect(screen.queryByText("Laporan dilanjutkan dari jawaban terakhir Anda.")).toBeNull();
   });
 
+  test("a number that has sent all it may is told so before the first question, with the emergency still open", async () => {
+    const used: Notice = {
+      kind: "limit",
+      copyKey: "limit.send.ahead",
+      params: { limit: 5 },
+      retryAt: { utc: "2099-12-26T11:22:00.000Z", zone: "WIB" },
+    };
+    renderPage(<DraftScreen page={page({ ...SAMPLE_DRAFTS.placeSearch, notices: [LIFE, used] })} acted={null} />);
+    const told = await screen.findByText(
+      "Nomor ini sudah mengirim 5 laporan dalam 24 jam. Laporan darurat tetap bisa dikirim. Laporan lain bisa dikirim lagi mulai pukul 18.22 WIB, 26 Desember 2099.",
+    );
+    const card = document.querySelector("[data-card-kind]") as HTMLElement;
+    expect(told.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Lapor darurat" }).getAttribute("href")).toBe("/report?emergency=1");
+  });
+
   test("with no notice nothing is added, and a refused post never shows the read's resume notices", async () => {
     renderPage(<DraftScreen page={page({ ...SAMPLE_DRAFTS.numberForm, notices: [] })} acted={null} />);
     await screen.findByRole("heading", { name: "Korban" });

@@ -47,7 +47,7 @@ function DraftBodyView({
   const t = useText();
   const { draft, envelope } = view;
   const card = draft.card;
-  const { resumed } = pageNotices(draft.notices, card, quiet);
+  const { resumed, limit } = pageNotices(draft.notices, card, quiet);
   const kept = draft.keptUntil;
   const now = Date.now();
   return (
@@ -67,6 +67,14 @@ function DraftBodyView({
             </p>
           </Notice>
         </div>
+      ) : null}
+      {limit ? (
+        <Notice kind="limit">
+          <p className="tabular-nums">{limitText(t, { error: limit, retryAt: limit.retryAt }, now)}</p>
+          <Link to="/report?emergency=1" className={buttonStyles({ variant: "signal", className: "mt-2 self-start" })}>
+            {t("emergency.start")}
+          </Link>
+        </Notice>
       ) : null}
       <CardView key={photosKey ?? card.cardId} card={card} />
       {/* A closed chat says so where the box was; its limit is not said twice. */}
