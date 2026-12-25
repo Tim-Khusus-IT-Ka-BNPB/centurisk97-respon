@@ -134,6 +134,21 @@ test.each([
   document.body.removeEventListener("click", heard);
 });
 
+test("the press that is held back takes no focus either, which goes before its click", async () => {
+  open("/missing");
+  const sheet = document.querySelector("details") as HTMLElement;
+  sheet.setAttribute("open", "");
+  const kept = (at: number) => {
+    const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true, detail: 1 });
+    Object.defineProperty(event, "timeStamp", { value: at });
+    return !screen.getByText("Isi").dispatchEvent(event);
+  };
+  expect(kept(9_000)).toBe(false);
+  pressed("Beside", 10_000);
+  await new Promise((resolve) => setTimeout(resolve));
+  expect([kept(10_150), kept(10_000 + STRAY_MS)]).toEqual([true, false]);
+});
+
 test("what a sheet's row opens in its place takes a press at once, but never the row's own double", async () => {
   open("/missing");
   const sheet = document.querySelector("details") as HTMLElement;

@@ -31,23 +31,33 @@ export function useNoStrayPress(): void {
     drawn = true;
   }, [pathname]);
   useEffect(() => {
+    const isStray = ({ timeStamp: at, clientX: x, clientY: y }: MouseEvent, over: boolean) => {
+      const again = at - before.at < STRAY_MS && Math.hypot(x - before.x, y - before.y) < STRAY_PX;
+      // What the press opened in place of a sheet is meant to be pressed: only its double lands there by mistake.
+      return again ? before.page !== changed || at - uncovered < STRAY_MS : !over && at - uncovered < STRAY_MS;
+    };
+    // The focus goes as a press goes down, before its click: into a field it would raise the phone's keyboard.
+    const down = (event: MouseEvent) => {
+      if (isStray(event, Boolean(cover()))) event.preventDefault();
+    };
     const hold = (event: MouseEvent) => {
       if (event.detail === 0) return;
-      const { timeStamp: at, clientX: x, clientY: y } = event;
-      const again = at - before.at < STRAY_MS && Math.hypot(x - before.x, y - before.y) < STRAY_PX;
       const over = cover();
-      // What the press opened in place of a sheet is meant to be pressed: only its double lands there by mistake.
-      const stray = again ? before.page !== changed || at - uncovered < STRAY_MS : !over && at - uncovered < STRAY_MS;
-      before = { at, x, y, page: changed };
+      const stray = isStray(event, Boolean(over));
+      before = { at: event.timeStamp, x: event.clientX, y: event.clientY, page: changed };
       if (stray) event.stopPropagation();
       const calls = (event.target as Element).closest("a[href^='tel:']") !== null;
-      if (stray || (calls && at - changed < STRAY_MS)) event.preventDefault();
+      if (stray || (calls && event.timeStamp - changed < STRAY_MS)) event.preventDefault();
       if (over)
         setTimeout(() => {
           if (!over.hasAttribute("open")) uncovered = event.timeStamp;
         });
     };
+    document.addEventListener("mousedown", down, true);
     document.addEventListener("click", hold, true);
-    return () => document.removeEventListener("click", hold, true);
+    return () => {
+      document.removeEventListener("mousedown", down, true);
+      document.removeEventListener("click", hold, true);
+    };
   }, []);
 }
