@@ -1,6 +1,7 @@
 import { checkEventTime, namesATime, parseEventTimeText } from "../eventTime";
 import type { Extraction, QuotedValue } from "../extraction";
 import {
+  type ChronologyValue,
   countOf,
   countState,
   type EventTimeValue,
@@ -18,6 +19,7 @@ import { LENGTHS } from "../limits";
 import type { MaskedText } from "../masking";
 import { folded, spoken, tidy, wordsOf } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
+import { versionChanges } from "../versions";
 import { type DraftContent, type Question, questionFields } from "./content";
 import { type AnswerContext, chronologyWithWords } from "./forms";
 import { nextQuestion } from "./next";
@@ -236,6 +238,17 @@ function tellsMore(message: MaskedText, answers: readonly { readonly quote: stri
   return wordsOf(rest).filter((word) => word.length > 3).length > 1;
 }
 
+// Whether an answer now says something else than the words of it the chronology tells: the words that changed it
+// follow them there, or the chronology would hold the wrong figure alone.
+function outdatesStory(before: FieldStates, after: FieldStates): boolean {
+  const { chronology } = before;
+  const note = chronology?.state === "value" ? (chronology.value as ChronologyValue).note : null;
+  if (note === null) return false;
+  return versionChanges(before, after).some(
+    ({ from }) => from && "quote" in from && folded(note).includes(folded(from.quote)),
+  );
+}
+
 // Applies a story: the card's own answer, then each value the extraction kept. A value never
 // replaces a settled answer, except where words correct it.
 // Only words that are not the card's own answer are kept as the story.
@@ -282,17 +295,19 @@ export function applyStory(
   const states = Object.fromEntries(
     Object.entries(offered).filter(([id]) => applicable.has(id) && !(base && isLocked(base, id as FieldId))),
   ) as Partial<Record<FieldId, FieldState>>;
+  const after = { ...content.states, ...states };
   // More of the story after the chronology is settled joins it, unless it puts an answer right. In news, words of
   // a danger join it always, and so do words that change nothing else or tell more than the answers they changed:
-  // they could not be sent otherwise.
+  // they could not be sent otherwise. Said again in the same words, it is there already.
   const joins =
-    (!corrected && chronology?.state === "value") ||
-    (base &&
-      (extraction.lifeAtRisk ||
-        !changesNews(base, content.states, { ...content.states, ...states }) ||
-        // Each was read from these words, and quotes them.
-        (!correction && tellsMore(message, Object.values(states) as { readonly quote: string }[]))));
-  if (!isDirect && joins)
+    !content.told?.includes(message) &&
+    ((!corrected && chronology?.state === "value") ||
+      (base &&
+        (extraction.lifeAtRisk ||
+          !changesNews(base, content.states, after) ||
+          // Each was read from these words, and quotes them.
+          (!correction && tellsMore(message, Object.values(states) as { readonly quote: string }[])))));
+  if (!isDirect && (joins || outdatesStory(content.states, after)))
     states.chronology = chronologyWithWords(
       chronology,
       message,

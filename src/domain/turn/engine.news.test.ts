@@ -176,6 +176,19 @@ describe("news for a sent report", () => {
       expect(noteOf(next(holding(held), both))).toBe("Air masuk rumah.");
     });
 
+    test("so do words that put right what the report tells in words, once", () => {
+      const told = { ...chronology, value: { steps: [], otherText: {}, note: "3 orang meninggal.", text: "x" } };
+      const before = {
+        ...held,
+        chronology: told,
+        dead: { state: "value", value: 3, origin: "quote", quote: "3 orang" },
+      };
+      const first = next(holding(before as FieldStates), dead(2, "koreksi, dua orang meninggal"));
+      expect(noteOf(first)).toBe("3 orang meninggal. koreksi, dua orang meninggal.");
+      const again = next(first.draft, dead(2, "koreksi, dua orang meninggal"));
+      expect(noteOf(again)).toBe("3 orang meninggal. koreksi, dua orang meninggal.");
+    });
+
     test("so do words of what news may not change, which stays as it was, and words the report cannot show yet", () => {
       const eventTime: FieldState = { state: "value", value: { kind: "olderThan30Days" }, origin: "tappedOption" };
       const when = next(holding({ ...held, eventTime }), story("kejadiannya kemarin jam 8 pagi"));

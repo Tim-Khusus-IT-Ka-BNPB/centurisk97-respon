@@ -510,5 +510,69 @@ describe("a story applied", () => {
         content: { states: { injured: { value: 2 }, chronology: { value: { note: "Air naik. koreksi, 2 luka." } } } },
       });
     });
+
+    // "Ada korban 2 orang meninggal", then "salah, yang meninggal 1 orang": the chronology tells both, in that order.
+    describe("of words the chronology holds", () => {
+      const note = "Banjir tadi pagi jam 7. Ada korban 2 orang meninggal, 5 luka.";
+      const value = { steps: [], otherText: {}, note, text: note };
+      const settled = {
+        hazardType: { state: "value", value: "flood", origin: "tappedOption" },
+        chronology: { state: "value", value, origin: "quote", quote: note },
+        dead: { state: "value", value: 2, origin: "quote", quote: "2 Orang meninggal" },
+        injured: { state: "value", value: 5, origin: "boxEntry" },
+        victims: { state: "value", value: "yes", origin: "quote", quote: "2 orang meninggal" },
+        eventTime: {
+          state: "value",
+          value: { kind: "dateTime", localDate: "2026-11-23", localTime: "07:00", zone: "WIB" },
+          origin: "quote",
+          quote: "Banjir tadi pagi jam 7",
+        },
+      } as FieldStates;
+      const one = { dead: count(1, "yang meninggal 1 orang") };
+      const noteOf = (told: ReturnType<typeof apply>) =>
+        told.kind === "applied" && told.content.states.chronology?.state === "value"
+          ? (told.content.states.chronology.value as { note: string | null }).note
+          : null;
+
+      test("follows them, on any card, on the summary and in a reopened group", () => {
+        const edit = { overlay: { kind: "edit", groupId: "victims", done: [] } } as const;
+        for (const [card, content] of [
+          [at, {}],
+          [{ kind: "summary" }, {}],
+          [at, edit],
+        ] as const)
+          expect(noteOf(apply(settled, "salah, yang meninggal 1 orang", one, content, card))).toBe(
+            `${note} salah, yang meninggal 1 orang.`,
+          );
+        // The words need not say that they correct where every word does.
+        expect(noteOf(apply(settled, "yang meninggal 1 orang", one, {}, { kind: "summary" }))).toBe(
+          `${note} yang meninggal 1 orang.`,
+        );
+        // A time told is in the story as the message that told it.
+        expect(noteOf(apply(settled, "ralat, jam 8", {}, {}, at))).toBe(`${note} ralat, jam 8.`);
+      });
+
+      test("is told once, however often it is typed", () => {
+        const first = apply(settled, "salah, yang meninggal 1 orang", one, {}, at);
+        const { states, told } = first.kind === "applied" ? first.content : EMPTY_CONTENT;
+        const again = apply(states, "salah, yang meninggal 1 orang", one, { told }, at);
+        expect(noteOf(again)).toBe(`${note} salah, yang meninggal 1 orang.`);
+        // Words that correct nothing the report holds are the story's, once too.
+        const plain = apply(settled, "koreksi, airnya coklat", {}, { told: ["koreksi, airnya coklat"] }, at);
+        expect(noteOf(plain)).toBe(note);
+        // The first figure told again puts the second right.
+        const back = apply(states, "salah, 2 orang meninggal", { dead: count(2, "2 orang meninggal") }, { told }, at);
+        expect(noteOf(back)).toBe(`${note} salah, yang meninggal 1 orang. salah, 2 orang meninggal.`);
+      });
+
+      test("adds nothing for an answer tapped or typed in a box, or one the chronology does not tell", () => {
+        expect(noteOf(apply(settled, "koreksi, 6 luka", { injured: count(6, "6 luka") }, {}, at))).toBe(note);
+        const elsewhere = { ...settled, dead: { ...settled.dead, quote: "dua meninggal" } } as FieldStates;
+        expect(noteOf(apply(elsewhere, "salah, yang meninggal 1 orang", one, {}, at))).toBe(note);
+        const tapped = { ...value, note: null, text: "x" };
+        const steps = { ...settled, chronology: { ...settled.chronology, value: tapped } } as FieldStates;
+        expect(noteOf(apply(steps, "salah, yang meninggal 1 orang", one, {}, at))).toBeNull();
+      });
+    });
   });
 });
