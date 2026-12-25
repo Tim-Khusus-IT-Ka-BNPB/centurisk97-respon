@@ -113,12 +113,12 @@ function Person({ one }: { readonly one: DeskMissingOne }) {
       {one.name !== null ? (
         <Form method="post" className="flex flex-wrap items-end gap-3 border-t border-line pt-3">
           <input type="hidden" name="id" value={one.id} />
-          <label className="flex flex-col gap-1.5">
+          <label className="flex min-w-0 max-w-full flex-col gap-1.5">
             <span className="font-semibold">{t("missing.desk.to")}</span>
             <select
               name="to"
               defaultValue={moves[0]}
-              className="min-h-target rounded-control border border-control bg-surface px-3 text-ink"
+              className="min-h-target w-full rounded-control border border-control bg-surface px-3 text-ink"
             >
               {moves.map((to) => (
                 <option key={to} value={to}>
