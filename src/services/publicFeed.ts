@@ -9,7 +9,7 @@ import {
 import { referenceFile } from "../adapters/postgres/reports";
 import type { Feed, FeedEntry, Newest, Watch } from "../contract/publicFeed";
 import type { Cluster } from "../domain/clusters";
-import { type FeedPeriod, feedSince } from "../domain/feedPeriod";
+import { FEED_MOST, type FeedPeriod, feedSince } from "../domain/feedPeriod";
 import type { EventTimeValue, PlaceValue } from "../domain/fieldState";
 import { checkForecastFile, warningsOf } from "../domain/forecast";
 import { impactOf } from "../domain/impact";
@@ -25,8 +25,6 @@ import { at, draftZone } from "./draftView";
 import { FEED_KEPT } from "./kept";
 import { checkLimits, type LimitRefusal } from "./limits";
 
-// The feed shows the newest 100 entries.
-const ENTRIES = 100;
 // The home points to it with the newest of them.
 const NEWEST = 3;
 // Everyone sees the same feed, so one read serves a process's readers for a minute.
@@ -164,7 +162,7 @@ function feedOf(bindings: ServiceBindings, filter: FeedFilter): Promise<Feed> {
     );
     const entries = await Promise.all(
       [...standing.entries()]
-        .slice(0, ENTRIES)
+        .slice(0, FEED_MOST)
         .map(async ([key, row]) => cardEntry(row, await cardIdOf(bindings, key), clusterOf, proofs)),
     );
     return { entries };

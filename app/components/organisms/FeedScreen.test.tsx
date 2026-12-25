@@ -169,6 +169,20 @@ describe("the switch of those followed and the browser's Back", () => {
 });
 
 describe("the public feed page", () => {
+  test("a full feed says there may be more than it shows", async () => {
+    const entries = Array.from({ length: 100 }, (_, n) => ({ ...FEED_ALONE, id: `${FEED_ALONE.id}${n}` }));
+    const shown = async (some: typeof entries) => {
+      const view = renderPage(
+        <FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: some } }} hazard={null} />,
+        { path: "/feed" },
+      );
+      const said = (await screen.findByRole("heading", { name: /kejadian$/ })).textContent;
+      view.unmount();
+      return said;
+    };
+    expect([await shown(entries), await shown(entries.slice(1))]).toEqual(["100+ kejadian", "99 kejadian"]);
+  });
+
   test("each event a card: its place, status, figures, times, how many reported and the photos of the work", async () => {
     renderPage(
       <FeedScreen savedAt={SAVED} load={{ kind: "feed", feed: { entries: [FEED_ENTRY, FEED_ALONE] } }} hazard={null} />,

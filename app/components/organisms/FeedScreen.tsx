@@ -6,7 +6,7 @@ import type { Nation } from "../../../src/contract/outlook";
 import type { Feed, FeedEntry } from "../../../src/contract/publicFeed";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { dateTimeText, type Instant } from "../../../src/copy/time";
-import type { FeedPeriod } from "../../../src/domain/feedPeriod";
+import { FEED_MOST, type FeedPeriod } from "../../../src/domain/feedPeriod";
 import { NATION, onNation } from "../../../src/domain/nationProjection";
 import { provinceRings } from "../../../src/domain/provinceRings";
 import { cn } from "../../lib/cn";
@@ -427,7 +427,7 @@ export function FeedScreen({
             </Notice>
           )}
           <h2 id="feed-count" className="pt-1 pb-2 text-meta font-semibold text-muted">
-            {t("feed.count", { count: entries.length })}
+            {t("feed.count", { count: entries.length < FEED_MOST ? entries.length : `${FEED_MOST}+` })}
           </h2>
           <ul className="flex flex-col">
             {entries.map((entry) => (

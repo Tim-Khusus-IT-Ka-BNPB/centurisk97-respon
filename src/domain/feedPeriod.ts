@@ -1,6 +1,9 @@
 import { localDate } from "./eventTime";
 import { DAY_MS, HOUR_MS } from "./time";
 
+// The feed shows this many of the newest events, and says "100+" when it is full.
+export const FEED_MOST = 100;
+
 // The feed's period (upstream's picker, e232a08ed): the latest day that has a report, the last 3 or
 // 7 WIB days, or everything. Days are counted from WIB midnight, as the desk counts them.
 export const FEED_PERIODS = ["latest", "3", "7", "all"] as const;
