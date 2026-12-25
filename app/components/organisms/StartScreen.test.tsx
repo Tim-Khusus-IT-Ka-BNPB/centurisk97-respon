@@ -163,7 +163,7 @@ describe("numbers known on this device", () => {
     await waitFor(() => expect(screen.queryByText(/^Isi laporan sudah dihapus/)).toBeNull());
   });
 
-  test("with no signal Nomor lain and Ganti keep the page and say so, each press; with it they go", async () => {
+  test("with no signal a known reporter, Nomor lain and Ganti keep the page and say so, each press; with it they go", async () => {
     vi.stubGlobal("navigator", { ...navigator, onLine: false });
     const { unmount } = draw(page());
     const other = await screen.findByRole("link", { name: "Nomor lain" });
@@ -176,6 +176,9 @@ describe("numbers known on this device", () => {
       expect(line).not.toBe(told);
       told = line;
     }
+    const row = document.getElementById("profile-p-2") as HTMLElement;
+    expect([row.className.includes("justify-between"), fireEvent.click(row)]).toEqual([true, false]);
+    expect(screen.getAllByText("Perlu sinyal untuk melanjutkan")).toHaveLength(2);
     expect(screen.getByRole("heading", { name: "Pilih pelapor" })).toBeTruthy();
     unmount();
     draw(page({ view: "confirm", profileId: profile.profileId }));

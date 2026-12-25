@@ -1,5 +1,5 @@
 import { ActionRow, Button, buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { Form, Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
 import type { Text } from "../../../src/copy/text";
@@ -26,20 +26,23 @@ type Profile = MeResponse["knownReporters"][number];
 const EMPTY: IdentityValues = { role: "citizen", name: "", number: "", officerRegency: "", officerPosition: "" };
 
 // A step the server draws. With no signal the page and what stands on it stay, and it says so.
-function StepLink({ to, children }: { readonly to: string; readonly children: ReactNode }) {
+function StepLink({
+  children,
+  ...link
+}: Pick<ComponentProps<typeof Link>, "to" | "id" | "aria-label" | "className"> & { readonly children: ReactNode }) {
   const t = useText();
   // One more for each press with no signal, so each is told.
   const [lost, setLost] = useState(0);
   return (
     <div className="flex flex-col gap-2">
       <Link
-        to={to}
+        className={buttonStyles({})}
+        {...link}
         data-offline-skip
         onClick={(event) => {
           setLost(navigator.onLine ? 0 : lost + 1);
           if (!navigator.onLine) event.preventDefault();
         }}
-        className={buttonStyles({})}
       >
         {children}
       </Link>
@@ -95,7 +98,7 @@ function KnownRow({ profile }: { readonly profile: Profile }) {
   const rowId = `profile-${profile.profileId}`;
   return (
     <li className="flex flex-col gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0">
-      <Link
+      <StepLink
         id={rowId}
         to={step(`profile=${profile.profileId}`)}
         aria-label={t("known.row", {
@@ -113,7 +116,7 @@ function KnownRow({ profile }: { readonly profile: Profile }) {
           </span>
         </span>
         <Icon name="chevronRight" className="text-muted" />
-      </Link>
+      </StepLink>
       {profile.openDraft ? (
         <div className="flex flex-col gap-2 rounded-control bg-shoal p-3">
           <p className="tabular-nums">{resumeLine(t, profile.openDraft)}</p>
