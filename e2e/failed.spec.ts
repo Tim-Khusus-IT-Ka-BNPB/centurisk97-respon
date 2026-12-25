@@ -38,17 +38,20 @@ function quietness(page: Page): () => Promise<void> {
   return () => expect.poll(() => open.size === 0 && Date.now() - last >= 500).toBe(true);
 }
 
-test("a page cut off from the service says so, keeps the numbers to call and its theme, and comes back", async ({
+test("cut off from the service a page stays and says a theme was not kept; one that cannot come says so, and comes back", async ({
   page,
   context,
 }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const quiet = quietness(page);
-  await page.goto("/help", { waitUntil: "networkidle" });
+  // From a page the worker never keeps, so with no signal the way back to it finds nothing.
+  await page.goto("/language?back=%2Fhelp", { waitUntil: "networkidle" });
   // In the worker's charge, so what the page asks for next passes through it.
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  // Once with a signal: what a switch needs is fetched then, and the page is refreshed after it.
+  await page.getByRole("link", { name: "Tutup", exact: true }).click();
+  await expect(heading(page)).toHaveText("Bantuan");
+  // Once with a signal: the page is refreshed after it.
   const refreshed = page.waitForResponse(
     (answer) => /\.data/.test(answer.url()) && answer.request().method() === "GET",
   );
@@ -63,6 +66,11 @@ test("a page cut off from the service says so, keeps the numbers to call and its
   await quiet();
   await context.setOffline(true);
   await pressTheme(page, "Pakai tema terang");
+  await expect(page.getByText("Belum tersimpan. Periksa sambungan internet, lalu coba lagi.")).toBeInViewport();
+  await expect(heading(page)).toHaveText("Bantuan");
+  await drawn(page, "dark");
+
+  await page.goBack();
   await expect(heading(page)).toHaveText("Halaman belum bisa dibuka");
   await expect(page).toHaveTitle("Halaman belum bisa dibuka, Respon Bencana BNPB");
   await drawn(page, "dark");
@@ -77,8 +85,10 @@ test("a page cut off from the service says so, keeps the numbers to call and its
   await noSidewaysScroll(page);
   await page.screenshot({ path: info.outputPath("failed.png"), fullPage: true });
 
-  // Still no signal: the reload asks for the page again, and the worker opens the copy it keeps of it.
+  // Still no signal: asked for again, it says so in place; a page the worker keeps opens from its copy.
   await page.getByRole("link", { name: "Muat ulang" }).click();
+  await expect(page.getByText(/^Masih belum bisa dibuka\./)).toBeVisible();
+  await page.goto("/help");
   await expect(heading(page)).toHaveText("Bantuan");
   await drawn(page, "dark");
   // Once the copy runs, and again as the signal comes back and the page draws anew, its router reads the

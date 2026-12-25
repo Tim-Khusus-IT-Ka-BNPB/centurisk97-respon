@@ -18,6 +18,7 @@ import type { DeskFilters, DeskView } from "../../../lib/deskTypes";
 import { RouterLink } from "../../../lib/routerLink";
 import { useText } from "../../../lib/text";
 import { useThemeSwitch } from "../../../lib/themeSwitch";
+import { NotKept } from "../NotKept";
 import { AlarmSwitch } from "./AlarmSwitch";
 import { deskMenu } from "./deskMenu";
 import { EmergencyBanner } from "./EmergencyBanner";
@@ -221,7 +222,15 @@ export function DeskShell({
           link={RouterLink}
         />
       }
-      theme={<ThemeSwitch {...themeSwitch} />}
+      theme={
+        <>
+          <ThemeSwitch {...themeSwitch} />
+          <NotKept
+            failed={themeSwitch.failed}
+            className="absolute inset-x-3 top-17 z-40 rounded-control border border-line bg-surface p-3 shadow-float"
+          />
+        </>
+      }
       menu={<DeskNav place={place} />}
       account={<Account account={account} />}
       menuLabel={t("desk.nav.menu")}

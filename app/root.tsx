@@ -8,7 +8,6 @@ import {
   Scripts,
   ScrollRestoration,
   type ShouldRevalidateFunctionArgs,
-  useFetchers,
   useLocation,
   useMatches,
   useRevalidator,
@@ -26,7 +25,8 @@ import { postKept, postKeptPhoto, sendKept, sendWhileOpen } from "./lib/offline"
 import { followLinksOffline } from "./lib/offlineLinks";
 import { openTappedWarnings } from "./lib/push";
 import { useNoStrayCalls } from "./lib/strayPress";
-import { drawnTheme, type Theme, themeFromCookie } from "./lib/theme";
+import { themeFromCookie } from "./lib/theme";
+import { useTheme } from "./lib/themeSwitch";
 
 // zod, on the desk's pages, tries to make code from text for speed, which a page's policy refuses. Told here, before it
 // loads, not to: its own z.config says the same, but would bring all of zod to every page.
@@ -50,25 +50,15 @@ export const loader = ({ request, context }: Route.LoaderArgs) => ({
   language: new URL(request.url).pathname.startsWith("/desk") ? "id" : languageFrom(request.headers.get("cookie")),
 });
 
-// Only a theme or a language picked changes them. Left out of every other refresh, they stay when it
-// fails, and so does the theme.
-export const shouldRevalidate = ({ formAction }: ShouldRevalidateFunctionArgs) =>
-  formAction === "/theme" || formAction === "/language";
+// Only a theme or a language picked changes them, and the page knows its own theme (lib/picked). Left out of every
+// other refresh, they stay when it fails, and so does the theme.
+export const shouldRevalidate = ({ formAction }: ShouldRevalidateFunctionArgs) => formAction === "/language";
 
 // Every page has its own; this is what is left when the page cannot be shown.
 export const meta: Route.MetaFunction = () => [
   { title: makeText(FAILED_TEXTS)("failed.page", { appName: "app.name" }) },
   { name: "robots", content: "noindex, nofollow" },
 ];
-
-// The theme in use: a switch still on its way wins, so the page changes at the tap.
-function useTheme(): Theme {
-  const loaded = useRouteLoaderData<typeof loader>("root");
-  const pending = useFetchers()
-    .find((fetcher) => fetcher.formAction === "/theme")
-    ?.formData?.get("theme");
-  return (pending as Theme | undefined) ?? loaded?.theme ?? drawnTheme();
-}
 
 // A page that runs no script: the one the service worker shows at another page's address.
 const useScript = () =>

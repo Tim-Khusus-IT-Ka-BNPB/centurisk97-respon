@@ -23,6 +23,8 @@ const SHELL = [
   // The numbers sheet over a report, and Nomor penting's rows and cautions.
   "card.sent.numbers.",
   "numbers.caution.",
+  // A theme or a language that could not be kept.
+  "info.warn.failed",
 ];
 
 // The nation's map and its counts (NationMap, NationLegend).

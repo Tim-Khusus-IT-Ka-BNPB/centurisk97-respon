@@ -1,0 +1,55 @@
+import { useSyncExternalStore } from "react";
+import type { LanguageId } from "../../src/copy/languages";
+import { isLost, withinTimeout } from "./network";
+import type { Theme } from "./theme";
+
+// What was picked on this page: newer than what the server said of it when the page came.
+type Picked = { readonly theme?: Theme | undefined; readonly language?: LanguageId };
+
+let picked: Picked = {};
+const listeners = new Set<() => void>();
+const listen = (changed: () => void) => {
+  listeners.add(changed);
+  return () => listeners.delete(changed);
+};
+const now = () => picked;
+export const usePicked = (): Picked => useSyncExternalStore(listen, now, now);
+
+const show = (more: Picked) => {
+  picked = { ...picked, ...more };
+  for (const changed of listeners) changed();
+};
+
+// Posts a choice as its form does with no script, but not through the router: with no signal the router cannot load
+// the route's own script, and a post that fails there takes the page's place. The service leads back to a page once
+// the choice is kept, and that is all this browser is told of it; any other answer, or none, is a choice not kept.
+async function keep(name: keyof Picked, choice: string): Promise<boolean> {
+  const stop = new AbortController();
+  const body = new URLSearchParams({ [name]: choice });
+  const answer = await withinTimeout(
+    fetch(`/${name}`, { method: "POST", body, redirect: "manual", signal: stop.signal }),
+  );
+  stop.abort();
+  return !isLost(answer) && answer.type === "opaqueredirect";
+}
+
+let lastKept: Theme | undefined;
+let lastPress: Promise<boolean> = Promise.resolve(true);
+
+// Shown from the press on, and taken back when it could not be kept. Presses go one after another, so the last theme
+// pressed is the last one kept.
+export async function pickTheme(theme: Theme): Promise<boolean> {
+  show({ theme });
+  const press = lastPress.then(() => keep("theme", theme));
+  lastPress = press;
+  const kept = await press;
+  if (kept) lastKept = theme;
+  else if (lastPress === press) show({ theme: lastKept });
+  return kept;
+}
+
+export async function pickLanguage(language: LanguageId): Promise<boolean> {
+  const kept = await keep("language", language);
+  if (kept) show({ language });
+  return kept;
+}

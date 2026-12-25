@@ -1,5 +1,5 @@
-import { screen, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import { renderPage, text } from "../../testing/render";
 import { SiteBand } from "./SiteBand";
 
@@ -96,4 +96,24 @@ test("the failure page keeps its theme and drops only the language", async () =>
   const header = await band();
   expect(header.querySelector("a[href^='/language']")).toBeNull();
   expect(within(header).getByRole("button", { name: /Pakai tema/ })).toBeTruthy();
+});
+
+test("a theme that could not be kept is said right under the band, and the page stays", async () => {
+  vi.stubGlobal("fetch", async () => ({ type: "basic", status: 503 }));
+  renderPage(
+    <>
+      <SiteBand nav />
+      <main>Isi</main>
+    </>,
+    { path: "/help" },
+  );
+  const header = await band();
+  expect(screen.queryByRole("status")).toBeNull();
+  await act(async () => fireEvent.click(within(header).getByRole("button", { name: "Pakai tema gelap" })));
+  const said = screen.getByRole("status");
+  expect(said.textContent).toBe(text("info.warn.failed"));
+  expect(said.previousElementSibling).toBe(header);
+  expect(screen.getByRole("main").textContent).toBe("Isi");
+  expect(within(header).getByRole("button", { name: "Pakai tema gelap" })).toBeTruthy();
+  vi.unstubAllGlobals();
 });

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import type { DeskEmergency } from "../../../../src/contract/desk";
 import { FILTERS, renderDesk, SENT, SUMMARY } from "../../../testing/desk";
@@ -147,6 +147,12 @@ test("the rail opens with the desk's name as the way to its first page, and the 
   const theme = within(rail()).getByRole("button", { name: /Pakai tema/ });
   expect(theme.textContent).toBe("");
   expect(theme.closest("form")?.previousElementSibling).toBe(brand);
+  // One that could not be kept is said under it, and the page stays.
+  vi.stubGlobal("fetch", async () => ({ type: "basic", status: 503 }));
+  await act(async () => fireEvent.click(theme));
+  expect(within(rail()).getByText(text("info.warn.failed")).previousElementSibling).toBe(theme.closest("form"));
+  expect(screen.getByRole("heading", { name: "Antrean" })).toBeTruthy();
+  vi.unstubAllGlobals();
 });
 
 test("at the rail's foot: the lost line's place, the alarm, who is signed in, and the way out", async () => {

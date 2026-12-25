@@ -1,4 +1,5 @@
 import { Icon, MenuSheet, SheetGroup, SheetRow, sheetRowStyles, ThemeSwitch } from "@centurisk97/platform/kit";
+import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import { cn } from "../../lib/cn";
 import { isCurrent, NAV, SHEET_GROUPS } from "../../lib/nav";
@@ -7,6 +8,7 @@ import { useText } from "../../lib/text";
 import { useThemeSwitch } from "../../lib/themeSwitch";
 import { barCell, CellLabel } from "./BarCell";
 import { LanguageLink } from "./LanguagePicker";
+import { NotKept } from "./NotKept";
 
 // Lainnya: the rest of the site in the kit's sheet, in named groups, over the page and above the bar. Its opener
 // is the bar's last cell, marked as the cell of the page open while the sheet is open. It closes on each new
@@ -15,6 +17,12 @@ export function MoreSheet() {
   const t = useText();
   const themeSwitch = useThemeSwitch(true);
   const { pathname, search } = useLocation();
+  // The theme is the sheet's last row: what is said under it comes into view on a screen the sheet is taller than.
+  const theme = useRef<HTMLLIElement>(null);
+  const { failed } = themeSwitch;
+  useEffect(() => {
+    if (failed) theme.current?.scrollIntoView({ block: "nearest" });
+  }, [failed]);
   return (
     <MenuSheet
       key={pathname}
@@ -55,11 +63,12 @@ export function MoreSheet() {
         <li>
           <LanguageLink className={sheetRowStyles} />
         </li>
-        <li>
+        <li ref={theme}>
           <ThemeSwitch
             {...themeSwitch}
             className="[&_button]:w-full [&_button]:min-h-target-main [&_button]:justify-start"
           />
+          <NotKept failed={failed} className="px-3 pb-2" />
         </li>
       </SheetGroup>
     </MenuSheet>

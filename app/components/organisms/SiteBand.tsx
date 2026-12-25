@@ -6,6 +6,7 @@ import { SiteLink } from "../../lib/siteLink";
 import { useText } from "../../lib/text";
 import { useThemeSwitch } from "../../lib/themeSwitch";
 import { LanguagePicker } from "./LanguagePicker";
+import { NotKept } from "./NotKept";
 
 // The band no taller than its marks, so a public page and a report open high. The desk's own way in, which has
 // neither the places nor the call, keeps the kit's height.
@@ -85,6 +86,11 @@ export function SiteBand({
           <ThemeSwitch {...themeSwitch} className={nav ? "hidden lg:block" : sheet ? "hidden sm:block" : undefined} />
         ) : null}
       </SiteHeader>
+      {/* A line of its own under the band, ending where its switch stands. */}
+      <NotKept
+        failed={themeSwitch.failed}
+        className="border-b border-line bg-header px-[max(1rem,calc((100%-72rem)/2+1.5rem))] py-2 text-end"
+      />
     </div>
   );
 }

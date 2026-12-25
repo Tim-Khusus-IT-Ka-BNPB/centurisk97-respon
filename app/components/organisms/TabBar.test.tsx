@@ -1,6 +1,6 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { renderPage } from "../../testing/render";
+import { renderPage, text } from "../../testing/render";
 import { TabBar } from "./TabBar";
 
 const bar = async () => screen.findByRole("navigation", { name: "Menu bawah" });
@@ -181,5 +181,22 @@ describe("the Lainnya sheet on the bar", () => {
     );
     expect(sheet()).not.toBe(first);
     expect(sheet().open).toBe(false);
+  });
+
+  test("a theme that could not be kept is said under its row, brought into view, and the sheet stays open", async () => {
+    const shown: unknown[] = [];
+    Element.prototype.scrollIntoView = function (this: Element, how) {
+      shown.push([this.querySelector("[role=status]")?.textContent, how]);
+    };
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Load failed")));
+    renderPage(<TabBar />, { path: "/help" });
+    await bar();
+    sheet().open = true;
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pakai tema gelap" })));
+    expect(shown).toEqual([[text("info.warn.failed"), { block: "nearest" }]]);
+    const row = screen.getByRole("button", { name: "Pakai tema gelap" }).closest("li") as HTMLElement;
+    expect(within(row).getByRole("status").textContent).toBe(text("info.warn.failed"));
+    expect(sheet().open).toBe(true);
+    vi.unstubAllGlobals();
   });
 });

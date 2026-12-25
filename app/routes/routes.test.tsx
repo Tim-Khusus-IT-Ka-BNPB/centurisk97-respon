@@ -74,7 +74,8 @@ describe("route modules", () => {
         } as Args).language,
       ).toBe(language);
     expect(root.shouldRevalidate({ formAction: "/language" } as Args)).toBe(true);
-    expect(root.shouldRevalidate({ formAction: "/theme" } as Args)).toBe(true);
+    // The page knows the theme picked on it, so no refresh asks for it.
+    expect(root.shouldRevalidate({ formAction: "/theme" } as Args)).toBe(false);
     expect(root.shouldRevalidate({ formAction: "/report" } as Args)).toBe(false);
     expect(root.links().map((link) => (link as { href: string }).href)).toEqual([
       "/favicon-32.png",
