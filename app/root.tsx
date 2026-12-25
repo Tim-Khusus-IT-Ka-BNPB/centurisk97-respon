@@ -25,6 +25,7 @@ import { followLinksOffline } from "./lib/offlineLinks";
 import { usePicked } from "./lib/picked";
 import { openTappedWarnings } from "./lib/push";
 import { useScrollKey } from "./lib/scrollKey";
+import { slideToSections } from "./lib/sectionRow";
 import { useNoStrayCalls } from "./lib/strayPress";
 import { themeFromCookie } from "./lib/theme";
 import { useTheme } from "./lib/themeSwitch";
@@ -132,6 +133,7 @@ export default function App() {
   useOfflinePages();
   useEffect(() => followLinksOffline(document), []);
   useEffect(() => openTappedWarnings(), []);
+  useEffect(() => slideToSections(document), []);
   useNoStrayCalls();
   useKeptReportsSent();
   useKept();
