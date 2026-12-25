@@ -30,7 +30,7 @@ import { chosenHazardType } from "../domain/fields/applicable";
 import type { FieldId, GroupId } from "../domain/fields/catalogue";
 import { saysHurt } from "../domain/hurt";
 import type { FieldError, ReporterRole } from "../domain/identityForm";
-import { LIMITS } from "../domain/limits";
+import { LIMITS, type SendLimitId } from "../domain/limits";
 import { maskText } from "../domain/masking";
 import { nearestFacilities } from "../domain/nearFacilities";
 import { ownsDraft } from "../domain/ownership";
@@ -171,11 +171,20 @@ export async function viewOf(
 // in 24 hours. News of a sent report is no report of its own.
 async function sentEnough(bindings: ServiceBindings, draft: DraftRecord): Promise<Notice[]> {
   const opened = draft.pendingNotices === null || draft.revision === 0;
-  if (!opened || draft.followUpOf !== null || sendLimitOf(draft.content as DraftContent) === "send.urgent") return [];
+  if (!opened || draft.followUpOf !== null) return [];
+  const told = (copyKey: string, limitId: SendLimitId, opensAt: number): Notice[] => [
+    {
+      kind: "limit",
+      copyKey,
+      params: { limit: LIMITS[limitId].max },
+      retryAt: at(opensAt, draftZone(draft.villageCode)),
+    },
+  ];
+  const full = await sendOpensAt(bindings, "send.urgent", draft);
+  if (full !== null) return told("limit.send.full", "send.urgent", full);
+  if (sendLimitOf(draft.content as DraftContent) === "send.urgent") return [];
   const opensAt = await sendOpensAt(bindings, "send.rolling", draft);
-  if (opensAt === null) return [];
-  const params = { limit: LIMITS["send.rolling"].max };
-  return [{ kind: "limit", copyKey: "limit.send.ahead", params, retryAt: at(opensAt, draftZone(draft.villageCode)) }];
+  return opensAt === null ? [] : told("limit.send.ahead", "send.rolling", opensAt);
 }
 
 // Opening a draft counts as acting on it, so its 24 hours start again. Every turn ends in a

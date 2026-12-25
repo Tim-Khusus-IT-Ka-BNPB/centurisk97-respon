@@ -334,6 +334,59 @@ describe("send", () => {
     expect(kinds(await start(true))).toEqual(["lifeLine"]);
   }, 60_000);
 
+  test("a number that has sent 20 is told so as it starts or comes back to any report, an urgent one too", async () => {
+    const w = world(await unusedDay(0));
+    const phone = browser(w.fetchApi);
+    const number = freshNumber().typed;
+    const sent = (await send(phone, (await atSummary(w, phone, number, NOBODY)).draft)).json as {
+      ticketNumber: string;
+      sentAt: { utc: string };
+    };
+    const urgent = (await send(phone, (await atSummary(w, phone, number)).draft)).json as { ticketNumber: string };
+    // Of the 20, 5 are ordinary, so the ordinary ones are used up too. The first of them all opens the number again.
+    await copies(sent.ticketNumber, 4, 0);
+    await copies(urgent.ticketNumber, 14, 30);
+    const open = async (draftId: string) =>
+      (await phone.call("GET", `/drafts/${draftId}`)).draft.notices.filter((notice) => notice.kind === "limit");
+    const start = async (emergency: boolean) => {
+      const me = (await phone.call("GET", "/me")).json as { knownReporters: { profileId: string }[] };
+      const profileId = me.knownReporters[0]?.profileId;
+      return (await phone.call("POST", "/drafts", { profileId, replaceOpenDraft: true, emergency })).draft.draftId;
+    };
+    const told = {
+      kind: "limit",
+      copyKey: "limit.send.full",
+      params: { limit: 20 },
+      retryAt: { utc: new Date(Date.parse(sent.sentAt.utc) + 86_400_000).toISOString(), zone: "WIB" },
+    };
+    for (const emergency of [false, true]) {
+      const draftId = await start(emergency);
+      expect(await open(draftId), `emergency ${emergency}`).toEqual([told]);
+      expect(await open(draftId), `emergency ${emergency}, opened again`).toEqual([told]);
+    }
+  }, 60_000);
+
+  test("20 urgent reports hold back an ordinary one too, and it goes once both limits have room", async () => {
+    const w = world(await unusedDay(0));
+    const phone = browser(w.fetchApi);
+    const number = freshNumber().typed;
+    type Sent = { ticketNumber: string; sentAt: { utc: string } };
+    const urgent = (await send(phone, (await atSummary(w, phone, number)).draft)).json as Sent;
+    w.clock.advance(3_600_000);
+    const ordinary = (await send(phone, (await atSummary(w, phone, number, NOBODY)).draft)).json as Sent;
+    const { draft } = await atSummary(w, phone, number, NOBODY);
+    const refusal = async () => {
+      const { status, error } = await send(phone, draft);
+      return [status, error.error, Date.parse(error.retryAt?.utc as string)];
+    };
+    const full = { code: "limit.send.urgent", copyKey: "limit.send.urgent", params: { limit: 20 } };
+    const dayAfter = (sent: Sent) => Date.parse(sent.sentAt.utc) + 86_400_000;
+    await copies(urgent.ticketNumber, 18, 0);
+    expect(await refusal()).toEqual([429, full, dayAfter(urgent)]);
+    await copies(ordinary.ticketNumber, 4, 30);
+    expect(await refusal()).toEqual([429, full, dayAfter(ordinary)]);
+  }, 60_000);
+
   test("20 reports of any kind hold back an urgent one, told so in its own words", async () => {
     const w = world(await unusedDay(0));
     const phone = browser(w.fetchApi);
@@ -343,7 +396,7 @@ describe("send", () => {
     await copies(first.ticketNumber, 18, 0);
     w.clock.advance(3_600_000);
     expect((await send(phone, (await atSummary(w, phone, number)).draft)).status).toBe(201);
-    // One more than the limit, as ordinary ones beside 20 urgent ones make it.
+    // One more than the limit, as one-tap emergencies make it.
     await copies(first.ticketNumber, 1, 90);
     w.clock.advance(3_600_000);
     const refused = await send(phone, (await atSummary(w, phone, number)).draft);

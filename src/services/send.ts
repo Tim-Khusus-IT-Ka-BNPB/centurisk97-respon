@@ -65,6 +65,9 @@ async function sendOnce(
   const content = draft.content as DraftContent;
   const limitId = sendLimitOf(content);
   const opensAt = await sendOpensAt(bindings, limitId, draft, nowMs);
+  // The full limit holds an ordinary report too, and it goes once both have room.
+  const full = await sendOpensAt(bindings, "send.urgent", draft, nowMs);
+  if (full !== null) return { kind: "limit", limitId: "send.urgent", retryAtMs: Math.max(full, opensAt ?? full) };
   if (opensAt !== null) return { kind: "limit", limitId, retryAtMs: opensAt };
   const emergency = content.emergency ?? null;
   const states =
@@ -93,11 +96,12 @@ async function sendOnce(
   const body = ticketBody({ ticketNumber: formatTicketNumber(day, await takeSequence(db, day)), sentAt: at });
   const done = await atomically(db, [
     inTurn(`${draft.numberKey}:${draft.ownerSlot}`),
-    // The draft is still the summary that was read, its binding is still there, and the limit still holds.
+    // The draft is still the summary that was read, its binding is still there, and the limits still hold.
     sql`update report_draft set revision = revision where id = ${draft.id} and revision = ${revision}
       and state = 'summary' and profile_id = ${profile.id}`,
     changedOne,
     holds(sendsBelow(limitId, draft.numberKey, draft.ownerSlot, new Date(nowMs - DAY_MS))),
+    holds(sendsBelow("send.urgent", draft.numberKey, draft.ownerSlot, new Date(nowMs - DAY_MS))),
     ...insertReport({
       reportId,
       trackingHash,

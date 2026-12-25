@@ -22,7 +22,7 @@ export const LIMITS = {
   "message.day": { subject: "numberSlot", window: "wibDay", max: 300, effect: "refuse" },
   "device.messageHour": { subject: "device", window: "clockHour", max: 150, effect: "refuse" },
   // A report that is neither an emergency nor tells of a life at risk counts against the first; those that do never
-  // use it up, and are held only by the second, which counts every report the number sent.
+  // use it up. The second counts every report the number sent, and holds every one.
   "send.rolling": { subject: "numberSlot", window: "rolling24h", max: 5, effect: "refuse" },
   "send.urgent": { subject: "numberSlot", window: "rolling24h", max: 20, effect: "refuse" },
   "device.numbers": { subject: "device", window: "standing", max: 5, effect: "refuse" },
