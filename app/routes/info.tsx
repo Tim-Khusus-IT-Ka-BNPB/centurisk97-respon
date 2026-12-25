@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { data, redirect } from "react-router";
 import type { PlaceResults } from "../../src/contract/card";
 import type { ErrorEnvelope } from "../../src/contract/errors";
@@ -7,6 +8,7 @@ import { Page } from "../components/organisms/Page";
 import { drawnNow } from "../components/organisms/SavedNotice";
 import { loadNation } from "../lib/maps.server";
 import { pageMeta, typedSearchHeaders } from "../lib/meta";
+import { isLost, LOST, type Lost, withinTimeout } from "../lib/network";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/info";
 
@@ -63,14 +65,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         response.status === 429
           ? { kind: "limit", query, envelope: (await response.json()) as ErrorEnvelope }
           : { kind: "unreachable", query };
-  } else if (query.length > 0) load = { kind: "short", query };
-  // A read that failed answers 503, so the service worker keeps its good copy and shows that instead.
-  const failed = load.kind === "unavailable" || load.kind === "unreachable" || load.kind === "limit";
+  } else if (search.has("q")) load = { kind: "short", query };
+  // A read that failed answers 503, so the service worker keeps its good copy and shows that instead; a limit answers
+  // 429, which the worker leaves to the page: asked for whole, the search would count once more.
+  const failed = load.kind === "unavailable" || load.kind === "unreachable";
   // The country's map stands beside the search; a regency's page draws its own land.
   const nation = load.kind === "outlook" ? null : await loadNation(context.api);
   return data(
     { load, nation, texts, savedAt: drawnNow() },
-    { status: failed ? 503 : 200, headers: typedSearchHeaders(search) },
+    { status: load.kind === "limit" ? 429 : failed ? 503 : 200, headers: typedSearchHeaders(search) },
   );
 }
 
@@ -90,7 +93,39 @@ export async function action({ request, context }: Route.ActionArgs): Promise<{ 
   return { located: response.status === 404 || response.status === 400 ? "none" : "unavailable" };
 }
 
-export default function InfoRoute({ loaderData: { load, nation, texts, savedAt }, actionData }: Route.ComponentProps) {
+type Drawn = Awaited<ReturnType<Route.ClientLoaderArgs["serverLoader"]>>;
+// The page on screen, so a search from it that does not come back leaves it there. Browser only.
+let drawn: Drawn | null = null;
+
+// The page as it stood, with the word that did not get through: over the place chosen, or in place of what the search
+// before it found.
+const keptWith = (page: Drawn, query: string): Drawn => ({
+  ...page,
+  load: page.load.kind === "outlook" ? { ...page.load, lost: query } : { kind: "unreachable", query },
+});
+
+// With no answer to hand on, the service worker asks the router for a load of the whole page, which for a typed search,
+// kept on no phone, is the page that says there is no signal.
+const reloadAsLost = (thrown: unknown): Lost => {
+  if (thrown instanceof Response && thrown.headers.has("X-Remix-Reload-Document")) return LOST;
+  throw thrown;
+};
+
+export async function clientLoader({ request, serverLoader }: Route.ClientLoaderArgs): Promise<Drawn> {
+  const query = new URL(request.url).searchParams.get("q");
+  if (query === null || drawn === null) return serverLoader();
+  const answer = await withinTimeout(serverLoader().catch(reloadAsLost));
+  return isLost(answer) || answer.load.kind === "unreachable" ? keptWith(drawn, query.trim()) : answer;
+}
+
+export default function InfoRoute({ loaderData, actionData }: Route.ComponentProps) {
+  const { load, nation, texts, savedAt } = loaderData;
+  useEffect(() => {
+    drawn = loaderData;
+    return () => {
+      drawn = null;
+    };
+  }, [loaderData]);
   return (
     <Page texts={texts} bleed>
       <InfoScreen load={load} nation={nation} located={actionData?.located ?? null} savedAt={savedAt} />

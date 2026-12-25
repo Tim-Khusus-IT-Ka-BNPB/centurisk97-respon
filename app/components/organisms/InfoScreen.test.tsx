@@ -1,12 +1,12 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { createRoutesStub, useLoaderData } from "react-router";
+import { createRoutesStub, useActionData, useLoaderData, useNavigate, useRevalidator } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Nation } from "../../../src/contract/outlook";
 import { TextContext } from "../../lib/text";
 import { OUTLOOK } from "../../testing/outlook";
 import { never, renderPage, text } from "../../testing/render";
-import { type InfoLoad, InfoScreen } from "./InfoScreen";
+import { type InfoLoad, InfoScreen, type Located } from "./InfoScreen";
 
 const SAVED = { utc: new Date().toISOString(), zone: "WIB" as const };
 // The country's three days, as the page beside the search draws them.
@@ -19,16 +19,47 @@ const NATION: Nation = {
 const OUTLOOK_LOAD = { kind: "outlook", code: "11.08", outlook: OUTLOOK } as const;
 const draw = (load: InfoLoad) => renderPage(<InfoScreen load={load} savedAt={SAVED} />, { path: "/info" });
 // The page as its route draws it, what it reads changing under it.
-const Info = () => (
-  <TextContext.Provider value={text}>
-    <InfoScreen load={useLoaderData<InfoLoad | undefined>() ?? { kind: "start", query: "" }} savedAt={SAVED} />
-  </TextContext.Provider>
-);
+const router: { go: (to: string) => void; reread: () => void } = { go: () => {}, reread: () => {} };
+const Info = () => {
+  const navigate = useNavigate();
+  const { revalidate } = useRevalidator();
+  router.go = (to) => void navigate(to);
+  router.reread = () => void revalidate();
+  return (
+    <TextContext.Provider value={text}>
+      <InfoScreen
+        load={useLoaderData<InfoLoad | undefined>() ?? { kind: "start", query: "" }}
+        located={useActionData<{ readonly located: Located }>()?.located}
+        savedAt={SAVED}
+      />
+    </TextContext.Provider>
+  );
+};
+// One answer per address; the page opens at the first.
+const pages = (loads: Record<string, InfoLoad>, action = async (): Promise<unknown> => null) => {
+  const Stub = createRoutesStub([
+    {
+      path: "/info",
+      Component: Info,
+      loader: ({ request }) => ({ ...loads[new URL(request.url).search] }),
+      action,
+      shouldRevalidate: ({ actionResult, defaultShouldRevalidate }) => !actionResult && defaultShouldRevalidate,
+    },
+  ]);
+  const [first] = Object.entries(loads);
+  return render(<Stub initialEntries={[`/info${first?.[0]}`]} hydrationData={{ loaderData: { "0": first?.[1] } }} />);
+};
+const said = (words: string | RegExp) => screen.getByText(words).closest("[tabindex]");
 const phones = () =>
   screen
     .getAllByRole("link")
     .flatMap((link) => link.getAttribute("href") ?? [])
     .filter((href) => href.startsWith("tel:"));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe("the regional outlook", () => {
   test("three days, each level in words, the advice, and the regency's BPBD after 112 and 117", async () => {
@@ -141,27 +172,57 @@ describe("the regional outlook", () => {
 
   test("found by script, the places take the focus, and so does the one opened; the page as first drawn does not", async () => {
     const regencies = [{ code: "11.08", name: "Kab. Aceh Utara", provinceName: "Aceh", via: null }];
-    const Stub = createRoutesStub([
-      {
-        path: "/info",
-        Component: Info,
-        loader: ({ request }) => {
-          const { searchParams } = new URL(request.url);
-          if (searchParams.has("regency")) return OUTLOOK_LOAD;
-          return searchParams.has("q") ? { kind: "results", query: "aceh", regencies } : { kind: "start", query: "" };
-        },
-      },
-    ]);
-    render(<Stub initialEntries={["/info"]} />);
+    pages({
+      "": { kind: "start", query: "" },
+      "?q=aceh": { kind: "results", query: "aceh", regencies },
+      "?regency=11.08": OUTLOOK_LOAD,
+    });
     const field = await screen.findByRole("searchbox");
     expect(document.activeElement).toBe(document.body);
     fireEvent.change(field, { target: { value: "aceh" } });
     fireEvent.submit(field.closest("form") as HTMLFormElement);
     const found = await screen.findByRole("heading", { level: 2, name: "Pilih kabupaten atau kota" });
-    expect(document.activeElement).toBe(found);
+    await waitFor(() => expect(document.activeElement).toBe(found));
     fireEvent.click(screen.getByRole("link", { name: "Kab. Aceh Utara, Aceh" }));
     const place = await screen.findByRole("heading", { level: 1, name: "Kab. Aceh Utara" });
-    expect(document.activeElement).toBe(place);
+    await waitFor(() => expect(document.activeElement).toBe(place));
+    // The same page read again, as when another theme is picked, leaves the reader where they are.
+    const day = screen.getAllByRole("radio")[1] as HTMLElement;
+    day.focus();
+    await act(async () => router.reread());
+    expect(document.activeElement).toBe(day);
+  });
+
+  test("a search from a place that finds nothing leads to the words that say so", async () => {
+    pages({ "?regency=11.08": OUTLOOK_LOAD, "?q=zzqqxx": { kind: "results", query: "zzqqxx", regencies: [] } });
+    const field = await screen.findByPlaceholderText("Ganti wilayah");
+    fireEvent.change(field, { target: { value: "zzqqxx" } });
+    fireEvent.submit(field.closest("form") as HTMLFormElement);
+    await screen.findByText(/^Tidak ada wilayah yang cocok/);
+    await waitFor(() => expect(document.activeElement).toBe(said(/^Tidak ada wilayah yang cocok/)));
+  });
+
+  test("a search from a place that did not get through keeps the place, says so and holds the word", async () => {
+    pages({ "?regency=11.08": OUTLOOK_LOAD, "?q=pontianak": { ...OUTLOOK_LOAD, lost: "pontianak" } });
+    await screen.findByRole("heading", { level: 1, name: "Kab. Aceh Utara" });
+    await act(async () => router.go("/info?q=pontianak"));
+    expect(document.activeElement).toBe(said(/^Pencarian wilayah belum bisa dijangkau/));
+    expect(screen.getByRole("heading", { level: 1, name: "Kab. Aceh Utara" })).toBeTruthy();
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("pontianak");
+  });
+
+  test("another regency opens with its own day picked and an empty field, whatever was picked and typed before", async () => {
+    const other = { ...OUTLOOK, regencyName: "Kab. Uji" };
+    pages({ "?regency=11.08": OUTLOOK_LOAD, "?regency=11.09": { kind: "outlook", code: "11.09", outlook: other } });
+    await screen.findByRole("heading", { level: 1, name: "Kab. Aceh Utara" });
+    const picked = () => screen.getAllByRole("radio").map((day) => (day as HTMLInputElement).checked);
+    fireEvent.click(screen.getAllByRole("radio")[1] as HTMLElement);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "uji" } });
+    expect(picked()).toEqual([false, true, false]);
+    await act(async () => router.go("/info?regency=11.09"));
+    expect(screen.getByRole("heading", { level: 1, name: "Kab. Uji" })).toBeTruthy();
+    expect(picked()).toEqual([true, false, false]);
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
   });
 
   test.each([
@@ -206,7 +267,6 @@ const Served = () => (
 );
 
 describe("the phone's place opens its regency", () => {
-  afterEach(() => vi.unstubAllGlobals());
   const geolocation = (outcome: { readonly lat: number } | { readonly code: number }) =>
     vi.stubGlobal("navigator", {
       ...navigator,

@@ -1,6 +1,6 @@
-import { Button, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
-import { Link, useNavigation, useSubmit } from "react-router";
+import { Button, Icon, useHydrated } from "@centurisk97/platform/kit";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigation, useSubmit } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { Nation, OutlookView } from "../../../src/contract/outlook";
 import type { Instant } from "../../../src/copy/time";
@@ -10,7 +10,7 @@ import { COLUMN, SECTION_TITLE } from "../../lib/look";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { OutlookAdvice, OutlookStage } from "./InfoOutlook";
-import { InfoSearch } from "./InfoSearch";
+import { InfoSearch, Said } from "./InfoSearch";
 import { NationLegend } from "./NationLegend";
 import { NationMap } from "./NationMap";
 import { NumberLines } from "./NumberLines";
@@ -30,7 +30,8 @@ export type InfoLoad =
   | { readonly kind: "start" | "short" | "unavailable" | "unreachable" | "none"; readonly query: string }
   | { readonly kind: "results"; readonly query: string; readonly regencies: readonly Regency[] }
   | { readonly kind: "limit"; readonly query: string; readonly envelope: ErrorEnvelope }
-  | { readonly kind: "outlook"; readonly code: string; readonly outlook: OutlookView };
+  // Lost: the word searched for from here that did not get through.
+  | { readonly kind: "outlook"; readonly code: string; readonly outlook: OutlookView; readonly lost?: string };
 
 // Whom to call: beside what to prepare on a wide screen, or alone, a number beside the other.
 function Calls({ contact, beside }: { readonly contact: OutlookView["contact"] | null; readonly beside: boolean }) {
@@ -89,15 +90,6 @@ export type Located = "none" | "unavailable";
 
 type Reading = { readonly kind: "idle" | "reading" } | { readonly kind: "failed"; readonly reason: string };
 
-// A notice on the navy, in the page's own ink: it would take the stage's white.
-function Said(props: ComponentProps<typeof Notice>) {
-  return (
-    <div className="text-ink">
-      <Notice {...props} />
-    </div>
-  );
-}
-
 // Reads the phone's place and opens its regency's three days; the reading goes in a post, never in the address.
 function useLocate() {
   const submit = useSubmit();
@@ -128,7 +120,6 @@ function useLocate() {
 function Told({ load }: { readonly load: Exclude<InfoLoad, { readonly kind: "outlook" }> }) {
   const t = useText();
   if (load.kind === "limit") return <Said kind="limit">{limitText(t, load.envelope, Date.now())}</Said>;
-  if (load.kind === "short") return <Said kind="info">{t("info.search.short")}</Said>;
   if (load.kind === "unavailable") return <Said kind="error">{t("info.unavailable")}</Said>;
   if (load.kind === "none") return <Said kind="info">{t("info.none")}</Said>;
   if (load.kind === "results" && load.regencies.length === 0)
@@ -164,10 +155,18 @@ function SearchStage({
               <p className="text-pretty text-on-hero-muted md:text-card">{t("home.door.info.note")}</p>
             </div>
             {/* Above the search, which its words send the reader to. */}
-            {told === null ? null : <Said kind="error">{t(told)}</Said>}
-            <InfoSearch query={load.query} unreachable={load.kind === "unreachable"} />
-            <Told load={load} />
-            {found ? <Results regencies={load.regencies} /> : null}
+            {told === null ? null : (
+              <Said id="info-located" kind="error">
+                {t(told)}
+              </Said>
+            )}
+            <InfoSearch
+              query={load.query}
+              refusal={load.kind === "short" || load.kind === "unreachable" ? load.kind : null}
+            >
+              <Told load={load} />
+              {found ? <Results regencies={load.regencies} /> : null}
+            </InfoSearch>
             {/* Its room is kept until the script brings it, so that nothing under it moves. */}
             <div className="min-h-target-main noscript:hidden">
               {hydrated ? (
@@ -218,20 +217,24 @@ export function InfoScreen({
   const outlook = load.kind === "outlook" ? load.outlook : null;
   const warned = outlook?.days.some((day) => day.threats.length > 0) ?? false;
   // What a search or a choice brings by script, the page as first opened being the browser's own to read, is read out
-  // from its name on.
-  const read = useRef(load);
+  // from its name on, or from why there is none. The same page read again, as for another theme, leaves the reader be.
+  const { key } = useLocation();
+  const read = useRef({ key, load });
   useEffect(() => {
-    if (read.current === load) return;
-    read.current = load;
-    document.getElementById(load.kind === "outlook" ? "info-place" : "info-results")?.focus();
-  }, [load]);
+    const before = read.current;
+    read.current = { key, load };
+    if (before.key === key || before.load === load) return;
+    const name = document.getElementById(load.kind === "outlook" ? "info-place" : "info-results");
+    (document.getElementById("info-told") ?? name)?.focus();
+  }, [key, load]);
   return (
     <div className="flex flex-col">
       <div className={cn(COLUMN, "py-3 empty:hidden")}>
         <SavedNotice savedAt={savedAt} />
       </div>
       {load.kind === "outlook" ? (
-        <OutlookStage code={load.code} outlook={load.outlook} />
+        // Another regency is another stage: no day picked and no word typed on the one before stays.
+        <OutlookStage key={load.code} code={load.code} outlook={load.outlook} lost={load.lost} />
       ) : (
         <SearchStage load={load} located={located} nation={nation} />
       )}

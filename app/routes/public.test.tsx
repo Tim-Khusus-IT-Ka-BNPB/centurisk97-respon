@@ -100,6 +100,8 @@ describe("public pages read on the server", () => {
     expect(await load("", none)).toEqual({ kind: "start", query: "" });
     expect(await load("?regency=1108", none)).toEqual({ kind: "start", query: "" });
     expect(await load("?q=ab", none)).toEqual({ kind: "short", query: "ab" });
+    // With no script an empty search comes here too, and is told the same.
+    for (const empty of ["?q=", "?q=+++"]) expect(await load(empty, none)).toEqual({ kind: "short", query: "" });
     // The one regency of the name opens at once, and the typed words are stored by no browser on the way.
     const opened = (await load("?q=aceh", json(found)).catch((thrown: unknown) => thrown)) as Response;
     expect([opened.status, opened.headers.get("location"), opened.headers.get("cache-control")]).toEqual([
@@ -153,8 +155,22 @@ describe("public pages read on the server", () => {
       "private, no-store",
       null,
     ]);
+    // A failed read is a 503, for which the service worker shows its kept copy; a limit is none.
+    const status = async (query: string, response: () => Response) =>
+      (
+        await info.loader({
+          request: new Request(`http://localhost/info${query}`),
+          context: { api: async (_method: string, path: string) => (path === "/outlook/nation" ? none : response)() },
+        } as Args)
+      ).init?.status;
+    expect([
+      await status("?q=ab", none),
+      await status("?q=aceh", none),
+      await status("?q=aceh", json(busy, 429)),
+      await status("?regency=11.08", none),
+    ]).toEqual([200, 503, 429, 503]);
     // A regency's page draws its own land, so the country's map is not asked for there.
-    expect(asked.filter((path) => path === "/outlook/nation")).toHaveLength(12);
+    expect(asked.filter((path) => path === "/outlook/nation")).toHaveLength(14);
     expect(asked.filter((path) => path !== "/outlook/nation")).toEqual([
       "/places/search?q=aceh",
       "/places/search?q=acih",
