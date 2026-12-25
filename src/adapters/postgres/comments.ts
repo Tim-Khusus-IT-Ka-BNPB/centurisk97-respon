@@ -12,10 +12,13 @@ export async function shownComments(db: Database, cardId: string): Promise<Shown
   const found = await rows<{ id: string; text: string; created_at: string }>(
     db,
     sql`select id, text, created_at from feed_comment where card_id = ${cardId} and status = 'shown'
-      order by created_at desc, id desc limit 200`,
+      order by created_at desc, id desc limit ${SHOWN}`,
   );
   return found.map((one) => ({ id: one.id, text: one.text, createdAt: one.created_at }));
 }
+
+// How many of a card's comments are read at once.
+const SHOWN = 200;
 
 export type NewComment = {
   readonly id: string;
@@ -88,7 +91,8 @@ export type DeskCommentRow = {
   }[];
 };
 
-// Every comment of a card for the desk, with its figures and what was decided, oldest first.
+// The comments of a card for the desk, with their figures and what was decided, oldest first: all that its page shows
+// everyone, and as many again of those taken off it, the newest ones.
 export async function deskComments(db: Database, cardId: string): Promise<DeskCommentRow[]> {
   const comments = await rows<{
     id: string;
@@ -101,7 +105,9 @@ export async function deskComments(db: Database, cardId: string): Promise<DeskCo
     db,
     sql`select c.id, c.text, c.status, c.reports, c.created_at,
         (select count(*) from feed_comment h where h.author_key = c.author_key and h.status = 'hidden') as author_hidden
-      from feed_comment c where c.card_id = ${cardId} order by c.created_at, c.id limit 200`,
+      from (select *, row_number() over (partition by status = 'shown' order by created_at desc, id desc) as place
+        from feed_comment where card_id = ${cardId}) c
+      where c.place <= ${SHOWN} order by c.created_at, c.id`,
   );
   if (comments.length === 0) return [];
   const ids = JSON.stringify(comments.map((one) => one.id));

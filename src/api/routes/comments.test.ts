@@ -155,6 +155,18 @@ describe("a comment on a card", () => {
     expect(await shown(card)).toHaveLength(2);
   });
 
+  test("on a crowded card the desk reads all that everyone does, and the newest taken off it", async () => {
+    const { ticket, card } = await handled();
+    await query`insert into feed_comment (id, card_id, author_key, text, status, created_at)
+      select lpad(to_hex(n), 16, '0'), ${card}, 'a' || n, 'kabar ' || n, case when n % 2 = 0 then 'hidden' else 'shown' end,
+        ${new Date(clock.now())}::timestamptz + n * interval '1 second' from generate_series(1, 450) n`;
+    const everyone = (await shown(card)).map((one) => one.text);
+    expect([everyone.length, everyone[0], everyone.at(-1)]).toEqual([200, "kabar 449", "kabar 51"]);
+    const desk = (await read(ticket)).comments?.items.map((one) => one.text) as string[];
+    expect([desk.length, desk[0], desk.at(-1)]).toEqual([400, "kabar 51", "kabar 450"]);
+    expect(everyone.every((text) => desk.includes(text))).toBe(true);
+  });
+
   test("is refused to a stranger, on a card not shown, and when empty, short or rude", async () => {
     const { card, author } = await handled();
     expect((await comment(browser(fetchApi), card, "halo")).status).toBe(401);
