@@ -182,6 +182,13 @@ test("the card stands where there is room beside the part lit, no higher than th
   expect(words().style.maxHeight).toBe("");
   turn(320);
   expect(words().style.maxHeight).toBe("192px");
+  // Letters twice as large make a small phone's screen as low.
+  document.documentElement.style.fontSize = "32px";
+  turn(568);
+  expect(words().style.maxHeight).toBe("");
+  turn(640);
+  expect(words().style.maxHeight).toBe("384px");
+  document.documentElement.style.fontSize = "";
   turn(height);
   // The welcome lights nothing.
   for (let n = 0; n < 3; n += 1) go("Kembali");
