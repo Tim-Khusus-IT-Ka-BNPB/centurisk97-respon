@@ -122,7 +122,7 @@ describe("guided chronology", () => {
     expect(apply(step(2), answer(["other"], { other: "a".repeat(300) }), typed).kind).toBe("applied");
   });
 
-  test("the review stores the joined chronology with the masked note; Tidak ada, lanjut ignores the box", () => {
+  test("the review stores the joined chronology with the masked note, whichever button is pressed", () => {
     const answered = with_(flood, { chronology: { steps: [["heavyRain"]], otherText: {} } });
     const review = { kind: "chronologyReview" } as const;
     const saved = apply(review, answer(["add"], { note: "air dari Uji Satu" }), answered);
@@ -137,10 +137,16 @@ describe("guided chronology", () => {
       origin: "tappedOption",
     });
     expect(saved.kind === "applied" && saved.content.chronology).toBeNull();
-    const done = apply(review, answer(["done"], { note: "ignored" }), answered);
-    expect(done.kind === "applied" && done.content.states.chronology).toMatchObject({
-      value: { note: null, text: "phrase heavyRain." },
-    });
+    // Enter in the box, "Simpan" and "Tidak ada, lanjut" alike.
+    for (const option of [["done"], []])
+      expect(apply(review, answer(option, { note: "air dari Uji Satu" }), answered)).toEqual(saved);
+    // An empty box adds nothing, sent or not.
+    for (const values of [{ note: " " }, {}] as Record<string, string>[]) {
+      const done = apply(review, answer(["done"], values), answered);
+      expect(done.kind === "applied" && done.content.states.chronology).toMatchObject({
+        value: { note: null, text: "phrase heavyRain." },
+      });
+    }
     const bare = apply(review, answer([], {}), with_(flood));
     expect(bare.kind === "applied" && bare.content.states.chronology).toMatchObject({
       value: { steps: [], note: null },
@@ -152,6 +158,7 @@ describe("guided chronology", () => {
   test("a note of 301 is refused and 300 passes; the sentences built from the taps are never refused", () => {
     const review = { kind: "chronologyReview" } as const;
     const answered = with_(flood, { chronology: { steps: [["heavyRain"]], otherText: {} } });
+    expect(apply(review, answer(["done"], { note: "a".repeat(301) }), answered)).toMatchObject({ kind: "invalid" });
     expect(apply(review, answer([], { note: "a".repeat(301) }), answered)).toEqual({
       kind: "invalid",
       errors: [

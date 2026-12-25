@@ -305,8 +305,8 @@ export function answerChronologyReview(answer: CardAnswer, content: DraftContent
   if (rest.length > 0 || (option !== undefined && option !== "done" && option !== "add")) return STALE;
   const hazardType = chosenHazardType(content.states) as HazardTypeId;
   const { answers, story } = reviewedChronology(content);
-  // "Tidak ada, lanjut" adds no note, whatever the hidden box holds. A story told is kept before it.
-  const typed = option === "done" ? "" : tidy(answer.values.note ?? "");
+  // A note typed is kept whichever button is pressed. A story told is kept before it.
+  const typed = tidy(answer.values.note ?? "");
   const words = [story, typed === "" ? null : maskText(typed, context.reporter)];
   const note = words.filter((part) => part !== null).join(" ") || null;
   if (typed.length > LENGTHS.chronologyNote.max)
