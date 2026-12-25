@@ -1,10 +1,11 @@
 import { buttonStyles, Icon } from "@centurisk97/platform/kit";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { ReportVersion } from "../../../src/contract/ownReport";
 import type { Text } from "../../../src/copy/text";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { rowParts } from "../../../src/copy/values";
 import { useText } from "../../lib/text";
+import { FileRefused, FileWords, useReportFiles } from "./ReportFile";
 
 type Change = ReportVersion["changes"][number];
 
@@ -57,27 +58,32 @@ export function FileButtons({
   readonly version: number;
   readonly button: (
     format: "pdf" | "docx",
-    look: { readonly className: string; readonly label: string },
+    look: Pick<ComponentProps<"a">, "className" | "aria-label" | "aria-disabled"> &
+      ReturnType<ReturnType<typeof useReportFiles>["button"]>,
     children: ReactNode,
   ) => ReactNode;
 }) {
   const t = useText();
-  const one = (format: "pdf" | "docx") =>
-    button(
+  const files = useReportFiles();
+  const one = (format: "pdf" | "docx") => {
+    const busy = files.busy(format);
+    return button(
       format,
       {
+        ...files.button(format),
         className: buttonStyles({ variant: "secondary", size: "min", className: "flex-1 @actions:flex-none" }),
-        label: t(`version.download.${format}Label`, { version }),
+        "aria-label": busy ? undefined : t(`version.download.${format}Label`, { version }),
       },
-      <>
-        <Icon name="download" className="size-5" />
-        {t(`version.download.${format}`)}
-      </>,
+      <FileWords busy={busy}>{t(`version.download.${format}`)}</FileWords>,
     );
+  };
   return (
-    <div className="flex shrink-0 gap-2">
-      {one("pdf")}
-      {one("docx")}
+    <div className="flex shrink-0 flex-col gap-2">
+      <div className="flex gap-2">
+        {one("pdf")}
+        {one("docx")}
+      </div>
+      {files.refused ? <FileRefused id={`version-${version}`} words={t("version.refused")} /> : null}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// Only the site's own pages may frame its answers: a file is fetched in a frame (FileFrame.tsx).
+// Only the site's own pages may frame its answers.
 const EVERY_ANSWER = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'";
 
 // What every answer of the server carries, whoever writes it: a page, the API, a built file or an error. Set on

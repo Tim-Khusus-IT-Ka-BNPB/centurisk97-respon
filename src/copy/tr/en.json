@@ -2834,7 +2834,6 @@
   "version.download.docx": "Word",
   "version.download.pdfLabel": "Download PDF of version {version}",
   "version.download.docxLabel": "Download Word file of version {version}",
-  "version.frame": "File downloads",
   "version.refused": "The document cannot be downloaded yet. Wait a few minutes, then download it again.",
   "watch.lead": "Areas whose 3-day forecast is Waspada or higher, and volcanoes at Siaga or Awas status.",
   "watch.unavailable": "Alerts could not be loaded. Please try again in a moment.",

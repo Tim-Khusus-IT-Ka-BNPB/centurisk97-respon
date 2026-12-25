@@ -1,5 +1,5 @@
-import { screen, within } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
 import type { DeskResponse } from "../../../../src/contract/desk";
 import type { WarningControl } from "../../../../src/contract/warnings";
 import { renderDesk, SUMMARY } from "../../../testing/desk";
@@ -103,6 +103,12 @@ describe("how fast each agency answers", () => {
     const form = button.closest("form") as HTMLFormElement;
     expect([form.method, form.getAttribute("action")]).toEqual(["post", "/desk/response/aggregates"]);
     expect(within(section).queryByText(/belum bisa diunduh/)).toBeNull();
+    // A file that did not come is told under its button, and the page stays.
+    vi.stubGlobal("fetch", async () => Promise.reject(new TypeError("offline")));
+    fireEvent.click(button);
+    expect(button.textContent).toBe("Memuat...");
+    expect((await within(section).findByRole("alert")).textContent).toMatch(/^Berkas belum bisa diunduh/);
+    vi.unstubAllGlobals();
     view.unmount();
     await draw(RESPONSE, RUNNING, "/desk/response?refused=aggregates");
     expect(screen.getByText(/^Berkas belum bisa diunduh/)).toBeTruthy();

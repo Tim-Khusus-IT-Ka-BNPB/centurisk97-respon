@@ -83,6 +83,20 @@ describe("ticket card", () => {
     expect(screen.queryByText(/kabar|balasan|diteruskan/i)).toBeNull();
   });
 
+  test("a file's button says it is on its way, and one that did not come is told under the two", async () => {
+    let fail: () => void = () => {};
+    vi.stubGlobal("fetch", () => new Promise((_, reject) => (fail = () => reject(new TypeError("offline")))));
+    draw(withCard({ rating: 4 }));
+    const pdf = await screen.findByRole("link", { name: "Unduh PDF" });
+    fireEvent.click(pdf);
+    expect(pdf.textContent).toBe("Memuat...");
+    fail();
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Dokumen belum bisa diunduh. Tunggu beberapa menit, lalu unduh lagi.",
+    );
+    expect(pdf.textContent).toBe("Unduh PDF");
+  });
+
   test("a province's BPBD, or BNPB's 117 when the area has no number", async () => {
     const tracking = sent.tracking;
     const { unmount } = draw(

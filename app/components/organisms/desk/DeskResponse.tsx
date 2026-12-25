@@ -5,7 +5,7 @@ import type { WarningControl } from "../../../../src/contract/warnings";
 import type { Text } from "../../../../src/copy/text";
 import { monthText } from "../../../../src/copy/time";
 import { useText } from "../../../lib/text";
-import { FileFrame, useFileTarget } from "../FileFrame";
+import { FileRefused, FileWords, useReportFiles } from "../ReportFile";
 import { DeskShell } from "./DeskShell";
 import { ALL_FILTERS } from "./parts";
 
@@ -94,7 +94,7 @@ function AgencyRow({ agency }: { readonly agency: Agency }) {
 // download logged.
 function Aggregates() {
   const t = useText();
-  const target = useFileTarget();
+  const files = useReportFiles();
   const [search] = useSearchParams();
   return (
     <section aria-labelledby="desk-aggregates" className="flex flex-col gap-3 card-surface p-5 md:p-6">
@@ -107,13 +107,16 @@ function Aggregates() {
           <p>{t("desk.aggregates.refused")}</p>
         </Notice>
       ) : null}
-      <Form reloadDocument method="post" action="/desk/response/aggregates" target={target}>
-        <button type="submit" className={buttonStyles({ variant: "secondary", size: "min", className: "px-4" })}>
-          <Icon name="download" className="size-5" />
-          {t("desk.aggregates.download")}
+      <Form reloadDocument method="post" action="/desk/response/aggregates">
+        <button
+          type="submit"
+          {...files.button("csv")}
+          className={buttonStyles({ variant: "secondary", size: "min", className: "px-4" })}
+        >
+          <FileWords busy={files.busy("csv")}>{t("desk.aggregates.download")}</FileWords>
         </button>
       </Form>
-      <FileFrame />
+      {files.refused ? <FileRefused id="aggregates" words={t("desk.aggregates.refused")} /> : null}
     </section>
   );
 }

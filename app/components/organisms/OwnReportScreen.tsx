@@ -12,7 +12,6 @@ import { wholeLoadProps } from "../../lib/nav";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { ContactBlock, QrCode, TrackingLinkText, trackingPath } from "./cards/TicketCards";
-import { FileFrame, useFileTarget } from "./FileFrame";
 import { OwnNews } from "./OwnNews";
 import { TitleBand } from "./PageBanner";
 import { ReportEvent, ReportStatus } from "./ReportProgress";
@@ -35,7 +34,6 @@ const isFollowUp = (envelope: ErrorEnvelope) => envelope.error.code.startsWith("
 function Documents({ report }: { readonly report: OwnReportDetail }) {
   const t = useText();
   const { ticketNumber, hazardType } = report.tracking;
-  const target = useFileTarget();
   return (
     <section aria-labelledby="own-documents" className={REPORT_PART}>
       <div className="flex flex-col gap-1">
@@ -52,19 +50,13 @@ function Documents({ report }: { readonly report: OwnReportDetail }) {
           <FileButtons
             version={version}
             button={(format, look, children) => (
-              <a
-                href={`/reports/${ticketNumber}/v${version}.${format}`}
-                target={target}
-                aria-label={look.label}
-                className={look.className}
-              >
+              <a href={`/reports/${ticketNumber}/v${version}.${format}`} {...look}>
                 {children}
               </a>
             )}
           />
         )}
       />
-      <FileFrame />
     </section>
   );
 }

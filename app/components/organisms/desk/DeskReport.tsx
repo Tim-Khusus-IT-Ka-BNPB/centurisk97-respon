@@ -14,7 +14,6 @@ import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
 import { CopyButton } from "../cards/TicketCards";
 import { DeskMapCanvas, SMALL } from "../DeskMapCanvas";
-import { FileFrame, useFileTarget } from "../FileFrame";
 import { ChangeList, FileButtons, VersionList } from "../VersionList";
 import { DeskActions } from "./DeskActions";
 import { bpbdOf, DeskAssignment } from "./DeskAssignment";
@@ -306,7 +305,6 @@ function EventCode({ report }: { readonly report: DeskReport }) {
 // so the page stays.
 function Documents({ report }: { readonly report: DeskReport }) {
   const t = useText();
-  const target = useFileTarget();
   return (
     <Section id="desk-documents" title={t("version.title")}>
       <p className="text-meta text-muted">{t("version.desk.lead")}</p>
@@ -315,12 +313,12 @@ function Documents({ report }: { readonly report: DeskReport }) {
         hazardType={report.hazardType}
         voice="desk"
         files={(version) => (
-          <Form reloadDocument method="post" action={`/desk/${report.ticketNumber}/documents`} target={target}>
+          <Form reloadDocument method="post" action={`/desk/${report.ticketNumber}/documents`}>
             <input type="hidden" name="version" value={version} />
             <FileButtons
               version={version}
               button={(format, look, children) => (
-                <button type="submit" name="format" value={format} aria-label={look.label} className={look.className}>
+                <button type="submit" name="format" value={format} {...look}>
                   {children}
                 </button>
               )}
@@ -328,7 +326,6 @@ function Documents({ report }: { readonly report: DeskReport }) {
           </Form>
         )}
       />
-      <FileFrame />
     </Section>
   );
 }

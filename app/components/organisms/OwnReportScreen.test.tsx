@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../src/api/envelope";
 import { OWN_REPORT } from "../../testing/ownReport";
 import { never, renderPage } from "../../testing/render";
@@ -11,6 +11,8 @@ const PATH = "/reports/LA-231126-01";
 const ORIGIN = "https://lapor.example";
 const draw = (report = OWN_REPORT, entry = PATH) =>
   renderPage(<OwnReportScreen report={report} origin={ORIGIN} />, { path: PATH, entry, action: never });
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("the reporter's own report", () => {
   test("names the report, where it stands and how to reach it", async () => {
@@ -65,6 +67,21 @@ describe("the reporter's own report", () => {
     view.unmount();
     draw({ ...OWN_REPORT, versions: [{ ...second, madeBy: "reporter" }, first] });
     expect(await screen.findByText(/Kabar tambahan Anda/)).toBeTruthy();
+  });
+
+  test("a file on its way is said on its button, and one that did not come beside its version", async () => {
+    let fail: () => void = () => {};
+    vi.stubGlobal("fetch", () => new Promise((_, reject) => (fail = () => reject(new TypeError("offline")))));
+    draw();
+    const word = await screen.findByRole("link", { name: "Unduh Word versi 1" });
+    fireEvent.click(word);
+    // Named by what it says while it waits.
+    expect(screen.getByRole("link", { name: "Memuat..." })).toBe(word);
+    fail();
+    const told = await screen.findByRole("alert");
+    expect(told.textContent).toBe("Dokumen belum bisa diunduh. Tunggu beberapa menit, lalu unduh lagi.");
+    expect(told.closest("li")).toBe(word.closest("li"));
+    expect(screen.getByRole("link", { name: "Unduh Word versi 1" })).toBe(word);
   });
 
   test("a refused download is told on the page", async () => {

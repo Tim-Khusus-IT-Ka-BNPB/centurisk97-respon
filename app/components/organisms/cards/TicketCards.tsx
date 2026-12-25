@@ -11,9 +11,9 @@ import { sigapPose } from "../../../lib/sigapPose";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
 import { AskCard } from "../AskCard";
-import { FileFrame, useFileTarget } from "../FileFrame";
 import { ImportantNumbers } from "../ImportantNumbers";
 import { NationMap } from "../NationMap";
+import { FileRefused, FileWords, useReportFiles } from "../ReportFile";
 import { StageStepper } from "../StageStepper";
 import { headingIdOf, useDraftView } from "./CardShell";
 
@@ -260,17 +260,16 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
   const { draft, origin } = useDraftView();
   const [search] = useSearchParams();
   const thanking = card.rating === null && !search.has("lewati");
-  const target = useFileTarget();
+  const files = useReportFiles();
   const link = trackingPath(card.trackingToken);
   const url = `${origin}${link}`;
   const file = (format: "pdf" | "docx") => (
     <a
       href={`/reports/${card.ticketNumber}/v1.${format}`}
-      target={target}
+      {...files.button(format)}
       className={buttonStyles({ variant: "secondary", size: "main", className: "flex-1 px-3 @actions:flex-none" })}
     >
-      <Icon name="download" className="size-5" />
-      {t(`card.sent.download.${format}`)}
+      <FileWords busy={files.busy(format)}>{t(`card.sent.download.${format}`)}</FileWords>
     </a>
   );
   return (
@@ -341,12 +340,14 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
           <a href={link} className={buttonStyles({ variant: "secondary", size: "main", className: "@actions:px-6" })}>
             {t("card.sent.track")}
           </a>
-          <div className="flex gap-2">
-            {file("pdf")}
-            {file("docx")}
+          <div className="flex flex-col gap-2">
+            <div className="flex gap-2">
+              {file("pdf")}
+              {file("docx")}
+            </div>
+            {files.refused ? <FileRefused id="sent-files" words={t("version.refused")} /> : null}
           </div>
         </ActionRow>
-        <FileFrame />
         <ContactBlock contact={card.tracking.contact} />
         <Link to="/report" className={buttonStyles({ variant: "secondary", size: "main", className: "w-full" })}>
           <Icon name="plus" />

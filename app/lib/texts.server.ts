@@ -106,8 +106,8 @@ export const PAGE_TEXTS = {
     "home.door.missing",
     "followUp.",
     "version.change",
-    // The sent card's file links fetch through the page's hidden frame.
-    "version.frame",
+    // A file of the sent report that did not come.
+    "version.refused",
     "chat.",
     "card.",
     "error.",
