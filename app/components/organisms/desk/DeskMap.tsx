@@ -123,6 +123,9 @@ export function DeskMapView({
   const listed = items.filter(
     (item) => inView === null || inView.has(item.ticketNumber) || !located.has(item.ticketNumber),
   );
+  // Counted over every point, since only the newest reports are listed.
+  const unlocated = items.filter((item) => !located.has(item.ticketNumber)).length;
+  const seen = inView === null ? null : inView.size + unlocated;
   return (
     <div className="flex flex-1 flex-col lg:min-h-0 xl:grid xl:grid-cols-[minmax(0,1fr)_25rem] xl:grid-rows-[minmax(0,1fr)]">
       <div className="relative flex flex-col lg:min-h-0 lg:flex-1">
@@ -166,7 +169,7 @@ export function DeskMapView({
                 {queue === null ? null : t("desk.count", { count: queue.total })}
               </p>
               <p role="status" className="text-meta text-muted tabular-nums">
-                {listed.length < items.length ? t("desk.map.inView", { count: listed.length }) : null}
+                {seen !== null && seen < points.length + unlocated ? t("desk.map.inView", { count: seen }) : null}
               </p>
             </div>
             <ViewTabs filters={filters} className="hidden lg:inline-flex" />
@@ -181,9 +184,7 @@ export function DeskMapView({
         {queue !== null && items.length === 0 ? (
           <p className="p-4 text-muted xl:p-5">{t(isFiltered(filters) ? "desk.empty" : "desk.empty.none")}</p>
         ) : null}
-        {items.length > 0 && listed.length === 0 ? (
-          <p className="p-4 text-muted xl:p-5">{t("desk.map.inViewNone")}</p>
-        ) : null}
+        {items.length > 0 && seen === 0 ? <p className="p-4 text-muted xl:p-5">{t("desk.map.inViewNone")}</p> : null}
         <ul>
           {listed.map((item) => (
             <PanelItem key={item.ticketNumber} item={item} onPoint={setPointed} />

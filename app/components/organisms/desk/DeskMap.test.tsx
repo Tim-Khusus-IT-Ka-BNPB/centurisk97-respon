@@ -131,7 +131,19 @@ describe("the map view", () => {
   test("a map moved away from every report says so", async () => {
     await draw();
     act(() => canvas.view(new Set()));
+    expect(panel().getByRole("status").textContent).toBe("0 di area peta ini");
     expect(panel().getByText(/Tidak ada laporan di area peta ini/)).toBeTruthy();
+  });
+
+  test("reports in view that are not among the newest listed are counted too, and none is said to be missing", async () => {
+    const old = { ...POINT, ticketNumber: "LA-231126-01" };
+    await draw({ map: map([...POINTS, old]) });
+    expect(panel().getByRole("status").textContent).toBe("");
+    act(() => canvas.view(new Set([old.ticketNumber])));
+    expect(panel().getByRole("status").textContent).toBe("1 di area peta ini");
+    expect(panel().queryByText(/Tidak ada laporan di area peta ini/)).toBeNull();
+    act(() => canvas.view(new Set([...POINTS, old].map((point) => point.ticketNumber))));
+    expect(panel().getByRole("status").textContent).toBe("");
   });
 
   test("pointing at a report, by mouse or by focus, marks it on the map", async () => {
