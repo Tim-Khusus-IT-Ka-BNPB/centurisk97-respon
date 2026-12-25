@@ -201,6 +201,30 @@ describe("words of a life at risk, read by code", () => {
     "tahun lalu tidak begini, ibu saya terjebak",
     "tolong dulu ada yang terjebak",
     "dulu aman tapi masih ada yang terjebak",
+    // Last year told in the middle of a clause, or a clause that begins with it and goes on to now.
+    "banjir lebih parah dari banjir tahun lalu ibu saya terjebak di rumah",
+    "rumah dibangun 2 tahun yang lalu roboh 3 orang tertimbun",
+    "longsor di tempat yang sama tahun lalu 4 orang tertimbun",
+    "di sini tahun kemarin ada yang terjebak",
+    "warga di sini 5 tahun yang lalu hanyut",
+    "di jembatan ini dulu pernah ada yang hanyut",
+    "banjir. Dulu ada yang hanyut",
+    "dulu cepat datangnya mana bantuan ibu saya terjebak",
+    "tahun lalu selutut 3 orang hanyut",
+    "tahun lalu dibangun ambruk 3 orang tertimbun",
+    "tahun lalu banjir ibu saya terjebak",
+    "tahun lalu banjir ibu sy terjebak",
+    "tahun lalu banjir tidak sampai sini 2 anak hanyut",
+    "tahun lalu banjir segini ini 2 anak hanyut",
+    // Fear beside someone who may be in danger, or a call for help.
+    "takutnya ada yang hanyut, tadi ada 2 anak di sungai",
+    "ada 2 anak di sungai takutnya ada yang hanyut",
+    "takut ada yang hanyut pak ibu saya di kali",
+    "takut ada yang hanyut, ada yang minta tolong",
+    "takut ada yang hanyut krn ada teriakan",
+    "takut ada yang hanyut, terdengar jeritan",
+    "takut ada korban jiwa, rumah tertimbun",
+    "mobil terjebak lumpur, takut ada yang hanyut",
     "rumah terbakar di dalamnya ada anak",
     "di dalam rumah msh ada bapak saya",
     "tidak dapat sinyal ibu saya hilang",
@@ -389,16 +413,55 @@ describe("words of a life at risk, read by code", () => {
     "banjir, kami khawatir nanti ada warga yang hanyut",
     "takutnya bakal ada korban jiwa",
     "tahun lalu ada yang meninggal di sini",
-    "di sini tahun kemarin ada yang terjebak",
     "tahun lalu 1.200 orang hanyut",
     "5 tahun lalu ada yang hanyut",
+    "beberapa tahun lalu 5 orang tertimbun di sini",
+    "pada tahun lalu ada yang hanyut",
+    "di tahun lalu ada yang hanyut",
+    "tahun silam banyak yang hanyut",
+    "tahun kemaren korban jiwa banyak",
+    "tahun kemarin ada yang hanyut",
+    "2 tahun yg lalu juga ada yang hanyut di sungai ini",
+    "tahun lalu di sini pernah ada yang hanyut",
+    "tahun lalu sempat ada yang hanyut",
+    "tahun lalu banjir ada yang hanyut",
+    "tahun lalu longsor ada yang tertimbun",
+    "tahun lalu gempa ada yang tertimbun",
+    "dulu pernah ada yang hanyut",
+    "pernah dulu ada yang hanyut",
+    "tahun lalu ada yang hanyut di desa kami",
+    "tahun lalu ada yang hanyut di kampung kami",
+    "tahun lalu ada yang hanyut di dusun saya",
+    "tahun lalu ada yang hanyut di daerah kami",
+    "tahun lalu ada yang hanyut di tempat kami",
+    "sungai meluap, takut ada yang hanyut",
+    "takut ada yang hanyut, hujan lagi",
+    "takut ada yang hanyut pak",
+    "takut ada yang hanyut bu",
+    "takut ada yang hanyut bang",
+    "takut ada yang hanyut mas",
+    "takut ada yang hanyut mbak",
+    "saya takut ada yang hanyut",
+    "ibu saya takut ada yang hanyut",
+    "kuatir nantinya ada yang hanyut",
+    "takut bakalan ada orang hanyut",
+    "takut akan ada yg hanyut",
+    "ibunya khawatir ada yang hanyut",
+    "warga cemas ada yang hanyut",
     "banjir. setahun lalu ada yang hanyut",
     "banjir, 5 tahun yang lalu warga hanyut",
-    "warga di sini 5 tahun yang lalu hanyut",
-    "di jembatan ini dulu pernah ada yang hanyut",
-    "banjir. Dulu ada yang hanyut",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
+  });
+
+  test("a clause that begins with last year is of now with any word that says so", () => {
+    const now = "sekarang skrg skr kini tadi barusan semalam lagi masih msh tolong tapi tetapi aman cuma hanya".split(
+      " ",
+    );
+    for (const word of [...now, "baru saja"])
+      expect(lifeWords(`tahun lalu banjir ${word} 2 anak hanyut`), word).toHaveLength(1);
+    for (const part of ["hari", "pagi", "siang", "sore", "malam"])
+      expect(lifeWords(`tahun lalu banjir 2 anak hanyut ${part} ini`), part).toHaveLength(1);
   });
 
   test("each is told by the clause that holds it, where its word stands, and who is held as seen or heard of", () => {
@@ -480,6 +543,7 @@ describe("words of people hurt or of victims, with no life at risk", () => {
     "terlukalah",
     "takut ada korban",
     "takut ada yang luka",
+    "takutnya bakal ada korban jiwa",
     "tahun lalu ada korban",
     "banjir",
   ])("%s tells of none", (line) => {

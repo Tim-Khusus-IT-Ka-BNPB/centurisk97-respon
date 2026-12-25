@@ -22,7 +22,7 @@ const listed = (...lines: string[]) => {
   return (word: string | undefined) => pattern.test(String(word));
 };
 
-const SELF = "saya|aku|gue|gw|kami|kita";
+const SELF = "saya|sy|aku|gue|gw|kami|kita";
 const OTHERS = anyOf(
   "mereka|dia|beliau|ibu|mama|mamak|emak|bapak|bpk|bapa|ayah|papa|anak|ank|balita|bayi|bocah",
   "adik|adek|kakak|kaka|abang|bang|mas|mbak|pak|bu|kakek|nenek|opa|oma|paman|om|tante|bibi|sepupu|keponakan|cucu",
@@ -32,6 +32,7 @@ const OTHERS = anyOf(
   "wong|tiyang|jalma|jelma|jelema|jolma|urang|oreng|orèng|ureueng|halak|budak|people|person|man|woman|child|children",
 );
 const isPerson = listed(SELF, OTHERS);
+const isSelf = listed(SELF);
 
 const HOLDERS = anyOf(
   "rumah|rmh|omah|imah|bangunan|gedung|warung|toko|kios|sekolah|masjid|mushola|musholla|gereja|pasar|mobil|truk|kendaraan",
@@ -225,26 +226,45 @@ function around(text: string, match: RegExpExecArray) {
   return { said, before: said.split(",").at(-1) as string, after, next: after.split(CLAUSE)[0] as string };
 }
 
-// A clause of last year or of long ago tells of nobody now: "tahun lalu ada yang meninggal", "dulu pernah ada yang
-// hanyut". Not "lebih parah dari tahun lalu", "anak 5 tahun lalu hanyut" or "tolong dulu".
+// A clause that begins with last year or long ago tells of nobody now: "tahun lalu ada yang meninggal", "dulu pernah ada
+// yang hanyut". Told anywhere else it is a comparison, the age of a house or a part of what happens now, and people type
+// all of it with no comma: "lebih parah dari tahun lalu ibu saya terjebak".
 const SPOKEN_CLAUSE = /(?:[^,.;:!?]|[,.:](?=\d))+/g;
-const YEARS = `(?:(?:${NUMBER}|beberapa) |se)tahun`;
+const YEARS_AGO = `(?:(?:(?:${NUMBER}|beberapa) |se)tahun(?: (?:yang|yg))?|tahun) (?:lalu|kemarin|kemaren|silam)`;
 const PAST = new RegExp(
-  `(?<!\\b(?:dari|daripada|dr|dibanding|dibandingkan|seperti|kayak|sejak|${NUMBER}|beberapa) )\\btahun (?:lalu|kemarin|kemaren|silam)\\b` +
-    `|\\b${YEARS} (?:yang |yg )(?:lalu|silam)\\b|^ *${YEARS} (?:lalu|silam)\\b|\\b(?:dulu pernah|pernah dulu)\\b|^ *(?:dulu|dahulu)\\b`,
+  `^ *(?:(?:pada|di) )?(?:${YEARS_AGO}|dulu pernah|pernah dulu)(?: (?:juga|pernah|sempat|di ?sini))*` +
+    ` (?:ada|banyak|banjir|longsor|gempa|${NUMBER}|${OTHERS})\\b`,
 );
-const NOW =
-  /\b(?:sekarang|skrg|skr|kini|tadi|barusan|baru saja|(?:hari|pagi|siang|sore|malam) ini|semalam|lagi|masih|msh|tolong)\b/;
+// What such a clause still tells of now: "tahun lalu banjir tidak separah ini ibu saya terjebak". Whose village it was
+// says nothing: "tahun lalu ada yang hanyut di desa kami".
+const NOW = new RegExp(
+  "\\b(?:sekarang|skrg|skr|kini|tadi|barusan|baru saja|(?:hari|pagi|siang|sore|malam) ini|ini(?= )|semalam|lagi|masih|msh" +
+    `|tolong|tapi|tetapi|aman|cuma|hanya|${NO}|(?<!\\b(?:desa|kampung|dusun|daerah|tempat) )(?:${SELF}))\\b`,
+);
 // The message for the word rules, with commas in place of what they are not to read, so that all else stays where it is.
 export const saidNow = (message: string): string =>
   withoutTokens(folded(message)).replace(SPOKEN_CLAUSE, (clause) =>
     PAST.test(clause) && !NOW.test(clause) ? ",".repeat(clause.length) : clause,
   );
 
-// Fear alone tells of nothing that happened: "takut ada yang hanyut". Of someone caught or buried it may well be so.
-const FEARED =
-  /\b(?:takut|khawatir|kuatir|cemas)(?:nya)? (?:(?:nanti|nantinya|bakal|bakalan|akan) )*ada (?:(?:yang|yg|korban|orang|warga) )*$/;
-const isFeared = (told: string, next: string): boolean => FEARED.test(told) && !/\blagi\b/.test(next);
+// Fear alone tells of nothing that happened: "takut ada yang hanyut". Of someone caught or buried it may well be so, and
+// so it may where the rest of the message names anyone but who fears it, or a call for help: "takut ada yang hanyut, tadi
+// ada 2 anak di sungai".
+const FEARED = new RegExp(
+  `(?:(?:${SELF}|${OTHERS})${ENDING} )*\\b(?:takut|khawatir|kuatir|cemas)(?:nya)? ` +
+    "(?:(?:nanti|nantinya|bakal|bakalan|akan) )*ada (?:(?:yang|yg|korban|orang|warga) )*$",
+);
+const isAddress = listed("pak|bu|bang|mas|mbak");
+const CALLS = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:tolong|\\p{L}*(?:teriak|jerit)\\p{L}*|${CAUGHT}|${BURIED})(?![\\p{L}\\p{N}])`,
+  "u",
+);
+function isFeared(told: string, after: string): boolean {
+  const fear = FEARED.exec(told);
+  if (fear === null || wordsOf(after.split(CLAUSE)[0] as string).includes("lagi")) return false;
+  const rest = `${told.slice(0, fear.index)},${after}`;
+  return !CALLS.test(rest) && !wordsOf(rest).some((word) => isPerson(word) && !isSelf(word) && !isAddress(word));
+}
 
 // Each word of the message that tells of a life at risk.
 export function lifeWords(message: string): readonly LifeWords[] {
@@ -261,7 +281,7 @@ export function lifeWords(message: string): readonly LifeWords[] {
     };
     const { said, before, after, next } = around(text, match);
     if (denied(said, after) || FIGURE_OF_SPEECH.test(after)) return [];
-    if (!word.held && isFeared(before, next)) return [];
+    if (!word.held && isFeared(text.slice(0, match.index), after)) return [];
     if (dead === undefined) {
       const following = holding === undefined && thingAfter(wordsOf(next), word);
       const thing = following === false ? following : (thingBefore(wordsOf(before), word) ?? following);
@@ -284,7 +304,7 @@ export function lifeWords(message: string): readonly LifeWords[] {
 const VICTIMS = new RegExp(
   `(?<![\\p{L}\\p{N}])(?:(?<hurt>${HURT}|luka2)|` +
     `(?:ada|banyak|beberapa|jatuh|berjatuhan|timbul|memakan|menelan|menimbulkan|mengakibatkan|${NUMBER}) (?:(?:${NUMBER}|orang|org|warga|banyak|beberapa|yang|yg|jadi|menjadi) )*korban(?:nya)?|` +
-    `korban(?:nya)? (?:(?:ada|sudah|udah) )?(?:banyak|berjatuhan|${NUMBER} (?:orang|org|jiwa)))(?! (?:materi|material|harta|benda))(?![\\p{L}\\p{N}])`,
+    `korban(?:nya)? (?:(?:ada|sudah|udah) )?(?:banyak|berjatuhan|${NUMBER} (?:orang|org|jiwa)))(?! (?:materi|material|harta|benda|jiwa))(?![\\p{L}\\p{N}])`,
   "gu",
 );
 
@@ -294,7 +314,8 @@ export function victimWords(message: string): string | null {
   for (const match of text.matchAll(VICTIMS)) {
     const { said, before, after, next } = around(text, match);
     if (denied(said, after) || after.startsWith(`${next}?`)) continue;
-    if (isFeared(before, next) || isFeared(`${before}${match[0]} `, next)) continue;
+    const told = text.slice(0, match.index);
+    if (isFeared(told, after) || isFeared(`${told}${match[0]} `, after)) continue;
     const { hurt } = match.groups as Record<string, string | undefined>;
     // A house or a car is never hurt: whoever is named beside it is.
     const word = { held: false, caught: true, fades: false };
