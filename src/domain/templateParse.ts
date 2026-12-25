@@ -120,9 +120,10 @@ const COUNTED = new RegExp(
     `|${WORD}(?: ${WORD})*(?= ?(?:[,.;:!?]|$)| (?:${UNITS}|${PEOPLE}|dan|${WORDS_COUNTED}|${NO_FIELD})\\b)))|)`,
   "g",
 );
-// "Jembatan 2 rusak berat" counts bridges.
+// "Jembatan 2 rusak berat" counts bridges, and "mengungsi ke masjid 50 orang" no mosques.
 const BUILT: readonly (string | undefined)[] = ["schools", "worshipPlaces", "healthFacilities", "roads"];
 const DAMAGED = /^ (?:rusak|terendam)/;
+const OF_PEOPLE = new RegExp(`^ (?:orang|jiwa|kk|keluarga|${PEOPLE})\\b`);
 
 type Counted = {
   readonly fieldId: string | undefined;
@@ -145,8 +146,10 @@ function countsTold(text: string): readonly Counted[] {
     const end = match.index + match[0].length;
     const figureAt = end + String(gap).length;
     const figureEnd = figureAt + String(after).length;
-    const isShared = figureAt === next && !(BUILT.includes(said?.[0]) && DAMAGED.test(text.slice(figureEnd)));
-    own = after !== undefined && (!isShared || own);
+    const isBuilt = BUILT.includes(said?.[0]);
+    const rest = text.slice(figureEnd);
+    const isShared = figureAt === next && !(isBuilt && DAMAGED.test(rest));
+    own = after !== undefined && !(isBuilt && OF_PEOPLE.test(rest)) && (!isShared || own);
     next = match.index;
     return {
       match,
