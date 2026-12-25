@@ -26,5 +26,6 @@
   "reply.notedCount.worshipPlaces": "{count} tempat ibadah rusak atau terendam",
   "reply.notedCount.roads": "{count} titik jalan atau jembatan rusak",
   "reply.notedPlace": "Anda menyebut {place}. Saya sudah mencarinya, silakan pilih desa atau kelurahan yang tepat di bawah.",
-  "reply.stillOpen": "Pertanyaan tadi belum terjawab, jadi saya tanyakan lagi."
+  "reply.stillOpen": "Pertanyaan tadi belum terjawab, jadi saya tanyakan lagi.",
+  "reply.pressSend": "Laporan ini belum terkirim. Tekan tombol {button} untuk mengirimnya."
 }

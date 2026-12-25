@@ -141,8 +141,12 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       );
     case "refused":
       return refuse(draft, input.topic);
-    case "chatter":
-      return settle(draft, []);
+    case "chatter": {
+      if (question.kind !== "summary") return settle(draft, []);
+      // "Kirim" typed at the review sends nothing: its button does.
+      const button = draft.content.followUp ? "card.followUp.send" : "card.summary.send";
+      return settle(draft, [{ kind: "refusal", copyKey: "reply.pressSend", params: { button } }]);
+    }
     case "status": {
       // Answered in the chat; the question on screen stays as it was.
       const copyKey = input.tickets.length > 0 ? "reply.status.list" : "reply.status.none";

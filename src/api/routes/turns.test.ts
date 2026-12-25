@@ -205,6 +205,10 @@ describe("words to Sigap himself", () => {
       tick();
       current = (await post(phone, current, { kind: "freeText", text })).draft;
       expect(current.card.kind).toBe("summary");
+      expect(current.transcript.at(-2)).toMatchObject({
+        copyKey: "reply.pressSend",
+        params: { button: "card.summary.send" },
+      });
     }
     expect(await storedFields(draft.draftId)).toEqual(before);
     expect(JSON.stringify(current.transcript)).not.toContain("reply.kept");

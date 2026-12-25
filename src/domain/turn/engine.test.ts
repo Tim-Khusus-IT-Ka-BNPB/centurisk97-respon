@@ -302,6 +302,17 @@ describe("a turn", () => {
       expect(said.question).toEqual(currentQuestion(from));
     }
     expect(next(draft(placed), { kind: "chatter" }).notices).toEqual([]);
+    // At the review they are told which button sends it, by its own words.
+    const pressSend = (button: string) => ({ kind: "refusal", copyKey: "reply.pressSend", params: { button } });
+    expect(next(floodSummary(), { kind: "chatter" }).notices).toEqual([
+      pressSend("card.summary.send"),
+      { kind: "lifeLine" },
+    ]);
+    const news = floodSummary();
+    const followUp = { ticketNumber: "LA-1", base: news.content.states, photosLeft: 3 };
+    expect(next({ ...news, content: { ...news.content, followUp } }, { kind: "chatter" }).notices).toContainEqual(
+      pressSend("card.followUp.send"),
+    );
   });
 
   test("a refused message counts; the third turns the draft to templates once, with its own line", () => {
