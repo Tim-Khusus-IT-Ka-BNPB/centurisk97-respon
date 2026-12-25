@@ -99,6 +99,9 @@ describe("photo to send", () => {
     whole = false;
     expect(await preparePhoto(jpeg(original), async () => null)).toBeNull();
     expect(freed.mock.calls).toEqual([["blob:x"], ["blob:x"]]);
+    // One cut off in the middle still shows in part.
+    whole = true;
+    expect(await preparePhoto(jpeg(original.subarray(0, original.length - 2)), async () => null)).toBeNull();
   });
 
   test("the canvas draws at most 1280 px on the long side and takes the first quality under the limit", async () => {

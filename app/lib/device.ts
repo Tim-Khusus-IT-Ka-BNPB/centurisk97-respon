@@ -1,4 +1,4 @@
-import { withExifOf } from "../../src/domain/jpeg";
+import { stripJpeg, withExifOf } from "../../src/domain/jpeg";
 import { PHOTO } from "../../src/domain/photoChecks";
 
 // What the phone itself can give: its position, and a camera photo made small enough to send.
@@ -143,10 +143,12 @@ async function shows(file: File): Promise<boolean> {
 }
 
 // The photo to send: the shrunk copy carrying the original's EXIF block, or the original when it
-// is already a JPEG under the limit and cannot be redrawn; null when neither works, or the file is a broken one.
+// is already a JPEG under the limit and cannot be redrawn; null when neither works, or the file is a broken one. One cut
+// off in the middle still shows in part, so it must be whole too, by the service's own rule.
 export async function preparePhoto(file: File, shrink: Shrink = canvasShrink): Promise<Uint8Array | null> {
   const original = new Uint8Array(await file.arrayBuffer());
   const shrunk = await shrink(file);
   if (shrunk) return withExifOf(original, new Uint8Array(await shrunk.arrayBuffer()));
-  return file.type === "image/jpeg" && original.length <= PHOTO.maxBytes && (await shows(file)) ? original : null;
+  if (file.type !== "image/jpeg" || original.length > PHOTO.maxBytes || stripJpeg(original) === null) return null;
+  return (await shows(file)) ? original : null;
 }
