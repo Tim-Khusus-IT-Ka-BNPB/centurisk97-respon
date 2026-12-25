@@ -1,6 +1,6 @@
 import { type ChronologyOption, type ChronologyStep, chronologySteps, isExclusive } from "../chronology";
 import { asSentence, chronologyText, type PhraseOf } from "../chronology/sentence";
-import { checkEventTime, localDate, type Zone } from "../eventTime";
+import { checkEventTime, localClock, localDate, type Zone } from "../eventTime";
 import { type ChronologyValue, countState, type EventTimeValue, type FieldState, readCountBox } from "../fieldState";
 import { chosenHazardType } from "../fields/applicable";
 import { type FieldId, fieldById } from "../fields/catalogue";
@@ -129,6 +129,12 @@ function shownAt({ nowMs, drawnMs = nowMs }: AnswerContext): number {
   return nowMs - drawnMs <= HOUR_MS ? drawnMs : nowMs;
 }
 
+// An hour that has come since midnight is of the new day: 00.20, told at 00.31 on a card drawn before midnight.
+function dayOfToday(hour: string | null | "invalid", context: AnswerContext): string {
+  const { nowMs, zone } = context;
+  return localDate(hour !== null && hour <= localClock(nowMs, zone) ? nowMs : shownAt(context), zone);
+}
+
 // The event time card. The date is required, the hour optional and never guessed. Values of
 // inputs hidden for the answer picked are ignored, as a form with no script still sends them.
 export function answerEventTime(answer: CardAnswer, content: DraftContent, context: AnswerContext): Applied {
@@ -140,15 +146,15 @@ export function answerEventTime(answer: CardAnswer, content: DraftContent, conte
   let origin: "tappedOption" | "boxEntry" = "tappedOption";
   if (picked.has("olderThan30Days")) value = { kind: "olderThan30Days" };
   else {
+    const hour = picked.has("hourUnknown") ? null : typedHour(answer.values.hour ?? "");
     let date: string;
-    if (picked.has("today")) date = localDate(shownAt(context), context.zone);
+    if (picked.has("today")) date = dayOfToday(hour, context);
     else if (picked.has("yesterday")) date = localDate(shownAt(context) - DAY_MS, context.zone);
     else if (picked.has("otherDate")) {
       // An empty or unreadable date is refused below as a date not given.
       date = String(answer.values.date).trim();
       origin = "boxEntry";
     } else return dateError("dateRequired");
-    const hour = picked.has("hourUnknown") ? null : typedHour(answer.values.hour ?? "");
     if (hour === "invalid")
       return invalid({ fieldId: "hour", rule: "time.hourFormat", params: { label: "card.timeCard.hour" } });
     if (hour !== null) origin = "boxEntry";

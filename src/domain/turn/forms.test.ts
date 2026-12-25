@@ -199,6 +199,11 @@ describe("event time", () => {
     expect(pressed("today", "2026-11-22T23:59", "2026-11-23T00:01", "23.50")).toBe("2026-11-22");
     expect(pressed("yesterday", "2026-11-22T23:59", "2026-11-23T00:01")).toBe("2026-11-21");
     expect(pressed("today", "2026-11-22T23:59", "2026-11-23T00:59")).toBe("2026-11-22");
+    // An hour that has come since is of the day it was pressed on, and one still to come is of the day before.
+    expect(pressed("today", "2026-11-22T23:50", "2026-11-23T00:31", "00.20")).toBe("2026-11-23");
+    expect(pressed("today", "2026-11-22T23:50", "2026-11-23T00:31", "0.31")).toBe("2026-11-23");
+    expect(pressed("today", "2026-11-22T23:50", "2026-11-23T00:31", "00.32")).toBe("2026-11-22");
+    expect(pressed("yesterday", "2026-11-22T23:50", "2026-11-23T00:31", "00.20")).toBe("2026-11-21");
     // Left open overnight, it is read in the morning.
     expect(pressed("today", "2026-11-22T23:59", "2026-11-23T01:00")).toBe("2026-11-23");
     expect(pressed("yesterday", "2026-11-22T21:00", "2026-11-23T06:00")).toBe("2026-11-22");
