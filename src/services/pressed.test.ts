@@ -1,0 +1,124 @@
+import { describe, expect, test } from "vitest";
+import type { Card } from "../contract/card";
+import { copy } from "../copy";
+import { TRANSLATIONS } from "../copy/translations";
+import { type DraftContent, EMPTY_CONTENT, type Question } from "../domain/turn/content";
+import { type CardContext, cardFor } from "./cards";
+import { pressedInWords } from "./pressed";
+
+const context: CardContext = {
+  cardId: "c-1",
+  nowMs: Date.parse("2026-11-24T03:00:00.000Z"),
+  zone: "WIB",
+  reporter: { name: "Uji Satu", role: "citizen" },
+  completePercent: 0,
+  asked: {},
+  photos: [],
+  videos: 0,
+};
+const flood = { hazardType: { state: "value", value: "flood", origin: "tappedOption" } } as const;
+
+const cardOf = (question: Question, content: Partial<DraftContent> = {}, videos = 0): Card =>
+  cardFor(question, { ...EMPTY_CONTENT, states: flood, ...content }, { ...context, videos });
+const optionsOf = (card: Card, text: string) => pressedInWords(card, text)?.optionIds ?? null;
+
+describe("words that are a button of the card", () => {
+  const depth = cardOf({ kind: "choice", fieldId: "waterDepth" });
+  const victims = cardOf({ kind: "choice", fieldId: "victims" });
+
+  test("the button's own words press it, as they are typed", () => {
+    expect(optionsOf(depth, "Selutut")).toEqual(["knee"]);
+    expect(optionsOf(depth, "  selutut. ")).toEqual(["knee"]);
+    expect(optionsOf(cardOf({ kind: "choice", fieldId: "currentState" }), "gak tau")).toEqual(["unknown"]);
+    expect(optionsOf(cardOf({ kind: "choice", fieldId: "roadPassable" }), "putus")).toEqual(["cutOff"]);
+  });
+
+  test("in the reporter's own language too", () => {
+    for (const words of TRANSLATIONS.values())
+      expect(optionsOf(depth, words["option.waterDepth.knee.label"] as string)).toEqual(["knee"]);
+  });
+
+  test("a short yes or no answers a question asked so", () => {
+    for (const text of ["ya", "Iya", "ada", "Ya, ada"]) expect(optionsOf(victims, text)).toEqual(["yes"]);
+    for (const text of ["tidak", "Nggak ada", "ngga", "enggak!", "tidak ada"])
+      expect(optionsOf(victims, text)).toEqual(["noVictims"]);
+  });
+
+  test("anything more, or words two buttons share, is left to the story", () => {
+    expect(optionsOf(depth, "selutut di depan rumah")).toBeNull();
+    expect(optionsOf(depth, "ya")).toBeNull();
+    expect(optionsOf(cardOf({ kind: "choice", fieldId: "movedBeforeDanger" }), "ya")).toBeNull();
+  });
+
+  test("the type the story named is confirmed by a yes, any type by its name", () => {
+    const named = cardOf({ kind: "choice", fieldId: "hazardType" }, { states: {}, guesses: ["landslide"] });
+    expect(optionsOf(named, "betul")).toEqual(["landslide"]);
+    expect(optionsOf(named, "Banjir")).toEqual(["flood"]);
+    expect(optionsOf(cardOf({ kind: "choice", fieldId: "hazardType" }, { states: {} }), "betul")).toBeNull();
+  });
+});
+
+describe("several at once", () => {
+  const services = cardOf({ kind: "multiChoice", fieldId: "disruptedServices" });
+
+  test("each named is picked, once", () => {
+    expect(optionsOf(services, "Listrik padam")).toEqual(["powerOut"]);
+    expect(optionsOf(services, "listrik padam, sinyal telepon putus dan listrik padam")).toEqual([
+      "powerOut",
+      "phoneSignalLost",
+    ]);
+  });
+
+  test("not when one is no button, or stands alone", () => {
+    expect(optionsOf(services, "listrik padam, rumah hanyut")).toBeNull();
+    expect(optionsOf(services, "listrik padam, tidak tahu")).toBeNull();
+    expect(optionsOf(cardOf({ kind: "multiChoice", fieldId: "urgentNeeds" }), "Lainnya")).toBeNull();
+  });
+
+  test("a step of the chronology takes several only where it asks for them", () => {
+    const steps = [0, 1, 2, 3].map((step) => cardOf({ kind: "chronologyStep", step }));
+    for (const card of steps) {
+      if (card.kind !== "chronologyStep") throw new Error("not a step");
+      const [first, second] = card.options.filter((option) => !option.exclusive && option.freeTextMaxLength === null);
+      const words = [first, second].map((option) => copy.text(option?.labelKey as string));
+      expect(optionsOf(card, words[0] as string)).toEqual([first?.id]);
+      expect(optionsOf(card, words.join(", "))).toEqual(card.multiple ? [first?.id, second?.id] : null);
+    }
+  });
+});
+
+describe("cards with buttons of their own", () => {
+  test("RT and RW are read as they are said", () => {
+    const card = cardOf({ kind: "neighbourhood" });
+    expect(pressedInWords(card, "tidak tahu")).toEqual({ optionIds: ["unknown"], values: {} });
+    for (const text of ["RT 3 RW 05", "rt.3/rw.05", "3/05", "RT 3, RW 05"])
+      expect(pressedInWords(card, text)).toEqual({ optionIds: [], values: { rt: "3", rw: "05" } });
+    expect(pressedInWords(card, "RT 3")).toEqual({ optionIds: [], values: { rt: "3", rw: "" } });
+    expect(pressedInWords(card, "rw 5")).toEqual({ optionIds: [], values: { rt: "", rw: "5" } });
+    expect(pressedInWords(card, "depan masjid")).toBeNull();
+    expect(pressedInWords(card, "3")).toBeNull();
+  });
+
+  test("no photo, or no more of them, goes on", () => {
+    expect(optionsOf(cardOf({ kind: "photos" }), "tidak ada foto")).toEqual(["cannotSend"]);
+    expect(optionsOf(cardOf({ kind: "photos" }), "Tidak bisa mengirim foto")).toEqual(["cannotSend"]);
+    expect(optionsOf(cardOf({ kind: "photos" }, {}, 1), "lanjut")).toEqual(["continue"]);
+    expect(optionsOf(cardOf({ kind: "photos" }), "fotonya menyusul")).toBeNull();
+  });
+
+  test("the chronology's own cards take a yes, and nothing more to add", () => {
+    const content: Partial<DraftContent> = {
+      chronology: { steps: [["heavyRain"]], otherText: [null] },
+      storySteps: { story: "Hujan deras", picks: [{ optionIds: ["heavyRain"], quote: "Hujan deras" }] },
+    } as never;
+    expect(optionsOf(cardOf({ kind: "chronologyCheck" }, content), "ya")).toEqual(["accept"]);
+    expect(optionsOf(cardOf({ kind: "chronologyCheck" }, content), "lalu air naik")).toBeNull();
+    expect(optionsOf(cardOf({ kind: "chronologyReview" }, content), "gak ada")).toEqual(["done"]);
+    expect(optionsOf(cardOf({ kind: "chronologyReview" }, content), "lalu air naik")).toBeNull();
+  });
+
+  test("a card with no such buttons leaves every word to the story", () => {
+    expect(optionsOf(cardOf({ kind: "numberForm", groupId: "victims", fieldIds: ["dead"] }), "tidak ada")).toBeNull();
+    expect(optionsOf(cardOf({ kind: "eventTime" }), "hari ini")).toBeNull();
+  });
+});

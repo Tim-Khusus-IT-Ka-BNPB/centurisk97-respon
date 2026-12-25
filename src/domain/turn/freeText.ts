@@ -16,7 +16,7 @@ import type { HazardTypeId } from "../hazards";
 import type { FieldError } from "../identityForm";
 import { LENGTHS } from "../limits";
 import type { MaskedText } from "../masking";
-import { folded, tidy, wordsOf } from "../text";
+import { folded, spoken, tidy, wordsOf } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
 import { type DraftContent, type Question, questionFields } from "./content";
 import { type AnswerContext, chronologyWithWords } from "./forms";
@@ -60,8 +60,8 @@ export type StoryResult =
 // The reporter's messages kept for the story, newest last; the steps are read from the last few.
 const TOLD_KEPT = 40;
 
-const UNKNOWN_WORDS = /^(?:belum tahu|tidak tahu|belum diketahui)$/i;
-const NONE_WORDS = /^(?:tidak ada|nihil)$/i;
+const UNKNOWN_WORDS = /^(?:tidak tahu|belum diketahui)$/;
+const NONE_WORDS = /^(?:tidak(?: ada)?|nihil)$/;
 
 // The current card answered in words: a time, a text answer, or "belum tahu" and "tidak ada" for a form.
 function directAnswer(
@@ -69,7 +69,7 @@ function directAnswer(
   message: MaskedText,
   context: AnswerContext,
 ): Partial<Record<FieldId, FieldState>> | FieldError {
-  const text = tidy(message).replace(/[.!]+$/, "");
+  const text = spoken(message);
   const fields = questionFields(question);
   if (question.kind === "eventTime") {
     const parsed = parseEventTimeText(message, context.nowMs, context.zone);

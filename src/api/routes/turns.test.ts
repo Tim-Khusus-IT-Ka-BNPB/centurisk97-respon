@@ -48,6 +48,32 @@ async function storedFields(draftId: string) {
   return stored?.fields?.states ?? null;
 }
 
+describe("an answer written in the message box", () => {
+  test("words that are a button of the card answer it, and stand in the conversation as its press", async () => {
+    const { phone, draft } = await start();
+    const place = await post(phone, draft, { villageCode: village });
+    const typed = await post(phone, place.draft, { kind: "freeText", text: "Gak tau" });
+    expect(typed.status).toBe(200);
+    expect(typed.draft.card.kind).not.toBe("neighbourhood");
+    expect((await storedFields(draft.draftId))?.neighbourhood).toEqual({
+      state: "confirmedUnknown",
+      origin: "tappedOption",
+    });
+    expect(JSON.stringify(typed.draft.transcript)).toContain("Tidak tahu");
+  });
+
+  test("an RT and RW written out fill their boxes", async () => {
+    const { phone, draft } = await start();
+    const place = await post(phone, draft, { villageCode: village });
+    await post(phone, place.draft, { kind: "freeText", text: "RT 3 RW 5" });
+    expect((await storedFields(draft.draftId))?.neighbourhood).toEqual({
+      state: "value",
+      value: { rt: "3", rw: "5" },
+      origin: "boxEntry",
+    });
+  });
+});
+
 describe("revision and turn key", () => {
   test("an older tab is refused saying the draft changed and is shown the current card", async () => {
     const { phone, draft } = await start();

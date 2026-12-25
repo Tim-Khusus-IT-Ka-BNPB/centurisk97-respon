@@ -64,6 +64,7 @@ import { answerLine, extractFrom } from "./extract";
 import { checkLimits, type LimitCheck, type LimitRefusal } from "./limits";
 import { type ModelBudget, turnBudget } from "./modelCall";
 import { locatePlace, searchPlaces } from "./places";
+import { pressedInWords } from "./pressed";
 import { withQuakes } from "./quakes";
 import { withSameEvent } from "./sameEvent";
 import { withStorySteps } from "./storySteps";
@@ -297,12 +298,34 @@ async function prepare(
 ): Promise<Prepared> {
   const reporter = { name: draft.name, number: draft.number };
   const content = draft.content as DraftContent;
+  const card = cardFor(question, content, {
+    cardId: "",
+    nowMs: bindings.clock.now(),
+    zone: draftZone(draft.villageCode),
+    reporter: { name: "", role: "citizen" },
+    completePercent: 0,
+    asked: draft.asked,
+    photos,
+    videos,
+  });
   if (request.kind === "freeText") {
     // Nothing written is no message: the box says so, and no bubble is drawn.
     if (tidy(request.text) === "")
       return { errors: [{ fieldId: "text", rule: "required", params: { label: "chat.box.label" } }] };
     const kind = classifyFreeText(request.text);
     if (kind.kind === "back" || kind.kind === "cancel") return { input: { kind: kind.kind }, messages: [] };
+    const pressed = pressedInWords(card, request.text);
+    if (pressed)
+      return prepare(
+        bindings,
+        principal,
+        draft,
+        { ...request, kind: "answer", ...pressed },
+        question,
+        photos,
+        videos,
+        budget,
+      );
     if (kind.kind === "tooLong")
       return { errors: [{ fieldId: "text", rule: "message.tooLong", params: { length: kind.length } }] };
     // The reporter sees what they typed above the refusal, masked; it never reaches the model or the story.
@@ -348,16 +371,6 @@ async function prepare(
     if (question.kind === "place" && request.villageCode)
       village = await activeVillage(bindings.db, request.villageCode);
     if (question.kind === "placeConfirm") village = nearbyVillage(content, request.villageCode);
-    const card = cardFor(question, content, {
-      cardId: "",
-      nowMs: bindings.clock.now(),
-      zone: draftZone(draft.villageCode),
-      reporter: { name: "", role: "citizen" },
-      completePercent: 0,
-      asked: draft.asked,
-      photos,
-      videos,
-    });
     // A video that came in after the card was drawn makes its "Tidak bisa mengirim foto" the "Lanjut" it now is.
     const optionIds = request.optionIds.map((id) => (id === "cannotSend" && videos > 0 ? "continue" : id));
     // A place taken shows as the village's name, whether picked, read from GPS or confirmed.

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { modernSpelling, nearWords, placeQueryWords, placeSearchText, placeTries } from "./placeText";
-import { folded, tidy, visible, wordsOf } from "./text";
+import { folded, spoken, tidy, visible, wordsOf } from "./text";
 
 describe("text helpers", () => {
   test("visible words keep nothing a reader cannot see", () => {
@@ -102,5 +102,27 @@ describe("a place named in a message, tried for the search", () => {
     expect(placeTries(" Sukamaju ")).toEqual(["Sukamaju"]);
     expect(placeTries("Sukamaju,, ")).toEqual(["Sukamaju"]);
     expect(placeTries(" , ")).toEqual([]);
+  });
+});
+
+describe("short answers as people type them", () => {
+  test.each([
+    ["Gak tau.", "tidak tahu"],
+    ["ga tahu", "tidak tahu"],
+    ["nggak ada!", "tidak ada"],
+    ["ngga ada", "tidak ada"],
+    ["enggak", "tidak"],
+    ["engga ada", "tidak ada"],
+    ["kagak", "tidak"],
+    ["tdk ada", "tidak ada"],
+    ["gk", "tidak"],
+    ["tak ada", "tidak ada"],
+    ["belum tahu", "tidak tahu"],
+    ["Kurang tau?!", "tidak tahu"],
+    ["belum tahu pasti", "belum tahu pasti"],
+    ["kami belum tahu", "kami belum tahu"],
+    ["Rp. 5 taun gaduh", "rp. 5 taun gaduh"],
+  ])("%s", (typed, read) => {
+    expect(spoken(typed)).toBe(read);
   });
 });

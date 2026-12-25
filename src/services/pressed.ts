@@ -1,0 +1,84 @@
+import type { Card } from "../contract/card";
+import { copy } from "../copy";
+import { TRANSLATIONS } from "../copy/translations";
+import { spoken } from "../domain/text";
+
+type Press = { readonly optionIds: readonly string[]; readonly values: Readonly<Record<string, string>> };
+type Option = { readonly id: string; readonly labelKey: string; readonly freeTextMaxLength: number | null };
+
+const press = (optionIds: readonly string[], values: Press["values"] = {}): Press => ({ optionIds, values });
+
+// What a button says in Indonesian first, then in each other language.
+const LANGUAGES: readonly ((key: string) => string)[] = [
+  copy.text,
+  ...[...TRANSLATIONS.values()].map((words) => (key: string) => words[key] ?? ""),
+];
+
+// Words that mean a yes, and a no, whichever of them the button says.
+const YES = ["ya", "iya", "betul", "benar", "ada"];
+const NO = ["tidak", "bukan", "tidak ada"];
+const alike = (words: string) => [YES, NO].find((group) => group.includes(words)) ?? [words];
+
+// The one option whose label is these words, or begins with them before a comma ("Putus, tidak bisa dilewati").
+function optionSaid(options: readonly Option[], typed: string): string | null {
+  const words = alike(typed);
+  // "Lainnya" asks for words of its own, which a press cannot give.
+  const plain = options.filter((option) => option.freeTextMaxLength === null);
+  const said = (label: (key: string) => string, part: (label: string) => string) =>
+    plain.filter((option) => words.includes(part(spoken(label(option.labelKey))))).map((option) => option.id);
+  for (const part of [(label: string) => label, (label: string) => label.split(",")[0] as string])
+    for (const label of LANGUAGES) {
+      const found = said(label, part);
+      if (found.length > 0) return found.length === 1 ? (found[0] as string) : null;
+    }
+  return null;
+}
+
+const NEIGHBOURHOOD = /^(?:rt[ .:]*(\d{1,3}))?[ ,./]*(?:rw[ .:]*(\d{1,3}))?$/;
+const NEIGHBOURHOOD_PAIR = /^(\d{1,3}) ?\/ ?(\d{1,3})$/;
+
+function neighbourhoodSaid(words: string): Press | null {
+  if (words === "tidak tahu") return press(["unknown"]);
+  const [, rt = "", rw = ""] = words.match(NEIGHBOURHOOD_PAIR) ?? words.match(NEIGHBOURHOOD) ?? [];
+  return rt === "" && rw === "" ? null : press([], { rt, rw });
+}
+
+const NOTHING_MORE = /^(?:tidak(?: ada)?|lanjut|cukup|selesai|sudah)$/;
+const NO_PHOTO = /^(?:tidak(?: ada| punya| bisa)?(?: kirim| mengirim)?(?: foto(?:nya)?)?|lanjut|lewati|selesai)$/;
+
+// Words that say no more than a button of the card does are its press: no model is asked, and the question is
+// answered whether or not one could be.
+export function pressedInWords(card: Card, text: string): Press | null {
+  const words = spoken(text);
+  switch (card.kind) {
+    case "neighbourhood":
+      return neighbourhoodSaid(words);
+    case "chronologyReview":
+      return NOTHING_MORE.test(words) ? press(["done"]) : null;
+    case "photos":
+      return NO_PHOTO.test(words) ? press(card.options.map((option) => option.id)) : null;
+    case "choice": {
+      // "Ya" to the one type the story named.
+      const guess = card.confirm && YES.includes(words) ? card.options.find((option) => option.guess) : undefined;
+      const said = guess?.id ?? optionSaid(card.options, words);
+      return said === null ? null : press([said]);
+    }
+    case "placeConfirm":
+    case "chronologyCheck": {
+      const said = optionSaid(card.options, words);
+      return said === null ? null : press([said]);
+    }
+    case "multiChoice":
+    case "chronologyStep": {
+      const whole = optionSaid(card.options, words);
+      if (whole !== null) return press([whole]);
+      if (card.kind === "chronologyStep" && !card.multiple) return null;
+      const parts = words.split(/ ?[,;&] ?| dan /).map((part) => optionSaid(card.options, part));
+      const ids = [...new Set(parts)];
+      const exclusive = card.options.some((option) => option.exclusive && ids.includes(option.id));
+      return ids.includes(null) || exclusive ? null : press(ids as string[]);
+    }
+    default:
+      return null;
+  }
+}

@@ -28,3 +28,12 @@ export function wordsOf(text: string): string[] {
     .split(/[^\p{L}\p{N}]/u)
     .filter((word) => word !== "");
 }
+
+// Short answers as people type them, in the words the buttons use: "Gak tau." is "tidak tahu".
+export function spoken(text: string): string {
+  return folded(text)
+    .replace(/[.!?]+$/, "")
+    .replace(/\b(?:e?ngg?ak?|gak?|gk|kagak|tdk|tak)\b/g, "tidak")
+    .replace(/\btau\b/g, "tahu")
+    .replace(/^(?:belum|kurang) tahu$/, "tidak tahu");
+}
