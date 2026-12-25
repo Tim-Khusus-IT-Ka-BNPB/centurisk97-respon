@@ -333,7 +333,10 @@ function Documents({ report }: { readonly report: DeskReport }) {
 // What the reporter added since an officer last acted on the report, the newest first, each with what it changed.
 function News({ report }: { readonly report: DeskReport }) {
   const t = useText();
-  const added = report.versions.filter((one) => report.newsVersions.includes(one.version));
+  // The server of an earlier version, back while this page is open, tells none apart: the last is told then.
+  const last = report.versions.find((one) => one.madeBy === "reporter" && one.version > 1);
+  const { newsVersions = [last?.version] } = report;
+  const added = report.versions.filter((one) => newsVersions.includes(one.version));
   const [newest] = added;
   if (newest === undefined) return null;
   const several = added.length > 1;

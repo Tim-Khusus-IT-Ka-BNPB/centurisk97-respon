@@ -367,7 +367,7 @@ describe("on the desk", () => {
     expect(await listed()).toContain(ticket);
     // Each news since is told by the version it made, until an officer acts.
     expect((await send(phone, await say(phone, await opened(phone, ticket), "tiga orang meninggal"))).status).toBe(201);
-    expect((await read(ticket)).newsVersions.toSorted()).toEqual([2, 3]);
+    expect((await read(ticket)).newsVersions?.toSorted()).toEqual([2, 3]);
     await onDesk(ticket, "status", { to: "under_review" });
     expect(await read(ticket)).toMatchObject({ news: false, newsVersions: [] });
     expect(await listed()).not.toContain(ticket);

@@ -524,8 +524,8 @@ export const deskReportSchema = queueItemSchema.extend({
   newsStopped: z.boolean(),
   // Newest first, each with its document.
   versions: z.array(reportVersionSchema),
-  // Those of the reporter's news that no officer has acted on yet.
-  newsVersions: z.array(z.int()),
+  // Those of the reporter's news that no officer has acted on yet; absent in a body from before they were told apart.
+  newsVersions: z.array(z.int()).optional(),
 });
 
 export type DeskReport = z.infer<typeof deskReportSchema>;

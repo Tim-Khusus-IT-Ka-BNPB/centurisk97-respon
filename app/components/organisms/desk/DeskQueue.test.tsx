@@ -2,6 +2,8 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../../src/api/envelope";
 import { FILTERS, list, queue, renderDesk, SUMMARY } from "../../../testing/desk";
+import { ALL_TEXTS } from "../../../testing/render";
+import { WithTexts } from "../Page";
 
 vi.mock("../DeskMapCanvas", () => ({
   DeskMapCanvas: ({ label }: { label: string }) => <section aria-label={label} />,
@@ -255,6 +257,19 @@ describe("the filter bar", () => {
     expect(picked.getAttribute("aria-current")).toBe("true");
     expect(picked.getAttribute("href")).toBe("/desk?view=list");
     expect(screen.getByText(/Antrean Mendesak, belum dibuka/)).toBeTruthy();
+  });
+
+  test("a server of an earlier version, which has no word for what rings, leaves the list standing", async () => {
+    const { "desk.has.ringing": _none, ...texts } = ALL_TEXTS;
+    await renderDesk(
+      <WithTexts texts={texts}>
+        <DeskQueueView shown={null} summary={null} filters={{ ...FILTERS, has: "ringing" }} envelope={null} />
+      </WithTexts>,
+      { path: "/desk" },
+    );
+    const holds = within(screen.getByRole("navigation", { name: "Isi laporan" }));
+    expect(holds.getAllByRole("link")).toHaveLength(5);
+    expect(screen.queryByText(/ringing/)).toBeNull();
   });
 
   test("a hazard picked with no reports left still shows, at 0; no filters, no clear link", async () => {

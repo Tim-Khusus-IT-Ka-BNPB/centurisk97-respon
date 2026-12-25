@@ -164,7 +164,8 @@ export function ReportEvent({ tracking }: { readonly tracking: Tracking }) {
       zone: event.zone,
     });
   const photos = t("tracking.photos", { count: tracking.photoCount });
-  const taken = tracking.videoCount === 0 ? photos : `${photos}, ${t("common.videos", { count: tracking.videoCount })}`;
+  // The server of an earlier version, back while this page is open, counts no videos.
+  const taken = tracking.videoCount > 0 ? `${photos}, ${t("common.videos", { count: tracking.videoCount })}` : photos;
   return (
     <section aria-labelledby="tracking-event" className={cn("@container", REPORT_PART)}>
       <h2 id="tracking-event" className="text-heading">

@@ -141,8 +141,8 @@ export function VersionList({
               </div>
               {files(one.version)}
             </div>
-            {/* The first changed nothing: what it holds is the report itself. */}
-            {one.version > 1 && one.changes.length + one.photos + one.videos > 0 ? (
+            {/* The first changed nothing: what it holds is the report itself. An earlier version's server counts no files. */}
+            {one.version > 1 && (one.changes.length > 0 || one.photos > 0 || one.videos > 0) ? (
               <ChangeList changes={one.changes} photos={one.photos} videos={one.videos} hazardType={hazardType} />
             ) : null}
           </li>

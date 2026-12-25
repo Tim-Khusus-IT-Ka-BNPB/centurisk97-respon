@@ -15,7 +15,7 @@ import { RouterLink } from "../../../lib/routerLink";
 import { useText } from "../../../lib/text";
 import { AssignedLine } from "./DeskAssignment";
 import { ConfirmedChip, FolderChips, FolderHead } from "./DeskDoubt";
-import { FilterBar, ViewTabs } from "./DeskFilters";
+import { FilterBar, ringingPicked, ViewTabs } from "./DeskFilters";
 import { DeskMapView } from "./DeskMap";
 import { DeskShell } from "./DeskShell";
 import {
@@ -485,7 +485,7 @@ export function DeskQueueView({
             ) : null}
             {filters.status === "" ? null : t("desk.heading.queue", { status: `stage.short.${filters.status}` })}
             {filters.level === "" ? null : t("desk.heading.queue", { status: `desk.level.${filters.level}` })}
-            {filters.has === "ringing" ? t("desk.heading.queue", { status: "desk.has.ringing" }) : null}
+            {ringingPicked(t, filters) ? t("desk.heading.queue", { status: "desk.has.ringing" }) : null}
           </p>
         </div>
         {inFolder ? null : <ViewTabs filters={filters} />}

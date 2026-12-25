@@ -4,6 +4,7 @@ import { Form, Link } from "react-router";
 import type { DeskSummary } from "../../../../src/contract/desk";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { hazardKey } from "../../../../src/copy/hazardKey";
+import type { Text } from "../../../../src/copy/text";
 import { DESK_HAS, DESK_PERIODS, type DeskHas } from "../../../../src/domain/deskQueue";
 import { HAZARD_TYPE_IDS, SELECTABLE_HAZARD_TYPES } from "../../../../src/domain/hazards";
 import { cn } from "../../../lib/cn";
@@ -105,8 +106,11 @@ export function PeriodSegment({ filters, className }: Pick<Counted, "filters"> &
 // The folder is not one of what the reports hold: it has its own place in the menu.
 type Holding = Exclude<DeskHas, "doubted">;
 const HOLDINGS = DESK_HAS.filter((has): has is Holding => has !== "doubted");
-// What rings is opened from the alarm bar, so it is offered only while it is picked.
-const offered = (filters: DeskFilters) => HOLDINGS.filter((has) => has !== "ringing" || filters.has === has);
+// What rings is opened from the alarm bar, so it is offered only while it is picked. The server of an earlier version,
+// back while this page is open, has no word for it.
+export const ringingPicked = (t: Text, filters: DeskFilters) => filters.has === "ringing" && t.has("desk.has.ringing");
+const offered = (t: Text, filters: DeskFilters) =>
+  HOLDINGS.filter((has) => has !== "ringing" || ringingPicked(t, filters));
 
 const HAS_ICON: Readonly<Record<Holding, IconName>> = {
   news: "messageSquare",
@@ -142,7 +146,7 @@ function HasChips({ filters, summary }: Counted) {
   const t = useText();
   return (
     <nav aria-label={t("desk.filter.has")} className="flex shrink-0 gap-2">
-      {offered(filters).map((has) => (
+      {offered(t, filters).map((has) => (
         <HasLink key={has} has={has} filters={filters} summary={summary} className={chip}>
           <Icon name={HAS_ICON[has]} className="size-4" />
           {t(`desk.has.${has}`)}
@@ -158,7 +162,7 @@ export function HasTiles({ filters, summary }: Counted) {
   const t = useText();
   return (
     <nav aria-label={t("desk.filter.has")} className="grid grid-cols-2 gap-2 lg:grid-cols-4 xl:grid-cols-2">
-      {offered(filters).map((has) => (
+      {offered(t, filters).map((has) => (
         <HasLink
           key={has}
           has={has}

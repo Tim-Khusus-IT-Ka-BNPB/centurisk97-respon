@@ -101,6 +101,14 @@ describe("tracking page", () => {
     expect(within(event).getByText("2 foto, 1 video")).toBeTruthy();
   });
 
+  test("a server of an earlier version, which counts no videos, has its photos told", async () => {
+    const { videoCount: _none, ...earlier } = tracking;
+    answer(200, earlier);
+    draw();
+    const event = await screen.findByRole("region", { name: "Kejadian" });
+    expect(within(event).getByText("2 foto")).toBeTruthy();
+  });
+
   test("staff's replies are listed as given, newest first, with their time and no name", async () => {
     answer(200, {
       ...tracking,

@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type { DeskReport } from "../../../../src/contract/desk";
 import { REPORT, renderDesk, SENT, SUMMARY } from "../../../testing/desk";
 
 const drawn = vi.hoisted(() => ({ points: [] as readonly unknown[] }));
@@ -94,6 +95,40 @@ describe("a report on the desk", () => {
       "2 foto baru",
       "1 video baru",
     ]);
+  });
+
+  test("a server of an earlier version tells no news apart and counts no files: the last news is told, and no page is lost", async () => {
+    const row = (count: number) => ({
+      fieldId: "injured" as const,
+      state: "value" as const,
+      value: { kind: "count" as const, count },
+      origin: "quote" as const,
+    });
+    const changes = [{ fieldId: "injured" as const, from: row(2), to: row(5) }];
+    const made = { at: SENT, madeBy: "reporter" as const };
+    const versions = [
+      { ...made, version: 4, madeBy: "officer" as const, changes: [] },
+      { ...made, version: 3, changes },
+      { ...made, version: 2, changes: [] },
+      { ...made, version: 1, changes: [] },
+    ] as unknown as DeskReport["versions"];
+    const { newsVersions: _none, ...earlier } = REPORT;
+    const view = await renderDesk(
+      <DeskReportView report={{ ...earlier, news: true, versions }} summary={SUMMARY} />,
+      PATH,
+    );
+    const news = within(screen.getByRole("region", { name: "Kabar baru dari pelapor, versi 3" }));
+    expect(news.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Luka-luka: 2 orang menjadi 5 orang",
+    ]);
+    // Told again in the list of all versions.
+    expect(screen.getAllByText("5 orang")).toHaveLength(2);
+    view.unmount();
+    await renderDesk(
+      <DeskReportView report={{ ...earlier, news: true, versions: versions.slice(-1) }} summary={SUMMARY} />,
+      PATH,
+    );
+    expect(screen.queryByRole("region", { name: /Kabar baru dari pelapor/ })).toBeNull();
   });
 
   test("work is told in the history, and what was done is shown with its photos", async () => {
