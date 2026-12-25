@@ -6,6 +6,51 @@
 @import "@centurisk97/platform/kit.css";
 @import "./map.css";
 
+/* What stands in for the site's font until it comes, on a slow line some seconds: the letters a computer, an iPhone
+   (Arial) or an Android phone (Roboto) has, set as wide and as high as the site's own, so no line breaks elsewhere and
+   nothing moves under a finger when it comes. Measured from the fonts' files over the site's own words; the bold ones
+   between its 600 and 700. Newer Androids have no file of their own for Roboto Bold. */
+@font-face {
+  font-family: "Stand-in Arial";
+  font-weight: 200 500;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 103.6%;
+  ascent-override: 100.2%;
+  descent-override: 21.4%;
+  line-gap-override: 0%;
+  unicode-range: U+20-7E, U+A0-FF;
+}
+@font-face {
+  font-family: "Stand-in Arial";
+  font-weight: 600 800;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 99.4%;
+  ascent-override: 104.4%;
+  descent-override: 22.3%;
+  line-gap-override: 0%;
+  unicode-range: U+20-7E, U+A0-FF;
+}
+@font-face {
+  font-family: "Stand-in Roboto";
+  font-weight: 200 500;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 104.5%;
+  ascent-override: 99.3%;
+  descent-override: 21.2%;
+  line-gap-override: 0%;
+  unicode-range: U+20-7E, U+A0-FF;
+}
+@font-face {
+  font-family: "Stand-in Roboto";
+  font-weight: 600 800;
+  src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"), local("Roboto-Regular");
+  size-adjust: 106%;
+  ascent-override: 97.9%;
+  descent-override: 20.9%;
+  line-gap-override: 0%;
+  unicode-range: U+20-7E, U+A0-FF;
+}
+
 /* A page the service worker answered from its kept copy, before the page runs: the worker marks it in the
    head (public/sw.js), and the mark goes once the page reads it (app/lib/kept.ts). */
 @custom-variant kept (html:has(meta[name="respon-kept"]) &);
@@ -70,6 +115,10 @@
 }
 
 @theme {
+  /* The kit's, with the stand-ins above in it. */
+  --font-sans:
+    "Plus Jakarta Sans Variable", "Stand-in Arial", "Stand-in Roboto", system-ui, -apple-system, "Segoe UI",
+    "Noto Sans", sans-serif;
   /* The phone's bottom bar labels: 0.75rem, grown with the reader's text only while the widest word
      (4.7 of its own width in bold: Buginese and Makassarese "Laporang") still fits a fifth of the bar
      (40rem at most) less its sides, as a phone's own tab bar keeps its labels, and never under

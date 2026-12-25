@@ -15,7 +15,7 @@ export function NationCounts({ nation, className }: NationCountsProps) {
   return (
     <ul
       className={cn(
-        "flex flex-wrap justify-between gap-x-4 gap-y-1 text-map-text sm:justify-start sm:gap-x-7",
+        "flex flex-wrap justify-between gap-x-2.5 gap-y-1 text-map-text sm:justify-start sm:gap-x-7",
         className,
       )}
     >
