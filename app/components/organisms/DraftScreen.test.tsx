@@ -603,6 +603,62 @@ describe("what a photo leaves in place", () => {
   });
 });
 
+test("what is answered is told as it comes, the same words too, and never again", async () => {
+  const { numberForm } = SAMPLE_DRAFTS;
+  // One message at each second, met with the same answer.
+  const after = (messages: number): DraftBody => ({
+    ...numberForm,
+    revision: messages,
+    transcript: Array.from({ length: messages }, (_, second) => {
+      const at = { utc: `2026-11-23T03:00:0${second}.000Z`, zone: "WIB" as const };
+      const says = { speaker: "assistant" as const, params: {}, at };
+      return [
+        { ...reporterLine, at },
+        { ...says, copyKey: "reply.kept", cardKind: null },
+        { ...says, copyKey: "group.victims.label", cardKind: "numberForm" },
+      ];
+    }).flat(),
+  });
+  const kept = text("reply.kept");
+  const limited: DraftAnswer = { envelope: { ...limit, draft: null }, posted: {}, networkLost: false };
+  const lost: DraftAnswer = { envelope: null, posted: {}, networkLost: true };
+  const drafts = [after(1), after(2), after(3), after(2)];
+  const refused = [limited, limited, lost];
+  renderPage(<LivePage />, {
+    loader: () => page(drafts[0] as DraftBody),
+    action: () => {
+      if (drafts.length === 1) return refused.shift();
+      drafts.shift();
+      return redirect("/report/d");
+    },
+  });
+  // Out of the card, which says for itself that an answer is on its way.
+  const said = () => [...document.querySelectorAll('[role="status"].sr-only > p')];
+  const press = () => fireEvent.click(screen.getByRole("button", { name: "Simpan jawaban" }));
+  const told = async (words: string) => {
+    const [before] = said();
+    press();
+    await waitFor(() => expect(said()[0]).not.toBe(before));
+    await waitFor(() => expect(said()[0]?.textContent).toContain(words));
+  };
+  const silent = async () => {
+    press();
+    await waitFor(() => expect(said()).toEqual([]));
+    await act(() => new Promise((passed) => setTimeout(passed, 400)));
+    expect(said()).toEqual([]);
+  };
+  await screen.findByRole("button", { name: "Simpan jawaban" });
+  await told(kept);
+  await told(kept);
+  // A step back, to where the answer told before stands again.
+  await silent();
+  await told("20 pesan per menit");
+  await told("20 pesan per menit");
+  // What did not get through has its own alert.
+  await silent();
+  expect(screen.getByRole("alert")).toBeTruthy();
+});
+
 test("before the reporter says anything the box asks for the story; after, for an answer", async () => {
   const { transcript } = SAMPLE_DRAFTS.placeSearch;
   const quiet = { ...SAMPLE_DRAFTS.placeSearch, transcript: transcript.filter((line) => line.speaker !== "reporter") };

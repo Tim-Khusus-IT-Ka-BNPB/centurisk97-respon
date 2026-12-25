@@ -1,10 +1,10 @@
-import { buttonStyles, Icon, Notice, StatusRegion } from "@centurisk97/platform/kit";
+import { buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { isFinalCard, pageNotices, refusedWords } from "../../lib/cards";
-import { statusText } from "../../lib/draftStatus";
+import { statusLine, statusText } from "../../lib/draftStatus";
 import type { DraftAnswer, DraftPageData } from "../../lib/draftTypes";
 import { isLimit } from "../../lib/envelope";
 import { limitText } from "../../lib/status";
@@ -21,6 +21,7 @@ import { ReportFrame } from "./ReportFrame";
 import { ReportLand } from "./ReportLand";
 import { ReportWay } from "./ReportWay";
 import { ToldLine } from "./ToldLine";
+import { ToldOnce } from "./ToldOnce";
 import { WithTicket } from "./WithTicket";
 
 type Loaded = Extract<DraftPageData, { kind: "draft" }>;
@@ -47,6 +48,7 @@ function DraftBodyView({
 }) {
   const t = useText();
   const { draft, envelope } = view;
+  const { key } = useLocation();
   const card = draft.card;
   const { resumed, limit } = pageNotices(draft.notices, card, quiet);
   const kept = draft.keptUntil;
@@ -87,7 +89,11 @@ function DraftBodyView({
           <LifeLine />
         </>
       ) : null}
-      <StatusRegion message={statusText(t, draft, envelope, now)} />
+      {/* What did not get through is told by its own notice. */}
+      <ToldOnce
+        line={statusLine(draft, envelope, key)}
+        words={view.networkLost || view.searchLost ? "" : statusText(t, draft, envelope, now)}
+      />
     </>
   );
 }

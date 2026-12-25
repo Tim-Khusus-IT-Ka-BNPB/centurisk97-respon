@@ -7,7 +7,7 @@ import { FIELDS } from "../../src/domain/fields/catalogue";
 import { HAZARD_TYPE_IDS, subtypeChoices } from "../../src/domain/hazards";
 import { SAMPLE_DRAFTS } from "../../src/testing/samples";
 import { text as t } from "../testing/render";
-import { statusText } from "./draftStatus";
+import { statusLine, statusText } from "./draftStatus";
 import { areaName, rowText, searchStatus } from "./place";
 import { limitText } from "./status";
 
@@ -256,6 +256,19 @@ describe("the one polite status", () => {
     expect(statusText(t, SAMPLE_DRAFTS.placeSearch, null, now)).toContain("tempat cocok");
     expect(statusText(t, SAMPLE_DRAFTS.numberForm, null, now)).toBe("");
     expect(statusText(t, { ...SAMPLE_DRAFTS.numberForm, transcript: [] }, null, now)).toBe("");
+  });
+
+  test("a limit and a search are told at each try; an answer once, by its turn", () => {
+    const { numberForm, placeSearch } = SAMPLE_DRAFTS;
+    const at = numberForm.transcript.at(-1)?.at.utc;
+    expect(statusLine(numberForm, null, "k-1")).toBe(at);
+    expect(statusLine(numberForm, limit, "k-1")).toBe("k-1");
+    expect(statusLine(placeSearch, null, "k-1")).toBe("k-1");
+    expect(statusLine({ ...placeSearch, card: { ...placeCard, named: true } }, null, "k-1")).not.toBe("k-1");
+    expect(statusLine({ ...placeSearch, card: { ...placeCard, places: null } }, null, "k-1")).not.toBe("k-1");
+    expect(statusLine({ ...numberForm, transcript: [] }, null, "k-1")).toBe("");
+    // Any other refusal has its own notice.
+    expect(statusText(t, placeSearch, { ...limit, error: { ...limit.error, code: "draft.changed" } }, now)).toBe("");
   });
 
   test("what Sigap answers a typed message with is announced, for the focus goes to the question alone", () => {

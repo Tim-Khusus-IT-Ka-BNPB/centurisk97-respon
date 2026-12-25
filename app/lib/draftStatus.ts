@@ -27,13 +27,20 @@ function answerWords(t: Text, { transcript }: DraftBody): string {
     .join(" ");
 }
 
+// A search of the reporter's own came after the answer; one for a place they named is part of it.
+const ownSearch = ({ card }: DraftBody) =>
+  "places" in card && card.places !== null && !(card.kind === "placeSearch" && card.named);
+
 // What the one polite status says: a limit, search counts, or Sigap's answer to what was typed, as the focus goes to the
-// question alone. Nothing else is announced.
+// question alone. Any other refusal speaks for itself, and nothing else is announced.
 export function statusText(t: Text, draft: DraftBody, envelope: ErrorEnvelope | null, nowMs: number): string {
-  if (envelope !== null && isLimit(envelope)) return limitText(t, envelope, nowMs);
-  const { card } = draft;
-  const found = searchStatus(card, t);
-  // A search of the reporter's own came after the answer; one for a place they named is part of it.
-  if (found !== "" && !(card.kind === "placeSearch" && card.named)) return found;
+  if (envelope !== null) return isLimit(envelope) ? limitText(t, envelope, nowMs) : "";
+  const found = searchStatus(draft.card, t);
+  if (ownSearch(draft)) return found;
   return [answerWords(t, draft), found].filter(Boolean).join(" ");
 }
+
+// Which try or answer that is, as the same words may come again: a limit and a search are told at each try (its key),
+// an answer by the turn its lines were written in.
+export const statusLine = (draft: DraftBody, envelope: ErrorEnvelope | null, key: string): string =>
+  envelope !== null || ownSearch(draft) ? key : (draft.transcript.at(-1)?.at.utc ?? "");
