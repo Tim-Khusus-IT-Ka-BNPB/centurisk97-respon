@@ -227,7 +227,8 @@ export function VideoUpload({
       {sending.kind === "sending" || sending.kind === "broken" || kept.length >= 3 ? null : (
         <label
           htmlFor={inputId}
-          className="inline-flex min-h-target cursor-pointer items-center justify-center gap-2 self-start rounded-control border border-control bg-surface px-4 font-semibold text-ink hover:border-ink"
+          className="inline-flex min-h-target cursor-pointer items-center justify-center gap-2 self-start rounded-control border border-control bg-surface px-4 font-semibold text-ink hover:border-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+          onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest" })}
         >
           <Icon name="camera" className="size-5" />
           {t("card.video.pick")}

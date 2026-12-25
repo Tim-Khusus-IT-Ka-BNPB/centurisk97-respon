@@ -91,7 +91,12 @@ describe("a video of the scene", () => {
     answer({ [`GET ${BASE}`]: { status: 200, body: [] }, [`POST ${BASE}`]: invalid("fieldError.video.tooBig") });
     draw();
     const camera = await screen.findByLabelText("Rekam video", {}, { timeout: 5000 });
+    // The hidden field's button wears the ring, and comes into sight whole.
+    const button = camera.closest("label") as HTMLElement;
+    const scrolled = vi.spyOn(button, "scrollIntoView");
     camera.focus();
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+    expect(button.className).toContain("has-focus-visible:outline-2");
     await pick();
     await screen.findByText("Mengirim video, bagian 0 dari 1...");
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Video kejadian" }));

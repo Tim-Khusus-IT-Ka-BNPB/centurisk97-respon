@@ -215,6 +215,17 @@ describe("photo card", () => {
     expect(fireEvent.click(input)).toBe(false);
   });
 
+  test("by keyboard the camera's button wears the ring its hidden field cannot show, and is all in sight", async () => {
+    stubGeolocation();
+    draw();
+    const input = (await screen.findByLabelText("Ambil foto")) as HTMLInputElement;
+    const scrolled = vi.spyOn(input.form as HTMLFormElement, "scrollIntoView");
+    fireEvent.focus(input);
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+    expect(input.form?.classList.contains("group")).toBe(true);
+    expect(input.labels?.[0]?.className).toContain("group-has-[#photo:focus-visible]:outline-2");
+  });
+
   test("until the phone has given its place the card is busy, so the report does not go on without the photo", async () => {
     let give = () => {};
     vi.stubGlobal("navigator", {

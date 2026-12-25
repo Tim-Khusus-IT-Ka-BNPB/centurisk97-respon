@@ -166,7 +166,7 @@ function PhotoForm({
       encType="multipart/form-data"
       replace
       preventScrollReset
-      className="flex min-w-0 flex-col gap-2"
+      className="group flex min-w-0 flex-col gap-2"
     >
       <input type="hidden" name="action" value="photo" />
       <input type="hidden" name="revision" value={draft.revision} />
@@ -184,7 +184,9 @@ function PhotoForm({
             className={buttonStyles({
               variant: "accent",
               size: "main",
-              className: "cursor-pointer @actions:self-start @actions:px-6",
+              // The field itself is out of sight once the page runs script, so its button wears the ring.
+              className:
+                "cursor-pointer @actions:self-start @actions:px-6 group-has-[#photo:focus-visible]:outline-2 group-has-[#photo:focus-visible]:outline-offset-2 group-has-[#photo:focus-visible]:outline-focus",
             })}
           >
             <Icon name="camera" />
@@ -199,6 +201,7 @@ function PhotoForm({
             required
             aria-disabled={busy ? true : undefined}
             onClick={(event) => busy && event.preventDefault()}
+            onFocus={() => part.current?.scrollIntoView({ block: "nearest" })}
             aria-invalid={problem ? true : undefined}
             aria-describedby={problem ? "photo-error" : undefined}
             className={hydrated ? "sr-only" : "text-body"}
