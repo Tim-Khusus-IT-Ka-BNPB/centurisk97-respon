@@ -212,7 +212,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     setPhotosRefused(lost);
     setStep((now) => {
       if (now.kind !== "kept") return now;
-      // Turned down by the desk, it waits no more, and the page says why.
+      // Turned down by the desk, it goes no more, and the page says why.
       const turnedDown = refused.find((one) => one.clientId === now.report.clientId);
       return turnedDown ? { kind: "refused", ...turnedDown } : { ...now, limit: whyItWaits(now.report.clientId) };
     });
@@ -221,7 +221,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   // One kept before the page was left still waits: it is told again, with the button that sends it. An older one has its
   // card below: here it would stand in the way of an emergency now.
   useEffect(() => {
-    const report = waitingReports().findLast(isFresh);
+    const report = waitingReports().findLast((one) => isFresh(one) && one.refused === undefined);
     if (report) setStep({ kind: "kept", report, limit: whyItWaits(report.clientId) });
   }, []);
   // "Kirim sekarang": the button says it is on its way, and what did not go again is told beside it.
@@ -255,6 +255,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     setSearch({}, { replace: true });
     void send();
   }, [tapped, setSearch, send]);
+  const own = ownOf(step);
   const contact = step.kind === "sent" ? step.sent.contact : start.contact;
   const waiting = step.kind === "kept" ? waitingText(t, online, step.limit, step.report.clientId) : null;
   const [removed, setRemoved] = useState(false);
@@ -373,17 +374,13 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
             <Link to="/report?emergency=1" className={buttonStyles({ variant: "secondary", size: "main" })}>
               {t("emergency.chat")}
             </Link>
-            {step.kind === "kept" ? (
-              <RemoveKept
-                key={step.report.clientId}
-                clientId={step.report.clientId}
-                onAnswer={(gone) => gone && onRemoved()}
-              />
+            {own !== null && waitingReports().some((one) => one.clientId === own) ? (
+              <RemoveKept key={own} clientId={own} onAnswer={(gone) => gone && onRemoved()} />
             ) : null}
           </>
         )}
       </section>
-      <KeptReports except={ownOf(step)} />
+      <KeptReports except={own} />
     </div>
   );
 }

@@ -23,6 +23,8 @@ export type OfflineReport = {
   readonly photos?: readonly KeptPhoto[];
   // The desk has it, and was told so: only its photos still wait.
   readonly arrived?: true;
+  // The desk turned it down for good, and why: it goes no more, and is told until its reporter takes it off this phone.
+  readonly refused?: ErrorEnvelope;
 };
 
 const KEY = "respon-offline-reports";
@@ -81,11 +83,8 @@ export const waitingReports = (): OfflineReport[] =>
 // Those their reporter took off this phone: nothing read for one later brings it back.
 const removed = new Set<string>();
 
-// Told when what waits here changes, with what the desk said when it answered for one.
-export type DeskAnswer = { readonly clientId: string } & (
-  | { readonly sent: OneTapSent }
-  | { readonly refused: ErrorEnvelope }
-);
+// Told when what waits here changes, with the ticket when the desk took one.
+export type DeskAnswer = { readonly clientId: string; readonly sent: OneTapSent };
 type Watcher = (answer?: DeskAnswer) => void;
 const watchers = new Set<Watcher>();
 const tell: Watcher = (answer) => {
@@ -184,8 +183,8 @@ export async function removeReport(clientId: string): Promise<boolean> {
 type Post = (body: OfflineReport) => Promise<Answer<OneTapSent>>;
 type PostPhoto = (clientId: string, index: number, photo: KeptPhoto) => Promise<Answer<unknown>>;
 
-// Not carried, too soon after the last, or the service down: it waits for the next time. Only a
-// report the desk turns down is dropped.
+// Not carried, too soon after the last, or the service down: it waits for the next time. Anything else the desk
+// turned down for good.
 const waits = (answer: Answer<unknown>) =>
   answer.kind === "unreachable" || (answer.kind === "refused" && (answer.status === 429 || answer.status >= 500));
 
@@ -226,8 +225,8 @@ type Run = {
 const reasons = new Map<string, ErrorEnvelope>();
 export const whyItWaits = (clientId: string): ErrorEnvelope | null => reasons.get(clientId) ?? null;
 
-// Sends what is kept, oldest first, each report with its photos. A refused report is dropped; one
-// the network did not carry, or one sent too soon after the last, stays for the next time, and so
+// Sends what is kept, oldest first, each report with its photos. A refused report stays with why, on whatever page it
+// was turned down, and goes no more; one the network did not carry, or one sent too soon after the last, stays for the next time, and so
 // does one that arrived without all its photos: sent again, it is the same ticket and each photo is kept once. One that
 // waits for a limit of the phone itself leaves the next its try: an old one never holds back an emergency now.
 // Photos that wait never hold back the reports after theirs. One that arrives is told at once, not after its photos.
@@ -261,8 +260,12 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
       if (photos === null) continue;
       photosRefused += photos;
     } else if (answer.kind === "refused" && !waits(answer)) {
-      refused.push({ clientId: report.clientId, envelope: answer.envelope });
-      tell({ clientId: report.clientId, refused: answer.envelope });
+      if (!report.arrived) {
+        refused.push({ clientId: report.clientId, envelope: answer.envelope });
+        keepReport({ ...report, photos: undefined, refused: answer.envelope });
+        tell();
+        continue;
+      }
     } else {
       if (answer.kind === "unreachable" || keepsTap(answer)) break;
       reasons.set(report.clientId, answer.envelope);
@@ -279,10 +282,10 @@ const pressed = new Set<string>();
 let first: string | undefined;
 const tried = new Set<string>();
 
-// Whether one goes by itself: not once it was kept here for over 14 days, unless its reporter sends it or the desk has
-// it and only its photos wait.
+// Whether one goes by itself: not once the desk turned it down, nor once it was kept here for over 14 days, unless its
+// reporter sends it or the desk has it and only its photos wait.
 export const goesByItself = (one: OfflineReport) =>
-  one.arrived === true || pressed.has(one.clientId) || !keptTooLong(0, ageOf(one));
+  one.refused === undefined && (one.arrived === true || pressed.has(one.clientId) || !keptTooLong(0, ageOf(one)));
 
 // One run at a time: a page that asks while one is on its way is told how that one ends. A press that came after that
 // one's last try has a run of its own.

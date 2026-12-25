@@ -103,7 +103,7 @@ function KeptReport({
   onGone,
 }: {
   readonly report: OfflineReport;
-  // A press made it go: sent, turned down, or taken off this phone.
+  // A press made it go: sent, or taken off this phone.
   readonly onGone: (removed: boolean) => void;
 }) {
   const t = useText();
@@ -114,6 +114,10 @@ function KeptReport({
   // One kept too long to go by itself says so until it was tried: from then on it goes like any other.
   const [asks] = useState(!goesByItself(report));
   const heading = `kept-${report.clientId}`;
+  // The button pressed goes when the desk turns it down: the focus goes to why.
+  const why = `${heading}-why`;
+  const [turnedDown, setTurnedDown] = useState(0);
+  useFocusOnChange(why, turnedDown);
   const at = savedAt(report.takenAtMs);
   const sendNow = async () => {
     setTrying(true);
@@ -122,8 +126,9 @@ function KeptReport({
       new Promise((resolve) => setTimeout(resolve, PRESS_MS)),
     ]);
     setTrying(false);
-    if (waitingReports().some((one) => one.clientId === report.clientId))
-      return setFailed((last) => ({ limit: whyItWaits(report.clientId), tries: (last?.tries ?? 0) + 1 }));
+    const left = waitingReports().find((one) => one.clientId === report.clientId);
+    if (left?.refused) return setTurnedDown((count) => count + 1);
+    if (left) return setFailed((last) => ({ limit: whyItWaits(report.clientId), tries: (last?.tries ?? 0) + 1 }));
     onGone(false);
     // Laporan saya lists it from here on.
     if (run.sent.length > 0) void revalidate();
@@ -137,33 +142,41 @@ function KeptReport({
         <p className="tabular-nums">
           {t("emergency.kept.body", { date: longDate(t, at), time: clockTime(at), zone: at.zone })}
         </p>
-      ) : failed === null ? (
+      ) : failed === null && report.refused === undefined ? (
         <p>{waitingText(t, online, null, report.clientId)}</p>
       ) : null}
-      {asks && failed === null ? <p>{t("emergency.kept.old")}</p> : null}
-      <Button
-        type="button"
-        variant="accent"
-        busyLabel={trying ? t("emergency.sending") : null}
-        onClick={() => void sendNow()}
-      >
-        <Icon name="send" className="size-5" />
-        {t("emergency.offline.sendNow")}
-      </Button>
-      {failed === null ? null : (
-        // Another try takes the words off, not their room.
-        <div className={trying ? "invisible" : undefined}>
-          <Notice key={failed.tries} kind="error">
-            <p>{waitingText(t, online, failed.limit, report.clientId)}</p>
-          </Notice>
+      {report.refused ? (
+        <div id={why} tabIndex={-1}>
+          <TurnedDown envelope={report.refused} />
         </div>
+      ) : (
+        <>
+          {asks && failed === null ? <p>{t("emergency.kept.old")}</p> : null}
+          <Button
+            type="button"
+            variant="accent"
+            busyLabel={trying ? t("emergency.sending") : null}
+            onClick={() => void sendNow()}
+          >
+            <Icon name="send" className="size-5" />
+            {t("emergency.offline.sendNow")}
+          </Button>
+          {failed === null ? null : (
+            // Another try takes the words off, not their room.
+            <div className={trying ? "invisible" : undefined}>
+              <Notice key={failed.tries} kind="error">
+                <p>{waitingText(t, online, failed.limit, report.clientId)}</p>
+              </Notice>
+            </div>
+          )}
+        </>
       )}
       <RemoveKept clientId={report.clientId} onAnswer={onGone} />
     </section>
   );
 }
 
-// What became of one: the desk's answer, or that its reporter took it off this phone.
+// What became of one: it reached the desk, or its reporter took it off this phone.
 type Told = DeskAnswer | { readonly clientId: string; readonly removed: true };
 const withLast = (told: readonly Told[], one: Told): readonly Told[] => [
   ...told.filter(({ clientId }) => clientId !== one.clientId),
@@ -171,7 +184,8 @@ const withLast = (told: readonly Told[], one: Told): readonly Told[] => [
 ];
 
 // Emergency reports that wait on this phone, which only the phone knows of: they are drawn once the page runs, before
-// it is painted again. What becomes of one is told in their place. The one-tap page tells of its own report itself.
+// it is painted again, and those the desk turned down, until they are taken off. What becomes of one is told in their
+// place. The one-tap page tells of its own report itself.
 export function KeptReports({ except = null }: { readonly except?: string | null }) {
   const t = useText();
   const [waiting, setWaiting] = useState<readonly OfflineReport[]>([]);
@@ -194,19 +208,15 @@ export function KeptReports({ except = null }: { readonly except?: string | null
     <div className="flex flex-col gap-3">
       {told.length === 0 ? null : (
         <div id="kept-told" tabIndex={-1} className="flex flex-col gap-3">
-          {told.map((one) =>
-            "refused" in one ? (
-              <TurnedDown key={one.clientId} envelope={one.refused} />
-            ) : (
-              <Notice key={one.clientId} kind="success">
-                <p>
-                  {"removed" in one
-                    ? t("emergency.kept.removed")
-                    : t("emergency.sent", { ticketNumber: one.sent.ticketNumber })}
-                </p>
-              </Notice>
-            ),
-          )}
+          {told.map((one) => (
+            <Notice key={one.clientId} kind="success">
+              <p>
+                {"removed" in one
+                  ? t("emergency.kept.removed")
+                  : t("emergency.sent", { ticketNumber: one.sent.ticketNumber })}
+              </p>
+            </Notice>
+          ))}
         </div>
       )}
       {kept.map((report) => (

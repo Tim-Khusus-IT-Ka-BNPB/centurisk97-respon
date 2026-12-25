@@ -144,18 +144,39 @@ describe("emergency reports that wait on this phone", () => {
     expect(screen.queryByText(old)).toBeNull();
   });
 
-  test("one the desk turns down goes, with why", async () => {
+  test("one the desk turns down stays with why until it is taken off, and is not sent again", async () => {
     keep();
-    draw();
+    const view = draw();
     await screen.findByText("Laporan darurat belum terkirim");
     const drawn = loader.mock.calls.length;
     const fields = [{ fieldId: "place", copyKey: "fieldError.emergency.outside", params: {} }];
     answer(() => Response.json(envelope("request.invalidFields", { fields }), { status: 422 }));
     press("Kirim sekarang");
     const why = await screen.findByText(/^Titik ini di luar Indonesia/);
-    expect(cards()).toEqual([]);
     await waitFor(() => expect(why.closest("[tabindex]")).toBe(document.activeElement));
     expect(loader.mock.calls.length).toBe(drawn);
+    // The same on whatever page is opened next, wherever it was turned down.
+    view.unmount();
+    draw();
+    const card = within(await screen.findByRole("region", { name: "Laporan darurat belum terkirim" }));
+    expect(card.getByText(/^Disimpan di ponsel ini pada/)).toBeTruthy();
+    expect(card.getByText(/^Titik ini di luar Indonesia/)).toBeTruthy();
+    expect(card.queryByRole("button", { name: "Kirim sekarang" })).toBeNull();
+    press("Hapus laporan ini");
+    press("Ya, hapus");
+    expect(await screen.findByText("Laporan dihapus dari ponsel ini.")).toBeTruthy();
+    expect(keptReports()).toEqual([]);
+  });
+
+  test("one turned down on a phone that stores nothing says only why", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("refused");
+    });
+    keep({ refused: envelope("request.refused") });
+    draw();
+    const card = await screen.findByRole("region", { name: "Laporan darurat belum terkirim" });
+    expect(within(card).getByRole("alert").textContent).toBe(text("error.request.refused"));
+    expect(card.textContent).not.toMatch(/disimpan di ponsel ini/i);
   });
 
   test("one that goes by itself is told in its place, and moves nobody", async () => {

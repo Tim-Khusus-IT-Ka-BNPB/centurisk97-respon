@@ -350,6 +350,38 @@ describe("with no signal", () => {
     await act(async () => void dispatchEvent(new Event("online")));
     expect(point().getByText(/Titik ini di luar Indonesia/)).toBeTruthy();
     expect(screen.queryByText(WAITING)).toBeNull();
+    // Both stay with why: a new press leaves this one to a card of its own, as the other has.
+    const cards = () => screen.getAllByRole("region", { name: "Laporan darurat belum terkirim" });
+    expect(cards()).toHaveLength(1);
+    fireEvent.click(point().getByRole("button", { name: "Hapus laporan ini" }));
+    fireEvent.click(point().getByRole("button", { name: "Tidak" }));
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    fireEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
+    await screen.findByText(/^Tidak ada sinyal/);
+    expect(cards()).toHaveLength(2);
+    for (const card of cards()) expect(within(card).getByText(/Titik ini di luar Indonesia/)).toBeTruthy();
+  });
+
+  test("one turned down is taken off the page that says why, and one from before is a card, not what the page tells", async () => {
+    const refused = {
+      ...envelope("request.invalidFields"),
+      fields: [{ fieldId: "place", copyKey: "fieldError.emergency.outside", params: {} }],
+    };
+    const own = { clientId: "turned-down", lat: 5, lon: 97, accuracyM: 9, takenAtMs: SAVED_AT };
+    localStorage.setItem("respon-offline-reports", JSON.stringify([own]));
+    answer(() => Response.json(refused, { status: 422 }));
+    const view = draw();
+    await waitFor(() => expect(point().queryByText(/Titik ini di luar Indonesia/)).toBeTruthy());
+    view.unmount();
+    draw();
+    const card = within(await screen.findByRole("region", { name: "Laporan darurat belum terkirim" }));
+    expect(card.getByText(/Titik ini di luar Indonesia/)).toBeTruthy();
+    expect(point().getByRole("button", { name: "Kirim titik lokasi sekarang" })).toBeTruthy();
+    expect(calls).toHaveLength(1);
+    fireEvent.click(card.getByRole("button", { name: "Hapus laporan ini" }));
+    fireEvent.click(card.getByRole("button", { name: "Ya, hapus" }));
+    expect(await screen.findByText("Laporan dihapus dari ponsel ini.")).toBeTruthy();
+    expect(localStorage.getItem("respon-offline-reports")).toBeNull();
   });
 
   test("the point is told as sent as soon as it is in, its photos still going; one kept before never answers for a new press", async () => {

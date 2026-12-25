@@ -140,12 +140,12 @@ describe("reports kept on the phone", () => {
     expect(isStored("last")).toBe(true);
   });
 
-  test("sent oldest first: sent and refused go, the network's failure and too soon stay", async () => {
+  test("sent oldest first: a sent one goes, a refused one stays with why, the network's failure and too soon wait", async () => {
     for (const id of ["a", "b", "taken", "c", "d"]) keepReport(report(id));
     const answers = {
       a: { kind: "ok", body: SENT },
       b: refusedWith(422),
-      // Its id is another reporter's report: refused for good, it never holds up the ones behind it.
+      // Its id is another reporter's report: refused for good, it is not sent again and never holds up the ones behind.
       taken: refusedWith(409),
       c: refusedWith(429),
     } as const;
@@ -156,18 +156,26 @@ describe("reports kept on the phone", () => {
       sent: [SENT],
       refused,
       photosRefused: 0,
-      left: 2,
+      left: 4,
     });
     // Too soon after the last: the page may say so.
     expect([whyItWaits("c"), whyItWaits("d")]).toEqual([envelope("request.refused"), null]);
-    expect(keptReports().map((one) => one.clientId)).toEqual(["c", "d"]);
+    const why = envelope("request.refused");
+    expect(keptReports().map((one) => [one.clientId, one.refused])).toEqual([
+      ["c", undefined],
+      ["d", undefined],
+      ["b", why],
+      ["taken", why],
+    ]);
     dropReport("c");
+    post.mockClear();
     expect(await sendKept(post as never, none)).toEqual({
       sent: [],
       refused: [],
       photosRefused: 0,
-      left: 1,
+      left: 3,
     });
+    expect(post.mock.calls.map(([one]) => one.clientId)).toEqual(["d"]);
     expect(none).not.toHaveBeenCalled();
   });
 
@@ -254,6 +262,26 @@ describe("reports kept on the phone", () => {
     expect(sent).toEqual(["0:AQ==", "1:Ag==", "2:Aw=="]);
   });
 
+  test("one turned down keeps no photos, is not sent again though it was pressed, and one that had arrived is over", async () => {
+    const photos = [{ jpeg: "AQ==", fix: null }];
+    keepReport({ ...report("no"), photos });
+    keepReport({ ...report("there"), photos, arrived: true });
+    const post = vi.fn(async (_one: OfflineReport) => refusedWith(409));
+    const postPhoto = vi.fn();
+    const why = envelope("request.refused");
+    expect(await sendKept(post, postPhoto, undefined, "no")).toMatchObject({
+      refused: [{ clientId: "no", envelope: why }],
+      left: 1,
+    });
+    expect(postPhoto).not.toHaveBeenCalled();
+    expect(waitingReports()).toEqual([{ ...report("no", expect.any(Number) as never), refused: why }]);
+    const send = vi.fn(async () => undefined);
+    sendWhileOpen(send)();
+    expect(send).not.toHaveBeenCalled();
+    expect(await removeReport("no")).toBe(true);
+    expect(waitingReports()).toEqual([]);
+  });
+
   test("photos that wait never hold back the next report", async () => {
     keepReport({ ...report("a"), photos: [{ jpeg: "AQ==", fix: null }] });
     keepReport(report("b"));
@@ -317,7 +345,7 @@ describe("a kept report taken off the phone by its reporter", () => {
       // It arrived, though its photos wait here still.
       { kind: "ok" as const, body: SENT },
     ];
-    for (const [at, gone] of [false, false, true, false].entries()) {
+    for (const [at, gone] of [false, true, true, false].entries()) {
       const id = `going-${at}`;
       keepReport({ ...report(id), photos: at === 3 ? [photo] : [] });
       const told = vi.fn();
@@ -333,12 +361,7 @@ describe("a kept report taken off the phone by its reporter", () => {
       await sendKept(post, async () => ({ kind: "unreachable" }));
       expect(await removing, id).toBe(gone);
       expect(told.mock.calls[0], id).toEqual([
-        [
-          { clientId: id, sent: SENT },
-          { clientId: id, refused: envelope("request.refused") },
-          undefined,
-          { clientId: id, sent: SENT },
-        ][at],
+        [{ clientId: id, sent: SENT }, undefined, undefined, { clientId: id, sent: SENT }][at],
       ]);
       expect(ids()).toEqual([]);
       leave();
