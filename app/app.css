@@ -17,10 +17,6 @@
 :root {
   /* The picked part of a segmented switch. */
   --thumb: oklch(100% 0 0);
-  /* Health care's green: the health centres among the numbers near a report. */
-  --care: oklch(47% 0.12 155);
-  --on-care: oklch(100% 0 0);
-  --care-tint: oklch(96% 0.03 155);
   /* Reports nobody has handled yet, on dots and markers; words sit beside it. */
   --open: oklch(62% 0.15 58);
   --on-open: oklch(100% 0 0);
@@ -32,8 +28,6 @@
   --on-siaga: oklch(25% 0.07 256);
   --awas: oklch(67% 0.18 45);
   --on-awas: oklch(22% 0.07 256);
-  /* BNPB's orange, dark enough to be read as text on the page. */
-  --accent-ink: oklch(54% 0.15 50);
   /* The emergency red, read as words on the page or the header: 112. */
   --signal-ink: var(--signal);
   /* Shallow water beside the navy: the ground of a band or a quiet panel on a public page. */
@@ -46,9 +40,6 @@
 /* Dark: picked with the theme switch. */
 :root[data-theme="dark"] {
   --thumb: oklch(36% 0.05 256);
-  --care: oklch(74% 0.13 155);
-  --on-care: oklch(17% 0.03 256);
-  --care-tint: oklch(26% 0.04 155);
   --open: oklch(80% 0.13 75);
   --on-open: oklch(17% 0.03 256);
   /* Near one lightness, so the pale yellow is not the loudest of the three on a dark page. */
@@ -58,7 +49,6 @@
   --on-siaga: oklch(17% 0.03 256);
   --awas: oklch(70% 0.18 45);
   --on-awas: oklch(17% 0.03 256);
-  --accent-ink: oklch(80% 0.13 65);
   --signal-ink: oklch(71% 0.17 27);
   --shoal: oklch(22.5% 0.042 245);
   --route-land: oklch(31% 0.055 250);
@@ -67,16 +57,12 @@
 
 @theme inline {
   --color-thumb: var(--thumb);
-  --color-care: var(--care);
-  --color-on-care: var(--on-care);
-  --color-care-tint: var(--care-tint);
   --color-waspada: var(--waspada);
   --color-on-waspada: var(--on-waspada);
   --color-siaga: var(--siaga);
   --color-on-siaga: var(--on-siaga);
   --color-awas: var(--awas);
   --color-on-awas: var(--on-awas);
-  --color-accent-ink: var(--accent-ink);
   --color-signal-ink: var(--signal-ink);
   --color-shoal: var(--shoal);
   --color-route-land: var(--route-land);
