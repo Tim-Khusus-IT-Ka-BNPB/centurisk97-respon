@@ -106,7 +106,8 @@ type ShellProps = {
   readonly children: ReactNode;
 };
 
-const REFUSALS = new Set(["draft.nothingToUndo", "draft.backLimit"]);
+// "Kembali" with nowhere to go back to.
+export const REFUSALS = new Set(["draft.nothingToUndo", "draft.backLimit"]);
 
 // A place search that did not come back: the words typed stay in the field, and "Cari lagi" asks again.
 function SearchAgain({ onFocus }: { readonly onFocus: ReturnType<typeof useKeptFocus> }) {

@@ -176,6 +176,32 @@ describe("the draft page", () => {
     expect(document.activeElement).toBe(box);
   });
 
+  test("a kembali that found nothing to undo does not follow the reporter to the next question", async () => {
+    let revision = SAMPLE_DRAFTS.numberForm.revision;
+    const nothing = {
+      error: { code: "draft.nothingToUndo", copyKey: "error.draft.nothingToUndo", params: {} },
+      fields: [],
+      retryAt: null,
+      draft: null,
+    } as ErrorEnvelope;
+    renderPage(<LivePage />, {
+      loader: () => page({ ...SAMPLE_DRAFTS.numberForm, revision }),
+      action: async ({ request }) => {
+        if ((await request.formData()).has("text"))
+          return { envelope: nothing, posted: { text: ["kembali"] }, networkLost: false } satisfies DraftActionData;
+        revision += 1;
+        return null;
+      },
+    });
+    const box = (await screen.findByRole("textbox", { name: "Pesan" })) as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: "kembali" } });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
+    await screen.findByText("Belum ada jawaban yang bisa dibatalkan.");
+    fireEvent.click(screen.getByRole("button", { name: "Tidak ada semua" }));
+    await waitFor(() => expect(box.isConnected).toBe(false));
+    expect((screen.getByRole("textbox", { name: "Pesan" }) as HTMLTextAreaElement).value).toBe("");
+  });
+
   test("words typed and not sent stay in the box while cards are answered; a message sent leaves it empty", async () => {
     let revision = SAMPLE_DRAFTS.numberForm.revision;
     let lost = false;

@@ -9,7 +9,7 @@ import { isLimit, problemOf, problemText } from "../../lib/envelope";
 import { useBusy, useFocusOnChange, useWaitingUntil } from "../../lib/hooks";
 import { useText } from "../../lib/text";
 import { postedValue } from "../../lib/turnForm";
-import { useDraftView } from "./cards/CardShell";
+import { REFUSALS, useDraftView } from "./cards/CardShell";
 import { useCharCount } from "./cards/FormCards";
 import { talkColumn } from "./ReportFrame";
 
@@ -96,11 +96,13 @@ function OpenBox() {
   const text = postedValue(posted, "text", unsent.get(draftId) ?? "");
   const count = useCharCount(text);
   const onItsWay = String(useNavigation().formData?.get("text") ?? "");
-  // A message on its way is unsent no longer; one that was not taken is so again, as the box holds it.
+  const undo = envelope !== null && REFUSALS.has(envelope.error.code);
+  // A message on its way is unsent no longer; one that was not taken is so again, as the box holds it. A "kembali"
+  // that found nothing to undo is not worth keeping.
   useEffect(() => {
     if (onItsWay !== "") unsent.delete(draftId);
-    else if (posted?.text) unsent.set(draftId, (document.getElementById("text") as HTMLTextAreaElement).value);
-  }, [onItsWay, posted, draftId]);
+    else if (posted?.text && !undo) unsent.set(draftId, (document.getElementById("text") as HTMLTextAreaElement).value);
+  }, [onItsWay, posted, undo, draftId]);
   const busy = useBusy("message");
   const retryAt = envelope?.retryAt ? Date.parse(envelope.retryAt.utc) : null;
   const waiting = useWaitingUntil(retryAt);
