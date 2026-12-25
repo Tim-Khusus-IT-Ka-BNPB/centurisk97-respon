@@ -58,9 +58,9 @@ function neighbourhoodSaid(words: string): Press | null {
   return rt === "" && rw === "" ? null : press([], { rt, rw });
 }
 
-const NOTHING_MORE = /^(?:tidak(?: ada)?|lanjut|cukup|selesai|sudah)$/;
+const NOTHING_MORE = /^(?:tidak(?: ada)?|lanjut|cukup|sudah|(?:s?udah )?selesai)$/;
 const NO_PHOTO =
-  /^(?:(?:(?:maaf|saya|kami|aku|gue) )*tidak(?: ada| punya| bisa)?(?: kirim| mengirim)?(?: foto(?:nya)?)?|lanjut|lewati|skip|selesai)$/;
+  /^(?:(?:(?:maaf|saya|kami|aku|gue) )*tidak(?: ada| punya| bisa)?(?: kirim| mengirim)?(?: foto(?:nya)?)?|lanjut|lewati|skip|(?:s?udah )?selesai)$/;
 
 // "Ya, batalkan saja", and "gak jadi pak, salah pencet". A "batal" alone asks again: it is what opened the question.
 const LEFT_OUT = "ya|iya|saja|aja|dulu|deh|laporan|laporannya|kabar|kabarnya|ini|pak|bu|min|kak|maaf";
@@ -78,6 +78,28 @@ export function decidedInWords(card: Card, text: string): "confirm" | "dismiss" 
     LANGUAGES.some((label) => spoken(label(`card.confirm.${card.confirmId}.${button}`)) === spoken(text));
   if (CANCELS.test(typed) || says("accept")) return "confirm";
   return KEEPS.test(typed) || says("back") ? "dismiss" : null;
+}
+
+// "Ubah korban", "tolong ganti waktu kejadiannya pak".
+const CHANGES = new RegExp(
+  "^(?:(?:tolong|mohon|saya|aku|mau|ingin|bisa) )*(?:ubah|ganti|edit)(?:kan)? (?:(?:data|jumlah|bagian) )?" +
+    `(.+?)(?:nya)?(?: (?:${COURTESY}|ini|dong))*$`,
+);
+const WHEN = /^(?:waktu|jam|tanggal)$/;
+
+// The part of the summary whose "Ubah" these words are, by its name or that of an answer in it. The place and its RT
+// have no "Ubah": what is said of them is the story's.
+const NOT_REOPENED = ["place", "neighbourhood"];
+export function reopenedInWords(card: Card, text: string): string | null {
+  if (card.kind !== "summary" || card.followUp) return null;
+  const named = CHANGES.exec(wordsOf(text).join(" "))?.[1]?.replace(WHEN, "waktu kejadian");
+  const isNamed = (labelKey: string) => wordsOf(copy.text(labelKey)).join(" ") === named;
+  const part = card.groups.find(
+    ({ groupId, rows }) =>
+      isNamed(`group.${groupId}.label`) ||
+      rows.some(({ fieldId }) => !NOT_REOPENED.includes(fieldId) && isNamed(`field.${fieldId}.label`)),
+  );
+  return part?.groupId ?? null;
 }
 
 // Words that say no more than a button of the card does are its press: no model is asked, and the question is

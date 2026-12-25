@@ -55,7 +55,7 @@ import {
   type TurnInput,
   type TurnOutcome,
 } from "../domain/turn/engine";
-import { classifyFreeText, isChatter, wishesPhoto } from "../domain/turn/freeText";
+import { classifyFreeText, isChatter, isRemark, wishesPhoto } from "../domain/turn/freeText";
 import { nextQuestion } from "../domain/turn/next";
 import { atomically, changedOne, inTurn, type Query, run, sql } from "../platform/database";
 import type { Principal } from "../ports/identity";
@@ -66,7 +66,7 @@ import { answerLine, extractFrom } from "./extract";
 import { checkLimits, type LimitCheck, type LimitRefusal, sendLimitOf, sendOpensAt } from "./limits";
 import { type ModelBudget, turnBudget } from "./modelCall";
 import { locatePlace, searchPlaces } from "./places";
-import { decidedInWords, pressedInWords } from "./pressed";
+import { decidedInWords, pressedInWords, reopenedInWords } from "./pressed";
 import { withQuakes } from "./quakes";
 import { withSameEvent } from "./sameEvent";
 import { withStorySteps } from "./storySteps";
@@ -370,10 +370,13 @@ async function prepare(
         input: { kind: "refused", topic: kind.topic },
         messages: [{ speaker: "reporter", textMasked: maskText(visible(request.text), reporter) }],
       };
-    // At the review a photo wish alone opens the photo card; anywhere else, and with more in it, it is read as the story.
-    if (kind.kind === "photos" && question.kind === "summary")
+    // At the review a photo wish alone opens the photo card; anywhere else, and with more in it, it is read as the
+    // story. "Ubah korban" opens that part there, as its own "Ubah" does.
+    const reopened =
+      kind.kind === "photos" && question.kind === "summary" ? "photos" : reopenedInWords(card, request.text);
+    if (reopened)
       return {
-        input: { kind: "editGroup", groupId: "photos" },
+        input: { kind: "editGroup", groupId: reopened as GroupId | "photos" },
         messages: [{ speaker: "reporter", textMasked: maskText(visible(request.text), reporter) }],
       };
     if (kind.kind === "status") {
@@ -386,7 +389,8 @@ async function prepare(
     const message = maskText(visible(request.text), reporter);
     if (isChatter(question, message))
       return { input: { kind: "chatter" }, messages: [{ speaker: "reporter", textMasked: message }] };
-    const extraction = await extractFrom(bindings, draft, content, message, draft.templatesOnly, budget);
+    const byCode = draft.templatesOnly || isRemark(message);
+    const extraction = await extractFrom(bindings, draft, content, message, byCode, budget);
     const messages: NewMessage[] = [
       {
         speaker: "reporter",

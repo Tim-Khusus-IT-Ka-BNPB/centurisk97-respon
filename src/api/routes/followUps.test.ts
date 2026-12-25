@@ -285,6 +285,22 @@ describe("news for a sent report", () => {
     expect(await versions(ticket)).toHaveLength(3);
   });
 
+  test("what is wrong with the sent report, or that it is over, is news in the shortest words", async () => {
+    const { phone, ticket } = await sentReport();
+    let draft = await opened(phone, ticket);
+    const answered = () => draft.transcript.at(-2);
+    draft = await say(phone, draft, "ok");
+    expect(answered()).toMatchObject({ copyKey: "error.followUp.nothingNew" });
+    for (const text of ["lokasinya salah", "belum selesai"]) draft = await say(phone, draft, text);
+    expect(followUpOf(draft)?.changes.map(({ fieldId }) => fieldId)).toEqual(["chronology"]);
+    draft = await say(phone, draft, "kirim");
+    expect(answered()).toMatchObject({ copyKey: "reply.pressSendNews", params: { button: "card.followUp.send" } });
+    expect((await send(phone, draft)).status).toBe(201);
+    expect(JSON.stringify((await versions(ticket)).at(-1)?.fields.chronology)).toContain(
+      "lokasinya salah. belum selesai.",
+    );
+  });
+
   test("a line that tells of people and of a photo to come is news in words, then opens the photos", async () => {
     const { phone, ticket } = await sentReport();
     let draft = await say(phone, await opened(phone, ticket), "Ada 2 orang tertimbun di sini, saya kirim foto");

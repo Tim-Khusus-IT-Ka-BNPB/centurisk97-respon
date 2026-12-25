@@ -44,7 +44,8 @@ const STATUS_WORDS = /^(?:cek )?status(?: laporan(?: saya)?)?$/i;
 const PHOTO_WORDS = /\b(?:foto|gambar|video)(?:nya)?\b/i;
 // "Kirim", "mengirimkan", "ngirim", "nambahin", "lampirkan".
 const SEND = "(?:me|men|meng|n|ng)?(?:kirim|irim|tambah|ambah|unggah|lampir)(?:kan|in)?";
-const PHOTO_WISH = new RegExp(`\\b(?:mau|ingin|pengen|pingin|${SEND}|upload|coba|bisa|ada)\\b`, "i");
+const CHANGE = "(?:ubah|ganti|edit|hapus)(?:kan|in)?|salah(?! satu)";
+const PHOTO_WISH = new RegExp(`\\b(?:mau|ingin|pengen|pingin|${SEND}|${CHANGE}|upload|coba|bisa|ada)\\b`, "i");
 export const wishesPhoto = (text: string): boolean => PHOTO_WORDS.test(text) && PHOTO_WISH.test(text);
 // The words of a wish and nothing else: how it is asked, who asks it, and that it is of what happened. Any other word
 // tells the officers something ("ada foto jenazah"), so the line is read as the story.
@@ -52,7 +53,7 @@ const ONLY_WISH = new RegExp(
   `^(?:${[
     "(?:foto|gambar|video)(?:nya)?",
     "mau|ingin|pengen|pingin|coba|bisa(?:kah)?|ada|minta|mohon|tolong|boleh(?:kah)?|izin|ijin",
-    `${SEND}|upload`,
+    `${SEND}|${CHANGE}|upload`,
     "saya|aku|gue|gw|kami|kita|pak|bu|kak|mas|mbak|min|admin|sigap",
     "ya|yah|dong|deh|nih|sih|kok|kan|lah|dulu|lagi|juga|dan|atau|untuk|buat|dari|di|yang|sini|ini|itu|sekarang|beberapa",
     "gimana|bagaimana|cara(?:nya)?|kenapa|apa(?:kah)?|tidak|gak?|gk|nggak?|enggak|tdk|tak|gabisa|belum",
@@ -81,7 +82,7 @@ const TO_SIGAP = new RegExp(
   `^(?:${[
     "(?:di)?(?:kirim|ubah|ganti|edit|hapus|batal|lanjut)(?:kan)?|lewati|tunggu|sebentar|foto(?:nya)?",
     "send|submit|change|delete|cancel|next|skip|wait",
-    "ya|iya|ok|oke|okay|okey|sip|siap|baik|benar|bener|betul|sudah|udah|cukup|selesai|belum|salah|bukan|jangan",
+    "ya|iya|ok|oke|okay|okey|sip|siap|baik|benar|bener|betul|sudah|udah|cukup|selesai|belum|salah|keliru|bukan|jangan",
     "tidak|gak?|gk|e?ngg?ak?|tdk|tak|yes|no|correct|wrong|done",
     "terima|kasih|makasih|thanks|thank",
   ].join("|")})$`,
@@ -97,17 +98,35 @@ const BESIDE_THEM = new RegExp(
 // "Tolong" goes with a command alone: anywhere else it may call for help.
 const PLEASE_DO = /\btolong (?=(?:di)?(?:kirim|ubah|ganti|edit|hapus|batal|tunggu))/g;
 
-// A line of those words alone tells the officers nothing, so it is never the story: "sudah benar semua", "ubah lokasi".
-// Any other word in it makes it one, and so does a card it answers.
+// What they tell the officers all the same: that something is wrong or is to be changed, or that it is over or not yet.
+const REMARK = new RegExp(
+  "\\b(?:salah|keliru|bukan|wrong|(?:di)?(?:ubah|ganti|edit)(?:kan)?|change|" +
+    "(?:belum|tidak|gak?|gk|e?ngg?ak?|tdk|tak) (?:benar|bener|betul)|" +
+    "(?:sudah|udah|belum|tidak|gak?|gk|e?ngg?ak?|tdk|tak|semua(?:nya)?) selesai)\\b",
+);
+
+function toSigap(text: string): "chatter" | "remark" | null {
+  const said = withoutTokens(folded(text)).replace(PLEASE_DO, "");
+  const words = wordsOf(said);
+  if (!words.some((word) => TO_SIGAP.test(word))) return null;
+  if (!words.every((word) => TO_SIGAP.test(word) || BESIDE_THEM.test(word))) return null;
+  return REMARK.test(said) && !PHOTO_WORDS.test(said) ? "remark" : "chatter";
+}
+
+// "Lokasinya salah", "ubah lokasi", "belum selesai": short words that are the story's, whatever a model makes of them.
+export const isRemark = (text: string): boolean => toSigap(text) === "remark";
+
+// A line of those words alone tells the officers nothing else, so it is never the story: "sudah benar semua", "kirim".
+// Any other word in it makes it one, and so does a card it answers. A bare "salah" under a question only asks it again.
 export function isChatter(question: Question, text: string): boolean {
   if (question.kind === "textQuestion") return false;
   if (question.kind === "numberForm" && NONE_WORDS.test(spoken(text))) return false;
   if (question.kind === "eventTime" && namesATime(text)) return false;
-  const words = wordsOf(withoutTokens(folded(text)).replace(PLEASE_DO, ""));
-  return (
-    words.some((word) => TO_SIGAP.test(word)) && words.every((word) => TO_SIGAP.test(word) || BESIDE_THEM.test(word))
-  );
+  return toSigap(text) === "chatter" || (question.kind !== "summary" && isRemark(text) && longWords(text).length < 2);
 }
+
+// The words of a line that may tell something: a shorter one is mostly "di" or "pak".
+const longWords = (text: string): string[] => wordsOf(text).filter((word) => word.length > 3);
 
 export type StoryResult =
   | {
@@ -271,13 +290,13 @@ export function answeredFor(content: DraftContent, message: string): FieldStates
   return { hazardType };
 }
 
-// Whether a message holds words of its own beside the ones its answers quote; one alone is mostly "di" or "pak". Those
-// of a correction, and what it says is not so, are none.
+// Whether a message holds words of its own beside the ones its answers quote. Those of a correction, and what it says is
+// not so, are none.
 function tellsMore(message: MaskedText, answers: readonly { readonly quote: string }[], correction: boolean): boolean {
   let rest = withoutTokens(folded(message));
   for (const { quote } of answers) rest = rest.replace(folded(quote), "");
   if (correction) rest = withoutRefused(rest);
-  return wordsOf(rest).filter((word) => word.length > 3 && !(correction && isCorrecting(word))).length > 1;
+  return longWords(rest).filter((word) => !(correction && isCorrecting(word))).length > 1;
 }
 
 // Whether an answer now says something else than the words of it the chronology tells: the words that changed it

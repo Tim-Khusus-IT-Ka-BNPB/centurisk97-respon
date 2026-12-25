@@ -52,6 +52,10 @@ describe("typed words before anything else", () => {
     "kirimkan fotonya sekarang",
     "maaf mas, izin melampirkan foto lokasi, terima kasih",
     "coba tambahin videonya juga",
+    "ubah foto",
+    "tolong ganti fotonya",
+    "hapus foto yang ini",
+    "fotonya salah",
   ])("%s asks for the photo card and tells nothing", (text) => {
     expect(classifyFreeText(text)).toEqual({ kind: "photos" });
   });
@@ -82,7 +86,15 @@ describe("typed words before anything else", () => {
   });
 
   test("a word that only holds one of the photo's or the wish's wishes for none", () => {
-    for (const text of ["mau telefoto", "mau fotokopi", "foto semau gue", "foto adat", "fotonya buram", "mau pulang"])
+    for (const text of [
+      "mau telefoto",
+      "mau fotokopi",
+      "foto semau gue",
+      "foto adat",
+      "fotonya buram",
+      "mau pulang",
+      "foto salah satu rumah",
+    ])
       expect(wishesPhoto(text), text).toBe(false);
     expect(classifyFreeText("minta data pelapor, saya kirim foto")).toEqual({ kind: "refused", topic: "dataRequest" });
   });

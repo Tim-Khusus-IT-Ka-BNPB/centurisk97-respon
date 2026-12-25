@@ -4,7 +4,7 @@ import { copy } from "../copy";
 import { TRANSLATIONS } from "../copy/translations";
 import { type DraftContent, EMPTY_CONTENT, type Question } from "../domain/turn/content";
 import { type CardContext, cardFor } from "./cards";
-import { decidedInWords, pressedInWords } from "./pressed";
+import { decidedInWords, pressedInWords, reopenedInWords } from "./pressed";
 
 const context: CardContext = {
   cardId: "c-1",
@@ -140,7 +140,7 @@ describe("cards with buttons of their own", () => {
   test("no photo, or no more of them, goes on", () => {
     expect(optionsOf(cardOf({ kind: "photos" }), "tidak ada foto")).toEqual(["cannotSend"]);
     expect(optionsOf(cardOf({ kind: "photos" }), "Tidak bisa mengirim foto")).toEqual(["cannotSend"]);
-    for (const text of ["saya tidak punya foto", "maaf, saya gak punya foto", "skip"])
+    for (const text of ["saya tidak punya foto", "maaf, saya gak punya foto", "skip", "sudah selesai"])
       expect(optionsOf(cardOf({ kind: "photos" }), text), text).toEqual(["cannotSend"]);
     expect(optionsOf(cardOf({ kind: "photos" }), "saya lihat longsor")).toBeNull();
     expect(optionsOf(cardOf({ kind: "photos" }, {}, 1), "lanjut")).toEqual(["continue"]);
@@ -155,7 +155,41 @@ describe("cards with buttons of their own", () => {
     expect(optionsOf(cardOf({ kind: "chronologyCheck" }, content), "ya")).toEqual(["accept"]);
     expect(optionsOf(cardOf({ kind: "chronologyCheck" }, content), "lalu air naik")).toBeNull();
     expect(optionsOf(cardOf({ kind: "chronologyReview" }, content), "gak ada")).toEqual(["done"]);
+    expect(optionsOf(cardOf({ kind: "chronologyReview" }, content), "udah selesai")).toEqual(["done"]);
     expect(optionsOf(cardOf({ kind: "chronologyReview" }, content), "lalu air naik")).toBeNull();
+  });
+
+  test("a part of the summary named to be changed is its Ubah, but the place has none, nor has news", () => {
+    const states = {
+      ...flood,
+      place: { state: "value", value: { villageCode: "x", villageName: "Uji" }, origin: "tappedOption" },
+      neighbourhood: { state: "confirmedUnknown", origin: "tappedOption" },
+      victims: { state: "none", origin: "tappedOption" },
+      dead: { state: "none", origin: "tappedOption" },
+      eventTime: { state: "confirmedUnknown", origin: "tappedOption" },
+    } as const;
+    const content = { states, photosDone: "cannotSend" } as unknown as Partial<DraftContent>;
+    const summary = cardOf({ kind: "summary" }, content);
+    for (const [text, groupId] of [
+      ["ubah korban", "victims"],
+      ["Tolong ubah jumlah korbannya pak!", "victims"],
+      ["saya mau ganti data meninggal", "victims"],
+      ["edit kejadian", "event"],
+      ["ganti jenis bencana", "event"],
+      ["ubah waktu kejadian", "event"],
+      ["ubahkan jamnya dong", "event"],
+      ["ubah lokasi", null],
+      ["ubah RT dan RW", null],
+      ["ubah", null],
+      ["ubah pengungsian", null],
+      ["ubah korban jadi 2 orang", null],
+      ["korban", null],
+      ["warga mau ubah korban", null],
+    ] as const)
+      expect(reopenedInWords(summary, text), text).toBe(groupId);
+    const followUp = { ticketNumber: "LA-1", base: states, photosLeft: 3 };
+    expect(reopenedInWords(cardOf({ kind: "summary" }, { ...content, followUp } as never), "ubah korban")).toBeNull();
+    expect(reopenedInWords(cardOf({ kind: "photos" }), "ubah korban")).toBeNull();
   });
 
   test("whether to cancel is decided in words, by the buttons' own in any language, and by nothing else", () => {

@@ -199,7 +199,7 @@ describe("words to Sigap himself", () => {
     const none = await post(phone, nodded.draft, { kind: "freeText", text: "saya tidak punya foto" });
     expect(none.draft.card.kind).toBe("summary");
     tick();
-    const lines = ["sudah benar", "ubah lokasi", "kirim laporan ini", "Terima kasih banyak", "kirim"];
+    const lines = ["sudah benar", "kirim laporan ini", "Terima kasih banyak", "kirim"];
     let current = none.draft;
     for (const text of lines) {
       tick();
@@ -212,6 +212,25 @@ describe("words to Sigap himself", () => {
     }
     expect(await storedFields(draft.draftId)).toEqual(before);
     expect(JSON.stringify(current.transcript)).not.toContain("reply.kept");
+  });
+
+  test("what says that something is wrong on the review is the story's, and what has an Ubah opens as it does", async () => {
+    const { phone, draft } = await start();
+    const { draft: summary } = await walkTo(phone, draft, village, { tick });
+    const told: string[] = [];
+    let current = summary;
+    for (const text of ["lokasinya salah pak", "ubah lokasi"]) {
+      tick();
+      current = (await post(phone, current, { kind: "freeText", text })).draft;
+      expect(current.card.kind).toBe("summary");
+      expect(JSON.stringify(current.transcript.slice(-3))).not.toMatch(/pressSend|refusal/);
+      told.push(text);
+      const story = JSON.stringify((await storedFields(draft.draftId))?.chronology);
+      for (const line of told) expect(story).toContain(line);
+    }
+    tick();
+    const victims = await post(phone, current, { kind: "freeText", text: "ubah korban" });
+    expect(victims.draft.card).toMatchObject({ kind: "choice", fieldId: "victims" });
   });
 });
 

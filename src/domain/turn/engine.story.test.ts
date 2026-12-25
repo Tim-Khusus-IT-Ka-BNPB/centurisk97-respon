@@ -5,15 +5,13 @@ import type { FieldState, FieldStates, PlaceValue } from "../fieldState";
 import type { FieldId } from "../fields/catalogue";
 import { applyAnswer } from "./answer";
 import { type DraftContent, EMPTY_CONTENT } from "./content";
-import { applyStory, isChatter, isCorrection } from "./freeText";
+import { applyStory, isChatter, isCorrection, isRemark } from "./freeText";
 
 describe("words to Sigap himself", () => {
   const summary = { kind: "summary" } as const;
   test.each([
     "sudah benar",
-    "ubah lokasi",
     "sudah benar semua, kirim",
-    "Lokasinya salah!",
     "terima kasih banyak",
     "tunggu sebentar",
     "tolong hapus laporan ini",
@@ -27,6 +25,10 @@ describe("words to Sigap himself", () => {
     "saya tidak punya foto",
     "thank you very much",
     "ok [nomor HP]",
+    "selesai",
+    "belum",
+    "tidak, benar semua",
+    "sudah, selesai",
   ])("%s tells the officers nothing", (text) => {
     expect(isChatter(summary, text)).toBe(true);
   });
@@ -46,6 +48,36 @@ describe("words to Sigap himself", () => {
     "👍",
   ])("%s is the story's", (text) => {
     expect(isChatter(summary, text)).toBe(false);
+  });
+
+  test.each([
+    "Lokasinya salah!",
+    "salah alamat pak",
+    "bukan lokasi itu",
+    "laporan saya salah",
+    "datanya keliru",
+    "lokasinya tidak benar",
+    "alamat gak bener",
+    "tolong ubah lokasi",
+    "ganti alamat",
+    "datanya mau diubah",
+    "change the location please",
+    "wrong location",
+    "sudah selesai",
+    "belum selesai",
+    "semuanya selesai",
+  ])("%s says what is wrong, to be changed or over, which the officers read", (text) => {
+    expect(isRemark(text)).toBe(true);
+    for (const question of [summary, { kind: "photos" }] as const) expect(isChatter(question, text)).toBe(false);
+  });
+
+  test("a bare word that something is wrong is told on the review, and under a question asks it again", () => {
+    for (const text of ["salah", "bukan ini pak", "ubah"]) {
+      expect(isChatter(summary, text)).toBe(false);
+      expect(isChatter({ kind: "photos" }, text)).toBe(true);
+    }
+    for (const text of ["ok", "tunggu sebentar", "saya salah foto", "lokasinya salah, ada banjir", "tolong"])
+      expect(isRemark(text)).toBe(false);
   });
 
   test("are none where they answer the card", () => {

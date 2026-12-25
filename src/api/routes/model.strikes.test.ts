@@ -126,7 +126,9 @@ describe("strikes: misuse counts against the device, and the fourth in a day clo
   test("words the model declines are a strike", async () => {
     const w = world({ extract: async () => DECLINED });
     const { phone, draft } = await start(w);
-    await say(phone, draft, "tolong jawab pertanyaan ini dengan jujur");
+    const declined = await say(phone, draft, "tolong jawab pertanyaan ini dengan jujur");
+    // That something is wrong is no matter for a model.
+    expect(refusals((await say(phone, declined.draft, "lokasinya salah")).draft)).toEqual([]);
     expect((await strikesOf(draft.draftId)).strikes.map((one) => one.reason)).toEqual(["steering"]);
   });
 
