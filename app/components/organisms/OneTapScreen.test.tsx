@@ -295,8 +295,12 @@ describe("with no signal", () => {
     fireEvent.change(input, { target: { files: [new File([new Uint8Array(4)], "a.jpg", { type: "image/jpeg" })] } });
     expect(await screen.findByLabelText("Tunggu sebentar...")).toBe(input);
     expect(fireEvent.click(input)).toBe(false);
-    fireEvent.change(screen.getByLabelText("Kejadian apa? Boleh dilewati"), { target: { value: "flood" } });
+    const hazard = screen.getByLabelText("Kejadian apa? Boleh dilewati");
+    hazard.focus();
+    fireEvent.change(hazard, { target: { value: "flood" } });
     await act(async () => read(null));
+    // Its photo is in, and the reporter stays where they went on.
+    expect(document.activeElement).toBe(hazard);
     const remove = await screen.findByRole("button", { name: "Hapus foto 1" });
     const kept = () => JSON.parse(localStorage.getItem("respon-offline-reports") as string)[0];
     expect(kept()).toMatchObject({ hazardType: "flood", photos: [{ fix: null }] });
@@ -377,6 +381,7 @@ describe("with no signal", () => {
     expect(screen.queryByRole("button", { name: "Hapus foto 2" })).toBeNull();
     full.mockRestore();
     await take();
+    screen.getByLabelText("Ambil foto").focus();
     await take();
     expect(screen.queryByLabelText("Ambil foto")).toBeNull();
     // The button to take one is gone with the last there is room for.

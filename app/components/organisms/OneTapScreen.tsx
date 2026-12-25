@@ -8,6 +8,7 @@ import { SELECTABLE_HAZARD_TYPES } from "../../../src/domain/hazards";
 import { OFFLINE_PHOTOS } from "../../../src/domain/offline";
 import { isRecentFile, photoFix, preparePhoto, readPosition } from "../../lib/device";
 import { useFocusOnChange, useOnline } from "../../lib/hooks";
+import { useKeptFocus } from "../../lib/keptFocus";
 import {
   keepReport,
   keepsTap,
@@ -67,8 +68,9 @@ function KeptPhotos({ report, onChange }: { readonly report: OfflineReport; read
   const [taking, setTaking] = useState(false);
   const photos = report.photos ?? [];
   const room = photos.length < OFFLINE_PHOTOS;
-  // The button pressed goes with its photo, or with the last one there is room for.
-  useFocusOnChange(room ? "take-photo" : `kept-photo-${photos.length}`, photos.length);
+  // The button pressed goes with its photo, or with the last one there is room for. A photo is ready long after its
+  // press, and leaves the focus of a reporter who went on.
+  const keepFocus = useKeptFocus(() => document.getElementById(room ? "take-photo" : `kept-photo-${photos.length}`));
   const take = async (file: File | undefined) => {
     if (file === undefined) return;
     if (!isRecentFile(file, Date.now())) return setNote("emergency.offline.photoOld");
@@ -80,7 +82,7 @@ function KeptPhotos({ report, onChange }: { readonly report: OfflineReport; read
     setNote(kept ? null : "emergency.offline.photoFull");
   };
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset onFocus={keepFocus} className="flex flex-col gap-2">
       <legend className="mb-1.5 font-semibold">{t("emergency.offline.photos")}</legend>
       <p className="text-meta text-muted">{t("emergency.offline.photosHint")}</p>
       {photos.length > 0 ? (
