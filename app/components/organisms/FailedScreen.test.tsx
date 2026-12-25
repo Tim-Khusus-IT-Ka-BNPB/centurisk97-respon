@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { CopyError } from "../../../src/copy/catalogue";
 import { STRAY_MS } from "../../lib/strayPress";
 import { renderPage } from "../../testing/render";
-import { FailedScreen } from "./FailedScreen";
+import { FailedScreen, HOME_WAIT_MS } from "./FailedScreen";
 
 const PATH = "/reports/LA-231126-01";
 
@@ -24,11 +25,19 @@ async function failing(answers: (() => unknown)[]) {
 }
 
 const Nothing = () => null;
+const Beranda = () => <p>Beranda</p>;
 const lost = () => {
   throw new TypeError("Load failed");
 };
 
-afterEach(() => vi.unstubAllGlobals());
+const failedLoad = () => Promise.reject(new TypeError("Load failed"));
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  history.replaceState(null, "");
+});
 
 describe("a page that cannot be shown", () => {
   test("where this phone keeps the one-tap page, it offers a report with no signal; elsewhere it does not", async () => {
@@ -96,7 +105,87 @@ describe("a page that cannot be shown", () => {
     expect(asked).toHaveLength(1);
   });
 
+  test("a page left open from the version before is loaded whole for its reader, once", async () => {
+    const [ask, load] = [vi.fn(async () => Response.json({ ok: true })), vi.fn()];
+    vi.stubGlobal("fetch", ask);
+    vi.stubGlobal("location", { reload: load });
+    history.replaceState({ key: "k", idx: 2 }, "");
+    const missing = () => {
+      throw new CopyError("Copy key nav.new is missing");
+    };
+    await failing([missing]);
+    await waitFor(() => expect(load).toHaveBeenCalledOnce());
+    // The router's own marks stay with it.
+    expect(history.state).toEqual({ key: "k", idx: 2, anew: true });
+    cleanup();
+    await failing([missing]);
+    await act(async () => undefined);
+    expect([ask.mock.calls.length, load.mock.calls.length]).toEqual([1, 1]);
+    cleanup();
+    // Any other fault is not mended by it.
+    history.replaceState(null, "");
+    await failing([lost]);
+    await act(async () => undefined);
+    expect([ask.mock.calls.length, history.state]).toEqual([1, null]);
+  });
+
+  test("the way home is a whole load once the service answers, asked for once", async () => {
+    let answer: (answer: Response) => void = () => undefined;
+    const ask = vi.fn((_path: string) => new Promise<Response>((resolve) => (answer = resolve)));
+    const go = vi.fn();
+    vi.stubGlobal("fetch", ask);
+    vi.stubGlobal("location", { assign: go, href: `http://localhost${PATH}` });
+    await failing([lost]);
+    const home = screen.getByRole("link", { name: "Ke halaman awal" });
+    // Opened in a tab of its own, it is left to the browser.
+    expect([fireEvent.click(home, { ctrlKey: true }), ask.mock.calls.length]).toEqual([true, 0]);
+    fireEvent.click(home);
+    expect(document.querySelector(".nav-progress")).toBeTruthy();
+    expect(fireEvent.click(home)).toBe(false);
+    expect(ask.mock.calls.map(([path]) => path)).toEqual(["/api/health"]);
+    expect(go).not.toHaveBeenCalled();
+    await act(async () => answer(Response.json({ ok: true })));
+    expect(document.querySelector(".nav-progress")).toBeTruthy();
+    expect(fireEvent.click(home)).toBe(false);
+    expect([go.mock.calls, ask.mock.calls.length]).toEqual([[["/"]], 1]);
+    // Back brings this page as it stood, and the way works again.
+    act(() => void window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    expect(document.querySelector(".nav-progress")).toBeNull();
+    fireEvent.click(home);
+    expect(ask).toHaveBeenCalledTimes(2);
+  });
+
+  test("a service that refuses, or does not answer in time, leaves the way home to the router", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const [ask, asked] = [vi.fn(), vi.fn(() => null)];
+    const answers = [async () => Response.json({}, { status: 503 }), () => new Promise<Response>(() => undefined)];
+    vi.stubGlobal("fetch", ask);
+    for (const answer of answers) {
+      ask.mockImplementation(answer);
+      const Site = createRoutesStub([
+        {
+          ErrorBoundary: FailedScreen,
+          HydrateFallback: Nothing,
+          children: [
+            { path: "/", loader: asked, Component: Beranda },
+            { path: "/reports", loader: lost },
+          ],
+        },
+      ]);
+      render(<Site initialEntries={["/reports"]} />);
+      fireEvent.click(await screen.findByRole("link", { name: "Ke halaman awal" }));
+      await act(async () => vi.advanceTimersByTimeAsync(HOME_WAIT_MS));
+      expect(await screen.findByText("Beranda")).toBeTruthy();
+      cleanup();
+    }
+    expect([ask.mock.calls.length, asked.mock.calls.length]).toEqual([2, 2]);
+  });
+
   test("the way home shows the line at the top while it is on its way, and says when the home does not come either", async () => {
+    // With no signal nothing is asked of the service first.
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const ask = vi.fn(failedLoad);
+    vi.stubGlobal("fetch", ask);
     let answer: (failed: Error) => void = () => undefined;
     const home = () =>
       new Promise((_, reject) => {
@@ -125,6 +214,7 @@ describe("a page that cannot be shown", () => {
       expect(await screen.findByText(/^Masih belum bisa dibuka\./)).toBeTruthy();
       expect(document.querySelector(".nav-progress")).toBeNull();
     }
+    expect(ask).not.toHaveBeenCalled();
   });
 
   test("the second of two quick presses on the link that led here does not call", async () => {
