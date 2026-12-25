@@ -93,8 +93,11 @@ const withPhotosAgain = (content: DraftContent): DraftContent => ({ ...content, 
 const hasAnswers = (content: DraftContent) =>
   Object.keys(content.states).length > 0 || (content.chronology?.steps.length ?? 0) > 0;
 
+// The overlay is closed only while it still asks something of its own. An "Ubah" whose questions are all answered
+// shows what is there without it, so a step back undoes its last answer.
 function goBack(draft: TurnDraft): TurnOutcome {
-  if (draft.content.overlay) return settle({ ...draft, content: { ...draft.content, overlay: null } }, []);
+  const closed = { ...draft, content: { ...draft.content, overlay: null } };
+  if (JSON.stringify(currentQuestion(closed)) !== JSON.stringify(currentQuestion(draft))) return settle(closed, []);
   const previous = draft.backStack.at(-1);
   if (!previous)
     return { kind: "backRefused", code: hasAnswers(draft.content) ? "draft.backLimit" : "draft.nothingToUndo" };
@@ -123,7 +126,7 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
     case "confirm":
       return question.kind === "cancelConfirm" ? { kind: "cancelled" } : { kind: "stale" };
     case "dismiss":
-      return draft.content.overlay ? goBack(draft) : { kind: "stale" };
+      return question.kind === "cancelConfirm" ? goBack(draft) : { kind: "stale" };
     case "editGroup":
       if (question.kind !== "summary") return { kind: "stale" };
       if (input.groupId === "photos") return settle(remembered(draft, withPhotosAgain(draft.content)), []);

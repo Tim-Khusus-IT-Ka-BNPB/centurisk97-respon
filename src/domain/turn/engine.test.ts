@@ -158,6 +158,8 @@ describe("a turn", () => {
     expect(run(asked.draft, { kind: "confirm" })).toEqual({ kind: "cancelled" });
     expect(run(from, { kind: "confirm" })).toEqual({ kind: "stale" });
     expect(run(from, { kind: "dismiss" })).toEqual({ kind: "stale" });
+    const edit = next(floodSummary(), { kind: "editGroup", groupId: "victims" });
+    expect(run(edit.draft, { kind: "dismiss" })).toEqual({ kind: "stale" });
   });
 
   test("Ubah works on the summary only", () => {
@@ -183,6 +185,26 @@ describe("a turn", () => {
     const changed = next(edit.draft, picks("noVictims"));
     expect(changed.question).toEqual({ kind: "summary" });
     expect(next(changed.draft, { kind: "editGroup", groupId: "photos" }).question).toEqual({ kind: "photos" });
+  });
+
+  test("the first kembali after an Ubah is answered undoes its last answer", () => {
+    const edit = next(floodSummary(), { kind: "editGroup", groupId: "victims" });
+    const changed = next(edit.draft, picks("noVictims"));
+    const back = next(changed.draft, { kind: "back" });
+    expect(back.question).toEqual({ kind: "choice", fieldId: "victims" });
+    expect(back.draft.content.states).toEqual(floodSummary().content.states);
+    expect(back.draft.backStack).toEqual([]);
+    // Nothing answered in it yet, a step back closes it.
+    expect(next(back.draft, { kind: "back" }).question).toEqual({ kind: "summary" });
+  });
+
+  test("a question the Ubah opened is left by undoing the answer that opened it", () => {
+    const edit = next(floodSummary(), { kind: "editGroup", groupId: "victims" });
+    const opened = next(edit.draft, picks("yes"));
+    expect(opened.question).toEqual({ kind: "choice", fieldId: "trapped" });
+    const back = next(opened.draft, { kind: "back" });
+    expect(back.question).toEqual({ kind: "choice", fieldId: "victims" });
+    expect(back.draft.content.states.victims).toEqual(unknown);
   });
 
   test("a photo wished for beside other words opens its card once they are read, from the summary alone", () => {
