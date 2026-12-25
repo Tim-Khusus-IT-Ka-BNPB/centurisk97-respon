@@ -395,13 +395,25 @@ describe("one tap", () => {
     expect(report.emergency).toMatchObject({ kind: "oneTap" });
   });
 
+  test("one kept on the phone for over 14 days reaches the desk and does not ring", async () => {
+    clock.advance(31 * 60_000);
+    const kept = { takenAtMs: clock.now() - 15 * 86_400_000, sentAtMs: clock.now(), clientId: crypto.randomUUID() };
+    const sent = await tap(await boundPhone(), { ...HERE, victims: "yes", ...kept });
+    const ticket = (sent.json as { ticketNumber: string }).ticketNumber;
+    expect((await emergencies()).some((one) => one.ticketNumber === ticket)).toBe(false);
+    const report = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticket}`)).json);
+    expect(report.offline).toEqual({ savedAt: null, late: true });
+  });
+
   test("a phone time that cannot be believed is no note and keeps the alarm; one sent at once is no kept report", async () => {
     clock.advance(31 * 60_000);
     const phone = await boundPhone();
+    // Its clock runs 15 days behind: the report was kept for a minute.
+    const takenAtMs = clock.now() - 15 * 86_400_000;
     const sent = await tap(phone, {
       ...HERE,
-      takenAtMs: clock.now() - 15 * 86_400_000,
-      sentAtMs: clock.now(),
+      takenAtMs,
+      sentAtMs: takenAtMs + 60_000,
       clientId: crypto.randomUUID(),
     });
     const ticket = (sent.json as { ticketNumber: string }).ticketNumber;

@@ -9,12 +9,11 @@ import { renderPage, text } from "../../testing/render";
 import { KeptReports } from "./KeptReports";
 
 const SENT = { ticketNumber: "LA-241126-01", trackingToken: "t", contact: { level: "national" as const } };
-const SAVED = Date.UTC(2026, 10, 24, 7, 5);
 let count = 0;
 const keep = (more: Partial<OfflineReport> = {}): string => {
   count += 1;
   const clientId = `kept-${count}`;
-  keepReport({ clientId, lat: 5.1, lon: 97, accuracyM: 12, takenAtMs: SAVED, ...more });
+  keepReport({ clientId, lat: 5.1, lon: 97, accuracyM: 12, takenAtMs: Date.now() - 60_000, ...more });
   return clientId;
 };
 const answer = (response: () => Response | Promise<Response>) => vi.stubGlobal("fetch", vi.fn(response));
@@ -58,7 +57,7 @@ describe("emergency reports that wait on this phone", () => {
       [0, "14.05 WIB"],
     ] as const) {
       vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(offset);
-      const id = keep();
+      const id = keep({ takenAtMs: Date.UTC(2026, 10, 24, 7, 5) });
       const view = draw();
       expect(await screen.findByText(`Disimpan di ponsel ini pada 24 November 2026, ${told}.`)).toBeTruthy();
       view.unmount();
@@ -104,6 +103,23 @@ describe("emergency reports that wait on this phone", () => {
     answer(() => Promise.reject(new TypeError("offline")));
     press("Kirim sekarang");
     await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/^Tidak ada sinyal\. Laporan tersimpan/));
+  });
+
+  test("one kept for over 14 days says it does not go by itself, until its reporter sends it", async () => {
+    keep({ takenAtMs: Date.now() - 15 * 86_400_000 });
+    const old = /^Laporan ini disimpan lebih dari 14 hari lalu, jadi tidak dikirim otomatis/;
+    const view = draw();
+    expect(await screen.findByText(old)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hapus laporan ini" })).toBeTruthy();
+    answer(() => Promise.reject(new TypeError("offline")));
+    press("Kirim sekarang");
+    expect((await screen.findByRole("alert")).textContent).toMatch(/dikirim ulang otomatis selama halaman ini terbuka/);
+    expect(screen.queryByText(old)).toBeNull();
+    // The same on the next page it is shown on.
+    view.unmount();
+    draw();
+    expect(await screen.findByText("Laporan darurat belum terkirim")).toBeTruthy();
+    expect(screen.queryByText(old)).toBeNull();
   });
 
   test("one the desk turns down goes, with why", async () => {

@@ -7,6 +7,7 @@ import { clockTime, type Instant, longDate } from "../../../src/copy/time";
 import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import {
   type DeskAnswer,
+  goesByItself,
   type OfflineReport,
   postKept,
   postKeptPhoto,
@@ -101,12 +102,14 @@ function KeptReport({
   const { revalidate } = useRevalidator();
   const [trying, setTrying] = useState(false);
   const [failed, setFailed] = useState<{ readonly limit: ErrorEnvelope | null; readonly tries: number } | null>(null);
+  // One kept too long to go by itself says so until it was tried: from then on it goes like any other.
+  const [asks] = useState(!goesByItself(report));
   const heading = `kept-${report.clientId}`;
   const at = savedAt(report.takenAtMs);
   const sendNow = async () => {
     setTrying(true);
     const [run] = await Promise.all([
-      sendKept(postKept, postKeptPhoto),
+      sendKept(postKept, postKeptPhoto, undefined, report.clientId),
       new Promise((resolve) => setTimeout(resolve, PRESS_MS)),
     ]);
     setTrying(false);
@@ -124,6 +127,7 @@ function KeptReport({
       <p className="tabular-nums">
         {t("emergency.kept.body", { date: longDate(t, at), time: clockTime(at), zone: at.zone })}
       </p>
+      {asks && failed === null ? <p>{t("emergency.kept.old")}</p> : null}
       <Button
         type="button"
         variant="accent"

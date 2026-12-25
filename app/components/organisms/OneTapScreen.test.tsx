@@ -29,6 +29,8 @@ const SENT = {
   contact: { level: "regency" as const, name: "Aceh Utara", phone: "0800-1108-0001" },
 };
 const READ: PositionResult = { kind: "read", position: { lat: 5.1, lon: 97, accuracy: 12, readAt: 1 } };
+// Kept a minute ago, by the phone's clock.
+const SAVED_AT = Date.now() - 60_000;
 const calls: { url: string; body: unknown }[] = [];
 const answer = (response: () => Response) =>
   vi.stubGlobal(
@@ -317,7 +319,7 @@ describe("with no signal", () => {
       lat: 5,
       lon: 97,
       accuracyM: 9,
-      takenAtMs: 1,
+      takenAtMs: SAVED_AT,
       ...extra,
     });
     localStorage.setItem(
@@ -360,7 +362,13 @@ describe("with no signal", () => {
   });
 
   test("one kept before the page was left is told again on coming back, and Kirim sekarang sends it", async () => {
-    const own = { clientId: "00000000-0000-4000-8000-000000000001", lat: 5, lon: 97, accuracyM: 9, takenAtMs: 1 };
+    const own = {
+      clientId: "00000000-0000-4000-8000-000000000001",
+      lat: 5,
+      lon: 97,
+      accuracyM: 9,
+      takenAtMs: SAVED_AT,
+    };
     localStorage.setItem("respon-offline-reports", JSON.stringify([own]));
     vi.stubGlobal("navigator", { ...navigator, onLine: false });
     answer(() => {
@@ -410,7 +418,13 @@ describe("with no signal", () => {
   });
 
   test("one that reached the desk meanwhile is told as sent, not as taken off", async () => {
-    const own = { clientId: "00000000-0000-4000-8000-000000000001", lat: 5, lon: 97, accuracyM: 9, takenAtMs: 1 };
+    const own = {
+      clientId: "00000000-0000-4000-8000-000000000001",
+      lat: 5,
+      lon: 97,
+      accuracyM: 9,
+      takenAtMs: SAVED_AT,
+    };
     localStorage.setItem("respon-offline-reports", JSON.stringify([own]));
     let arrive: (response: Response) => void = () => undefined;
     vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (arrive = resolve)));
@@ -422,18 +436,29 @@ describe("with no signal", () => {
     expect(screen.queryByText("Laporan dihapus dari ponsel ini.")).toBeNull();
   });
 
+  test("one kept for over 14 days leaves the page to an emergency now, and does not go by itself", async () => {
+    const old = { clientId: "kept-old", lat: 5, lon: 97, accuracyM: 9, takenAtMs: Date.now() - 15 * 86_400_000 };
+    localStorage.setItem("respon-offline-reports", JSON.stringify([old]));
+    answer(() => Response.json(SENT, { status: 201 }));
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    expect(await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+    expect(calls.map(({ body }) => (body as { clientId: string }).clientId)).not.toContain("kept-old");
+    expect(JSON.parse(localStorage.getItem("respon-offline-reports") as string)).toEqual([old]);
+  });
+
   test("a report kept before goes as soon as the page opens with signal", async () => {
     localStorage.setItem(
       "respon-offline-reports",
       JSON.stringify([
-        { clientId: "00000000-0000-4000-8000-000000000001", lat: 5, lon: 97, accuracyM: 9, takenAtMs: 1 },
+        { clientId: "00000000-0000-4000-8000-000000000001", lat: 5, lon: 97, accuracyM: 9, takenAtMs: SAVED_AT },
       ]),
     );
     answer(() => Response.json(SENT, { status: 201 }));
     draw();
     await waitFor(() => expect(screen.getByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy());
     // It goes with when it was saved and when it is sent, both by the phone's clock (LR-09).
-    expect(calls[0]?.body).toMatchObject({ takenAtMs: 1, sentAtMs: expect.any(Number) });
+    expect(calls[0]?.body).toMatchObject({ takenAtMs: SAVED_AT, sentAtMs: expect.any(Number) });
   });
 
   test("a photo read slowly takes no second one meanwhile, and undoes nothing picked while it is read", async () => {

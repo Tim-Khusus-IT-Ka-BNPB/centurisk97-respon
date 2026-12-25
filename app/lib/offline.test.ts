@@ -19,7 +19,13 @@ import {
   watchKept,
 } from "./offline";
 
-const report = (clientId: string): OfflineReport => ({ clientId, lat: 5.1, lon: 97, accuracyM: 12, takenAtMs: 1 });
+const report = (clientId: string, takenAtMs = Date.now()): OfflineReport => ({
+  clientId,
+  lat: 5.1,
+  lon: 97,
+  accuracyM: 12,
+  takenAtMs,
+});
 const SENT = { ticketNumber: "LA-241126-01", trackingToken: "t", contact: { level: "national" as const } };
 const refusedWith = (status: number) => ({
   kind: "refused" as const,
@@ -361,6 +367,29 @@ describe("while a page is open", () => {
     keepReport(report("a"));
     vi.advanceTimersByTime(30_000);
     expect(send).toHaveBeenCalledTimes(1);
+    leave();
+  });
+
+  test("one kept for over 14 days goes only once its reporter sends it, and then like any other", async () => {
+    const send = vi.fn(async () => undefined);
+    const leave = open(send);
+    const post = vi.fn(async (_one: OfflineReport) => ({ kind: "unreachable" as const }));
+    const old = Date.now() - 14 * 86_400_000 - 60_000;
+    keepReport(report("old", old));
+    keepReport(report("older", old));
+    dispatchEvent(new Event("online"));
+    expect(send).not.toHaveBeenCalled();
+    expect(await sendKept(post, vi.fn())).toMatchObject({ left: 2, waits: null });
+    expect(post).not.toHaveBeenCalled();
+    await sendKept(post, vi.fn(), undefined, "older");
+    expect(post.mock.calls.map(([one]) => one.clientId)).toEqual(["older"]);
+    dispatchEvent(new Event("online"));
+    expect(send).toHaveBeenCalledTimes(1);
+    dropReport("older");
+    // The desk has this one: its photos still go.
+    keepReport({ ...report("photos", old), arrived: true });
+    dispatchEvent(new Event("online"));
+    expect(send).toHaveBeenCalledTimes(2);
     leave();
   });
 

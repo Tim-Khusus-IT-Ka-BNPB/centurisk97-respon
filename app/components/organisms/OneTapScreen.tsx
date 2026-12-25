@@ -5,7 +5,7 @@ import type { OneTapSent, OneTapStart } from "../../../src/contract/emergency";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { SELECTABLE_HAZARD_TYPES } from "../../../src/domain/hazards";
-import { OFFLINE_PHOTOS } from "../../../src/domain/offline";
+import { keptTooLong, OFFLINE_PHOTOS } from "../../../src/domain/offline";
 import { isRecentFile, photoFix, preparePhoto, readPosition } from "../../lib/device";
 import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import { useKeptFocus } from "../../lib/keptFocus";
@@ -212,9 +212,10 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     });
   }, []);
   useEffect(() => sendWhileOpen(flush), [flush]);
-  // One kept before the page was left still waits: it is told again, with the button that sends it.
+  // One kept before the page was left still waits: it is told again, with the button that sends it. One too old to go
+  // by itself waits on the home and in Laporan saya: here it would stand in the way of an emergency now.
   useEffect(() => {
-    const report = waitingReports().at(-1);
+    const report = waitingReports().findLast((one) => !keptTooLong(one.takenAtMs, Date.now()));
     if (report) setStep({ kind: "kept", report });
   }, []);
   // "Kirim sekarang": the button says it is on its way, and what did not go again is told beside it.

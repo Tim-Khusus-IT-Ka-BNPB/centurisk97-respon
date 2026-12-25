@@ -1,5 +1,6 @@
 import type { OneTapSent } from "../../src/contract/emergency";
 import type { ErrorEnvelope } from "../../src/contract/errors";
+import { keptTooLong } from "../../src/domain/offline";
 import { type Answer, postForm, postJson } from "./clientApi";
 import type { Position } from "./device";
 import { isLost, withinTimeout } from "./network";
@@ -189,7 +190,7 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
   const tried = new Set<string>();
   for (;;) {
     // Looked up as its turn comes: it may be taken off this phone while those before it go.
-    const report = keptReports().find((one) => !tried.has(one.clientId));
+    const report = keptReports().find((one) => !tried.has(one.clientId) && goesByItself(one));
     if (report === undefined) break;
     tried.add(report.clientId);
     going = { clientId: report.clientId, arrived: report.arrived === true };
@@ -221,9 +222,23 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
   return { sent, refused, photosRefused, left: keptReports().length, waits: waiting };
 }
 
+// Those a reporter pressed to send, while the page is open.
+const pressed = new Set<string>();
+
+// Whether one goes by itself: not once it was kept here for over 14 days, unless its reporter sends it or the desk has
+// it and only its photos wait.
+export const goesByItself = (one: OfflineReport) =>
+  one.arrived === true || pressed.has(one.clientId) || !keptTooLong(one.takenAtMs, Date.now());
+
 // One run at a time: a page that asks while one is on its way is told how that one ends.
 let running: Promise<Run> | null = null;
-export function sendKept(post: Post, postPhoto: PostPhoto, onArrived: OnArrived = () => undefined): Promise<Run> {
+export function sendKept(
+  post: Post,
+  postPhoto: PostPhoto,
+  onArrived: OnArrived = () => undefined,
+  pressedId?: string,
+): Promise<Run> {
+  if (pressedId !== undefined) pressed.add(pressedId);
   running ??= sendAll(post, postPhoto, onArrived).finally(() => {
     running = null;
     going = null;
@@ -280,7 +295,7 @@ const RETRY_MS = 30_000;
 export function sendWhileOpen(send: () => Promise<void>): () => void {
   let timer: ReturnType<typeof setTimeout>;
   const attempt = () => {
-    if (keptReports().length > 0 && Date.now() >= quietUntilMs) void send();
+    if (keptReports().some(goesByItself) && Date.now() >= quietUntilMs) void send();
   };
   const next = () => {
     timer = setTimeout(

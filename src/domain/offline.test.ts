@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { LATE_MS, OFFLINE_PHOTOS, offlineMark, offlinePhotoClock } from "./offline";
+import { keptTooLong, LATE_MS, OFFLINE_PHOTOS, offlineMark, offlinePhotoClock } from "./offline";
 import { DAY_MS, MINUTE_MS } from "./time";
 
 const NOW = Date.UTC(2026, 10, 26, 3);
@@ -18,9 +18,22 @@ describe("a report kept on a phone with no signal", () => {
     expect(offlineMark(NOW + 5 * MINUTE_MS, undefined, NOW).savedAt).toBe(NOW + 5 * MINUTE_MS);
     expect(offlineMark(NOW - 14 * DAY_MS, undefined, NOW).savedAt).toBe(NOW - 14 * DAY_MS);
     expect(offlineMark(NOW + 5 * MINUTE_MS + 1, NOW, NOW)).toEqual({ savedAt: null, late: false });
-    expect(offlineMark(NOW - 14 * DAY_MS - 1, NOW, NOW)).toEqual({ savedAt: null, late: false });
     expect(offlineMark(undefined, NOW, NOW)).toEqual({ savedAt: null, late: false });
     expect(LATE_MS).toBe(7_200_000);
+  });
+
+  test("a saved time over 14 days old is late, unless the phone's clock says it was sent then too", () => {
+    const old = NOW - 14 * DAY_MS - 1;
+    expect(offlineMark(old, NOW, NOW)).toEqual({ savedAt: null, late: true });
+    expect(offlineMark(old, undefined, NOW)).toEqual({ savedAt: null, late: true });
+    // A clock that runs weeks behind: only the gap between its two times counts.
+    expect(offlineMark(old, old + LATE_MS, NOW)).toEqual({ savedAt: null, late: false });
+    expect(offlineMark(old, old + LATE_MS + 1, NOW)).toEqual({ savedAt: null, late: true });
+    expect(offlineMark(old, old - LATE_MS - 1, NOW)).toEqual({ savedAt: null, late: true });
+    // One ahead of the service is not old, however long after it was sent.
+    const ahead = NOW + DAY_MS;
+    expect(offlineMark(ahead, ahead + DAY_MS, NOW)).toEqual({ savedAt: null, late: false });
+    expect([keptTooLong(old, NOW), keptTooLong(old + 1, NOW)]).toEqual([true, false]);
   });
 
   test("its photos, at most 3, are checked at the phone's save time and 2 minutes, or now with none", () => {
