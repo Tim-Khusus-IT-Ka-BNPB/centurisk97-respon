@@ -3,7 +3,7 @@
 import { isOwnAddress } from "../../src/domain/ownAddress";
 
 // The phone as the API knows it: the push service's address and the phone's own keys.
-export type PushPhone = {
+type PushPhone = {
   readonly endpoint: string;
   readonly keys: { readonly p256dh: string; readonly auth: string };
 };
