@@ -1,7 +1,7 @@
 import type { FieldId } from "./fields/catalogue";
 import type { HazardTypeId } from "./hazards";
 import { type LifeWords, lifeWords } from "./lifeWords";
-import type { MaskedText } from "./masking";
+import { type MaskedText, withoutTokens } from "./masking";
 import { findNumbers } from "./numbers";
 import { folded } from "./text";
 
@@ -71,7 +71,7 @@ export const withoutRefused = (text: string): string => text.replace(REFUSED, (h
 
 // The fields whose words stand in that half.
 export function refusedFields(message: string): readonly FieldId[] {
-  const text = folded(message);
+  const text = withoutTokens(folded(message));
   const left = withoutRefused(text);
   return COUNT_WORDS.filter(([, words]) =>
     [...text.matchAll(new RegExp(words, "g"))].some(({ index }) => left[index] !== text[index]),
@@ -132,7 +132,7 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
 // Reads counts, hazard types and a life at risk from a message without the model, in the model's answer shape,
 // so the same checks keep a value only when its quote holds it.
 export function templateParse(message: MaskedText): unknown {
-  const text = folded(message);
+  const text = withoutTokens(folded(message));
   const risks = lifeWords(message);
   const left = withoutRefused(text);
   const counts = COUNT_WORDS.flatMap(([fieldId, words]) => proposed(left, fieldId, words, risks));

@@ -99,6 +99,8 @@ describe("reading a message with no model", () => {
     ["bukan 3 orang meninggal tapi luka berat", {}],
     ["bukan 3 meninggal atau hilang tapi 2", {}],
     ["bukan 3 orang tapi 2 orang", {}],
+    // An address ends the half that is not so.
+    ["bukan 3 orang uji@contoh.id 2 orang meninggal", { dead: 2 }],
     // Words that refuse no figure.
     ["sekolah, 2 orang", {}],
     ["bukan hoaks 3 orang meninggal", { dead: 3 }],
@@ -119,6 +121,7 @@ describe("reading a message with no model", () => {
     expect(refusedFields("meninggal 2, bukan meninggal 3")).toEqual(["dead"]);
     expect(refusedFields("dua rumah rusak berat bukan tiga")).toEqual([]);
     expect(refusedFields("dua orang meninggal")).toEqual([]);
+    expect(refusedFields("bukan 3 orang [nomor HP] 2 orang meninggal")).toEqual([]);
   });
 
   test("only people count as missing, before or after the word", () => {

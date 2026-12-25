@@ -15,7 +15,7 @@ import { changesNews, isLocked } from "../followUp";
 import type { HazardTypeId } from "../hazards";
 import type { FieldError } from "../identityForm";
 import { LENGTHS } from "../limits";
-import type { MaskedText } from "../masking";
+import { type MaskedText, withoutTokens } from "../masking";
 import { isCorrecting, refusedFields, withoutRefused } from "../templateParse";
 import { folded, spoken, tidy, wordsOf } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
@@ -102,7 +102,7 @@ export function isChatter(question: Question, text: string): boolean {
   if (question.kind === "textQuestion") return false;
   if (question.kind === "numberForm" && NONE_WORDS.test(spoken(text))) return false;
   if (question.kind === "eventTime" && namesATime(text)) return false;
-  const words = wordsOf(folded(text).replace(PLEASE_DO, ""));
+  const words = wordsOf(withoutTokens(folded(text)).replace(PLEASE_DO, ""));
   return (
     words.some((word) => TO_SIGAP.test(word)) && words.every((word) => TO_SIGAP.test(word) || BESIDE_THEM.test(word))
   );
@@ -213,7 +213,7 @@ const CORRECTION = new RegExp(
   ].join("|"),
   "iu",
 );
-export const isCorrection = (message: string): boolean => CORRECTION.test(message);
+export const isCorrection = (message: string): boolean => CORRECTION.test(withoutTokens(message));
 
 // The half of a correction that is not so: "bukan jam 6".
 const NOT_SO = /\bbukan\b.*?(?=\b(?:tapi|tetapi|melainkan)\b|[,;]|\.(?!\d)|$)/gi;
@@ -267,7 +267,7 @@ export function answeredFor(content: DraftContent, message: string): FieldStates
 // Whether a message holds words of its own beside the ones its answers quote; one alone is mostly "di" or "pak". Those
 // of a correction, and what it says is not so, are none.
 function tellsMore(message: MaskedText, answers: readonly { readonly quote: string }[], correction: boolean): boolean {
-  let rest = folded(message);
+  let rest = withoutTokens(folded(message));
   for (const { quote } of answers) rest = rest.replace(folded(quote), "");
   if (correction) rest = withoutRefused(rest);
   return wordsOf(rest).filter((word) => word.length > 3 && !(correction && isCorrecting(word))).length > 1;

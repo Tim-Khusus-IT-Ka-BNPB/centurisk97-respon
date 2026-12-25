@@ -1,3 +1,4 @@
+import { withoutTokens } from "./masking";
 import { folded, wordsOf } from "./text";
 
 // What the reporter's words alone tell of a life at risk, for when no model reads them: someone trapped, buried, swept
@@ -172,7 +173,7 @@ const CLAUSE = /[,.;:!?]/;
 
 // Each word of the message that tells of a life at risk.
 export function lifeWords(message: string): readonly LifeWords[] {
-  const text = folded(message);
+  const text = withoutTokens(folded(message));
   return [...text.matchAll(RISK)].flatMap((match) => {
     const { dead, held, lost, dies } = match.groups as Record<string, string | undefined>;
     const at = match.index;

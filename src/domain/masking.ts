@@ -17,6 +17,11 @@ export type Reporter = { readonly name: string | null; readonly number: string |
 const LETTER_OR_DIGIT = "\\p{L}\\p{N}";
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const NO_WORDS = new RegExp([MASK_TOKENS.phoneNumber, MASK_TOKENS.nik, MASK_TOKENS.email].map(literal).join("|"), "gi");
+// For the rules that read words, a number or an address is none: commas in its place end the clause there, and keep
+// every other word where it stands.
+export const withoutTokens = (text: string): string => text.replace(NO_WORDS, (token) => ",".repeat(token.length));
+
 function ownNamePattern(name: string | null): RegExp | null {
   if (name === null) return null;
   const words = tidy(name).split(" ").filter(Boolean);

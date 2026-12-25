@@ -141,6 +141,12 @@ describe("words of a life at risk, read by code", () => {
     "ibu saya hilang tidak ada kabar",
     "2 orang mati sudah dievakuasi",
     "rumah hanyut 2 orang",
+    // A number or an address, as the mask writes it, is no thing that anyone owns.
+    "tolong hubungi [nomor HP] ibu saya terjebak di atap",
+    "ini nomor saya [nomor HP] anak saya hanyut",
+    "longsor [nomor HP] keluarga saya tertimbun",
+    "[NIK] kakek saya hilang",
+    "motor [email] bapak saya terseret arus",
   ])("%s tells of one", (line) => {
     expect(lifeWords(line)).not.toEqual([]);
   });
@@ -282,6 +288,8 @@ describe("words of a life at risk, read by code", () => {
     "2 orang terjebak tapi sudah dievakuasi petugas",
     "yang terjebak tidak ada lagi sudah dievakuasi semua",
     "lampu padem",
+    "hubungi [nomor HP] motor saya hanyut",
+    "tidak ada yang hanyut [nomor HP]",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });

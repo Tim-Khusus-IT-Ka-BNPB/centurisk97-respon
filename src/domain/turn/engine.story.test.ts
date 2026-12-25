@@ -25,6 +25,7 @@ describe("words to Sigap himself", () => {
     "skip",
     "saya tidak punya foto",
     "thank you very much",
+    "ok [nomor HP]",
   ])("%s tells the officers nothing", (text) => {
     expect(isChatter(summary, text)).toBe(true);
   });
@@ -140,6 +141,7 @@ describe("a story applied", () => {
     for (const text of ["dua rumah roboh", "koreksi, dua rumah roboh bukan tiga"])
       expect(onSummary(text, roofs), text).toBe("Air naik.");
     expect(onSummary("ya, kirim")).toBe("Air naik.");
+    expect(onSummary("dua rumah roboh, uji@contoh.id 081234567890", roofs)).toBe("Air naik.");
     // A Ya to who is hurt, held or needs a doctor says nothing of who or where; a none, and a none who does, says it all.
     const options = (id: string, quote: string) =>
       ({ kind: "options", optionIds: [id], quote, translation: null }) as const;
@@ -574,6 +576,7 @@ describe("a story applied", () => {
       ["saya salah ketik, 5 orang", true],
       ["jumlahnya salah 5 orang", true],
       ["tulisan saya tadi salah", true],
+      ["yang tadi salah [nomor HP]", true],
       ["bukan jam 6", true],
       ["bukan 3, 5 orang", true],
       ["bukan yang tiga", true],

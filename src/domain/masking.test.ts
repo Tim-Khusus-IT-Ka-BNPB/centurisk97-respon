@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { maskText } from "./masking";
+import { maskText, withoutTokens } from "./masking";
 
 const reporter = { name: "Uji Satu", number: "+6280000000001" };
 const nobody = { name: null, number: null };
@@ -222,6 +222,12 @@ describe("masking before the model and before storage", () => {
   test("ported pattern rules: email addresses", () => {
     expect(maskText("surel a.b+c@sub.contoh.co.id ok", nobody)).toBe("surel [email] ok");
     expect(maskText("bukan surel a@b", nobody)).toBe("bukan surel a@b");
+  });
+
+  test("where words are read, a number, a NIK or an address gives way to commas, and a name stays", () => {
+    const masked = maskText("Uji 081234567890 a@b.id 3201010101010001 ok", { name: "Uji", number: null });
+    expect(withoutTokens(masked)).toBe("[nama pelapor] ,,,,,,,,,, ,,,,,,, ,,,,, ok");
+    expect(withoutTokens(masked.toLowerCase())).toBe("[nama pelapor] ,,,,,,,,,, ,,,,,,, ,,,,, ok");
   });
 
   test("a text with nothing personal is unchanged", () => {
