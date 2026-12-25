@@ -78,8 +78,8 @@ export function FileButtons({
     );
   };
   return (
-    <div className="flex shrink-0 flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap gap-2 @actions:justify-end">
         {one("pdf")}
         {one("docx")}
       </div>
@@ -110,8 +110,9 @@ export function VersionList({
         const maker = one.madeBy === "officer" ? "officer" : one.version === 1 ? "first" : "reporter";
         return (
           <li key={one.version} className="@container flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
-            <div className="flex flex-col gap-3 @actions:flex-row @actions:items-start @actions:justify-between">
-              <div className="flex min-w-0 items-start gap-3">
+            <div className="flex flex-col gap-3 @actions:flex-row @actions:items-start">
+              {/* Never squeezed by the files: where a language's words are long, those stand under each other. */}
+              <div className="flex min-w-0 items-start gap-3 @actions:min-w-[14rem] @actions:flex-1">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-selected text-primary">
                   <Icon name="fileText" />
                 </span>
