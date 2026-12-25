@@ -4,7 +4,7 @@ import { copy } from "../copy";
 import { TRANSLATIONS } from "../copy/translations";
 import { type DraftContent, EMPTY_CONTENT, type Question } from "../domain/turn/content";
 import { type CardContext, cardFor } from "./cards";
-import { pressedInWords } from "./pressed";
+import { decidedInWords, pressedInWords } from "./pressed";
 
 const context: CardContext = {
   cardId: "c-1",
@@ -115,6 +115,51 @@ describe("cards with buttons of their own", () => {
     expect(optionsOf(cardOf({ kind: "chronologyCheck" }, content), "lalu air naik")).toBeNull();
     expect(optionsOf(cardOf({ kind: "chronologyReview" }, content), "gak ada")).toEqual(["done"]);
     expect(optionsOf(cardOf({ kind: "chronologyReview" }, content), "lalu air naik")).toBeNull();
+  });
+
+  test("whether to cancel is decided in words, by the buttons' own in any language, and by nothing else", () => {
+    const report = cardOf({ kind: "cancelConfirm" });
+    const news = cardOf({ kind: "cancelConfirm" }, { followUp: { ticketNumber: "LA-1", base: {} } } as never);
+    for (const card of [report, news]) {
+      for (const text of ["ya", "Iya.", "batalkan", "Batalkan laporan", "ya, batalkan saja", "iya pak, batalkan"])
+        expect(decidedInWords(card, text), text).toBe("confirm");
+      for (const text of [
+        "tidak",
+        "gak",
+        "jangan",
+        "jangan dibatalkan",
+        "lanjut",
+        "lanjutkan laporan",
+        "tidak jadi",
+        "gak jadi pak",
+        "gajadi",
+        "salah pencet",
+        "maaf, salah pencet",
+        "tidak yakin",
+      ])
+        expect(decidedInWords(card, text), text).toBe("dismiss");
+      // What opened the question asks it again, and more than an answer is the story's.
+      for (const text of [
+        "batal",
+        "air makin naik",
+        "ya air makin naik",
+        "tidak ada korban",
+        "kakek saya tidak jadi pergi",
+      ])
+        expect(decidedInWords(card, text), text).toBeNull();
+    }
+    for (const label of [
+      copy.text,
+      ...[...TRANSLATIONS.values()].map((words) => (key: string) => words[key] as string),
+    ])
+      for (const [card, id] of [
+        [report, "cancelDraft"],
+        [news, "cancelFollowUp"],
+      ] as const) {
+        expect(decidedInWords(card, label(`card.confirm.${id}.accept`))).toBe("confirm");
+        expect(decidedInWords(card, label(`card.confirm.${id}.back`))).toBe("dismiss");
+      }
+    expect(decidedInWords(cardOf({ kind: "photos" }), "ya")).toBeNull();
   });
 
   test("a card with no such buttons leaves every word to the story", () => {

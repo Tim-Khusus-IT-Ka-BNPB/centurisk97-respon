@@ -208,6 +208,22 @@ describe("Batal", () => {
     expect(await storedFields(draft.draftId)).toEqual(before);
   });
 
+  test("answered in words, it is closed with every answer unchanged, or ends the draft", async () => {
+    const { phone, draft } = await start();
+    const { draft: summary } = await walkTo(phone, draft, village, { tick });
+    const before = await storedFields(draft.draftId);
+    const asked = await post(phone, summary, { kind: "freeText", text: "batal" });
+    const kept = await post(phone, asked.draft, { kind: "freeText", text: "gak jadi pak" });
+    expect(kept.draft.card.kind).toBe("summary");
+    expect(kept.draft.transcript).toEqual(summary.transcript);
+    expect(await storedFields(draft.draftId)).toEqual(before);
+    tick();
+    const again = await post(phone, kept.draft, { kind: "freeText", text: "batalkan" });
+    expect(again.draft.card.kind).toBe("confirm");
+    const ended = await post(phone, again.draft, { kind: "freeText", text: "Ya" });
+    expect(ended.draft.card.kind).toBe("cancelled");
+  });
+
   test("words typed at its confirm are in the report, and a step back takes them out of the conversation too", async () => {
     const { phone, draft } = await start();
     const { draft: summary } = await walkTo(phone, draft, village, { tick });

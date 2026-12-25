@@ -66,7 +66,7 @@ import { answerLine, extractFrom } from "./extract";
 import { checkLimits, type LimitCheck, type LimitRefusal, sendLimitOf, sendOpensAt } from "./limits";
 import { type ModelBudget, turnBudget } from "./modelCall";
 import { locatePlace, searchPlaces } from "./places";
-import { pressedInWords } from "./pressed";
+import { decidedInWords, pressedInWords } from "./pressed";
 import { withQuakes } from "./quakes";
 import { withSameEvent } from "./sameEvent";
 import { withStorySteps } from "./storySteps";
@@ -346,6 +346,8 @@ async function prepare(
     // Nothing written is no message: the box says so, and no bubble is drawn.
     if (tidy(request.text) === "")
       return { errors: [{ fieldId: "text", rule: "required", params: { label: "chat.box.label" } }] };
+    const decided = decidedInWords(card, request.text);
+    if (decided) return { input: { kind: decided }, messages: [] };
     const kind = classifyFreeText(request.text);
     if (kind.kind === "back" || kind.kind === "cancel") return { input: { kind: kind.kind }, messages: [] };
     const pressed = pressedInWords(card, request.text);

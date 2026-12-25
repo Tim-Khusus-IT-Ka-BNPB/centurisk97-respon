@@ -1,7 +1,7 @@
 import type { Card } from "../contract/card";
 import { copy } from "../copy";
 import { TRANSLATIONS } from "../copy/translations";
-import { spoken } from "../domain/text";
+import { spoken, wordsOf } from "../domain/text";
 
 type Press = { readonly optionIds: readonly string[]; readonly values: Readonly<Record<string, string>> };
 type Option = { readonly id: string; readonly labelKey: string; readonly freeTextMaxLength: number | null };
@@ -45,6 +45,24 @@ function neighbourhoodSaid(words: string): Press | null {
 
 const NOTHING_MORE = /^(?:tidak(?: ada)?|lanjut|cukup|selesai|sudah)$/;
 const NO_PHOTO = /^(?:tidak(?: ada| punya| bisa)?(?: kirim| mengirim)?(?: foto(?:nya)?)?|lanjut|lewati|selesai)$/;
+
+// "Ya, batalkan saja", and "gak jadi pak, salah pencet". A "batal" alone asks again: it is what opened the question.
+const LEFT_OUT = "ya|iya|saja|aja|dulu|deh|laporan|laporannya|kabar|kabarnya|ini|pak|bu|min|kak|maaf";
+const CANCELS = new RegExp(`^(?:ya|iya|yakin|batalkan)(?: (?:yakin|batalkan|${LEFT_OUT}))*$`);
+const KEEPS = new RegExp(
+  `^(?:(?:maaf|eh|oh) )?(?:tidak|jangan|gak?jadi|lanjut(?:kan)?|salah (?:pencet|tekan|klik))` +
+    `(?: (?:jadi|usah|batal|batalkan|dibatalkan|mengisi|yakin|salah|pencet|tekan|klik|${LEFT_OUT}))*$`,
+);
+
+// What words typed at "Batalkan laporan ini?" answer it with, in short or as its buttons say it.
+export function decidedInWords(card: Card, text: string): "confirm" | "dismiss" | null {
+  if (card.kind !== "confirm") return null;
+  const typed = wordsOf(spoken(text)).join(" ");
+  const says = (button: string) =>
+    LANGUAGES.some((label) => spoken(label(`card.confirm.${card.confirmId}.${button}`)) === spoken(text));
+  if (CANCELS.test(typed) || says("accept")) return "confirm";
+  return KEEPS.test(typed) || says("back") ? "dismiss" : null;
+}
 
 // Words that say no more than a button of the card does are its press: no model is asked, and the question is
 // answered whether or not one could be.
