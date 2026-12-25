@@ -108,7 +108,7 @@ test("a press that comes with a new page never calls; a later one does, and one 
 test.each([
   ["a dialog", "dialog", "Tutup"],
   ["a sheet", "details", "Beside"],
-])("right after a press closed %s no press does anything, but one by keyboard", async (_what, over, closer) => {
+])("right after a press closed %s one at the same spot does nothing, but by keyboard", async (_what, over, closer) => {
   open("/missing");
   const layer = document.querySelector(over) as HTMLElement;
   layer.setAttribute("open", "");
@@ -129,8 +129,13 @@ test.each([
   heard.mockClear();
   expect([pressed("Isi", 10_150, 2), pressed("Telepon 112", 10_000 + STRAY_MS - 1)]).toEqual([false, false]);
   expect(heard).not.toHaveBeenCalled();
-  expect([pressed("Isi", 10_150, 0), pressed("Isi", 10_000 + STRAY_MS)]).toEqual([true, true]);
-  expect(heard).toHaveBeenCalledTimes(2);
+  // By keyboard, meant for something else, or later.
+  expect([pressed("Isi", 10_150, 0), pressed("Isi", 10_150, 1, 30), pressed("Isi", 10_150 + STRAY_MS, 1, 30)]).toEqual([
+    true,
+    true,
+    true,
+  ]);
+  expect(heard).toHaveBeenCalledTimes(3);
   document.body.removeEventListener("click", heard);
 });
 

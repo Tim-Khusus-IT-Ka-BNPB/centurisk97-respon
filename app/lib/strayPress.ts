@@ -31,19 +31,19 @@ export function useNoStrayPress(): void {
     drawn = true;
   }, [pathname]);
   useEffect(() => {
-    const isStray = ({ timeStamp: at, clientX: x, clientY: y }: MouseEvent, over: boolean) => {
-      const again = at - before.at < STRAY_MS && Math.hypot(x - before.x, y - before.y) < STRAY_PX;
-      // What the press opened in place of a sheet is meant to be pressed: only its double lands there by mistake.
-      return again ? before.page !== changed || at - uncovered < STRAY_MS : !over && at - uncovered < STRAY_MS;
-    };
+    // Only one near the press before: a quick press meant for something else always works.
+    const isStray = ({ timeStamp: at, clientX: x, clientY: y }: MouseEvent) =>
+      at - before.at < STRAY_MS &&
+      Math.hypot(x - before.x, y - before.y) < STRAY_PX &&
+      (before.page !== changed || at - uncovered < STRAY_MS);
     // The focus goes as a press goes down, before its click: into a field it would raise the phone's keyboard.
     const down = (event: MouseEvent) => {
-      if (isStray(event, Boolean(cover()))) event.preventDefault();
+      if (isStray(event)) event.preventDefault();
     };
     const hold = (event: MouseEvent) => {
       if (event.detail === 0) return;
       const over = cover();
-      const stray = isStray(event, Boolean(over));
+      const stray = isStray(event);
       before = { at: event.timeStamp, x: event.clientX, y: event.clientY, page: changed };
       if (stray) event.stopPropagation();
       const calls = (event.target as Element).closest("a[href^='tel:']") !== null;
