@@ -10,6 +10,7 @@ import { wholeLoadProps } from "../../lib/nav";
 import { REPORT_BACK } from "../../lib/reportBack";
 import type { IdentityValues, StartAnswer, StartPageData } from "../../lib/startTypes";
 import { useText } from "../../lib/text";
+import { dropLink } from "../../lib/trackedLink";
 import { AskCard } from "./AskCard";
 import { NotSent } from "./cards/CardShell";
 import { SendAgain } from "./cards/SendAgain";
@@ -396,6 +397,11 @@ export function StartScreen({ page, acted }: StartProps) {
   const t = useText();
   const opens = useOpens(page, acted);
   const discarded = useDiscarded(acted);
+  // Gone from this device, their tracking link goes with them.
+  const removed = acted?.removed != null;
+  useEffect(() => {
+    if (removed) dropLink();
+  }, [removed]);
   const sure = useStartPose("tunjuk");
   const step = useStep();
   const view = acted?.view ?? page.view;

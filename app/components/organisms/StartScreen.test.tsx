@@ -7,6 +7,7 @@ import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../../src/testing/samples";
 import type { StartActionData, StartPageData } from "../../lib/startTypes";
 import { TextContext } from "../../lib/text";
+import { keepLink, keptLink } from "../../lib/trackedLink";
 import { ALL_TEXTS, never, renderPage, text } from "../../testing/render";
 import { StartFrame, StartScreen } from "./StartScreen";
 
@@ -126,11 +127,16 @@ describe("numbers known on this device", () => {
     expect(plain).toContain("/report?new=1");
   });
 
-  test("after a removal the number removed is named; a failed removal says so", async () => {
+  test("after a removal the number removed is named, its tracking link gone too; a failed removal says so", async () => {
+    keepLink("#t=secret");
+    draw(page(), acted({ view: "list", removeFailed: "0800****0009" }));
+    expect(keptLink()).toBe("#t=secret");
+    cleanup();
     draw(page(), acted({ view: "list", removed: "0800****0009" }));
     const gone = await screen.findByText(/0800\*\*\*\*0009 sudah dihapus/);
     // The question it was pressed in is gone, so the focus is on what became of it.
     await waitFor(() => expect(document.activeElement).toBe(gone));
+    expect(keptLink()).toBeNull();
     draw(page(), acted({ view: "list", removeFailed: "0800****0009" }));
     expect(await screen.findByText(/belum terhapus/)).toBeTruthy();
   });

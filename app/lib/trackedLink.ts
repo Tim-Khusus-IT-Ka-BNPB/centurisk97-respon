@@ -18,3 +18,12 @@ export function keptLink(): string | null {
     return null;
   }
 }
+
+// Someone removed from this device takes the link opened on it with them.
+export function dropLink(): void {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // Storage refused: none was kept.
+  }
+}

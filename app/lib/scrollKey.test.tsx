@@ -143,3 +143,18 @@ test("Back between sections goes to the one read before, and a way back from ano
   await jump("#rights");
   expect(moves.slice(-2)).toEqual(["who", "rights"]);
 });
+
+test("the secret of a tracking link is in no name kept with the tab", async () => {
+  await open();
+  await jump("#t=secret");
+  y = 300;
+  await jump("#rights");
+  await back();
+  await jump("#who");
+  const setItem = vi.fn();
+  vi.stubGlobal("sessionStorage", { setItem });
+  fireEvent(window, new Event("pagehide"));
+  const written = JSON.stringify(setItem.mock.calls);
+  expect(written).toContain("/privacy#rights");
+  expect(written).not.toContain("secret");
+});

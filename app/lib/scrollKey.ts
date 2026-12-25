@@ -11,7 +11,9 @@ export function useScrollKey(): (to: Location) => string {
     (to) => {
       if (to.key !== "default" || to.hash === "") return to.key;
       const jump = to.hash !== hash && to.pathname === pathname && to.search === search;
-      return jump ? `jump ${performance.now()}` : `${to.pathname}${to.search}${to.hash}`;
+      if (jump) return `jump ${performance.now()}`;
+      // The names are kept with the tab, so the secret of a tracking link is no part of one.
+      return `${to.pathname}${to.search}${to.hash.startsWith("#t=") ? "" : to.hash}`;
     },
     [pathname, search, hash],
   );
