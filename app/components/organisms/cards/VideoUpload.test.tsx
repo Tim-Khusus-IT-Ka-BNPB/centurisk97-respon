@@ -502,6 +502,7 @@ describe("a video of the scene", () => {
     keepUpload(DRAFT, { id: ID, size: 6, modified: 7 });
     answer({ [`GET ${BASE}`]: ["drop", whole], [`GET ${BASE}/${ID}`]: GONE });
     draw();
+    expect(await screen.findByText(/^Video sebelumnya belum selesai terkirim/)).toBeTruthy();
     fireEvent.change(await screen.findByLabelText("Rekam video"), {
       target: { files: [new File([new Uint8Array(6)], "kejadian.mp4", { type: "video/mp4", lastModified: 7 })] },
     });
