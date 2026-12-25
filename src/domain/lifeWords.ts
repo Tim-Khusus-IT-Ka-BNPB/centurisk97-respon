@@ -16,16 +16,39 @@ export type LifeWords = {
 
 const anyOf = (...lines: string[]) => `(?:${lines.join("|")})`;
 // A word of a list, with what is written onto its end: "motornya", "ibuku", "rumah2".
+const ENDING = "(?:nya|ku|mu|\\d)?";
 const listed = (...lines: string[]) => {
-  const pattern = new RegExp(`^${anyOf(...lines)}(?:nya|ku|mu|\\d)?$`);
+  const pattern = new RegExp(`^${anyOf(...lines)}${ENDING}$`);
   return (word: string | undefined) => pattern.test(String(word));
 };
 
+const SELF = "saya|aku|gue|gw|kami|kita";
+const OTHERS = anyOf(
+  "mereka|dia|beliau|ibu|mama|mamak|emak|bapak|bpk|bapa|ayah|papa|anak|ank|balita|bayi|bocah",
+  "adik|adek|kakak|kaka|abang|bang|mas|mbak|pak|bu|kakek|nenek|opa|oma|paman|om|tante|bibi|sepupu|keponakan|cucu",
+  "istri|suami|mertua|saudara|sodara|keluarga|sekeluarga|kk|tetangga|teman|temen|warga|wrg|orang|org|orng|seorang|jiwa",
+  "penduduk|penghuni|pemilik|korban|lansia|pria|laki|lelaki|wanita|perempuan|siswa|murid|santri|guru|petani|nelayan",
+  "sopir|supir|pengendara|penumpang|pendaki|pekerja|relawan|petugas|rt",
+  "wong|tiyang|jalma|jelma|jelema|jolma|urang|oreng|orèng|ureueng|halak|budak|people|person|man|woman|child|children",
+);
+const isPerson = listed(SELF, OTHERS);
+
+const HOLDERS = anyOf(
+  "rumah|rmh|omah|imah|bangunan|gedung|warung|toko|kios|sekolah|masjid|mushola|musholla|gereja|pasar|mobil|truk|kendaraan",
+);
+const NUMBER = "(?:[1-9]\\d*|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belasan|puluhan)";
 const NO = "tidak|tdk|tdak|tak|e?ngg?ak?|gak?|gk|kagak";
-const HELD = anyOf(
-  "(?:t[eè]r|tar|tara|teu|teur|ta|ka|ke)(?:j[ae]u?bak|j[ae]pit|kurung|kepung|perangkap|timp[aeo])",
-  "(?:ter|tar|teu|ta|ka|ke|na|e)tim(?:bun|bon)|(?:ter|ka|ke)kubur|(?:ter|ke)pend(?:h?em|am)|kepepet|trapped|buried",
-  `(?:${NO}) (?:bisa|dapat|bs) keluar`,
+const NOT_YET = "belum|blm|blom";
+// Kept where they are.
+const CAUGHT = anyOf(
+  "(?:t[eè]r|tar|tara|teu|teur|ta|ka|ke|di ?)(?:j[ae]u?bak|j[ae]pit|kurung|kepung|perangkap)|kepepet|trapped",
+  // Not water that cannot drain, nor officers who cannot come down to the place.
+  `(?<!\\bair(?:nya)? )(?:${NO}|${NOT_YET}) (?:bisa|dapat|bs) (?:keluar|turun(?! ke (?:lokasi|lapangan))|dievakuasi)`,
+);
+const BURIED = anyOf(
+  "(?:t[eè]r|tar|tara|teu|teur|ta|ka|ke)timp[aeo]|(?:ter|tar|teu|ta|ka|ke|na|e)tim(?:bun|bon)|(?:ter|ka|ke)kubur",
+  "(?:ter|ke)pend(?:h?em|am)|(?:ter|ke|ka)tiban|(?:ter|ke)tindih(?:an)?|kejatuhan|ke(?:runtuh|rubuh|roboh)an|buried",
+  "di ?bawah (?:reruntuhan|puing|puing-puing|longsoran|timbunan)",
 );
 const DEAD = anyOf(
   "meningg?al|mninggal|maninggal|meuninggai|wafat|tewas|korban (?:jiwa|nyawa)|jenazah|jasad|mayat|(?:tidak|tak) bernyawa",
@@ -34,23 +57,27 @@ const DEAD = anyOf(
 const GONE = anyOf(
   "(?:ter|tar|ta|ka)?hany(?:ut|ot|uik)(?:ang)?|(?:ter|ke|ka)seret|tenggel[ae]m|k[ae]?lelep|titeuleum|drown(?:ed|ing)?",
   "(?:ter|ke|ka)bawa (?:arus|air|banjir|ombak|lumpur|longsor|banyu|cai)|(?:swept|washed) away",
-  "leungit|ical|missing|(?:belum|blm|blom) (?:ketemu|ditemukan)",
+  `leungit|ical|missing|(?:${NOT_YET}|${NO}) ketemu|(?:${NOT_YET}) ditemukan`,
 );
+// These two tell of someone at risk only where a person is named. "2 nelayan belum kembali", but whoever writes "kami
+// belum pulang" is there to tell it.
+const AWAY =
+  `(?<!(?:^|[,.;:!?] ?)(?:${SELF}) )(?:${NOT_YET}|${NO}) (?:kembali|pulang|balik)` +
+  "(?! (?:normal|pulih|stabil|kondusif|seperti))";
+// "3 orang di dalam", "ibu masih di dalam", but not "saya di dalam rumah" or "warga di dalam tenda".
+const INSIDE =
+  `(?<=(?<![\\p{L}\\p{N}])(?:(?:masih|msh) (?:[\\p{L}\\p{N}]+ ){0,4}|ada (?:yang|yg) |${OTHERS}${ENDING} (?:(?:${SELF}|yang|yg|ada|kecil) )*))` +
+  "di ?dalam(?! (?:tenda|posko|pengungsian|masjid|mesjid|balai|aula|gang|kota|kampung|desa|wilayah|kawasan|area))";
+// "Di dalam masih ada 2 anak".
+const HOLDING = `di ?dalam(?:nya)?(?: ${HOLDERS}${ENDING})? (?:masih |msh )?ada(?= (?:${NUMBER} )?${OTHERS}(?![\\p{L}\\p{N}]))`;
+const KINDS = `(?<dead>${DEAD})|(?<caught>${CAUGHT})|(?<buried>${BURIED})|(?<inside>${INSIDE})|(?<away>${AWAY})|(?<holding>${HOLDING})`;
 const RISK = new RegExp(
-  `(?<![\\p{L}\\p{N}])(?:(?<dead>${DEAD})|(?<held>${HELD})|(?<lost>h?ilang)|(?<dies>mati|padem)|${GONE})(?:nya)?(?![\\p{L}\\p{N}])`,
+  `(?<![\\p{L}\\p{N}])(?:${KINDS}|(?<lost>h?ilang)|(?<dies>mati|padem)|${GONE})(?:nya)?(?![\\p{L}\\p{N}])`,
   "gu",
 );
-// "Terjebak macet", "tertimpa musibah".
-const FIGURE_OF_SPEECH = /^ (?:macet|kemacetan|musibah|bencana)/;
+// "Terjebak macet", "tertimpa musibah", "ketiban rezeki".
+const FIGURE_OF_SPEECH = /^ (?:macet|kemacetan|musibah|bencana|rezeki|rejeki|sial)/;
 
-const isPerson = listed(
-  "saya|aku|gue|gw|kami|kita|mereka|dia|beliau|ibu|mama|mamak|emak|bapak|bpk|bapa|ayah|papa|anak|ank|balita|bayi|bocah",
-  "adik|adek|kakak|kaka|abang|bang|mas|mbak|pak|bu|kakek|nenek|opa|oma|paman|om|tante|bibi|sepupu|keponakan|cucu",
-  "istri|suami|mertua|saudara|sodara|keluarga|sekeluarga|kk|tetangga|teman|temen|warga|wrg|orang|org|orng|seorang|jiwa",
-  "penduduk|penghuni|pemilik|korban|lansia|pria|laki|lelaki|wanita|perempuan|siswa|murid|santri|guru|petani|nelayan",
-  "sopir|supir|pengendara|penumpang|pendaki|pekerja|relawan|petugas|rt",
-  "wong|tiyang|jalma|jelma|jelema|jolma|urang|oreng|orèng|ureueng|halak|budak|people|person|man|woman|child|children",
-);
 const THINGS = anyOf(
   "sapi|kambing|kerbau|ayam|bebek|itik|kucing|anjing|kuda|babi|domba|burung|ikan|ternak|hewan|binatang|peliharaan|ekor",
   "motor|mobil|truk|sepeda|gerobak|kendaraan|unit|buah|barang|harta|perabot|perabotan|kasur|kulkas|tv|lemari|baju|pakaian",
@@ -61,6 +88,10 @@ const THINGS = anyOf(
   "genset|house|houses|car|cars|cow|cows|motorbike|road|bridge",
 );
 const isThing = listed(THINGS);
+// A house or a car may hold whoever is named beside it: "rumah kakek saya terjebak".
+const holds = listed(HOLDERS);
+// What people are left without, which is nobody's own: "tidak ada sinyal ibu saya hilang".
+const isSupply = listed("listrik|lampu|sinyal|jaringan|internet|wifi|pln");
 // A whole village that is buried or cut off holds its people.
 const isVillage = listed("kampung|desa|dusun|kelurahan|kota|komplek|perumahan|pulau");
 // What goes out or goes away by itself: "api sudah mati".
@@ -77,7 +108,6 @@ const isSome = listed("ada|banyak|beberapa|sebagian|aya|ana|ono|ado");
 const isWho = listed("yang|yg|nu|nan|nang|sing");
 const isOf = listed("milik|punya");
 const isClock = listed("jam|pukul|pkl|tanggal|tgl");
-const NUMBER = "(?:[1-9]\\d*|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belasan|puluhan)";
 const isCount = listed(NUMBER);
 // What did it, or how much of it, between the word and who it happened to: "hanyut terbawa arus 2 orang".
 const isDoer = listed(
@@ -85,13 +115,21 @@ const isDoer = listed(
 );
 const isDamaged = listed("rusak|roboh|rubuh|ambruk|hancur|terendam|retak|putus|jebol");
 
-type Word = { readonly held: boolean; readonly fades: boolean };
+const isWith = listed("dengan|dgn|bersama|beserta|sama|membawa|berisi|isi");
+
+type Word = { readonly held: boolean; readonly caught: boolean; readonly fades: boolean };
 
 // Whether a word names a thing (true) or a person (false); null when it names neither.
 function namesThing(word: string | undefined, { held, fades }: Word): boolean | null {
   if (isPerson(word)) return false;
   return isThing(word) || (isVillage(word) && !held) || (passes(word) && fades) || null;
 }
+
+const isNone = listed("tanpa|tiada|gada|gaada");
+const isNo = listed(NO, NOT_YET);
+const isHad = listed("ada|dapat|dpt|punya");
+const without = (words: readonly string[], at: number): boolean =>
+  isSupply(words[at]) && (isNone(words[at - 1]) || (isHad(words[at - 1]) && isNo(words[at - 2])));
 
 // What the words before name, by the name nearest and its first word ("motor ibu saya" is a thing), unless it only
 // says where.
@@ -102,7 +140,10 @@ function thingBefore(words: readonly string[], word: Word): boolean | null {
   for (let at = last; at >= 0; at -= 1) {
     if (isWho(words[at]) && isSome(words[at - 1]) && !namesThing(words[at - 2], word)) return false;
     if (namesThing(words[at], word) === null) continue;
-    while (namesThing(words[at - 1], word) !== null || isOf(words[at - 1])) at -= 1;
+    while (namesThing(words[at - 1], word) !== null || isOf(words[at - 1])) {
+      if (isPerson(words[at]) && ((word.caught && holds(words[at - 1])) || without(words, at - 1))) return false;
+      at -= 1;
+    }
     const thing = namesThing(words[at], word);
     const joined = thing && joins(words[at - 1]);
     if (!joined && !isPlace(words[at - 1]) && words[at - 2] !== "lantai") return thing;
@@ -114,6 +155,8 @@ function thingBefore(words: readonly string[], word: Word): boolean | null {
 // "tertimbun rumah". "Hilang 2 rumah rusak 5" tells of two people.
 function thingAfter(words: readonly string[], word: Word): boolean | null {
   const first = words.findIndex((one) => !isDoer(one));
+  // "Mobil hanyut dengan 3 orang".
+  if (isWith(words[first]) && isPerson(words.slice(first + 1).find((one) => !isCount(one)))) return false;
   const counted = isCount(words[first]);
   const at = counted ? first + 1 : first;
   const thing = namesThing(words[at], word);
@@ -130,7 +173,7 @@ const ANYONE = anyOf(
   "lagi|laporan|kabar|sampai|sampe|one|people|is|are|was|has|been|wong|tiyang|jalma|urang",
 );
 const HURT = "luka|luka-luka|terluka|cedera|cidera|sakit";
-const FATE = anyOf(DEAD, HELD, GONE, "h?ilang|mati|padem", HURT);
+const FATE = anyOf(DEAD, CAUGHT, BURIED, GONE, "h?ilang|mati|padem", HURT);
 // A none right before the word, said once for each of a list too: "tidak ada yang meninggal, hilang, atau terjebak".
 const DENIED = new RegExp(
   `(?<![\\p{L}\\p{N}])${NOT}(?: (?:sampai|sampe|tahu|tau|jelas|pasti|lagi))?(?: (?:ada|ana|ono|aya|ado))?(?: ${ANYONE})*` +
@@ -175,10 +218,17 @@ const CLAUSE = /[,.;:!?]/;
 export function lifeWords(message: string): readonly LifeWords[] {
   const text = withoutTokens(folded(message));
   return [...text.matchAll(RISK)].flatMap((match) => {
-    const { dead, held, lost, dies } = match.groups as Record<string, string | undefined>;
+    const { dead, caught, buried, inside, holding, away, lost, dies } = match.groups as Record<
+      string,
+      string | undefined
+    >;
     const at = match.index;
     const end = at + match[0].length;
-    const word = { held: held !== undefined, fades: (lost ?? dies) !== undefined };
+    const word = {
+      held: (caught ?? buried ?? inside ?? holding) !== undefined,
+      caught: caught !== undefined,
+      fades: (lost ?? dies) !== undefined,
+    };
     const said = text
       .slice(0, at)
       .split(/[.;:!?](?!\d)/)
@@ -188,9 +238,10 @@ export function lifeWords(message: string): readonly LifeWords[] {
     const next = after.split(CLAUSE)[0] as string;
     if (denied(` ${said}`.replace(/ ?[,/] ?/g, ", "), after) || FIGURE_OF_SPEECH.test(after)) return [];
     if (dead === undefined) {
-      const following = thingAfter(wordsOf(next), word);
+      const following = holding === undefined && thingAfter(wordsOf(next), word);
       const thing = following === false ? following : (thingBefore(wordsOf(before), word) ?? following);
-      if (thing || (dies === undefined && safeAgain(said, after, word))) return [];
+      const unnamed = (inside ?? away) !== undefined;
+      if ((thing ?? unnamed) || (dies === undefined && safeAgain(said, after, word))) return [];
     }
     const heard = wordsOf(before).some(isHearsay) ? "heardOf" : "seen";
     return [
