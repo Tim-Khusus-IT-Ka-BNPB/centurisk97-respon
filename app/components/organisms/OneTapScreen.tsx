@@ -330,34 +330,44 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
         {step.kind === "sent" ? null : (
           <p className="text-muted">{t("emergency.under", { name: start.name, number: start.maskedNumber })}</p>
         )}
-        <div role="status" className="flex flex-col gap-3">
-          {step.kind === "reading" ? <p className="font-semibold">{t("emergency.reading")}</p> : null}
-          {step.kind === "sending" ? <p className="font-semibold">{t("emergency.sending")}</p> : null}
+        {/* What is on its way, and what became of it, each in a box of its own: a box is read whole at every change. The
+            lines the focus goes to stand in none, as the focus reads them. */}
+        <div>
+          <div role="status">
+            {step.kind === "reading" ? <p className="font-semibold">{t("emergency.reading")}</p> : null}
+            {step.kind === "sending" ? <p className="font-semibold">{t("emergency.sending")}</p> : null}
+            {step.kind === "kept" && trying ? <p className="sr-only">{t("emergency.sending")}</p> : null}
+          </div>
           {step.kind === "ready" && removed ? (
             <p id="point-removed" tabIndex={-1} className="flex items-start gap-2 font-semibold">
               <Icon name="circleCheck" className="mt-0.5 size-5 text-primary" />
               {t("emergency.kept.removed")}
             </p>
           ) : null}
-          {trying ? <p className="sr-only">{t("emergency.sending")}</p> : null}
-          {step.kind === "kept" && tries === 0 ? (
-            <p className="flex items-start gap-2 font-semibold">
-              <Icon name="clock" className="mt-0.5 size-5 text-primary" />
-              {waiting}
+          {step.kind === "sent" ? (
+            <p id="point-sent" tabIndex={-1} className="flex items-start gap-2 font-semibold">
+              <Icon name="circleCheck" className="mt-0.5 size-5 text-primary" />
+              {t("emergency.sent", { ticketNumber: step.sent.ticketNumber })}
             </p>
           ) : null}
-          {step.kind === "sent" ? (
-            <>
-              <p id="point-sent" tabIndex={-1} className="flex items-start gap-2 font-semibold">
-                <Icon name="circleCheck" className="mt-0.5 size-5 text-primary" />
-                {t("emergency.sent", { ticketNumber: step.sent.ticketNumber })}
+          <div role="status">
+            {step.kind === "kept" && tries === 0 ? (
+              <p className="flex items-start gap-2 font-semibold">
+                <Icon name="clock" className="mt-0.5 size-5 text-primary" />
+                {waiting}
               </p>
-              {photosGoing === step.clientId ? <p>{t("card.photos.sending")}</p> : null}
-              {removed === false ? <p>{t("emergency.kept.alreadySent")}</p> : null}
-              <p>{t("emergency.sentNext")}</p>
-              {step.photosRefused ? <p>{t("emergency.offline.photosRefused", { count: step.photosRefused })}</p> : null}
-            </>
-          ) : null}
+            ) : null}
+            {step.kind === "sent" ? (
+              <>
+                {photosGoing === step.clientId ? <p className="mt-3">{t("card.photos.sending")}</p> : null}
+                {removed === false ? <p className="mt-3">{t("emergency.kept.alreadySent")}</p> : null}
+                {step.photosRefused ? (
+                  <p className="mt-3">{t("emergency.offline.photosRefused", { count: step.photosRefused })}</p>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+          {step.kind === "sent" ? <p className="mt-3">{t("emergency.sentNext")}</p> : null}
         </div>
         {step.kind === "noPosition" ? (
           <Notice kind="error">

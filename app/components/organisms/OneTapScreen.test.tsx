@@ -47,6 +47,8 @@ const draw = (entry = "/emergency", start: Parameters<typeof OneTapScreen>[0]["s
   renderPage(<OneTapScreen start={start} />, { path: "/emergency", entry });
 // What the page says of its own report; the others that wait here have their cards below.
 const point = () => within(document.querySelector('[aria-labelledby="point"]') as HTMLElement);
+const statuses = () =>
+  [...document.querySelectorAll('[aria-labelledby="point"] [role="status"]')].map((box) => box.textContent);
 const phones = () =>
   screen
     .getAllByRole("link")
@@ -259,9 +261,11 @@ describe("with no signal", () => {
       // The words of the try before are off while this one goes, their room kept under the button.
       if (told) expect(told.parentElement?.className).toBe("invisible");
       fireEvent.click(button);
-      expect(screen.getByRole("status").textContent).toContain("Mengirim titik lokasi...");
+      // Its box holds nothing else: the words of the report are not read with it once more.
+      expect(statuses()[0]).toBe("Mengirim titik lokasi...");
       await waitFor(() => expect(button.textContent).toBe("Kirim sekarang"));
       expect(calls.length).toBe(sent + 1);
+      expect(statuses()).toEqual(["", ""]);
       const alert = screen.getByRole("alert");
       expect(alert.textContent).toMatch(WAITING);
       expect(alert.parentElement?.nextElementSibling).toBe(button);
@@ -275,8 +279,10 @@ describe("with no signal", () => {
     answer(() => Response.json(SENT, { status: 201 }));
     fireEvent.click(screen.getByRole("button", { name: "Kirim sekarang" }));
     const done = await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.");
-    // The button is gone with it: focus goes to the line that says so.
+    // The button is gone with it: focus goes to the line that says so, which no box tells a second time.
     expect(document.activeElement).toBe(done);
+    expect(done.closest('[role="status"]')).toBeNull();
+    expect(statuses()).toEqual(["", ""]);
   });
 
   test("a kept one the phone's own limit makes wait says that limit, never a busy network", async () => {
@@ -304,7 +310,7 @@ describe("with no signal", () => {
     const retryAt = { utc: new Date(Date.now() + 60_000).toISOString(), zone: "WIB" as const };
     answer(() => Response.json(envelope("limit.oneTap.device", { retryAt }), { status: 429 }));
     await act(async () => void dispatchEvent(new Event("online")));
-    expect(screen.getByRole("status").textContent).toMatch(/^Darurat sekali ketuk sudah terkirim dari ponsel ini/);
+    expect(statuses()).toEqual(["", expect.stringMatching(/^Darurat sekali ketuk sudah terkirim dari ponsel ini/)]);
     expect(screen.queryByText(WAITING)).toBeNull();
   });
 
@@ -525,7 +531,8 @@ describe("with no signal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hapus laporan ini" }));
     fireEvent.click(screen.getByRole("button", { name: "Ya, hapus" }));
     const told = await screen.findByText("Laporan dihapus dari ponsel ini.");
-    expect(told.closest('[role="status"]')).toBeTruthy();
+    // Read by the focus alone.
+    expect(told.closest('[role="status"]')).toBeNull();
     expect(document.activeElement).toBe(told);
     expect(screen.queryByRole("alert")).toBeNull();
     const tries = calls.length;
