@@ -25,7 +25,10 @@ function ask(pressed: Pressed): Promise<Response> {
   const headers = { "x-respon-client": "1" };
   if (pressed instanceof HTMLAnchorElement) return fetch(pressed.href, { headers });
   const form = pressed.form as HTMLFormElement;
-  return fetch(form.action, { method: "POST", body: new FormData(form, pressed) });
+  // The button's own value is added by hand: older browsers know no second argument here, and would send none.
+  const body = new FormData(form);
+  body.set(pressed.name, pressed.value);
+  return fetch(form.action, { method: "POST", body });
 }
 
 // The file under its own name, the address of the page a refused one leads to, or why the service gives none now. Any

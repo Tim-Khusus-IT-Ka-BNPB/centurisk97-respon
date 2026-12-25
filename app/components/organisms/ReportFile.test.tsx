@@ -117,6 +117,20 @@ describe("a report's file, fetched by its button", () => {
     expect(Object.fromEntries(init?.body as FormData)).toEqual({ version: "2", format: "docx" });
   });
 
+  test("a browser that knows no button in a form's data sends its value all the same", async () => {
+    const Known = FormData;
+    // As in Safari before 16.4: the second argument is passed over.
+    vi.stubGlobal("FormData", function (this: unknown, form?: HTMLFormElement) {
+      return new Known(form);
+    });
+    answers.push(file);
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "posted" }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    const [, init] = asked.mock.calls[0] ?? [];
+    expect(Object.fromEntries(init?.body as FormData)).toEqual({ version: "2", format: "docx" });
+  });
+
   test.each([
     ["the line drops", () => Promise.reject(new TypeError("Failed to fetch"))],
     ["the service fails", () => new Response(null, { status: 503 })],
