@@ -7,6 +7,7 @@ import {
   keepsTap,
   keptPhotoForm,
   keptReports,
+  newReport,
   type OfflineReport,
   photoText,
   postKept,
@@ -391,6 +392,49 @@ describe("while a page is open", () => {
     dispatchEvent(new Event("online"));
     expect(send).toHaveBeenCalledTimes(2);
     leave();
+  });
+
+  test("one made on this page keeps its own age: a clock put right since holds nothing back", async () => {
+    const send = vi.fn(async () => undefined);
+    const leave = open(send);
+    const fetched = vi.fn(async (_url: string, _init: RequestInit) => Promise.reject(new TypeError("offline")));
+    vi.stubGlobal("fetch", fetched);
+    const now = Date.now();
+    vi.setSystemTime(now - 300 * 86_400_000);
+    const made = newReport({ lat: 5.1, lon: 97, accuracy: 12, readAt: 1 });
+    expect(made).toMatchObject({ lat: 5.1, lon: 97, accuracyM: 12, takenAtMs: now - 300 * 86_400_000 });
+    keepReport(made);
+    vi.setSystemTime(now);
+    vi.advanceTimersByTime(9000);
+    dispatchEvent(new Event("online"));
+    expect(send).toHaveBeenCalledTimes(1);
+    await postKept(made);
+    // One an earlier page made has none to tell.
+    await postKept(report("a"));
+    const [own, earlier] = fetched.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+    expect(own).toMatchObject({ takenAtMs: made.takenAtMs, sentAtMs: now + 9000, ageMs: 9000 });
+    expect(earlier).not.toHaveProperty("ageMs");
+    // It is too old once over 14 days have gone by here, as any other.
+    vi.advanceTimersByTime(14 * 86_400_000);
+    send.mockClear();
+    dispatchEvent(new Event("online"));
+    expect(send).not.toHaveBeenCalled();
+    leave();
+  });
+
+  test("the one its reporter pressed goes first, and has a run of its own when it came too late for one", async () => {
+    keepReport(report("older"));
+    keepReport(report("shown"));
+    const post = vi.fn(async (_one: OfflineReport) => ({ kind: "unreachable" as const }));
+    const tried = () => post.mock.calls.map(([one]) => one.clientId);
+    await sendKept(post, vi.fn(), undefined, "shown");
+    expect(tried()).toEqual(["shown"]);
+    await sendKept(post, vi.fn());
+    expect(tried()).toEqual(["shown", "older"]);
+    // Pressed while the older one is on its way, which then does not get through.
+    const [, pressed] = await Promise.all([sendKept(post, vi.fn()), sendKept(post, vi.fn(), undefined, "shown")]);
+    expect(tried()).toEqual(["shown", "older", "older", "shown"]);
+    expect(pressed.left).toBe(2);
   });
 
   test("a service that asks to wait longer is left alone until then", async () => {

@@ -395,6 +395,20 @@ describe("with no signal", () => {
     expect(calls.at(-1)?.body).toMatchObject({ clientId: own.clientId });
   });
 
+  test("Kirim sekarang sends the one shown, before any that waited longer", async () => {
+    const one = (clientId: string) => ({ clientId, lat: 5, lon: 97, accuracyM: 9, takenAtMs: SAVED_AT });
+    localStorage.setItem("respon-offline-reports", JSON.stringify([one("older"), one("shown")]));
+    answer(() => {
+      throw new TypeError("no signal");
+    });
+    draw();
+    await screen.findByText(WAITING);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Kirim sekarang" }));
+    await screen.findByRole("alert");
+    expect(calls.map(({ body }) => (body as { clientId: string }).clientId)).toEqual(["older", "shown"]);
+  });
+
   test("a kept one is taken off the phone after one more question, and its photo still being read brings nothing back", async () => {
     vi.stubGlobal("navigator", { ...navigator, onLine: false });
     answer(() => {

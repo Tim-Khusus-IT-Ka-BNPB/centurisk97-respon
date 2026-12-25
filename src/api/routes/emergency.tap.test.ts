@@ -455,6 +455,17 @@ describe("one tap", () => {
     expect((await tap(phone, { ...HERE, hazardType: "other" })).status).toBe(400);
   });
 
+  test("one made a minute ago by its page's own measure rings, though the phone's clock was put right since", async () => {
+    const phone = await boundPhone();
+    const takenAtMs = clock.now() - 300 * 86_400_000;
+    const kept = { takenAtMs, sentAtMs: clock.now(), ageMs: 60_000, clientId: crypto.randomUUID() };
+    const sent = await tap(phone, { ...HERE, ...kept });
+    const ticket = (sent.json as { ticketNumber: string }).ticketNumber;
+    expect((await emergencies()).some((one) => one.ticketNumber === ticket)).toBe(true);
+    const report = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticket}`)).json);
+    expect(report.offline).toEqual({ savedAt: null, late: false });
+  });
+
   test("opens again after 30 minutes, named in the refusal; two at once send one", async () => {
     const phone = await boundPhone();
     const both = await Promise.all([tap(phone), tap(phone)]);

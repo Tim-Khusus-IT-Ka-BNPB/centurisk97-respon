@@ -5,15 +5,17 @@ import type { OneTapSent, OneTapStart } from "../../../src/contract/emergency";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { SELECTABLE_HAZARD_TYPES } from "../../../src/domain/hazards";
-import { keptTooLong, OFFLINE_PHOTOS } from "../../../src/domain/offline";
+import { OFFLINE_PHOTOS } from "../../../src/domain/offline";
 import { isRecentFile, photoFix, preparePhoto, readPosition } from "../../lib/device";
 import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import { useKeptFocus } from "../../lib/keptFocus";
 import { bpbdRows } from "../../lib/numbers";
 import {
+  goesByItself,
   keepReport,
   keepsTap,
   keptReports,
+  newReport,
   type OfflineReport,
   photoText,
   postKept,
@@ -42,8 +44,7 @@ const BUSY: readonly Step["kind"][] = ["reading", "sending"];
 async function sendPoint(onSending: () => void): Promise<Step> {
   const read = await readPosition();
   if (read.kind !== "read") return { kind: "noPosition", reason: read.kind };
-  const { lat, lon, accuracy } = read.position;
-  const report = { clientId: crypto.randomUUID(), lat, lon, accuracyM: accuracy, takenAtMs: Date.now() };
+  const report = newReport(read.position);
   const kept = (): Step => {
     keepReport(report);
     return { kind: "kept", report };
@@ -191,7 +192,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   const [photosGoing, setPhotosGoing] = useState(false);
   // Why the service made the kept one wait, in its own words: the phone or the number sent one just before.
   const [limit, setLimit] = useState<ErrorEnvelope | null>(null);
-  const flush = useCallback(async () => {
+  const flush = useCallback(async (pressedId?: string) => {
     // Told as soon as the point is in, its photos still on their way. One kept before never takes the place of the
     // answer to a new press.
     const arrived = (clientId: string, sent: OneTapSent) => {
@@ -202,7 +203,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
           : now,
       );
     };
-    const { refused, photosRefused: lost, waits } = await sendKept(postKept, postKeptPhoto, arrived);
+    const { refused, photosRefused: lost, waits } = await sendKept(postKept, postKeptPhoto, arrived, pressedId);
     setPhotosGoing(false);
     setPhotosRefused(lost);
     setLimit(waits?.envelope ?? null);
@@ -216,15 +217,15 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   // One kept before the page was left still waits: it is told again, with the button that sends it. One too old to go
   // by itself waits on the home and in Laporan saya: here it would stand in the way of an emergency now.
   useEffect(() => {
-    const report = waitingReports().findLast((one) => !keptTooLong(one.takenAtMs, Date.now()));
+    const report = waitingReports().findLast(goesByItself);
     if (report) setStep({ kind: "kept", report });
   }, []);
   // "Kirim sekarang": the button says it is on its way, and what did not go again is told beside it.
   const [trying, setTrying] = useState(false);
   const [tries, setTries] = useState(0);
-  const sendNow = async () => {
+  const sendNow = async (clientId: string) => {
     setTrying(true);
-    await Promise.all([flush(), new Promise((resolve) => setTimeout(resolve, PRESS_MS))]);
+    await Promise.all([flush(clientId), new Promise((resolve) => setTimeout(resolve, PRESS_MS))]);
     setTrying(false);
     setTries((count) => count + 1);
   };
@@ -352,7 +353,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
                 size="main"
                 className="scroll-mb-4"
                 busyLabel={trying ? t("emergency.sending") : BUSY.includes(step.kind) ? t("emergency.busy") : null}
-                onClick={() => void (step.kind === "kept" ? sendNow() : send())}
+                onClick={() => void (step.kind === "kept" ? sendNow(step.report.clientId) : send())}
               >
                 <Icon name="mapPin" className="size-5" />
                 {t(

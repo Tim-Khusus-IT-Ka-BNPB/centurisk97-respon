@@ -28,7 +28,10 @@ export function offlineMark(
   savedMs: number | undefined,
   sentByPhoneMs: number | undefined,
   nowMs: number,
+  // How long ago it was made, as the page it was made in measured it: no clock put right since makes it late.
+  ageMs?: number,
 ): OfflineMark {
+  if (ageMs !== undefined) return { savedAt: believable(savedMs, nowMs) ? savedMs : null, late: ageMs > LATE_MS };
   if (!believable(savedMs, nowMs)) {
     const at = savedMs ?? nowMs;
     return { savedAt: null, late: keptTooLong(at, nowMs) && Math.abs((sentByPhoneMs ?? nowMs) - at) > LATE_MS };

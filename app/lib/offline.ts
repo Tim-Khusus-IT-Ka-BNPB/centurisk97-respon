@@ -27,6 +27,23 @@ export type OfflineReport = {
 
 const KEY = "respon-offline-reports";
 
+// When each report of this page was made, by a measure no clock put right in between can change.
+const madeAt = new Map<string, number>();
+
+// A report of the point the phone read now, under an id of its own.
+export function newReport({ lat, lon, accuracy }: Position): OfflineReport {
+  const report = { clientId: crypto.randomUUID(), lat, lon, accuracyM: accuracy, takenAtMs: Date.now() };
+  madeAt.set(report.clientId, performance.now());
+  return report;
+}
+
+const measuredAge = (clientId: string): number | undefined => {
+  const made = madeAt.get(clientId);
+  return made === undefined ? undefined : Math.round(performance.now() - made);
+};
+// How long ago it was made: one an earlier page made, only the phone's clock can say.
+const ageOf = (one: OfflineReport): number => measuredAge(one.clientId) ?? Date.now() - one.takenAtMs;
+
 // Those a phone would not store (a private window, or no room left): kept for as long as this page is open.
 let unstored: readonly OfflineReport[] = [];
 
@@ -181,16 +198,18 @@ type Run = {
 // the network did not carry, or one sent too soon after the last, stays for the next time, and so
 // does one that arrived without all its photos: sent again, it is the same ticket and each photo is kept once.
 // Photos that wait never hold back the reports after theirs. One that arrives is told at once, not after its photos.
+// The one its reporter pressed goes before all: those that waited longer may use up what the phone may send.
 type OnArrived = (clientId: string, sent: OneTapSent) => void;
 async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): Promise<Run> {
   const sent: OneTapSent[] = [];
   const refused: { clientId: string; envelope: ErrorEnvelope }[] = [];
   let photosRefused = 0;
   let waiting: Run["waits"] = null;
-  const tried = new Set<string>();
+  tried.clear();
   for (;;) {
     // Looked up as its turn comes: it may be taken off this phone while those before it go.
-    const report = keptReports().find((one) => !tried.has(one.clientId) && goesByItself(one));
+    const left = keptReports().filter((one) => !tried.has(one.clientId) && goesByItself(one));
+    const report = left.find((one) => one.clientId === first) ?? left[0];
     if (report === undefined) break;
     tried.add(report.clientId);
     going = { clientId: report.clientId, arrived: report.arrived === true };
@@ -222,28 +241,36 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
   return { sent, refused, photosRefused, left: keptReports().length, waits: waiting };
 }
 
-// Those a reporter pressed to send, while the page is open.
+// Those a reporter pressed to send, while the page is open; the one pressed last, until its run ends; and those this
+// run, or the last one, tried.
 const pressed = new Set<string>();
+let first: string | undefined;
+const tried = new Set<string>();
 
 // Whether one goes by itself: not once it was kept here for over 14 days, unless its reporter sends it or the desk has
 // it and only its photos wait.
 export const goesByItself = (one: OfflineReport) =>
-  one.arrived === true || pressed.has(one.clientId) || !keptTooLong(one.takenAtMs, Date.now());
+  one.arrived === true || pressed.has(one.clientId) || !keptTooLong(0, ageOf(one));
 
-// One run at a time: a page that asks while one is on its way is told how that one ends.
+// One run at a time: a page that asks while one is on its way is told how that one ends. A press that came after that
+// one's last try has a run of its own.
 let running: Promise<Run> | null = null;
-export function sendKept(
+export async function sendKept(
   post: Post,
   postPhoto: PostPhoto,
   onArrived: OnArrived = () => undefined,
   pressedId?: string,
 ): Promise<Run> {
   if (pressedId !== undefined) pressed.add(pressedId);
+  first = pressedId ?? first;
   running ??= sendAll(post, postPhoto, onArrived).finally(() => {
     running = null;
     going = null;
+    first = undefined;
   });
-  return running;
+  const run = await running;
+  const missed = keptReports().some((one) => one.clientId === pressedId && !tried.has(one.clientId));
+  return missed ? sendKept(post, postPhoto, onArrived, pressedId) : run;
 }
 
 // Until then the service asked this phone to wait with its reports (Retry-After). Only a press of the button sends
@@ -275,9 +302,10 @@ export const keepsTap = ({ status, envelope }: Extract<Answer<unknown>, { kind: 
   status >= 500 || envelope.error.code === "limit.address.oneTap";
 
 // A report kept on the phone goes with when it was saved and when it is sent, both by the phone's
-// clock: the desk marks one more than 2 hours late and does not ring for it (LR-09).
+// clock, and with how old it is by this page's own measure when it was made here: the desk marks one more than 2 hours
+// late and does not ring for it (LR-09).
 export const postKept = ({ photos: _photos, arrived: _arrived, ...report }: OfflineReport) =>
-  postEmergency({ ...report, sentAtMs: Date.now() });
+  postEmergency({ ...report, sentAtMs: Date.now(), ageMs: measuredAge(report.clientId) });
 export async function postKeptPhoto(clientId: string, index: number, photo: KeptPhoto): Promise<Answer<unknown>> {
   if (Date.now() < photosQuietUntilMs) return { kind: "unreachable" };
   const answer = await answered(

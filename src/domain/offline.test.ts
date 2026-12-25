@@ -36,6 +36,13 @@ describe("a report kept on a phone with no signal", () => {
     expect([keptTooLong(old, NOW), keptTooLong(old + 1, NOW)]).toEqual([true, false]);
   });
 
+  test("one whose page measured its age is late by that alone, whatever the phone's clock was put to since", () => {
+    const old = NOW - 14 * DAY_MS - 1;
+    expect(offlineMark(old, NOW, NOW, MINUTE_MS)).toEqual({ savedAt: null, late: false });
+    expect(offlineMark(NOW - 3 * LATE_MS, NOW, NOW, LATE_MS)).toEqual({ savedAt: NOW - 3 * LATE_MS, late: false });
+    expect(offlineMark(NOW, NOW, NOW, LATE_MS + 1)).toEqual({ savedAt: NOW, late: true });
+  });
+
   test("its photos, at most 3, are checked at the phone's save time and 2 minutes, or now with none", () => {
     expect(OFFLINE_PHOTOS).toBe(3);
     expect(offlinePhotoClock(NOW - LATE_MS, NOW)).toBe(NOW - LATE_MS + 2 * MINUTE_MS);
