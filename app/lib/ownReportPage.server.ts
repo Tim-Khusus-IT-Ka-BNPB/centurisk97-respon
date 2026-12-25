@@ -10,6 +10,14 @@ export type OwnReportLoad =
   | { readonly kind: "report"; readonly texts: Texts; readonly report: OwnReportDetail }
   | { readonly kind: "refused"; readonly status: number; readonly texts: Texts; readonly envelope: ErrorEnvelope };
 
+// Asked from a device that sent no report there is no session to name, so the API asks it to sign in. A reporter signs in
+// nowhere: to them it is a report this device does not have.
+async function refusalOf(response: Response): Promise<ErrorEnvelope> {
+  const envelope = (await response.json()) as ErrorEnvelope;
+  if (envelope.error.code !== "auth.signInFirst") return envelope;
+  return { ...envelope, error: { ...envelope.error, code: "report.notFound", copyKey: "error.report.notFound" } };
+}
+
 // GET /reports/<ticket>, for the phone or session that sent it.
 export async function loadOwnReport(
   ticketNumber: string,
@@ -23,7 +31,7 @@ export async function loadOwnReport(
       texts: pickTexts(PAGE_TEXTS.ownReport, null, language),
       report: (await response.json()) as OwnReportDetail,
     };
-  const envelope = (await response.json()) as ErrorEnvelope;
+  const envelope = await refusalOf(response);
   const { code, copyKey } = envelope.error;
   return {
     kind: "refused",
@@ -48,8 +56,7 @@ export async function actOnOwnReport(ticketNumber: string, form: FormData, api: 
   const action = String(form.get("action"));
   const act = NEWS_ACTS[action as keyof typeof NEWS_ACTS] as "read" | "stop" | "start" | undefined;
   const response = act ? await api("POST", `${path}/news`, { act }) : await api("POST", `${path}/follow-ups`);
-  if (!response.ok)
-    return { kind: "render", status: response.status, envelope: (await response.json()) as ErrorEnvelope };
+  if (!response.ok) return { kind: "render", status: response.status, envelope: await refusalOf(response) };
   if (act === "read") return { kind: "done" };
   if (act) return { kind: "redirect", location: `${path}?saved=${action}` };
   return { kind: "redirect", location: `/report/${((await response.json()) as { draftId: string }).draftId}` };

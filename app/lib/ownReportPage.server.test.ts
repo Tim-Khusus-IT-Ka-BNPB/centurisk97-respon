@@ -35,6 +35,19 @@ describe("the reporter's own report page", () => {
     expect(refused.texts["error.draft.notFound.title"]).toBe("Laporan tidak ditemukan");
   });
 
+  test("a device that sent no report is told this one is not on it, never to sign in", async () => {
+    const stranger = fakeApi(() => Response.json(envelope("auth.signInFirst"), { status: 401 })).api;
+    const notHere = { code: "report.notFound", copyKey: "error.report.notFound" };
+    const refused = await loadOwnReport("LA-1", stranger);
+    expect(refused).toMatchObject({ kind: "refused", status: 401, envelope: { error: notHere } });
+    expect(refused.texts["reports.link.title"]).toBe("Laporan dari perangkat lain");
+    expect(refused.texts["error.auth.signInFirst"]).toBeUndefined();
+    expect(await actOnOwnReport("LA-1", form({ action: "newsStop" }), stranger)).toMatchObject({
+      status: 401,
+      envelope: { error: notHere },
+    });
+  });
+
   test("news opens its draft; a refusal is drawn on the page", async () => {
     const draftId = "0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d";
     const started = fakeApi(() => Response.json({ draftId }, { status: 201 }));

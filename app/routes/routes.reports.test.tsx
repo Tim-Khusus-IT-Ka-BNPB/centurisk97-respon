@@ -142,13 +142,30 @@ describe("route modules", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
     cleanup();
 
-    const missing = json(apiEnvelope("report.notFound"), 404);
-    const refused = unwrap(
-      await ownReport.loader({ params, request: visit(), context: { api: api({ [`GET ${path}`]: missing }) } } as Args),
-    );
-    expect(refused.init?.status).toBe(404);
-    renderPage(routeElement(OwnReportRoute, { loaderData: refused.data }), { path: "/reports/LA-231126-01" });
-    expect(await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan" })).toBeTruthy();
+    const refused = async (code: Parameters<typeof apiEnvelope>[0], status: number) => {
+      const answer = json(apiEnvelope(code), status);
+      const load = unwrap(
+        await ownReport.loader({
+          params,
+          request: visit(),
+          context: { api: api({ [`GET ${path}`]: answer }) },
+        } as Args),
+      );
+      expect(load.init?.status).toBe(status);
+      return renderPage(routeElement(OwnReportRoute, { loaderData: load.data }), { path });
+    };
+    // Not this device's, or a device with no report at all: the way on is a tracking link, pasted in Laporan saya.
+    for (const [code, status] of [
+      ["report.notFound", 404],
+      ["auth.signInFirst", 401],
+    ] as const) {
+      const page = await refused(code, status);
+      expect(await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan" })).toBeTruthy();
+      expect(screen.getByText(/lewat tautan lacak\.$/)).toBeTruthy();
+      const way = screen.getByRole("link", { name: "Laporan dari perangkat lain" });
+      expect(way.getAttribute("href")).toBe("/reports#reports-link");
+      page.unmount();
+    }
   });
 
   test("news is started by a post that leads to its draft, or drawn with its refusal", async () => {

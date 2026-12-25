@@ -14,7 +14,13 @@ export function pageNotices(notices: DraftBody["notices"], card: Card, quiet: bo
   return { resumed: open && has("resumed"), lifeLine: open && card.kind !== "summary" && has("lifeLine") };
 }
 
-type RefusedWords = { readonly title: string | null; readonly body: string | null; readonly action: string };
+type RefusedWords = {
+  readonly title: string | null;
+  readonly body: string | null;
+  readonly action: string;
+  // The way to where a tracking link opens a report sent from another device.
+  readonly reports?: string;
+};
 const NEW_REPORT = "card.expired.new";
 
 // The words of a draft that cannot be opened. Only the owner is told it expired; anyone else is
@@ -26,6 +32,11 @@ export function refusedWords(code: string): RefusedWords {
   if (code === "draft.notFound")
     return { title: "error.draft.notFound.title", body: "error.draft.notFound.body", action: NEW_REPORT };
   if (code === "report.notFound")
-    return { title: "error.draft.notFound.title", body: "error.report.notFound", action: NEW_REPORT };
+    return {
+      title: "error.draft.notFound.title",
+      body: "error.report.notFound",
+      action: NEW_REPORT,
+      reports: "reports.link.title",
+    };
   return { title: null, body: null, action: NEW_REPORT };
 }

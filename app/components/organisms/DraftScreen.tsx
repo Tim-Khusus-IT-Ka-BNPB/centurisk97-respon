@@ -1,6 +1,6 @@
 import { buttonStyles, Icon, Notice, StatusRegion } from "@centurisk97/platform/kit";
 import { useMemo } from "react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { isFinalCard, pageNotices, refusedWords } from "../../lib/cards";
@@ -154,6 +154,11 @@ export function RefusedScreen({
           <Icon name="rotateCw" className="size-5" />
           {t("failed.reload")}
         </a>
+      ) : null}
+      {known.reports ? (
+        <Link to="/reports#reports-link" className={buttonStyles({ size: "main" })}>
+          {t(known.reports)}
+        </Link>
       ) : null}
     </EndCard>
   );
