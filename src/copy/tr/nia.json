@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto da'a tenga foto sibohou. Ba'a foto tou ba kamera.",
   "emergency.offline.photoBroken": "Foto da'a lö tola lafaigi. Ba'a ma'ifu ba kamera.",
   "emergency.offline.photoFull": "Fanuwu ba ponsel no fao, huhuo foto da'a lö isöndra. Laporan ba'ambatö isöndra.",
-  "emergency.offline.photosRefused": "{count} foto lö lafaduhu hulö no la'ba'a moroi ba lö 5 menit sambua laporan lasöndra, ma no rusak.",
+  "emergency.offline.photosRefused": "{count} foto lö lafaduhu hulö no la'ba'a moroi ba lö 5 menit sambua laporan lasöndra, lö tefa'ohe moroi ba kamera ponsel, ma no rusak.",
   "emergency.offline.waiting": "Laporan lö ha tefa'ohe'ö börö me jaringan ma layanan so gangguan ebua. Laporan tesimpan ba ponsel andrö ba nifa'ohe'ö zui otomatis ero na tebokai halaman da'a. Na so nyawa si tefaewu, telepon 112.",
   "emergency.step.1": "Lokasi",
   "emergency.step.2": "Kejadian",

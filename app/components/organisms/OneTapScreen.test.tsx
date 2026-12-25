@@ -511,7 +511,7 @@ describe("with no signal", () => {
     });
     expect(
       await screen.findByText(
-        "1 foto tidak diterima karena diambil lebih dari 5 menit sebelum laporan disimpan, atau rusak.",
+        "1 foto tidak diterima karena diambil lebih dari 5 menit sebelum laporan disimpan, bukan diambil langsung dengan kamera ponsel, atau rusak.",
       ),
     ).toBeTruthy();
     expect(calls.map((one) => one.url)).toEqual([

@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto iate tae' foto baru. Ala' foto langsung sola kamera.",
   "emergency.offline.photoBroken": "Foto iate tang dibaca. Ala' foto baru sola kamera.",
   "emergency.offline.photoFull": "Penyimpanan ponsel penno, jadi foto iate tae' disimpan. Laporan tontong disimpan.",
-  "emergency.offline.photosRefused": "{count} foto tae' ditarima belanna diala' labih pole 5 menit dolona laporan disimpan, ba'tu rusak.",
+  "emergency.offline.photosRefused": "{count} foto tae' ditarima belanna diala' labih pole 5 menit dolona laporan disimpan, tae' diala langsung umbaen kamera telepon, ba'tu rusak.",
   "emergency.offline.waiting": "Laporan tae' pa' takirim belanna jaringan ba'tu layanan marua'. Laporan tersimpan dio ponsel aya' sia dikirim pole otomatis saelo'na halaman iate tibuka. Ke nyawa den terancam, telepon 112.",
   "emergency.step.1": "Lokasi",
   "emergency.step.2": "Kejadian",

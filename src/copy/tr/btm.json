@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto on lan rekaman na imbaru. Ambil foto langsung dohot kamera.",
   "emergency.offline.photoBroken": "Foto ndada tarbaca. Ambil muse dohot kamera.",
   "emergency.offline.photoFull": "Penyimpanan ponsel i potuk, jadi foto on ndada disimpan. Laporan tetap tarsimpan.",
-  "emergency.offline.photosRefused": "{count} foto ndada diterima ala diambil lebi sian 5 menit sabelum laporan disimpan, manang rusak.",
+  "emergency.offline.photosRefused": "{count} foto ndada diterima ala diambil lebi sian 5 menit sabelum laporan disimpan, ndada dialap langsung dohot kamera ponsel, manang rusak.",
   "emergency.offline.waiting": "Laporan dope tarkirim harana jaringan atau layanan sedang padat. Laporan tarsimpan di ponsel on jala dikirim muse otomatis salama halaman on tarbuka. Molo nyawa terancam, telepon 112.",
   "emergency.step.1": "Lokasi",
   "emergency.step.2": "Kejadian",

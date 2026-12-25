@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto ne bukan rekaman baru. Alap foto langsung ngangge kamera.",
   "emergency.offline.photoBroken": "Foto ndeq tebace. Alap malik ngangge kamera.",
   "emergency.offline.photoFull": "Penyimpanan ponsel penuh, jari foto ne ndeq tesimpan. Laporan tetep tesimpan.",
-  "emergency.offline.photosRefused": "{count} foto ndeq teterima sengaq teambil lebih ari 5 menit sebelum laporan tesimpan, atawe rusak.",
+  "emergency.offline.photosRefused": "{count} foto ndeq teterima sengaq teambil lebih ari 5 menit sebelum laporan tesimpan, ndeq te-ambil langsung gen kamera ponsel, atawe rusak.",
   "emergency.offline.waiting": "Laporan ndekman tekirim sengaq jaringan atau layanan sedek padet. Laporan tesimpen lek ponsel niki dait tekirim malik otomatis selame halaman niki tebuka. Lamun nyawe terancam, telepon 112.",
   "emergency.step.1": "Lokasi",
   "emergency.step.2": "Kejadian",

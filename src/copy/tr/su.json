@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto ieu sanés rekaman énggal. Candak foto langsung maké kaméra.",
   "emergency.offline.photoBroken": "Foto teu tiasa dibaca. Candak deui maké kaméra.",
   "emergency.offline.photoFull": "Panyimpenan ponsél pinuh, janten foto ieu henteu disimpen. Laporan tetep kasimpen.",
-  "emergency.offline.photosRefused": "{count} foto henteu ditampi margi dicandak langkung ti 5 menit samemeh laporan disimpen, atanapi rusak.",
+  "emergency.offline.photosRefused": "{count} foto henteu ditampi margi dicandak langkung ti 5 menit samemeh laporan disimpen, sanés dicandak langsung nganggo kaméra ponsel, atanapi rusak.",
   "emergency.offline.waiting": "Laporan teu acan kakirim margi jaringan atanapi layanan nuju padet. Laporan kasimpen dina ponsel ieu sareng dikirim deui otomatis salami kaca ieu dibuka. Upami nyawa kaancam, telepon 112.",
   "emergency.step.1": "Lokasi",
   "emergency.step.2": "Kajadian",

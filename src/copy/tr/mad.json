@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto reya bân rekaman anyar. Ambu' foto langsung bâi kamera.",
   "emergency.offline.photoBroken": "Foto riya ta' bisa èbaca. Ambu' pole bâi kamera.",
   "emergency.offline.photoFull": "Panyimpanan ponsel pènnè, daddi foto reya ta' èsimpen. Laporan tetep èsimpen.",
-  "emergency.offline.photosRefused": "{count} foto ta' èterrema sabab èambu' lebbi dhari 5 menit sabellunna laporan èsimpen, otabâ rosak.",
+  "emergency.offline.photosRefused": "{count} foto ta' èterrema sabab èambu' lebbi dhari 5 menit sabellunna laporan èsimpen, ta' èala langsung bân kamera ponsel, otabâ rosak.",
   "emergency.offline.waiting": "Laporan ghi' ta' takèrèm polana jaringan otabâ layanan teppa'na bennya' sè makè. Laporan tasimpen è ponsel reya bân èkèrèm polè otomatis salonjhângnga kaca ganeka abukka'. Mon nyawa taancam, talèpon 112.",
   "emergency.step.1": "Lokasi",
   "emergency.step.2": "Kajadian",

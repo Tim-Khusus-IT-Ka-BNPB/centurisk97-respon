@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto nyoë kön rekaman barô. Ambil foto langsung deungon kamera.",
   "emergency.offline.photoBroken": "Foto hana jeuet geubaca. Ambil ulang deungon kamera.",
   "emergency.offline.photoFull": "Panyimpanan ponsel ka peunoh, jadi foto nyoë hana geusimpan. Laporan tetap geusimpan.",
-  "emergency.offline.photosRefused": "{count} foto hana geu-terimong sabab geu-ambil leubèh nibak 5 menit sebelum laporan geusimpan, atawa rusak.",
+  "emergency.offline.photosRefused": "{count} foto hana geu-terimong sabab geu-ambil leubèh nibak 5 menit sebelum laporan geusimpan, hana geupoh langsông ngon kamera ponsel, atawa rusak.",
   "emergency.offline.waiting": "Laporan goh teukirém sabab jaringan atawa layanan teungöh padat. Laporan teusimpan bak ponsel nyoë dan geukirém lom otomatis silama laman nyoe teupeuhah. Meunyo nyawong teuancam, telepon 112.",
   "emergency.step.1": "Lokasi",
   "emergency.step.2": "Kejadian",

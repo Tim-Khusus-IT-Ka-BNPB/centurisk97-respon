@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto iyaé dé'na rekaman baru. Alai foto langsung sibawa kaméra.",
   "emergency.offline.photoBroken": "Foto'é dé' naulle riwaca. Alai ulang sibawa kaméra.",
   "emergency.offline.photoFull": "Panyimpanan ponsel'é pénno, mancaji foto iyaé dé' narisimpang. Laporan'é tette' risimpang.",
-  "emergency.offline.photosRefused": "{count} foto dé' naritarima nasaba' riala lebbi' polé 5 menit riolo'na risimpang laporan'é, iyarega rusa'.",
+  "emergency.offline.photosRefused": "{count} foto dé' naritarima nasaba' riala lebbi' polé 5 menit riolo'na risimpang laporan'é, dé' naialai langsung sibawa kamera ponsel, iyarega rusa'.",
   "emergency.offline.waiting": "Laporang dé' pa nakirim saba' jaringan iyaré layanan engka maroa'. Laporang ritaro ri ponsel iyaé na rikirim paimeng otomatis gangka tabbukka'na halaman iyaé. Narékko nyawa riancam, telepon 112.",
   "emergency.step.1": "Onrong",
   "emergency.step.2": "Kejadian",

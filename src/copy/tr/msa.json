@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto ini bukan rakaman baru. Ambil foto langsung dengan kamera.",
   "emergency.offline.photoBroken": "Foto idak terbaca. Ambil ulang dengan kamera.",
   "emergency.offline.photoFull": "Penyimpanan telepon penuh, jadi foto ini idak disimpan. Laporan tetap tersimpan.",
-  "emergency.offline.photosRefused": "{count} foto idak diterima karena diambil lebih dari 5 menit sebelum laporan disimpan, atau rusak.",
+  "emergency.offline.photosRefused": "{count} foto idak diterima karena diambil lebih dari 5 menit sebelum laporan disimpan, bukan diambil langsung dengan kamera telefon, atau rusak.",
   "emergency.offline.waiting": "Laporan belum terhantar kerana jaringan atau perkhidmatan sedang sesak. Laporan tersimpan dalam telefon ini dan dihantar semula secara automatik selagi laman ini terbuka. Jika nyawa terancam, telefon 112.",
   "emergency.step.1": "Lokasi",
   "emergency.step.2": "Kejadian",

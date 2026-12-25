@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto tuh dia rekaman baru. Ambil foto langsung dengan kamera.",
   "emergency.offline.photoBroken": "Foto dia tahiu dibaca. Ambil pulik dengan kamera.",
   "emergency.offline.photoFull": "Panyimpanan ponsel panuh, jadi foto tuh dia tersimpan. Laporan tetap tersimpan.",
-  "emergency.offline.photosRefused": "{count} foto dia diterima ahai diambil labih bara 5 menit sebelum laporan tersimpan, atawa rusak.",
+  "emergency.offline.photosRefused": "{count} foto dia diterima ahai diambil labih bara 5 menit sebelum laporan tersimpan, dia diambil langsung dengan kamera ponsel, atawa rusak.",
   "emergency.offline.waiting": "Laporan hindai tarirem awi jaringan atawa layanan metuh padat. Laporan tasimpan dalam ponsel tuh tuntang ingirim hindai otomatis salawas kalaman tuh tabuka. Amun nyawa tarancam, telepon 112.",
   "emergency.step.1": "Lokasi",
   "emergency.step.2": "Kajadian",

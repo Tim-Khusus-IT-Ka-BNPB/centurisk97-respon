@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto ko bukan rekaman baru. Ambiak foto langsuang jo kamera.",
   "emergency.offline.photoBroken": "Foto indak tabaco. Ambiak baliak jo kamera.",
   "emergency.offline.photoFull": "Panyimpanan ponsel panuah, jadi foto ko indak disimpan. Laporan tetap tasimpan.",
-  "emergency.offline.photosRefused": "{count} foto indakditarimo karano diambiak labiah dari 5 menit sabalun laporan disimpan, atau rusak.",
+  "emergency.offline.photosRefused": "{count} foto indakditarimo karano diambiak labiah dari 5 menit sabalun laporan disimpan, indak diambiak langsuang jo kamera ponsel, atau rusak.",
   "emergency.offline.waiting": "Laporan alun takirim dek jaringan atau layanan sadang padek. Laporan tasimpan di ponsel ko jo dikirim ulang otomatis salamo laman ko tabukak. Kalau nyawa taancam, telepon 112.",
   "emergency.step.1": "Lokasi",
   "emergency.step.2": "Kejadian",

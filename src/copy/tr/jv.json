@@ -1272,7 +1272,7 @@
   "emergency.offline.photoOld": "Foto punika sanes rekaman enggal. Jupuk foto langsung kanthi kamera.",
   "emergency.offline.photoBroken": "Foto boten kabaca. Jupuk malih kanthi kamera.",
   "emergency.offline.photoFull": "Panyimpenan ponsel pun kebak, dados foto punika boten kasimpen. Laporan tetep kasimpen.",
-  "emergency.offline.photosRefused": "{count} foto boten katampi amargi dipundamel langkung saking 5 menit sadereng laporan kasimpen, utawi rusak.",
+  "emergency.offline.photosRefused": "{count} foto boten katampi amargi dipundamel langkung saking 5 menit sadereng laporan kasimpen, sanes dipunjupuk langsung nganggo kamera ponsel, utawi rusak.",
   "emergency.offline.waiting": "Laporan dereng kakirim amargi jaringan utawi layanan nembe padhet. Laporan kasimpen ing ponsel menika lan dipunkirim malih otomatis sasuwenipun kaca menika kabikak. Menawi nyawa kaancam, telepon 112.",
   "emergency.step.1": "Lokasi",
   "emergency.step.2": "Kedadosan",

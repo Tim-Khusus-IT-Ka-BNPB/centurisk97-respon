@@ -1276,7 +1276,7 @@
   "emergency.offline.photoOld": "This photo is not a new capture. Take a photo directly with the camera.",
   "emergency.offline.photoBroken": "The photo cannot be read. Take it again with the camera.",
   "emergency.offline.photoFull": "Your phone's storage is full, so this photo was not saved. The report is still saved.",
-  "emergency.offline.photosRefused": "{count} photo(s) were not accepted because they were taken more than 5 minutes before the report was saved, or they are damaged.",
+  "emergency.offline.photosRefused": "{count} photo(s) were not accepted because they were taken more than 5 minutes before the report was saved, were not taken directly with the phone camera, or are damaged.",
   "emergency.step.1": "Location",
   "emergency.step.2": "Incident",
   "emergency.step.3": "Victims",
