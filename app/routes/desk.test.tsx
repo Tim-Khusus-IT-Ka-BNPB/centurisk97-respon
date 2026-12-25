@@ -1,11 +1,13 @@
 import { cleanup, screen } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import { SUMMARY } from "../testing/desk";
 import { renderPage } from "../testing/render";
 import { type Args, api, json, post, routeElement, unwrap } from "../testing/routes";
 import DeskRoute, * as desk from "./desk";
 import DeskReportRoute, * as deskReport from "./deskReport";
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("desk routes", () => {
   const QUEUE = { account: { label: "Petugas Uji" }, items: [], total: 0, page: 1, pageCount: 0 };
@@ -52,6 +54,24 @@ describe("desk routes", () => {
     expect(refused.init?.status).toBe(403);
     renderPage(routeElement(DeskRoute, { loaderData: refused.data, actionData: undefined }), { path: "/desk" });
     expect(await screen.findByRole("heading", { name: "Meja laporan belum bisa dibuka" })).toBeTruthy();
+  });
+
+  test("a filter the service does not know opens the desk without it, once", async () => {
+    const replace = vi.fn();
+    vi.stubGlobal("location", { replace });
+    const texts = pickTexts(PAGE_TEXTS.desk);
+    for (const [entry, status, times] of [
+      ["/desk?view=list&has=ringing", 400, 1],
+      ["/desk?view=list", 400, 0],
+      ["/desk?view=list&has=ringing", 503, 0],
+    ] as const) {
+      const loaderData = { kind: "refused", status, texts, envelope: notAllowed };
+      renderPage(routeElement(DeskRoute, { loaderData, actionData: undefined }), { path: "/desk", entry });
+      await screen.findByRole("heading", { name: "Meja laporan belum bisa dibuka" });
+      expect(replace.mock.calls).toEqual(Array(times).fill(["/desk?view=list"]));
+      replace.mockClear();
+      cleanup();
+    }
   });
 
   test("signing in redirects with the cookie; a refused code renders with its status", async () => {

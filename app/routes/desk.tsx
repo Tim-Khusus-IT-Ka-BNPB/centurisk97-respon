@@ -1,4 +1,5 @@
-import { data, redirect } from "react-router";
+import { useEffect } from "react";
+import { data, redirect, useLocation } from "react-router";
 import { DeskQueueView } from "../components/organisms/desk/DeskQueue";
 import { DeskRefused, DeskSignIn } from "../components/organisms/desk/DeskSignIn";
 import { Page, WithTexts } from "../components/organisms/Page";
@@ -22,8 +23,17 @@ export async function action({ request, context }: Route.ActionArgs) {
   return data(acted.envelope, { status: acted.status });
 }
 
+const WHOLE = "?view=list";
+
 export default function DeskRoute({ loaderData, actionData }: Route.ComponentProps) {
   const load = loaderData;
+  // A filter the service does not know, as one of this version after a way back to the one before: the desk opens
+  // without it, or its alarm would stay gone with the list.
+  const { search } = useLocation();
+  const isUnknown = load.kind === "refused" && load.status === 400 && search !== WHOLE;
+  useEffect(() => {
+    if (isUnknown) globalThis.location.replace(`/desk${WHOLE}`);
+  }, [isUnknown]);
   if (load.kind === "queue")
     return (
       <WithTexts texts={load.texts}>
