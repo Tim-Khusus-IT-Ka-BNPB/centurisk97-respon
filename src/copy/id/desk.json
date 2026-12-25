@@ -154,6 +154,7 @@
   "desk.has.news": "Kabar baru",
   "desk.news.chip": "Kabar baru",
   "desk.news.title": "Kabar baru dari pelapor, versi {version}",
+  "desk.news.several": "{count} kabar baru dari pelapor",
   "desk.history.followUp": "Kabar tambahan, versi {version}",
   "desk.history.reporter": "Pelapor",
   "desk.has.victims": "Ada korban",

@@ -469,6 +469,7 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
     photos: (await reportPhotos(bindings.db, ticketNumber)).map(photoView),
     newsStopped: found.newsStopped,
     versions: await versionsOf(bindings, ticketNumber, found.villageCode),
+    newsVersions: [...found.newsVersions],
     // In the folder it is decided first.
     nextStatuses: (found.doubt !== null ? [] : offeredStatuses(staff.role, found.status)).map((status) => ({
       status,

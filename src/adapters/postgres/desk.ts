@@ -118,6 +118,8 @@ const UNDONE = sql`n.event = 'followUp'
     and not exists (select 1 from staff_action a where a.ticket_number = n.ticket_number and a.at > n.at
       and a.action not in ('view', 'identityView', 'document'))`;
 const NEWS = sql`exists (select 1 from ticket_history n where n.ticket_number = r.ticket_number and ${UNDONE})`;
+const NEWS_VERSIONS = sql`(select coalesce(jsonb_agg(n.detail -> 'version'), '[]') from ticket_history n
+    where n.ticket_number = r.ticket_number and ${UNDONE})`;
 
 // When a ticket came into its status: the newest history row that moved it, not one telling work. Out of
 // the folder it starts again.
@@ -326,6 +328,8 @@ export type DeskReportRecord = QueueRow & {
   readonly newsStopped: boolean;
   // What its level rests on, as the rule kept it.
   readonly levelReasons: Reasons;
+  // The versions made by news no officer has acted on yet.
+  readonly newsVersions: readonly number[];
 };
 
 export async function deskReport(
@@ -346,6 +350,7 @@ export async function deskReport(
       news_alarm_at: string | null;
       first_fields: unknown;
       level_reasons: Reasons;
+      news_versions: number[];
     }
   >(
     db,
@@ -353,7 +358,7 @@ export async function deskReport(
         v.complete_percent, v.reporter_name, v.reporter_role, r.number_unverified, r.emergency, r.emergency_victims, r.alarm, ${OFFLINE},
     (select k.label from report_taker k where k.ticket_number = r.ticket_number and k.area = t.assigned_area) as taker, ${NEWS} as news, r.draft_id, r.number_key, r.owner_slot, r.id as report_id, r.news_alarm_at, t.revision, ${ASSIGNMENT},
         (select f.fields from report_version f where f.report_id = r.id and f.version = 1) as first_fields,
-        v.reporter_number, v.officer_regency, v.officer_position, t.level_reasons,
+        v.reporter_number, v.officer_regency, v.officer_position, t.level_reasons, ${NEWS_VERSIONS} as news_versions,
         (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photo_count, ${STATUS_SINCE}
       ${FROM}
       join report_version v on v.report_id = r.id and v.version = ${LATEST}
@@ -425,6 +430,7 @@ export async function deskReport(
     handling,
     newsStopped: news.stopped,
     levelReasons: found.level_reasons,
+    newsVersions: found.news_versions,
   };
 }
 

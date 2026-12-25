@@ -188,6 +188,7 @@ export const REPORT: DeskReport = {
   proofs: [],
   replies: [],
   newsStopped: false,
+  newsVersions: [],
   versions: [
     {
       version: 2,

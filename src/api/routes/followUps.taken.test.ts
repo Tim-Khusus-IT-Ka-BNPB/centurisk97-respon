@@ -334,8 +334,15 @@ describe("on the desk", () => {
     await onDesk(ticket, "view");
     expect((await desk().file(`/desk/reports/${ticket}/documents`, { version: 2, format: "pdf" })).status).toBe(200);
     expect((await read(ticket)).news).toBe(true);
+    // Each news since is told by the version it made, until an officer acts.
+    expect((await send(phone, await say(phone, await opened(phone, ticket), "tiga orang meninggal"))).status).toBe(201);
+    expect((await read(ticket)).newsVersions.toSorted()).toEqual([2, 3]);
     await onDesk(ticket, "status", { to: "under_review" });
-    expect((await read(ticket)).news).toBe(false);
+    expect(await read(ticket)).toMatchObject({ news: false, newsVersions: [] });
     expect(await listed()).not.toContain(ticket);
+    expect((await send(phone, await say(phone, await opened(phone, ticket), "empat orang meninggal"))).status).toBe(
+      201,
+    );
+    expect((await read(ticket)).newsVersions).toEqual([4]);
   });
 });

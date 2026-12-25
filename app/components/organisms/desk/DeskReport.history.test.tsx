@@ -40,7 +40,7 @@ describe("a report on the desk", () => {
         detail: { version: 2 },
       },
     ];
-    const report = { ...REPORT, news: true, versions, history };
+    const report = { ...REPORT, news: true, newsVersions: [2], versions, history };
     const view = await renderDesk(<DeskReportView report={report} summary={SUMMARY} />, PATH);
     const news = within(screen.getByRole("region", { name: "Kabar baru dari pelapor, versi 2" }));
     expect(news.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
@@ -64,6 +64,36 @@ describe("a report on the desk", () => {
     second.unmount();
     await renderDesk(<DeskReportView report={{ ...report, versions: [] }} summary={SUMMARY} />, PATH);
     expect(screen.queryByRole("region", { name: /Kabar baru dari pelapor/ })).toBeNull();
+  });
+
+  test("every version the reporter made since an officer acted is told, each with its own changes and files", async () => {
+    const figure = (fieldId: "displacedPeople" | "injured", from: number | null, count: number) => {
+      const row = (of: number) => ({
+        fieldId,
+        state: "value" as const,
+        value: { kind: "count" as const, count: of },
+        origin: "quote" as const,
+      });
+      return { fieldId, from: from === null ? null : row(from), to: row(count) };
+    };
+    const made = { at: SENT, madeBy: "reporter" as const, changes: [], photos: 0, videos: 0 };
+    const versions = [
+      { ...made, version: 5, changes: [figure("injured", 2, 5)] },
+      { ...made, version: 4, changes: [figure("displacedPeople", null, 30)], photos: 2, videos: 1 },
+      { ...made, version: 3, madeBy: "officer" as const },
+      { ...made, version: 2, photos: 1 },
+    ];
+    const report = { ...REPORT, news: true, newsVersions: [4, 5], versions };
+    await renderDesk(<DeskReportView report={report} summary={SUMMARY} />, PATH);
+    const news = within(screen.getByRole("region", { name: "2 kabar baru dari pelapor" }));
+    expect(news.getAllByRole("heading", { level: 3 }).map((one) => one.textContent)).toEqual(["Versi 5", "Versi 4"]);
+    // The one an officer already acted on is not told again.
+    expect(news.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Luka-luka: 2 orang menjadi 5 orang",
+      "Mengungsi: belum didata menjadi 30 orang",
+      "2 foto baru",
+      "1 video baru",
+    ]);
   });
 
   test("work is told in the history, and what was done is shown with its photos", async () => {

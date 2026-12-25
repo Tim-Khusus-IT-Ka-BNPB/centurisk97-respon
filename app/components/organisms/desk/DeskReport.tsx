@@ -330,19 +330,28 @@ function Documents({ report }: { readonly report: DeskReport }) {
   );
 }
 
-// What the reporter added last, until an officer acts on the report.
+// What the reporter added since an officer last acted on the report, the newest first, each with what it changed.
 function News({ report }: { readonly report: DeskReport }) {
   const t = useText();
-  const added = report.versions.find((one) => one.madeBy === "reporter" && one.version > 1);
-  if (added === undefined) return null;
+  const added = report.versions.filter((one) => report.newsVersions.includes(one.version));
+  const [newest] = added;
+  if (newest === undefined) return null;
+  const several = added.length > 1;
   return (
     <section aria-labelledby="desk-news" className="flex flex-col gap-2 rounded-card bg-selected p-4 md:px-5">
       <h2 id="desk-news" className="flex items-center gap-2 font-bold">
         <Icon name="messageSquare" className="size-5 text-primary" />
-        {t("desk.news.title", { version: added.version })}
+        {several ? t("desk.news.several", { count: added.length }) : t("desk.news.title", { version: newest.version })}
       </h2>
-      <p className="text-meta text-muted tabular-nums">{when(t, "desk.history.at", added.at)}</p>
-      <ChangeList changes={added.changes} photos={added.photos} videos={added.videos} hazardType={report.hazardType} />
+      <div className="flex flex-col gap-4">
+        {added.map((one) => (
+          <div key={one.version} className="flex flex-col gap-2">
+            {several ? <h3 className="font-semibold">{t("version.name", { version: one.version })}</h3> : null}
+            <p className="text-meta text-muted tabular-nums">{when(t, "desk.history.at", one.at)}</p>
+            <ChangeList changes={one.changes} photos={one.photos} videos={one.videos} hazardType={report.hazardType} />
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
