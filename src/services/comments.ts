@@ -13,6 +13,7 @@ import { deskReport } from "../adapters/postgres/desk";
 import { knownProfiles } from "../adapters/postgres/reporters";
 import type { Comments, DeskComments } from "../contract/comments";
 import {
+  COMMENT_MIN,
   COMMENT_SCHEMA,
   COMMENT_SYSTEM,
   type CommentFigure,
@@ -23,6 +24,7 @@ import {
 } from "../domain/comments";
 import { type Change, revisableOf, revised } from "../domain/fieldCheck";
 import type { FieldStates } from "../domain/fieldState";
+import type { FieldError } from "../domain/identityForm";
 import { unfenced } from "../domain/modelMessage";
 import { hmacKey } from "../platform/keys";
 import type { Principal, StaffPrincipal } from "../ports/identity";
@@ -82,7 +84,7 @@ export type PostAnswer =
   | { readonly kind: "ok"; readonly comment: Comments["comments"][number] }
   | { readonly kind: "unknownReporter" }
   | { readonly kind: "notShown" }
-  | { readonly kind: "invalid"; readonly rule: string }
+  | { readonly kind: "invalid"; readonly error: FieldError }
   | { readonly kind: "limit"; readonly refusal: LimitRefusal };
 
 // A comment on a card the Alun-alun shows now, by a reporter known on this phone or in this session
@@ -99,7 +101,14 @@ export async function postComment(
   const profile = await profileOf(bindings, principal);
   if (profile === null) return { kind: "unknownReporter" };
   const cleaned = cleanComment(typed);
-  if (cleaned.kind === "refused") return { kind: "invalid", rule: `comment.${cleaned.rule}` };
+  if (cleaned.kind === "refused")
+    return {
+      kind: "invalid",
+      error:
+        cleaned.rule === "tooShort"
+          ? { fieldId: "text", rule: "staffText.tooShort", params: { label: "feed.comments.title", min: COMMENT_MIN } }
+          : { fieldId: "text", rule: `comment.${cleaned.rule}`, params: {} },
+    };
   if ((await cardById(bindings, cardId)) === null) return { kind: "notShown" };
   const byNumber = await checkLimits(bindings, [
     ["comment.hour", { kind: "numberSlot", numberKey: profile.number_key, ownerSlot: profile.owner_slot }],

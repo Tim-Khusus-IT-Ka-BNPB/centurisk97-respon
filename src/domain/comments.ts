@@ -5,7 +5,7 @@ import { visible } from "./text";
 // so contacts and any address finer than the village are taken out (Q14); rude words are refused.
 
 export const COMMENT_MAX = 500;
-const COMMENT_MIN = 2;
+export const COMMENT_MIN = 2;
 // Reports from this many people take a comment off the card until the desk decides (D137).
 export const REPORTS_TO_HIDE = 3;
 
@@ -65,7 +65,7 @@ const HOUSE_NUMBER = /\b(?:no\.?|nomor)\s*(?:rumah\s*)?\d+[a-z]?\b/gi;
 
 export type CleanComment =
   | { readonly kind: "ok"; readonly text: string }
-  | { readonly kind: "refused"; readonly rule: "empty" | "tooLong" | "rude" | "repeated" };
+  | { readonly kind: "refused"; readonly rule: "empty" | "tooShort" | "tooLong" | "rude" | "repeated" };
 
 // The comment as it may be shown, or why not. Names written out and numbers spelled in words pass
 // the machine; the desk can still hide them.
@@ -92,7 +92,9 @@ export function cleanComment(typed: string): CleanComment {
     .trim();
   // A token can be longer than what it replaced.
   if (text.length > COMMENT_MAX) return { kind: "refused", rule: "tooLong" };
-  return text.length < COMMENT_MIN ? { kind: "refused", rule: "empty" } : { kind: "ok", text };
+  if (text === "") return { kind: "refused", rule: "empty" };
+  // Counted as the database does: an emoji is one letter.
+  return [...text].length < COMMENT_MIN ? { kind: "refused", rule: "tooShort" } : { kind: "ok", text };
 }
 
 // The figures a comment may propose, each with the words it must be quoted near (D138).

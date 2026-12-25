@@ -46,7 +46,7 @@ export function addCommentRoutes(api: Api): void {
         201: jsonResponse("Kept, as it is shown: contacts and fine addresses taken out", postedCommentSchema),
         403: refusal("No reporter is known on this phone or in this session"),
         404: refusal("The card is not on the Alun-alun now"),
-        422: refusal("Empty, too long, rude, or a run of one character, on field text"),
+        422: refusal("Empty, too short, too long, rude, or a run of one character, on field text"),
         429: refusal("Too many comments from this address or number"),
       },
     }),
@@ -62,9 +62,7 @@ export function addCommentRoutes(api: Api): void {
       if (answer.kind === "unknownReporter") return refuse(c, 403, "comments.unknownReporter");
       if (answer.kind === "notShown") return refuse(c, 404, "comments.notShown");
       if (answer.kind === "invalid")
-        return refuse(c, 422, "request.invalidFields", {
-          fields: fieldErrors([{ fieldId: "text", rule: answer.rule, params: {} }]),
-        });
+        return refuse(c, 422, "request.invalidFields", { fields: fieldErrors([answer.error]) });
       return limitRefused(c, answer.refusal, null);
     },
   );

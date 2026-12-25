@@ -207,6 +207,8 @@ export const PAGE_TEXTS = {
     "error.comments.",
     "error.request.",
     "fieldError.comment.",
+    // A comment of one letter.
+    "fieldError.staffText.tooShort",
     "limit.",
     "common.retryTime.",
   ],

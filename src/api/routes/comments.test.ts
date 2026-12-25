@@ -143,7 +143,7 @@ describe("a comment on a card", () => {
     expect((await read(ticket)).comments?.items.map((one) => one.text)).toEqual(["air naik", "air tetap", "air surut"]);
   });
 
-  test("is refused to a stranger, on a card not shown, and when empty or rude", async () => {
+  test("is refused to a stranger, on a card not shown, and when empty, short or rude", async () => {
     const { card, author } = await handled();
     expect((await comment(browser(fetchApi), card, "halo")).status).toBe(401);
     // A session whose person has agreed to nothing here yet.
@@ -156,6 +156,18 @@ describe("a comment on a card", () => {
     expect(rude.error.fields).toEqual([
       expect.objectContaining({ fieldId: "text", copyKey: "fieldError.comment.rude" }),
     ]);
+    // One letter is something written: it is told that it is short, not that nothing was. An emoji is one letter.
+    for (const text of ["a", "\u{1F64F}"]) {
+      const short = await comment(author, card, text);
+      expect(short.status).toBe(422);
+      expect(short.error.fields).toEqual([
+        {
+          fieldId: "text",
+          copyKey: "fieldError.staffText.tooShort",
+          params: { label: "feed.comments.title", min: 2 },
+        },
+      ]);
+    }
     const session = staff(1);
     await startDraft(session, freshNumber().typed);
     expect((await comment(session, card, "Warga sudah dievakuasi")).status).toBe(201);

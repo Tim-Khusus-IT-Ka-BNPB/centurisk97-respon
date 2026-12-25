@@ -53,7 +53,7 @@ describe("a comment cleaned for the card", () => {
     expect(kept("rumah no.7a roboh")).toBe("rumah [nomor rumah dihapus] roboh");
   });
 
-  test("refuses rude words, a long run of one letter, nothing, and too much", () => {
+  test("refuses rude words, a long run of one letter, nothing, a single letter, and too much", () => {
     expect(kept("dasar goblok")).toBe("refused:rude");
     expect(kept("Bangsat!")).toBe("refused:rude");
     expect(kept("anjing lu")).toBe("refused:rude");
@@ -61,7 +61,10 @@ describe("a comment cleaned for the card", () => {
     expect(kept("pak tololo")).toBe("pak tololo");
     expect(kept("tolong!!!!!!!!")).toBe("refused:repeated");
     expect(kept("tolong!!!!!!!")).toBe("tolong!!!!!!!");
-    expect(kept(" a ")).toBe("refused:empty");
+    expect(kept(" \n ")).toBe("refused:empty");
+    expect(kept(" a ")).toBe("refused:tooShort");
+    expect(kept("\u{1F64F}")).toBe("refused:tooShort");
+    expect(kept("\u{1F64F}\u{1F64F}")).toBe("\u{1F64F}\u{1F64F}");
     expect(kept("x".repeat(COMMENT_MAX))).toBe("refused:repeated");
     expect(kept("ab ".repeat(COMMENT_MAX / 3 + 1))).toBe("refused:tooLong");
     expect(kept("ab".repeat(COMMENT_MAX / 2))).toHaveLength(COMMENT_MAX);
