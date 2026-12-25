@@ -70,10 +70,10 @@ export function useReportFiles() {
   // A file that came too long after its press for the iOS app's sheet to open: the next press offers it at once.
   const ready = useRef<Record<string, File>>({});
   const press = async (name: string, pressed: Pressed) => {
-    // What another file met is of no more use beside this one.
+    // At a press, what another file met before is of no more use; one still on its way may yet have something to say.
     const tell = (told: Told) =>
       setFiles((all) => ({
-        ...Object.fromEntries(Object.entries(all).filter(([, other]) => other === "busy")),
+        ...Object.fromEntries(Object.entries(all).filter(([, other]) => told !== "busy" || other === "busy")),
         [name]: told,
       }));
     tell("busy");
@@ -104,7 +104,8 @@ export function useReportFiles() {
   };
 }
 
-// What a file's button says: what it fetches, or that it is on its way, in the same room.
+// What a file's button says: what it fetches, or that it is on its way. It has room for both from the start, so the
+// buttons stand still under the finger.
 export function FileWords({ busy, children }: { readonly busy: boolean; readonly children: ReactNode }) {
   const t = useText();
   return (
@@ -113,7 +114,9 @@ export function FileWords({ busy, children }: { readonly busy: boolean; readonly
         <Icon name="download" className="size-5" />
         {children}
       </span>
-      {busy ? <span>{t("common.loading")}</span> : null}
+      <span aria-hidden={!busy} className={cn(!busy && "invisible")}>
+        {t("common.loading")}
+      </span>
     </span>
   );
 }

@@ -92,8 +92,10 @@ describe("the reporter's own report page", () => {
     const back = await loadOwnDocument("LA-1", "semua.zip", refused.api);
     expect([back.status, back.headers.get("location")]).toEqual([303, "/reports/LA-1?refused=document"]);
     expect(refused.calls[0]?.path).toBe("/reports/LA-1/documents/0/pdf");
-    // Fetched by a page that stays, the reason comes itself.
-    expect((await loadOwnDocument("LA-1", "v1.pdf", refused.api, true)).status).toBe(404);
+    // Fetched by a page that stays, the reason comes itself; a report not of this browser leads to the page that says so.
+    expect((await loadOwnDocument("LA-1", "v1.pdf", refused.api, true)).status).toBe(303);
+    const limited = fakeApi(() => Response.json(envelope("limit.document.hour"), { status: 429 }));
+    expect((await loadOwnDocument("LA-1", "v1.pdf", limited.api, true)).status).toBe(429);
   });
 
   test("staff's copy is posted, and a refused one leads back to the desk's page", async () => {

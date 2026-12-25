@@ -70,7 +70,8 @@ export async function documentOrBack(response: Response, back: string): Promise<
   return new Response(null, { status: 303, headers: { location: `${back}?refused=document` } });
 }
 
-// GET /reports/<ticket>/v2.pdf. A page that fetches it with script stays where it is, and is told why itself.
+// GET /reports/<ticket>/v2.pdf. A page that fetches it with script stays where it is, and is told why itself; a report
+// this browser may no longer open leads to the page that says so.
 export async function loadOwnDocument(
   ticketNumber: string,
   file: string,
@@ -80,5 +81,5 @@ export async function loadOwnDocument(
   const [, version = "0", format = "pdf"] = FILE_NAME.exec(file) ?? [];
   const ticket = encodeURIComponent(ticketNumber);
   const response = await api("GET", `/reports/${ticket}/documents/${version}/${format}`);
-  return scripted ? response : documentOrBack(response, `/reports/${ticket}`);
+  return scripted && response.status !== 404 ? response : documentOrBack(response, `/reports/${ticket}`);
 }

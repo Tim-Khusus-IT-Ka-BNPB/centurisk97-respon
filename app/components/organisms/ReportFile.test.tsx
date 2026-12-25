@@ -98,7 +98,7 @@ describe("a report's file, fetched by its button", () => {
     ]);
     vi.useFakeTimers({ shouldAdvanceTime: true });
     come(file());
-    await waitFor(() => expect(link.textContent).toBe("pdf"));
+    await waitFor(() => expect(screen.getByRole("link", { name: "pdf" })).toBe(link));
     expect(link.getAttribute("aria-disabled")).toBeNull();
     expect(saved).toEqual([{ name: "Laporan LA-231126-01 versi 1.pdf", href: "blob:file" }]);
     expect(made.mock.calls[0]?.[0]).toMatchObject({ type: "application/pdf", size: 3 });
@@ -157,6 +157,22 @@ describe("a report's file, fetched by its button", () => {
     await press("docx");
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("what kept one file is still told when another, asked for right after, has come", async () => {
+    const [lost, came] = [Promise.withResolvers<Response>(), Promise.withResolvers<Response>()];
+    answers.push(
+      () => lost.promise,
+      () => came.promise,
+    );
+    draw();
+    await press("pdf");
+    await press("docx");
+    lost.reject(new TypeError("dropped"));
+    expect((await screen.findByRole("alert")).textContent).toBe(REFUSED);
+    came.resolve(file());
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(screen.getByRole("alert").textContent).toBe(REFUSED);
   });
 
   test("no answer at all is told after half a minute", async () => {
