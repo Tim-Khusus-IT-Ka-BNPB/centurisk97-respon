@@ -44,6 +44,35 @@ describe("words that are a button of the card", () => {
       expect(optionsOf(victims, text)).toEqual(["noVictims"]);
   });
 
+  test("no victims is a none with or without korban, at the question that asks it", () => {
+    const emergency = cardOf({ kind: "emergencyVictims" });
+    for (const text of [
+      "tidak ada korban",
+      "Gak ada korban pak",
+      "alhamdulillah tidak ada",
+      "Alhamdulillah, tidak ada korban sama sekali",
+      "sejauh ini belum ada korban",
+      "syukurlah nggak ada",
+      "nihil",
+    ]) {
+      expect(optionsOf(victims, text), text).toEqual(["noVictims"]);
+      expect(optionsOf(emergency, text), text).toEqual(["no"]);
+    }
+    for (const text of [
+      "tidak ada korban jiwa",
+      "ibu saya tidak ada",
+      "tidak ada bantuan",
+      "tidak ada korban tapi rumah hanyut",
+      "belum",
+      "alhamdulillah",
+    ]) {
+      expect(optionsOf(victims, text), text).toBeNull();
+      expect(optionsOf(emergency, text), text).toBeNull();
+    }
+    expect(optionsOf(depth, "tidak ada korban")).toBeNull();
+    expect(optionsOf(cardOf({ kind: "choice", fieldId: "trapped" }), "tidak ada korban")).toBeNull();
+  });
+
   test("anything more, or words two buttons share, is left to the story", () => {
     expect(optionsOf(depth, "selutut di depan rumah")).toBeNull();
     expect(optionsOf(depth, "ya")).toBeNull();
