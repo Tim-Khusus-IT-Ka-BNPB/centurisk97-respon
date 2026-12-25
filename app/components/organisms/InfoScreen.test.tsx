@@ -226,6 +226,35 @@ describe("the regional outlook", () => {
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
   });
 
+  test("while the land is late, and when it cannot be had, the country at rest stands in its room", async () => {
+    vi.useFakeTimers();
+    const asked: { src?: string; onload?: () => void; onerror?: () => void }[] = [];
+    vi.stubGlobal(
+      "Image",
+      class {
+        constructor() {
+          asked.push(this);
+        }
+      },
+    );
+    const { container, unmount } = draw(OUTLOOK_LOAD);
+    const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    const country = () => container.querySelectorAll(".nation-dots").length;
+    await wait(0);
+    await wait(399);
+    expect([asked.at(-1)?.src, country()]).toEqual(["/map/regency.svg?code=11.08", 0]);
+    await wait(1);
+    expect(country()).toBe(1);
+    act(() => asked.at(-1)?.onload?.());
+    expect(country()).toBe(0);
+    act(() => asked.at(-1)?.onerror?.());
+    expect(country()).toBe(1);
+    // The land's own parts keep their room under it.
+    expect(container.querySelectorAll('use[href^="/map/regency.svg"]').length).toBeGreaterThan(0);
+    unmount();
+    expect([asked.at(-1)?.onload, asked.at(-1)?.onerror]).toEqual([null, null]);
+  });
+
   test.each([
     [{ kind: "results", query: "zzz", regencies: [] }, 'Tidak ada wilayah yang cocok dengan "zzz".'],
     [{ kind: "short", query: "ab" }, "Ketik paling sedikit 3 huruf."],

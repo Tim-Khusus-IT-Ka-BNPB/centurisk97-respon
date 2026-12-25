@@ -2,6 +2,9 @@ import { cn } from "../../lib/cn";
 
 const LEVEL = ["text-map-dot", "text-map-waspada", "text-map-siaga", "text-map-awas"] as const;
 
+// Its picture's address (app/lib/maps.server.ts).
+export const landOf = (code: string) => `/map/regency.svg?code=${code}`;
+
 type RegencyMapProps = {
   // "32.01".
   readonly code: string;
@@ -14,7 +17,7 @@ type RegencyMapProps = {
 // A regency on the navy: its land with every village's border and a dot for each, its edge and dots in its level's
 // colour. The page says the name and the level in words.
 export function RegencyMap({ code, ratio, level, className }: RegencyMapProps) {
-  const map = `/map/regency.svg?code=${code}`;
+  const map = landOf(code);
   return (
     <svg
       aria-hidden="true"

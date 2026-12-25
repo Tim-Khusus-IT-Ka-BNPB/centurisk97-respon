@@ -1,4 +1,5 @@
 import { Icon, type IconName } from "@centurisk97/platform/kit";
+import { useEffect, useState } from "react";
 import type { OutlookView } from "../../../src/contract/outlook";
 import { dateTimeText, weekdayText } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
@@ -8,7 +9,7 @@ import { useText } from "../../lib/text";
 import { InfoSearch } from "./InfoSearch";
 import { LevelTag } from "./LevelTag";
 import { NationMap } from "./NationMap";
-import { RegencyMap } from "./RegencyMap";
+import { landOf, RegencyMap } from "./RegencyMap";
 
 type Day = OutlookView["days"][number];
 type Threat = Day["threats"][number];
@@ -103,6 +104,41 @@ const PICKED = [
   "group-has-[[data-level='3']:checked]/stage:text-map-awas",
 ];
 
+// A picture that takes longer than this is waited for in sight.
+const LATE_MS = 400;
+
+// True while a picture is late, and for good when it cannot be had. The parts drawn from it never say so themselves.
+function useMissing(picture: string): boolean {
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    const image = new Image();
+    const late = setTimeout(() => setMissing(true), LATE_MS);
+    const settle = (gone: boolean) => () => {
+      clearTimeout(late);
+      setMissing(gone);
+    };
+    image.onload = settle(false);
+    image.onerror = settle(true);
+    image.src = picture;
+    return () => {
+      clearTimeout(late);
+      image.onload = image.onerror = null;
+    };
+  }, [picture]);
+  return missing;
+}
+
+// The regency's land in the room it keeps, where the country at rest stands in for it as long as it is missing.
+function Land({ code, ratio, level }: { readonly code: string; readonly ratio: number; readonly level: Level }) {
+  const missing = useMissing(landOf(code));
+  return (
+    <div className="relative">
+      <RegencyMap code={code} ratio={ratio} level={level} className={cn("max-h-72 lg:max-h-[30rem]", PICKED)} />
+      {missing ? <NationMap className="absolute! inset-x-0 top-1/2 -translate-y-1/2" /> : null}
+    </div>
+  );
+}
+
 // A regency's opening: its name, its highest level and what it is for, its land, the search to change place, and
 // the three days docked on the navy.
 export function OutlookStage({
@@ -157,16 +193,7 @@ export function OutlookStage({
                     : t("info.analysis.threats", { threats: highest.join(", ") })}
                 </span>
               </p>
-              {outlook.mapRatio === null ? (
-                <NationMap />
-              ) : (
-                <RegencyMap
-                  code={code}
-                  ratio={outlook.mapRatio}
-                  level={top}
-                  className={cn("max-h-72 lg:max-h-[30rem]", PICKED)}
-                />
-              )}
+              {outlook.mapRatio === null ? <NationMap /> : <Land code={code} ratio={outlook.mapRatio} level={top} />}
             </div>
           </div>
         </div>
