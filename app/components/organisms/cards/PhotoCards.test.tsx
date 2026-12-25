@@ -4,8 +4,9 @@ import type { Card } from "../../../../src/contract/card";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { cameraJpeg } from "../../../../src/testing/photoBase";
 import { SAMPLE_DRAFTS } from "../../../../src/testing/samples";
-import { renderDraft } from "../../../testing/render";
+import { draftView, renderDraft, renderPage } from "../../../testing/render";
 import { CardView } from "../CardView";
+import { DraftContext } from "./CardShell";
 
 // The test browser cannot post a real file through the router, so the submit is caught here,
 // and the page can be shown as if a photo were on its way.
@@ -154,6 +155,32 @@ describe("photo card", () => {
     // Pressed again while it is on its way, it sends nothing more.
     fireEvent.click(await screen.findByRole("button", { name: "Menyimpan jawaban..." }));
     expect(router.submitted).toHaveLength(1);
+  });
+
+  test("while a video is on its way the step waits for it: the press shows what for, and no message goes", async () => {
+    stubGeolocation();
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) =>
+      init?.method === "POST" ? new Promise<Response>(() => {}) : Response.json([]),
+    );
+    const hold = vi.fn();
+    const draft = { ...SAMPLE_DRAFTS.photos, card: { ...card, videos: true } as PhotosCard };
+    renderPage(
+      <DraftContext.Provider value={{ ...draftView(draft), hold }}>
+        <CardView card={draft.card} />
+      </DraftContext.Provider>,
+    );
+    const next = await screen.findByRole("button", { name: "Lanjut" });
+    expect(next.getAttribute("aria-disabled")).toBeNull();
+    const video = new File([new Uint8Array(6)], "kejadian.mp4", { type: "video/mp4" });
+    fireEvent.change(await screen.findByLabelText("Rekam video"), { target: { files: [video] } });
+    const line = await screen.findByText(/^Mengirim video/);
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    expect(hold.mock.calls).toEqual([[true]]);
+    expect(fireEvent.submit(next.closest("form") as HTMLFormElement)).toBe(false);
+    expect(document.activeElement).toBe(line);
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(next.getAttribute("aria-disabled")).toBeNull();
+    expect(hold.mock.calls).toEqual([[true], [false]]);
   });
 
   test("a reading older than 9 minutes is read again first", async () => {

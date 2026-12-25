@@ -24,6 +24,9 @@ type Sending =
   | { readonly kind: "broken"; readonly file: File; readonly upload: Progress }
   | { readonly kind: "refused"; readonly copyKey: string };
 
+// The line that says a video is on its way, for a press that has to wait for it.
+export const VIDEO_SENDING = "video-sending";
+
 const TRIES = 3;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -104,12 +107,15 @@ export function VideoUpload({
   resumeKey,
   readSeconds = browserSeconds,
   retryMs = 1000,
+  onSending,
 }: {
   readonly base: string;
   readonly resumeKey: string;
   readonly readSeconds?: (file: File) => Promise<number | null>;
   // The first wait before a part is tried again; each next wait doubles.
   readonly retryMs?: number;
+  // While a video is on its way, for a page that must not go on without it.
+  readonly onSending?: (sending: boolean) => void;
 }) {
   const t = useText();
   const inputId = useId();
@@ -123,6 +129,13 @@ export function VideoUpload({
     setCutOff(openUpload(resumeKey));
   }, [base, resumeKey]);
 
+  const going = sending.kind === "sending";
+  useEffect(() => {
+    if (!going || !onSending) return;
+    onSending(true);
+    return () => onSending(false);
+  }, [going, onSending]);
+
   const settle = (next: Sending) => {
     if (next.kind === "idle" || next.kind === "refused") {
       dropUpload(resumeKey);
@@ -131,22 +144,40 @@ export function VideoUpload({
     setSending(next);
   };
 
-  const send = async (file: File, upload: Progress) => {
+  // The send on its way. "Batal" stops it, and what it is told after that changes nothing here.
+  const run = useRef({ stop: new AbortController(), id: null as string | null });
+  const begin = (id: string | null) => {
+    run.current = { stop: new AbortController(), id };
+    return run.current;
+  };
+  const giveUp = (id: string) => void deleteJson(`${base}/${id}`);
+  const cancel = () => {
+    const { stop, id } = run.current;
+    stop.abort();
+    if (id !== null) giveUp(id);
+    settle({ kind: "idle" });
+  };
+
+  const send = async (file: File, upload: Progress, stop: AbortSignal) => {
+    run.current.id = upload.id;
     const missing = [...Array(upload.parts).keys()].filter((n) => !upload.received.includes(n));
     let done = upload.parts - missing.length;
     for (const n of missing) {
+      if (stop.aborted) return;
       setSending({ kind: "sending", done, parts: upload.parts });
       const part = await inMemory(file.slice(n * upload.partBytes, (n + 1) * upload.partBytes));
       let landed = false;
       for (let tries = 0; tries < TRIES && !landed; tries += 1) {
         if (tries > 0) await wait(retryMs * 2 ** (tries - 1));
-        const answer = await putBytes<Progress>(`${base}/${upload.id}/parts/${n}`, part);
+        const answer = await putBytes<Progress>(`${base}/${upload.id}/parts/${n}`, part, stop);
+        if (stop.aborted) return;
         if (answer.kind === "refused" && answer.status !== 429 && answer.status < 500)
           return settle({ kind: "refused", copyKey: refusalOf(answer.envelope) });
         landed = answer.kind === "ok";
       }
       if (!landed) {
         const now = await getJson<Progress>(`${base}/${upload.id}`);
+        if (stop.aborted) return;
         return setSending({ kind: "broken", file, upload: now.kind === "ok" ? now.body : upload });
       }
       done += 1;
@@ -164,16 +195,19 @@ export function VideoUpload({
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+    const stop = begin(null).stop.signal;
     setSending({ kind: "sending", done: 0, parts: 1 });
     // The file of an upload a reload cut off goes on where it stopped.
     if (cutOff !== null && sameFile(cutOff, file)) {
       const now = await getJson<Progress>(`${base}/${cutOff.id}`);
-      if (now.kind === "ok") return send(file, now.body);
+      if (stop.aborted) return giveUp(cutOff.id);
+      if (now.kind === "ok") return send(file, now.body, stop);
     }
     const started = await postJson<Progress>(base, { bytes: file.size, seconds: await readSeconds(file) });
+    if (stop.aborted) return started.kind === "ok" ? giveUp(started.body.id) : undefined;
     if (started.kind === "ok") {
       keepUpload(resumeKey, { id: started.body.id, size: file.size, modified: file.lastModified });
-      return send(file, started.body);
+      return send(file, started.body, stop);
     }
     settle({
       kind: "refused",
@@ -182,9 +216,11 @@ export function VideoUpload({
   };
 
   const resume = async (file: File, upload: Progress) => {
+    const stop = begin(upload.id).stop.signal;
     setSending({ kind: "sending", done: upload.received.length, parts: upload.parts });
     const now = await getJson<Progress>(`${base}/${upload.id}`);
-    if (now.kind === "ok") return send(file, now.body);
+    if (stop.aborted) return;
+    if (now.kind === "ok") return send(file, now.body, stop);
     settle(
       now.kind === "unreachable"
         ? { kind: "broken", file, upload }
@@ -214,7 +250,9 @@ export function VideoUpload({
       ) : null}
       <div role="status" className="flex flex-col gap-2">
         {sending.kind === "sending" ? (
-          <p>{t("card.video.sending", { done: sending.done, parts: sending.parts })}</p>
+          <p id={VIDEO_SENDING} tabIndex={-1}>
+            {t("card.video.sending", { done: sending.done, parts: sending.parts })}
+          </p>
         ) : null}
         {sending.kind === "broken" ? (
           <>
@@ -225,6 +263,12 @@ export function VideoUpload({
               {t("card.video.resume")}
             </Button>
           </>
+        ) : null}
+        {/* With every part up there is nothing left to stop. */}
+        {sending.kind === "broken" || (sending.kind === "sending" && sending.done < sending.parts) ? (
+          <Button type="button" className="self-start" onClick={cancel}>
+            {t("card.summary.cancel")}
+          </Button>
         ) : null}
         {sending.kind === "refused" ? (
           <div className="text-danger">

@@ -216,6 +216,13 @@ export async function takeBackVideo(
 ): Promise<VideoAnswer<readonly KeptVideo[]>> {
   const step = await photoStep(bindings, principal, draftId);
   if (step.kind !== "owned") return step;
+  // One still on its way is given up, so it is no longer of the two that may be.
+  const upload = await uploadOf(bindings.db, draftId, id);
+  if (upload !== null) {
+    await bindings.photos.abortUpload(upload.store_key, upload.upload_id);
+    await dropUpload(bindings.db, id);
+    return { kind: "ok", body: await draftVideos(bindings.db, draftId) };
+  }
   // Its file is queued by a trigger, which the count of changes includes.
   return (await removeVideo(bindings.db, draftId, id)) > 0
     ? { kind: "ok", body: await draftVideos(bindings.db, draftId) }

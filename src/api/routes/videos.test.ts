@@ -217,6 +217,20 @@ describe("a video of the scene", () => {
     expect((await phone.call("DELETE", `/drafts/${draft.draftId}/videos/${first?.id}`)).status).toBe(404);
   });
 
+  test("one given up on its way is gone, its parts dropped, and leaves room for another", async () => {
+    const { phone, draft } = await atPhotos();
+    const base = `/drafts/${draft.draftId}/videos`;
+    const start = () => phone.call("POST", base, { bytes: 5000, seconds: null });
+    const [a] = [await start(), await start()];
+    const id = (a.json as Progress).id;
+    const back = await phone.call("DELETE", `${base}/${id}`);
+    expect(back.status).toBe(200);
+    expect(back.json).toEqual([]);
+    expect(await query`select 1 from video_upload where id = ${id}`).toEqual([]);
+    expect((await phone.call("GET", `${base}/${id}`)).status).toBe(404);
+    expect((await start()).status).toBe(200);
+  });
+
   test("two open at once at most; one with no new part for a day is given up by the sweep", async () => {
     const { phone, draft } = await atPhotos();
     const start = () => phone.call("POST", `/drafts/${draft.draftId}/videos`, { bytes: 5000, seconds: null });

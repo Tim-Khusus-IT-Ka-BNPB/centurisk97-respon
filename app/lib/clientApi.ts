@@ -59,8 +59,8 @@ export const postForm = <T>(path: string, form: FormData) =>
   answerOf<T>(path, { method: "POST", headers: { "x-respon-client": "1" }, body: form }, json<T>);
 
 // A part of a file as the request's whole body.
-export const putBytes = <T>(path: string, bytes: Blob) =>
-  answerOf<T>(path, { method: "PUT", headers: { "x-respon-client": "1" }, body: bytes }, json<T>);
+export const putBytes = <T>(path: string, bytes: Blob, signal: AbortSignal) =>
+  answerOf<T>(path, { method: "PUT", headers: { "x-respon-client": "1" }, body: bytes, signal }, json<T>);
 
 export const deleteJson = <T>(path: string) =>
   answerOf<T>(path, { method: "DELETE", headers: { "x-respon-client": "1" } }, json<T>);

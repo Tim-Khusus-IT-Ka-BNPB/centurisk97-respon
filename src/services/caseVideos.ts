@@ -203,6 +203,13 @@ export async function takeBackCaseVideo(
 ): Promise<CaseVideoAnswer<KeptVideo[]>> {
   const found = await videoRecord(bindings, actor, fileId, recordId);
   if (found.kind !== "record") return found;
+  // One still on its way is given up, so it is no longer of the two that may be.
+  const upload = await caseUploadOf(bindings.db, recordId, id);
+  if (upload !== null) {
+    await bindings.photos.abortUpload(upload.store_key, upload.upload_id);
+    await dropCaseUpload(bindings.db, id);
+    return { kind: "ok", body: await kept(bindings, recordId) };
+  }
   const video = (await recordVideos(bindings.db, recordId)).find((one) => one.id === id);
   if (video === undefined) return { kind: "notFound" };
   await removeCaseVideo(bindings.db, { fileId, recordId, id, by: found.by }, new Date(bindings.clock.now()));

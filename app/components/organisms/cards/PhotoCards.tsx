@@ -10,7 +10,7 @@ import { useBusy } from "../../../lib/hooks";
 import { useKeptFocus } from "../../../lib/keptFocus";
 import { useText } from "../../../lib/text";
 import { CardShell, TurnForm, useDraftView, useFocusField } from "./CardShell";
-import { VideoUpload } from "./VideoUpload";
+import { VIDEO_SENDING, VideoUpload } from "./VideoUpload";
 
 type PhotosCard = Extract<Card, { kind: "photos" }>;
 type Photo = PhotosCard["photos"][number];
@@ -247,12 +247,14 @@ export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
   const { draft, hold } = useDraftView();
   const hydrated = useHydrated();
   const [preparing, setPreparing] = useState<Preparing>({ kind: "idle" });
+  const [filming, setFilming] = useState(false);
   const busy = preparing.kind === "preparing";
+  const held = busy || filming;
   useEffect(() => {
-    if (!busy || !hold) return;
+    if (!held || !hold) return;
     hold(true);
     return () => hold(false);
-  }, [busy, hold]);
+  }, [held, hold]);
   return (
     <CardShell
       card={card}
@@ -265,9 +267,21 @@ export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
       <PhotoList photos={card.photos} draftId={draft.draftId} />
       <PhotoForm card={card} preparing={preparing} setPreparing={setPreparing} />
       {hydrated ? (
-        <VideoUpload base={`/drafts/${encodeURIComponent(draft.draftId)}/videos`} resumeKey={draft.draftId} />
+        <VideoUpload
+          base={`/drafts/${encodeURIComponent(draft.draftId)}/videos`}
+          resumeKey={draft.draftId}
+          onSending={setFilming}
+        />
       ) : null}
-      <TurnForm className="flex flex-col">
+      {/* A video is taken at this step alone: gone on without it, it would be lost. The press shows what it waits for. */}
+      <TurnForm
+        className="flex flex-col"
+        onSubmit={(event) => {
+          if (!filming) return;
+          event.preventDefault();
+          document.getElementById(VIDEO_SENDING)?.focus();
+        }}
+      >
         {card.options.map((option) => (
           <Button
             key={option.id}
@@ -275,6 +289,7 @@ export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
             value={option.id}
             size="main"
             variant={option.id === "continue" ? "accent" : "secondary"}
+            aria-disabled={filming ? true : undefined}
           >
             {t(option.labelKey)}
           </Button>

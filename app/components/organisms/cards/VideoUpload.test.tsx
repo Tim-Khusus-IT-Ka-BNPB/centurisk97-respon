@@ -104,6 +104,104 @@ describe("a video of the scene", () => {
     await waitFor(() => expect(document.activeElement).toBe(title));
   });
 
+  test("Batal stops the send at once and gives up what was sent; the camera is back", async () => {
+    const sending = vi.fn();
+    const routes: Record<string, Answer | Answer[]> = {
+      [`GET ${BASE}`]: { status: 200, body: [] },
+      [`POST ${BASE}`]: { status: 200, body: progress([]) },
+      [`PUT ${BASE}/${ID}/parts/0`]: { status: 200, body: progress([0]) },
+      [`PUT ${BASE}/${ID}/parts/1`]: "hang",
+      [`DELETE ${BASE}/${ID}`]: { status: 200, body: [] },
+    };
+    answer(routes);
+    renderPage(
+      <VideoUpload
+        base={`/drafts/${DRAFT}/videos`}
+        resumeKey={DRAFT}
+        readSeconds={async () => 12.5}
+        retryMs={0}
+        onSending={sending}
+      />,
+      { path: "/report/d" },
+    );
+    await pick();
+    await screen.findByText("Mengirim video, bagian 1 dari 2...");
+    expect(sending.mock.calls).toEqual([[true]]);
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(screen.queryByText(/^Mengirim video/)).toBeNull();
+    expect(screen.getByLabelText("Rekam video")).toBeTruthy();
+    expect(sending.mock.calls).toEqual([[true], [false]]);
+    await waitFor(() => expect(calls).toContain(`DELETE ${BASE}/${ID}`));
+    expect(calls).not.toContain(`POST ${BASE}/${ID}/complete`);
+    expect(openUpload(DRAFT)).toBeNull();
+  });
+
+  test.each([
+    ["before the service has answered", false],
+    ["of one a reload cut off", true],
+  ])("Batal %s: what it opened is given up once known, and nothing is sent", async (_when, before) => {
+    if (before) keepUpload(DRAFT, { id: ID, size: 6, modified: 5 });
+    let come: (response: Response) => void = () => {};
+    const slow = new Promise<Response>((resolve) => {
+      come = resolve;
+    });
+    answer({ [`GET ${BASE}`]: { status: 200, body: [] }, [`DELETE ${BASE}/${ID}`]: { status: 200, body: [] } });
+    const plain = globalThis.fetch;
+    const held = before ? `GET ${BASE}/${ID}` : `POST ${BASE}`;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      const key = `${init?.method ?? "GET"} ${url}`;
+      if (key !== held) return plain(url, init);
+      calls.push(key);
+      return slow;
+    });
+    draw();
+    if (before) await screen.findByText(/^Video sebelumnya belum selesai terkirim/);
+    fireEvent.change(await screen.findByLabelText("Rekam video", {}, { timeout: 5000 }), {
+      target: { files: [new File([new Uint8Array(6)], "kejadian.mp4", { type: "video/mp4", lastModified: 5 })] },
+    });
+    await waitFor(() => expect(calls).toContain(held));
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(screen.queryByText(/^Mengirim video/)).toBeNull();
+    await act(async () => come(Response.json(progress([]))));
+    await waitFor(() => expect(calls).toContain(`DELETE ${BASE}/${ID}`));
+    expect(calls.some((call) => call.startsWith("PUT"))).toBe(false);
+    expect(screen.queryByText(/^Mengirim video/)).toBeNull();
+  });
+
+  test("Batal after the signal broke, or while it is asked what landed, gives the video up", async () => {
+    answer({
+      [`GET ${BASE}`]: { status: 200, body: [] },
+      [`POST ${BASE}`]: { status: 200, body: progress([]) },
+      [`PUT ${BASE}/${ID}/parts/0`]: "drop",
+      [`GET ${BASE}/${ID}`]: [{ status: 200, body: progress([]) }, "hang"],
+      [`DELETE ${BASE}/${ID}`]: { status: 200, body: [] },
+    });
+    draw();
+    await pick();
+    await screen.findByText("Sinyal putus. 0 dari 2 bagian sudah sampai.");
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(screen.queryByText(/^Sinyal putus/)).toBeNull();
+    await waitFor(() => expect(calls).toContain(`DELETE ${BASE}/${ID}`));
+    // Sent again and broken again, it is asked what landed: Batal then stands too.
+    await pick();
+    await waitFor(() => expect(calls.filter((call) => call === `GET ${BASE}/${ID}`)).toHaveLength(2));
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    await waitFor(() => expect(calls.filter((call) => call === `DELETE ${BASE}/${ID}`)).toHaveLength(2));
+    expect(screen.getByLabelText("Rekam video")).toBeTruthy();
+  });
+
+  test("with every part up there is nothing left to stop", async () => {
+    answer({
+      [`GET ${BASE}`]: { status: 200, body: [] },
+      [`POST ${BASE}`]: { status: 200, body: progress([0, 1]) },
+      [`POST ${BASE}/${ID}/complete`]: "hang",
+    });
+    draw();
+    await pick();
+    await screen.findByText("Mengirim video, bagian 2 dari 2...");
+    expect(screen.queryByRole("button", { name: "Batal" })).toBeNull();
+  });
+
   test("a video not taken back says so under itself; one gone though its answer was lost goes from the list", async () => {
     const two = [...KEPT, { id: OTHER, seconds: 5, container: "mp4" }];
     answer({

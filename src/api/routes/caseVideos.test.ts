@@ -215,6 +215,18 @@ describe("a record's video", () => {
     expect((await staff(REGENCY).call("POST", base, { bytes: 5000, seconds: null })).status).toBe(200);
   });
 
+  test("one given up on its way is gone and leaves room for another", async () => {
+    const { fileId, house } = await fileWithHouse();
+    const base = `/cases/${fileId}/records/${house}/videos`;
+    const start = () => staff(REGENCY).call("POST", base, { bytes: 5000, seconds: null });
+    const [a] = [await start(), await start()];
+    const id = (a.json as { id: string }).id;
+    const back = await staff(REGENCY).call("DELETE", `${base}/${id}`);
+    expect(back.status).toBe(200);
+    expect(back.json).toEqual([]);
+    expect((await start()).status).toBe(200);
+  });
+
   test("a third kept is refused even when both were sent at once", async () => {
     const { fileId, house } = await fileWithHouse();
     const base = `/cases/${fileId}/records/${house}/videos`;
