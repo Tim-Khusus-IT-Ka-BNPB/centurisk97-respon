@@ -47,19 +47,20 @@ async function drop(push: PushBrowser): Promise<boolean> {
   return true;
 }
 
-type Found = District & { readonly regencyName: string };
+// The village of the searched name in it; null when the kecamatan itself bears the name.
+type Found = District & { readonly regencyName: string; readonly village: string | null };
 
-const districtsOf = (items: PlaceResults["items"]): Found[] => [
-  ...new Map(
-    items
-      .filter((item) => item.level !== "regency")
-      .map((item) => {
-        const code = item.level === "district" ? item.code : item.code.slice(0, 8);
-        const name = item.level === "district" ? item.name : (item.districtName as string);
-        return [code, { code, name, regencyName: item.regencyName }] as const;
-      }),
-  ).values(),
-];
+// Each place found stands for its kecamatan, once.
+const districtsOf = (items: PlaceResults["items"]): Found[] => {
+  const found = new Map<string, Found>();
+  for (const { level, code: placeCode, name, districtName, regencyName } of items) {
+    const code = placeCode.slice(0, 8);
+    if (level === "district") found.set(code, { code, name, regencyName, village: null });
+    if (level === "village" && !found.has(code))
+      found.set(code, { code, name: districtName as string, regencyName, village: name });
+  }
+  return [...found.values()];
+};
 
 // What the last press of the search came to; typing another word leaves it behind.
 type Search =
@@ -106,12 +107,12 @@ function DistrictSearch({
     const districts = districtsOf(answer.body.items);
     settle(districts.length === 0 ? { kind: "said", words: t("info.warn.search.none") } : { kind: "found", districts });
   };
-  if (picked.length >= MAX_DISTRICTS) return <p className="text-meta text-muted">{t("info.warn.full")}</p>;
   // The answer comes under the field, which may stand right over the phone's bar.
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (search !== null && search.kind !== "asked") box.current?.scrollIntoView({ block: "nearest" });
   }, [search]);
+  if (picked.length >= MAX_DISTRICTS) return <p className="text-meta text-muted">{t("info.warn.full")}</p>;
   return (
     <div ref={box} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-end gap-3">
@@ -156,9 +157,17 @@ function DistrictSearch({
             return (
               <li
                 key={district.code}
-                className="flex items-center justify-between gap-3 rounded-control border border-line px-3 py-1.5"
+                className="flex flex-wrap items-center justify-end gap-x-3 rounded-control border border-line px-3 py-1.5"
               >
-                {t("info.warn.district", { name: district.name, regency: district.regencyName })}
+                {/* In large text the button goes under the name. */}
+                <span className="flex min-w-0 grow basis-40 flex-col">
+                  {t("info.warn.district", { name: district.name, regency: district.regencyName })}
+                  {district.village === null ? null : (
+                    <span className="text-meta text-muted">
+                      {t("info.search.via.village", { name: district.village })}
+                    </span>
+                  )}
+                </span>
                 {/* A second press adds nothing and takes nothing off: that is the chosen one's own button above. */}
                 <Button
                   type="button"
@@ -169,7 +178,9 @@ function DistrictSearch({
                   onClick={isPicked ? undefined : () => onPick(district)}
                 >
                   <Icon name={isPicked ? "check" : "plus"} className="size-4" />
-                  {t(isPicked ? "feed.filter.selected" : "info.warn.add")}
+                  <span className="inline-block first-letter:uppercase">
+                    {t(isPicked ? "feed.filter.selected" : "info.warn.add")}
+                  </span>
                 </Button>
               </li>
             );
@@ -223,7 +234,7 @@ function Picker({
   // It opens in place of the button pressed, which held the focus.
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => form.current?.focus(), []);
-  // Over the chosen ones, for the focus of a button that goes: one taken off, or the last that could be added.
+  // The title of the chosen ones, for the focus of a button that goes: one taken off, or the last that could be added.
   const chosen = useRef<HTMLLegendElement>(null);
   return (
     <form
@@ -239,6 +250,16 @@ function Picker({
           {t("info.warn.picked", { count: districts.length })}
         </legend>
         {noDistrict ? <Problem id="info-warn-district">{t("info.warn.needDistrict")}</Problem> : null}
+        <DistrictSearch
+          picked={districts}
+          field={place}
+          problem={noDistrict ? "info-warn-district" : undefined}
+          onPick={(district) => {
+            setDistricts([...districts, district]);
+            if (districts.length + 1 >= MAX_DISTRICTS) chosen.current?.focus();
+          }}
+        />
+        {/* Under what was found, so a row picked stays under the finger that pressed it. */}
         {districts.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
             {districts.map((district) => (
@@ -260,15 +281,6 @@ function Picker({
             ))}
           </ul>
         ) : null}
-        <DistrictSearch
-          picked={districts}
-          field={place}
-          problem={noDistrict ? "info-warn-district" : undefined}
-          onPick={(district) => {
-            setDistricts([...districts, district]);
-            if (districts.length + 1 >= MAX_DISTRICTS) chosen.current?.focus();
-          }}
-        />
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 font-semibold">{t("info.warn.hazards")}</legend>
@@ -278,7 +290,7 @@ function Picker({
             <input
               ref={index === 0 ? hazard : undefined}
               type="checkbox"
-              className="size-5"
+              className="size-5 scroll-mt-40"
               checked={(hazards & bit) !== 0}
               aria-describedby={noHazard ? "info-warn-hazard" : undefined}
               onChange={() => setHazards(hazards ^ bit)}
@@ -294,7 +306,7 @@ function Picker({
             <input
               type="radio"
               name="threshold"
-              className="size-5 scroll-mt-40"
+              className="size-5"
               checked={threshold === level}
               onChange={() => setThreshold(level)}
             />

@@ -91,7 +91,7 @@ const look = (word: string) => {
 const ask = async () => fireEvent.click(await screen.findByRole("button", { name: "Nyalakan peringatan" }));
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Nyalakan peringatan" }));
 const row = async (name: string) =>
-  within((await screen.findByText(`Kec. ${name}, Aceh Utara`)) as HTMLElement).getByRole("button");
+  within((await screen.findByText(`Kec. ${name}, Aceh Utara`)).closest("li") as HTMLElement).getByRole("button");
 const legend = () => screen.getByText(/^Kecamatan dipilih/);
 const KEYED = { "GET /api/warnings/key": { status: 200, body: { publicKey: KEY } } };
 
@@ -139,15 +139,21 @@ describe("warnings to this phone", () => {
       target: { value: "aceh" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Cari" }));
-    const found = await screen.findByText("Kec. Lhoksukon, Aceh Utara");
-    expect(screen.getByText("Kec. Baktiya, Aceh Utara")).toBeTruthy();
-    const add = within(found).getByRole("button", { name: "Tambah" });
+    const add = await row("Lhoksukon");
+    const rows = () => [...(add.closest("ul") as HTMLElement).children].map((one) => one.textContent);
+    // One found by a village in it says which; the kecamatan of the name itself is there once.
+    const village = "Kec. Lhoksukon, Aceh UtaraDesa atau kelurahan Uji";
+    expect(rows()).toEqual([`${village}Tambah`, "Kec. Baktiya, Aceh UtaraTambah"]);
     add.focus();
     fireEvent.click(add);
     // The row pressed says so itself, and a second press neither adds it again nor takes it off.
     expect([add.textContent, add.ariaDisabled, document.activeElement]).toEqual(["dipilih", "true", add]);
     fireEvent.click(add);
     expect(screen.getByText("Kecamatan dipilih, 1 dari 3")).toBeTruthy();
+    // What it adds comes under the list, which stays where it was under the finger.
+    expect(add.compareDocumentPosition(screen.getByRole("button", { name: "Hapus Kec. Lhoksukon" }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     expect(screen.queryByText("Pilih paling sedikit satu kecamatan.")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: "Asap" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Angin kencang" }));
@@ -297,9 +303,7 @@ describe("warnings to this phone", () => {
     });
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "baktiya" } });
     fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
-    fireEvent.click(
-      within(await screen.findByText("Kec. Baktiya, Aceh Utara")).getByRole("button", { name: "Tambah" }),
-    );
+    fireEvent.click(await row("Baktiya"));
     fireEvent.click(screen.getByRole("button", { name: "Nyalakan peringatan" }));
     // Beside the button pressed, which keeps the focus.
     const button = screen.getByRole("button", { name: "Menyimpan..." });
@@ -381,11 +385,15 @@ describe("warnings to this phone", () => {
     fireEvent.click(button);
     fireEvent.keyDown(field(), { key: "Enter" });
     expect(calls.filter(({ url }) => url.includes("search"))).toHaveLength(1);
+    const shown = vi.spyOn(Element.prototype, "scrollIntoView");
     look("pontianak");
+    expect(shown).not.toHaveBeenCalled();
     await asked("pontianak").give({ ...SEARCH, items: [place("61.71.01", "Pontianak")] });
+    // The answer is brought on the screen, from under the phone's bar.
+    expect((shown.mock.contexts as Element[]).map((one) => one.contains(field()))).toEqual([true]);
+    shown.mockRestore();
     await first.give({ ...SEARCH, items: [place("35.24.01", "Lamongan")] });
     expect(await row("Pontianak")).toBeTruthy();
-    const shown = vi.spyOn(Element.prototype, "scrollIntoView");
     expect(screen.queryByText(/Kec\. Lamongan/)).toBeNull();
     look("babat");
     expect(screen.queryByText(/Kec\. Pontianak/)).toBeNull();
