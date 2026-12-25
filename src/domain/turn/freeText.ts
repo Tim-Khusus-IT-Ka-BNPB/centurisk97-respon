@@ -16,7 +16,7 @@ import type { HazardTypeId } from "../hazards";
 import type { FieldError } from "../identityForm";
 import { LENGTHS } from "../limits";
 import type { MaskedText } from "../masking";
-import { tidy } from "../text";
+import { folded, tidy, wordsOf } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
 import { type DraftContent, type Question, questionFields } from "./content";
 import { type AnswerContext, chronologyWithWords } from "./forms";
@@ -209,6 +209,13 @@ export function answeredFor(content: DraftContent, message: string): FieldStates
   return { hazardType };
 }
 
+// Whether a message holds words of its own beside the ones its answers quote; one alone is mostly "di" or "pak".
+function tellsMore(message: MaskedText, answers: readonly FieldState[]): boolean {
+  let rest = folded(message);
+  for (const answer of answers) if ("quote" in answer) rest = rest.replace(folded(answer.quote), " ");
+  return wordsOf(rest).filter((word) => word.length > 3).length > 1;
+}
+
 // Applies a story: the card's own answer, then each value the extraction kept. A value never
 // replaces a settled answer, except where words correct it.
 // Only words that are not the card's own answer are kept as the story.
@@ -256,10 +263,14 @@ export function applyStory(
     Object.entries(offered).filter(([id]) => applicable.has(id) && !(base && isLocked(base, id as FieldId))),
   ) as Partial<Record<FieldId, FieldState>>;
   // More of the story after the chronology is settled joins it, unless it puts an answer right. In news, words of
-  // a danger join it always, and so do words that change nothing else: they could not be sent otherwise.
+  // a danger join it always, and so do words that change nothing else or tell more than the answers they changed:
+  // they could not be sent otherwise.
   const joins =
     (!corrected && chronology?.state === "value") ||
-    (base && (extraction.lifeAtRisk || !changesNews(base, content.states, { ...content.states, ...states })));
+    (base &&
+      (extraction.lifeAtRisk ||
+        !changesNews(base, content.states, { ...content.states, ...states }) ||
+        (!correction && tellsMore(message, Object.values(states)))));
   if (!isDirect && joins)
     states.chronology = chronologyWithWords(
       chronology,

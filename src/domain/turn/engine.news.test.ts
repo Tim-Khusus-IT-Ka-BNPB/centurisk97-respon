@@ -151,6 +151,31 @@ describe("news for a sent report", () => {
       expect(noteOf(second)).toBe("Air masuk rumah. air naik.");
     });
 
+    test("so do words that tell more than the figure in them, but none that put one right", () => {
+      const told = (words: string, quote = "dua orang meninggal") =>
+        noteOf(
+          next(
+            holding(held),
+            story(words, { fields: { dead: { kind: "count", count: 2, quote, translation: null } } }),
+          ),
+        );
+      const joined = (words: string) => `Air masuk rumah. ${words}.`;
+      for (const more of ["dua orang meninggal, jembatan putus", "Listrik padam. Dua orang meninggal"])
+        expect(told(more), more).toBe(joined(more));
+      // What is left holds one word, or only short ones.
+      for (const same of ["dua orang meninggal bapak", "pak, dua orang meninggal di sini ya"])
+        expect(told(same), same).toBe("Air masuk rumah.");
+      expect(told("koreksi: dua orang meninggal, bukan tiga orang")).toBe("Air masuk rumah.");
+      // Two values told in one phrase quote it both.
+      const both = story("dua orang meninggal", {
+        fields: {
+          dead: { kind: "count", count: 2, quote: "dua orang meninggal", translation: null },
+          missing: { kind: "count", count: 2, quote: "dua orang", translation: null },
+        },
+      });
+      expect(noteOf(next(holding(held), both))).toBe("Air masuk rumah.");
+    });
+
     test("so do words of what news may not change, which stays as it was, and words the report cannot show yet", () => {
       const eventTime: FieldState = { state: "value", value: { kind: "olderThan30Days" }, origin: "tappedOption" };
       const when = next(holding({ ...held, eventTime }), story("kejadiannya kemarin jam 8 pagi"));
