@@ -356,6 +356,10 @@
 .feed-map .maplibregl-canvas {
   mask-image: linear-gradient(to bottom, transparent, black 4rem);
 }
+/* MapLibre shows its sources even in a map that is hidden until it is drawn. */
+.feed-map > :not([data-ready]) .maplibregl-ctrl-attrib {
+  visibility: hidden;
+}
 /* The map itself, moved by the arrow keys, is ringed inside the stage, over its fade: its own ring would be cut there. */
 .feed-map:has(.maplibregl-canvas:focus-visible)::after {
   content: "";
