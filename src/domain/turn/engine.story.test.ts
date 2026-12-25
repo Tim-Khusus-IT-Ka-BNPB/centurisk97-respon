@@ -339,6 +339,40 @@ describe("a story applied", () => {
       expect(place(old, JAVA)).toEqual(told.states.eventTime);
     });
 
+    test("an hour gone by in the east alone is read there, and asked anywhere else", () => {
+      // 08.00 in Papua, where it is 06.00 in Java.
+      const told = tell("gempa tadi jam 7 pagi", "2026-11-19T08:00+09:00");
+      expect(told.states.eventTime).toBeUndefined();
+      for (const reading of [false, true])
+        expect(place(told, PAPUA, reading)).toEqual({
+          state: "value",
+          value: { kind: "dateTime", localDate: "2026-11-19", localTime: "07:00", zone: "WIT" },
+          origin: "quote",
+          quote: "gempa tadi jam 7 pagi",
+        });
+      expect(place(told, JAVA)).toBeUndefined();
+      // 07.00 in Bali: an hour that has just come there.
+      expect(place(told, BALI)).toMatchObject({ value: { localTime: "07:00", zone: "WITA" } });
+      // The first such words stay, a time told since stands, and in another language the message is what is quoted.
+      const more = tell("tadi jam 7.30 pagi susulan", "2026-11-19T08:01+09:00", null, told);
+      expect(place(more, PAPUA)).toMatchObject({ value: { localTime: "07:00" } });
+      const since = tell("kejadiannya kemarin sore", "2026-11-19T08:01+09:00", null, told);
+      expect(place(since, PAPUA)).toMatchObject({ value: { kind: "dateOnly", localDate: "2026-11-18" } });
+      const other = tell("lindu wau jam 7 isuk", "2026-11-19T08:00+09:00", "gempa tadi jam 7 pagi");
+      expect(place(other, PAPUA)).toMatchObject({ value: { localTime: "07:00" }, quote: "lindu wau jam 7 isuk" });
+      // An answer of the card stands, and words that tell no time, or come after the place, are not kept.
+      const unknown = { eventTime: { state: "confirmedUnknown", origin: "tappedOption" } } as const;
+      expect(place({ ...told, states: unknown }, PAPUA)).toEqual(unknown.eventTime);
+      expect(
+        tell("gempa tadi jam 7 pagi", "2026-11-19T08:00+09:00", null, { states: unknown }).timeRead,
+      ).toBeUndefined();
+      expect(tell("gempa besok jam 7 pagi", "2026-11-19T08:00+09:00").timeRead).toBeUndefined();
+      expect(tell("rumah retak", "2026-11-19T08:00+09:00").timeRead).toBeUndefined();
+      expect(
+        tell("gempa tadi jam 7 pagi", "2026-11-19T08:00+09:00", null, { states: placed }).timeRead,
+      ).toBeUndefined();
+    });
+
     test("more of the story leaves it as told, and one set on the card stays", () => {
       const told = tell("tadi malam jam 10", "2026-11-19T09:00+07:00");
       const more = tell("rumah terendam", "2026-11-19T09:01+07:00", null, told);

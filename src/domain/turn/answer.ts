@@ -37,16 +37,21 @@ type FieldStatesPatch = { -readonly [Id in FieldId]?: FieldState };
 const NEIGHBOURHOOD_BOX = /^\d{1,3}$/;
 
 // The report's place, and the time its reporter told in words before it was known: read again in the zone of the place,
-// as of when they were typed. Where those words no longer tell it, the time card asks. A time set on the card stays.
+// as of when they were typed. Where those words no longer tell it, the time card asks. A time set on the card stays, and
+// words that told none in the west may tell it here.
 function atPlace(content: DraftContent, value: PlaceValue): DraftContent {
   const placed = withStates(content, { place: { state: "value", value, origin: "tappedOption" } });
   const { eventTime, ...states } = placed.states;
   const zone = provinceZone(value.villageCode.slice(0, 2));
+  const read = content.timeRead ? parseEventTimeText(content.timeRead.words, content.timeRead.atMs, zone) : null;
+  const told = read !== null && "value" in read ? read.value : null;
+  if (eventTime === undefined && told !== null && content.timeRead?.quote)
+    return withStates(placed, {
+      eventTime: { state: "value", value: told, origin: "quote", quote: content.timeRead.quote },
+    });
   if (eventTime?.state !== "value" || eventTime.origin !== "quote") return placed;
   if ((eventTime.value as { readonly zone: Zone }).zone === zone) return placed;
-  const read = content.timeRead ? parseEventTimeText(content.timeRead.words, content.timeRead.atMs, zone) : null;
-  if (read === null || "error" in read) return { ...placed, states };
-  return withStates(placed, { eventTime: { ...eventTime, value: read.value } });
+  return told === null ? { ...placed, states } : withStates(placed, { eventTime: { ...eventTime, value: told } });
 }
 
 function answerPlace(answer: CardAnswer, content: DraftContent, village: PlaceValue | null): Applied {

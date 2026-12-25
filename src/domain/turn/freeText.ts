@@ -259,6 +259,13 @@ const timeIn = (words: string, context: AnswerContext): EventTimeValue | null =>
   return "value" in read ? read.value : null;
 };
 
+// Words that tell of an hour still ahead in the west, and gone by in the east: seven in the morning, told in Papua at
+// eight. Before the place is known they are kept, to be read in its zone.
+const mayTellInTheEast = (words: string, content: DraftContent, { nowMs }: AnswerContext): boolean =>
+  content.states.place?.state !== "value" &&
+  !isSettled(content.states.eventTime) &&
+  (["WITA", "WIT"] as const).some((zone) => "value" in parseEventTimeText(words, nowMs, zone));
+
 // The time as corrected, or null when the words correct something else. "Jam 8, bukan jam 6" keeps the day
 // already told, and "kejadiannya kemarin" its hour.
 function correctedTime(
@@ -401,6 +408,12 @@ export function applyStory(
   const own = questionFields(question);
   if (overlay?.kind === "edit" && changed.some((fieldId) => own.includes(fieldId)))
     overlay = { ...overlay, done: [...overlay.done, ...own] };
+  const kept: Pick<DraftContent, "timeRead"> =
+    told !== undefined
+      ? { timeRead: alone ? { words, atMs: context.nowMs } : null }
+      : !isDirect && !content.timeRead && mayTellInTheEast(words, content, context)
+        ? { timeRead: { words, atMs: context.nowMs, quote: message } }
+        : {};
   return {
     kind: "applied",
     content: {
@@ -410,7 +423,7 @@ export function applyStory(
       overlay,
       ...(victims && content.emergency ? { emergency: { victims: "yes" } } : {}),
       danger: null,
-      ...(told && { timeRead: alone ? { words, atMs: context.nowMs } : null }),
+      ...kept,
       told: isDirect ? (content.told ?? []) : [...(content.told ?? []), message].slice(-TOLD_KEPT),
     },
     changed,

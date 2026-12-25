@@ -98,8 +98,9 @@ export type DraftContent = {
   // The reporter's own messages, masked, newest last: what the guided steps are read from.
   readonly told?: readonly string[];
   // The words the time held was read from, in Indonesian and masked, and when they were typed: read again in the zone
-  // of the place once it is known. Null for a time told by other words too.
-  readonly timeRead?: { readonly words: string; readonly atMs: number } | null;
+  // of the place once it is known. Null for a time told by other words too. With a quote, the message they stand for,
+  // they told no time as the clock stood in the west, and may in the zone of the place.
+  readonly timeRead?: { readonly words: string; readonly atMs: number; readonly quote?: string } | null;
   // Typed on "Kronologi tersusun", masked: kept when the chronology is answered again, or for another kind of disaster.
   readonly note?: string;
   // Absent until the guided steps start; null when the reporter's words answer none of them.
