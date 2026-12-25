@@ -24,7 +24,7 @@ function answerWords(t: Text, { transcript }: DraftBody): string {
   return before
     .slice(last + 1)
     .flatMap((line) =>
-      line.speaker === "assistant" && /^(reply|refusal|safety)\./.test(line.copyKey) ? [lineWords(t, line)] : [],
+      line.speaker === "assistant" && /^(reply|refusal|safety|error)\./.test(line.copyKey) ? [lineWords(t, line)] : [],
     )
     .join(" ");
 }

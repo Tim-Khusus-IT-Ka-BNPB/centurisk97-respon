@@ -2,6 +2,7 @@ import { canMove, type DraftState } from "../draftStates";
 import type { Extraction } from "../extraction";
 import type { PlaceValue } from "../fieldState";
 import type { GroupId } from "../fields/catalogue";
+import { changesNews } from "../followUp";
 import type { FieldError } from "../identityForm";
 import { BACK_STEPS } from "../limits";
 import type { MaskedText } from "../masking";
@@ -147,9 +148,14 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       return refuse(draft, input.topic);
     case "chatter": {
       if (question.kind !== "summary") return settle(draft, []);
-      // "Kirim" typed at the review sends nothing: its button does.
-      const button = draft.content.followUp ? "card.followUp.send" : "card.summary.send";
-      return settle(draft, [{ kind: "refusal", copyKey: "reply.pressSend", params: { button } }]);
+      // "Kirim" typed at the review sends nothing: its button does, once the news holds something.
+      const { followUp, states } = draft.content;
+      if (followUp && context.takenCount === 0 && !changesNews(followUp.base, followUp.base, states))
+        return settle(draft, [{ kind: "refusal", copyKey: "error.followUp.nothingNew" }]);
+      const [copyKey, button] = followUp
+        ? ["reply.pressSendNews", "card.followUp.send"]
+        : ["reply.pressSend", "card.summary.send"];
+      return settle(draft, [{ kind: "refusal", copyKey, params: { button } }]);
     }
     case "status": {
       // Answered in the chat; the question on screen stays as it was.

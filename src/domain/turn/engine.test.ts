@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { draft, floodSummary, next, placed, run, story, tapped, unknown } from "../../testing/turn";
+import { context, draft, floodSummary, next, placed, run, story, tapped, unknown } from "../../testing/turn";
 import type { FieldStates } from "../fieldState";
-import { currentQuestion, type TurnDraft, type TurnInput } from "./engine";
+import { currentQuestion, runTurn, type TurnDraft, type TurnInput } from "./engine";
 import { classifyFreeText, wishesPhoto } from "./freeText";
 
 describe("typed words before anything else", () => {
@@ -313,16 +313,22 @@ describe("a turn", () => {
     }
     expect(next(draft(placed), { kind: "chatter" }).notices).toEqual([]);
     // At the review they are told which button sends it, by its own words.
-    const pressSend = (button: string) => ({ kind: "refusal", copyKey: "reply.pressSend", params: { button } });
     expect(next(floodSummary(), { kind: "chatter" }).notices).toEqual([
-      pressSend("card.summary.send"),
+      { kind: "refusal", copyKey: "reply.pressSend", params: { button: "card.summary.send" } },
       { kind: "lifeLine" },
     ]);
-    const news = floodSummary();
-    const followUp = { ticketNumber: "LA-1", base: news.content.states, photosLeft: 3 };
-    expect(next({ ...news, content: { ...news.content, followUp } }, { kind: "chatter" }).notices).toContainEqual(
-      pressSend("card.followUp.send"),
-    );
+    // In news that button's words are of the news: the report is sent. With nothing told yet it would send none.
+    const report = floodSummary();
+    const news = (told: FieldStates, takenCount = 0) => {
+      const followUp = { ticketNumber: "LA-1", base: report.content.states, photosLeft: 3 };
+      const content = { ...report.content, states: { ...report.content.states, ...told }, followUp };
+      const outcome = runTurn({ ...report, content }, { kind: "chatter" }, { ...context, takenCount });
+      return outcome.kind === "next" && outcome.notices[0];
+    };
+    const press = { kind: "refusal", copyKey: "reply.pressSendNews", params: { button: "card.followUp.send" } };
+    expect(news({ currentState: tapped("growing") })).toEqual(press);
+    expect(news({}, 1)).toEqual(press);
+    expect(news({})).toEqual({ kind: "refusal", copyKey: "error.followUp.nothingNew" });
   });
 
   test("a refused message counts; the third turns the draft to templates once, with its own line", () => {

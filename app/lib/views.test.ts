@@ -305,6 +305,7 @@ describe("the one polite status", () => {
       statusText(t, { ...draft, transcript: [says("reply.thanks"), typed, ...lines, says("card.x.title")] }, null, now);
     const { numberForm, placeSearch } = SAMPLE_DRAFTS;
     expect(answered(numberForm, says("reply.status.none"))).toBe("Dari nomor ini belum ada laporan yang terkirim.");
+    expect(answered(numberForm, says("error.followUp.nothingNew"))).toBe(t("error.followUp.nothingNew"));
     // What he took from it is a list on screen, and is read as one. How to stay out of the hazard's way comes with it.
     const facts = JSON.stringify([
       { field: "housesFlooded", value: 50 },
