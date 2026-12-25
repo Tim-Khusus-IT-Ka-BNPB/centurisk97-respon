@@ -33,6 +33,7 @@ const OTHERS = anyOf(
 );
 const isPerson = listed(SELF, OTHERS);
 const isSelf = listed(SELF);
+const isOther = (word: string) => isPerson(word) && !isSelf(word);
 
 const HOLDERS = anyOf(
   "rumah|rmh|omah|imah|bangunan|gedung|warung|toko|kios|sekolah|masjid|mushola|musholla|gereja|pasar|mobil|truk|kendaraan",
@@ -118,7 +119,7 @@ const isDamaged = listed("rusak|roboh|rubuh|ambruk|hancur|terendam|retak|putus|j
 
 const isWith = listed("dengan|dgn|bersama|beserta|sama|membawa|berisi|isi");
 
-type Word = { readonly held: boolean; readonly caught: boolean; readonly fades: boolean };
+type Word = { readonly held: boolean; readonly caught: boolean; readonly fades: boolean; readonly dies?: boolean };
 
 // Whether a word names a thing (true) or a person (false); null when it names neither.
 function namesThing(word: string | undefined, { held, fades }: Word): boolean | null {
@@ -132,22 +133,33 @@ const isHad = listed("ada|dapat|dpt|punya");
 const without = (words: readonly string[], at: number): boolean =>
   isSupply(words[at]) && (isNone(words[at - 1]) || (isHad(words[at - 1]) && isNo(words[at - 2])));
 
+// What passes is nobody's own: "banjir anak saya hilang" is of the child. Only water that runs dry is: "air kami mati".
+const isWater = listed("air");
+const isApart = (word: string | undefined, { dies }: Word) => passes(word) && !(dies && isWater(word));
+const goesOut = listed("air|api");
+
 // What the words before name, by the name nearest and its first word ("motor ibu saya" is a thing), unless it only
 // says where.
 function thingBefore(words: readonly string[], word: Word): boolean | null {
   const last = words.length - 1;
   // "Rumah roboh, 2 hilang" counts people, "motor 2 hilang" and "listrik dari jam 3 mati" do not.
   if (isCount(words[last]) && !isClock(words[last - 1]) && !namesThing(words[last - 1], word)) return false;
+  // Someone told of on the way back, at a place or as its owner.
+  let someone = false;
   for (let at = last; at >= 0; at -= 1) {
     if (isWho(words[at]) && isSome(words[at - 1]) && !namesThing(words[at - 2], word)) return false;
     if (namesThing(words[at], word) === null) continue;
-    while (namesThing(words[at - 1], word) !== null || isOf(words[at - 1])) {
+    // "Banjir di desa anak saya hilang", but not "api di rumah warga mati".
+    if (someone && passes(words[at]) && !(word.dies && goesOut(words[at]) && words[at + 1] === "di")) return false;
+    const nearest = at;
+    while ((namesThing(words[at - 1], word) !== null || isOf(words[at - 1])) && !isApart(words[at - 1], word)) {
       if (isPerson(words[at]) && ((word.caught && holds(words[at - 1])) || without(words, at - 1))) return false;
       at -= 1;
     }
     const thing = namesThing(words[at], word);
     const joined = thing && joins(words[at - 1]);
     if (!joined && !isPlace(words[at - 1]) && words[at - 2] !== "lantai") return thing;
+    someone ||= words.slice(at, nearest + 1).some(isOther);
   }
   return null;
 }
@@ -263,7 +275,7 @@ function isFeared(told: string, after: string): boolean {
   const fear = FEARED.exec(told);
   if (fear === null || wordsOf(after.split(CLAUSE)[0] as string).includes("lagi")) return false;
   const rest = `${told.slice(0, fear.index)},${after}`;
-  return !CALLS.test(rest) && !wordsOf(rest).some((word) => isPerson(word) && !isSelf(word) && !isAddress(word));
+  return !CALLS.test(rest) && !wordsOf(rest).some((word) => isOther(word) && !isAddress(word));
 }
 
 // Each word of the message that tells of a life at risk.
@@ -278,6 +290,7 @@ export function lifeWords(message: string): readonly LifeWords[] {
       held: (caught ?? buried ?? inside ?? holding) !== undefined,
       caught: caught !== undefined,
       fades: (lost ?? dies) !== undefined,
+      dies: dies !== undefined,
     };
     const { said, before, after, next } = around(text, match);
     if (denied(said, after) || FIGURE_OF_SPEECH.test(after)) return [];
