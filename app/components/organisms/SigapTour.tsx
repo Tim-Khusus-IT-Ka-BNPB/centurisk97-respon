@@ -28,6 +28,8 @@ const shown = (selector: string) =>
 const PAD = 6;
 // The card's own distance from the screen's edge.
 const MARGIN = 16;
+// The phone's status bar, where the page reaches under it (the iOS app): the body starts below it.
+const statusBar = () => Number.parseFloat(getComputedStyle(document.body).paddingTop) || 0;
 
 export function SigapTour({ onClose }: { readonly onClose: () => void }) {
   const t = useText();
@@ -50,7 +52,8 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
     const target = step.target === null ? null : shown(step.target);
     target?.scrollIntoView({ block: "start", behavior: "instant" });
     // Its light too stands within the screen.
-    if (target && target.getBoundingClientRect().top < 2 * PAD) scrollBy({ top: -3 * PAD, behavior: "instant" });
+    if (target && target.getBoundingClientRect().top < statusBar() + 2 * PAD)
+      scrollBy({ top: -3 * PAD, behavior: "instant" });
     setLit(target !== null);
     if (target !== null) return;
     setAbove(false);
@@ -67,11 +70,12 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
       style.left = `${rect.left - PAD}px`;
       style.width = `${rect.width + 2 * PAD}px`;
       style.height = `${rect.height + 2 * PAD}px`;
+      const over = rect.top - statusBar();
       const under = innerHeight - rect.bottom;
-      setAbove(rect.top > under);
+      setAbove(over > under);
       // No higher than the room there, so the part stays seen; its words then scroll, with the buttons in sight. Where
       // large letters leave next to no room it still takes the better half of the screen.
-      const room = Math.max(rect.top, under) - MARGIN - 2 * PAD;
+      const room = Math.max(over, under) - MARGIN - 2 * PAD;
       (card.current as HTMLElement).style.maxHeight = `${Math.round(Math.max(room, innerHeight * 0.6))}px`;
     };
     measure();
@@ -105,7 +109,12 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
       ) : (
         <div aria-hidden="true" className="fixed inset-0 bg-[rgb(0_0_0/0.55)]" />
       )}
-      <div className={cn("@container fixed inset-x-4 mx-auto max-w-md", above ? "top-4" : "bottom-4")}>
+      <div
+        className={cn(
+          "@container fixed inset-x-4 mx-auto max-w-md",
+          above ? "top-[calc(1rem+env(safe-area-inset-top))]" : "bottom-4",
+        )}
+      >
         <div className="flex items-end gap-2">
           {/* Large letters need his room. */}
           <Sigap
@@ -115,7 +124,7 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
           />
           <section
             ref={card}
-            className="flex max-h-[calc(100dvh-32px)] min-w-0 flex-1 flex-col rounded-2xl rounded-bl-sm bg-surface text-ink shadow-xl"
+            className="flex max-h-[calc(100dvh-32px-env(safe-area-inset-top))] min-w-0 flex-1 flex-col rounded-2xl rounded-bl-sm bg-surface text-ink shadow-xl"
           >
             {/* Read out as it changes, its buttons not: the focus stays on the one that changed it. */}
             <div aria-live="polite" className="flex min-h-0 flex-col">

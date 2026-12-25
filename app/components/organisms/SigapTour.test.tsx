@@ -153,7 +153,7 @@ test("the card stands where there is room beside the part lit, no higher than th
   const words = () => document.querySelector("dialog section") as HTMLElement;
   const stands = () => {
     const { className } = words().closest(".fixed") as HTMLElement;
-    return [className.includes("bottom-4"), className.includes("top-4"), words().style.maxHeight];
+    return [className.includes("bottom-4"), className.includes("top-[calc(1rem"), words().style.maxHeight];
   };
   const go = (name: string) =>
     fireEvent.click(within(document.querySelector("dialog") as HTMLElement).getByRole("button", { name }));
@@ -175,4 +175,14 @@ test("the card stands where there is room beside the part lit, no higher than th
   // The welcome lights nothing.
   for (let n = 0; n < 3; n += 1) go("Kembali");
   expect(stands()).toEqual([true, false, ""]);
+  // Under a phone's status bar there is no room for the card, nor for the light.
+  document.body.style.paddingTop = "59px";
+  place(innerHeight - 60, 56);
+  go("Lanjut");
+  expect(stands()).toEqual([false, true, `${innerHeight - 60 - 59 - 16 - 12}px`]);
+  moved.mockClear();
+  place(59, 100);
+  go("Lanjut");
+  expect(moved.mock.calls).toEqual([[{ top: -18, behavior: "instant" }]]);
+  document.body.style.paddingTop = "";
 });

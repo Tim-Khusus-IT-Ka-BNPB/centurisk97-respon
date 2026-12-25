@@ -235,7 +235,8 @@ export function LanguagePicker({
         aria-labelledby="language-title"
         onClose={() => setTimes(times + 1)}
         onClick={(event) => (event.target === event.currentTarget ? event.currentTarget.close() : undefined)}
-        className="m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100%-2rem))] overflow-hidden rounded-card bg-transparent p-0 shadow-2xl backdrop:bg-[color-mix(in_oklab,var(--ink),transparent_45%)] backdrop:backdrop-blur-sm open:flex open:flex-col"
+        // In the iOS app it stands below the phone's status bar.
+        className="top-[env(safe-area-inset-top)] m-auto h-fit max-h-[calc(100dvh-2rem-env(safe-area-inset-top))] w-[min(56rem,calc(100%-2rem))] overflow-hidden rounded-card bg-transparent p-0 shadow-2xl backdrop:bg-[color-mix(in_oklab,var(--ink),transparent_45%)] backdrop:backdrop-blur-sm open:flex open:flex-col"
       >
         <LanguageChooser
           key={times}
