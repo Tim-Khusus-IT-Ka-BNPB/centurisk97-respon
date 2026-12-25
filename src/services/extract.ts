@@ -43,6 +43,16 @@ const timeText = (id: string, typed: string) => {
   return typed;
 };
 
+// A box hidden for the option picked still goes with its form, typed in before or not: no part of the answer.
+function hiddenBox(card: Card, id: string, optionIds: readonly string[]): boolean {
+  const picked = (option: string) => optionIds.includes(option);
+  if (card.kind === "timeCard")
+    return id === "date" ? !picked("otherDate") : picked("hourUnknown") || picked("olderThan30Days");
+  return (
+    id === "other" && "options" in card && !card.options.some((one) => one.freeTextMaxLength !== null && picked(one.id))
+  );
+}
+
 // The reporter's side of a card answer as one line of the conversation: the labels they picked
 // and what they typed, masked. A card with one box needs no label: its question is the line above.
 export function answerLine(
@@ -67,7 +77,7 @@ export function answerLine(
   const fields = "fields" in card ? card.fields : [];
   for (const [id, raw] of Object.entries(values)) {
     const typed = raw.trim();
-    if (typed === "") continue;
+    if (typed === "" || hiddenBox(card, id, optionIds)) continue;
     const label = fields.length > 1 ? textOf(fields.find((field) => field.id === id)?.labelKey ?? "") : null;
     const shown = card.kind === "timeCard" ? timeText(id, typed) : typed;
     parts.push(label ? `${label}: ${shown}` : shown);

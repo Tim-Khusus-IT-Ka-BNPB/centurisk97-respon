@@ -168,6 +168,19 @@ describe("the reporter's line for a card answer", () => {
       "Tanggal lain, Tanggal: 20 November 2026",
     );
   });
+
+  test("a box hidden by the option picked says nothing, though typed in before", () => {
+    const nobody = { name: null, number: null };
+    const time = cardFor({ kind: "eventTime" }, EMPTY_CONTENT, context);
+    const typed = { date: "2026-11-20", hour: "21:31" };
+    expect(answerLine(time, ["today"], typed, nobody)).toBe("Hari ini, Jam: 21.31");
+    expect(answerLine(time, ["today", "hourUnknown"], typed, nobody)).toBe("Hari ini, Tidak tahu jamnya");
+    expect(answerLine(time, ["olderThan30Days"], typed, nobody)).toBe("Sudah lebih dari 30 hari");
+    const flood = { ...EMPTY_CONTENT, states: { hazardType: tapped("flood") } };
+    const needs = cardFor({ kind: "multiChoice", fieldId: "urgentNeeds" }, flood, context);
+    expect(answerLine(needs, ["unknown"], { other: "perahu karet" }, nobody)).toBe("Tidak tahu");
+    expect(answerLine(needs, ["other"], { other: "perahu karet" }, nobody)).toContain("perahu karet");
+  });
 });
 
 describe("ports chosen by the settings", () => {
