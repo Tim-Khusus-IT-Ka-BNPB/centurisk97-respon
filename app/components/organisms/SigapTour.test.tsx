@@ -24,7 +24,7 @@ beforeEach(() => {
     height: 80,
   } as DOMRect);
   Element.prototype.scrollIntoView = function (this: Element) {
-    scrolled.push(this.getAttribute("aria-labelledby") ?? this.id);
+    scrolled.push(this.getAttribute("aria-labelledby") ?? this.textContent);
   };
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
@@ -78,8 +78,12 @@ test("the home's tour lights each part it can show, back and on, and ends or is 
     "92px",
   ]);
   await act(async () => dispatchEvent(new Event("resize")));
-  fireEvent.click(tour().getByRole("button", { name: "Kembali" }));
+  const back = tour().getByRole("button", { name: "Kembali" });
+  back.focus();
+  fireEvent.click(back);
   expect(tour().getByRole("heading").textContent).toBe("Selamat datang di Respon Bencana");
+  // There is no step before it, so the button that had the focus is gone.
+  expect(document.activeElement).toBe(tour().getByRole("button", { name: "Lanjut" }));
   for (let n = 0; n < 6; n += 1) fireEvent.click(tour().getByRole("button", { name: "Lanjut" }));
   expect(tour().getByRole("heading").textContent).toBe("Edukasi siaga");
   // From the top of the page down, never back up.

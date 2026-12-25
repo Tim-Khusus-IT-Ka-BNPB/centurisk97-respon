@@ -1,5 +1,5 @@
 import { Button } from "@centurisk97/platform/kit";
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { cn } from "../../lib/cn";
 import type { SigapScene } from "../../lib/sigap";
 import { useText } from "../../lib/text";
@@ -69,6 +69,11 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
     };
   }, [step, lit]);
   const last = at === steps.length - 1;
+  const back = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
+    // On the first step this button goes: the focus moves to the way forward, before it.
+    if (at === 1) (currentTarget.previousElementSibling as HTMLElement).focus();
+    setAt(at - 1);
+  };
   return (
     <dialog
       ref={dialog}
@@ -103,7 +108,7 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
               {t(last ? "sigap.tour.done" : "sigap.tour.next")}
             </Button>
             {at > 0 ? (
-              <Button type="button" variant="secondary" size="min" onClick={() => setAt(at - 1)}>
+              <Button type="button" variant="secondary" size="min" onClick={back}>
                 {t("sigap.tour.back")}
               </Button>
             ) : null}
