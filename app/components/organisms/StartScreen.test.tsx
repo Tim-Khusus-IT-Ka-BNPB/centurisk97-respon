@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server";
 import { createRoutesStub, Link, useLocation } from "react-router";
 import { describe, expect, test, vi } from "vitest";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
+import { PRIVACY } from "../../../src/domain/privacy";
 import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../../src/testing/samples";
 import { dropKeptOf, keepReport, keptReports } from "../../lib/offline";
 import type { StartActionData, StartPageData } from "../../lib/startTypes";
@@ -549,6 +550,29 @@ describe("identity and consent", () => {
     await screen.findByRole("button", { name: "Menyimpan jawaban..." });
     draw(page({ view: "form" }), acted({ view: "readBack", values }));
     expect(await screen.findByText("Nomor ini yang akan dicatat. Benar?")).toBeTruthy();
+  });
+
+  test("the form tells the version of the privacy text it shows, and each step after carries what it told", async () => {
+    const told = () =>
+      [...document.querySelectorAll<HTMLInputElement>('input[name="privacyVersion"]')].map((input) => input.value);
+    // From the server that gave the words, whatever version the page's own files are of.
+    draw(page({ view: "form", me: { ...SAMPLE_ME, privacyVersion: 7 } }));
+    await screen.findByLabelText("Nama");
+    expect(told()).toEqual(["7"]);
+    cleanup();
+    draw(page({ view: "form", me: null }));
+    await screen.findByLabelText("Nama");
+    expect(told()).toEqual([String(PRIVACY.version)]);
+    for (const [privacyVersion, carried] of [
+      ["7", ["7"]],
+      // A page from before that told none: nothing is told for it.
+      ["", []],
+    ] as const) {
+      cleanup();
+      draw(page({ view: "form" }), acted({ view: "readBack", values: { ...EMPTY, name: "Uji", privacyVersion } }));
+      await screen.findByRole("button", { name: "Ya" });
+      expect(told()).toEqual(carried);
+    }
   });
 
   test("a decline asks first and keeps every value for the way back; the decline itself shows 112", async () => {

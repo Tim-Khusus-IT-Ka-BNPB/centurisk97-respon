@@ -1,7 +1,6 @@
 import type { ErrorEnvelope } from "../contract/errors";
 import { checkIdentity, type FieldError } from "../domain/identityForm";
 import { readBackNumber } from "../domain/phoneNumber";
-import { PRIVACY } from "../domain/privacy";
 import type { ApiCall } from "./bridge";
 import { fieldErrors } from "./routes/shared";
 
@@ -18,7 +17,8 @@ type StartAction =
   | "removeProfileAsk"
   | "removeProfile";
 
-const IDENTITY_FIELDS = ["role", "name", "number", "officerRegency", "officerPosition"] as const;
+// With what was typed goes the version of the privacy text the form was drawn with, from step to step.
+const IDENTITY_FIELDS = ["role", "name", "number", "officerRegency", "officerPosition", "privacyVersion"] as const;
 type IdentityValues = Readonly<Record<(typeof IDENTITY_FIELDS)[number], string>>;
 
 type StartView = "form" | "readBack" | "declineConfirm" | "declined" | "replaceConfirm" | "removeConfirm";
@@ -133,7 +133,7 @@ export async function startStepAction(
     case "consent": {
       const response = await api("POST", "/consent", {
         ...identityBody(values, withNumber),
-        privacyVersion: PRIVACY.version,
+        privacyVersion: Number(values.privacyVersion),
         agree: true,
         emergency,
         ...poster,

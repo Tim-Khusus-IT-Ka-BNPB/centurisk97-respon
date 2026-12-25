@@ -149,6 +149,7 @@ export async function giveConsent(
   bindings: ServiceBindings,
   principal: Principal,
   identity: Identity,
+  privacyVersion: number,
   emergency: boolean,
   village: PlaceValue | null = null,
   startDraft = true,
@@ -191,7 +192,7 @@ export async function giveConsent(
     writes.push(saveProfile(crypto.randomUUID(), key, slot, deviceId, identity, at));
     // A second number on the same device in the same moment cannot pass the cap either.
     if (deviceId !== null) writes.push(holds(sql`${profileCount(deviceId)} <= ${max}`));
-    writes.push(addConsent(crypto.randomUUID(), profileIdOf, PRIVACY.version, at));
+    writes.push(addConsent(crypto.randomUUID(), profileIdOf, privacyVersion, at));
     if (!startDraft) return (await atomically(db, [turn, ...writes])) === null ? null : { kind: "known", deviceKey };
     const open = reporterId === null ? null : await openDraftOf(db, reporterId, slot);
     const live = open !== null && isLive(open, at);

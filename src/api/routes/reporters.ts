@@ -4,7 +4,7 @@ import { DEVICE_COOKIE } from "../../adapters/identity/seeded";
 import { type DraftRecord, loadDraft } from "../../adapters/postgres/drafts";
 import { draftBodySchema, meResponseSchema } from "../../contract/draft";
 import { checkIdentity } from "../../domain/identityForm";
-import { PRIVACY } from "../../domain/privacy";
+import { agreedVersion } from "../../domain/privacy";
 import { ownCookieName } from "../../platform/cookies";
 import { LIFE_LINE } from "../../services/draftView";
 import { checkLimits } from "../../services/limits";
@@ -26,7 +26,8 @@ const consentBody = z.object({
   number: text(60).optional(),
   officerRegency: text(400).default(""),
   officerPosition: text(400).default(""),
-  privacyVersion: z.literal(PRIVACY.version),
+  // None is refused for it: a report is never held up over the text its page still showed.
+  privacyVersion: z.number().nullish().transform(agreedVersion),
   agree: z.literal(true),
   emergency: z.boolean().default(false),
   // A poster's village (D131): the new draft starts with it as its place.
@@ -92,7 +93,15 @@ export function addReporterRoutes(api: Api): void {
       const limited = await checkLimits(c.env, [["address.bindings", { kind: "address", bucket: c.var.address }]]);
       if (limited) return limitRefused(c, limited, null);
       const village = await posterVillage(c.env, body.villageCode ?? null);
-      const result = await giveConsent(c.env, principal, checked.identity, body.emergency, village, body.startDraft);
+      const result = await giveConsent(
+        c.env,
+        principal,
+        checked.identity,
+        body.privacyVersion,
+        body.emergency,
+        village,
+        body.startDraft,
+      );
       if (result.kind === "deviceFull") return limitRefused(c, { limitId: "device.numbers", retryAtMs: null }, null);
       if (result.deviceKey !== null) {
         setCookie(c, ownCookieName(DEVICE_COOKIE, c.env.settings.appOrigin), result.deviceKey, {

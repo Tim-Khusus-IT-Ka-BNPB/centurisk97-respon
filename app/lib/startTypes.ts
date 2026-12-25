@@ -27,7 +27,10 @@ export type StartPageData = {
 
 export type IdentityValues = Readonly<
   Record<"role" | "name" | "number" | "officerRegency" | "officerPosition", string>
->;
+> & {
+  // The version of the privacy text their form was drawn with, once it was sent on.
+  readonly privacyVersion?: string;
+};
 
 export type StartActionData = {
   readonly view: StartView;

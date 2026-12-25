@@ -4,6 +4,7 @@ import { Form, Link, useLocation, useNavigate, useSearchParams } from "react-rou
 import type { MeResponse } from "../../../src/contract/draft";
 import type { Text } from "../../../src/copy/text";
 import { clockTime } from "../../../src/copy/time";
+import { PRIVACY } from "../../../src/domain/privacy";
 import { cn } from "../../lib/cn";
 import { useBusy, useOnline } from "../../lib/hooks";
 import { wholeLoadProps } from "../../lib/nav";
@@ -579,6 +580,8 @@ export function StartScreen({ page, acted }: StartProps) {
     <IdentityForm
       values={values}
       envelope={acted?.envelope ?? null}
+      // The numbers known come from the server that gave the words, which a page open over a release may outlive.
+      privacyVersion={page.me?.privacyVersion ?? PRIVACY.version}
       askNumber={askNumber}
       profileId={editing ? profileId : null}
       editing={editing}

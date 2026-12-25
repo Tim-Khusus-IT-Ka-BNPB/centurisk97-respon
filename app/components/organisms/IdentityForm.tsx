@@ -46,6 +46,7 @@ export function HiddenValues({
       {ORDER.filter((name) => withNumber || name !== "number").map((name) => (
         <input key={name} type="hidden" name={name} value={values[name]} />
       ))}
+      {values.privacyVersion ? <input type="hidden" name="privacyVersion" value={values.privacyVersion} /> : null}
       {profileId ? <input type="hidden" name="profileId" value={profileId} /> : null}
       {editing ? <input type="hidden" name="editProfile" value="1" /> : null}
     </>
@@ -141,6 +142,8 @@ function NumberInput({
 type FormProps = {
   readonly values: IdentityValues;
   readonly envelope: ErrorEnvelope | null;
+  // Of the privacy text shown on the form.
+  readonly privacyVersion: number;
   // A main-site session already knows the number; changing a known profile keeps its number.
   readonly askNumber: boolean;
   readonly profileId: string | null;
@@ -158,6 +161,7 @@ type FormProps = {
 export function IdentityForm({
   values,
   envelope,
+  privacyVersion,
   askNumber,
   profileId,
   editing,
@@ -220,6 +224,7 @@ export function IdentityForm({
       <Form method="post" preventScrollReset className="flex min-w-0 flex-col gap-4 md:gap-5">
         {/* Enter presses a form's first button: a dead one, so consent is given or refused by a tap alone. */}
         {editing ? null : <button type="submit" disabled hidden />}
+        <input type="hidden" name="privacyVersion" value={privacyVersion} />
         {profileId ? <input type="hidden" name="profileId" value={profileId} /> : null}
         {editing ? <input type="hidden" name="editProfile" value="1" /> : null}
         <fieldset className="flex min-w-0 flex-col gap-2">

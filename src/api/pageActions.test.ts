@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { MeResponse } from "../contract/draft";
+import { PRIVACY } from "../domain/privacy";
 import { hmacKey } from "../platform/keys";
 import { freshAddress, freshNumber, query, TEST_ORIGIN, testBindings } from "../testing/api";
 import { cameraJpeg } from "../testing/photoBase";
@@ -65,6 +66,7 @@ describe("start step with no script", () => {
         number: typed,
         officerRegency: "",
         officerPosition: "",
+        privacyVersion: "",
       });
     }
     expect(await stored(number.stored)).toBe(0);
@@ -117,6 +119,25 @@ describe("start step with no script", () => {
       await browser.post({ action: "consent", role: "citizen", name: "Uji 1", number: freshNumber().typed }),
     );
     expect(refused.status).toBe(422);
+  });
+
+  test("consent is recorded for the privacy text the form was drawn with, through the read-back too", async () => {
+    const recorded = async (told: Record<string, string>) => {
+      const number = freshNumber();
+      const typed = { role: "citizen", name: "Uji Satu", number: number.typed, ...told };
+      const browser = page();
+      const { values } = rendered(await browser.post({ action: "readBack", ...typed }));
+      expect(located(await browser.post({ action: "consent", ...values })).location).toMatch(/^\/report\//);
+      const key = await hmacKey(bindings.settings.keyHmacSecret, "number", number.stored);
+      const rows = await query<{ privacy_version: number }>`select c.privacy_version from reporter_consent c
+        join reporter_profile p on p.id = c.profile_id join reporter r on r.id = p.reporter_id where r.number_key = ${key}`;
+      return rows.map((row) => row.privacy_version);
+    };
+    expect(await recorded({ privacyVersion: String(PRIVACY.version) })).toEqual([PRIVACY.version]);
+    expect(await recorded({ privacyVersion: String(PRIVACY.version - 1) })).toEqual([PRIVACY.version - 1]);
+    expect(await recorded({ privacyVersion: String(PRIVACY.version + 1) })).toEqual([PRIVACY.version]);
+    expect(await recorded({ privacyVersion: "abc" })).toEqual([9]);
+    expect(await recorded({})).toEqual([9]);
   });
 
   test("for a page that needs only who reports, consent starts no draft and leads back there; a refusal stays", async () => {

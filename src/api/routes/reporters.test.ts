@@ -155,15 +155,22 @@ describe("consent", () => {
     ).toBe(201);
   });
 
-  test("consent needs agree and the current privacy version", async () => {
+  test("consent needs agree; the text of another version is recorded as it was, and refuses nothing", async () => {
     const phone = browser(fetchApi);
     expect((await phone.call("POST", "/consent", { ...citizen(freshNumber().typed), agree: false })).status).toBe(400);
-    expect((await phone.call("POST", "/consent", { ...citizen(freshNumber().typed), privacyVersion: 1 })).status).toBe(
-      400,
-    );
-    // The text before this one is refused too: a form agrees to the text the server shows now.
-    const before = { ...citizen(freshNumber().typed), privacyVersion: PRIVACY.version - 1 };
-    expect((await phone.call("POST", "/consent", before)).status).toBe(400);
+    const recorded = async (privacyVersion: unknown) => {
+      const answer = await browser(fetchApi).call("POST", "/consent", {
+        ...citizen(freshNumber().typed),
+        privacyVersion,
+      });
+      expect(answer.status).toBe(201);
+      const [consent] = await query<{ privacy_version: number }>`select c.privacy_version from reporter_consent c
+        join report_draft d on d.profile_id = c.profile_id where d.id = ${answer.draft.draftId}`;
+      return consent?.privacy_version;
+    };
+    expect(await recorded(PRIVACY.version - 1)).toBe(PRIVACY.version - 1);
+    expect(await recorded(PRIVACY.version + 1)).toBe(PRIVACY.version);
+    expect(await recorded(undefined)).toBe(9);
   });
 
   test("a repeated consent from the same device returns the draft already open", async () => {
