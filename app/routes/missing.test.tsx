@@ -44,12 +44,14 @@ const read = (url: URL): MissingLoad => {
 const lostRead = () => Promise.reject(new TypeError("offline"));
 let reading: (url: URL) => MissingLoad | Promise<MissingLoad>;
 let sending: () => Promise<unknown>;
+let reads: string[];
 let posts: number;
 const scrolled: [string, unknown][] = [];
 
 beforeEach(() => {
   reading = read;
   sending = never;
+  reads = [];
   posts = 0;
   scrolled.length = 0;
   // jsdom draws nothing, so it scrolls nothing.
@@ -80,12 +82,20 @@ async function open(entry: string) {
       loader: ({ request }) =>
         missing.clientLoader({
           request,
-          serverLoader: async () => reading(new URL(request.url)),
+          serverLoader: async () => {
+            reads.push(new URL(request.url).search);
+            return reading(new URL(request.url));
+          },
         } as Args),
-      action: () => {
-        posts += 1;
-        return sending();
-      },
+      action: ({ request }) =>
+        missing.clientAction({
+          request,
+          serverAction: () => {
+            posts += 1;
+            return sending();
+          },
+        } as Args),
+      shouldRevalidate: missing.shouldRevalidate,
       HydrateFallback: Nothing,
     },
     { path: "*", Component: Nothing },
@@ -194,6 +204,28 @@ describe("a report sent", () => {
     expect(posts).toBe(1);
   });
 
+  test("that does not get through keeps the whole form, the photo too, and says so by the button", async () => {
+    await open("/missing?q=dua");
+    fill();
+    sending = lostRead;
+    // Nothing else could be read either.
+    reading = lostRead;
+    send();
+    const line = await screen.findByText("Belum tersimpan. Periksa sambungan internet, lalu coba lagi.");
+    const told = document.getElementById("missing-failed") as HTMLElement;
+    expect(told.contains(line)).toBe(true);
+    expect(told.nextElementSibling).toBe(screen.getByRole("button", { name: "Kirim laporan orang hilang" }));
+    await waitFor(() => expect(document.activeElement).toBe(told));
+    expect(person().value).toBe("Uji Hilang");
+    expect(photo().files?.[0]).toBe(picture);
+    expect(reads).toEqual(["?q=dua"]);
+    // Lost once more, it is said once more.
+    person().focus();
+    send();
+    await waitFor(() => expect(posts).toBe(2));
+    await waitFor(() => expect(document.activeElement).toBe(told));
+  });
+
   test("that is refused goes to the first wrong field, or to what is said by the button", async () => {
     await open("/missing?q=uji");
     fill();
@@ -243,4 +275,29 @@ test("opened for the first time, a page that does not come is no form to keep", 
   reading = () => ({ kind: "whoFirst", texts: ALL_TEXTS });
   await open("/missing");
   await expect(missing.clientLoader(asked)).rejects.toThrow("offline");
+});
+
+test("a report has a minute to get through, for a photo on a weak signal", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const body = new FormData();
+    body.set("name", "Uji Hilang");
+    let ended = false;
+    const answer = await new Promise<{ came: Promise<unknown> }>((begun) => {
+      const came = missing.clientAction({
+        request: new Request("http://x/missing", { method: "POST", body }),
+        serverAction: () => {
+          begun({ came });
+          return never();
+        },
+      } as Args);
+      void came.then(() => (ended = true));
+    });
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(ended).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await answer.came).toEqual({ envelope: null, typed: { name: ["Uji Hilang"] }, networkLost: true });
+  } finally {
+    vi.useRealTimers();
+  }
 });

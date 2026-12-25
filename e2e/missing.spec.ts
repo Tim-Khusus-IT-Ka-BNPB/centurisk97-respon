@@ -50,6 +50,14 @@ test("a missing person is reported from the home's door, the desk of the region 
   await form.getByLabel("Nomor HP Anda").fill(number);
   await form.getByLabel("Tempat Anda menunggu kabar").fill("Posko Masjid Raya, Jalan Merdeka");
   await noSidewaysScroll(page);
+  if (!info.project.name.includes("no-script")) {
+    // With no signal the page stays as it was filled, and says so by the button.
+    await page.context().setOffline(true);
+    await send.click();
+    await expect(form.getByText("Belum tersimpan. Periksa sambungan internet, lalu coba lagi.")).toBeInViewport();
+    await expect(form.getByLabel("Nama lengkap")).toHaveValue(name);
+    await page.context().setOffline(false);
+  }
   await send.click();
   await expect(page.getByRole("status").getByText("Laporan orang hilang terkirim")).toBeVisible();
   const mine = page.getByRole("listitem").filter({ hasText: name });

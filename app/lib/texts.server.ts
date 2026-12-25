@@ -175,8 +175,9 @@ export const PAGE_TEXTS = {
     "error.",
     "limit.",
     "card.sent.numbers.",
-    // A report on its way.
+    // A report on its way, and one that did not get through.
     "feed.comments.sending",
+    "info.warn.failed",
   ],
   feed: [
     ...SHELL,

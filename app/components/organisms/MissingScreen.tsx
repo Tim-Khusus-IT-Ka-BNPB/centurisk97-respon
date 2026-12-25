@@ -202,10 +202,13 @@ export function MissingScreen({
   load,
   envelope,
   typed = {},
+  lost = false,
 }: {
   readonly load: MissingLoad;
   readonly envelope: ErrorEnvelope | null;
   readonly typed?: Posted;
+  // The report did not get through.
+  readonly lost?: boolean;
 }) {
   const t = useText();
   return (
@@ -220,7 +223,7 @@ export function MissingScreen({
           115
         </a>
       </DangerPanel>
-      {load.kind === "whoFirst" ? <WhoFirst /> : <Report load={load} envelope={envelope} typed={typed} />}
+      {load.kind === "whoFirst" ? <WhoFirst /> : <Report load={load} envelope={envelope} typed={typed} lost={lost} />}
     </div>
   );
 }
@@ -351,10 +354,12 @@ function Report({
   load,
   envelope,
   typed,
+  lost,
 }: {
   readonly load: FormLoad;
   readonly envelope: ErrorEnvelope | null;
   readonly typed: Posted;
+  readonly lost: boolean;
 }) {
   const t = useText();
   const submitInMemory = useSubmitInMemory();
@@ -364,7 +369,7 @@ function Report({
   const villages = load.search.kind === "results" ? load.search.villages : load.sent ? null : kept;
   if (villages !== kept) keep(villages);
   const general = envelope !== null && envelope.fields.length === 0 ? envelope.error : null;
-  const failed = general ? t(general.copyKey, general.params) : null;
+  const failed = general ? t(general.copyKey, general.params) : lost ? t("info.warn.failed") : null;
   useFocusOnChange(firstInvalid(envelope, ORDER) ?? (failed === null ? null : "missing-failed"), useActionData());
   useFocusOnChange(load.sent ? "missing-sent" : null, load.sent);
   return (
