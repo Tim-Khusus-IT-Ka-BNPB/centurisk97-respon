@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
 import type { Nation } from "../../../src/contract/outlook";
 import { copy } from "../../../src/copy";
-import { textFrom } from "../../../src/copy/text";
+import { makeText, textFrom } from "../../../src/copy/text";
+import { TRANSLATIONS } from "../../../src/copy/translations";
 import { MAP_FILL } from "../../../src/domain/nationMap";
 import { TextContext } from "../../lib/text";
 import { NationLegend } from "./NationLegend";
@@ -37,11 +38,11 @@ const NATION: Nation = {
     },
   ],
 };
-const draw = (ui: React.ReactNode) => {
+const draw = (ui: React.ReactNode, t = textFrom(copy)) => {
   cleanup();
   return render(
     <MemoryRouter>
-      <TextContext value={textFrom(copy)}>{ui}</TextContext>
+      <TextContext value={t}>{ui}</TextContext>
     </MemoryRouter>,
   ).container;
 };
@@ -57,6 +58,13 @@ test("the named regencies stand on the map in words: name, level and threats; a 
     "/map/nation.svg?made=2026-12-24T15%3A02%3A00%2B07%3A00%202026-12-24",
   );
   expect(within(map).queryByRole("img")).toBeNull();
+});
+
+test("on the map a level goes by its name alone, in a language that says elsewhere how high it is too", () => {
+  const english = makeText(TRANSLATIONS.get("en") ?? {});
+  expect(english("info.level.2")).toBe("Siaga (high)");
+  draw(<NationMap nation={NATION} />, english);
+  expect(screen.getByText("Kab. Luwu").closest("p")?.textContent).toBe("Kab. Luwu Siaga, Strong wind");
 });
 
 test("a named regency leads to its own three days, by all of its words and a little around them", () => {

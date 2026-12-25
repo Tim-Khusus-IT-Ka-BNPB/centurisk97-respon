@@ -30,6 +30,10 @@ export function Placed({ at, className, named, children }: PlacedProps) {
   );
 }
 
+// What English adds to a level's name, "Awas (highest)": the counts beside the map say it, and on the map there is room
+// for the name alone (wordsSize in src/domain/nationMap.ts).
+const GLOSS = / \(.*\)$/;
+
 // The regency, its level and its threats, in the page's own text size whatever the map's: the way to its three days.
 // What is pressed is a little larger than the words, 44px tall, and they stand where they would without it.
 function Words({ mark }: { readonly mark: Omit<Mark, "label"> }) {
@@ -42,7 +46,7 @@ function Words({ mark }: { readonly mark: Omit<Mark, "label"> }) {
       >
         <b className="block font-bold text-[0.9375rem] text-white tracking-[-0.01em]">{mark.name}</b>{" "}
         <b className={cn("font-bold", mark.level === 3 ? "text-map-awas-ink" : "text-map-siaga")}>
-          {t(`info.level.${mark.level}`)}
+          {t(`info.level.${mark.level}`).replace(GLOSS, "")}
         </b>
         , {mark.threats.map((code) => t(`info.threat.${code}`)).join(", ")}
       </SiteLink>
