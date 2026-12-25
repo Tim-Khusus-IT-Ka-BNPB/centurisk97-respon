@@ -199,4 +199,16 @@ describe("snapshot records", () => {
       ["81.72.01", "Pulau Dullah Utara", "Kota Tual", 1],
     ]);
   });
+
+  test("a numeral in a village's or a district's name is kept in capitals", () => {
+    const baris = [["11.08.03.2001", "Aron Geulumpang Vii", "Iv Koto"]];
+    const checked = checkPlaceFile(file({ baris }), PROVINCES, false);
+    if (!checked.ok) throw new Error("refused");
+    const { villages, districts } = placeRecords(checked.file, PROVINCES);
+    expect([villages[0]?.name, villages[0]?.districtName, districts[0]?.name]).toEqual([
+      "Aron Geulumpang VII",
+      "IV Koto",
+      "IV Koto",
+    ]);
+  });
 });

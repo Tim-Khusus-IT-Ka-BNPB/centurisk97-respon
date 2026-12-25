@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { placeName } from "../src/domain/placeText.ts";
 import { type Database, rows, sql } from "../src/platform/database.ts";
 import { PlaceFileRefused, readPlaceFile } from "../tools/reference-import/read.ts";
 
@@ -27,6 +28,25 @@ const snapshots = async () =>
     select id, source, active, data_date from place_snapshot order by id`;
 
 describe("place importer", () => {
+  test("names kept before numerals stood in capitals are put right as an import writes them", async () => {
+    const written = ["N i a n", "Koto Di Air", "Sihare'O Iii Bawosalo'O Berua", "Batu Iii/Ix", "Iv Koto Mudiek"];
+    const kept = await query<{ code: string }>`select code from place_village order by code limit ${written.length}`;
+    const codes = kept.map((one) => one.code);
+    for (const [index, name] of written.entries()) {
+      await query`update place_village set name = ${name}, district_name = ${name} where code = ${codes[index]}`;
+      await query`update place_district set name = ${name} where code = ${(codes[index] as string).slice(0, 8)}`;
+    }
+    const migration = await readFile("db/migrations/0033_place_numerals.sql", "utf8");
+    for (const text of migration.split("--> statement-breakpoint")) await rows(db, { text, values: [] });
+    const right = await query<{ name: string; district_name: string }>`
+      select name, district_name from place_village order by code limit ${written.length}`;
+    expect(right).toEqual(written.map((name) => ({ name: placeName(name), district_name: placeName(name) })));
+    const district = (codes.at(-1) as string).slice(0, 8);
+    expect(await query`select name from place_district where code = ${district}`).toEqual([
+      { name: placeName(written.at(-1) as string) },
+    ]);
+  });
+
   test("an upstream file under the floor is refused as a false empty and nothing is written", async () => {
     const before = await snapshots();
     const refused = readPlaceFile(db, SEED, { source: "upstream", withFloor: true, shapesPath: SHAPES });

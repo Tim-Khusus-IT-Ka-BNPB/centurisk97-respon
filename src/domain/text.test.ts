@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { modernSpelling, nearWords, placeQueryWords, placeSearchText, placeTries } from "./placeText";
+import { modernSpelling, nearWords, placeName, placeQueryWords, placeSearchText, placeTries } from "./placeText";
 import { folded, spoken, tidy, visible, wordsOf } from "./text";
 
 describe("text helpers", () => {
@@ -35,6 +35,41 @@ describe("text helpers", () => {
 describe("place text", () => {
   test("search text is lower case letters and digits", () => {
     expect(placeSearchText("Sukamaju", "Kab. Contoh-2", "Cibeber (Kota)")).toBe("sukamaju kab contoh 2 cibeber kota");
+  });
+
+  test("a name's numerals stand in capitals; words, and letters alone, stay as they are written", () => {
+    const right = [
+      "Panton Rayeuk II",
+      "III Koto Aur Malintang Timur",
+      "Koto Nan Duo IV Koto Hilie",
+      "Blok VI Baru",
+      "Aron Geulumpang VII",
+      "Kilometer VIII",
+      "Perkebunan Air Batu III/IX",
+      "Lawe Petanduk-II",
+      "Lambang Sari I, II, III",
+      "Koto XI Tarusan",
+      "XIII Koto Kampar",
+      "Banuaran Nan XX",
+    ];
+    for (const name of right) {
+      const written = name.replace(/[IVX]+/g, (numeral) => numeral[0] + numeral.slice(1).toLowerCase());
+      expect([placeName(written), placeName(name)], written).toEqual([name, name]);
+      // Found by whoever types it either way.
+      expect(placeSearchText(written)).toBe(placeSearchText(name));
+    }
+    expect(placeName("Bomou IIi")).toBe("Bomou III");
+    for (const name of [
+      "N i a n",
+      "2 x 11 Anam Lingkuang",
+      "Koto Di Air",
+      "Kuala Idi",
+      "Ilili",
+      "Vim",
+      "Lill ana",
+      "Siwi",
+    ])
+      expect(placeName(name)).toBe(name);
   });
 
   test("query words: one letter words and kind words dropped, five at most", () => {

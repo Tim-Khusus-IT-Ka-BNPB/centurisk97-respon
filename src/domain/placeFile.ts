@@ -1,3 +1,5 @@
+import { placeName } from "./placeText.ts";
+
 // The upstream village file: data date, source, regency names by code, and one row per village
 // of code, name and district name. Province names come from our own reference list.
 export type PlaceFile = {
@@ -123,8 +125,8 @@ export function placeRecords(file: PlaceFile, provinces: Readonly<Record<string,
     const regencyName = file.regencies[regencyCode] as string;
     return {
       code,
-      name: name.trim(),
-      districtName: districtName.trim(),
+      name: placeName(name.trim()),
+      districtName: placeName(districtName.trim()),
       regencyCode,
       regencyName,
       provinceCode: code.slice(0, 2),

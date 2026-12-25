@@ -7,6 +7,14 @@ export function placeSearchText(...parts: readonly string[]): string {
     .trim();
 }
 
+// Two letters at least: one alone is also a letter of a name spelled out ("N i a n") or a times sign ("2 x 11").
+const NUMERAL = /\b(?=[ivx]{2})x{0,3}(?:ix|iv|v?i{0,3})\b/gi;
+
+// A place's name with its numerals in capitals: the source writes them as words, "Aron Geulumpang Vii", "Iv Koto
+// Mudiek". In the whole country's names no other word is made of these letters alone, in the order of a numeral;
+// "Di", "Dim", "Lim", "Idi" and "Mili" have letters no such numeral has.
+export const placeName = (name: string) => name.replace(NUMERAL, (numeral) => numeral.toUpperCase());
+
 const MAX_QUERY_WORDS = 5;
 
 // Words that name the kind of place, not the place: "desa sukamaju" or "kec. baktiya" is searched by
