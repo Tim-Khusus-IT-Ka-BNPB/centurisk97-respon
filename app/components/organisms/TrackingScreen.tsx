@@ -1,13 +1,15 @@
 import { buttonStyles, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import type { Tracked } from "../../../src/contract/tracking";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { clockTime, type Instant, longDate } from "../../../src/copy/time";
 import { postForFile, postJson } from "../../lib/clientApi";
 import { cn } from "../../lib/cn";
 import { COLUMN, REPORT_PART } from "../../lib/look";
+import { isLost, withinTimeout } from "../../lib/network";
 import { useText } from "../../lib/text";
+import { keepLink, keptLink } from "../../lib/trackedLink";
 import { ContactBlock } from "./cards/TicketCards";
 import { NumberLines } from "./NumberLines";
 import { TitleBand } from "./PageBanner";
@@ -29,9 +31,9 @@ const tokenOf = (hash: string): string => new URLSearchParams(hash.replace(/^#/,
 
 // One read of the report. The token goes in the body of a POST.
 async function readTracking(token: string): Promise<TrackingState> {
-  const answer = await postJson<Tracked>("/tracking", { token });
+  const answer = await withinTimeout(postJson<Tracked>("/tracking", { token }));
+  if (isLost(answer) || answer.kind === "unreachable") return { kind: "unavailable" };
   if (answer.kind === "ok") return { kind: "ok", tracking: answer.body };
-  if (answer.kind === "unreachable") return { kind: "unavailable" };
   // A token no report has, or one no link could carry (refused as malformed), is not found.
   if (answer.status === 404 || answer.status === 400) return { kind: "notFound" };
   if (answer.status !== 429) return { kind: "unavailable" };
@@ -40,17 +42,27 @@ async function readTracking(token: string): Promise<TrackingState> {
   return { kind: "limit", limit: Number(error.params.limit), minutes: Math.max(1, Math.ceil(retryMs / 60_000)) };
 }
 
-// Reads the report on arrival and every 30 seconds while the tab is in view; a retry reads it at once.
-// An address with no link in it names no report: nothing is asked.
+// Reads the report on arrival and every 30 seconds while the tab is in view; a retry, or another link pasted over this
+// one, reads it at once. An address with no link in it, where this tab opened none before, names no report: nothing is
+// asked.
 function useTracking(): { readonly state: TrackingState; readonly retry: () => void } {
+  const { hash } = useLocation();
+  const navigate = useNavigate();
   const [state, setState] = useState<TrackingState>({ kind: "loading" });
   const [round, setRound] = useState(0);
+  // The link whose report is on screen, or on its way there.
+  const shownOf = useRef(hash);
   useEffect(() => {
-    const token = tokenOf(window.location.hash);
+    const token = tokenOf(hash);
     if (token === "") {
-      setState({ kind: "notFound" });
+      const kept = keptLink();
+      if (kept === null) setState({ kind: "notFound" });
+      else navigate({ hash: kept }, { replace: true, preventScrollReset: true });
       return;
     }
+    keepLink(hash);
+    if (shownOf.current !== hash) setState({ kind: "loading" });
+    shownOf.current = hash;
     // A retry says it is reading again, unless a report is on screen: that stays while it is read.
     if (round > 0) setState((shown) => (shown.kind === "ok" ? shown : { kind: "loading" }));
     let live = true;
@@ -67,7 +79,7 @@ function useTracking(): { readonly state: TrackingState; readonly retry: () => v
       live = false;
       clearInterval(timer);
     };
-  }, [round]);
+  }, [hash, round, navigate]);
   return { state, retry: () => setRound((count) => count + 1) };
 }
 

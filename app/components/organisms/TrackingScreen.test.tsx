@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, type NavigateFunction, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Card } from "../../../src/contract/card";
 import type { Tracked } from "../../../src/contract/tracking";
@@ -12,6 +12,15 @@ import { TrackingScreen } from "./TrackingScreen";
 // Whether the page is the worker's kept copy is app/lib/kept.ts's to say (tested there).
 let kept = false;
 vi.mock("../../lib/kept", () => ({ useKept: () => kept }));
+
+// The link kept in this tab is app/lib/trackedLink.ts's (tested there).
+let link: string | null = null;
+vi.mock("../../lib/trackedLink", () => ({
+  keepLink: (hash: string) => {
+    link = hash;
+  },
+  keptLink: () => link,
+}));
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const tracking: Tracked = { ...(SAMPLE_DRAFTS.sent.card as Extract<Card, { kind: "sent" }>).tracking, replies: [] };
@@ -28,10 +37,24 @@ function answer(status: number, body: unknown = null) {
 }
 
 const SAVED = { utc: new Date().toISOString(), zone: "WIB" as const };
-const draw = () => renderPage(<TrackingScreen savedAt={SAVED} />, { path: "/track" });
+// The tab the page is open in: where it is taken, and the address it shows.
+let go: NavigateFunction;
+function Tab() {
+  go = useNavigate();
+  return <p data-testid="hash">{useLocation().hash}</p>;
+}
+const draw = () =>
+  renderPage(
+    <>
+      <TrackingScreen savedAt={SAVED} />
+      <Tab />
+    </>,
+    { path: "/track", entry: `/track${window.location.hash}` },
+  );
 
 beforeEach(() => {
   calls.length = 0;
+  link = null;
   window.location.hash = `#t=${TOKEN}`;
 });
 afterEach(() => {
@@ -207,12 +230,54 @@ describe("tracking page", () => {
     ).toEqual(["/"]);
     unmount();
     calls.length = 0;
+    link = null;
     window.location.hash = "";
     draw();
     expect(
       await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan dari alamat ini." }),
     ).toBeTruthy();
     expect(calls).toHaveLength(0);
+  });
+
+  test("the way back from a language or a theme lost the link: the same report stays, and the address is whole again", async () => {
+    answer(200, tracking);
+    const { unmount } = draw();
+    const heading = await screen.findByRole("heading", { level: 1, name: "LA-231126-01" });
+    // On a computer the page stays open under the chooser.
+    await act(async () => go("/track"));
+    expect(screen.getByRole("heading", { level: 1 })).toBe(heading);
+    expect(heading.textContent).toBe("LA-231126-01");
+    expect(screen.getByTestId("hash").textContent).toBe(`#t=${TOKEN}`);
+    unmount();
+    // On a phone the chooser is a page of its own.
+    window.location.hash = "";
+    draw();
+    expect(await screen.findByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
+    expect(screen.getByTestId("hash").textContent).toBe(`#t=${TOKEN}`);
+    expect(calls.map((call) => call.init.body)).toEqual(Array(3).fill(JSON.stringify({ token: TOKEN })));
+  });
+
+  test("another link pasted over this one is read at once, and the old report is gone from the page", async () => {
+    answer(404, { error: { code: "tracking.notFound" } });
+    draw();
+    await screen.findByRole("heading", { level: 1, name: "Laporan tidak ditemukan dari alamat ini." });
+    answer(200, tracking);
+    await act(async () => go("/track#t=another"));
+    expect(await screen.findByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
+    expect(calls.at(-1)?.init.body).toBe(JSON.stringify({ token: "another" }));
+    vi.stubGlobal("fetch", () => new Promise(() => undefined));
+    await act(async () => go("/track#t=third"));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Memuat laporan...");
+    expect(screen.queryByText("LA-231126-01")).toBeNull();
+  });
+
+  test("no answer at all is a report that cannot be reached, not a loading without end", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal("fetch", () => new Promise(() => undefined));
+    draw();
+    await screen.findByRole("heading", { level: 1, name: "Memuat laporan..." });
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await screen.findByText(/layanan sedang terganggu/)).toBeTruthy();
   });
 
   test("a token no link could carry is not found, not a service down", async () => {
