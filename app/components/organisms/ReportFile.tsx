@@ -1,8 +1,12 @@
 import { FieldError, Icon } from "@centurisk97/platform/kit";
 import { type MouseEvent, type ReactNode, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import type { ErrorEnvelope } from "../../../src/contract/errors";
+import { cn } from "../../lib/cn";
 import { inIosApp } from "../../lib/device";
+import { isLimit } from "../../lib/envelope";
 import { isLost, withinTimeout } from "../../lib/network";
+import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 
 // A file is drawn on the server first, and may then come over a weak line.
@@ -11,22 +15,28 @@ const FILE_MS = 30_000;
 const KEEP_MS = 60_000;
 
 type Pressed = HTMLAnchorElement | HTMLButtonElement;
-type Told = "busy" | "refused" | null;
+// A file that did not come, with the service's own words for it when it gave some.
+type NoFile = { readonly refused: ErrorEnvelope | null };
+type Told = "busy" | NoFile | null;
 
 // What the link, or the form by its button, would ask for itself.
 function ask(pressed: Pressed): Promise<Response> {
-  if (pressed instanceof HTMLAnchorElement) return fetch(pressed.href);
+  // Asked for so, a refused one says why in place of leading to its page.
+  const headers = { "x-respon-client": "1" };
+  if (pressed instanceof HTMLAnchorElement) return fetch(pressed.href, { headers });
   const form = pressed.form as HTMLFormElement;
   return fetch(form.action, { method: "POST", body: new FormData(form, pressed) });
 }
 
-// The file under its own name, or the address of the page a refused one leads to. Any other answer is none.
-async function fetchFile(pressed: Pressed): Promise<File | string> {
+// The file under its own name, the address of the page a refused one leads to, or why the service gives none now. Any
+// other answer is none.
+async function fetchFile(pressed: Pressed): Promise<File | string | ErrorEnvelope> {
   const response = await ask(pressed);
   if (response.redirected && response.status < 500) {
     const { pathname, search } = new URL(response.url);
     return `${pathname}${search}`;
   }
+  if (response.status === 429) return (await response.json()) as ErrorEnvelope;
   const name = /filename="(.+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1];
   if (!response.ok || name === undefined) throw new Error("No file came");
   const bytes = await response.blob();
@@ -60,7 +70,12 @@ export function useReportFiles() {
   // A file that came too long after its press for the iOS app's sheet to open: the next press offers it at once.
   const ready = useRef<Record<string, File>>({});
   const press = async (name: string, pressed: Pressed) => {
-    const tell = (told: Told) => setFiles((all) => ({ ...all, [name]: told }));
+    // What another file met is of no more use beside this one.
+    const tell = (told: Told) =>
+      setFiles((all) => ({
+        ...Object.fromEntries(Object.entries(all).filter(([, other]) => other === "busy")),
+        [name]: told,
+      }));
     tell("busy");
     const got = ready.current[name] ?? (await withinTimeout(fetchFile(pressed), FILE_MS));
     // The page was left meanwhile.
@@ -70,14 +85,15 @@ export function useReportFiles() {
       navigate(got);
       return;
     }
-    const taken = !isLost(got) && (await save(got));
-    if (!isLost(got) && !taken) ready.current[name] = got;
-    tell(taken ? null : "refused");
+    if (!(got instanceof File)) return tell({ refused: isLost(got) ? null : got });
+    const taken = await save(got);
+    if (!taken) ready.current[name] = got;
+    tell(taken ? null : { refused: null });
   };
   const busy = (name: string) => files[name] === "busy";
   return {
     busy,
-    refused: Object.values(files).includes("refused"),
+    refused: Object.values(files).find((told) => told !== null && told !== "busy") as NoFile | undefined,
     button: (name: string) => ({
       "aria-disabled": busy(name) ? true : undefined,
       onClick: (event: MouseEvent<Pressed>) => {
@@ -88,26 +104,37 @@ export function useReportFiles() {
   };
 }
 
-// What a file's button says: what it fetches, or that it is on its way.
+// What a file's button says: what it fetches, or that it is on its way, in the same room.
 export function FileWords({ busy, children }: { readonly busy: boolean; readonly children: ReactNode }) {
   const t = useText();
-  if (busy) return t("common.loading");
   return (
-    <>
-      <Icon name="download" className="size-5" />
-      {children}
-    </>
+    <span className="grid items-center justify-items-center *:col-start-1 *:row-start-1">
+      <span aria-hidden={busy} className={cn("inline-flex items-center gap-2", busy && "invisible")}>
+        <Icon name="download" className="size-5" />
+        {children}
+      </span>
+      {busy ? <span>{t("common.loading")}</span> : null}
+    </span>
   );
 }
 
-const intoView = (line: HTMLElement | null) => line?.scrollIntoView?.({ block: "nearest" });
+export const intoView = (line: HTMLElement | null) => line?.scrollIntoView?.({ block: "nearest" });
 
 // That a file did not come, under its buttons and no wider than they are; brought into view when they stand at the
 // foot of the screen.
-export function FileRefused({ id, words }: { readonly id: string; readonly words: string }) {
+export function FileRefused({
+  id,
+  refused: { refused },
+  words,
+}: {
+  readonly id: string;
+  readonly refused: NoFile;
+  readonly words: string;
+}) {
+  const t = useText();
   return (
     <div role="alert" ref={intoView} className="w-0 min-w-full">
-      <FieldError id={id} error={words} />
+      <FieldError id={id} error={refused !== null && isLimit(refused) ? limitText(t, refused, Date.now()) : words} />
     </div>
   );
 }

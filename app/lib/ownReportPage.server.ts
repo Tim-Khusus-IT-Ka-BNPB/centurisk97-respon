@@ -70,9 +70,15 @@ export async function documentOrBack(response: Response, back: string): Promise<
   return new Response(null, { status: 303, headers: { location: `${back}?refused=document` } });
 }
 
-// GET /reports/<ticket>/v2.pdf.
-export async function loadOwnDocument(ticketNumber: string, file: string, api: ApiCall): Promise<Response> {
+// GET /reports/<ticket>/v2.pdf. A page that fetches it with script stays where it is, and is told why itself.
+export async function loadOwnDocument(
+  ticketNumber: string,
+  file: string,
+  api: ApiCall,
+  scripted = false,
+): Promise<Response> {
   const [, version = "0", format = "pdf"] = FILE_NAME.exec(file) ?? [];
   const ticket = encodeURIComponent(ticketNumber);
-  return documentOrBack(await api("GET", `/reports/${ticket}/documents/${version}/${format}`), `/reports/${ticket}`);
+  const response = await api("GET", `/reports/${ticket}/documents/${version}/${format}`);
+  return scripted ? response : documentOrBack(response, `/reports/${ticket}`);
 }

@@ -284,7 +284,7 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
     <a
       href={`/reports/${card.ticketNumber}/v1.${format}`}
       {...files.button(format)}
-      className={buttonStyles({ variant: "secondary", size: "main", className: "flex-1 px-3 @actions:flex-none" })}
+      className={buttonStyles({ variant: "secondary", size: "main", className: "flex-auto px-3 @actions:flex-none" })}
     >
       <FileWords busy={files.busy(format)}>{t(`card.sent.download.${format}`)}</FileWords>
     </a>
@@ -359,14 +359,12 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
           <a href={link} className={buttonStyles({ variant: "secondary", size: "main", className: "@actions:px-6" })}>
             {t("card.sent.track")}
           </a>
-          <div className="flex flex-col gap-2">
-            <div className="flex gap-2">
-              {file("pdf")}
-              {file("docx")}
-            </div>
-            {files.refused ? <FileRefused id="sent-files" words={t("version.refused")} /> : null}
+          <div className="flex flex-wrap gap-2">
+            {file("pdf")}
+            {file("docx")}
           </div>
         </ActionRow>
+        {files.refused ? <FileRefused id="sent-files" refused={files.refused} words={t("version.refused")} /> : null}
         <ContactBlock contact={card.tracking.contact} />
         <Link to="/report" className={buttonStyles({ variant: "secondary", size: "main", className: "w-full" })}>
           <Icon name="plus" />

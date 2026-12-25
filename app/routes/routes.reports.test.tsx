@@ -255,6 +255,7 @@ describe("route modules", () => {
     const file = () => new Response("isi");
     const own = await ownDocument.loader({
       params: { ticketNumber: "LA-1", file: "v1.pdf" },
+      request: new Request("http://localhost/reports/LA-1/v1.pdf"),
       context: { api: api({ "GET /reports/LA-1/documents/1/pdf": file }) },
     } as Args);
     expect(await own.text()).toBe("isi");

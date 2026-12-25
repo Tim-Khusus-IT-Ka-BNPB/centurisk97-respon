@@ -71,7 +71,7 @@ export function FileButtons({
       format,
       {
         ...files.button(format),
-        className: buttonStyles({ variant: "secondary", size: "min", className: "flex-1 @actions:flex-none" }),
+        className: buttonStyles({ variant: "secondary", size: "min", className: "flex-auto @actions:flex-none" }),
         "aria-label": busy ? undefined : t(`version.download.${format}Label`, { version }),
       },
       <FileWords busy={busy}>{t(`version.download.${format}`)}</FileWords>,
@@ -79,11 +79,13 @@ export function FileButtons({
   };
   return (
     <div className="flex shrink-0 flex-col gap-2">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {one("pdf")}
         {one("docx")}
       </div>
-      {files.refused ? <FileRefused id={`version-${version}`} words={t("version.refused")} /> : null}
+      {files.refused ? (
+        <FileRefused id={`version-${version}`} refused={files.refused} words={t("version.refused")} />
+      ) : null}
     </div>
   );
 }

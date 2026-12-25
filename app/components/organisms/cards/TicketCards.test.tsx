@@ -89,7 +89,7 @@ describe("ticket card", () => {
     draw(withCard({ rating: 4 }));
     const pdf = await screen.findByRole("link", { name: "Unduh PDF" });
     fireEvent.click(pdf);
-    expect(pdf.textContent).toBe("Memuat...");
+    expect(screen.getByRole("link", { name: "Memuat..." })).toBe(pdf);
     fail();
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Dokumen belum bisa diunduh. Tunggu beberapa menit, lalu unduh lagi.",

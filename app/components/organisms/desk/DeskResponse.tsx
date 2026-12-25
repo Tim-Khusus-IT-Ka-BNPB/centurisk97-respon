@@ -116,7 +116,9 @@ function Aggregates() {
           <FileWords busy={files.busy("csv")}>{t("desk.aggregates.download")}</FileWords>
         </button>
       </Form>
-      {files.refused ? <FileRefused id="aggregates" words={t("desk.aggregates.refused")} /> : null}
+      {files.refused ? (
+        <FileRefused id="aggregates" refused={files.refused} words={t("desk.aggregates.refused")} />
+      ) : null}
     </section>
   );
 }

@@ -106,7 +106,7 @@ describe("how fast each agency answers", () => {
     // A file that did not come is told under its button, and the page stays.
     vi.stubGlobal("fetch", async () => Promise.reject(new TypeError("offline")));
     fireEvent.click(button);
-    expect(button.textContent).toBe("Memuat...");
+    expect(within(section).getByRole("button", { name: "Memuat..." })).toBe(button);
     expect((await within(section).findByRole("alert")).textContent).toMatch(/^Berkas belum bisa diunduh/);
     vi.unstubAllGlobals();
     view.unmount();

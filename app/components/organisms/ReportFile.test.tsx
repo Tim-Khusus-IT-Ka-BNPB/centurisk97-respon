@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { createRoutesStub, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { envelope } from "../../../src/api/envelope";
 import { TextContext } from "../../lib/text";
 import { renderPage, text } from "../../testing/render";
 import { FileRefused, FileWords, useReportFiles } from "./ReportFile";
@@ -24,7 +25,7 @@ function Page() {
           <FileWords busy={files.busy("posted")}>posted</FileWords>
         </button>
       </form>
-      {files.refused ? <FileRefused id="files" words={REFUSED} /> : null}
+      {files.refused ? <FileRefused id="files" refused={files.refused} words={REFUSED} /> : null}
       <p data-testid="search">{useLocation().search}</p>
     </>
   );
@@ -83,12 +84,18 @@ describe("a report's file, fetched by its button", () => {
     // The page itself goes nowhere.
     const link = await screen.findByRole("link", { name: "pdf" });
     expect(fireEvent.click(link)).toBe(false);
-    expect(link.textContent).toBe("Memuat...");
+    // The words before stay in their room, unseen and unread, so nothing beside the button moves.
+    expect(link.textContent).toBe("pdfMemuat...");
+    expect(screen.getByRole("link", { name: "Memuat..." })).toBe(link);
+    expect(screen.getByText("pdf").className).toContain("invisible");
     expect(link.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByRole("link", { name: "docx" })).toBeTruthy();
     expect(fireEvent.click(link)).toBe(false);
     expect(asked).toHaveBeenCalledTimes(1);
-    expect(asked.mock.calls[0]?.[0]).toBe(`http://localhost:3000${PATH}/v1.pdf`);
+    expect(asked.mock.calls[0]).toEqual([
+      `http://localhost:3000${PATH}/v1.pdf`,
+      { headers: { "x-respon-client": "1" } },
+    ]);
     vi.useFakeTimers({ shouldAdvanceTime: true });
     come(file());
     await waitFor(() => expect(link.textContent).toBe("pdf"));
@@ -133,6 +140,23 @@ describe("a report's file, fetched by its button", () => {
     await press("pdf");
     await waitFor(() => expect(saved).toHaveLength(1));
     Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  });
+
+  test("a limit reached is told in its own words, and a file that comes takes the line away", async () => {
+    const limit = envelope("limit.document.hour", {
+      params: { limit: 120 },
+      retryAt: { utc: new Date(Date.now() + 60_000).toISOString(), zone: "WIB" },
+    });
+    answers.push(() => Response.json(limit, { status: 429 }), file);
+    draw();
+    await press("pdf");
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /^Batas unduhan tercapai: paling banyak 120 dokumen/,
+    );
+    expect(screen.getByTestId("search").textContent).toBe("");
+    await press("docx");
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   test("no answer at all is told after half a minute", async () => {
