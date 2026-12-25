@@ -105,23 +105,52 @@ const WRITTEN_DAY = /(\d{1,2}) ([a-z]{3,9})\b/g;
 const NUMERIC_DAY = /(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/;
 const AGO = /\b(\d{1,2} ?|setengah |se)(menit|jam|hari) (?:yang )?lalu\b/;
 const AGO_MS = { menit: MINUTE_MS, jam: HOUR_MS, hari: DAY_MS } as const;
-const NIGHT_WORDS = /semalam|tadi malam|malam tadi/;
+const NIGHT_WORDS =
+  /semalam|tadi malam|(?<!tengah )malam tadi|(?:kemarin(?: lusa)?|tanggal) malam|malam (?:kemarin|tanggal)/;
 // "Tadi jam 11 malam" and "sejak sore" said just after midnight are of the evening past. A time said for today or
 // later is taken at its word.
 const PAST_WORDS = /tadi|barusan|baru saja|sejak/;
-const SAID_FOR = /hari ini|nanti|besok|lusa|(?:pagi|siang|sore|malam) ini/;
+const SAID_FOR = /hari ini|nanti|besok|lusa|(?:pagi|siang|sore|petang|malam) ini/;
 // Up to two hours ahead it is more likely a slip ("tadi jam 3 sore" said at 14.45), which is asked again.
 const SLIP_MS = 2 * HOUR_MS;
-// When the part of the day told with no hour begins.
-const PAST_PART = /(?<=\b(?:tadi|sejak) )(?:subuh|pagi|siang|sore)\b|\b(?:subuh|pagi|siang|sore)(?= tadi\b)/;
-const PART_STARTS: Readonly<Record<string, string>> = { subuh: "04:00", pagi: "05:00", siang: "11:00", sore: "15:00" };
+// The parts of the day and when each begins.
+const PART_STARTS = {
+  "dini hari": "00:00",
+  subuh: "04:00",
+  pagi: "05:00",
+  siang: "11:00",
+  sore: "15:00",
+  petang: "18:00",
+  malam: "18:00",
+} as const;
+type Part = keyof typeof PART_STARTS;
+const PARTS = Object.keys(PART_STARTS).join("|");
+const PART = new RegExp(`(${PARTS})(?:nya|an)?\\b`, "g");
+// The part a story tells its day by, when tadi or sejak stands beside it.
+const PAST_PART =
+  /(?<=\b(?:tadi|sejak) )(?:subuh|pagi|siang|sore|petang)\b|\b(?:subuh|pagi|siang|sore|petang)(?= tadi\b)/;
 // "1.50 meter", "tinggi air 1.50", "12.500" and "-6.20" are figures, not hours.
 const MEASURE =
   "(?:tinggi|dalam|luas|lebar|panjang)(?:an|nya)? (?:(?:(?:muka )?air|banjir|genangan|ombak) )?(?:(?:sekitar|kira-kira|kurang lebih|hampir|sampai) )?";
 const UNIT = " ?(?:%|(?:[ckm]?m|m[23]|mtr|meter(?:an)?|ha|hektare?|kg|ton|liter|juta|jt|persen)\\b)";
-const CLOCK = new RegExp(`(?<![\\d.,-]|${MEASURE})(\\d{1,2})[.:](\\d{2})(?!\\d|${UNIT})`);
-// "Hujan 1 jam 15 menit" is how long, not when.
-const SPOKEN_HOUR = /(?:jam|pukul|pkl)\s*(\d{1,2})(?!\d| menit)/;
+const CLOCK = `(?<![\\d.,-]|${MEASURE})(\\d{1,2})[.:](\\d{2})(?!\\d|${UNIT})`;
+// "14.30", "jam 14.30", "jam 5". "Hujan 1 jam 15 menit" is how long, not when.
+const SAYS_JAM = "(?:jam|pukul|pkl) ?";
+const HOUR = `(?:${SAYS_JAM})?${CLOCK}|${SAYS_JAM}(\\d{1,2})(?!\\d| menit)`;
+const HOUR_TOLD = new RegExp(HOUR);
+// The words that say when, told in one breath: "sejak kemarin sore sekitar jam 5", "jam 3 pagi tadi". A comma or any
+// other word ends them.
+const WHEN = `(?:tadi|kemarin|lusa|semalam|barusan|baru|saja|sekarang|nanti|besok|sejak|hari|ini|itu|tengah|sekitar|kira|kurang|lebih|pada|an|wib|wita|wit|tanggal|${PARTS})(?:nya|an)?(?![a-z])`;
+const ONE_BREATH = new RegExp(
+  `(?<![a-z\\d])(?:(?:sampai|hingga) )?(?:${[AGO.source, HOUR, WHEN].join("|")})(?:[ -](?:${[AGO.source, HOUR, WHEN].join("|")}))*`,
+  "g",
+);
+const YESTERNIGHT = /kemarin.*malam|malam.*kemarin/;
+const SMALL_HOURS_MS = 4 * HOUR_MS;
+// How it is now, or until when, is not when it began.
+const UNTIL_NOW = /^(?:sampai|hingga|sekarang)/;
+// The part of a day told by its date or as kemarin.
+const PART_OF_DAY = new RegExp(`(?:kemarin|tanggal)(?: lusa)? (${PARTS})|(${PARTS}) (?:kemarin|tanggal)`);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -139,32 +168,53 @@ function relativeDay(text: string, localNowMs: number): number | null {
   if (text.includes("kemarin")) return todayMs - DAY_MS;
   // "Tadi malam" said before 18.00 means last night.
   if (NIGHT_WORDS.test(text)) return localNowMs - todayMs < 18 * HOUR_MS ? todayMs - DAY_MS : todayMs;
-  if (/hari ini|tadi|barusan|sekarang|baru saja|(?:pagi|siang|sore) ini|sejak (?:subuh|pagi|siang|sore)/.test(text))
+  if (
+    /hari ini|tadi|barusan|sekarang|baru saja|(?:pagi|siang|sore|petang) ini|sejak (?:subuh|pagi|siang|sore|petang)/.test(
+      text,
+    )
+  )
     return todayMs;
   return null;
 }
 
-// The night told with its hour is the last such hour up to now: "tadi malam jam 2" said at 8 is this
-// morning, "jam 22" the evening before.
-function latestDate(localNowMs: number, time: string, slackMs: number): string {
+const isoDate = (localMs: number) => new Date(localMs).toISOString().slice(0, 10);
+
+// A day at an hour, or the day before when that is still ahead.
+function dayUpTo(dayMs: number, time: string, localNowMs: number, slackMs: number): string {
   const [hour, minute] = time.split(":").map(Number) as [number, number];
-  const todayMs = dayOf(localNowMs);
-  const ahead = todayMs + hour * HOUR_MS + minute * MINUTE_MS > localNowMs + slackMs;
-  return new Date(ahead ? todayMs - DAY_MS : todayMs).toISOString().slice(0, 10);
+  const ahead = dayMs + hour * HOUR_MS + minute * MINUTE_MS > localNowMs + slackMs;
+  return isoDate(ahead ? dayMs - DAY_MS : dayMs);
 }
 
-// "Jam 3" with no pagi, siang, sore, malam or subuh, said today, is the last 3 o'clock up to now: 15.00 when
-// said at 15.43, 03.00 when said at 09.00. Told as past it may be of the day before: 21.00 for "tadi jam 9" at 00.20.
-const DAY_PARTS = /\b(?:dini|pagi|siang|sore|malam|subuh)\b/;
-function latestBareHour(words: string, time: string, localNowMs: number, past: boolean): string {
+// "Jam 3" with no part of the day, said today, is the last 3 o'clock up to now: 15.00 when said at 15.43, 03.00 when
+// said at 09.00. Told as past it may be of the day before: 21.00 for "tadi jam 9" at 00.20.
+function latestBareHour(time: string, localNowMs: number, past: boolean): string {
   const [hour, minute] = time.split(":").map(Number) as [number, number];
-  if (hour < 1 || hour > 12 || DAY_PARTS.test(words)) return time;
+  if (hour < 1 || hour > 12) return time;
   const morning = hour % 12;
   const isPast = (at: number) =>
     dayOf(localNowMs) + at * HOUR_MS + minute * MINUTE_MS <= localNowMs + EVENT_TIME_AHEAD_MS;
   // With both still ahead it is the evening before, or refused all the same when said for today.
   if (isPast(morning + 12) || !isPast(morning)) return `${pad(morning + 12)}:${pad(minute)}`;
   return past ? `${pad(morning)}:${pad(minute)}` : time;
+}
+
+const isPastToday = (said: string) => PAST_WORDS.test(said) && !SAID_FOR.test(said);
+
+// The date of the day words tell or have written in them, with the hour told of it. A night goes on past midnight:
+// "tadi malam jam 2" said at 8 is this morning, "jam 22" the evening before. "Kemarin jam 12 malam" is the midnight
+// yesterday ended with.
+function dateTold(said: string, writtenMs: number | null, time: string | null, localNowMs: number, midnight = false) {
+  const dayMs = writtenMs ?? (relativeDay(said, localNowMs) as number);
+  const todayMs = dayOf(localNowMs);
+  if (time !== null && (midnight || NIGHT_WORDS.test(said))) {
+    const fromMs = time >= PART_STARTS.malam ? dayMs : Math.min(dayMs + DAY_MS, todayMs);
+    return dayUpTo(fromMs, time, localNowMs, EVENT_TIME_AHEAD_MS);
+  }
+  const told = time ?? PART_STARTS[PAST_PART.exec(said)?.[0] as Part];
+  return writtenMs === null && dayMs === todayMs && told && isPastToday(said)
+    ? dayUpTo(todayMs, told, localNowMs, SLIP_MS)
+    : isoDate(dayMs);
 }
 
 // The last such day: this year's, or last year's when this year's is still to come.
@@ -196,25 +246,94 @@ function writtenDate(text: string, localNowMs: number): { date: string; matched:
   return { date: `${year}-${pad(Number(numeric[2]))}-${pad(Number(numeric[1]))}`, matched: numeric[0] };
 }
 
-// The hour told in folded words: "14.30", "jam 5 sore". Null when none is.
-function readClock(text: string): string | null {
-  const clock = CLOCK.exec(text);
-  const spoken = clock ? null : SPOKEN_HOUR.exec(text);
-  if (!clock && !spoken) return null;
-  let hour = Number(clock ? clock[1] : (spoken as RegExpExecArray)[1]);
-  const minute = clock ? Number(clock[2]) : 0;
-  if (text.includes("siang") && hour < 6) hour += 12;
-  else if (text.includes("sore") && hour < 12) hour += 12;
-  else if (text.includes("malam") && hour === 12) hour = 0;
-  else if (text.includes("malam") && hour >= 6 && hour <= 11) hour += 12;
-  return `${pad(hour)}:${pad(minute)}`;
+const partsOf = (text: string): Part[] => Array.from(text.matchAll(PART), ([, part]) => part as Part);
+
+type HourTold = {
+  readonly run: string;
+  readonly hour: number;
+  readonly minute: string;
+  // The part of the day right beside the hour: "jam 3 pagi", or else "pagi jam 3".
+  readonly part: Part | undefined;
+};
+
+function hourIn(run: string): HourTold | null {
+  const found = HOUR_TOLD.exec(run);
+  if (found === null) return null;
+  const [after] = partsOf(run.slice(found.index + found[0].length));
+  return {
+    run,
+    hour: Number(found[1] ?? found[3]),
+    minute: found[2] ?? "00",
+    part: after ?? partsOf(run.slice(0, found.index)).at(-1),
+  };
+}
+
+// "Jam 5 sore" is 17.00, "jam 12 malam" 00.00.
+function inPart(hour: number, part: Part | undefined): number {
+  const afternoon = part === "siang" || part === "sore" || part === "petang";
+  if (hour === 12) return part === undefined || afternoon ? 12 : 0;
+  const later = part === "siang" ? hour < 6 : part === "malam" ? hour >= 6 : afternoon;
+  return later && hour < 12 ? hour + 12 : hour;
+}
+
+type TimeTold = { readonly date: string; readonly time: string | null };
+
+function partOfDay(said: string): Part | undefined {
+  const found = PART_OF_DAY.exec(said);
+  return (found?.[1] ?? found?.[2]) as Part | undefined;
+}
+
+// The day words tell with no hour. Another part of the day that comes before the one its day is told by may be of the
+// day after: "hujan sejak kemarin sore, paginya banjir".
+function dayAlone(runs: readonly string[], writtenMs: number | null, localNowMs: number): TimeTold | null {
+  const said = runs.join(", ");
+  const by = partOfDay(said) ?? (NIGHT_WORDS.test(said) ? "malam" : undefined);
+  const others = runs.filter((run) => relativeDay(run, localNowMs) === null).flatMap(partsOf);
+  if (others.some((part) => PART_STARTS[part] < PART_STARTS[by as Part])) return null;
+  return { date: dateTold(said, writtenMs, null, localNowMs), time: null };
+}
+
+// When folded words say it happened, on the date written in them if any. Null where they name no day, and where two
+// days or two hours could be meant: the card asks then.
+function timeTold(words: string, writtenMs: number | null, localNowMs: number): TimeTold | null {
+  const written = writtenMs !== null;
+  const dated = (run: string) => !written && relativeDay(run, localNowMs) !== null;
+  const all: readonly string[] = words.match(ONE_BREATH) ?? [];
+  const begun = all.filter((run) => !UNTIL_NOW.test(run));
+  const runs = written || begun.some(dated) ? begun : all;
+  const [first, ...later] = runs.flatMap((run) => hourIn(run) ?? []);
+  // An hour told with its day is of that day, whatever else the words tell of.
+  const own = first !== undefined && dated(first.run);
+  const said = own ? first.run : runs.join(", ");
+  const days = new Set(runs.filter(dated).map((run) => dateTold(run, null, null, localNowMs)));
+  if (!written && !own && days.size !== 1) return null;
+  // Said in the small hours, "kemarin malam" is this night or the one before.
+  if (YESTERNIGHT.test(said) && localNowMs - dayOf(localNowMs) < SMALL_HOURS_MS) return null;
+  if (first === undefined) return dayAlone(runs, writtenMs, localNowMs);
+  if (later.some(({ part }) => part !== undefined && part !== first.part)) return null;
+  const today = !written && relativeDay(said, localNowMs) === dayOf(localNowMs);
+  const at = (part: Part | undefined) => {
+    const time = `${pad(inPart(first.hour, part))}:${first.minute}`;
+    return part === undefined && today ? latestBareHour(time, localNowMs, isPastToday(said)) : time;
+  };
+  // With no part of the day beside it, the hour goes with the one told elsewhere, where only one hour can be meant.
+  const elsewhere = partsOf(all.join());
+  const around = own || elsewhere.length === 0 ? [undefined, ...elsewhere] : elsewhere;
+  const [time, ...others] = new Set((first.part ? [first.part] : around).map(at)) as unknown as [string, ...string[]];
+  if (others.length > 0) return null;
+  // "Hujan sejak kemarin sore, banjir jam 3 pagi" may be of the day after.
+  const by = partOfDay(said);
+  const part = first.part ?? (first.hour > 12 ? undefined : (by ?? elsewhere[0]));
+  if (part !== by && time < PART_STARTS[by as Part]) return null;
+  const midnight = first.hour === 12 && part === "malam";
+  return { date: dateTold(said, writtenMs, time, localNowMs, midnight), time };
 }
 
 export type ParsedEventTime = { readonly value: EventTimeValue } | { readonly error: "dateRequired" | EventTimeError };
 
 // Reads an event time from typed words. The date is required; the hour is optional and never guessed.
 const TIME_WORDS =
-  /\b(?:besok|lusa|kemarin|tadi|semalam|barusan|sekarang|pagi|siang|sore|malam|subuh|jam|pukul|pkl|tanggal|tgl|hari|minggu|bulan|tahun|senin|selasa|rabu|kamis|jumat|sabtu|ahad|lalu)\b/;
+  /\b(?:besok|lusa|kemarin|tadi|semalam|barusan|sekarang|pagi|siang|sore|petang|malam|subuh|jam|pukul|pkl|tanggal|tgl|hari|minggu|bulan|tahun|senin|selasa|rabu|kamis|jumat|sabtu|ahad|lalu)\b/;
 
 // Whether typed words try to say when at all: an hour, a date, a day or a time of day, read or not.
 // Texting short forms of the time words: "td pagi", "kmrn sore", "smlm", "tdi jm 11mlm".
@@ -224,29 +343,26 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bke?ma?r[ei]?n\b/g, "kemarin"],
   [/\b(?:mlm|mlam|malem)\b/g, "malam"],
   [/\b(?:se?mlm|smalam|se?malem)\b/g, "semalam"],
+  [/\bdinihari\b/g, "dini hari"],
   [/\bjm\b/g, "jam"],
 ];
 const dayWords = (text: string) => SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text));
 
 export function namesATime(text: string): boolean {
   const words = dayWords(text);
-  return readClock(words) !== null || TIME_WORDS.test(words) || MONTHS.some((month) => words.includes(month));
+  return HOUR_TOLD.test(words) || TIME_WORDS.test(words) || MONTHS.some((month) => words.includes(month));
 }
 
 export function parseEventTimeText(text: string, nowMs: number, zone: Zone): ParsedEventTime {
   const words = dayWords(text);
   const localNowMs = nowMs + zoneOffsetMs(zone);
-  const explicit = writtenDate(words, localNowMs);
-  const relative = explicit ? null : relativeDay(words, localNowMs);
-  if (!explicit && relative === null) return { error: "dateRequired" };
-  const read = readClock(explicit ? words.replace(explicit.matched, " ") : words);
-  const today = !explicit && relative === dayOf(localNowMs) && !NIGHT_WORDS.test(words);
-  const past = today && PAST_WORDS.test(words) && !SAID_FOR.test(words);
-  const time = read !== null && today ? latestBareHour(words, read, localNowMs, past) : read;
-  let date = explicit ? explicit.date : new Date(relative as number).toISOString().slice(0, 10);
-  if (!explicit && time !== null && NIGHT_WORDS.test(words)) date = latestDate(localNowMs, time, EVENT_TIME_AHEAD_MS);
-  const told = time ?? PART_STARTS[PAST_PART.exec(words)?.[0] as string];
-  if (past && told) date = latestDate(localNowMs, told, SLIP_MS);
+  const written = writtenDate(words, localNowMs);
+  if (written && !validDate(written.date)) return { error: "dateFormat" };
+  const told = written
+    ? timeTold(words.replace(written.matched, "tanggal"), Date.parse(written.date), localNowMs)
+    : timeTold(words, null, localNowMs);
+  if (told === null) return { error: "dateRequired" };
+  const { date, time } = told;
   const value: EventTimeValue =
     time === null
       ? { kind: "dateOnly", localDate: date, zone }

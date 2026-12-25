@@ -309,6 +309,132 @@ describe("event time from typed words", () => {
     expect(typedAt("08:00")("tadi pagi, sampai sore")).toBe("2026-11-19 -");
   });
 
+  const ZONES = ["WIB", "WITA", "WIT"] as const;
+  const [DAY_BEFORE, TODAY, ASKED] = ["2026-11-18", "2026-11-19", "dateRequired"];
+
+  // Read at 01.00, 09.00, 19.00 and 23.50.
+  const LAST_NIGHT = `${DAY_BEFORE} 02:00`;
+  const PAST_TWO = `${TODAY} 02:00`;
+  const MIDNIGHT = `${TODAY} 00:00`;
+  test.each(ZONES)("the night and the hour past midnight are of their own day in %s", (zone) => {
+    const reads = ["01:00", "09:00", "19:00", "23:50"].map((clock) => typedAt(clock, zone));
+    const table: readonly (readonly [string, ...string[]])[] = [
+      // With no day told, none is guessed.
+      ...["subuh", "dini hari", "tengah malam", "jam 12 malam", "jam 12 siang"].map(
+        (text) => [text, ASKED, ASKED, ASKED, ASKED] as const,
+      ),
+      ["tadi subuh", `${DAY_BEFORE} -`, `${TODAY} -`, `${TODAY} -`, `${TODAY} -`],
+      ["dinihari tadi", `${TODAY} -`, `${TODAY} -`, `${TODAY} -`, `${TODAY} -`],
+      ["tadi jam 12.30 dini hari", `${TODAY} 00:30`, `${TODAY} 00:30`, `${TODAY} 00:30`, `${TODAY} 00:30`],
+      ["tadi tengah malam", `${TODAY} -`, `${TODAY} -`, `${TODAY} -`, `${TODAY} -`],
+      ["tengah malam tadi", `${TODAY} -`, `${TODAY} -`, `${TODAY} -`, `${TODAY} -`],
+      ["tadi jam 12 malam", MIDNIGHT, MIDNIGHT, MIDNIGHT, MIDNIGHT],
+      ["tadi malam jam 12", MIDNIGHT, MIDNIGHT, MIDNIGHT, MIDNIGHT],
+      ["tadi jam 12 siang", `${DAY_BEFORE} 12:00`, `${DAY_BEFORE} 12:00`, `${TODAY} 12:00`, `${TODAY} 12:00`],
+      ["tadi pagi jam 5", `${DAY_BEFORE} 05:00`, `${TODAY} 05:00`, `${TODAY} 05:00`, `${TODAY} 05:00`],
+      ["sejak semalam jam 2", LAST_NIGHT, PAST_TWO, PAST_TWO, PAST_TWO],
+      ["tadi malam jam 2", LAST_NIGHT, PAST_TWO, PAST_TWO, PAST_TWO],
+      // In the small hours yesterday's night is this one or the one before.
+      ["kmrn mlm", ASKED, `${DAY_BEFORE} -`, `${DAY_BEFORE} -`, `${DAY_BEFORE} -`],
+      ["kemarin malam jam 11", ASKED, `${DAY_BEFORE} 23:00`, `${DAY_BEFORE} 23:00`, `${DAY_BEFORE} 23:00`],
+      ["kemarin malam jam 12", ASKED, MIDNIGHT, MIDNIGHT, MIDNIGHT],
+      ["kemarin jam 12 malam", ASKED, MIDNIGHT, MIDNIGHT, MIDNIGHT],
+      ["kemarin malam longsor, sekitar jam 12", ASKED, MIDNIGHT, MIDNIGHT, MIDNIGHT],
+      ["kemarin longsor malam hari, sekitar jam 12", ASKED, MIDNIGHT, MIDNIGHT, MIDNIGHT],
+      ["jam 2 malam kemarin", ASKED, PAST_TWO, PAST_TWO, PAST_TWO],
+      ["kemarin jam 2 malam", ASKED, LAST_NIGHT, LAST_NIGHT, LAST_NIGHT],
+      ["kemarin dini hari jam 2", LAST_NIGHT, LAST_NIGHT, LAST_NIGHT, LAST_NIGHT],
+      ["kemarin jam 12 siang", ...Array.from({ length: 4 }, () => `${DAY_BEFORE} 12:00`)],
+      ["kemarin lusa malam jam 12", ASKED, `${DAY_BEFORE} 00:00`, `${DAY_BEFORE} 00:00`, `${DAY_BEFORE} 00:00`],
+      // The same night, told by its date.
+      ["18 november jam 12 malam", MIDNIGHT, MIDNIGHT, MIDNIGHT, MIDNIGHT],
+      ["malam 18 november jam 2", LAST_NIGHT, PAST_TWO, PAST_TWO, PAST_TWO],
+      ["18 november malam jam 9", ...Array.from({ length: 4 }, () => `${DAY_BEFORE} 21:00`)],
+      ["18 november malam", ...Array.from({ length: 4 }, () => `${DAY_BEFORE} -`)],
+    ];
+    for (const [text, ...times] of table) expect([text, ...reads.map((read) => read(text))]).toEqual([text, ...times]);
+  });
+
+  test("the small hours end at four", () => {
+    expect(typedAt("03:59")("kemarin hujan, malam banjir")).toBe(ASKED);
+    expect(typedAt("03:59")("malam hari hujan sejak kemarin")).toBe(ASKED);
+    expect(typedAt("04:00")("kemarin hujan, malam banjir")).toBe(`${DAY_BEFORE} -`);
+    expect(typedAt("03:59")("kemarin")).toBe(`${DAY_BEFORE} -`);
+  });
+
+  test.each(ZONES)("the part of the day beside an hour is the one it is told with in %s", (zone) => {
+    for (const clock of ["09:00", "19:00", "23:50"])
+      for (const [text, time] of [
+        ["hujan sejak kemarin sore, banjir masuk jam 3 pagi tadi", `${TODAY} 03:00`],
+        ["tadi malam hujan deras, jam 6 pagi banjir masuk rumah", `${TODAY} 06:00`],
+        ["tadi malam hujan deras, paginya jam 6 banjir masuk rumah", `${TODAY} 06:00`],
+        ["sejak sore hujan, air masuk rumah jam 1 malam", `${TODAY} 01:00`],
+        ["semalam gempa jam 3 pagi", `${TODAY} 03:00`],
+        ["tadi malam jam 3 dini hari", `${TODAY} 03:00`],
+        ["kemarin sore hujan, malam jam 8 banjir", `${DAY_BEFORE} 20:00`],
+        ["kemarin sore hujan, jam 15 sore banjir", `${DAY_BEFORE} 15:00`],
+        ["kemarin sore hujan, jam 3 siang banjir", `${DAY_BEFORE} 15:00`],
+        ["kemarin siang jam 10.30", `${DAY_BEFORE} 10:30`],
+        ["sejak kemarin jam 3 pagi", `${DAY_BEFORE} 03:00`],
+        ["kemarin pukul 20.15 malam", `${DAY_BEFORE} 20:15`],
+        // One told elsewhere goes with an hour told with none.
+        ["kemarin sore longsor di desa kami, sekitar jam 5", `${DAY_BEFORE} 17:00`],
+        ["kemarin malam banjir, jam 9-an", `${DAY_BEFORE} 21:00`],
+        // The first of two hours, unless the second is told with another part of the day.
+        ["tadi pagi jam 7 longsor, jam 8 masih hujan", `${TODAY} 07:00`],
+        // How it is now is not when it began.
+        ["kemarin jam 3 sore banjir, sekarang jam 7 malam masih naik", `${DAY_BEFORE} 15:00`],
+        ["18 november jam 3 sore banjir, sekarang jam 7 malam masih naik", `${DAY_BEFORE} 15:00`],
+        ["18 november sore hujan, tadi jam 5 banjir", `${DAY_BEFORE} 17:00`],
+      ] as const)
+        expect(typedAt(clock, zone)(text), `${clock} ${text}`).toBe(time);
+  });
+
+  test("two parts of the day or two days that both could be meant are asked", () => {
+    for (const clock of ["01:00", "09:00", "19:00", "23:50"])
+      for (const text of [
+        "tadi sore jam 3 saya pulang, malam jam 8 banjir",
+        "tadi malam jam 9 kejadiannya, tadi pagi jam 7 saya lihat",
+        "tadi pagi hujan, sore banjir, sekitar jam 5",
+        "jam 3 hujan, banjir jam 9 malam tadi",
+        // The day after the one told, or the same.
+        "hujan sejak kemarin sore, jam 3 pagi banjir",
+        "sore kemarin hujan, jam 3 pagi banjir",
+        "kemarin sore jam 3 pagi",
+        "kemarin malam hujan, 14.30 banjir",
+        "18 november sore hujan, jam 3 pagi banjir",
+        "18 november sore hujan, paginya banjir",
+        "hujan sejak kemarin sore, paginya banjir",
+        "tadi malam hujan, paginya banjir",
+        "kemarin lusa hujan, tadi pagi banjir",
+        "kemarin hujan, hari ini sekarang banjir",
+      ])
+        expect(typedAt(clock)(text), `${clock} ${text}`).toBe(ASKED);
+    // An hour told with its own day, and another part of the day that would make it another hour.
+    expect(typedAt("09:00")("kemarin sore hujan, tadi jam 5 longsor")).toBe(ASKED);
+    expect(typedAt("19:00")("kemarin sore hujan, tadi jam 5 longsor")).toBe(`${TODAY} 17:00`);
+    expect(typedAt("09:00")("dari kemarin hujan terus, tadi jam 5 longsor")).toBe(`${TODAY} 05:00`);
+  });
+
+  test("two parts of one day tell that day", () => {
+    for (const clock of ["09:00", "20:00"])
+      for (const [text, day] of [
+        ["hujan sejak kemarin sore, malamnya banjir", DAY_BEFORE],
+        ["tadi malam banjir, sampai pagi belum surut", clock === "09:00" ? DAY_BEFORE : TODAY],
+        ["tadi malam banjir hingga pagi ini", clock === "09:00" ? DAY_BEFORE : TODAY],
+        ["banjir sejak kemarin sampai sekarang", DAY_BEFORE],
+        ["sekarang", TODAY],
+      ] as const)
+        expect(typedAt(clock)(text), `${clock} ${text}`).toBe(`${day} -`);
+    expect(typedAt("20:00")("tadi pagi hujan, tadi malam banjir")).toBe(`${TODAY} -`);
+    expect(typedAt("00:20")("tadi sore hujan, malam banjir")).toBe(`${DAY_BEFORE} -`);
+  });
+
+  test("a written date keeps its day and the hour as said", () => {
+    expect(typedAt("00:20")("19/11/2026, tadi jam 11 malam")).toBe("inFuture");
+    expect(typedAt("15:43")("19/11/2026, tadi jam 3")).toBe(`${TODAY} 03:00`);
+  });
+
   test("written and numeric dates", () => {
     const dateOf = (text: string) => {
       const parsed = value(text, "WIB", Date.UTC(2026, 11, 30, 5, 0));
@@ -467,6 +593,7 @@ describe("words that try to say when", () => {
     "pagi",
     "siang",
     "sore",
+    "petang",
     "malam",
     "subuh",
     "jam",
