@@ -140,7 +140,10 @@ describe("a language pressed", () => {
     expect([posts.length, said()]).toEqual([2, ""]);
     await act(async () => posts[1]?.answer("basic"));
     expect(await within(dialog).findByText(FAILED)).toBeTruthy();
-    act(() => dialog.close());
+    // A press in the dialog leaves it open; one beside it falls on the dialog itself and closes it.
+    fireEvent.click(within(dialog).getByRole("heading"));
+    expect(close).not.toHaveBeenCalled();
+    fireEvent.click(dialog);
     expect([close.mock.calls.length, said()]).toEqual([1, ""]);
   });
 

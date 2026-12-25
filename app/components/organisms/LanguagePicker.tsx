@@ -175,10 +175,12 @@ export function LanguagePicker({ className }: { readonly className?: string }) {
         <Icon name="globe" className="size-5" />
         <span className="hidden sm:inline">{shortName(current)}</span>
       </a>
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: a press beside it closes it; by keyboard Escape does, by itself. */}
       <dialog
         ref={dialog}
         aria-labelledby="language-title"
         onClose={() => setTimes(times + 1)}
+        onClick={(event) => (event.target === event.currentTarget ? event.currentTarget.close() : undefined)}
         className="m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100%-2rem))] overflow-hidden rounded-card bg-transparent p-0 shadow-2xl backdrop:bg-[color-mix(in_oklab,var(--ink),transparent_45%)] backdrop:backdrop-blur-sm open:flex open:flex-col"
       >
         <LanguageChooser
