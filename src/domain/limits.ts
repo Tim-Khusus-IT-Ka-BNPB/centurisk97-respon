@@ -52,7 +52,7 @@ export const LIMITS = {
   "model.day": { subject: "number", window: "wibDay", max: 150, effect: "templatesOnly" },
   "address.staffSignIn": { subject: "address", window: "clockHour", max: 30, effect: "refuse" },
   "oneTap.device": { subject: "device", window: "rolling30m", max: 1, effect: "refuse" },
-  "oneTap.number": { subject: "number", window: "rolling24h", max: 3, effect: "refuse" },
+  "oneTap.number": { subject: "numberSlot", window: "rolling24h", max: 3, effect: "refuse" },
   "address.oneTap": { subject: "address", window: "clockHour", max: 300, effect: "refuse" },
   "desk.alarm": { subject: "staff", window: "clockHour", max: 400, effect: "refuse" },
   "desk.read": { subject: "staff", window: "clockHour", max: 1200, effect: "refuse" },

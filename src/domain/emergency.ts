@@ -31,7 +31,7 @@ export function emergencyStates(states: FieldStates, nowMs: number, zone: Zone):
   };
 }
 
-// One tap is kept from being leaned on (D124): once in 30 minutes from a phone, 3 a day for a number.
+// One tap is kept from being leaned on (D124): once in 30 minutes from a phone, 3 a day for a number on it.
 export const ONE_TAP = { deviceEveryMs: 30 * MINUTE_MS, perNumberDay: 3 } as const;
 
 // When a phone whose last one-tap report was then may send another; null when it may now.
@@ -40,7 +40,7 @@ export function oneTapOpensAt(lastMs: number | null, nowMs: number): number | nu
   return opens > nowMs ? opens : null;
 }
 
-// The same for a number: its sends of the last day, oldest first.
+// The same for a number on that phone: its sends of the last day, oldest first.
 export function oneTapDayOpensAt(sentMs: readonly number[], nowMs: number): number | null {
   const today = sentMs.filter((sent) => sent > nowMs - DAY_MS);
   return today.length < ONE_TAP.perNumberDay ? null : (today.at(-ONE_TAP.perNumberDay) as number) + DAY_MS;

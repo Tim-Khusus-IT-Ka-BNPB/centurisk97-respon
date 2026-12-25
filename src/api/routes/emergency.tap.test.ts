@@ -489,7 +489,16 @@ describe("one tap", () => {
     expect([other?.status, lost.error.error?.code]).toEqual([201, "limit.oneTap.device"]);
   });
 
-  test("is 3 a day for a number; an address holds a carrier's crowd up to its ceiling", async () => {
+  test("strangers who type a number use up none of its owner's day", async () => {
+    const typed = freshNumber().typed;
+    const phones = [1, 2, 3, 4].map(() => browser(fetchApi));
+    for (const phone of phones) {
+      await startDraft(phone, typed);
+      expect((await tap(phone)).status).toBe(201);
+    }
+  });
+
+  test("is 3 a day for a number on its phone; an address holds a carrier's crowd up to its ceiling", async () => {
     const phone = await boundPhone();
     for (let n = 0; n < 3; n += 1) {
       expect((await tap(phone)).status).toBe(201);

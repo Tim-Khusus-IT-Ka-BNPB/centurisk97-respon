@@ -127,7 +127,7 @@ export async function oneTapEmergency(
   const tooSoon = await deviceOpens();
   if (tooSoon !== null)
     return (await twin(false)) ?? { kind: "limit", refusal: { limitId: "oneTap.device", retryAtMs: tooSoon } };
-  const tooMany = oneTapDayOpensAt(await oneTapsOfDay(db, profile.number_key, nowMs, late), nowMs);
+  const tooMany = oneTapDayOpensAt(await oneTapsOfDay(db, profile.number_key, profile.owner_slot, nowMs, late), nowMs);
   if (tooMany !== null)
     return (await twin(false)) ?? { kind: "limit", refusal: { limitId: "oneTap.number", retryAtMs: tooMany } };
   const refusal = await checkLimits(bindings, [counted], nowMs);

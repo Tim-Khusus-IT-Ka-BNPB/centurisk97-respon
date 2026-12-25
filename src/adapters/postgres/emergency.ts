@@ -25,12 +25,19 @@ export async function lastOneTap(db: Database, sender: StrikeSubject, late: bool
   return found.at === null ? null : Date.parse(found.at);
 }
 
-// When this number did in the last day, on any phone, oldest first.
-export async function oneTapsOfDay(db: Database, numberKey: string, nowMs: number, late: boolean): Promise<number[]> {
+// When this number did on this phone in the last day, oldest first. Anybody can type a number, so taps under it on
+// another phone never use up its own.
+export async function oneTapsOfDay(
+  db: Database,
+  numberKey: string,
+  ownerSlot: string,
+  nowMs: number,
+  late: boolean,
+): Promise<number[]> {
   const found = await rows<{ sent_at: string }>(
     db,
-    sql`select sent_at from report r where number_key = ${numberKey} and emergency = 'oneTap'
-      and sent_at > ${new Date(nowMs - DAY_MS)}${waitsFor(late)} order by sent_at`,
+    sql`select sent_at from report r where number_key = ${numberKey} and owner_slot = ${ownerSlot}
+      and emergency = 'oneTap' and sent_at > ${new Date(nowMs - DAY_MS)}${waitsFor(late)} order by sent_at`,
   );
   return found.map((one) => Date.parse(one.sent_at));
 }

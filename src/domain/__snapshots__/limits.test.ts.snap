@@ -173,7 +173,7 @@ exports[`limits table > rows as agreed 1`] = `
   "oneTap.number": {
     "effect": "refuse",
     "max": 3,
-    "subject": "number",
+    "subject": "numberSlot",
     "window": "rolling24h",
   },
   "rating.hour": {
