@@ -1,5 +1,6 @@
 import { Icon } from "@centurisk97/platform/kit";
 import { BAR_START, NAV, type NavItem } from "../../lib/nav";
+import { sheetKeys } from "../../lib/sheetKeys";
 import { useText } from "../../lib/text";
 import { barCell, CellLabel } from "./BarCell";
 import { MoreSheet } from "./MoreSheet";
@@ -49,7 +50,7 @@ export function TabBar() {
           </PlaceLink>
         </li>
         <Place item={NAV.reports} tour="reports" />
-        <li>
+        <li ref={sheetKeys}>
           <MoreSheet />
         </li>
       </ul>

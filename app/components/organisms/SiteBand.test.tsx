@@ -78,6 +78,11 @@ test("a report's band opens the numbers over the page: 112 first, the other line
   expect(rows[0]?.textContent).toContain(text("card.sent.numbers.112"));
   expect(rows[5]?.textContent).toContain(text("card.sent.numbers.117"));
   expect(sheet.textContent).toContain(text("numbers.caution.112"));
+  // Escape closes it wherever the focus is, and gives the focus back.
+  const details = opener.closest("details") as HTMLDetailsElement;
+  details.open = true;
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect([details.open, document.activeElement]).toEqual([false, opener]);
   // The header keeps the language and the call at 320: the theme waits for more room.
   expect(header.querySelector("form[action='/theme']")?.className).toBe("hidden sm:block");
   expect(header.querySelector("a[href^='/language']")?.className).not.toContain("hidden lg:inline-flex");

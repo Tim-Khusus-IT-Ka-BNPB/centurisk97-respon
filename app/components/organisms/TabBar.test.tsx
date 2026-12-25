@@ -107,6 +107,8 @@ describe("the Lainnya sheet", () => {
     for (const shut of [
       () => fireEvent.click(close),
       () => fireEvent.keyDown(sheet(), { key: "Escape" }),
+      // The focus behind the sheet too.
+      () => fireEvent.keyDown(document.body, { key: "Escape" }),
       () => fireEvent.click(sheet().querySelector("span[aria-hidden]") as HTMLElement),
     ]) {
       sheet().open = true;

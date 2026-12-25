@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useLocation } from "react-router";
 import { callNowRows, INFORMATION } from "../../lib/numbers";
 import { RouterLink } from "../../lib/routerLink";
+import { sheetKeys } from "../../lib/sheetKeys";
 import { SiteLink } from "../../lib/siteLink";
 import { useText } from "../../lib/text";
 import { useThemeSwitch } from "../../lib/themeSwitch";
@@ -72,7 +73,7 @@ export function SiteBand({
         ) : null}
         {nav ? <CallLink /> : null}
         {sheet ? (
-          <div className={CALL_OPENER}>
+          <div ref={sheetKeys} className={CALL_OPENER}>
             <NumbersSheet
               label={t("nav.numbers")}
               close={t("nav.sheet.close")}
