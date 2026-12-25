@@ -155,7 +155,9 @@ export async function serve({ pages, middleware, onStop }: ServeOptions): Promis
   const listener = getRequestListener(web.fetch);
   const server = createServer((request, response) => {
     for (const [name, value] of Object.entries(ANSWER_HEADERS)) response.setHeader(name, value);
-    if (middleware === null) void listener(request, response);
+    // No page or API answers a TRACE, and the web's own Request cannot be made of one.
+    if (request.method === "TRACE") response.writeHead(405).end();
+    else if (middleware === null) void listener(request, response);
     else middleware(request, response, () => void listener(request, response));
   });
   server.listen(Number(process.env.PORT ?? "3000"), process.env.HOST ?? "127.0.0.1", () =>
