@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type { Card } from "../../../src/contract/card";
 import type { DraftBody } from "../../../src/contract/draft";
@@ -67,6 +67,27 @@ describe("notices the page read carries", () => {
     const card = document.querySelector("[data-card-kind]") as HTMLElement;
     expect(told.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("link", { name: "Lapor darurat" }).getAttribute("href")).toBe("/report?emergency=1");
+  });
+
+  test("a number that has used up its emergencies too is led to 112, never into a report that cannot go", async () => {
+    const full: Notice = {
+      kind: "limit",
+      copyKey: "limit.send.full",
+      params: { limit: 20 },
+      retryAt: { utc: "2099-12-26T11:22:00.000Z", zone: "WIB" },
+    };
+    for (const draft of [
+      SAMPLE_DRAFTS.placeSearch,
+      SAMPLE_DRAFTS.summary,
+      { ...SAMPLE_DRAFTS.choice, flow: "emergency" as const },
+    ]) {
+      renderPage(<DraftScreen page={page({ ...draft, notices: [full] })} acted={null} />);
+      const told = await screen.findByText(/^Nomor ini sudah mengirim 20 laporan dalam 24 jam\./);
+      const call = within(told.parentElement as HTMLElement).getByRole("link", { name: "Telepon 112" });
+      expect(call.getAttribute("href")).toBe("tel:112");
+      expect(screen.queryByRole("link", { name: "Lapor darurat" })).toBeNull();
+      cleanup();
+    }
   });
 
   test("with no notice nothing is added, and a refused post never shows the read's resume notices", async () => {

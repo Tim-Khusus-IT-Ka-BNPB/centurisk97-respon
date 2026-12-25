@@ -53,6 +53,7 @@ function DraftBodyView({
   const { resumed, limit } = pageNotices(draft.notices, card, quiet);
   const kept = draft.keptUntil;
   const now = Date.now();
+  const urgent = buttonStyles({ variant: "signal", className: "mt-2 self-start" });
   return (
     <>
       <ChatLog transcript={draft.transcript} />
@@ -74,9 +75,17 @@ function DraftBodyView({
       {limit ? (
         <Notice kind="limit">
           <p className="tabular-nums">{limitText(t, { error: limit, retryAt: limit.retryAt }, now)}</p>
-          <Link to="/report?emergency=1" className={buttonStyles({ variant: "signal", className: "mt-2 self-start" })}>
-            {t("emergency.start")}
-          </Link>
+          {/* An emergency still goes when the ordinary reports are used up. With them all used up none does: 112 is left. */}
+          {limit.copyKey === "limit.send.ahead" ? (
+            <Link to="/report?emergency=1" className={urgent}>
+              {t("emergency.start")}
+            </Link>
+          ) : (
+            <a href="tel:112" className={urgent}>
+              <Icon name="phone" />
+              {t("notice.lifeLine.call")}
+            </a>
+          )}
         </Notice>
       ) : null}
       <CardView key={photosKey ?? card.cardId} card={card} />
