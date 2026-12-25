@@ -102,7 +102,8 @@ export async function draftPageLoad(draftId: string, search: URLSearchParams, ap
     // An area not in the place data is ignored: the reporter searches the country again.
     if (found.status !== 404) return withCard(draft, typed, found.status, (await found.json()) as ErrorEnvelope);
   }
-  if (query === "") return namedSearch(draft, card, api);
+  // A search sent empty is refused in words, as one too short is.
+  if (!search.has("q")) return namedSearch(draft, card, api);
   const found = await api("GET", `/places/search?q=${q}`);
   if (!found.ok) return withCard(draft, typed, found.status, (await found.json()) as ErrorEnvelope);
   return withCard(draft, { ...typed, places: placesOf((await found.json()) as Results) });

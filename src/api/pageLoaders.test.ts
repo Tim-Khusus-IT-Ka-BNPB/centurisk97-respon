@@ -147,6 +147,19 @@ describe("the draft page with no script", () => {
     expect(cardOf(loaded)).toMatchObject({ kind: "placeSearch", query: "su", places: null });
   });
 
+  test("a search sent empty is refused the same way, and a list of villages filtered by nothing is not", async () => {
+    const { load, draft } = await reporter();
+    await named(draft.draftId, "Sukamaju");
+    const loaded = await load("q=%20");
+    expect(loaded).toMatchObject({ kind: "draft", status: 422 });
+    expect(loaded.kind === "draft" && loaded.envelope?.fields[0]).toMatchObject({
+      fieldId: "q",
+      copyKey: "fieldError.query.tooShort",
+    });
+    expect(cardOf(loaded)).toMatchObject({ kind: "placeSearch", query: null, places: null });
+    expect(await load("area=11.08&q=")).toMatchObject({ status: 200, envelope: null });
+  });
+
   test("unreadable place data says so, keeps the draft at place, and works inside an area too", async () => {
     const { load, draft } = await reporter();
     const { bindings: faulty } = testBindings({ FAULT_PLACE: "on" }, { clock });
