@@ -135,7 +135,7 @@ function KnownRow({ profile }: { readonly profile: Profile }) {
             {...wholeLoadProps(`/report/${profile.openDraft.draftId}`)}
             className={buttonStyles({ variant: "accent" })}
           >
-            {t("resume.continue")}
+            {t(profile.openDraft.followUpOf === null ? "resume.continue" : "resume.followUp.continue")}
           </StepLink>
         </div>
       ) : null}

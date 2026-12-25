@@ -594,6 +594,13 @@ describe("where the focus starts", () => {
 });
 
 describe("an open draft of news", () => {
+  test("is gone on with as news, not as a report", async () => {
+    const open = { ...(withDraft.openDraft as NonNullable<typeof withDraft.openDraft>), followUpOf: "LA-231126-01" };
+    draw(page({ me: { ...SAMPLE_ME, knownReporters: [{ ...withDraft, openDraft: open }] }, view: "list" }), null);
+    expect(await screen.findByRole("link", { name: "Lanjutkan kabar" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Lanjutkan laporan" })).toBeNull();
+  });
+
   test("a new report over it says only the news goes", async () => {
     const open = { ...(withDraft.openDraft as NonNullable<typeof withDraft.openDraft>), followUpOf: "LA-231126-01" };
     const me = { ...SAMPLE_ME, knownReporters: [{ ...withDraft, openDraft: open }] };
