@@ -114,6 +114,11 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
 
+  /* And what is scrolled to stops below that status bar. */
+  html {
+    scroll-padding-top: env(safe-area-inset-top);
+  }
+
   /* What the keyboard moves to stops clear of the bottom bar, not behind it. */
   @media (width < 64rem) {
     html:has([data-site-bar]) {
@@ -240,7 +245,7 @@
 @utility report-page {
   /* What is moved to stops clear of the steps on top and the message box at the foot. */
   html:has(&) {
-    scroll-padding-block: 5rem 6rem;
+    scroll-padding-block: calc(5rem + env(safe-area-inset-top)) 6rem;
   }
   /* The box itself lies in that foot: while it is written in, the browser would scroll at every letter to clear it. */
   html:has(& .dock :focus) {
@@ -448,6 +453,13 @@
   box-shadow: 0 2px 8px oklch(0% 0 0 / 0.4);
   font-weight: 800;
   cursor: pointer;
+}
+
+/* The kit's row of sections on a phone sticks below the status bar the page reaches under, not behind it. */
+@media (width < 64rem) {
+  [data-section-nav] {
+    top: env(safe-area-inset-top);
+  }
 }
 
 /* In the iOS app (whose shell marks <html data-shell="ios"> before the page draws) the phone's own tab bar

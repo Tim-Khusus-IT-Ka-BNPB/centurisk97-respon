@@ -103,7 +103,7 @@ export function ReportWay({
   return (
     <div
       className={cn(
-        "z-20 bg-surface lg:border-e lg:border-line [@media(min-height:40em)]:sticky [@media(min-height:40em)]:top-0 lg:static!",
+        "z-20 bg-surface lg:border-e lg:border-line [@media(min-height:40em)]:sticky [@media(min-height:40em)]:top-[env(safe-area-inset-top)] lg:static!",
         shown && "border-b border-line lg:border-b-0",
       )}
     >
