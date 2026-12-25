@@ -111,7 +111,10 @@ test("photos taken at the scene show their badges and time, and the summary coun
       if (!script) await liveCard(page).getByRole("button", { name: "Kirim foto" }).click();
     });
     cardId = await nextCard(page, cardId);
-    await expect(liveCard(page).getByText(`${n} dari 10 foto`)).toBeVisible();
+    const count = liveCard(page).getByText(`${n} dari 10 foto`);
+    await expect(count).toBeVisible();
+    // The card stays where it is, its count and camera in sight; with no script the page is drawn anew.
+    if (script) await expect(count).toBeInViewport();
   }
   const photos = liveCard(page);
   await expect(photos.getByRole("img")).toHaveCount(3);

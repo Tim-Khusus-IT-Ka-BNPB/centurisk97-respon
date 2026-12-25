@@ -37,6 +37,24 @@ test("the number is read back as stored, and Ganti returns to the form with ever
   await expect(page.getByLabel("Warga")).toBeChecked();
 });
 
+test("with the signal gone the form stays as typed and says so where it was pressed, and Kirim lagi sends it", async ({
+  page,
+  context,
+}, info) => {
+  test.skip(info.project.name.includes("no-script"), "Without script the browser shows its own page");
+  await page.goto("/report");
+  await page.getByLabel("Nama").fill("Uji Satu");
+  await page.getByLabel("Nomor HP").fill("80000000001");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Setuju", exact: true }).click();
+  await expect(page.getByText(/isian Anda masih ada/i)).toBeInViewport();
+  await expect(page.getByLabel("Nama")).toHaveValue("Uji Satu");
+  await noSidewaysScroll(page);
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Kirim lagi" }).click();
+  await expect(page.getByText("+62 800 0000 0001", { exact: true })).toBeVisible();
+});
+
 test("a new reporter starts as Warga, opens at the top, and types the number after the +62 shown", async ({ page }) => {
   await page.goto("/");
   // The home hero's door, by its own title: the footer's site map has a link of the same name.
