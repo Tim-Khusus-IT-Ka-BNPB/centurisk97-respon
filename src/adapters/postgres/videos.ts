@@ -16,10 +16,12 @@ export type KeptVideo = { readonly id: string; readonly seconds: number; readonl
 export const uploadOf = (db: Database, draftId: string, id: string) =>
   row<UploadRow>(db, sql`select * from video_upload where id = ${id} and draft_id = ${draftId}`);
 
-// A count always answers one row.
-export async function openUploads(db: Database, draftId: string): Promise<number> {
-  return ((await row(db, sql`select count(*) as n from video_upload where draft_id = ${draftId}`)) as { n: number }).n;
-}
+// The uploads a draft has open, the one touched last first.
+export const openUploads = (db: Database, draftId: string) =>
+  rows<Pick<UploadRow, "id" | "store_key" | "upload_id">>(
+    db,
+    sql`select id, store_key, upload_id from video_upload where draft_id = ${draftId} order by touched_at desc, id`,
+  );
 
 export const openUpload = (db: Database, upload: Omit<UploadRow, "parts"> & { readonly at: Date }) =>
   run(

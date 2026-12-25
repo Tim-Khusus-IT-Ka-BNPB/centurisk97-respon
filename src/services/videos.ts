@@ -64,6 +64,15 @@ async function photoStep(bindings: ServiceBindings, principal: Principal, draftI
   return owned;
 }
 
+// An upload that never came whole: its parts go, and its row also when the store cannot let them go now.
+async function giveUp(
+  bindings: Pick<ServiceBindings, "db" | "photos">,
+  upload: Pick<UploadRow, "id" | "store_key" | "upload_id">,
+) {
+  await bindings.photos.abortUpload(upload.store_key, upload.upload_id).catch(() => undefined);
+  await dropUpload(bindings.db, upload.id);
+}
+
 // A video announced by its size: an upload opens, and the parts it wants are named.
 // Bounded by the draft: two open at once and three kept, so no message limit counts it.
 export async function startVideo(
@@ -77,7 +86,9 @@ export async function startVideo(
   if (video.bytes < VIDEO.minBytes || video.bytes > VIDEO.maxBytes) return { kind: "refused", rule: "video.tooBig" };
   if (video.seconds !== null && video.seconds > VIDEO.maxSeconds + 1) return { kind: "refused", rule: "video.tooLong" };
   if ((await videosSoFar(bindings.db, draftId)) >= VIDEO.perReport) return { kind: "refused", rule: "video.tooMany" };
-  if ((await openUploads(bindings.db, draftId)) >= VIDEO.openUploads) return { kind: "refused", rule: "video.busy" };
+  // A phone sends one at a time, so one of two still open is left from a start whose answer never came: it is given up.
+  for (const left of (await openUploads(bindings.db, draftId)).slice(VIDEO.openUploads - 1))
+    await giveUp(bindings, left);
   const id = crypto.randomUUID();
   const storeKey = `videos/${draftId}/${id}`;
   const uploadId = await bindings.photos.startUpload(storeKey, "application/octet-stream");
@@ -232,10 +243,7 @@ export async function takeBackVideo(
 // The sweep: uploads with no new part for a day are given up, store and row (D90).
 export async function sweepVideoUploads(bindings: Pick<ServiceBindings, "db" | "photos" | "clock">, limit = 20) {
   const stale = await staleUploads(bindings.db, new Date(bindings.clock.now() - 24 * HOUR_MS), limit);
-  for (const upload of stale) {
-    await bindings.photos.abortUpload(upload.store_key, upload.upload_id).catch(() => undefined);
-    await dropUpload(bindings.db, upload.id);
-  }
+  for (const upload of stale) await giveUp(bindings, upload);
   return stale.length;
 }
 

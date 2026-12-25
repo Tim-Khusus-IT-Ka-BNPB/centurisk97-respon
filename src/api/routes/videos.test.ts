@@ -231,11 +231,21 @@ describe("a video of the scene", () => {
     expect((await start()).status).toBe(200);
   });
 
-  test("two open at once at most; one with no new part for a day is given up by the sweep", async () => {
+  test("two open at once at most: a third ends the one untouched longest; the sweep ends one idle for a day", async () => {
     const { phone, draft } = await atPhotos();
     const start = () => phone.call("POST", `/drafts/${draft.draftId}/videos`, { bytes: 5000, seconds: null });
-    const [a, b] = [await start(), await start()];
-    expect((await start()).error.fields[0]?.copyKey).toBe("fieldError.video.busy");
+    const lost = await start();
+    clock.advance(1000);
+    const a = await start();
+    clock.advance(1000);
+    const b = await start();
+    expect(b.status).toBe(200);
+    const open = await query`select id from video_upload where draft_id = ${draft.draftId}`;
+    expect(open.map((one) => one.id).sort()).toEqual([a, b].map((one) => (one.json as Progress).id).sort());
+    expect(
+      (await putPart(phone, `/drafts/${draft.draftId}/videos/${(lost.json as Progress).id}/parts/0`, movie(5000)))
+        .status,
+    ).toBe(404);
     clock.advance(24 * 3_600_000 + 1);
     // A store that cannot give the upload up still lets the row go.
     const failing = { ...bindings.photos, abortUpload: () => Promise.reject(new Error("gone")) };
