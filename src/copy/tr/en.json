@@ -1560,7 +1560,7 @@
   "fieldError.ticketNumber.format": "The ticket number is written like LA-241126-01. Check the number again, then search.",
   "fieldError.staffCode.unknown": "The login code is not recognized. Check the code from the admin, then log in again.",
   "fieldError.doubt.reason": "Choose how you know.",
-  "fieldError.staffText.tooShort": "{label} is too short. Write at least {min} characters.",
+  "fieldError.staffText.tooShort": "{label}: too short. Write at least {min} characters.",
   "fieldError.closing.photoOrReason": "There is no photo of the response yet. Add a photo first, or write the reason here, at least {min} characters.",
   "fieldError.check.validWithChanges": "Some numbers have been changed. Choose Partly correct, or restore the numbers.",
   "fieldError.check.notValidWithChanges": "The numbers of a report that is not valid are not corrected. Restore the numbers, or choose Partly correct.",
