@@ -115,6 +115,12 @@ test("the last step lights Laporan saya's place in the menu", async () => {
   const tour = within(document.querySelector("dialog") as HTMLElement);
   for (let n = 0; n < 7; n += 1) fireEvent.click(tour.getByRole("button", { name: "Lanjut" }));
   expect(tour.getByRole("heading").textContent).toBe("Laporan saya");
+  // Back from any step but the second, the focus stays where it was.
+  const back = tour.getByRole("button", { name: "Kembali" });
+  back.focus();
+  fireEvent.click(back);
+  expect(tour.getByRole("heading").textContent).toBe("Edukasi siaga");
+  expect(document.activeElement).toBe(back);
 });
 
 const Served = () => (
