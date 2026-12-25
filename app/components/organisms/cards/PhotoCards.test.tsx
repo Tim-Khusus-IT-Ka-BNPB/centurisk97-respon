@@ -245,6 +245,9 @@ describe("photo card", () => {
     const png = new File([new Uint8Array([0x89, 0x50])], "a.png", { type: "image/png" });
     fireEvent.change(input, { target: { files: [png] } });
     await screen.findByText(/Foto tidak terbaca/);
+    // Told aloud, while the focus stays with the message begun meanwhile.
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Foto tidak terbaca/);
+    expect(document.activeElement).not.toBe(input);
     expect(router.submitted).toHaveLength(0);
   });
 

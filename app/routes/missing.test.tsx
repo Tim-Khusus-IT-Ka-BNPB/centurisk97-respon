@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement, type FC } from "react";
 import { createRoutesStub, redirect, ScrollRestoration, useNavigate } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -175,14 +175,21 @@ describe("the village search", () => {
     await open("/missing?q=uji");
     fill();
     fireEvent.click(screen.getByLabelText("Uji 2, Baktiya, Aceh Utara"));
+    // Told aloud from a place in the page before there is anything to say, or nothing would be.
+    const said = screen.getByRole("status");
+    expect(said.childNodes).toHaveLength(0);
     look("zzqqxx");
-    expect(await screen.findByText(/^Desa tidak ditemukan/)).toBeTruthy();
+    const told = await within(said).findByText(/^Desa tidak ditemukan/);
     await waitFor(() => expect(scrolled).toEqual([["missing-said", { block: "center" }]]));
     expect(document.activeElement).toBe(box());
     expect(box().getAttribute("aria-describedby")).toBe("missing-q-hint missing-said");
     expect(person().value).toBe("Uji Hilang");
     expect(photo().files?.[0]).toBe(picture);
     expect((screen.getByLabelText("Uji 2, Baktiya, Aceh Utara") as HTMLInputElement).checked).toBe(true);
+    // The same answer to another word is told again.
+    look("zzqqx");
+    await waitFor(() => expect(told.isConnected).toBe(false));
+    expect(within(said).getByText(/^Desa tidak ditemukan/)).toBeTruthy();
     // The next one found takes the place of the villages before, and nothing else.
     look("dua");
     expect(((await screen.findByLabelText("Uji 3, Baktiya, Aceh Utara")) as HTMLInputElement).checked).toBe(true);

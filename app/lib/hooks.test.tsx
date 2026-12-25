@@ -65,6 +65,25 @@ describe("page hooks", () => {
     expect(seen).toEqual(["hour-error", "hour", "hour-name"]);
   });
 
+  test("what is wrong is told aloud where the focus is on the field already, anew at each try", () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<input id="hour"><p id="hour-error">Belum terbaca</p>';
+    const role = () => document.getElementById("hour-error")?.getAttribute("role");
+    const { rerender } = renderHook(({ trigger }) => useFocusOnChange("hour", trigger), {
+      initialProps: { trigger: 1 },
+    });
+    // The focus that comes to the field tells it.
+    rerender({ trigger: 2 });
+    act(() => vi.runAllTimers());
+    expect(role()).toBeNull();
+    for (const trigger of [3, 4]) {
+      rerender({ trigger });
+      expect(role()).toBeNull();
+      act(() => vi.runAllTimers());
+      expect(role()).toBe("alert");
+    }
+  });
+
   test("sending waits until the retry time, then opens", () => {
     vi.useFakeTimers();
     const now = Date.now();

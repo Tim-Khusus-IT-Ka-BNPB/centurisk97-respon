@@ -7,7 +7,7 @@ import { cn } from "../../../lib/cn";
 import { isRecentFile, type Position, photoFix, preparePhoto } from "../../../lib/device";
 import type { FieldProblem } from "../../../lib/envelope";
 import { problemOf, problemText } from "../../../lib/envelope";
-import { useBusy } from "../../../lib/hooks";
+import { tellError, useBusy } from "../../../lib/hooks";
 import { useKeptFocus } from "../../../lib/keptFocus";
 import { useText } from "../../../lib/text";
 import { CardShell, TurnForm, useDraftView, useFocusField } from "./CardShell";
@@ -143,6 +143,10 @@ function PhotoForm({
     if (more && document.activeElement === document.body)
       document.getElementById("photo-count")?.focus({ preventScroll: true });
   }, [card.photos.length, refused]);
+  // One this phone refuses itself is told without the focus, which may be in the message box by then.
+  useEffect(() => {
+    if (preparing.kind === "refused") tellError("photo");
+  }, [preparing]);
 
   const send = async (file: File) => {
     if (!isRecentFile(file, Date.now())) {

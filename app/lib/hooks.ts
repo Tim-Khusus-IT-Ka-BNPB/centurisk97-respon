@@ -37,11 +37,20 @@ export function useSearchField(id: string, query: string) {
   };
 }
 
+// What is wrong with a field is read out as the focus comes to it. Where the focus is there already it is told by itself,
+// each time anew: the same words may stand there from the try before.
+export function tellError(id: string): void {
+  const error = document.getElementById(errorIdOf(id));
+  error?.removeAttribute("role");
+  setTimeout(() => error?.setAttribute("role", "alert"), 100);
+}
+
 // Focuses a field with what is wrong with it, which stands under it, and its name, over it, in sight too; in too little
 // room, the name and the field.
 function focusWithError(id: string): void {
   const element = document.getElementById(id) as HTMLInputElement | null;
   const error = document.getElementById(errorIdOf(id));
+  if (document.activeElement === element) tellError(id);
   element?.focus({ preventScroll: error !== null });
   if (error !== null)
     for (const one of [error, element, element?.labels?.[0]])

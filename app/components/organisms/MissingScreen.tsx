@@ -1,6 +1,6 @@
 import { Button, buttonStyles, Field, FieldError, Icon, Input, Notice, Textarea } from "@centurisk97/platform/kit";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Form, Link, useActionData, useNavigation } from "react-router";
+import { Form, Link, useActionData, useLocation, useNavigation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { RELATIONS, SEXES } from "../../../src/domain/missingPerson";
 import { cn } from "../../lib/cn";
@@ -304,6 +304,8 @@ function PlaceSearch({ load }: { readonly load: FormLoad }) {
   const t = useText();
   const { kind } = load.search;
   const { looking, onTyped } = useSearchField("missing-q", load.query);
+  // One for each search, so the same answer is told again.
+  const { key } = useLocation();
   const asked = useRef(false);
   useEffect(() => {
     if (!asked.current) return;
@@ -351,10 +353,23 @@ function PlaceSearch({ load }: { readonly load: FormLoad }) {
           {t("missing.place.submit")}
         </Button>
       </Form>
-      <div id="missing-said" className="empty:hidden">
-        {kind === "short" ? <p className="text-meta text-danger">{t("missing.place.short")}</p> : null}
-        {kind === "none" ? <p className="text-meta text-muted">{t("missing.place.none")}</p> : null}
-        {kind === "unavailable" ? <Notice kind="error">{t("missing.place.unavailable")}</Notice> : null}
+      {/* In the page while empty too, or what it says would not be read out: the focus is in the field already. */}
+      <div id="missing-said" role="status" className="empty:sr-only">
+        {kind === "short" ? (
+          <p key={key} className="text-meta text-danger">
+            {t("missing.place.short")}
+          </p>
+        ) : null}
+        {kind === "none" ? (
+          <p key={key} className="text-meta text-muted">
+            {t("missing.place.none")}
+          </p>
+        ) : null}
+        {kind === "unavailable" ? (
+          <Notice key={key} kind="error">
+            {t("missing.place.unavailable")}
+          </Notice>
+        ) : null}
       </div>
     </section>
   );
