@@ -21,7 +21,15 @@ import { useBusy } from "../../../lib/hooks";
 import { optionText, questionText } from "../../../lib/questionText";
 import { useText } from "../../../lib/text";
 import { HazardSignButton } from "../HazardSign";
-import { CardShell, TurnForm, useDraftView, useFocusField, usePostedOptions, usePostedValue } from "./CardShell";
+import {
+  CardShell,
+  ONE_STEP,
+  TurnForm,
+  useDraftView,
+  useFocusField,
+  usePostedOptions,
+  usePostedValue,
+} from "./CardShell";
 import { SaveAction } from "./FormCards";
 
 type ChoiceLike = Extract<Card, { kind: "choice" | "multiChoice" | "chronologyStep" }>;
@@ -199,7 +207,13 @@ function ConfirmGuess({ card }: { readonly card: ChoiceLike }) {
           />
         </div>
       </TurnForm>
-      <Link to="?types=all" replace preventScrollReset className={buttonStyles({ variant: "secondary" })}>
+      <Link
+        to="?types=all"
+        replace
+        preventScrollReset
+        state={ONE_STEP}
+        className={buttonStyles({ variant: "secondary" })}
+      >
         {t("card.choice.hazardType.other")}
       </Link>
     </CardShell>
