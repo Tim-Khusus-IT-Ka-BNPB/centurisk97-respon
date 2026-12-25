@@ -183,6 +183,18 @@ describe("the language picker", () => {
     ).toBe("dialog");
   });
 
+  test("it has no way to itself on the chooser's own page", async () => {
+    renderPage(
+      <>
+        <LanguagePicker />
+        <LanguagePage back="/help" />
+      </>,
+      { path: "/language", entry: "/language?back=%2Fhelp" },
+    );
+    expect(await screen.findByRole("button", { name: "English" })).toBeTruthy();
+    expect(document.querySelector("a, dialog")).toBeNull();
+  });
+
   test("in a phone's menu it is the Bahasa row with the language in use, opening the chooser as its page", async () => {
     renderPage(<LanguageLink className="menu" />, { path: "/feed" });
     const open = await screen.findByRole("link", { name: "Bahasa: Bahasa Indonesia. Ganti bahasa" });

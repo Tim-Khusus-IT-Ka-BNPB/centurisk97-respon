@@ -1,6 +1,6 @@
 import { Icon } from "@centurisk97/platform/kit";
 import { type FormEvent, type MouseEvent, type ReactNode, useId, useRef, useState } from "react";
-import { useLocation, useNavigate, useRevalidator } from "react-router";
+import { matchPath, useLocation, useNavigate, useRevalidator } from "react-router";
 import { LANGUAGE_GROUPS, type LanguageId, OFFERED } from "../../../src/copy/languages";
 import { cn } from "../../lib/cn";
 import { backHere } from "../../lib/help";
@@ -146,14 +146,16 @@ export function LanguageLink({ className }: { readonly className: string }) {
 }
 
 // The site's language, in the header of every public page: it says the language in use and opens the
-// chooser in a dialog, or with no script as a page of its own. Shown only when there is a choice.
+// chooser in a dialog, or with no script as a page of its own. Shown only when there is a choice, and not over the
+// chooser's own page.
 export function LanguagePicker({ className }: { readonly className?: string }) {
   const t = useText();
   const dialog = useRef<HTMLDialogElement>(null);
   const { back, href, current } = useChooser();
+  const { pathname } = useLocation();
   // Drawn anew each time it closes, so it opens with nothing left of the last time.
   const [times, setTimes] = useState(0);
-  if (OFFERED.length < 2) return null;
+  if (OFFERED.length < 2 || matchPath("/language", pathname)) return null;
   const open = (event: MouseEvent<HTMLAnchorElement>) => {
     if (typeof dialog.current?.showModal !== "function") return;
     event.preventDefault();
