@@ -40,7 +40,7 @@ describe("the help centre's topics", () => {
   test("hold every question once, at most nine a topic, in the journey's order", () => {
     const stems = HELP_TOPICS.flatMap((topic) => topic.questions);
     expect(new Set(stems).size).toBe(stems.length);
-    expect(stems).toHaveLength(39);
+    expect(stems).toHaveLength(40);
     expect(Math.max(...HELP_TOPICS.map((topic) => topic.questions.length))).toBeLessThanOrEqual(9);
     expect(HELP_TOPICS.map((topic) => topic.id)).toEqual([
       "before",

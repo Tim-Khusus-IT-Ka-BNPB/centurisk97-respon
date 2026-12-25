@@ -71,6 +71,8 @@
   "help.after.track.a": "Simpan tautan lacak yang muncul sesudah laporan terkirim. Nomor tiket saja tidak bisa membuka laporan, demi privasi. Di ponsel yang sama, buka Laporan saya di menu: laporan Anda ada di sana lengkap dengan statusnya dan balasan petugas. Dari perangkat lain, tempel tautan lacak itu di kolom pada halaman Laporan saya.",
   "help.after.addNews.q": "Bisakah menambah kabar sesudah laporan terkirim?",
   "help.after.addNews.a": "Bisa, sampai 72 jam sesudah laporan terkirim. Buka laporan Anda, lalu ketuk Tambah kabar untuk menambah perkembangan atau foto. Setiap kabar menjadi versi baru laporan.",
+  "help.after.mistake.q": "Bagaimana kalau laporan saya terkirim karena keliru?",
+  "help.after.mistake.a": "Buka laporan itu di Laporan saya, ketuk Tambah kabar, lalu tulis bahwa laporan itu terkirim karena keliru. Petugas membacanya, lalu menutup laporan itu.",
   "help.after.contact.q": "Apakah petugas akan menghubungi saya?",
   "help.after.contact.a": "Bila perlu keterangan tambahan, petugas BPBD atau BNPB dapat menelepon nomor yang Anda tulis. Petugas tidak akan meminta uang, kode OTP, atau PIN. Bila ada yang meminta, itu penipuan.",
   "help.after.notActioned.q": "Kenapa laporan saya tidak dapat ditindaklanjuti?",

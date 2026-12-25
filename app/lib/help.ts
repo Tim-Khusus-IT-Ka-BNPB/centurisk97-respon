@@ -58,6 +58,7 @@ export const HELP_TOPICS = [
       "reporting.official",
       "after.track",
       "after.addNews",
+      "after.mistake",
       "after.contact",
       "after.notActioned",
       "after.meaning",
