@@ -230,7 +230,12 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
               {envelope !== null && isLimit(envelope) ? limitText(t, envelope, Date.now()) : t("card.sent.rate.failed")}
             </p>
           ) : null}
-          <Link to="?lewati" replace preventScrollReset className="font-semibold text-on-hero">
+          <Link
+            to="?lewati"
+            replace
+            preventScrollReset
+            className="inline-flex min-h-target-min min-w-target-min items-center justify-center px-3 font-semibold text-on-hero"
+          >
             {t("card.sent.rate.skip")}
           </Link>
         </Form>

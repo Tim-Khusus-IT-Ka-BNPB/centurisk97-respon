@@ -20,7 +20,10 @@ test("the two views are one switch: the picked half is the page, with a check", 
 
 test("the hazard picked is named on its disclosure, whose choices each keep the time", async () => {
   renderPage(<Filters hazard="flood" period="7" />, { path: "/feed" });
-  expect((await screen.findByRole("link", { name: "7 hari, dipilih" })).getAttribute("aria-current")).toBe("true");
+  const picked = await screen.findByRole("link", { name: "7 hari, dipilih" });
+  expect(picked.getAttribute("aria-current")).toBe("true");
+  // As wide as a finger too, for a word as short as "All".
+  expect(picked.className).toContain("min-h-target-min min-w-target-min");
   const choices = screen.getByRole("navigation", { name: "Jenis bencana" });
   const summary = choices.closest("details")?.querySelector("summary");
   expect(summary?.textContent).toBe("Jenis bencana: Banjir");

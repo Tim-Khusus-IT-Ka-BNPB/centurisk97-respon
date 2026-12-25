@@ -38,7 +38,7 @@ function FilterLink({
       preventScrollReset
       aria-current={picked ? "true" : undefined}
       className={cn(
-        "flex min-h-target-min items-center gap-2 rounded-chip px-2.5 py-1.5 text-meta text-ink no-underline transition-colors duration-100 motion-reduce:transition-none aria-[current=true]:font-bold",
+        "flex min-h-target-min min-w-target-min items-center gap-2 rounded-chip px-2.5 py-1.5 text-meta text-ink no-underline transition-colors duration-100 motion-reduce:transition-none aria-[current=true]:font-bold",
         className,
       )}
     >

@@ -303,7 +303,9 @@ describe("ticket card", () => {
     draw(SAMPLE_DRAFTS.sent, { entry: "/report/d?rate", envelope: failed as ErrorEnvelope });
     const dialog = within(await overlay());
     expect(dialog.getByRole("alert").textContent).toBe("Nilai belum terkirim. Coba sekali lagi, atau lewati.");
-    fireEvent.click(dialog.getByRole("link", { name: "Lewati" }));
+    const skip = dialog.getByRole("link", { name: "Lewati" });
+    expect(skip.className).toContain("min-h-target-min min-w-target-min");
+    fireEvent.click(skip);
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     // Drawn behind the thanks, the card is read from its heading once they are gone.
     const heading = screen.getByRole("heading", { name: "Terima kasih, laporan Anda sudah kami terima" });
