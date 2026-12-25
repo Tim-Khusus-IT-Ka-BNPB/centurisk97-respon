@@ -138,12 +138,8 @@
           "name": "case_access_file_id_case_file_id_fk",
           "tableFrom": "case_access",
           "tableTo": "case_file",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -262,12 +258,8 @@
           "name": "case_file_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "case_file",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -277,9 +269,7 @@
         "case_file_ticket_number_unique": {
           "name": "case_file_ticket_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "ticket_number"
-          ]
+          "columns": ["ticket_number"]
         }
       },
       "policies": {},
@@ -421,12 +411,8 @@
           "name": "case_media_record_id_case_record_id_fk",
           "tableFrom": "case_media",
           "tableTo": "case_record",
-          "columnsFrom": [
-            "record_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["record_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -434,12 +420,8 @@
           "name": "case_media_file_id_case_file_id_fk",
           "tableFrom": "case_media",
           "tableTo": "case_file",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -552,12 +534,8 @@
           "name": "case_member_file_id_case_file_id_fk",
           "tableFrom": "case_member",
           "tableTo": "case_file",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -567,16 +545,12 @@
         "case_member_link_hash_unique": {
           "name": "case_member_link_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "link_hash"
-          ]
+          "columns": ["link_hash"]
         },
         "case_member_session_hash_unique": {
           "name": "case_member_session_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "session_hash"
-          ]
+          "columns": ["session_hash"]
         }
       },
       "policies": {},
@@ -688,12 +662,8 @@
           "name": "case_record_file_id_case_file_id_fk",
           "tableFrom": "case_record",
           "tableTo": "case_file",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -703,19 +673,12 @@
         "case_record_file_id_kind_seq_unique": {
           "name": "case_record_file_id_kind_seq_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "file_id",
-            "kind",
-            "seq"
-          ]
+          "columns": ["file_id", "kind", "seq"]
         },
         "case_record_file_id_client_id_unique": {
           "name": "case_record_file_id_client_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "file_id",
-            "client_id"
-          ]
+          "columns": ["file_id", "client_id"]
         }
       },
       "policies": {},
@@ -817,12 +780,8 @@
           "name": "case_trail_file_id_case_file_id_fk",
           "tableFrom": "case_trail",
           "tableTo": "case_file",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -885,12 +844,8 @@
           "name": "case_version_file_id_case_file_id_fk",
           "tableFrom": "case_version",
           "tableTo": "case_file",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -898,10 +853,7 @@
       "compositePrimaryKeys": {
         "case_version_file_id_version_pk": {
           "name": "case_version_file_id_version_pk",
-          "columns": [
-            "file_id",
-            "version"
-          ]
+          "columns": ["file_id", "version"]
         }
       },
       "uniqueConstraints": {},
@@ -1036,12 +988,8 @@
           "name": "case_video_upload_file_id_case_file_id_fk",
           "tableFrom": "case_video_upload",
           "tableTo": "case_file",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1049,12 +997,8 @@
           "name": "case_video_upload_record_id_case_record_id_fk",
           "tableFrom": "case_video_upload",
           "tableTo": "case_record",
-          "columnsFrom": [
-            "record_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["record_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1064,9 +1008,7 @@
         "case_video_upload_store_key_unique": {
           "name": "case_video_upload_store_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "store_key"
-          ]
+          "columns": ["store_key"]
         }
       },
       "policies": {},
@@ -1241,9 +1183,7 @@
         "device_key_fingerprint_unique": {
           "name": "device_key_fingerprint_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "key_fingerprint"
-          ]
+          "columns": ["key_fingerprint"]
         }
       },
       "policies": {},
@@ -1375,12 +1315,8 @@
           "name": "draft_message_draft_id_report_draft_id_fk",
           "tableFrom": "draft_message",
           "tableTo": "report_draft",
-          "columnsFrom": [
-            "draft_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["draft_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1390,10 +1326,7 @@
         "draft_message_draft_id_seq_unique": {
           "name": "draft_message_draft_id_seq_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "draft_id",
-            "seq"
-          ]
+          "columns": ["draft_id", "seq"]
         }
       },
       "policies": {},
@@ -1534,12 +1467,8 @@
           "name": "draft_photo_draft_id_report_draft_id_fk",
           "tableFrom": "draft_photo",
           "tableTo": "report_draft",
-          "columnsFrom": [
-            "draft_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["draft_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1549,9 +1478,7 @@
         "draft_photo_store_key_unique": {
           "name": "draft_photo_store_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "store_key"
-          ]
+          "columns": ["store_key"]
         }
       },
       "policies": {},
@@ -1692,12 +1619,8 @@
           "name": "draft_video_draft_id_report_draft_id_fk",
           "tableFrom": "draft_video",
           "tableTo": "report_draft",
-          "columnsFrom": [
-            "draft_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["draft_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1707,9 +1630,7 @@
         "draft_video_store_key_unique": {
           "name": "draft_video_store_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "store_key"
-          ]
+          "columns": ["store_key"]
         }
       },
       "policies": {},
@@ -1999,12 +1920,8 @@
           "name": "feed_comment_decision_comment_id_feed_comment_id_fk",
           "tableFrom": "feed_comment_decision",
           "tableTo": "feed_comment",
-          "columnsFrom": [
-            "comment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["comment_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2012,12 +1929,8 @@
           "name": "feed_comment_decision_figure_id_feed_comment_figure_id_fk",
           "tableFrom": "feed_comment_decision",
           "tableTo": "feed_comment_figure",
-          "columnsFrom": [
-            "figure_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["figure_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2100,12 +2013,8 @@
           "name": "feed_comment_figure_comment_id_feed_comment_id_fk",
           "tableFrom": "feed_comment_figure",
           "tableTo": "feed_comment",
-          "columnsFrom": [
-            "comment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["comment_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2115,10 +2024,7 @@
         "feed_comment_figure_comment_id_figure_unique": {
           "name": "feed_comment_figure_comment_id_figure_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "comment_id",
-            "figure"
-          ]
+          "columns": ["comment_id", "figure"]
         }
       },
       "policies": {},
@@ -2171,12 +2077,8 @@
           "name": "feed_comment_report_comment_id_feed_comment_id_fk",
           "tableFrom": "feed_comment_report",
           "tableTo": "feed_comment",
-          "columnsFrom": [
-            "comment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["comment_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2184,10 +2086,7 @@
       "compositePrimaryKeys": {
         "feed_comment_report_comment_id_reporter_key_pk": {
           "name": "feed_comment_report_comment_id_reporter_key_pk",
-          "columns": [
-            "comment_id",
-            "reporter_key"
-          ]
+          "columns": ["comment_id", "reporter_key"]
         }
       },
       "uniqueConstraints": {},
@@ -2305,12 +2204,8 @@
           "name": "field_check_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "field_check",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2402,12 +2297,8 @@
           "name": "handling_action_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "handling_action",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2417,10 +2308,7 @@
         "handling_action_ticket_number_label_unique": {
           "name": "handling_action_ticket_number_label_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "ticket_number",
-            "label"
-          ]
+          "columns": ["ticket_number", "label"]
         }
       },
       "policies": {},
@@ -2532,12 +2420,8 @@
           "name": "handling_proof_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "handling_proof",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2547,9 +2431,7 @@
         "handling_proof_store_key_unique": {
           "name": "handling_proof_store_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "store_key"
-          ]
+          "columns": ["store_key"]
         }
       },
       "policies": {},
@@ -2805,12 +2687,8 @@
           "name": "missing_person_reporter_id_reporter_id_fk",
           "tableFrom": "missing_person",
           "tableTo": "reporter",
-          "columnsFrom": [
-            "reporter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reporter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2922,12 +2800,8 @@
           "name": "missing_person_history_missing_id_missing_person_id_fk",
           "tableFrom": "missing_person_history",
           "tableTo": "missing_person",
-          "columnsFrom": [
-            "missing_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["missing_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2966,10 +2840,7 @@
       "compositePrimaryKeys": {
         "model_usage_number_key_wib_date_pk": {
           "name": "model_usage_number_key_wib_date_pk",
-          "columns": [
-            "number_key",
-            "wib_date"
-          ]
+          "columns": ["number_key", "wib_date"]
         }
       },
       "uniqueConstraints": {},
@@ -3092,12 +2963,8 @@
           "name": "notice_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "notice",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3105,12 +2972,8 @@
           "name": "notice_reply_id_report_reply_id_fk",
           "tableFrom": "notice",
           "tableTo": "report_reply",
-          "columnsFrom": [
-            "reply_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reply_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3214,12 +3077,8 @@
           "name": "officer_number_view_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "officer_number_view",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3295,12 +3154,8 @@
           "name": "offline_send_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "offline_send",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3423,14 +3278,8 @@
           "name": "place_district_regency_fk",
           "tableFrom": "place_district",
           "tableTo": "place_regency",
-          "columnsFrom": [
-            "snapshot_id",
-            "regency_code"
-          ],
-          "columnsTo": [
-            "snapshot_id",
-            "code"
-          ],
+          "columnsFrom": ["snapshot_id", "regency_code"],
+          "columnsTo": ["snapshot_id", "code"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3438,10 +3287,7 @@
       "compositePrimaryKeys": {
         "place_district_snapshot_id_code_pk": {
           "name": "place_district_snapshot_id_code_pk",
-          "columns": [
-            "snapshot_id",
-            "code"
-          ]
+          "columns": ["snapshot_id", "code"]
         }
       },
       "uniqueConstraints": {},
@@ -3511,12 +3357,8 @@
           "name": "place_regency_snapshot_id_place_snapshot_id_fk",
           "tableFrom": "place_regency",
           "tableTo": "place_snapshot",
-          "columnsFrom": [
-            "snapshot_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["snapshot_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3524,10 +3366,7 @@
       "compositePrimaryKeys": {
         "place_regency_snapshot_id_code_pk": {
           "name": "place_regency_snapshot_id_code_pk",
-          "columns": [
-            "snapshot_id",
-            "code"
-          ]
+          "columns": ["snapshot_id", "code"]
         }
       },
       "uniqueConstraints": {},
@@ -3752,12 +3591,8 @@
           "name": "place_village_snapshot_id_place_snapshot_id_fk",
           "tableFrom": "place_village",
           "tableTo": "place_snapshot",
-          "columnsFrom": [
-            "snapshot_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["snapshot_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3765,14 +3600,8 @@
           "name": "place_village_regency_fk",
           "tableFrom": "place_village",
           "tableTo": "place_regency",
-          "columnsFrom": [
-            "snapshot_id",
-            "regency_code"
-          ],
-          "columnsTo": [
-            "snapshot_id",
-            "code"
-          ],
+          "columnsFrom": ["snapshot_id", "regency_code"],
+          "columnsTo": ["snapshot_id", "code"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3780,10 +3609,7 @@
       "compositePrimaryKeys": {
         "place_village_snapshot_id_code_pk": {
           "name": "place_village_snapshot_id_code_pk",
-          "columns": [
-            "snapshot_id",
-            "code"
-          ]
+          "columns": ["snapshot_id", "code"]
         }
       },
       "uniqueConstraints": {},
@@ -3889,14 +3715,8 @@
           "name": "place_village_shape_village_fk",
           "tableFrom": "place_village_shape",
           "tableTo": "place_village",
-          "columnsFrom": [
-            "snapshot_id",
-            "code"
-          ],
-          "columnsTo": [
-            "snapshot_id",
-            "code"
-          ],
+          "columnsFrom": ["snapshot_id", "code"],
+          "columnsTo": ["snapshot_id", "code"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3904,10 +3724,7 @@
       "compositePrimaryKeys": {
         "place_village_shape_snapshot_id_code_pk": {
           "name": "place_village_shape_snapshot_id_code_pk",
-          "columns": [
-            "snapshot_id",
-            "code"
-          ]
+          "columns": ["snapshot_id", "code"]
         }
       },
       "uniqueConstraints": {},
@@ -4004,12 +3821,8 @@
           "name": "proof_publication_proof_id_handling_proof_id_fk",
           "tableFrom": "proof_publication",
           "tableTo": "handling_proof",
-          "columnsFrom": [
-            "proof_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["proof_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4070,11 +3883,7 @@
       "compositePrimaryKeys": {
         "rate_counter_limit_id_subject_key_window_start_pk": {
           "name": "rate_counter_limit_id_subject_key_window_start_pk",
-          "columns": [
-            "limit_id",
-            "subject_key",
-            "window_start"
-          ]
+          "columns": ["limit_id", "subject_key", "window_start"]
         }
       },
       "uniqueConstraints": {},
@@ -4516,12 +4325,8 @@
           "name": "report_draft_id_report_draft_id_fk",
           "tableFrom": "report",
           "tableTo": "report_draft",
-          "columnsFrom": [
-            "draft_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["draft_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4529,12 +4334,8 @@
           "name": "report_reporter_id_reporter_id_fk",
           "tableFrom": "report",
           "tableTo": "reporter",
-          "columnsFrom": [
-            "reporter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reporter_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4544,16 +4345,12 @@
         "report_ticket_number_unique": {
           "name": "report_ticket_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "ticket_number"
-          ]
+          "columns": ["ticket_number"]
         },
         "report_draft_id_unique": {
           "name": "report_draft_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "draft_id"
-          ]
+          "columns": ["draft_id"]
         }
       },
       "policies": {},
@@ -4618,12 +4415,8 @@
           "name": "report_backing_report_id_report_id_fk",
           "tableFrom": "report_backing",
           "tableTo": "report",
-          "columnsFrom": [
-            "report_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["report_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4770,12 +4563,8 @@
           "name": "report_doubt_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "report_doubt",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5043,12 +4832,8 @@
           "name": "report_draft_reporter_id_reporter_id_fk",
           "tableFrom": "report_draft",
           "tableTo": "reporter",
-          "columnsFrom": [
-            "reporter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reporter_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5056,12 +4841,8 @@
           "name": "report_draft_profile_id_reporter_profile_id_fk",
           "tableFrom": "report_draft",
           "tableTo": "reporter_profile",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5069,12 +4850,8 @@
           "name": "report_draft_follow_up_of_report_id_fk",
           "tableFrom": "report_draft",
           "tableTo": "report",
-          "columnsFrom": [
-            "follow_up_of"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["follow_up_of"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5208,12 +4985,8 @@
           "name": "report_estimate_report_id_report_id_fk",
           "tableFrom": "report_estimate",
           "tableTo": "report",
-          "columnsFrom": [
-            "report_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["report_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5274,12 +5047,8 @@
           "name": "report_event_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "report_event",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5340,12 +5109,8 @@
           "name": "report_link_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "report_link",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5353,12 +5118,8 @@
           "name": "report_link_same_as_ticket_ticket_number_fk",
           "tableFrom": "report_link",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "same_as"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["same_as"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5410,12 +5171,8 @@
           "name": "report_news_report_id_report_id_fk",
           "tableFrom": "report_news",
           "tableTo": "report",
-          "columnsFrom": [
-            "report_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["report_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5479,12 +5236,8 @@
           "name": "report_quake_report_id_report_id_fk",
           "tableFrom": "report_quake",
           "tableTo": "report",
-          "columnsFrom": [
-            "report_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["report_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5537,12 +5290,8 @@
           "name": "report_rating_report_id_report_id_fk",
           "tableFrom": "report_rating",
           "tableTo": "report",
-          "columnsFrom": [
-            "report_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["report_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5632,12 +5381,8 @@
           "name": "report_reading_report_id_report_id_fk",
           "tableFrom": "report_reading",
           "tableTo": "report",
-          "columnsFrom": [
-            "report_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["report_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5728,12 +5473,8 @@
           "name": "report_reply_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "report_reply",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5796,12 +5537,8 @@
           "name": "report_taker_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "report_taker",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5809,10 +5546,7 @@
       "compositePrimaryKeys": {
         "report_taker_ticket_number_area_pk": {
           "name": "report_taker_ticket_number_area_pk",
-          "columns": [
-            "ticket_number",
-            "area"
-          ]
+          "columns": ["ticket_number", "area"]
         }
       },
       "uniqueConstraints": {},
@@ -5998,12 +5732,8 @@
           "name": "report_version_report_id_report_id_fk",
           "tableFrom": "report_version",
           "tableTo": "report",
-          "columnsFrom": [
-            "report_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["report_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6011,10 +5741,7 @@
       "compositePrimaryKeys": {
         "report_version_report_id_version_pk": {
           "name": "report_version_report_id_version_pk",
-          "columns": [
-            "report_id",
-            "version"
-          ]
+          "columns": ["report_id", "version"]
         }
       },
       "uniqueConstraints": {},
@@ -6071,9 +5798,7 @@
         "reporter_number_key_unique": {
           "name": "reporter_number_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "number_key"
-          ]
+          "columns": ["number_key"]
         }
       },
       "policies": {},
@@ -6142,12 +5867,8 @@
           "name": "reporter_consent_profile_id_reporter_profile_id_fk",
           "tableFrom": "reporter_consent",
           "tableTo": "reporter_profile",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6250,12 +5971,8 @@
           "name": "reporter_profile_reporter_id_reporter_id_fk",
           "tableFrom": "reporter_profile",
           "tableTo": "reporter",
-          "columnsFrom": [
-            "reporter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reporter_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6263,12 +5980,8 @@
           "name": "reporter_profile_device_id_device_id_fk",
           "tableFrom": "reporter_profile",
           "tableTo": "device",
-          "columnsFrom": [
-            "device_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["device_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6278,10 +5991,7 @@
         "reporter_profile_reporter_id_owner_slot_unique": {
           "name": "reporter_profile_reporter_id_owner_slot_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "reporter_id",
-            "owner_slot"
-          ]
+          "columns": ["reporter_id", "owner_slot"]
         }
       },
       "policies": {},
@@ -6402,12 +6112,8 @@
           "name": "seeded_session_reporter_id_reporter_id_fk",
           "tableFrom": "seeded_session",
           "tableTo": "reporter",
-          "columnsFrom": [
-            "reporter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reporter_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6552,10 +6258,7 @@
       "compositePrimaryKeys": {
         "signal_source_key_pk": {
           "name": "signal_source_key_pk",
-          "columns": [
-            "source",
-            "key"
-          ]
+          "columns": ["source", "key"]
         }
       },
       "uniqueConstraints": {},
@@ -6704,12 +6407,8 @@
           "name": "staff_action_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "staff_action",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6927,12 +6626,8 @@
           "name": "staff_session_staff_id_staff_member_id_fk",
           "tableFrom": "staff_session",
           "tableTo": "staff_member",
-          "columnsFrom": [
-            "staff_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["staff_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7244,12 +6939,8 @@
           "name": "ticket_ticket_number_report_ticket_number_fk",
           "tableFrom": "ticket",
           "tableTo": "report",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7257,12 +6948,8 @@
           "name": "ticket_report_id_report_id_fk",
           "tableFrom": "ticket",
           "tableTo": "report",
-          "columnsFrom": [
-            "report_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["report_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7272,9 +6959,7 @@
         "ticket_report_id_unique": {
           "name": "ticket_report_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "report_id"
-          ]
+          "columns": ["report_id"]
         }
       },
       "policies": {},
@@ -7468,12 +7153,8 @@
           "name": "ticket_history_ticket_number_ticket_ticket_number_fk",
           "tableFrom": "ticket_history",
           "tableTo": "ticket",
-          "columnsFrom": [
-            "ticket_number"
-          ],
-          "columnsTo": [
-            "ticket_number"
-          ],
+          "columnsFrom": ["ticket_number"],
+          "columnsTo": ["ticket_number"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7564,12 +7245,8 @@
           "name": "turn_reply_draft_id_report_draft_id_fk",
           "tableFrom": "turn_reply",
           "tableTo": "report_draft",
-          "columnsFrom": [
-            "draft_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["draft_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7577,10 +7254,7 @@
       "compositePrimaryKeys": {
         "turn_reply_draft_id_turn_key_pk": {
           "name": "turn_reply_draft_id_turn_key_pk",
-          "columns": [
-            "draft_id",
-            "turn_key"
-          ]
+          "columns": ["draft_id", "turn_key"]
         }
       },
       "uniqueConstraints": {},
@@ -7685,12 +7359,8 @@
           "name": "video_upload_draft_id_report_draft_id_fk",
           "tableFrom": "video_upload",
           "tableTo": "report_draft",
-          "columnsFrom": [
-            "draft_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["draft_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7700,9 +7370,7 @@
         "video_upload_store_key_unique": {
           "name": "video_upload_store_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "store_key"
-          ]
+          "columns": ["store_key"]
         }
       },
       "policies": {},
@@ -7764,12 +7432,7 @@
       "compositePrimaryKeys": {
         "warning_daily_device_regency_code_hazard_wib_date_pk": {
           "name": "warning_daily_device_regency_code_hazard_wib_date_pk",
-          "columns": [
-            "device",
-            "regency_code",
-            "hazard",
-            "wib_date"
-          ]
+          "columns": ["device", "regency_code", "hazard", "wib_date"]
         }
       },
       "uniqueConstraints": {},
@@ -7933,11 +7596,7 @@
       "compositePrimaryKeys": {
         "warning_queue_device_regency_code_hazard_pk": {
           "name": "warning_queue_device_regency_code_hazard_pk",
-          "columns": [
-            "device",
-            "regency_code",
-            "hazard"
-          ]
+          "columns": ["device", "regency_code", "hazard"]
         }
       },
       "uniqueConstraints": {},
@@ -7984,11 +7643,7 @@
       "compositePrimaryKeys": {
         "warning_sent_regency_code_hazard_date_pk": {
           "name": "warning_sent_regency_code_hazard_date_pk",
-          "columns": [
-            "regency_code",
-            "hazard",
-            "date"
-          ]
+          "columns": ["regency_code", "hazard", "date"]
         }
       },
       "uniqueConstraints": {},
@@ -8089,10 +7744,7 @@
       "compositePrimaryKeys": {
         "warning_subscription_endpoint_district_code_pk": {
           "name": "warning_subscription_endpoint_district_code_pk",
-          "columns": [
-            "endpoint",
-            "district_code"
-          ]
+          "columns": ["endpoint", "district_code"]
         }
       },
       "uniqueConstraints": {},
