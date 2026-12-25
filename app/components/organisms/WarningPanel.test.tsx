@@ -1,6 +1,9 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { makeText } from "../../../src/copy/text";
 import type { PushBrowser } from "../../lib/push";
+import { TextContext } from "../../lib/text";
+import { PAGE_TEXTS, pickTexts } from "../../lib/texts.server";
 import { renderPage } from "../../testing/render";
 import { WarningPanel } from "./WarningPanel";
 
@@ -62,13 +65,50 @@ const fakePush = (over: Partial<PushBrowser> & { subscribed?: boolean } = {}): P
   };
 };
 
-const draw = (push: PushBrowser) => renderPage(<WarningPanel push={push} />, { path: "/info" });
+// Answers that come when the test lets them, by the address asked.
+function later() {
+  const waiting: { url: string; give: (body: unknown, status?: number) => Promise<void> }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      return new Promise<Response>((resolve) => {
+        const give = (body: unknown, status = 200) =>
+          act(async () => resolve(new Response(JSON.stringify(body), { status })));
+        waiting.push({ url, give });
+      });
+    }),
+  );
+  return (part: string) => waiting.findLast(({ url }) => url.includes(part)) as (typeof waiting)[number];
+}
+const place = (code: string, name: string) => ({ ...SEARCH.items[1], code, name });
+const four = { ...SEARCH, items: ["01", "02", "03", "04"].map((n) => place(`11.08.${n}`, `D${n}`)) };
+const field = () => screen.getByRole("searchbox", { name: "Cari kecamatan atau desa" }) as HTMLInputElement;
+const look = (word: string) => {
+  fireEvent.change(field(), { target: { value: word } });
+  fireEvent.click(screen.getByRole("button", { name: "Cari" }));
+};
+const ask = async () => fireEvent.click(await screen.findByRole("button", { name: "Nyalakan peringatan" }));
+const row = async (name: string) =>
+  within((await screen.findByText(`Kec. ${name}, Aceh Utara`)) as HTMLElement).getByRole("button");
+const legend = () => screen.getByText(/^Kecamatan dipilih/);
+const KEYED = { "GET /api/warnings/key": { status: 200, body: { publicKey: KEY } } };
+
+// Only the words the page is given, so a part that needs another fails here.
+const draw = (push: PushBrowser) =>
+  renderPage(
+    <TextContext.Provider value={makeText(pickTexts(PAGE_TEXTS.info))}>
+      <WarningPanel push={push} />
+    </TextContext.Provider>,
+    { path: "/info" },
+  );
 const sentBody = (method: string, path: string) =>
   JSON.parse(calls.find((call) => call.init?.method === method && call.url === path)?.init?.body as string);
 
 afterEach(() => {
   calls.length = 0;
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("warnings to this phone", () => {
@@ -95,8 +135,12 @@ describe("warnings to this phone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cari" }));
     const found = await screen.findByText("Kec. Lhoksukon, Aceh Utara");
     expect(screen.getByText("Kec. Baktiya, Aceh Utara")).toBeTruthy();
-    fireEvent.click(within(found).getByRole("button", { name: "Tambah" }));
-    fireEvent.click(within(found).getByRole("button", { name: "Tambah" }));
+    const add = within(found).getByRole("button", { name: "Tambah" });
+    add.focus();
+    fireEvent.click(add);
+    // The row pressed says so itself, and a second press neither adds it again nor takes it off.
+    expect([add.textContent, add.ariaDisabled, document.activeElement]).toEqual(["dipilih", "true", add]);
+    fireEvent.click(add);
     expect(screen.getByText("Kecamatan dipilih, 1 dari 3")).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "Asap" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Angin kencang" }));
@@ -230,7 +274,10 @@ describe("warnings to this phone", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Nyalakan peringatan" }));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ab" } });
     fireEvent.keyDown(screen.getByRole("searchbox"), { key: "a" });
+    expect(screen.queryByText("Ketik paling sedikit 3 huruf.")).toBeNull();
     fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
+    expect(screen.getByRole("status").textContent).toBe("Ketik paling sedikit 3 huruf.");
+    expect(document.activeElement).toBe(field());
     expect(calls.some((call) => call.url.startsWith("/api/places"))).toBe(false);
     answer({
       "GET /api/warnings/key": { status: 200, body: { publicKey: KEY } },
@@ -278,12 +325,59 @@ describe("warnings to this phone", () => {
     expect(supported).not.toHaveBeenCalled();
   });
 
-  test("a search that finds nothing, or cannot be read, says none match", async () => {
-    answer({ "GET /api/warnings/key": { status: 200, body: { publicKey: KEY } } });
+  test("a search that finds nothing says none match, one out of reach or over its limit says that", async () => {
+    answer({ ...KEYED, "GET /api/places/search": { status: 200, body: { ...SEARCH, items: [] } } });
     draw(fakePush());
-    fireEvent.click(await screen.findByRole("button", { name: "Nyalakan peringatan" }));
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzzz" } });
-    fireEvent.click(screen.getByRole("button", { name: "Cari" }));
+    await ask();
+    look("zzzz");
     expect(await screen.findByText("Tidak ada kecamatan yang cocok. Periksa ejaannya.")).toBeTruthy();
+    answer(KEYED);
+    look("baktiya");
+    expect(await screen.findByText(/^Pencarian wilayah belum bisa dijangkau sekarang/)).toBeTruthy();
+    const limit = {
+      error: { code: "limit.address.searches", copyKey: "limit.address.searches", params: { limit: 60 } },
+      retryAt: null,
+    };
+    answer({ ...KEYED, "GET /api/places/search": { status: 429, body: limit } });
+    look("baktiya");
+    expect(await screen.findByText(/pencarian tempat dari jaringan ini dibatasi 60 per jam/)).toBeTruthy();
+  });
+
+  test("while it searches the button says so and the list before is gone; only the last word's answer shows", async () => {
+    const asked = later();
+    draw(fakePush());
+    await waitFor(() => expect(asked("key")).toBeTruthy());
+    await asked("key").give({ publicKey: KEY });
+    await ask();
+    look("lamongan");
+    const first = asked("lamongan");
+    const button = screen.getByRole("button", { name: "Memuat..." });
+    // Pressed again it asks nothing more.
+    fireEvent.click(button);
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(calls.filter(({ url }) => url.includes("search"))).toHaveLength(1);
+    look("pontianak");
+    await asked("pontianak").give({ ...SEARCH, items: [place("61.71.01", "Pontianak")] });
+    await first.give({ ...SEARCH, items: [place("35.24.01", "Lamongan")] });
+    expect(await row("Pontianak")).toBeTruthy();
+    expect(screen.queryByText(/Kec\. Lamongan/)).toBeNull();
+    look("babat");
+    expect(screen.queryByText(/Kec\. Pontianak/)).toBeNull();
+  });
+
+  test("the button of a kecamatan taken off, or of the third added, is gone: the focus goes to the chosen ones", async () => {
+    answer({ ...KEYED, "GET /api/places/search": { status: 200, body: four } });
+    draw(fakePush());
+    await ask();
+    look("baktiya");
+    for (const name of ["D01", "D02"]) fireEvent.click(await row(name));
+    expect(document.activeElement).not.toBe(legend());
+    fireEvent.click(await row("D03"));
+    expect([legend().textContent, document.activeElement]).toEqual(["Kecamatan dipilih, 3 dari 3", legend()]);
+    screen.getByRole("radio", { name: "Awas" }).focus();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus Kec. D02" }));
+    expect([legend().textContent, document.activeElement]).toEqual(["Kecamatan dipilih, 2 dari 3", legend()]);
+    // The list is there again, each row as it stands.
+    expect([(await row("D01")).textContent, (await row("D02")).textContent]).toEqual(["dipilih", "Tambah"]);
   });
 });

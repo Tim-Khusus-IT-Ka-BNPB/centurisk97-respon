@@ -1,10 +1,12 @@
 import { Button, Icon, Notice } from "@centurisk97/platform/kit";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
 import type { PlaceResults } from "../../../src/contract/card";
 import { ALL_HAZARDS, MAX_DISTRICTS, WARNING_HAZARDS } from "../../../src/domain/warnings";
-import { getJson, postJson, postOnly, putJson } from "../../lib/clientApi";
+import { type Answer, getJson, postJson, postOnly, putJson } from "../../lib/clientApi";
 import { SECTION_TITLE } from "../../lib/look";
+import { isLost, withinTimeout } from "../../lib/network";
 import { devicePush, type PushBrowser, type PushPhone } from "../../lib/push";
+import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 
 type District = { readonly code: string; readonly name: string; readonly regencyName?: string };
@@ -17,6 +19,12 @@ type Panel =
   | { readonly kind: "picking"; readonly before: View | null };
 
 type Said = "stopped" | "failed" | "needDistrict" | "needHazard" | "denied" | null;
+
+// An answer that a dead line never brings is one that did not come.
+const inTime = async <T,>(asked: Promise<Answer<T>>): Promise<Answer<T>> => {
+  const answer = await withinTimeout(asked);
+  return isLost(answer) ? { kind: "unreachable" } : answer;
+};
 
 type Found = District & { readonly regencyName: string };
 
@@ -32,55 +40,109 @@ const districtsOf = (items: PlaceResults["items"]): Found[] => [
   ).values(),
 ];
 
-function DistrictSearch({ onPick, full }: { readonly onPick: (district: District) => void; readonly full: boolean }) {
+// What the last press of the search came to; typing another word leaves it behind.
+type Search =
+  | { readonly kind: "asked" }
+  | { readonly kind: "found"; readonly districts: readonly Found[] }
+  | { readonly kind: "said"; readonly words: string };
+
+function DistrictSearch({
+  onPick,
+  picked,
+  field,
+}: {
+  readonly onPick: (district: District) => void;
+  readonly picked: readonly District[];
+  readonly field: RefObject<HTMLInputElement | null>;
+}) {
   const t = useText();
   const [query, setQuery] = useState("");
-  const [found, setFound] = useState<Found[] | null>(null);
-  const search = async () => {
-    if (query.trim().length < 3) return;
-    const answer = await getJson<PlaceResults>(`/places/search?q=${encodeURIComponent(query.trim())}`);
-    setFound(answer.kind === "ok" ? districtsOf(answer.body.items) : []);
+  const [search, setSearch] = useState<Search | null>(null);
+  // The search whose answer is waited for: an earlier one's comes to nothing.
+  const latest = useRef<Search | null>(null);
+  const settle = (next: Search | null) => {
+    latest.current = next;
+    setSearch(next);
   };
-  if (full) return <p className="text-meta text-muted">{t("info.warn.full")}</p>;
+  const find = async () => {
+    if (search?.kind === "asked") return;
+    const word = query.trim();
+    if (word.length < 3) {
+      settle({ kind: "said", words: t("info.search.short") });
+      field.current?.focus();
+      return;
+    }
+    const asked: Search = { kind: "asked" };
+    settle(asked);
+    const answer = await inTime(getJson<PlaceResults>(`/places/search?q=${encodeURIComponent(word)}`));
+    if (latest.current !== asked) return;
+    if (answer.kind === "refused" && answer.status === 429)
+      return settle({ kind: "said", words: limitText(t, answer.envelope, Date.now()) });
+    if (answer.kind !== "ok") return settle({ kind: "said", words: t("info.search.unreachable") });
+    const districts = districtsOf(answer.body.items);
+    settle(districts.length === 0 ? { kind: "said", words: t("info.warn.search.none") } : { kind: "found", districts });
+  };
+  if (picked.length >= MAX_DISTRICTS) return <p className="text-meta text-muted">{t("info.warn.full")}</p>;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="font-semibold">{t("info.warn.search.label")}</span>
           <input
+            ref={field}
             type="search"
             value={query}
-            minLength={3}
             maxLength={60}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              settle(null);
+            }}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
-                void search();
+                void find();
               }
             }}
             className="min-h-target rounded-control border border-control bg-surface px-3 text-ink"
           />
         </label>
-        <Button type="button" variant="secondary" onClick={() => void search()}>
+        <Button
+          type="button"
+          variant="secondary"
+          busyLabel={search?.kind === "asked" ? t("common.loading") : null}
+          onClick={() => void find()}
+        >
           {t("info.warn.search.submit")}
         </Button>
       </div>
-      {found?.length === 0 ? <p className="text-meta text-muted">{t("info.warn.search.none")}</p> : null}
-      {found && found.length > 0 ? (
+      <p role="status" className="text-meta text-muted empty:hidden">
+        {search?.kind === "said" ? search.words : null}
+      </p>
+      {search?.kind === "found" ? (
         <ul className="flex flex-col gap-2">
-          {found.map((district) => (
-            <li
-              key={district.code}
-              className="flex items-center justify-between gap-3 rounded-control border border-line px-3 py-1.5"
-            >
-              {t("info.warn.district", { name: district.name, regency: district.regencyName })}
-              <Button type="button" variant="secondary" size="min" onClick={() => onPick(district)}>
-                <Icon name="plus" className="size-4" />
-                {t("info.warn.add")}
-              </Button>
-            </li>
-          ))}
+          {search.districts.map((district) => {
+            const isPicked = picked.some((one) => one.code === district.code);
+            return (
+              <li
+                key={district.code}
+                className="flex items-center justify-between gap-3 rounded-control border border-line px-3 py-1.5"
+              >
+                {t("info.warn.district", { name: district.name, regency: district.regencyName })}
+                {/* A second press adds nothing and takes nothing off: that is the chosen one's own button above. */}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="min"
+                  aria-disabled={isPicked ? true : undefined}
+                  className="shrink-0 aria-disabled:cursor-default aria-disabled:border-transparent aria-disabled:bg-selected aria-disabled:text-primary"
+                  onClick={isPicked ? undefined : () => onPick(district)}
+                >
+                  <Icon name={isPicked ? "check" : "plus"} className="size-4" />
+                  {t(isPicked ? "feed.filter.selected" : "info.warn.add")}
+                </Button>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </div>
@@ -111,6 +173,9 @@ function Picker({
   // It opens in place of the button pressed, which held the focus.
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => form.current?.focus(), []);
+  const place = useRef<HTMLInputElement>(null);
+  // Over the chosen ones, for the focus of a button that goes: one taken off, or the last that could be added.
+  const chosen = useRef<HTMLLegendElement>(null);
   return (
     <form
       ref={form}
@@ -121,7 +186,9 @@ function Picker({
       noValidate
     >
       <fieldset className="flex min-w-0 flex-col gap-2 md:max-lg:col-span-2">
-        <legend className="mb-2 font-semibold">{t("info.warn.picked", { count: districts.length })}</legend>
+        <legend ref={chosen} tabIndex={-1} className="mb-2 font-semibold">
+          {t("info.warn.picked", { count: districts.length })}
+        </legend>
         {districts.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
             {districts.map((district) => (
@@ -131,7 +198,10 @@ function Picker({
                   variant="secondary"
                   size="min"
                   aria-label={t("info.warn.remove", { name: district.name })}
-                  onClick={() => setDistricts(districts.filter((one) => one.code !== district.code))}
+                  onClick={() => {
+                    setDistricts(districts.filter((one) => one.code !== district.code));
+                    chosen.current?.focus();
+                  }}
                 >
                   {district.name}
                   <Icon name="circleX" className="size-4" />
@@ -141,10 +211,12 @@ function Picker({
           </ul>
         ) : null}
         <DistrictSearch
-          full={districts.length >= MAX_DISTRICTS}
-          onPick={(district) =>
-            setDistricts(districts.some((one) => one.code === district.code) ? districts : [...districts, district])
-          }
+          picked={districts}
+          field={place}
+          onPick={(district) => {
+            setDistricts([...districts, district]);
+            if (districts.length + 1 >= MAX_DISTRICTS) chosen.current?.focus();
+          }}
         />
         {said === "needDistrict" ? <p className="text-meta text-danger">{t("info.warn.needDistrict")}</p> : null}
       </fieldset>
