@@ -15,12 +15,11 @@ import type { EventTimeValue, PlaceValue } from "../domain/fieldState";
 import { checkForecastFile, warningsOf } from "../domain/forecast";
 import { impactOf } from "../domain/impact";
 import { regencyPoint } from "../domain/nationMap";
-import { DAY_MS } from "../domain/time";
 import { checkVolcanoFile, volcanoSummary } from "../domain/volcano";
 import { hmacKey } from "../platform/keys";
 import type { StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
-import { CLUSTER_DAYS, clusterMap } from "./clusters";
+import { eventMap } from "./clusters";
 import { changeTicket, type DeskChange } from "./desk";
 import { at, draftZone } from "./draftView";
 import { FEED_KEPT } from "./kept";
@@ -119,7 +118,7 @@ export type ShownCard = {
 // newest the unfiltered feed reads: each by the key its id is made from. Kept as long as the feed.
 const standingCards = (bindings: ServiceBindings) =>
   bindings.edge.keep(`${FEED_KEPT} cards`, FEED_SECONDS, async () => {
-    const [shown, clusterOf] = await Promise.all([shownTickets(bindings.db), clusterMap(bindings)]);
+    const [shown, clusterOf] = await Promise.all([shownTickets(bindings.db), eventMap(bindings)]);
     return [...standingOf(shown, clusterOf).entries()].map(([key, row]) => ({
       key,
       tickets: membersOf(clusterOf, row.ticket_number),
@@ -151,23 +150,17 @@ export type FeedAnswer =
   | { readonly kind: "limit"; readonly refusal: LimitRefusal };
 
 // The feed's newest events of a period, each by its key and its newest handled report's ticket. They are cut only once
-// the reports are joined into events, so the thousands of one large disaster never push another event out. A report
-// older than the clusters reach is an event of its own, so of those no more are read than the feed shows.
+// the reports are joined into events, so the thousands of one large disaster never push another event out.
 async function newestStanding(
   { db, clock }: ServiceBindings,
   { hazardType, provinceCode, period }: FeedFilter,
   clusterOf: ReadonlyMap<string, Cluster>,
 ): Promise<ReadonlyMap<string, string>> {
-  const nowMs = clock.now();
   const of = { hazardType, provinceCode };
   const [latest] = period === "latest" ? await shownTickets(db, { ...of, most: 1 }) : [];
-  const sinceMs = feedSince(period, nowMs, latest ? Date.parse(latest.sent_at) : null);
-  const joinedMs = nowMs - CLUSTER_DAYS * DAY_MS;
-  const [recent, alone] = await Promise.all([
-    shownTickets(db, { ...of, since: new Date(Math.max(sinceMs ?? 0, joinedMs)) }),
-    shownTickets(db, { ...of, since: new Date(sinceMs ?? 0), before: new Date(joinedMs), most: FEED_MOST }),
-  ]);
-  const standing = [...standingOf([...recent, ...alone], clusterOf)].slice(0, FEED_MOST);
+  const sinceMs = feedSince(period, clock.now(), latest ? Date.parse(latest.sent_at) : null);
+  const shown = await shownTickets(db, { ...of, since: new Date(sinceMs ?? 0) });
+  const standing = [...standingOf(shown, clusterOf)].slice(0, FEED_MOST);
   return new Map(standing.map(([key, one]) => [one.ticket_number, key]));
 }
 
@@ -175,7 +168,7 @@ async function newestStanding(
 function feedOf(bindings: ServiceBindings, filter: FeedFilter): Promise<Feed> {
   const key = `${FEED_KEPT}?hazard=${filter.hazardType ?? ""}&province=${filter.provinceCode ?? ""}&period=${filter.period}`;
   return bindings.edge.keep(key, FEED_SECONDS, async (): Promise<Feed> => {
-    const clusterOf = await clusterMap(bindings);
+    const clusterOf = await eventMap(bindings);
     const keyOf = await newestStanding(bindings, filter, clusterOf);
     const tickets = [...keyOf.keys()];
     const [shown, proofs] = await Promise.all([
@@ -229,7 +222,7 @@ export async function feedCard(bindings: ServiceBindings, address: string, cardI
   if (card === null) return { kind: "notFound" };
   const [[row], clusterOf, proofs] = await Promise.all([
     shownReports(bindings.db, [card.ticketNumber]),
-    clusterMap(bindings),
+    eventMap(bindings),
     publicProofs(bindings.db, card.tickets),
   ]);
   // The kept cards may still name a report that left the feed by a change no officer made.

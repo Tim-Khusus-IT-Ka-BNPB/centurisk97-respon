@@ -34,7 +34,6 @@ export const shownTickets = (
     readonly hazardType?: string | null;
     readonly provinceCode?: string | null;
     readonly since?: Date;
-    readonly before?: Date;
     readonly most?: number;
   } = {},
 ) =>
@@ -45,7 +44,6 @@ export const shownTickets = (
         and (${filter.hazardType}::text is null or r.hazard_type = ${filter.hazardType})
         and (${filter.provinceCode}::text is null or r.province_code = ${filter.provinceCode})
         and (${filter.since}::timestamptz is null or r.sent_at >= ${filter.since})
-        and (${filter.before}::timestamptz is null or r.sent_at < ${filter.before})
       order by r.sent_at desc, r.ticket_number limit ${filter.most}`,
   );
 

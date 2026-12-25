@@ -356,7 +356,7 @@ describe("the public feed in a large disaster", () => {
   });
   afterEach(() => clock.set(start));
   // Handled reports written by the hundred, each with a number of its own, at the place of a report that was sent, one
-  // after another back in time from a moment.
+  // after another back in time from a moment, none with a time of its event but when it was sent.
   const many = (count: number, of: { hazard: string; like: string; at: number; apartMs: number }) => {
     const day = String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
     return query`with made as (
@@ -375,7 +375,7 @@ describe("the public feed in a large disaster", () => {
       ), versions as (
         insert into report_version (report_id, version, fields, reporter_name, reporter_number, reporter_role,
           privacy_version, consent_agreed_at, complete_percent, created_at)
-        select m.id, 1, v.fields, v.reporter_name, v.reporter_number, v.reporter_role, v.privacy_version, m.sent, 50, m.sent
+        select m.id, 1, v.fields - 'eventTime', v.reporter_name, v.reporter_number, v.reporter_role, v.privacy_version, m.sent, 50, m.sent
         from made m join report_version v on v.report_id = m.like_id
       )
       insert into ticket (ticket_number, report_id, status, updated_at, assigned_area, level, level_reasons, level_order)
@@ -402,9 +402,32 @@ describe("the public feed in a large disaster", () => {
     expect(card.json).toEqual(entries[0]);
   });
 
+  test("a disaster of any age is one entry, with the card it had from the start", async () => {
+    clock.set(start + 400 * DAY);
+    const { ticket } = await sentReport();
+    const at = clock.now();
+    // One lies across the 30 days the desk's clusters look back, one long before them.
+    await many(60, { hazard: "flood", like: ticket, at: at - 30 * DAY + 1_800_000, apartMs: 60_000 });
+    await many(150, { hazard: "landslide", like: ticket, at: at - 35 * DAY, apartMs: 60_000 });
+    await many(3, { hazard: "drought", like: ticket, at: at - 37 * DAY, apartMs: DAY });
+    const recent = async () => (await feed()).feed.entries.filter((one) => Date.parse(one.sentAt.utc) > at - 50 * DAY);
+    const entries = await recent();
+    expect(entries.map((one) => [one.hazardType, one.reporters])).toEqual([
+      ["flood", 60],
+      ["landslide", 150],
+      ["drought", null],
+      ["drought", null],
+      ["drought", null],
+    ]);
+    const card = await browser(fetchApi).call("GET", `/feed/cards/${entries[0]?.id}`);
+    expect(card.json).toEqual(entries[0]);
+    clock.set(at + 60 * DAY);
+    expect(await recent()).toEqual(entries);
+  });
+
   test("of more events than it shows, the feed holds the newest hundred, old ones too", async () => {
     clock.set(start + 200 * DAY);
-    // Abrasions are never joined, so each report is an event: some within the clusters' reach, the rest long before it.
+    // Abrasions are never joined, so each report is an event: some of this month, the rest long before it.
     const { ticket } = await sentReport();
     const newest = clock.now() - 2 * DAY;
     await many(130, { hazard: "tidalWaveAbrasion", like: ticket, at: newest, apartMs: DAY });

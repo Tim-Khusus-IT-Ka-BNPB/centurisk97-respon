@@ -6,8 +6,8 @@ import { DAY_MS } from "../domain/time";
 import type { ServiceBindings } from "./bindings";
 import { clustersKept } from "./kept";
 
-// Clusters are found among the reports of the last 30 days.
-export const CLUSTER_DAYS = 30;
+// The desk's clusters are found among the reports of the last 30 days.
+const CLUSTER_DAYS = 30;
 // A region's clusters are worked out once in this long, however many open the feed, a desk or a report then.
 const CLUSTER_SECONDS = 10;
 
@@ -26,17 +26,25 @@ export function clusterInput(row: ClusterRow): ClusterInput {
   };
 }
 
-// Each ticket's cluster among the recent reports of a region, or of all.
-export function clusterMap(
-  bindings: ServiceBindings,
-  scope: StaffScope = { level: "national" },
-): Promise<ReadonlyMap<string, Cluster>> {
-  return bindings.edge.keep(clustersKept(scope), CLUSTER_SECONDS, async () => {
-    const since = new Date(bindings.clock.now() - CLUSTER_DAYS * DAY_MS);
-    const [reports, links] = await Promise.all([
-      recentReports(bindings.db, since, scope),
-      recentLinks(bindings.db, since),
-    ]);
-    return clusterOfTicket(clustersOf(reports.map(clusterInput), links));
-  });
+async function clustersSince({ db }: ServiceBindings, since: Date, scope: StaffScope) {
+  const [reports, links] = await Promise.all([recentReports(db, since, scope), recentLinks(db, since)]);
+  return clusterOfTicket(clustersOf(reports.map(clusterInput), links));
 }
+
+const NATIONAL: StaffScope = { level: "national" };
+
+// Each ticket's cluster among the recent reports of a region, or of all.
+export const clusterMap = (
+  bindings: ServiceBindings,
+  scope: StaffScope = NATIONAL,
+): Promise<ReadonlyMap<string, Cluster>> =>
+  bindings.edge.keep(clustersKept(scope), CLUSTER_SECONDS, () =>
+    clustersSince(bindings, new Date(bindings.clock.now() - CLUSTER_DAYS * DAY_MS), scope),
+  );
+
+// Each ticket's event for the public, which looks back to the first report there is: one disaster is one event at any
+// age, with the card it had from the start.
+export const eventMap = (bindings: ServiceBindings): Promise<ReadonlyMap<string, Cluster>> =>
+  bindings.edge.keep(`${clustersKept(NATIONAL)} of any age`, CLUSTER_SECONDS, () =>
+    clustersSince(bindings, new Date(0), NATIONAL),
+  );
