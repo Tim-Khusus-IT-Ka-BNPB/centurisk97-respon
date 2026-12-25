@@ -281,11 +281,14 @@ describe("masking before the model and before storage", () => {
     expect(maskText("0812 3456 7890/0813 1111 2222, 081234567890,081311112222", nobody)).toBe(
       "[nomor HP]/[nomor HP], [nomor HP],[nomor HP]",
     );
-    for (const text of ["RT 08,09,10,11,12", "RT 08/09/10/11/12", "08,12,15,20,30 orang", "0812, 3456, 7890"])
+    for (const text of ["RT 08,09,10,11,12", "RT 08/09/10/11/12", "08,12,15,20,30 orang", "RT 08, 120, 150, 200, 300"])
       expect(maskText(text, nobody), text).toBe(text);
   });
 
   test("the figure beside an Indonesian number stays", () => {
+    expect(maskText("0812-3456-789, 300 orang, 0812-3456-789, 300 terjebak", nobody)).toBe(
+      "[nomor HP], 300 orang, [nomor HP], 300 terjebak",
+    );
     for (const number of ["081234567890", "0812 3456 7890", "0812-3456-789", "+62 812 3456 7890", "(0812) 3456 7890"])
       for (const rest of [
         ...[
@@ -356,13 +359,19 @@ describe("masking before the model and before storage", () => {
     for (const written of [
       ...["0812--3456--7890", "0812 . 3456 . 7890", "62_812_3456_7890", "+62/812/3456/7890", "+62_812_3456_7890"],
       ...["+62,812,3456,7890", "+62\n812\n3456\n7890", "0062/812/3456/7890"],
+      ...["0812, 3456, 7890", "+62 812, 3456, 7890"],
     ])
       expect(maskText(`telp ${written} ya`, nobody), written).toBe("telp [nomor HP] ya");
   });
 
   test("a mobile number with no 0 in front", () => {
-    for (const written of ["8123456789", "81234567890", "895345678901", "812 3456 7890", "812-3456-789"])
+    for (const written of ["8123456789", "81234567890", "895345678901", "812 3456 7890", "812-3456-789", "8120000100"])
       expect(maskText(`wa ${written} ya`, nobody), written).toBe("wa [nomor HP] ya");
+    for (const rest of ["jam 5", "rt 3", "km 12", "hari ini", "des"])
+      expect(maskText(`81234567890 ${rest}`, nobody), rest).toBe(`[nomor HP] ${rest}`);
+    // A sum of money.
+    for (const text of ["rugi 85000000000", "kerugian 8500000000 dan 3 jembatan", "8512345678 rupiah"])
+      expect(maskText(text, nobody), text).toBe(text);
     for (const text of [
       ...["rp 8500000000", "Rp. 8500000000", "Rp8500000000", "81234567890 jiwa", "850 1200 3400 kk", "812345678 ya"],
       ...[
@@ -384,9 +393,19 @@ describe("masking before the model and before storage", () => {
       ...["08-12-2026 1500 jiwa", "banjir 08.01.2027 12 org hanyut", "08/12/2026 1500 jiwa", "08-12-26 1500 jiwa"],
       ...["17-08-2026 1500 jiwa", "17.08.2026 1500 jiwa", "08-12 15000 jiwa", "jam 08.30 15000 jiwa"],
       ...["2026-08-12 15000 jiwa"],
+      // An hour up to another, a day with its hour, and a report's own number.
+      ...["08.00-12.00 1500 jiwa", "08:00 - 12:00 1500 jiwa", "08.00–12.00", "08.00-9.30", "tgl 08 12.30 1500 jiwa"],
+      ...["tgl 08 7:30", "laporan LA-081226-15 2 orang luka", "la-081226-15 2 orang luka"],
     ])
       expect(maskText(text, nobody), text).toBe(text);
-    for (const written of ["08-1234-5678", "08-12-3456-7890", "08.12.3456.7890", "08-12 3456 7890", "08-2026-15007"])
+    for (const written of [
+      "08-1234-5678",
+      "08-12-3456-7890",
+      "08.12.3456.7890",
+      "08-12 3456 7890",
+      "08-2026-15007",
+      "08.12-14.56.78.90",
+    ])
       expect(maskText(`${written} ya`, nobody), written).toBe("[nomor HP] ya");
   });
 

@@ -59,8 +59,9 @@ const NATIONAL_ID_IN_GROUPS =
   /(?<!\d|\d[./-])(?!0|628|(?:(?:19|20)\d\d\D){2}20)(?:\d{4}([ .-])\d{4}\1\d{4}\1|\d{6}([ .-])\d{6}\2)\d{4}(?!\d)/g;
 
 // A number written in groups ends where digits of something else follow: a count, a date, an hour or a decimal.
-const COUNTED =
-  "orang|org|jiwa|warga|korban|tewas|meninggal|hilang|luka|siswa|santri|penumpang|pekerja|pasien|kk|keluarga|anak|bayi|balita|lansia|rumah|bangunan|unit|titik|buah|desa|rt|rw|ha|hektare?|km|m|meter|cm|jam|menit|hari|thn|tahun|rb|ribu|jt|juta|(?:jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)\\p{L}*";
+const PEOPLE_OR_HOUSES =
+  "orang|org|jiwa|warga|korban|tewas|meninggal|hilang|luka|siswa|santri|penumpang|pekerja|pasien|kk|keluarga|anak|bayi|balita|lansia|rumah|bangunan|unit|titik|buah";
+const COUNTED = `${PEOPLE_OR_HOUSES}|desa|rt|rw|ha|hektare?|km|m|meter|cm|jam|menit|hari|thn|tahun|rb|ribu|jt|juta|(?:jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)\\p{L}*`;
 // The month of a date, between marks of one kind, and its year.
 const MONTH = "(?:-\\d\\d?-|\\.\\d\\d?\\.|/\\d\\d?/)";
 const YEAR = "(?:19|20)\\d\\d";
@@ -73,8 +74,8 @@ const NEXT_FIGURE = [
   "(?<!\\D\\d\\D{1,3})\\d \\p{L}",
 ].join("|");
 // What people put between a number and what follows it: a space or some, a dash, a dot or a slash or two with or without
-// them, a comma with nothing after it, a new line.
-const APART = "[ \\t]{1,3}| ?[\u2010-\u2015/_.-]{1,2} ?|,|[ \\t]?\\r?\\n[ \\t]?";
+// them, a comma (with a space only after three digits: "08, 120, 150" is a list), a new line.
+const APART = "[ \\t]{1,3}| ?[\u2010-\u2015/_.-]{1,2} ?|,|(?<=\\d{3}), |[ \\t]?\\r?\\n[ \\t]?";
 // A number long enough to be whole, with a group of three or more last, ends before a figure and its word, whatever
 // the word is: "12 terjebak".
 const WHOLE_BEFORE = `(?<=\\d{3})(?=(?:${APART})[1-9]\\d{0,3} ?\\p{L})`;
@@ -113,20 +114,24 @@ const mobile = (start: string) =>
 const AFTER_CODE = `(?:${APART}|[ .-])?`;
 const PHONE_WITH_CODE = mobile(`${OPENED}${WITH_CODE}\\(?62\\)?${AFTER_CODE}(?:\\(?0\\)? ?)?`);
 // The 0 of these is no phone's: a decimal, with nothing or another decimal after it ("-0.891712 119.870712"); a day or a
-// month with its year ("08-12-2026 1500 jiwa", "17-08-2026"); a day or an hour before a figure and its word.
+// month with its year ("08-12-2026 1500 jiwa", "17-08-2026"); a day or an hour before a figure and its word; an hour up
+// to another, or a day and its hour ("08.00-12.00", "tgl 08 12.30 1500 jiwa").
 const NO_PHONE = [
   "\\.\\d+(?: \\d{1,3}\\.\\d|(?![ .-]?\\d))",
   `8(?:${MONTH}(?:${YEAR}|\\d\\d)|[-./]${YEAR})(?![.-]?\\d)`,
   "8[-./]\\d\\d? \\d{1,6} ?\\p{L}",
+  "8(?:[.:][0-5]\\d ?[\u2010-\u2015-] ?| )[0-2]?\\d[.:][0-5]\\d(?:(?![ .-]?\\d)| \\d{1,6} ?\\p{L})",
 ].join("|");
-const PHONE = mobile(`(?<![\\d+])(?:\\+?62${AFTER_CODE}|0(?!${NO_PHONE})[ .-]?)`);
+// Nor is that of a report's own number: "LA-081226-15".
+const PHONE = mobile(`(?<![\\d+]|\\bLA-)(?:\\+?62${AFTER_CODE}|0(?!${NO_PHONE})[ .-]?)`);
 const PHONE_IN_BRACKETS = new RegExp(
   `\\((?:\\+62|62|0)[ .-]?8\\d{1,3}\\)(?:${BRACKETED})?\\d{3,4}(?:(?:${BRACKETED})?\\d{3,5}${WHOLE_BEFORE}|${upToFigure(BRACKETED, "\\d{2,5}", "{1,2}")})`,
   "giu",
 );
-// With no 0 in front, in one run or as "812-3456-7890": not a sum of money, a count or a decimal.
+// With no 0 in front, in one run or as "812-3456-7890": not a sum of money, a count or a decimal, nor a run that ends in
+// five zeros ("rugi 85000000000").
 const PHONE_BARE = new RegExp(
-  `(?<![\\p{L}\\d.,+#/-]|rp[ .]{1,2})8[1235789](?:\\d{8,10}|\\d([ -])\\d{4}\\1\\d{3,4})(?!\\d|[.,]\\d| ?(?:${COUNTED})(?!\\p{L}))`,
+  `(?<![\\p{L}\\d.,+#/-]|rp[ .]{1,2})8[1235789](?!\\d*0{5}(?!\\d))(?:\\d{8,10}|\\d([ -])\\d{4}\\1\\d{3,4})(?!\\d|[.,]\\d| ?(?:${PEOPLE_OR_HOUSES}|rupiah)(?!\\p{L}))`,
   "giu",
 );
 
