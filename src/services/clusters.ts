@@ -7,7 +7,7 @@ import type { ServiceBindings } from "./bindings";
 import { clustersKept } from "./kept";
 
 // Clusters are found among the reports of the last 30 days.
-const CLUSTER_DAYS = 30;
+export const CLUSTER_DAYS = 30;
 // A region's clusters are worked out once in this long, however many open the feed, a desk or a report then.
 const CLUSTER_SECONDS = 10;
 

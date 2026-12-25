@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
 import { edgeCache } from "../../adapters/cache/edgeCache";
 import { deskReportSchema } from "../../contract/desk";
@@ -343,6 +343,80 @@ describe("the public feed kept in the process", () => {
     expect(await card(id)).toBe(404);
     kept.advance(60_000);
     expect(await card(id)).toBe(200);
+  });
+});
+
+describe("the public feed in a large disaster", () => {
+  const DAY = 86_400_000;
+  let start = 0;
+  beforeEach(() => {
+    start = clock.now();
+  });
+  afterEach(() => clock.set(start));
+  // Handled reports written by the hundred, each with a number of its own, at the place of a report that was sent, one
+  // after another back in time from a moment.
+  const many = (count: number, of: { hazard: string; like: string; at: number; apartMs: number }) => {
+    const day = String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
+    return query`with made as (
+        select 'uji-' || ${day} || '-' || n as id, 'LA-' || ${day} || '-' || (100 + n) as ticket, r.id as like_id,
+          r.village_code, r.district_code, r.regency_code, r.province_code,
+          ${new Date(of.at)}::timestamptz - n * interval '1 second' * ${of.apartMs / 1000} as sent
+        from generate_series(0, ${count - 1}) n, report r where r.ticket_number = ${of.like}
+      ), drafts as (
+        insert into report_draft (id, owner_slot, state, created_at, last_acted_at, ended_at, end_reason)
+        select id, id, 'sent', sent, sent, sent, 'sent' from made
+      ), reports as (
+        insert into report (id, ticket_number, draft_id, number_key, owner_slot, number_unverified, hazard_type,
+          village_code, district_code, regency_code, province_code, sent_at)
+        select id, ticket, id, id, id, true, ${of.hazard}, village_code, district_code, regency_code, province_code, sent
+        from made
+      ), versions as (
+        insert into report_version (report_id, version, fields, reporter_name, reporter_number, reporter_role,
+          privacy_version, consent_agreed_at, complete_percent, created_at)
+        select m.id, 1, v.fields, v.reporter_name, v.reporter_number, v.reporter_role, v.privacy_version, m.sent, 50, m.sent
+        from made m join report_version v on v.report_id = m.like_id
+      )
+      insert into ticket (ticket_number, report_id, status, updated_at, assigned_area, level, level_reasons, level_order)
+      select ticket, id, 'in_handling', sent, regency_code, 'terkonfirmasi', '[]', 50 from made`;
+  };
+
+  test("the hundreds of reports of one event are one entry with its photos, and the events before it stay", async () => {
+    clock.set(start + 100 * DAY);
+    const { ticket } = await sentReport();
+    await handled(ticket);
+    const proofId = await proof(ticket);
+    await mark(ticket, proofId, true);
+    await many(3, { hazard: "drought", like: ticket, at: clock.now() - DAY, apartMs: 1000 });
+    clock.advance(8 * 3_600_000);
+    await many(420, { hazard: "flood", like: ticket, at: clock.now(), apartMs: 60_000 });
+    const { entries } = (await feed("?period=3")).feed;
+    expect(entries.map((one) => [one.hazardType, one.reporters, one.proofs])).toEqual([
+      ["flood", 421, [proofId]],
+      ["drought", null, []],
+      ["drought", null, []],
+      ["drought", null, []],
+    ]);
+    const card = await browser(fetchApi).call("GET", `/feed/cards/${entries[0]?.id}`);
+    expect(card.json).toEqual(entries[0]);
+  });
+
+  test("of more events than it shows, the feed holds the newest hundred, old ones too", async () => {
+    clock.set(start + 200 * DAY);
+    // Abrasions are never joined, so each report is an event: some within the clusters' reach, the rest long before it.
+    const { ticket } = await sentReport();
+    const newest = clock.now() - 2 * DAY;
+    await many(130, { hazard: "tidalWaveAbrasion", like: ticket, at: newest, apartMs: DAY });
+    const all = (await feed("?hazard=tidalWaveAbrasion")).feed.entries;
+    expect(all).toHaveLength(100);
+    const sent = all.map((one) => Date.parse(one.sentAt.utc));
+    expect(sent).toEqual([...Array(100).keys()].map((n) => newest - n * DAY));
+    expect((await feed("?hazard=tidalWaveAbrasion&period=7")).feed.entries).toHaveLength(5);
+    // The latest day with a report, however long ago; none where there is none.
+    clock.set(clock.now() + 90 * DAY);
+    expect((await feed("?hazard=tidalWaveAbrasion&period=latest")).feed.entries.map((one) => one.sentAt.utc)).toEqual([
+      new Date(sent[0] as number).toISOString(),
+    ]);
+    expect((await feed("?hazard=tsunami&period=latest")).feed.entries).toEqual([]);
   });
 });
 

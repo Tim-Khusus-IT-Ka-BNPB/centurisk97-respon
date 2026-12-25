@@ -15,11 +15,12 @@ import type { EventTimeValue, PlaceValue } from "../domain/fieldState";
 import { checkForecastFile, warningsOf } from "../domain/forecast";
 import { impactOf } from "../domain/impact";
 import { regencyPoint } from "../domain/nationMap";
+import { DAY_MS } from "../domain/time";
 import { checkVolcanoFile, volcanoSummary } from "../domain/volcano";
 import { hmacKey } from "../platform/keys";
 import type { StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
-import { clusterMap } from "./clusters";
+import { CLUSTER_DAYS, clusterMap } from "./clusters";
 import { changeTicket, type DeskChange } from "./desk";
 import { at, draftZone } from "./draftView";
 import { FEED_KEPT } from "./kept";
@@ -86,6 +87,10 @@ function standingOf<Row extends { readonly ticket_number: string }>(
   return standing;
 }
 
+// Every report of the event this one tells of.
+const membersOf = (clusterOf: ReadonlyMap<string, Cluster>, ticketNumber: string): readonly string[] =>
+  clusterOf.get(ticketNumber)?.tickets ?? [ticketNumber];
+
 // A card as the feed shows it: its newest handled report, the reporters of its cluster, and the
 // photos of the work marked public on any report of it.
 function cardEntry(
@@ -94,10 +99,9 @@ function cardEntry(
   clusterOf: ReadonlyMap<string, Cluster>,
   proofs: readonly { readonly id: string; readonly ticket_number: string }[],
 ): FeedEntry {
-  const cluster = clusterOf.get(row.ticket_number);
-  const members = new Set(cluster?.tickets ?? [row.ticket_number]);
+  const members = new Set(membersOf(clusterOf, row.ticket_number));
   const own = proofs.filter((proof) => members.has(proof.ticket_number)).map((proof) => proof.id);
-  return entryOf(row, id, cluster?.reporters ?? null, own);
+  return entryOf(row, id, clusterOf.get(row.ticket_number)?.reporters ?? null, own);
 }
 
 // A card's id: made from its cluster's first ticket, so it names no ticket.
@@ -118,7 +122,7 @@ const standingCards = (bindings: ServiceBindings) =>
     const [shown, clusterOf] = await Promise.all([shownTickets(bindings.db), clusterMap(bindings)]);
     return [...standingOf(shown, clusterOf).entries()].map(([key, row]) => ({
       key,
-      tickets: clusterOf.get(row.ticket_number)?.tickets ?? [row.ticket_number],
+      tickets: membersOf(clusterOf, row.ticket_number),
       ticketNumber: row.ticket_number,
     }));
   });
@@ -146,24 +150,45 @@ export type FeedAnswer =
   | { readonly kind: "ok"; readonly feed: Feed }
   | { readonly kind: "limit"; readonly refusal: LimitRefusal };
 
+// The feed's newest events of a period, each by its key and its newest handled report's ticket. They are cut only once
+// the reports are joined into events, so the thousands of one large disaster never push another event out. A report
+// older than the clusters reach is an event of its own, so of those no more are read than the feed shows.
+async function newestStanding(
+  { db, clock }: ServiceBindings,
+  { hazardType, provinceCode, period }: FeedFilter,
+  clusterOf: ReadonlyMap<string, Cluster>,
+): Promise<ReadonlyMap<string, string>> {
+  const nowMs = clock.now();
+  const of = { hazardType, provinceCode };
+  const [latest] = period === "latest" ? await shownTickets(db, { ...of, most: 1 }) : [];
+  const sinceMs = feedSince(period, nowMs, latest ? Date.parse(latest.sent_at) : null);
+  const joinedMs = nowMs - CLUSTER_DAYS * DAY_MS;
+  const [recent, alone] = await Promise.all([
+    shownTickets(db, { ...of, since: new Date(Math.max(sinceMs ?? 0, joinedMs)) }),
+    shownTickets(db, { ...of, since: new Date(sinceMs ?? 0), before: new Date(joinedMs), most: FEED_MOST }),
+  ]);
+  const standing = [...standingOf([...recent, ...alone], clusterOf)].slice(0, FEED_MOST);
+  return new Map(standing.map(([key, one]) => [one.ticket_number, key]));
+}
+
 // What is being handled. One entry per cluster, told by its newest handled report.
 function feedOf(bindings: ServiceBindings, filter: FeedFilter): Promise<Feed> {
   const key = `${FEED_KEPT}?hazard=${filter.hazardType ?? ""}&province=${filter.provinceCode ?? ""}&period=${filter.period}`;
   return bindings.edge.keep(key, FEED_SECONDS, async (): Promise<Feed> => {
-    const [shown, clusterOf, proofs] = await Promise.all([
-      shownReports(bindings.db, filter),
-      clusterMap(bindings),
-      publicProofs(bindings.db),
+    const clusterOf = await clusterMap(bindings);
+    const keyOf = await newestStanding(bindings, filter, clusterOf);
+    const tickets = [...keyOf.keys()];
+    const [shown, proofs] = await Promise.all([
+      shownReports(bindings.db, tickets),
+      publicProofs(
+        bindings.db,
+        tickets.flatMap((ticket) => membersOf(clusterOf, ticket)),
+      ),
     ]);
-    const since = feedSince(filter.period, bindings.clock.now(), shown[0] ? Date.parse(shown[0].sent_at) : null);
-    const standing = standingOf(
-      shown.filter((one) => since === null || Date.parse(one.sent_at) >= since),
-      clusterOf,
-    );
     const entries = await Promise.all(
-      [...standing.entries()]
-        .slice(0, FEED_MOST)
-        .map(async ([key, row]) => cardEntry(row, await cardIdOf(bindings, key), clusterOf, proofs)),
+      shown.map(async (row) =>
+        cardEntry(row, await cardIdOf(bindings, keyOf.get(row.ticket_number) as string), clusterOf, proofs),
+      ),
     );
     return { entries };
   });
@@ -197,9 +222,9 @@ export async function feedCard(bindings: ServiceBindings, address: string, cardI
   const card = await cardById(bindings, cardId);
   if (card === null) return { kind: "notFound" };
   const [[row], clusterOf, proofs] = await Promise.all([
-    shownReports(bindings.db, { hazardType: null, provinceCode: null, ticketNumber: card.ticketNumber }),
+    shownReports(bindings.db, [card.ticketNumber]),
     clusterMap(bindings),
-    publicProofs(bindings.db),
+    publicProofs(bindings.db, card.tickets),
   ]);
   // The kept cards may still name a report that left the feed by a change no officer made.
   if (row === undefined) return { kind: "notFound" };

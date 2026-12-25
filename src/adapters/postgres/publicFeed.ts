@@ -26,25 +26,31 @@ export type ShownRow = {
   readonly centre_lon: number | null;
 };
 
-// Every handled report's ticket, newest first: the cards the feed can show under any filter, to find
-// one by its id.
-export const shownTickets = (db: Database) =>
-  rows<{ ticket_number: string }>(
-    db,
-    sql`select r.ticket_number from report r join ticket t on t.report_id = r.id where ${SHOWN_SQL}
-      order by r.sent_at desc`,
-  );
-
-// Handled reports, newest first, each with its village's centre: the only point the feed shows. One
-// report alone when its ticket is given.
-export const shownReports = (
+// Handled reports by their tickets alone, newest first: all there are, or those of a filter. Read before they are
+// joined into events, so many of them are light work, and only what is shown is read in full.
+export const shownTickets = (
   db: Database,
   filter: {
-    readonly hazardType: string | null;
-    readonly provinceCode: string | null;
-    readonly ticketNumber?: string;
-  },
+    readonly hazardType?: string | null;
+    readonly provinceCode?: string | null;
+    readonly since?: Date;
+    readonly before?: Date;
+    readonly most?: number;
+  } = {},
 ) =>
+  rows<{ ticket_number: string; sent_at: string }>(
+    db,
+    sql`select r.ticket_number, r.sent_at from report r join ticket t on t.report_id = r.id
+      where ${SHOWN_SQL}
+        and (${filter.hazardType}::text is null or r.hazard_type = ${filter.hazardType})
+        and (${filter.provinceCode}::text is null or r.province_code = ${filter.provinceCode})
+        and (${filter.since}::timestamptz is null or r.sent_at >= ${filter.since})
+        and (${filter.before}::timestamptz is null or r.sent_at < ${filter.before})
+      order by r.sent_at desc, r.ticket_number limit ${filter.most}`,
+  );
+
+// Handled reports by their tickets, newest first, each with its village's centre: the only point the feed shows.
+export const shownReports = (db: Database, tickets: readonly string[]) =>
   rows<ShownRow>(
     db,
     sql`select r.id as report_id, r.ticket_number, r.hazard_type, r.village_code, t.status, r.sent_at, v.fields,
@@ -54,11 +60,8 @@ export const shownReports = (
       join report_version v on v.report_id = r.id and v.version = ${LATEST}
       left join place_village_shape s on s.code = r.village_code
         and s.snapshot_id = (select id from place_snapshot where active)
-      where ${SHOWN_SQL}
-        and (${filter.hazardType}::text is null or r.hazard_type = ${filter.hazardType})
-        and (${filter.provinceCode}::text is null or r.province_code = ${filter.provinceCode})
-        and (${filter.ticketNumber ?? null}::text is null or r.ticket_number = ${filter.ticketNumber ?? null})
-      order by r.sent_at desc limit 300`,
+      where ${SHOWN_SQL} and r.ticket_number in (select jsonb_array_elements_text(${tickets}))
+      order by r.sent_at desc, r.ticket_number`,
   );
 
 export type ClusterRow = {
@@ -104,13 +107,14 @@ export const recentLinks = async (db: Database, since: Date): Promise<(readonly 
 // A photo's newest mark decides.
 const NEWEST_MARK = sql`(select u.public from proof_publication u where u.proof_id = p.id order by u.id desc limit 1)`;
 
-// The photos of the work an officer marked public, of reports that are shown.
-export const publicProofs = (db: Database) =>
+// The photos of the work an officer marked public, of these reports where they are shown.
+export const publicProofs = (db: Database, tickets: readonly string[]) =>
   rows<{ id: string; ticket_number: string }>(
     db,
     sql`select p.id, p.ticket_number from handling_proof p join ticket t on t.ticket_number = p.ticket_number
-      where ${SHOWN_SQL} and coalesce(${NEWEST_MARK}, false)
-      order by p.received_at desc limit 500`,
+      where ${SHOWN_SQL} and p.ticket_number in (select jsonb_array_elements_text(${tickets}))
+        and coalesce(${NEWEST_MARK}, false)
+      order by p.received_at desc`,
   );
 
 export async function publicProofKey(db: Database, proofId: string): Promise<string | null> {
