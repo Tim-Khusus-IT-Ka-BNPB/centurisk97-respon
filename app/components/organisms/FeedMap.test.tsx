@@ -130,6 +130,10 @@ describe("the feed map", () => {
     button.click();
     expect(card.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
     expect(document.activeElement).toBe(card);
+    // It stands out until the reader goes on.
+    expect(card.hasAttribute("data-found")).toBe(true);
+    card.blur();
+    expect(card.hasAttribute("data-found")).toBe(false);
     expect(map.fitted).toEqual([
       [
         [

@@ -153,6 +153,9 @@ export function FeedMap({
           button.addEventListener("click", () => {
             const card = document.getElementById(marker.anchor);
             card?.scrollIntoView({ behavior: "smooth", block: "center" });
+            // It stands out from those beside it until the reader goes on.
+            card?.setAttribute("data-found", "");
+            card?.addEventListener("blur", () => card.removeAttribute("data-found"), { once: true });
             card?.focus({ preventScroll: true });
           });
           const pin = new maplibre.Marker({ element: button })

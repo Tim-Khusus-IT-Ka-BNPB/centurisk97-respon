@@ -182,6 +182,8 @@ describe("the public feed page", () => {
     // Named by what it was, which says its kind already.
     const flood = screen.getByRole("article", { name: "Banjir bandang" });
     expect(flood.id).toBe(`feed-${FEED_ENTRY.id}`);
+    // The map marks the one pressed there (FeedMap), and it is ringed.
+    expect(flood.className).toContain("data-found:outline-2");
     expect(within(flood).getByText("Desa/Kel. Uji Satu, Kec. Baktiya, Aceh Utara, Aceh")).toBeTruthy();
     expect(within(flood).getByText("Selesai ditangani")).toBeTruthy();
     expect(within(flood).getByText("meninggal")).toBeTruthy();
