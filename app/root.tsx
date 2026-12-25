@@ -28,6 +28,7 @@ import { slideToSections } from "./lib/sectionRow";
 import { useNoStrayPress } from "./lib/strayPress";
 import { themeFromCookie } from "./lib/theme";
 import { useTheme } from "./lib/themeSwitch";
+import { useToldPage } from "./lib/toldPage";
 
 // zod, on the desk's pages, tries to make code from text for speed, which a page's policy refuses. Told here, before it
 // loads, not to: its own z.config says the same, but would bring all of zod to every page.
@@ -139,6 +140,7 @@ export default function App() {
   useEffect(() => slideToSections(document), []);
   useStillOpening();
   useNoStrayPress();
+  useToldPage();
   useKeptReportsSent();
   useKept();
   return (
