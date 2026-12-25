@@ -105,7 +105,16 @@ const WRITTEN_DAY = /(\d{1,2}) ([a-z]{3,9})\b/g;
 const NUMERIC_DAY = /(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/;
 const AGO = /\b(\d{1,2} ?|setengah |se)(menit|jam|hari) (?:yang )?lalu\b/;
 const AGO_MS = { menit: MINUTE_MS, jam: HOUR_MS, hari: DAY_MS } as const;
-const NIGHT_WORDS = /semalam|tadi malam/;
+const NIGHT_WORDS = /semalam|tadi malam|malam tadi/;
+// "Tadi jam 11 malam" and "sejak sore" said just after midnight are of the evening past. A time said for today or
+// later is taken at its word.
+const PAST_WORDS = /tadi|barusan|baru saja|sejak/;
+const SAID_FOR = /hari ini|nanti|besok|lusa|(?:pagi|siang|sore|malam) ini/;
+// Up to two hours ahead it is more likely a slip ("tadi jam 3 sore" said at 14.45), which is asked again.
+const SLIP_MS = 2 * HOUR_MS;
+// When the part of the day told with no hour begins.
+const PAST_PART = /(?<=\b(?:tadi|sejak) )(?:subuh|pagi|siang|sore)\b|\b(?:subuh|pagi|siang|sore)(?= tadi\b)/;
+const PART_STARTS: Readonly<Record<string, string>> = { subuh: "04:00", pagi: "05:00", siang: "11:00", sore: "15:00" };
 const CLOCK = /(\d{1,2})[.:](\d{2})/;
 const SPOKEN_HOUR = /(?:jam|pukul|pkl)\s*(\d{1,2})(?!\d)/;
 
@@ -132,21 +141,25 @@ function relativeDay(text: string, localNowMs: number): number | null {
 
 // The night told with its hour is the last such hour up to now: "tadi malam jam 2" said at 8 is this
 // morning, "jam 22" the evening before.
-function nightDate(localNowMs: number, time: string): string {
+function latestDate(localNowMs: number, time: string, slackMs: number): string {
   const [hour, minute] = time.split(":").map(Number) as [number, number];
   const todayMs = dayOf(localNowMs);
-  const ahead = todayMs + hour * HOUR_MS + minute * MINUTE_MS > localNowMs + EVENT_TIME_AHEAD_MS;
+  const ahead = todayMs + hour * HOUR_MS + minute * MINUTE_MS > localNowMs + slackMs;
   return new Date(ahead ? todayMs - DAY_MS : todayMs).toISOString().slice(0, 10);
 }
 
 // "Jam 3" with no pagi, siang, sore, malam or subuh, said today, is the last 3 o'clock up to now: 15.00 when
-// said at 15.43, 03.00 when said at 09.00.
-const DAY_PARTS = /\b(?:pagi|siang|sore|malam|subuh)\b/;
-function latestBareHour(words: string, time: string, localNowMs: number): string {
+// said at 15.43, 03.00 when said at 09.00. Told as past it may be of the day before: 21.00 for "tadi jam 9" at 00.20.
+const DAY_PARTS = /\b(?:dini|pagi|siang|sore|malam|subuh)\b/;
+function latestBareHour(words: string, time: string, localNowMs: number, past: boolean): string {
   const [hour, minute] = time.split(":").map(Number) as [number, number];
-  if (hour < 1 || DAY_PARTS.test(words)) return time;
-  const afternoonMs = dayOf(localNowMs) + (hour + 12) * HOUR_MS + minute * MINUTE_MS;
-  return afternoonMs <= localNowMs + EVENT_TIME_AHEAD_MS ? `${pad(hour + 12)}:${pad(minute)}` : time;
+  if (hour < 1 || hour > 12 || DAY_PARTS.test(words)) return time;
+  const morning = hour % 12;
+  const isPast = (at: number) =>
+    dayOf(localNowMs) + at * HOUR_MS + minute * MINUTE_MS <= localNowMs + EVENT_TIME_AHEAD_MS;
+  // With both still ahead it is the evening before, or refused all the same when said for today.
+  if (isPast(morning + 12) || !isPast(morning)) return `${pad(morning + 12)}:${pad(minute)}`;
+  return past ? `${pad(morning)}:${pad(minute)}` : time;
 }
 
 // The last such day: this year's, or last year's when this year's is still to come.
@@ -220,9 +233,12 @@ export function parseEventTimeText(text: string, nowMs: number, zone: Zone): Par
   if (!explicit && relative === null) return { error: "dateRequired" };
   const read = readClock(explicit ? words.replace(explicit.matched, " ") : words);
   const today = !explicit && relative === dayOf(localNowMs) && !NIGHT_WORDS.test(words);
-  const time = read !== null && today ? latestBareHour(words, read, localNowMs) : read;
+  const past = today && PAST_WORDS.test(words) && !SAID_FOR.test(words);
+  const time = read !== null && today ? latestBareHour(words, read, localNowMs, past) : read;
   let date = explicit ? explicit.date : new Date(relative as number).toISOString().slice(0, 10);
-  if (!explicit && time !== null && NIGHT_WORDS.test(words)) date = nightDate(localNowMs, time);
+  if (!explicit && time !== null && NIGHT_WORDS.test(words)) date = latestDate(localNowMs, time, EVENT_TIME_AHEAD_MS);
+  const told = time ?? PART_STARTS[PAST_PART.exec(words)?.[0] as string];
+  if (past && told) date = latestDate(localNowMs, told, SLIP_MS);
   const value: EventTimeValue =
     time === null
       ? { kind: "dateOnly", localDate: date, zone }

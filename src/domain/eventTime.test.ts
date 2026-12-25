@@ -211,6 +211,97 @@ describe("event time from typed words", () => {
     expect(at("kemarin jam 3", 15, 43)).toBe("03:00");
   });
 
+  // The day and hour read from words typed on 19 November 2026 at the local clock of a zone.
+  const typedAt = (clock: string, zone: "WIB" | "WITA" | "WIT" = "WIB") => {
+    const at = Date.parse(`2026-11-19T${clock}:00Z`) - zoneOffsetMs(zone);
+    return (text: string) => {
+      const parsed = parseEventTimeText(text, at, zone);
+      if ("error" in parsed) return parsed.error;
+      if (parsed.value.kind === "olderThan30Days" || parsed.value.zone !== zone) return parsed;
+      return `${parsed.value.localDate} ${parsed.value.kind === "dateTime" ? parsed.value.localTime : "-"}`;
+    };
+  };
+
+  test.each(["WIB", "WITA", "WIT"] as const)("just after midnight in %s, tadi is of the day before", (zone) => {
+    const read = typedAt("00:20", zone);
+    for (const [text, time] of [
+      ["tadi jam 11 malam", "2026-11-18 23:00"],
+      ["jam 11 malam tadi", "2026-11-18 23:00"],
+      ["tadi jam 23.50", "2026-11-18 23:50"],
+      ["barusan jam 11.30 malam", "2026-11-18 23:30"],
+      ["baru saja, pukul 23.55", "2026-11-18 23:55"],
+      ["tadi sore jam 5", "2026-11-18 17:00"],
+      ["sejak sore jam 5 air naik", "2026-11-18 17:00"],
+      ["tadi pagi jam 6", "2026-11-18 06:00"],
+      ["tadi dini hari jam 3", "2026-11-18 03:00"],
+      ["tadi siang", "2026-11-18 -"],
+      ["tadi sore", "2026-11-18 -"],
+      ["sore tadi", "2026-11-18 -"],
+      ["sejak pagi", "2026-11-18 -"],
+      ["sejak subuh", "2026-11-18 -"],
+      ["malam tadi", "2026-11-18 -"],
+      ["tadi sore, sekarang air surut", "2026-11-18 -"],
+      // A bare hour is either of the clock's two: the last one up to now.
+      ["tadi jam 9", "2026-11-18 21:00"],
+      ["tadi jam 11.45", "2026-11-18 23:45"],
+      ["tadi jam 1", "2026-11-18 13:00"],
+      ["tadi jam 12", "2026-11-19 00:00"],
+      ["tadi jam 12.15", "2026-11-19 00:15"],
+      // Said for just now or past midnight, it is of the new day.
+      ["tadi jam 12 malam", "2026-11-19 00:00"],
+      ["tadi jam 00.10", "2026-11-19 00:10"],
+      ["tadi", "2026-11-19 -"],
+      ["barusan", "2026-11-19 -"],
+      // A time said for today or later is taken at its word.
+      ["hari ini jam 11 malam", "inFuture"],
+      ["tadi hujan, nanti jam 11 malam banjir", "inFuture"],
+      ["tadi dikabari besok jam 8", "inFuture"],
+      ["tadi dikabari lusa jam 8", "inFuture"],
+      ["tadi hujan, sore ini jam 5 banjir", "inFuture"],
+      ["sekarang jam 11 malam", "inFuture"],
+      ["tadi sore hari ini", "2026-11-19 -"],
+      ["sore ini", "2026-11-19 -"],
+      ["tadi jam 25", "hourFormat"],
+      ["jam 11 malam", "dateRequired"],
+      ["sore", "dateRequired"],
+    ] as const)
+      expect(read(text), text).toBe(time);
+  });
+
+  test("by day, tadi steps back for an hour or a part of the day still well ahead", () => {
+    expect(typedAt("12:00")("tadi jam 11 malam")).toBe("2026-11-18 23:00");
+    expect(typedAt("12:00")("hari ini jam 11 malam")).toBe("inFuture");
+    expect(typedAt("10:00")("tadi jam 14")).toBe("2026-11-18 14:00");
+    expect(typedAt("10:00")("tadi jam 12")).toBe("2026-11-19 00:00");
+    expect(typedAt("10:00")("hari ini jam 12")).toBe("inFuture");
+    expect(typedAt("10:00")("malam tadi")).toBe("2026-11-18 -");
+    expect(typedAt("08:00")("jam 10 malam tadi")).toBe("2026-11-18 22:00");
+    expect(typedAt("14:30")("tadi siang")).toBe("2026-11-19 -");
+    // Noon stays noon late at night, when midnight is minutes away.
+    expect(typedAt("23:55")("tadi jam 12")).toBe("2026-11-19 12:00");
+    expect(typedAt("23:55")("hari ini jam 12")).toBe("2026-11-19 12:00");
+    expect(typedAt("23:55")("tadi jam 13")).toBe("2026-11-19 13:00");
+  });
+
+  test("up to two hours ahead is taken for a slip: asked again, never moved a day", () => {
+    expect(typedAt("14:45")("tadi jam 3 sore")).toBe("inFuture");
+    expect(typedAt("13:00")("tadi jam 3 sore")).toBe("inFuture");
+    expect(typedAt("12:59")("tadi jam 3 sore")).toBe("2026-11-18 15:00");
+    for (const [part, hour] of [
+      ["subuh", "02"],
+      ["pagi", "03"],
+      ["siang", "09"],
+      ["sore", "13"],
+    ] as const) {
+      expect(typedAt(`${hour}:00`)(`tadi ${part}`)).toBe("2026-11-19 -");
+      expect(typedAt(`${String(Number(hour) - 1).padStart(2, "0")}:59`)(`${part} tadi`)).toBe("2026-11-18 -");
+    }
+    // A part of the day that is not the one tadi speaks of says nothing.
+    expect(typedAt("08:00")("tadi, dekat pasar sore")).toBe("2026-11-19 -");
+    expect(typedAt("08:00")("tadi sorenya")).toBe("2026-11-19 -");
+    expect(typedAt("08:00")("tadi pagi, sampai sore")).toBe("2026-11-19 -");
+  });
+
   test("written and numeric dates", () => {
     const dateOf = (text: string) => {
       const parsed = value(text, "WIB", Date.UTC(2026, 11, 30, 5, 0));
