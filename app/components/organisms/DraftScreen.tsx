@@ -1,6 +1,6 @@
 import { buttonStyles, Icon, Notice, StatusRegion } from "@centurisk97/platform/kit";
-import { useMemo } from "react";
-import { Link, useLocation } from "react-router";
+import { useMemo, useState } from "react";
+import { Link, useLocation, useNavigation } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { isFinalCard, pageNotices, refusedWords } from "../../lib/cards";
@@ -22,7 +22,25 @@ import { ReportWay } from "./ReportWay";
 
 type Loaded = Extract<DraftPageData, { kind: "draft" }>;
 
-function DraftBodyView({ view, quiet }: { readonly view: DraftView; readonly quiet: boolean }) {
+// A message sent empties its box. A card's answer or a photo leaves in it what is being written.
+function useBoxKey(revision: number): number {
+  const { formData } = useNavigation();
+  const [box, setBox] = useState({ revision, key: revision, own: false });
+  const own = formData ? formData.get("kind") === "freeText" : box.own;
+  const key = box.own && box.revision !== revision ? revision : box.key;
+  if (box.revision !== revision || box.own !== own) setBox({ revision, key, own });
+  return key;
+}
+
+function DraftBodyView({
+  view,
+  quiet,
+  box,
+}: {
+  readonly view: DraftView;
+  readonly quiet: boolean;
+  readonly box: number;
+}) {
   const t = useText();
   const { draft, envelope } = view;
   const card = draft.card;
@@ -47,7 +65,8 @@ function DraftBodyView({ view, quiet }: { readonly view: DraftView; readonly qui
           </Notice>
         </div>
       ) : null}
-      <CardView key={card.cardId} card={card} />
+      {/* A photo sent or taken back leaves its card, the page and the focus where they are. */}
+      <CardView key={card.kind === "photos" ? `photos-${box}` : card.cardId} card={card} />
       {/* A closed chat says so where the box was; its limit is not said twice. */}
       {envelope !== null && isLimit(envelope) && draft.chatClosedUntil === null ? (
         <>
@@ -66,7 +85,8 @@ function DraftParts({ view, quiet }: { readonly view: DraftView; readonly quiet:
   const { draft } = view;
   const news = draft.followUpOf !== null;
   const title = t(news ? "followUp.title" : draft.flow === "emergency" ? "emergency.start" : "home.report");
-  const conversation = <DraftBodyView view={view} quiet={quiet} />;
+  const box = useBoxKey(draft.revision);
+  const conversation = <DraftBodyView view={view} quiet={quiet} box={box} />;
   if (isFinalCard(draft.card))
     return (
       <>
@@ -87,7 +107,7 @@ function DraftParts({ view, quiet }: { readonly view: DraftView; readonly quiet:
         </ReportWay>
       }
       land={<ReportLand draft={draft} />}
-      dock={<MessageBox key={draft.revision} />}
+      dock={<MessageBox key={box} />}
     >
       {conversation}
     </ReportFrame>

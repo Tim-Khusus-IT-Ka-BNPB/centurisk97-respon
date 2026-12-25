@@ -8,7 +8,7 @@ import type { FieldProblem } from "../../../lib/envelope";
 import { problemOf, problemText } from "../../../lib/envelope";
 import { useBusy } from "../../../lib/hooks";
 import { useText } from "../../../lib/text";
-import { CardShell, TurnForm, useDraftView } from "./CardShell";
+import { CardShell, TurnForm, useDraftView, useFocusField } from "./CardShell";
 import { VideoUpload } from "./VideoUpload";
 
 type PhotosCard = Extract<Card, { kind: "photos" }>;
@@ -88,13 +88,22 @@ type Preparing = { readonly kind: "idle" | "preparing" } | { readonly kind: "ref
 
 // The photo form. With no script it is a camera input and "Kirim foto"; with script the photo
 // goes as soon as it is taken, shrunk, with the phone's reading and zone.
-function PhotoForm({ card }: { readonly card: PhotosCard }) {
+function PhotoForm({
+  card,
+  preparing,
+  setPreparing,
+}: {
+  readonly card: PhotosCard;
+  readonly preparing: Preparing;
+  readonly setPreparing: (next: Preparing) => void;
+}) {
   const t = useText();
   const hydrated = useHydrated();
   const submit = useSubmit();
   const { draft, turnKey, envelope } = useDraftView();
   const sending = useBusy("photo", "action");
-  const [preparing, setPreparing] = useState<Preparing>({ kind: "idle" });
+  const part = useRef<HTMLFormElement>(null);
+  const kept = useRef(card.photos.length);
   const fix = useRef<Position | null>(null);
   const full = card.photos.length >= card.max;
   useEffect(() => {
@@ -106,6 +115,16 @@ function PhotoForm({ card }: { readonly card: PhotosCard }) {
   const serverProblem = problemOf(envelope, "photo");
   const problem: FieldProblem | null =
     preparing.kind === "refused" ? { copyKey: preparing.copyKey, params: {} } : serverProblem;
+  const refused = problem?.copyKey ?? null;
+  // Each photo is drawn over the count and pushes it down: the new one, its count and the camera stay in sight, and so
+  // does what is wrong with one. "Kirim lagi" is gone once its photo is in, and the count takes the focus from it.
+  useEffect(() => {
+    const more = card.photos.length > kept.current;
+    kept.current = card.photos.length;
+    if (more || refused) part.current?.scrollIntoView({ block: "nearest" });
+    if (more && document.activeElement === document.body)
+      document.getElementById("photo-count")?.focus({ preventScroll: true });
+  }, [card.photos.length, refused]);
 
   const send = async (file: File) => {
     if (!isRecentFile(file, Date.now())) {
@@ -142,6 +161,7 @@ function PhotoForm({ card }: { readonly card: PhotosCard }) {
   const busy = preparing.kind === "preparing" || sending;
   return (
     <Form
+      ref={part}
       method="post"
       encType="multipart/form-data"
       replace
@@ -151,7 +171,7 @@ function PhotoForm({ card }: { readonly card: PhotosCard }) {
       <input type="hidden" name="action" value="photo" />
       <input type="hidden" name="revision" value={draft.revision} />
       <input type="hidden" name="turnKey" value={turnKey} />
-      <p className="font-semibold tabular-nums">
+      <p id="photo-count" tabIndex={-1} aria-live="polite" className="font-semibold tabular-nums">
         {t("card.photos.count", { count: card.photos.length, max: card.max })}
       </p>
       {full ? (
@@ -177,7 +197,8 @@ function PhotoForm({ card }: { readonly card: PhotosCard }) {
             accept="image/jpeg"
             capture="environment"
             required
-            disabled={busy}
+            aria-disabled={busy ? true : undefined}
+            onClick={(event) => busy && event.preventDefault()}
             aria-invalid={problem ? true : undefined}
             aria-describedby={problem ? "photo-error" : undefined}
             className={hydrated ? "sr-only" : "text-body"}
@@ -203,12 +224,15 @@ export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
   const t = useText();
   const { draft } = useDraftView();
   const hydrated = useHydrated();
+  const [preparing, setPreparing] = useState<Preparing>({ kind: "idle" });
   return (
     <CardShell
       card={card}
       title={t(card.titleKey, card.params)}
       prompt={card.promptKey && t(card.promptKey, card.params)}
-      focusId={null}
+      focusId={useFocusField(["photo"])}
+      // Gone on before the phone has given its place, the photo would come too late for its card.
+      busy={preparing.kind === "preparing"}
     >
       {card.photos.length > 0 ? (
         <ul className="grid gap-3 @tiles:grid-cols-2">
@@ -217,7 +241,7 @@ export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
           ))}
         </ul>
       ) : null}
-      <PhotoForm card={card} />
+      <PhotoForm card={card} preparing={preparing} setPreparing={setPreparing} />
       {hydrated ? (
         <VideoUpload base={`/drafts/${encodeURIComponent(draft.draftId)}/videos`} resumeKey={draft.draftId} />
       ) : null}

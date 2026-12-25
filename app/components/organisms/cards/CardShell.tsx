@@ -89,6 +89,8 @@ type ShellProps = {
   readonly focusId: string | null;
   // True when the card draws its own refusal notice where it belongs (the summary, above "Kirim").
   readonly ownProblem?: boolean;
+  // True while the card makes an answer ready to send.
+  readonly busy?: boolean;
   readonly children: ReactNode;
 };
 
@@ -129,13 +131,22 @@ export function NotSent({ search = false, children }: { readonly search?: boolea
 }
 
 // One live card: a section named by its heading, which takes focus when the card arrives.
-export function CardShell({ card, title, prompt, progress, focusId, ownProblem = false, children }: ShellProps) {
+export function CardShell({
+  card,
+  title,
+  prompt,
+  progress,
+  focusId,
+  ownProblem = false,
+  busy = false,
+  children,
+}: ShellProps) {
   const t = useText();
   const { draft, envelope, networkLost, searchLost = false, lifeLine, unsent } = useDraftView();
   // While an answer is on its way the card says so, and a second tap sends nothing.
   const navigation = useNavigation();
   // From the tap until the page read after the answer lands, as the send button's own spinner.
-  const sending = navigation.state !== "idle" && navigation.formMethod === "POST";
+  const sending = busy || (navigation.state !== "idle" && navigation.formMethod === "POST");
   const problem = ownProblem ? null : cardProblem(envelope);
   // Nothing failed when there is nothing to undo: it is told as a refusal, not an error.
   const refusal = envelope !== null && REFUSALS.has(envelope.error.code);

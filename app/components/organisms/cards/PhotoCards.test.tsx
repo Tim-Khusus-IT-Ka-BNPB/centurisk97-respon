@@ -205,12 +205,37 @@ describe("photo card", () => {
     await screen.findByText(/Tangkapan layar dan gambar hasil sunting/);
   });
 
-  test("while a photo is on its way the camera says so and takes no other", async () => {
+  test("while a photo is on its way the camera says so and takes no other, and keeps the focus", async () => {
     stubGeolocation();
     router.sending = true;
     draw();
     const input = (await screen.findByLabelText("Mengirim foto...")) as HTMLInputElement;
-    expect(input.disabled).toBe(true);
+    // A control switched off drops the focus to the top of the page.
+    expect([input.disabled, input.getAttribute("aria-disabled")]).toEqual([false, "true"]);
+    expect(fireEvent.click(input)).toBe(false);
+  });
+
+  test("until the phone has given its place the card is busy, so the report does not go on without the photo", async () => {
+    let give = () => {};
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      geolocation: {
+        getCurrentPosition: (_ok: PositionCallback, fail: PositionErrorCallback) => {
+          give = () => fail({ code: 2 } as GeolocationPositionError);
+        },
+      },
+    });
+    draw();
+    const input = await screen.findByLabelText("Ambil foto");
+    expect(fireEvent.click(input)).toBe(true);
+    fireEvent.change(input, { target: { files: [photoFile()] } });
+    const region = screen.getByRole("region", { name: "Foto kejadian" });
+    await waitFor(() => expect(region.getAttribute("aria-busy")).toBe("true"));
+    expect(screen.getByLabelText("Mengirim foto...")).toBe(input);
+    await waitFor(() => {
+      give();
+      expect(router.submitted).toHaveLength(1);
+    });
   });
 
   test("with 10 photos the camera is gone and the card says so; with none, Tidak bisa mengirim foto", async () => {

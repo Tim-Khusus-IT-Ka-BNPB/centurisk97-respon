@@ -1,16 +1,25 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createRoutesStub, redirect, useLoaderData } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { DraftBody } from "../../../src/contract/draft";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { SAMPLE_DRAFTS, SAMPLE_STALE_TURN } from "../../../src/testing/samples";
 import type { DraftActionData, DraftPageData } from "../../lib/draftTypes";
-import { ALL_TEXTS, never, renderPage } from "../../testing/render";
+import { TextContext } from "../../lib/text";
+import { ALL_TEXTS, never, renderPage, text } from "../../testing/render";
 import { lineKeys } from "./ChatLog";
 import { DraftScreen, RefusedScreen } from "./DraftScreen";
 import { Page } from "./Page";
 
 // The conversation's own column: the side panel's and the numbers sheet's 112 are not the card's.
 const column = () => within(document.querySelector("[data-card-kind]")?.parentElement as HTMLElement);
+
+const Nothing = () => null;
+const Drawn = () => (
+  <TextContext.Provider value={text}>
+    <DraftScreen page={page(useLoaderData() as DraftBody)} acted={null} />
+  </TextContext.Provider>
+);
 
 afterEach(() => vi.useRealTimers());
 
@@ -258,6 +267,83 @@ describe("a draft that cannot be opened", () => {
       refused("limit.address.draftReads", "limit.address.draftReads", { utc: "2026-11-23T03:00:00.000Z", zone: "WIB" }),
     );
     expect(await screen.findByRole("heading", { level: 1, name: /pembukaan laporan/ })).toBeTruthy();
+  });
+});
+
+describe("what a photo or an answer leaves in place", () => {
+  type Photos = Extract<DraftBody["card"], { kind: "photos" }>;
+  const card = SAMPLE_DRAFTS.photos.card as Photos;
+  const [first, second] = card.photos as [Photos["photos"][number], Photos["photos"][number]];
+  // The conversation at a revision of its own: the card's name is the revision's, as the server names it.
+  const at = (revision: number, photos: Photos["photos"], extra: Partial<DraftBody> = {}): DraftBody => ({
+    ...SAMPLE_DRAFTS.photos,
+    revision,
+    card: { ...card, cardId: `c-${revision}`, photos },
+    ...extra,
+  });
+  // The page in its router, each post leading to the next of these.
+  const open = (drafts: DraftBody[]) => {
+    const Stub = createRoutesStub([
+      {
+        path: "/report/d",
+        Component: Drawn,
+        HydrateFallback: Nothing,
+        loader: () => drafts[0],
+        action: () => {
+          drafts.shift();
+          return redirect("/report/d");
+        },
+      },
+    ]);
+    render(<Stub initialEntries={["/report/d"]} />);
+  };
+  const box = () => screen.getByRole("textbox", { name: "Pesan" }) as HTMLTextAreaElement;
+
+  test("a photo taken back leaves its card and the words being written; a message sent empties the box", async () => {
+    open([at(3, [first, second]), at(4, [second]), at(5, [second])]);
+    const region = await screen.findByRole("region", { name: "Foto kejadian" });
+    fireEvent.change(box(), { target: { value: "air naik" } });
+    fireEvent.click(screen.getByRole("button", { name: "Hapus foto 1" }));
+    await screen.findByText("1 dari 10 foto");
+    expect(screen.getByRole("region", { name: "Foto kejadian" })).toBe(region);
+    expect(box().value).toBe("air naik");
+    fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
+    await waitFor(() => expect(box().value).toBe(""));
+    expect(screen.getByRole("region", { name: "Foto kejadian" })).not.toBe(region);
+  });
+
+  test("a photo that came is brought into sight with its count and the camera, which takes a focus let go", async () => {
+    const scrolled: Element[] = [];
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+      scrolled.push(this);
+    });
+    open([at(3, []), at(4, [first]), at(5, [first, second])]);
+    await screen.findByText("0 dari 10 foto");
+    const camera = screen.getByLabelText("Ambil foto") as HTMLInputElement;
+    const lanjut = screen.getByRole("button", { name: "Lanjut" });
+    camera.focus();
+    // The answer to any post is the next draft, here with a photo more.
+    fireEvent.click(lanjut);
+    const count = await screen.findByText("1 dari 10 foto");
+    expect(scrolled).toEqual([camera.form]);
+    expect(camera.form?.contains(count)).toBe(true);
+    expect(document.activeElement).toBe(camera);
+    camera.blur();
+    fireEvent.click(lanjut);
+    await screen.findByText("2 dari 10 foto");
+    expect(scrolled).toEqual([camera.form, camera.form]);
+    expect(document.activeElement).toBe(count);
+    vi.restoreAllMocks();
+  });
+
+  test("an answer on a card leaves the words being written, and the next card arrives new", async () => {
+    open([at(3, [first]), { ...SAMPLE_DRAFTS.numberForm, revision: 4 }]);
+    await screen.findByRole("heading", { name: "Foto kejadian" });
+    fireEvent.change(box(), { target: { value: "air naik" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+    const heading = await screen.findByRole("heading", { name: "Korban" });
+    expect(box().value).toBe("air naik");
+    expect(document.activeElement).toBe(heading);
   });
 });
 
