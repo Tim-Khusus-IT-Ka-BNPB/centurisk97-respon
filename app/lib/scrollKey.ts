@@ -24,6 +24,8 @@ export function useStillOpening(): void {
   // biome-ignore lint/correctness/useExhaustiveDependencies: each new address is a page just opened.
   useLayoutEffect(() => {
     document.documentElement.style.scrollBehavior = "auto";
+    // Read once so that it counts: Chrome moves a page to its top by the style it last worked out.
+    void getComputedStyle(document.documentElement).scrollBehavior;
   }, [pathname, search]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: as above.
   useEffect(() => {
@@ -32,7 +34,8 @@ export function useStillOpening(): void {
 }
 
 // Back from a section to the page as it was opened goes to where it was read. With no glide WebKit is at the section
-// before the router notes that place, so it is noted at the press, and gone to once the router has moved the page.
+// before the router notes that place, so it is noted at the press and as the page is read on, and gone to once the
+// router has moved the page.
 export function useBackToWhereRead(): void {
   const { pathname, search, hash } = useLocation();
   const back = useNavigationType() === "POP";
@@ -40,16 +43,22 @@ export function useBackToWhereRead(): void {
   const read = useRef<{ readonly page: string; readonly y: number } | null>(null);
   const section = useRef("");
   useEffect(() => {
-    const note = (event: MouseEvent) => {
-      const toSection = (event.target as Element).closest("a[href^='#']") !== null;
-      if (toSection && location.hash === "") read.current = { page, y: scrollY };
+    const note = () => {
+      if (location.hash === "") read.current = { page: `${location.pathname}${location.search}`, y: scrollY };
     };
-    document.addEventListener("click", note, true);
-    return () => document.removeEventListener("click", note, true);
-  }, [page]);
+    const pressed = (event: MouseEvent) => {
+      if ((event.target as Element).closest("a[href^='#']") !== null) note();
+    };
+    document.addEventListener("click", pressed, true);
+    addEventListener("scroll", note, { passive: true });
+    return () => {
+      document.removeEventListener("click", pressed, true);
+      removeEventListener("scroll", note);
+    };
+  }, []);
   useEffect(() => {
     if (back && hash === "" && section.current === page && read.current?.page === page) scrollTo(0, read.current.y);
-    if (hash === "") read.current = null;
+    if (hash === "" && !back) read.current = null;
     section.current = hash === "" ? "" : page;
   }, [back, page, hash]);
 }

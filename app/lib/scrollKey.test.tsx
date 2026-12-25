@@ -105,6 +105,14 @@ test("Back from a section goes to where the page was read, though the browser wa
   await press();
   await back();
   expect([location.hash, y]).toEqual(["", 500]);
+  // Read on, then Forward and Back again: to where it was read last.
+  y = 900;
+  fireEvent.scroll(window);
+  await jump("#rights");
+  y = 8_000;
+  fireEvent.scroll(window);
+  await back();
+  expect([location.hash, y]).toEqual(["", 900]);
   // From the page's own link to itself, it stands at its top, as any page opened.
   await press();
   await act(() => router.navigate("/privacy"));
