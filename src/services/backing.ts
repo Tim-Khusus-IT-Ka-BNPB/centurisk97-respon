@@ -35,7 +35,7 @@ const CHECKED_FOR_MS = 3 * DAY_MS;
 const AGAIN_MS = 15 * MINUTE_MS;
 const PER_RUN = 200;
 // A report whose first reading doubts it is read a second time, and one whose reading failed is read again, for a
-// day after it was sent, this many in one run. Three failed askings, and it is left as it is.
+// day after its sender last told something, this many in one run. Three failed askings, and it is left as it is.
 const READ_AGAIN_FOR_MS = DAY_MS;
 const READ_AGAIN_PER_RUN = 20;
 const READ_TRIES = 3;
@@ -78,12 +78,15 @@ async function quakeTie(bindings: Runs, report: BackedReport): Promise<Tie | nul
   return tieOf({ ...span, point, districtCode, sentMs }, quakes);
 }
 
-// What the AI is to read of a report it did not answer about when it was sent: for a day after, at each look.
+// What the AI reads of a report: its values, and its sender's words, those of the news sent since too.
+const wordsOf = async ({ db }: Runs, { reportId, draftId, told, states, sentMs }: BackedReport): Promise<TriageInput> =>
+  triageInput(states, await reporterLines(db, draftId, told, reportId), sentMs);
+
+// What the AI is to read of a report it did not answer about when it was sent, or whose sender first wrote in news:
+// for a day after they last told something, at each look.
 async function unread(bindings: Runs, report: BackedReport): Promise<TriageInput | null> {
-  const asked = report.triage.reasons.includes("modelOff") && !report.oneTap;
-  if (!asked || bindings.clock.now() - report.sentMs >= DAY_MS) return null;
-  const words = await reporterLines(bindings.db, report.draftId, report.told);
-  return triageInput(report.states, words, report.sentMs);
+  const owed = report.newsUnread || (report.triage.reasons.includes("modelOff") && !report.oneTap);
+  return owed && bindings.clock.now() - report.toldMs < DAY_MS ? wordsOf(bindings, report) : null;
 }
 
 // Looked up and kept, with how sure the report is now, the level that comes to (decision 0021) and the quake the
@@ -132,13 +135,12 @@ async function backReport(bindings: Runs, report: BackedReport, takes: boolean):
 // The AI's next reading of a report, kept as it comes, and the level that follows: the second where the first
 // doubts it, the first where the asking failed. False when data-processor does not answer.
 async function readAgain(bindings: Runs, report: BackedReport, takes: boolean): Promise<boolean> {
-  const lines = await reporterLines(bindings.db, report.draftId, report.told);
-  const words = triageInput(report.states, lines, report.sentMs);
+  const words = await wordsOf(bindings, report);
   const answer = await bindings.signals.check(reportQuestion({ ...report, base: 0, words }));
   if (answer === null) return false;
   const now = new Date(bindings.clock.now());
   await saveAll(bindings.db, [keepReading(report.reportId, answer.model, answer.reading ?? null, now)]);
-  return (await backReport(bindings, report, takes)) !== null;
+  return (await backReport(bindings, { ...report, newsUnread: false }, takes)) !== null;
 }
 
 // A report others kept writing to while it was saved is left for the next look, and holds up none of the rest.
@@ -152,7 +154,7 @@ export async function runBacking(bindings: Runs): Promise<void> {
   const now = bindings.clock.now();
   const takes = await folderTakes(bindings, new Date(now));
   const unsettled = await readOnce(bindings.db, {
-    sentAfter: new Date(now - READ_AGAIN_FOR_MS),
+    toldAfter: new Date(now - READ_AGAIN_FOR_MS),
     failedAfter: new Date(now - AGAIN_MS),
     tries: READ_TRIES,
     limit: READ_AGAIN_PER_RUN,
@@ -178,7 +180,7 @@ export async function readUnread(bindings: Runs): Promise<{ readonly asked: numb
   let asked = 0;
   for (;;) {
     const reports = await readOnce(bindings.db, {
-      sentAfter: new Date(0),
+      toldAfter: new Date(0),
       // One whose asking fails in this run is left for the next.
       failedAfter: new Date(now - 1),
       tries: READ_TRIES,

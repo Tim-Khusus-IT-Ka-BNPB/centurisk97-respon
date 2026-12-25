@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { urlOf } from "../../../db/testServer.ts";
 import { freshFromOthers } from "../../adapters/postgres/doubt";
 import { deskEmergenciesSchema, deskGallerySchema } from "../../contract/desk";
-import type { DraftBody } from "../../contract/draft";
 import { copy } from "../../copy";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../domain/time";
 import { atomically, inTurn, sql } from "../../platform/database";
@@ -22,6 +21,7 @@ import {
   on,
   own,
   type Phone,
+  pictured,
   province,
   read,
   regency,
@@ -34,8 +34,6 @@ import {
   tickets,
   VILLAGE,
 } from "../../testing/doubt";
-import { exifDateTime } from "../../testing/jpegs";
-import { cameraJpeg } from "../../testing/photoBase";
 import { turn, walkTo } from "../../testing/walk";
 
 vi.setConfig({ testTimeout: 120_000 });
@@ -229,43 +227,13 @@ describe("what comes to a report in the folder", () => {
     await addNews(phone, ticket, said(phone, "ada 12 keluarga terdampak"));
     expect((await doubt(ticket))?.fresh_kinds).toEqual([]);
     expect(await stored(ticket)).toMatchObject({ status: "new", doubted: true });
-    const photoOn = (point: { lat: number; lon: number } | null) => async (draft: DraftBody) => {
-      tick();
-      const step = await phone.call(
-        "POST",
-        `/drafts/${draft.draftId}/turns`,
-        turn(draft, { kind: "editGroup", groupId: "photos" }),
-      );
-      expect(step.status, JSON.stringify(step.json)).toBe(200);
-      const picture = cameraJpeg({ make: "Uji", model: "Kamera", dateTime: exifDateTime(clock.now() - 20_000, 420) });
-      const form = new FormData();
-      form.set("photo", new File([new Uint8Array(picture)], "foto.jpg", { type: "image/jpeg" }));
-      form.set("revision", String(step.draft.revision));
-      form.set("turnKey", crypto.randomUUID());
-      if (point !== null) {
-        form.set("lat", String(point.lat));
-        form.set("lon", String(point.lon));
-        form.set("accuracy", "12");
-        form.set("readAt", String(clock.now()));
-      }
-      const added = await phone.upload(`/drafts/${draft.draftId}/photos`, form);
-      expect(added.status, JSON.stringify(added.json)).toBe(200);
-      tick();
-      const done = await phone.call(
-        "POST",
-        `/drafts/${draft.draftId}/turns`,
-        turn(added.draft, { optionIds: ["continue"] }),
-      );
-      expect(done.status, JSON.stringify(done.json)).toBe(200);
-      return done.draft;
-    };
     // A photo with no place on it proves nothing either.
-    await addNews(phone, ticket, photoOn(null));
+    await addNews(phone, ticket, pictured(phone, null));
     expect((await doubt(ticket))?.fresh_kinds).toEqual([]);
     const [here] = await query<{ lat: number; lon: number }>`
       select s.centre_lat as lat, s.centre_lon as lon from place_village_shape s
       join place_snapshot p on p.id = s.snapshot_id and p.active where s.code = ${VILLAGE}`;
-    await addNews(phone, ticket, photoOn(here as { lat: number; lon: number }));
+    await addNews(phone, ticket, pictured(phone, here as { lat: number; lon: number }));
     expect((await doubt(ticket))?.fresh_kinds).toEqual(["photo"]);
     expect(await stored(ticket)).toMatchObject({ status: "new", doubted: true });
     const list = await tickets(desk(), "?has=doubted");

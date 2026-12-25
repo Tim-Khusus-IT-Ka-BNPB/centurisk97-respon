@@ -12,6 +12,7 @@ import { run } from "../../platform/database";
 import { readUnread, runBacking } from "../../services/backing";
 import { browser, freshNumber, query, testDatabase } from "../../testing/api";
 import {
+  addNews,
   clock,
   data,
   decide,
@@ -22,7 +23,9 @@ import {
   LIKELY,
   NOBODY,
   on,
+  pictured,
   read,
+  said,
   tick,
   tickets,
   VILLAGE,
@@ -66,11 +69,21 @@ const started = async (emergency = false) => {
   return { phone, draft: answer.draft };
 };
 // A report of taps alone: nothing was written.
-async function tapped() {
+async function tappedOn() {
   const { phone, draft } = await started();
   const ticket = await sendDraft(phone, draft, VILLAGE, { tick, overrides: NOBODY });
   await query`update report set district_code = ${districtOf(ticket)} where ticket_number = ${ticket}`;
-  return ticket;
+  return { phone, ticket };
+}
+const tapped = async () => (await tappedOn()).ticket;
+// One raised by one tap.
+async function oneTap() {
+  const { phone } = await started();
+  const tap = await phone.call("POST", "/emergencies", { lat: 5.14705, lon: 97.0482, accuracyM: 12 });
+  expect(tap.status, JSON.stringify(tap.json)).toBe(201);
+  const { ticketNumber: ticket } = tap.json as { ticketNumber: string };
+  await query`update report set district_code = ${districtOf(ticket)} where ticket_number = ${ticket}`;
+  return { phone, ticket };
 }
 // A report that says "tes aja" in its sender's own words, sent while data-processor answers as set.
 async function sent(overrides: Parameters<typeof sendDraft>[3]["overrides"] = NOBODY) {
@@ -306,24 +319,79 @@ describe("what comes later", () => {
   });
 
   test("one raised by one tap has no words: it is levelled by what the phone told", async () => {
-    const phone = browser(fetchWith());
-    const consent = {
-      role: "citizen",
-      name: "Uji Satu",
-      privacyVersion: PRIVACY.version,
-      agree: true,
-      emergency: false,
-    };
-    await phone.call("POST", "/consent", { ...consent, number: freshNumber().typed });
-    const tap = await phone.call("POST", "/emergencies", { lat: 5.14705, lon: 97.0482, accuracyM: 12 });
-    expect(tap.status, JSON.stringify(tap.json)).toBe(201);
-    const { ticketNumber } = tap.json as { ticketNumber: string };
-    expect(await readings(ticketNumber)).toEqual([]);
-    expect(await kept(ticketNumber)).toEqual({
+    const { ticket } = await oneTap();
+    expect(await readings(ticket)).toEqual([]);
+    expect(await kept(ticket)).toEqual({
       level: "belumTerkonfirmasi",
       reasons: { supports: ["gps"], against: [], missing: ["noWords", ...BARE] },
       number: 85,
     });
+  });
+
+  const TOLD = "ada 12 keluarga terdampak";
+  const written = (asked: Awaited<ReturnType<typeof look>>) => asked.map((one) => one.words?.written);
+
+  test("words that come first with news are read at the next look, of one tap and of taps alone", async () => {
+    for (const raised of [oneTap, tappedOn]) {
+      const { phone, ticket } = await raised();
+      expect(written(await look())).not.toContainEqual([TOLD]);
+      expect((await kept(ticket))?.reasons?.missing).toContain("noWords");
+      // The news may come days after the report.
+      clock.advance(2 * DAY_MS);
+      await addNews(phone, ticket, said(phone, TOLD));
+      data.says.readings = [JUNK, CLEAR];
+      expect(written(await look())).toEqual([[TOLD]]);
+      expect((await kept(ticket))?.reasons?.missing).toContain("waiting");
+      expect(written(await look())).toEqual([[TOLD]]);
+      expect((await kept(ticket))?.reasons?.missing).toContain("split");
+      expect(await readings(ticket)).toHaveLength(2);
+      expect(await look(16 * MINUTE_MS)).toEqual([]);
+    }
+  });
+
+  test("they are asked about for a day after that news, and later from the command line", async () => {
+    const { phone, ticket } = await oneTap();
+    await look();
+    clock.advance(DAY_MS);
+    await addNews(phone, ticket, said(phone, TOLD));
+    data.says.readings = [CLEAR];
+    expect(await look(DAY_MS)).toEqual([]);
+    expect((await kept(ticket))?.reasons?.missing).toContain("noReading");
+    clock.advance(5 * DAY_MS);
+    expect(await look()).toEqual([]);
+    data.questions.length = 0;
+    await readUnread(on);
+    // Asked once, beside what the tests before left unread.
+    expect(written(data.read()).filter((one) => one?.includes(TOLD))).toEqual([[TOLD]]);
+    expect(await readings(ticket)).toEqual([{ model: "recorded", reading: CLEAR }]);
+    expect((await kept(ticket))?.reasons?.missing).toEqual(BARE);
+  });
+
+  test("a line Sigap turned down in news, and news not sent, are no words of the report", async () => {
+    const { phone, ticket } = await tappedOn();
+    await addNews(phone, ticket, async (draft) => pictured(phone, null)(await wrote(phone, draft)));
+    const unsent = await phone.call("POST", `/reports/${ticket}/follow-ups`);
+    const { draftId } = unsent.json as { draftId: string };
+    await said(phone, TOLD)((await phone.call("GET", `/drafts/${draftId}`)).draft);
+    data.says.readings = [CLEAR];
+    expect(await look()).toEqual([]);
+    expect((await kept(ticket))?.reasons?.missing).toContain("noWords");
+  });
+
+  test("a report read before is not read again for its news, but its second reading reads that too", async () => {
+    data.says.readings = [CLEAR];
+    const clear = await started();
+    const calm = await sendDraft(clear.phone, await wrote(clear.phone, clear.draft), VILLAGE, {
+      tick,
+      overrides: NOBODY,
+    });
+    await addNews(clear.phone, calm, said(clear.phone, TOLD));
+    expect(await look()).toEqual([]);
+    data.says.readings = [JUNK, CLEAR];
+    const { phone, draft } = await started();
+    const doubted = await sendDraft(phone, await wrote(phone, draft), VILLAGE, { tick, overrides: NOBODY });
+    await addNews(phone, doubted, said(phone, TOLD));
+    expect(written(await look())).toEqual([["tes aja", TOLD]]);
   });
 });
 

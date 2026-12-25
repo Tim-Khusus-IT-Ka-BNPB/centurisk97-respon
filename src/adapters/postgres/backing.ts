@@ -1,6 +1,7 @@
 import type { Backing, BackingState, HazardGroup, Signal } from "../../domain/backing";
 import type { EmergencyKind } from "../../domain/emergency";
 import type { FieldStates, PlaceValue } from "../../domain/fieldState";
+import { FOLLOW_UP } from "../../domain/followUp";
 import type { Point } from "../../domain/geo";
 import { DOUBTING, type Reasons } from "../../domain/level";
 import { type StrikeSubject, strikeSubject } from "../../domain/strikes";
@@ -34,10 +35,14 @@ export type BackedReport = {
   readonly triage: Pick<Triage, "tier" | "base" | "reasons">;
   // It told a story when it was sent, or is an emergency: what Sigap turned down is no part of it.
   readonly told: boolean;
-  // Raised by one tap, with no words for an AI to read.
+  // Raised by one tap, with no words of its own for an AI to read.
   readonly oneTap: boolean;
-  // Its sender typed something the AI reads, not only tapped.
+  // Its sender typed something the AI reads, when they sent it or in news since, not only tapped.
   readonly wrote: boolean;
+  // They typed in news sent since, and the AI was never asked about any words of theirs.
+  readonly newsUnread: boolean;
+  // When its sender last told something: sent it, or its newest news.
+  readonly toldMs: number;
   // What its level rests on.
   readonly levelReasons: Reasons;
   // The privacy text its sender agreed to.
@@ -64,6 +69,8 @@ export type BackedRow = {
   emergency: EmergencyKind | null;
   first_fields: unknown;
   wrote: boolean;
+  news_unread: boolean;
+  told_at: string;
   level_reasons: Reasons;
   privacy_version: number;
 };
@@ -72,15 +79,22 @@ export type BackedRow = {
 const TOLD = sql`(r.emergency is not null or coalesce((${FIRST} #>> '{chronology,state}') = 'value'
     and jsonb_typeof(${FIRST} #> '{chronology,value,note}') is distinct from 'null', false))`;
 // Its sender wrote something the AI reads, by the rule of reporterLines: a line the chat's AI read that Sigap
-// took, or, where the report tells no story, one it turned down as no report.
-const WROTE = sql`exists (select 1 from draft_message m where m.draft_id = r.draft_id and m.speaker = 'reporter'
-    and m.text_language is not null and (${NOT_REFUSED} or (${CHATTER} and not ${TOLD})))`;
+// took, or, where the report tells no story, one it turned down as no report; or a line it took in news sent since.
+const TYPED = sql`m.speaker = 'reporter' and m.text_language is not null`;
+const WROTE_FIRST = sql`exists (select 1 from draft_message m where m.draft_id = r.draft_id and ${TYPED}
+    and (${NOT_REFUSED} or (${CHATTER} and not ${TOLD})))`;
+const WROTE_NEWS = sql`exists (select 1 from report_draft d join draft_message m on m.draft_id = d.id
+    where d.follow_up_of = r.id and d.state = 'sent' and ${TYPED} and ${NOT_REFUSED})`;
+const WROTE = sql`(${WROTE_FIRST} or ${WROTE_NEWS})`;
+const TOLD_AT = sql`(select coalesce(max(n.at), r.sent_at) from ticket_history n
+    where n.ticket_number = r.ticket_number and n.event = 'followUp')`;
 
 export const BACKED = sql`select r.id, r.ticket_number, r.draft_id, r.hazard_type, r.district_code, r.sent_at, r.owner_slot, r.number_key, v.fields,
     coalesce((v.fields #>> '{place,value,point,lat}')::float8, s.centre_lat) as lat,
     coalesce((v.fields #>> '{place,value,point,lon}')::float8, s.centre_lon) as lon,
     t.triage_tier, t.triage_base, t.triage_reasons, t.revision, t.doubted, r.emergency, ${FIRST} as first_fields,
-    ${WROTE} as wrote, t.level_reasons, v.privacy_version
+    ${WROTE} as wrote, ${TOLD_AT} as told_at, t.level_reasons,
+    ${WROTE_NEWS} and not exists (select 1 from report_reading g where g.report_id = r.id) as news_unread, v.privacy_version
   from report r
   join ticket t on t.report_id = r.id
   join report_version v on v.report_id = r.id and v.version = ${LATEST}
@@ -104,6 +118,8 @@ export const backedOf = (found: BackedRow): BackedReport => ({
   told: found.emergency !== null || tellsAStory(found.first_fields as FieldStates | null as FieldStates),
   oneTap: found.emergency === "oneTap",
   wrote: found.wrote,
+  newsUnread: found.news_unread,
+  toldMs: Date.parse(found.told_at),
   levelReasons: found.level_reasons,
   privacyVersion: found.privacy_version,
 });
@@ -121,25 +137,25 @@ export async function reportsToBack(
   return found.map(backedOf);
 }
 
-// Reports sent after a time that the AI is asked about once more: one whose only reading that can be used doubts
-// it, and one whose written words it was asked about and gave none that can be used; with `unasked`, also one it
-// was never asked about although its sender wrote something. One whose asking failed since `failedAfter` is left
-// for a later run, and one that failed `tries` times for good.
+// Reports whose sender told something after a time, the report or its news, that the AI is asked about once more: one
+// whose only reading that can be used doubts it, and one whose written words it was asked about and gave none that can
+// be used; with `unasked`, also one it was never asked about although its sender wrote something. One whose asking
+// failed since `failedAfter` is left for a later run, and one that failed `tries` times for good.
 export async function readOnce(
   db: Database,
   {
-    sentAfter,
+    toldAfter,
     failedAfter,
     tries,
     limit,
     unasked,
-  }: { sentAfter: Date; failedAfter: Date; tries: number; limit: number; unasked: boolean },
+  }: { toldAfter: Date; failedAfter: Date; tries: number; limit: number; unasked: boolean },
 ): Promise<BackedReport[]> {
   const usable = sql`from report_reading g where g.report_id = r.id and g.reading is not null`;
   const failed = sql`from report_reading g where g.report_id = r.id and g.reading is null`;
   const found = await rows<BackedRow>(
     db,
-    sql`${BACKED} where r.sent_at > ${sentAfter}
+    sql`${BACKED} where r.sent_at > ${new Date(toldAfter.getTime() - FOLLOW_UP.windowMs)} and ${TOLD_AT} > ${toldAfter}
         and case (select count(*) ${usable})
           when 0 then exists (select 1 ${failed})${unasked ? sql` or ${WROTE}` : empty}
           when 1 then (select g.reading ->> 'reading' ${usable} order by g.id limit 1)

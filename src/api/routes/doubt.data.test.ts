@@ -183,7 +183,7 @@ describe("what Sigap turned down", () => {
     const { phone, draft } = await started();
     const { ticket, asked } = await send(phone, await turnedDown(phone, draft, JOKED));
     expect(asked).toContain(JOKED);
-    // A story its sender adds later takes nothing back.
+    // A story its sender adds later takes nothing back, and is read beside it.
     await addNews(phone, ticket, async (news) => {
       tick();
       const path = `/drafts/${news.draftId}/turns`;
@@ -199,7 +199,7 @@ describe("what Sigap turned down", () => {
     data.questions.length = 0;
     await run();
     expect(data.read()).toHaveLength(1);
-    expect(data.read()[0]?.words?.written).toEqual([JOKED]);
+    expect(data.read()[0]?.words?.written).toEqual([JOKED, "air naik terus"]);
     expect(await refused(ticket)).toEqual([JOKED]);
   });
 

@@ -440,7 +440,7 @@ describe("what respon tells beside a report", () => {
   });
 });
 
-test("the lines of its news come after the report's own, in the order they were written, and to this asking alone", async () => {
+test("the lines of its news come after the report's own, in the order they were written", async () => {
   const { ticket, phone } = await reportFrom();
   const { draftId, told, reportId } = await backedReport(on.db, ticket);
   const own = await reporterLines(on.db, draftId, told);
@@ -461,7 +461,7 @@ test("the lines of its news come after the report's own, in the order they were 
     where m.draft_id in (select n.draft_id from draft_message n where n.text_masked = ${second})`;
   await look(2 * HOUR_MS);
   expect(data.estimated.map((one) => one.report.written)).toEqual([[WORDS, second, first]]);
-  // Whoever asks for the report's own lines gets those, as before; with the news, its taps come too.
+  // As it was sent it has its own lines alone; with the news, its taps come too.
   expect(await reporterLines(on.db, draftId, told)).toEqual(own);
   const all = await reporterLines(on.db, draftId, told, reportId);
   expect(all.words.slice(0, own.words.length)).toEqual(own.words);

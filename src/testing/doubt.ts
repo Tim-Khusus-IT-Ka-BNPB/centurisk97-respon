@@ -13,6 +13,8 @@ import type { ModelPort } from "../ports/model";
 import { runBacking } from "../services/backing";
 import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "./api";
 import { fakeDataProcessor } from "./dataProcessor";
+import { exifDateTime } from "./jpegs";
+import { cameraJpeg } from "./photoBase";
 import { sendDraft, startDraft, turn, walkTo } from "./walk";
 
 // The setup every doubt test file shares: one clock, one data-processor and one AI per file.
@@ -183,6 +185,39 @@ export const said = (phone: Phone, text: string) => async (draft: DraftBody) => 
   expect(told.status, JSON.stringify(told.json)).toBe(200);
   return (await walkTo(phone, told.draft, VILLAGE, { tick, overrides: NOBODY })).draft;
 };
+
+// A photo the phone's own camera just took, at a point or at none.
+export const pictured =
+  (phone: Phone, point: { readonly lat: number; readonly lon: number } | null) => async (draft: DraftBody) => {
+    tick();
+    const step = await phone.call(
+      "POST",
+      `/drafts/${draft.draftId}/turns`,
+      turn(draft, { kind: "editGroup", groupId: "photos" }),
+    );
+    expect(step.status, JSON.stringify(step.json)).toBe(200);
+    const picture = cameraJpeg({ make: "Uji", model: "Kamera", dateTime: exifDateTime(clock.now() - 20_000, 420) });
+    const form = new FormData();
+    form.set("photo", new File([new Uint8Array(picture)], "foto.jpg", { type: "image/jpeg" }));
+    form.set("revision", String(step.draft.revision));
+    form.set("turnKey", crypto.randomUUID());
+    if (point !== null) {
+      form.set("lat", String(point.lat));
+      form.set("lon", String(point.lon));
+      form.set("accuracy", "12");
+      form.set("readAt", String(clock.now()));
+    }
+    const added = await phone.upload(`/drafts/${draft.draftId}/photos`, form);
+    expect(added.status, JSON.stringify(added.json)).toBe(200);
+    tick();
+    const done = await phone.call(
+      "POST",
+      `/drafts/${draft.draftId}/turns`,
+      turn(added.draft, { optionIds: ["continue"] }),
+    );
+    expect(done.status, JSON.stringify(done.json)).toBe(200);
+    return done.draft;
+  };
 
 // Each test starts with an empty folder: what the one before left there is decided, long ago. Until a test says
 // otherwise, the AI reads every report's words as no report.
