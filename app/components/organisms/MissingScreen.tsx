@@ -89,7 +89,7 @@ function VillageChoice({
   const t = useText();
   const problem = problemOf(envelope, "villageCode");
   return (
-    <fieldset className="flex flex-col gap-2" aria-describedby={problem ? "villageCode-error" : undefined}>
+    <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby={problem ? "villageCode-error" : undefined}>
       {/* What a search is for: with no script the browser goes to it by its autofocus. */}
       <legend
         id="missing-villages"
@@ -114,7 +114,7 @@ function VillageChoice({
               autoFocus={index === 0 && takesFocus(envelope, "villageCode")}
               className="size-5 shrink-0"
             />
-            <span className="min-w-0">
+            <span className="min-w-0 break-words">
               {t("missing.place.option", {
                 village: village.name,
                 district: village.districtName,
