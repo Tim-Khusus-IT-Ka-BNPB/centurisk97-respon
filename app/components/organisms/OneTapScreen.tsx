@@ -24,6 +24,7 @@ import {
   sendKept,
   sendWhileOpen,
   waitingReports,
+  whyItWaits,
 } from "../../lib/offline";
 import { useText } from "../../lib/text";
 import { PRESS_MS, RemoveKept, TurnedDown, waitingText } from "./KeptReports";
@@ -32,7 +33,8 @@ import { NumberLines } from "./NumberLines";
 type Step =
   | { readonly kind: "ready" | "reading" | "sending" }
   // It did not get through: the report waits on this phone and goes again by itself.
-  | { readonly kind: "kept"; readonly report: OfflineReport }
+  // With why the service made it wait, in its own words: the phone or the number sent one just before.
+  | { readonly kind: "kept"; readonly report: OfflineReport; readonly limit: ErrorEnvelope | null }
   | { readonly kind: "noPosition"; readonly reason: "denied" | "unavailable" | "timeout" | "unsupported" }
   | { readonly kind: "refused"; readonly envelope: ErrorEnvelope }
   | { readonly kind: "sent"; readonly sent: OneTapSent };
@@ -47,7 +49,7 @@ async function sendPoint(onSending: () => void): Promise<Step> {
   const report = newReport(read.position);
   const kept = (): Step => {
     keepReport(report);
-    return { kind: "kept", report };
+    return { kind: "kept", report, limit: null };
   };
   if (navigator.onLine === false) return kept();
   onSending();
@@ -190,8 +192,6 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   }, []);
   const [photosRefused, setPhotosRefused] = useState(0);
   const [photosGoing, setPhotosGoing] = useState(false);
-  // Why the service made the kept one wait, in its own words: the phone or the number sent one just before.
-  const [limit, setLimit] = useState<ErrorEnvelope | null>(null);
   const flush = useCallback(async (pressedId?: string) => {
     // Told as soon as the point is in, its photos still on their way. One kept before never takes the place of the
     // answer to a new press.
@@ -203,14 +203,16 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
           : now,
       );
     };
-    const { refused, photosRefused: lost, waits } = await sendKept(postKept, postKeptPhoto, arrived, pressedId);
+    const { refused, photosRefused: lost } = await sendKept(postKept, postKeptPhoto, arrived, pressedId);
     setPhotosGoing(false);
     setPhotosRefused(lost);
-    setLimit(waits?.envelope ?? null);
     setStep((now) => {
+      if (now.kind !== "kept") return now;
       // Turned down by the desk, it waits no more, and the page says why.
-      const turnedDown = refused.find((one) => now.kind === "kept" && one.clientId === now.report.clientId);
-      return turnedDown ? { kind: "refused", envelope: turnedDown.envelope } : now;
+      const turnedDown = refused.find((one) => one.clientId === now.report.clientId);
+      return turnedDown
+        ? { kind: "refused", envelope: turnedDown.envelope }
+        : { ...now, limit: whyItWaits(now.report.clientId) };
     });
   }, []);
   useEffect(() => sendWhileOpen(flush), [flush]);
@@ -218,7 +220,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   // by itself waits on the home and in Laporan saya: here it would stand in the way of an emergency now.
   useEffect(() => {
     const report = waitingReports().findLast(goesByItself);
-    if (report) setStep({ kind: "kept", report });
+    if (report) setStep({ kind: "kept", report, limit: whyItWaits(report.clientId) });
   }, []);
   // "Kirim sekarang": the button says it is on its way, and what did not go again is told beside it.
   const [trying, setTrying] = useState(false);
@@ -241,7 +243,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
         setPhotosGoing(true);
         void flush();
       }
-      if (kept) setStep((now) => (now.kind === "sent" ? now : { kind: "kept", report }));
+      if (kept) setStep((now) => (now.kind === "kept" ? { ...now, report } : now));
       return kept;
     };
   // The tap was on the home: it is taken once, and a page opened again does not send.
@@ -252,12 +254,11 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     void send();
   }, [tapped, setSearch, send]);
   const contact = step.kind === "sent" ? step.sent.contact : start.contact;
-  const waiting = waitingText(t, online, limit);
+  const waiting = waitingText(t, online, step.kind === "kept" ? step.limit : null);
   const [removed, setRemoved] = useState(false);
   const onRemoved = () => {
     setRemoved(true);
     setTries(0);
-    setLimit(null);
     setStep({ kind: "ready" });
   };
   // The button pressed is gone once the point is sent, or taken off this phone.

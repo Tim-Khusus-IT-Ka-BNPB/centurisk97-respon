@@ -18,6 +18,7 @@ import {
   sendWhileOpen,
   waitingReports,
   watchKept,
+  whyItWaits,
 } from "./offline";
 
 const report = (clientId: string, takenAtMs = Date.now()): OfflineReport => ({
@@ -104,9 +105,9 @@ describe("reports kept on the phone", () => {
       refused,
       photosRefused: 0,
       left: 2,
-      // Too soon after the last: the page may say so.
-      waits: { clientId: "c", envelope: envelope("request.refused") },
     });
+    // Too soon after the last: the page may say so.
+    expect([whyItWaits("c"), whyItWaits("d")]).toEqual([envelope("request.refused"), null]);
     expect(keptReports().map((one) => one.clientId)).toEqual(["c", "d"]);
     dropReport("c");
     expect(await sendKept(post as never, none)).toEqual({
@@ -114,7 +115,6 @@ describe("reports kept on the phone", () => {
       refused: [],
       photosRefused: 0,
       left: 1,
-      waits: null,
     });
     expect(none).not.toHaveBeenCalled();
   });
@@ -122,7 +122,7 @@ describe("reports kept on the phone", () => {
   test("a report the service could not take for its own fault stays for next time", async () => {
     keepReport(report("down"));
     const post = vi.fn(async () => refusedWith(503));
-    expect(await sendKept(post, vi.fn())).toEqual({ sent: [], refused: [], photosRefused: 0, left: 1, waits: null });
+    expect(await sendKept(post, vi.fn())).toEqual({ sent: [], refused: [], photosRefused: 0, left: 1 });
     expect(keptReports().map((one) => one.clientId)).toEqual(["down"]);
     dropReport("down");
   });
@@ -145,7 +145,6 @@ describe("reports kept on the phone", () => {
       refused: [],
       photosRefused: 0,
       left: 1,
-      waits: null,
     });
     expect(arrived.mock.calls).toEqual([["a", SENT]]);
     line = true;
@@ -154,10 +153,27 @@ describe("reports kept on the phone", () => {
       refused: [],
       photosRefused: 1,
       left: 0,
-      waits: null,
     });
     expect(arrived).toHaveBeenCalledTimes(1);
     expect(sent).toEqual(["a:0", "a:1", "a:2", "a:0", "a:1", "a:2"]);
+  });
+
+  test("one that waits for the phone's own limit holds back none after it; a full network holds them all", async () => {
+    for (const id of ["late", "now"]) keepReport(report(id));
+    const limited = (code: Parameters<typeof envelope>[0]) => ({ ...refusedWith(429), envelope: envelope(code) });
+    let first = limited("limit.address.oneTap");
+    const post = vi.fn(async (one: OfflineReport) =>
+      one.clientId === "late" ? first : { kind: "ok" as const, body: SENT },
+    );
+    expect(await sendKept(post, vi.fn())).toMatchObject({ sent: [], left: 2 });
+    expect(whyItWaits("late")).toBeNull();
+    first = limited("limit.oneTap.device");
+    expect(await sendKept(post, vi.fn())).toMatchObject({ sent: [SENT], left: 1 });
+    expect(whyItWaits("late")).toEqual(envelope("limit.oneTap.device"));
+    // Why it waited is over with its next try.
+    first = refusedWith(503);
+    await sendKept(post, vi.fn());
+    expect(whyItWaits("late")).toBeNull();
   });
 
   test("a photo taken while its report is on its way goes with it", async () => {
@@ -192,7 +208,7 @@ describe("reports kept on the phone", () => {
     const post = vi.fn(async (_one: OfflineReport) => ({ kind: "ok" as const, body: SENT }));
     const run = await sendKept(post, async () => refusedWith(429));
     expect(post.mock.calls.map(([one]) => one.clientId)).toEqual(["a", "b"]);
-    expect(run).toEqual({ sent: [SENT, SENT], refused: [], photosRefused: 0, left: 1, waits: null });
+    expect(run).toEqual({ sent: [SENT, SENT], refused: [], photosRefused: 0, left: 1 });
     expect(keptReports().map((one) => one.clientId)).toEqual(["a"]);
   });
 
@@ -380,7 +396,7 @@ describe("while a page is open", () => {
     keepReport(report("older", old));
     dispatchEvent(new Event("online"));
     expect(send).not.toHaveBeenCalled();
-    expect(await sendKept(post, vi.fn())).toMatchObject({ left: 2, waits: null });
+    expect(await sendKept(post, vi.fn())).toMatchObject({ left: 2 });
     expect(post).not.toHaveBeenCalled();
     await sendKept(post, vi.fn(), undefined, "older");
     expect(post.mock.calls.map(([one]) => one.clientId)).toEqual(["older"]);
@@ -457,6 +473,35 @@ describe("while a page is open", () => {
     await postKept(report("a"));
     dispatchEvent(new Event("online"));
     expect(send).toHaveBeenCalledTimes(2);
+    leave();
+  });
+});
+
+describe("a report the service asks to wait with", () => {
+  test("waits by itself, unless it is pressed: another goes meanwhile", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + 86_400_000);
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) =>
+      JSON.parse(String(init.body)).clientId === "asked"
+        ? Response.json(envelope("limit.oneTap.device"), { status: 429, headers: { "retry-after": "600" } })
+        : Response.json(SENT, { status: 201 }),
+    );
+    const post = vi.fn(postKept);
+    const tried = () => post.mock.calls.map(([one]) => one.clientId);
+    keepReport(report("asked"));
+    await sendKept(post, vi.fn());
+    const send = vi.fn(async () => void (await sendKept(post, vi.fn())));
+    const leave = sendWhileOpen(send);
+    expect(send).not.toHaveBeenCalled();
+    keepReport(report("other"));
+    dispatchEvent(new Event("online"));
+    await vi.waitFor(() => expect(tried()).toEqual(["asked", "other"]));
+    await sendKept(post, vi.fn(), undefined, "asked");
+    expect(tried()).toEqual(["asked", "other", "asked"]);
+    vi.setSystemTime(Date.now() + 600_000);
+    dispatchEvent(new Event("online"));
+    expect(send).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(tried()).toHaveLength(4));
     leave();
   });
 });

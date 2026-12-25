@@ -190,13 +190,16 @@ type Run = {
   readonly refused: readonly { readonly clientId: string; readonly envelope: ErrorEnvelope }[];
   readonly photosRefused: number;
   readonly left: number;
-  // Why the service made the next one wait, when it said so.
-  readonly waits: { readonly clientId: string; readonly envelope: ErrorEnvelope } | null;
 };
+
+// Why the desk made one wait at its last try: a limit of the phone or the number itself, in the service's own words.
+const reasons = new Map<string, ErrorEnvelope>();
+export const whyItWaits = (clientId: string): ErrorEnvelope | null => reasons.get(clientId) ?? null;
 
 // Sends what is kept, oldest first, each report with its photos. A refused report is dropped; one
 // the network did not carry, or one sent too soon after the last, stays for the next time, and so
-// does one that arrived without all its photos: sent again, it is the same ticket and each photo is kept once.
+// does one that arrived without all its photos: sent again, it is the same ticket and each photo is kept once. One that
+// waits for a limit of the phone itself leaves the next its try: an old one never holds back an emergency now.
 // Photos that wait never hold back the reports after theirs. One that arrives is told at once, not after its photos.
 // The one its reporter pressed goes before all: those that waited longer may use up what the phone may send.
 type OnArrived = (clientId: string, sent: OneTapSent) => void;
@@ -204,16 +207,16 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
   const sent: OneTapSent[] = [];
   const refused: { clientId: string; envelope: ErrorEnvelope }[] = [];
   let photosRefused = 0;
-  let waiting: Run["waits"] = null;
   tried.clear();
   for (;;) {
     // Looked up as its turn comes: it may be taken off this phone while those before it go.
-    const left = keptReports().filter((one) => !tried.has(one.clientId) && goesByItself(one));
+    const left = keptReports().filter((one) => !tried.has(one.clientId) && (one.clientId === first || goesNow(one)));
     const report = left.find((one) => one.clientId === first) ?? left[0];
     if (report === undefined) break;
     tried.add(report.clientId);
     going = { clientId: report.clientId, arrived: report.arrived === true };
     const answer = await post(report);
+    reasons.delete(report.clientId);
     if (answer.kind === "ok") {
       sent.push(answer.body);
       if (!report.arrived) {
@@ -232,13 +235,13 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
       refused.push({ clientId: report.clientId, envelope: answer.envelope });
       tell({ refused: answer.envelope });
     } else {
-      if (answer.kind === "refused" && !keepsTap(answer))
-        waiting = { clientId: report.clientId, envelope: answer.envelope };
-      break;
+      if (answer.kind === "unreachable" || keepsTap(answer)) break;
+      reasons.set(report.clientId, answer.envelope);
+      continue;
     }
     dropReport(report.clientId);
   }
-  return { sent, refused, photosRefused, left: keptReports().length, waits: waiting };
+  return { sent, refused, photosRefused, left: keptReports().length };
 }
 
 // Those a reporter pressed to send, while the page is open; the one pressed last, until its run ends; and those this
@@ -273,10 +276,13 @@ export async function sendKept(
   return missed ? sendKept(post, postPhoto, onArrived, pressedId) : run;
 }
 
-// Until then the service asked this phone to wait with its reports (Retry-After). Only a press of the button sends
-// sooner. Photos have a wait of their own, so one refused never keeps an emergency here.
+// Until then the service asked this phone to wait with its reports, or with this one alone (Retry-After). Only a press
+// of the button sends sooner. Photos have a wait of their own, so one refused never keeps an emergency here.
 let quietUntilMs = 0;
+const quiet = new Map<string, number>();
 let photosQuietUntilMs = 0;
+
+const goesNow = (one: OfflineReport) => goesByItself(one) && (quiet.get(one.clientId) ?? 0) <= Date.now();
 
 // How long a send may take before the phone keeps what it sent and tries again later: a photo is far larger than a
 // point, and one that did arrive is kept once.
@@ -287,9 +293,16 @@ async function answered<T>(work: Promise<Answer<T>>, timeoutMs?: number): Promis
   return isLost(answer) ? { kind: "unreachable" } : answer;
 }
 
-async function postEmergency(body: object): Promise<Answer<OneTapSent>> {
+async function postEmergency(body: {
+  readonly clientId: string;
+  readonly [told: string]: unknown;
+}): Promise<Answer<OneTapSent>> {
   const answer = await answered(postJson<OneTapSent>("/emergencies", body));
-  if (answer.kind === "refused") quietUntilMs = Date.now() + answer.retryAfterMs;
+  if (answer.kind === "refused") {
+    const until = Date.now() + answer.retryAfterMs;
+    if (keepsTap(answer)) quietUntilMs = until;
+    else quiet.set(body.clientId, until);
+  }
   return answer;
 }
 
@@ -323,7 +336,7 @@ const RETRY_MS = 30_000;
 export function sendWhileOpen(send: () => Promise<void>): () => void {
   let timer: ReturnType<typeof setTimeout>;
   const attempt = () => {
-    if (keptReports().some(goesByItself) && Date.now() >= quietUntilMs) void send();
+    if (keptReports().some(goesNow) && Date.now() >= quietUntilMs) void send();
   };
   const next = () => {
     timer = setTimeout(

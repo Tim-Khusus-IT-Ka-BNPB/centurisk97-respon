@@ -15,6 +15,7 @@ import {
   sendKept,
   waitingReports,
   watchKept,
+  whyItWaits,
 } from "../../lib/offline";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
@@ -117,7 +118,7 @@ function KeptReport({
     ]);
     setTrying(false);
     if (waitingReports().some((one) => one.clientId === report.clientId))
-      return setFailed((last) => ({ limit: run.waits?.envelope ?? null, tries: (last?.tries ?? 0) + 1 }));
+      return setFailed((last) => ({ limit: whyItWaits(report.clientId), tries: (last?.tries ?? 0) + 1 }));
     onGone(false);
     // Laporan saya lists it from here on.
     if (run.sent.length > 0) void revalidate();
