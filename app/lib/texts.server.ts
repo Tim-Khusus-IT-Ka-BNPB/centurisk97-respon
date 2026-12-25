@@ -207,6 +207,10 @@ export const PAGE_TEXTS = {
     "error.comments.",
     "error.request.",
     "fieldError.comment.",
+    // A comment that did not get through, or whose phone is no longer known.
+    "info.warn.failed",
+    "error.auth.signInFirst",
+    "error.draft.notFound",
     // A comment of one letter.
     "fieldError.staffText.tooShort",
     "limit.",

@@ -146,12 +146,18 @@ describe("public pages read on the server", () => {
     const own = (await acting({ "POST /feed/comments/0123456789abcdef/report": json(SAMPLE_FIELD_ERROR, 400) }, [
       ["intent", "report"],
       ["commentId", "0123456789abcdef"],
-    ])) as unknown as { data: { typed: string } };
-    expect(own.data.typed).toBe("");
+    ])) as unknown as { data: { typed: string; commentId: string } };
+    expect(own.data).toMatchObject({ typed: "", commentId: "0123456789abcdef" });
     const noId = (await acting({ "POST /feed/comments//report": json(SAMPLE_FIELD_ERROR, 404) }, [
       ["intent", "report"],
     ])) as unknown as { init: ResponseInit };
     expect(noId.init.status).toBe(404);
+    // An answer that is not the API's own, from a service that is down, still keeps the page and the words.
+    const broken = (await acting(
+      { [`POST /feed/cards/${card}/comments`]: () => new Response("down", { status: 502 }) },
+      [["intent", "comment"]],
+    )) as unknown as { data: object; init: ResponseInit };
+    expect([broken.data, broken.init.status]).toEqual([{ commentId: null, typed: "", envelope: null }, 502]);
 
     const view = renderPage(routeElement(FeedCardRoute, { loaderData: read }), { path: `/feed/${card}` });
     expect(await screen.findByRole("heading", { level: 2, name: "Kabar warga" })).toBeTruthy();
@@ -167,6 +173,29 @@ describe("public pages read on the server", () => {
     expect(((await screen.findByRole("textbox")) as HTMLTextAreaElement).value).toBe("x");
     expect(screen.queryByRole("status")).toBeNull();
     answered.unmount();
+    // Every refusal has its words on this page: one it did not carry would take the page away.
+    for (const [refusal, words] of [
+      [null, /^Belum tersimpan\. Periksa sambungan internet/],
+      [apiEnvelope("auth.signInFirst"), /^Masuk dulu dengan nomor HP Anda/],
+      [apiEnvelope("draft.notFound"), /^Laporan tidak ditemukan/],
+      [apiEnvelope("request.unavailable"), /^Layanan sedang terganggu/],
+      [apiEnvelope("comments.notShown"), /^Kejadian ini sudah tidak tampil/],
+    ] as const) {
+      const actionData = { commentId: null, typed: "Air surut", envelope: refusal };
+      const told = renderPage(routeElement(FeedCardRoute, { loaderData: read, actionData }), { path: `/feed/${card}` });
+      expect((await screen.findByRole("alert")).textContent).toMatch(words);
+      told.unmount();
+    }
+    const field = {
+      fieldId: "text",
+      copyKey: "fieldError.staffText.tooShort",
+      params: { label: "feed.comments.title", min: 2 },
+    };
+    const short = apiEnvelope("request.invalidFields", { fields: [field] });
+    const actionData = { commentId: null, typed: "a", envelope: short };
+    const single = renderPage(routeElement(FeedCardRoute, { loaderData: read, actionData }), { path: `/feed/${card}` });
+    expect(await screen.findByText("Kabar warga terlalu pendek. Tulis paling sedikit 2 huruf.")).toBeTruthy();
+    single.unmount();
     const fresh = renderPage(routeElement(FeedCardRoute, { loaderData: read }), { path: `/feed/${card}` });
     expect(await screen.findByRole("heading", { level: 2, name: "Kabar warga" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Kabar warga" })).toBeNull();

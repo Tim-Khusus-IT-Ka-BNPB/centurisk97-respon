@@ -1,5 +1,6 @@
 import { Button, buttonStyles, Field, Icon, Notice, Textarea } from "@centurisk97/platform/kit";
-import { Form, Link, useNavigation } from "react-router";
+import { useEffect, useRef } from "react";
+import { Form, Link, useLocation, useNavigation, useNavigationType } from "react-router";
 import type { Comments } from "../../../src/contract/comments";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { COMMENT_MAX } from "../../../src/domain/comments";
@@ -8,47 +9,67 @@ import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { whenShort } from "./desk/parts";
 
-// What the page was told after a post: a refusal not of the text box, or what was just done.
-function Told({
-  envelope,
-  done,
-}: {
+// A post that was not taken.
+export type Refused = {
+  // The comment it reported, or null for a comment written.
+  readonly commentId: string | null;
+  // Null when no answer came.
   readonly envelope: ErrorEnvelope | null;
-  readonly done: "sent" | "reported" | null;
-}) {
+  readonly typed: string;
+};
+
+// Why a post was not taken, for all that is not of the text box: a limit, another refusal, or a lost signal.
+function Refusal({ envelope }: { readonly envelope: ErrorEnvelope | null }) {
   const t = useText();
-  if (envelope !== null && problemOf(envelope, "text") === null)
-    return (
-      <Notice kind="error">
-        {isLimit(envelope) ? limitText(t, envelope, Date.now()) : t(envelope.error.copyKey, envelope.error.params)}
-      </Notice>
-    );
-  if (done === null) return null;
   return (
-    <p role="status" className="font-semibold text-primary">
-      {t(done === "sent" ? "feed.comments.sent" : "feed.comments.reported")}
-    </p>
+    <div id="comments-refused" tabIndex={-1} autoFocus>
+      <Notice kind="error">
+        {envelope === null
+          ? t("info.warn.failed")
+          : isLimit(envelope)
+            ? limitText(t, envelope, Date.now())
+            : t(envelope.error.copyKey, envelope.error.params)}
+      </Notice>
+    </div>
   );
 }
 
 // The residents' news on one card (upstream lapor_komen, row 30): shown as "Warga" with the minute,
-// each one reportable; written by a reporter known on this phone. Works with no script.
+// each one reportable; written by a reporter known on this phone. A refusal stands by the form it answers. Works
+// with no script.
 export function CardComments({
   comments,
   mayComment,
-  envelope,
-  typed,
+  refused,
   done,
 }: {
   readonly comments: Comments["comments"];
   readonly mayComment: boolean;
-  readonly envelope: ErrorEnvelope | null;
-  readonly typed: string;
+  readonly refused: Refused | null;
   readonly done: "sent" | "reported" | null;
 }) {
   const t = useText();
   const navigation = useNavigation();
   const posting = navigation.formData?.get("intent");
+  const problem = problemOf(refused?.envelope ?? null, "text");
+  const refusal = refused === null || problem !== null ? null : <Refusal envelope={refused.envelope} />;
+  // A page read again, with no script, may no longer hold the form: its refusal then stands over the list.
+  const reported = refused?.commentId ?? null;
+  const held = mayComment && (reported === null || comments.some((comment) => comment.id === reported));
+  // Once a post is answered, a comment kept leaves its box empty, and the keyboard goes on from the answer. The page
+  // goes to its news by the address, so the focus does not scroll there too. A jump within the page is no answer.
+  const { key } = useLocation();
+  const jumped = useNavigationType() === "POP";
+  const answered = useRef(key);
+  const form = useRef<HTMLFormElement>(null);
+  const invalid = problem !== null;
+  useEffect(() => {
+    if (jumped || answered.current === key) return;
+    answered.current = key;
+    if (done === "sent") form.current?.reset();
+    if (done !== null) document.getElementById("comments-done")?.focus({ preventScroll: true });
+    else document.getElementById(invalid ? "text" : "comments-refused")?.focus();
+  }, [jumped, key, done, invalid]);
   return (
     <section
       aria-labelledby="comments-title"
@@ -61,7 +82,12 @@ export function CardComments({
         </h2>
         <p className="max-w-[65ch] text-pretty text-meta text-muted">{t("feed.comments.lead")}</p>
       </div>
-      <Told envelope={envelope} done={done} />
+      {held ? null : refusal}
+      {done === null ? null : (
+        <p id="comments-done" tabIndex={-1} role="status" className="font-semibold text-primary">
+          {t(done === "sent" ? "feed.comments.sent" : "feed.comments.reported")}
+        </p>
+      )}
       {comments.length === 0 ? (
         <p className="text-muted">{t("feed.comments.none")}</p>
       ) : (
@@ -73,6 +99,7 @@ export function CardComments({
                 <span className="text-muted tabular-nums">{whenShort(t, comment.at)}</span>
               </p>
               <p className="whitespace-pre-line break-words">{comment.text}</p>
+              {held && reported === comment.id ? refusal : null}
               {mayComment ? (
                 <Form method="post" replace preventScrollReset className="-ms-3 -mb-2 self-start">
                   <input type="hidden" name="intent" value="report" />
@@ -97,26 +124,20 @@ export function CardComments({
         </ol>
       )}
       {mayComment ? (
-        <Form method="post" preventScrollReset className="flex flex-col gap-3">
+        <Form ref={form} method="post" replace preventScrollReset className="flex flex-col gap-3">
           <input type="hidden" name="intent" value="comment" />
           <Field
             id="text"
             label={t("feed.comments.field")}
             hint={t("feed.comments.hint")}
-            error={problemText(t, problemOf(envelope, "text"))}
+            error={problemText(t, problem)}
+            focus={invalid}
           >
             {(control) => (
-              // A kept comment is a new one on the list: the box starts empty again.
-              <Textarea
-                key={comments.length}
-                {...control}
-                defaultValue={typed}
-                maxLength={COMMENT_MAX}
-                rows={3}
-                required
-              />
+              <Textarea {...control} defaultValue={refused?.typed} maxLength={COMMENT_MAX} rows={3} required />
             )}
           </Field>
+          {reported === null ? refusal : null}
           <Button
             variant="primary"
             className="self-start"

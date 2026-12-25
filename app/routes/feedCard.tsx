@@ -46,18 +46,23 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   return { kind: "card" as const, entry, comments: ((await comments.json()) as Comments).comments, known, done, texts };
 }
 
+// The comment a post reports, or null and the words of one written.
+const postOf = (form: FormData) =>
+  form.get("intent") === "comment"
+    ? { commentId: null, typed: String(form.get("text") ?? "") }
+    : { commentId: String(form.get("commentId") ?? ""), typed: "" };
+
 // A comment written, or one reported; either is answered on the page after.
 export async function action({ request, params, context }: Route.ActionArgs) {
-  const form = await request.formData();
+  const posted = postOf(await request.formData());
   const card = encodeURIComponent(params.cardId);
-  const commenting = form.get("intent") === "comment";
-  const text = String(form.get("text") ?? "");
-  const response = commenting
-    ? await context.api("POST", `/feed/cards/${card}/comments`, { text })
-    : await context.api("POST", `/feed/comments/${encodeURIComponent(String(form.get("commentId") ?? ""))}/report`);
-  if (response.ok) return redirect(`/feed/${card}?${commenting ? "sent" : "reported"}=1#news`, 303);
-  const envelope = (await response.json()) as ErrorEnvelope;
-  return data({ envelope, typed: commenting ? text : "" }, { status: response.status });
+  const response =
+    posted.commentId === null
+      ? await context.api("POST", `/feed/cards/${card}/comments`, { text: posted.typed })
+      : await context.api("POST", `/feed/comments/${encodeURIComponent(posted.commentId)}/report`);
+  if (response.ok) return redirect(`/feed/${card}?${posted.commentId === null ? "sent" : "reported"}=1#news`, 303);
+  const envelope = (await response.json().catch(() => null)) as ErrorEnvelope | null;
+  return data({ ...posted, envelope }, { status: response.status });
 }
 
 function Gone() {
@@ -103,8 +108,7 @@ function Card({ loaderData, actionData, params }: Pick<Route.ComponentProps, "lo
       <CardComments
         comments={loaderData.comments}
         mayComment={loaderData.known}
-        envelope={actionData?.envelope ?? null}
-        typed={actionData?.typed ?? ""}
+        refused={actionData ?? null}
         done={actionData ? null : loaderData.done}
       />
     </AtlasStage>
