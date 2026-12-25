@@ -79,9 +79,22 @@ export function volcanoSummary(file: VolcanoFile): VolcanoSummary {
 }
 
 // How PVMBG numbers its advice: "1. ...", "(1) ..." or "1) ...".
-const NUMBERING = [/\((\d+)\)/g, /(?<![\d.,])(\d+)\.(?=\s)/g, /(?<![\d(])(\d+)\)/g] as const;
+// What makes the number right after it no point's, "1.5." or "(lihat 1)", is taken along and looked at by hand: a
+// page's script holds no lookbehind, which stops it whole in Safari before 16.4.
+const NUMBERING = [/()\((\d+)\)/g, /([.,]?)(\d+)\.(?=\s)/g, /(\(?)(\d+)\)/g] as const;
+
 // Where a sentence ends: never after an initial or a title, as in "G. Merapi" and "Prof. Dr.".
-const SENTENCE = /(?<=\.)(?<!(?<!\p{L})\p{Lu}\p{L}{0,3}\.) (?=\p{Lu})/u;
+const SHORTENED = /(?:^|\P{L})\p{Lu}\p{L}{0,3}\.$/u;
+function sentencesOf(text: string): string[] {
+  const sentences: string[] = [];
+  let before = "";
+  for (const word of text.split(" ")) {
+    const opens = before.endsWith(".") && !SHORTENED.test(before) && /^\p{Lu}/u.test(word);
+    sentences.push(opens || before === "" ? word : `${sentences.pop()} ${word}`);
+    before = word;
+  }
+  return sentences;
+}
 
 // PVMBG's advice as its own points, each cut into sentences. The words stay PVMBG's: only their numbers and spare
 // spaces go. A number opens a point only when it is the next one, so "(lihat poin 1)" stays inside its point.
@@ -89,16 +102,12 @@ export function advicePoints(advice: string): readonly (readonly string[])[] {
   const text = advice.replace(/\s+/g, " ").replace(/\[ /g, "[").replace(/ \]/g, "]").trim();
   for (const numbering of NUMBERING) {
     const marks: RegExpExecArray[] = [];
-    for (const found of text.matchAll(numbering)) if (Number(found[1]) === marks.length + 1) marks.push(found);
+    for (const found of text.matchAll(numbering))
+      if (found[1] === "" && Number(found[2]) === marks.length + 1) marks.push(found);
     if (marks[0]?.index !== 0) continue;
-    return marks.map((mark, at) =>
-      text
-        .slice(mark.index + mark[0].length, marks[at + 1]?.index)
-        .trim()
-        .split(SENTENCE),
-    );
+    return marks.map((mark, at) => sentencesOf(text.slice(mark.index + mark[0].length, marks[at + 1]?.index).trim()));
   }
-  return text === "" ? [] : [text.split(SENTENCE)];
+  return text === "" ? [] : [sentencesOf(text)];
 }
 
 const KM = /(\d+(?:[.,]\d+)?) ?(?:km|kilometer)\b/gi;

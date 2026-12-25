@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { COMMENT_FIGURES, COMMENT_MAX } from "../domain/comments";
+import { COMMENT_MAX } from "../domain/commentLength";
+import { COMMENT_FIGURES } from "../domain/comments";
 import { timeSchema } from "./common";
 
 const commentId = z.string().regex(/^[0-9a-f]{16}$/);

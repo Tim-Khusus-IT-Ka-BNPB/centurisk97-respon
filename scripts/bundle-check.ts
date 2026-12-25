@@ -1,8 +1,9 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 // Fails when the gzipped HTML, CSS and script the report page transfers before the map exceed
-// the budget. It builds and starts the app itself, measures, and always stops what it started.
+// the budget, or when a script holds a lookbehind, which stops it in Safari before 16.4. It builds and starts the app itself, measures, and always stops what it started.
 const BUDGET_BYTES = 300 * 1024;
 const PORT = Number(process.env.E2E_PORT ?? "8787");
 const ORIGIN = `http://localhost:${PORT}`;
@@ -20,6 +21,12 @@ async function waitForHealth(timeoutMs: number): Promise<void> {
   }
   throw new Error(`the app did not answer on ${ORIGIN} in time`);
 }
+
+const ASSETS = "build/client/assets";
+const withLookbehind = () =>
+  readdirSync(ASSETS).filter(
+    (name) => name.endsWith(".js") && /\(\?<[=!]/.test(readFileSync(`${ASSETS}/${name}`, "utf8")),
+  );
 
 function assetPaths(html: string): string[] {
   const found = html.match(/\/assets\/[A-Za-z0-9._-]+\.(?:js|css)/g) ?? [];
@@ -58,6 +65,9 @@ const server = spawn("sh", ["-c", "pnpm -s build && pnpm -s start"], {
 let failed = false;
 try {
   await waitForHealth(120_000);
+  const unread = withLookbehind();
+  failed = unread.length > 0;
+  if (failed) console.error(`a lookbehind, which older iPhones cannot read, is in ${unread.join(", ")}`);
   for (const page of PAGES) {
     const bytes = await measure(page);
     const kb = (bytes / 1024).toFixed(1);

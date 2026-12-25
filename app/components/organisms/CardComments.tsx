@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { Form, Link, useLocation, useNavigation, useNavigationType } from "react-router";
 import type { Comments } from "../../../src/contract/comments";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
-import { COMMENT_MAX } from "../../../src/domain/comments";
+import { COMMENT_MAX } from "../../../src/domain/commentLength";
 import { isLimit, problemOf, problemText } from "../../lib/envelope";
 import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";

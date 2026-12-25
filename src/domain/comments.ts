@@ -1,10 +1,10 @@
+import { COMMENT_MAX } from "./commentLength";
 import { findNumbers } from "./numbers";
 import { visible } from "./text";
 
 // Comments on the Alun-alun's cards (upstream lapor_komen, row 30: K95, D136 to D140). Shown to all,
 // so contacts and any address finer than the village are taken out (Q14); rude words are refused.
 
-export const COMMENT_MAX = 500;
 export const COMMENT_MIN = 2;
 // Reports from this many people take a comment off the card until the desk decides (D137).
 export const REPORTS_TO_HIDE = 3;

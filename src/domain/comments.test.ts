@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { COMMENT_MAX, cleanComment, figuresFrom, mayHoldFigures } from "./comments";
+import { COMMENT_MAX } from "./commentLength";
+import { cleanComment, figuresFrom, mayHoldFigures } from "./comments";
 
 const kept = (typed: string) => {
   const cleaned = cleanComment(typed);
