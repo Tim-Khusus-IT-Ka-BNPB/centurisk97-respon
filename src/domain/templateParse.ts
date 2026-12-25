@@ -44,7 +44,7 @@ const HAZARD_WORDS: readonly (readonly [HazardTypeId, RegExp])[] = [
 
 const WORD =
   "(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|belas|puluh|ratus|ribu)";
-const NUMBER = `(\\d[\\d.]*|${WORD}(?: ${WORD})*)`;
+const NUMBER = `((?<!\\d|\\d\\.)\\d[\\d.]*|${WORD}(?: ${WORD})*)`;
 const UNITS = "orang|jiwa|kk|keluarga|rumah|unit|titik|buah";
 const UNIT = `(?:${UNITS})?`;
 
@@ -54,7 +54,7 @@ const NO_COUNT =
   `(?:,\\d+)?(?:${MEASURE}|[/:]\\d|-\\d+-| ?(?:jam(?! ?\\d)|menit|hari(?! ini)|minggu|bulan|tahun|kali|lantai` +
   `|ribu|rb|ratus|puluh|${MONTH})\\b)`;
 // Nor does one that only names a place or an hour: "jam 5 sekolah terendam", "di rt 3 rumah terendam".
-const NAMED_BY = "(?<!\\d[.:/]?|\\b(?:jam|pukul|pkl|tanggal|tgl|rt|rw|km|lantai|nomor|no|blok|gang)[ .:]*)";
+const NAMED_BY = "(?=[\\da-z])(?<!\\d[.:/]?|\\b(?:jam|pukul|pkl|tanggal|tgl|rt|rw|km|lantai|nomor|no|blok|gang)[ .:]*)";
 
 // How many more, not how many in all: "tambah 2 orang meninggal lagi", "ada 2 lagi yang hilang". "Bertambah jadi 5" and
 // "tinggal 2 orang lagi" tell of all.
@@ -83,7 +83,8 @@ const NEXT_HALF = "(?:tapi|tetapi|melainkan|yang benar|yg benar|(?:se)?harusnya)
 const REFUSED = new RegExp(
   [
     `\\bbukan (?:(?:yang|yg|ada|sebanyak|jumlah|korban|orang|warga|rumah) )*(?:${NUMBER}|${COUNT_WORDS.map(([, words]) => words).join("|")})\\b(?!-).*?(?=\\b${NEXT_HALF}|[,;]|\\.(?!\\d)|$)`,
-    `(?:[^,.;:!]|\\.(?=\\d))*(?<!\\b(?:tidak|tak|gak?|ngg?ak?|engg?ak?|kagak|tdk|gk) )\\b(?:salah|keliru)\\b(?= ?(?:[,.;:!]|$)| (?:\\d|(?:tulis|ketik|sebut|hitung)\\b|${NEXT_HALF}))`,
+    // Begun only where a clause begins, so a long one is read once.
+    `(?<![^,.;:!]|\\.(?=\\d))(?:[^,.;:!]|\\.(?=\\d))*(?<!\\b(?:tidak|tak|gak?|ngg?ak?|engg?ak?|kagak|tdk|gk) )\\b(?:salah|keliru)\\b(?= ?(?:[,.;:!]|$)| (?:\\d|(?:tulis|ketik|sebut|hitung)\\b|${NEXT_HALF}))`,
   ].join("|"),
   "g",
 );

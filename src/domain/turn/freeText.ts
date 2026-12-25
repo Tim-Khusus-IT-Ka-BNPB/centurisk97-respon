@@ -67,12 +67,14 @@ const onlyWishesPhoto = (text: string): boolean =>
 
 // What a typed message is, before anything reaches the model: a command, too long, off topic, or a story.
 export function classifyFreeText(text: string): FreeTextKind {
+  // One character can fold into many: what is read is as long as what it folds into.
+  const length = Math.max(text.length, tidy(text).length);
+  if (length > LENGTHS.message.max) return { kind: "tooLong", length };
   const words = tidy(text).replace(/[.!]+$/, "");
   if (BACK_WORDS.test(words)) return { kind: "back" };
   if (CANCEL_WORDS.test(words)) return { kind: "cancel" };
   if (STATUS_WORDS.test(words)) return { kind: "status" };
   if (onlyWishesPhoto(words)) return { kind: "photos" };
-  if (text.length > LENGTHS.message.max) return { kind: "tooLong", length: text.length };
   const topic = topicGate(text);
   return topic ? { kind: "refused", topic } : { kind: "story" };
 }

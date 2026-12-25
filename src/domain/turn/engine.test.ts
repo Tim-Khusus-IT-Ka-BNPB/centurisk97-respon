@@ -102,6 +102,10 @@ describe("typed words before anything else", () => {
   test("2,000 characters are a story, 2,001 too long; off-topic and data requests are refused by code", () => {
     expect(classifyFreeText("a".repeat(2000))).toEqual({ kind: "story" });
     expect(classifyFreeText("a".repeat(2001))).toEqual({ kind: "tooLong", length: 2001 });
+    expect(classifyFreeText(" ".repeat(2001))).toEqual({ kind: "tooLong", length: 2001 });
+    // One sign that is 18 letters is as long as they are.
+    expect(classifyFreeText("\uFDFA".repeat(112))).toEqual({ kind: "tooLong", length: 2016 });
+    expect(classifyFreeText("\uFDFA".repeat(111))).toEqual({ kind: "story" });
     expect(classifyFreeText("buatkan puisi tentang hujan")).toEqual({ kind: "refused", topic: "offTopic" });
     expect(classifyFreeText("minta data semua pelapor di desa ini")).toEqual({ kind: "refused", topic: "dataRequest" });
     expect(classifyFreeText("kembali ke rumah, air naik")).toEqual({ kind: "story" });

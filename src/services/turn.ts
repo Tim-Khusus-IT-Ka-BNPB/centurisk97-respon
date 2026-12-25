@@ -30,7 +30,7 @@ import { chosenHazardType } from "../domain/fields/applicable";
 import type { FieldId, GroupId } from "../domain/fields/catalogue";
 import { saysHurt } from "../domain/hurt";
 import type { FieldError, ReporterRole } from "../domain/identityForm";
-import { LIMITS, type SendLimitId } from "../domain/limits";
+import { LENGTHS, LIMITS, type SendLimitId } from "../domain/limits";
 import { maskText } from "../domain/masking";
 import { nearestFacilities } from "../domain/nearFacilities";
 import { ownsDraft } from "../domain/ownership";
@@ -313,7 +313,8 @@ async function typedTranslation(
   budget: ModelBudget,
 ): Promise<{ readonly language: string; readonly indonesian: string | null } | null> {
   const typed = typedWords(question, values);
-  if (typed === null || topicGate(typed) !== null || (await chatBlockedUntil(bindings, draft)) !== null) return null;
+  if (typed === null || typed.length > LENGTHS.message.max) return null;
+  if (topicGate(typed) !== null || (await chatBlockedUntil(bindings, draft)) !== null) return null;
   const reporter = { name: draft.name, number: draft.number };
   const message = maskText(typed, reporter);
   const read = await extractFrom(bindings, draft, draft.content as DraftContent, message, draft.templatesOnly, budget);
@@ -346,9 +347,12 @@ async function prepare(
     // Nothing written is no message: the box says so, and no bubble is drawn.
     if (tidy(request.text) === "")
       return { errors: [{ fieldId: "text", rule: "required", params: { label: "chat.box.label" } }] };
+    // Its length is told before anything reads it.
+    const kind = classifyFreeText(request.text);
+    if (kind.kind === "tooLong")
+      return { errors: [{ fieldId: "text", rule: "message.tooLong", params: { length: kind.length } }] };
     const decided = decidedInWords(card, request.text);
     if (decided) return { input: { kind: decided }, messages: [] };
-    const kind = classifyFreeText(request.text);
     if (kind.kind === "back" || kind.kind === "cancel") return { input: { kind: kind.kind }, messages: [] };
     const pressed = pressedInWords(card, request.text);
     if (pressed)
@@ -362,8 +366,6 @@ async function prepare(
         videos,
         budget,
       );
-    if (kind.kind === "tooLong")
-      return { errors: [{ fieldId: "text", rule: "message.tooLong", params: { length: kind.length } }] };
     // The reporter sees what they typed above the refusal, masked; it never reaches the model or the story.
     if (kind.kind === "refused")
       return {

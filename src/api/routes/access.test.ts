@@ -166,6 +166,12 @@ describe("limits", () => {
       { fieldId: "text", copyKey: "fieldError.message.tooLong", params: { length: 2001 } },
     ]);
     expect(long.error.draft?.revision).toBe(draft.revision);
+    const folded = await phone.call(
+      "POST",
+      `/drafts/${draft.draftId}/turns`,
+      turn(draft, { kind: "freeText", text: "\uFDFA".repeat(200) }),
+    );
+    expect([folded.status, folded.error.fields[0]?.params]).toEqual([422, { length: 3600 }]);
     expect(
       (
         await phone.call(

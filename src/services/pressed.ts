@@ -133,7 +133,10 @@ export function pressedInWords(card: Card, text: string): Press | null {
       const whole = optionSaid(card.options, words);
       if (whole !== null) return press([whole]);
       if (card.kind === "chronologyStep" && !card.multiple) return null;
-      const parts = words.split(/ ?[,;&] ?| dan /).map((part) => optionSaid(card.options, part));
+      const told = words.split(/ ?[,;&] ?| dan /);
+      // More than the card has are no list of its own.
+      if (told.length > card.options.length) return null;
+      const parts = told.map((part) => optionSaid(card.options, part));
       const ids = [...new Set(parts)];
       const exclusive = card.options.some((option) => option.exclusive && ids.includes(option.id));
       return ids.includes(null) || exclusive ? null : press(ids as string[]);

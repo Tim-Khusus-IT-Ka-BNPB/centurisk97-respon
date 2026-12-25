@@ -323,14 +323,14 @@ export function answerChronologyReview(answer: CardAnswer, content: DraftContent
   const { answers, story } = reviewedChronology(content);
   // A note typed is kept whichever button is pressed. A story told is kept before it.
   const typed = tidy(answer.values.note ?? "");
-  const added = typed === "" ? null : maskText(typed, context.reporter);
-  const note = [story, added].filter((part) => part !== null).join(" ") || null;
   if (typed.length > LENGTHS.chronologyNote.max)
     return invalid({
       fieldId: "note",
       rule: "text.tooLong",
       params: { label: "card.chronologyReview.add", length: typed.length, max: LENGTHS.chronologyNote.max },
     });
+  const added = typed === "" ? null : maskText(typed, context.reporter);
+  const note = [story, added].filter((part) => part !== null).join(" ") || null;
   const text = chronologyText(hazardType, answers, note, context.phraseOf);
   const value = { steps: answers.steps, otherText: answers.otherText, note, text };
   // The steps the words answered after the last one asked warn here, as they were never asked.

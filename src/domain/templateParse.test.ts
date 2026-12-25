@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { validateExtraction } from "./extraction";
-import { maskText } from "./masking";
+import { type MaskedText, maskText } from "./masking";
 import {
   declinedParse,
   refusedFields,
@@ -342,5 +342,14 @@ describe("reading a message with no model", () => {
       reply: null,
       topic: "disaster",
     });
+  });
+
+  test("a long line is read in a moment, whatever it is made of", () => {
+    // Read once from each clause's beginning; from every letter of it, these took seconds.
+    for (const part of ["a", "\uFDFA", "salah ", "tidak salah ", "20.", ". "]) {
+      const begun = performance.now();
+      templateParse(part.repeat(36_000 / part.length) as MaskedText);
+      expect(performance.now() - begun, part).toBeLessThan(1500);
+    }
   });
 });

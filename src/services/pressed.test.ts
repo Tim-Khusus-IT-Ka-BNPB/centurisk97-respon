@@ -111,6 +111,11 @@ describe("several at once", () => {
     expect(optionsOf(services, "listrik padam, rumah hanyut")).toBeNull();
     expect(optionsOf(services, "listrik padam, tidak tahu")).toBeNull();
     expect(optionsOf(cardOf({ kind: "multiChoice", fieldId: "urgentNeeds" }), "Lainnya")).toBeNull();
+    // As many as the card has, and no more.
+    const { options } = services as Extract<Card, { kind: "multiChoice" }>;
+    const some = (count: number) => Array(count).fill("listrik padam").join(", ");
+    expect(optionsOf(services, some(options.length))).toHaveLength(1);
+    expect(optionsOf(services, some(options.length + 1))).toBeNull();
   });
 
   test("a step of the chronology takes several only where it asks for them", () => {
