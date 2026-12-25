@@ -212,7 +212,7 @@ export function answeredFor(content: DraftContent, message: string): FieldStates
 // Whether a message holds words of its own beside the ones its answers quote; one alone is mostly "di" or "pak".
 function tellsMore(message: MaskedText, answers: readonly { readonly quote: string }[]): boolean {
   let rest = folded(message);
-  for (const { quote } of answers) rest = rest.replace(folded(quote), " ");
+  for (const { quote } of answers) rest = rest.replace(folded(quote), "");
   return wordsOf(rest).filter((word) => word.length > 3).length > 1;
 }
 
