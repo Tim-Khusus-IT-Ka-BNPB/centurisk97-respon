@@ -98,6 +98,8 @@ const MONTHS = [
   "november",
   "desember",
 ];
+// Their names, whole and short.
+export const MONTH = MONTHS.flatMap((month) => [month, month.slice(0, 3)]).join("|");
 const WRITTEN_DATE = /(\d{1,2}) ([a-z]{3,9}) (\d{4})/;
 const NUMERIC_DATE = /(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/;
 // A day and a month with no year, which is never the "4/2" of a longer number.
@@ -132,7 +134,7 @@ const PAST_PART =
 // "1.50 meter", "tinggi air 1.50", "12.500" and "-6.20" are figures, not hours.
 const MEASURE =
   "(?:tinggi|dalam|luas|lebar|panjang)(?:an|nya)? (?:(?:(?:muka )?air|banjir|genangan|ombak) )?(?:(?:sekitar|kira-kira|kurang lebih|hampir|sampai) )?";
-const UNIT = " ?(?:%|(?:[ckm]?m|m[23]|mtr|meter(?:an)?|ha|hektare?|kg|ton|liter|juta|jt|persen)\\b)";
+export const UNIT = " ?(?:%|(?:[ckm]?m|m[23]|mtr|meter(?:an)?|ha|hektare?|kg|ton|liter|juta|jt|persen)\\b)";
 const CLOCK = `(?<![\\d.,-]|${MEASURE})(\\d{1,2})[.:](\\d{2})(?!\\d|${UNIT})`;
 // "14.30", "jam 14.30", "jam 5". "Hujan 1 jam 15 menit" is how long, not when.
 const SAYS_JAM = "(?:jam|pukul|pkl) ?";

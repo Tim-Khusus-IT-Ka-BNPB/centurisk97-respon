@@ -1,3 +1,4 @@
+import { UNIT as MEASURE, MONTH } from "./eventTime";
 import type { FieldId } from "./fields/catalogue";
 import type { HazardTypeId } from "./hazards";
 import { type LifeWords, lifeWords } from "./lifeWords";
@@ -47,6 +48,14 @@ const NUMBER = `(\\d[\\d.]*|${WORD}(?: ${WORD})*)`;
 const UNITS = "orang|jiwa|kk|keluarga|rumah|unit|titik|buah";
 const UNIT = `(?:${UNITS})?`;
 
+// A figure that measures, says when or is told in thousands counts nothing as it stands: "terendam 50 cm", "hilang 3
+// hari", "terendam 25 desember", "mengungsi 2 ribu". "Meninggal 2 jam 5" and "hilang 2 hari ini" count two.
+const NO_COUNT =
+  `(?:,\\d+)?(?:${MEASURE}|[/:]\\d|-\\d+-| ?(?:jam(?! ?\\d)|menit|hari(?! ini)|minggu|bulan|tahun|kali|lantai` +
+  `|ribu|rb|ratus|puluh|${MONTH})\\b)`;
+// Nor does one that only names a place or an hour: "jam 5 sekolah terendam", "di rt 3 rumah terendam".
+const NAMED_BY = "(?<!\\d[.:/]?|\\b(?:jam|pukul|pkl|tanggal|tgl|rt|rw|km|lantai|nomor|no|blok|gang)[ .:]*)";
+
 // The words of a correction that only say it is one: "maaf, yang tadi salah ketik, maksud saya".
 const CORRECTING = [
   "(?:koreksi|ralat|maksud|harus|seharus|benar|bener|sebenar|sebener|jumlah|total|data|laporan|korban|tulisan)(?:nya|ku)?",
@@ -85,8 +94,8 @@ function proposed(text: string, fieldId: FieldId, words: string, risks: readonly
   const none = new RegExp(`tidak ada (?:yang )?${said}`).exec(text);
   if (none) return [{ field: fieldId, value: "0", quote: none[0] }];
   const match =
-    new RegExp(`${said} (?:sebanyak |berjumlah |ada |jadi )?(\\d[\\d.]*)`).exec(text) ??
-    new RegExp(`${NUMBER} ${UNIT} ?${said}`).exec(text);
+    new RegExp(`${said} (?:sebanyak |berjumlah |ada |jadi )?(\\d[\\d.]*)(?!\\.?\\d|${NO_COUNT})`).exec(text) ??
+    new RegExp(`${NAMED_BY}${NUMBER} ${UNIT} ?${said}`).exec(text);
   if (match === null) return [];
   const value = String([...findNumbers(match[1] as string)][0]);
   const at = match.index + match[0].search(said);

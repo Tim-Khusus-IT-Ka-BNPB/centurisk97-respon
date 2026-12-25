@@ -124,6 +124,45 @@ describe("reading a message with no model", () => {
     expect(refusedFields("bukan 3 orang [nomor HP] 2 orang meninggal")).toEqual([]);
   });
 
+  test.each([
+    ["banjir, rumah kami terendam 50 cm", {}],
+    ["rumah terendam 1 meter", {}],
+    ["rumah terendam 1,5 meter", {}],
+    ["rumah terendam 1.5 m", {}],
+    ["terendam 70%", {}],
+    ["rusak berat 40 persen", {}],
+    ["jalan 3 km tertutup", {}],
+    ["jalan 17 Agustus terendam", {}],
+    ["sekolah 3 lantai roboh", {}],
+    ["rumah terendam 3 kali bulan ini", {}],
+    ["warga mengungsi 3 hari", {}],
+    ["mengungsi 2 minggu", {}],
+    ["mengungsi 3 ribu orang", {}],
+    ["mengungsi 2,5 juta orang", {}],
+    ["anak saya hilang 2 jam lalu", {}],
+    ["meninggal 25 des", {}],
+    ["meninggal 25/12", {}],
+    ["meninggal 25-12-2026", {}],
+    ["jam 5 sekolah terendam", {}],
+    ["pukul 14.30 jalan putus", {}],
+    ["di rt. 5 rumah terendam semua", {}],
+    ["lantai 2 rumah terendam", {}],
+    // The count beside it stays.
+    ["50 rumah terendam 1 meter", { housesFlooded: 50 }],
+    ["300 orang mengungsi 2 minggu", { displacedPeople: 300 }],
+    ["air 50 cm 20 rumah terendam", { housesFlooded: 20 }],
+    ["jam 5 meninggal 2 orang", { dead: 2 }],
+    ["meninggal 2 jam 5 pagi", { dead: 2 }],
+    ["hilang 2 hari ini", { missing: 2 }],
+    ["meninggal 2 desa sukamaju", { dead: 2 }],
+    ["meninggal 2,3 luka", { dead: 2, injured: 3 }],
+    ["2 meninggal.3 luka", { dead: 2, injured: 3 }],
+    ["meninggal 5-6 orang", { dead: 5 }],
+    ["rumah terendam 50.", { housesFlooded: 50 }],
+  ])("a figure that measures, tells when or names a place is no count: %s", (text, told) => {
+    expect(counts(text)).toEqual(told);
+  });
+
   test("only people count as missing, before or after the word", () => {
     expect(counts("3 motor hilang")).toEqual({});
     expect(counts("hilang 3 motor")).toEqual({});
