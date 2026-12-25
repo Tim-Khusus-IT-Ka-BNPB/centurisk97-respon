@@ -5,11 +5,14 @@
 // prints, and the warnings the cron sends, which go out before anyone's language is known.
 export const STAFF_ONLY = ["desk.", "aggregate.", "document.", "missing.desk.", "poster.", "warn.push."] as const;
 
+// What a disaster did, told on Situasi terkini in the words of the desk.
+const TOLD_TO_ALL = "desk.impact.";
+
 // app.lang names the file's language; the KRIS logo's text is its own words, which spell the name.
 const NEVER = ["app.lang", "app.krisLogo"];
 
 export const isTranslated = (key: string) =>
-  !NEVER.includes(key) && !STAFF_ONLY.some((prefix) => key.startsWith(prefix));
+  key.startsWith(TOLD_TO_ALL) || (!NEVER.includes(key) && !STAFF_ONLY.some((prefix) => key.startsWith(prefix)));
 
 // A machine can turn a safety instruction around. A language's warnings, and its advice on Edukasi
 // siaga, are shown in it only once a speaker has checked them; until then they stay Indonesian.

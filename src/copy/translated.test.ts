@@ -26,6 +26,8 @@ describe("a translated line", () => {
       "help.title",
       "missing.title",
       "home.report",
+      // Told on Situasi terkini too.
+      "desk.impact.word.displaced",
     ])
       expect(isTranslated(key), key).toBe(true);
     for (const key of [
