@@ -14,6 +14,7 @@ const MIGRATION = readFileSync(
   new URL("../../../db/migrations/0023_levels_for_all.sql", import.meta.url),
   "utf8",
 ).split("--> statement-breakpoint");
+const TWO_PHONES = readFileSync(new URL("../../../db/migrations/0036_two_other_phones.sql", import.meta.url), "utf8");
 const apply = async (statements: readonly string[]) => {
   for (const text of statements) await run(testDatabase(), { text, values: [] });
 };
@@ -94,4 +95,54 @@ test("a report from before levels gets its own by the rule, from what is stored"
   const required = await query`select is_nullable from information_schema.columns
     where table_name = 'ticket' and column_name in ('level', 'level_reasons', 'level_order')`;
   expect(required).toEqual([{ is_nullable: "NO" }, { is_nullable: "NO" }, { is_nullable: "NO" }]);
+});
+
+test("a report one other phone confirmed before it took two gets the level of today, by the rule", async () => {
+  const others = [await reportFrom(), await reportFrom(), await reportFrom()].map((one) => one.ticket);
+  const { ticket } = await reportFrom();
+  const [{ district, key }] = (await query`select district_code as district, number_key as key from report
+    where ticket_number = ${ticket}`) as [{ district: string; key: string }];
+  const near = async (count: number) => {
+    for (const [at, one] of others.entries())
+      await query`update report set district_code = ${at < count ? district : "00.00.00"} where ticket_number = ${one}`;
+  };
+  const NONE: Settled = { reading: "none", ...NOTHING };
+  const was = (reasons: readonly TriageReason[], settled: Settled, freshPhoto = false) => {
+    const by = (otherPhones: number) =>
+      leveled(evidenceOf(reasons, {}, settled, { otherPhones, freshPhoto, data: "danger" }));
+    return { before: { ...by(2), order: by(1).order }, now: by(1) };
+  };
+  const after = async (before: ReturnType<typeof leveled>) => {
+    await query`update ticket set level = ${before.level}, level_reasons = ${before.reasons}, level_order = ${before.order}
+      where ticket_number = ${ticket}`;
+    await apply([TWO_PHONES]);
+    return kept(ticket);
+  };
+  await near(1);
+  const grounds: Settled = { ...NONE, reading: "groundForDoubt", grounds: ["notADisaster"] };
+  for (const reasons of [...PLACES, ["searched", "struck"], ["gps", "invalidBefore"]] as TriageReason[][])
+    for (const [settled, photo] of [
+      [NONE, false],
+      [NONE, true],
+      [grounds, false],
+    ] as const) {
+      const { before, now } = was(reasons, settled, photo);
+      expect(before.reasons.supports).toContain("otherPhones");
+      expect(await after(before), JSON.stringify({ reasons, photo })).toEqual(now);
+    }
+  // Two others confirm it still: not the same person's, nor two that are one person.
+  const { before, now } = was(["searched"], NONE);
+  await near(2);
+  expect(await after(before)).toEqual(before);
+  const [{ typed, slot }] = (await query`select number_key as typed, owner_slot as slot from report
+    where ticket_number = ${others[0]}`) as [{ typed: string; slot: string }];
+  const [{ second }] = (await query`select owner_slot as second from report where ticket_number = ${others[1]}`) as [
+    { second: string },
+  ];
+  await query`update report set number_key = ${key} where ticket_number = ${others[0]}`;
+  expect(await after(before)).toEqual(now);
+  await query`update report set number_key = ${typed}, owner_slot = ${second} where ticket_number = ${others[0]}`;
+  expect(await after(before)).toEqual(now);
+  await query`update report set owner_slot = ${slot} where ticket_number = ${others[0]}`;
+  expect(await after(before)).toEqual(before);
 });
