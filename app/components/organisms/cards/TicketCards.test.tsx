@@ -38,8 +38,9 @@ function autofocused(draft: DraftBody, entry = "/report/d"): (string | null)[] {
 describe("ticket card", () => {
   test("once rated: the number, the QR of the tracking link, the first stage done, tracking and the BPBD to call", async () => {
     draw(withCard({ rating: 4 }));
+    // Drawn by a way back, the card leaves the page where it was left.
     const heading = await screen.findByRole("heading", { name: "Terima kasih, laporan Anda sudah kami terima" });
-    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(document.activeElement).not.toBe(heading);
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.getByTestId("ticket-number").textContent).toBe("LA-231126-01");
     expect(screen.getByRole("img", { name: "Kode QR lacak laporan LA-231126-01" })).toBeTruthy();
@@ -94,7 +95,7 @@ describe("ticket card", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Dokumen belum bisa diunduh. Tunggu beberapa menit, lalu unduh lagi.",
     );
-    expect(pdf.textContent).toBe("Unduh PDF");
+    expect(screen.getByRole("link", { name: "Unduh PDF" })).toBe(pdf);
   });
 
   test("a province's BPBD, or BNPB's 117 when the area has no number", async () => {

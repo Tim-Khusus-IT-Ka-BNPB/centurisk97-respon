@@ -1,6 +1,6 @@
 import { ActionRow, buttonStyles, FieldError, Icon, useHydrated, useMountFocus } from "@centurisk97/platform/kit";
 import { useState } from "react";
-import { Form, Link, useSearchParams } from "react-router";
+import { Form, Link, useNavigationType, useSearchParams } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { Tracking } from "../../../../src/contract/tracking";
 import { qrModules, qrPath } from "../../../../src/domain/qr";
@@ -278,6 +278,9 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
   const { draft, origin } = useDraftView();
   const [search] = useSearchParams();
   const thanking = card.rating === null && !search.has("lewati");
+  // Back from the report or its tracking page leads to where the card was left, not to its heading.
+  const drawn = useHydrated();
+  const [back] = useState(useNavigationType() === "POP" && drawn && !thanking);
   const files = useReportFiles();
   const link = trackingPath(card.trackingToken);
   const url = `${origin}${link}`;
@@ -300,7 +303,7 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
         title={t("card.sent.heading")}
         lead={t("card.sent.contactPromise")}
         pose={sigapPose(draft)}
-        focusHeading={!thanking}
+        focusHeading={!thanking && !back}
         inert={thanking}
         data-card-kind={card.kind}
         data-card-id={card.cardId}
@@ -365,7 +368,11 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
             {file("docx")}
           </div>
         </ActionRow>
-        {files.refused ? <FileRefused id="sent-files" refused={files.refused} words={t("version.refused")} /> : null}
+        {files.refused ? (
+          <div className="@actions:w-80 @actions:self-end">
+            <FileRefused id="sent-files" refused={files.refused} words={t("version.refused")} />
+          </div>
+        ) : null}
         <ContactBlock contact={card.tracking.contact} />
         <Link to="/report" className={buttonStyles({ variant: "secondary", size: "main", className: "w-full" })}>
           <Icon name="plus" />
