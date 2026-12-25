@@ -10,6 +10,8 @@ import { clustersKept } from "./kept";
 const CLUSTER_DAYS = 30;
 // A region's clusters are worked out once in this long, however many open the feed, a desk or a report then.
 const CLUSTER_SECONDS = 10;
+// Reports older than that hardly change, and there are more of them every day: all are joined once in this long.
+const EARLIER_SECONDS = 3600;
 
 export function clusterInput(row: ClusterRow): ClusterInput {
   return {
@@ -26,25 +28,37 @@ export function clusterInput(row: ClusterRow): ClusterInput {
   };
 }
 
-async function clustersSince({ db }: ServiceBindings, since: Date, scope: StaffScope) {
+async function joinedSince({ db }: ServiceBindings, since: Date, scope: StaffScope) {
   const [reports, links] = await Promise.all([recentReports(db, since, scope), recentLinks(db, since)]);
-  return clusterOfTicket(clustersOf(reports.map(clusterInput), links));
+  return {
+    tickets: new Set(reports.map((report) => report.ticket_number)),
+    clusterOf: clusterOfTicket(clustersOf(reports.map(clusterInput), links)),
+  };
 }
 
 const NATIONAL: StaffScope = { level: "national" };
 
-// Each ticket's cluster among the recent reports of a region, or of all.
-export const clusterMap = (
-  bindings: ServiceBindings,
-  scope: StaffScope = NATIONAL,
-): Promise<ReadonlyMap<string, Cluster>> =>
+const recent = (bindings: ServiceBindings, scope: StaffScope) =>
   bindings.edge.keep(clustersKept(scope), CLUSTER_SECONDS, () =>
-    clustersSince(bindings, new Date(bindings.clock.now() - CLUSTER_DAYS * DAY_MS), scope),
+    joinedSince(bindings, new Date(bindings.clock.now() - CLUSTER_DAYS * DAY_MS), scope),
   );
 
+// Each ticket's cluster among the recent reports of a region, or of all.
+export const clusterMap = async (
+  bindings: ServiceBindings,
+  scope: StaffScope = NATIONAL,
+): Promise<ReadonlyMap<string, Cluster>> => (await recent(bindings, scope)).clusterOf;
+
 // Each ticket's event for the public, which looks back to the first report there is: one disaster is one event at any
-// age, with the card it had from the start.
-export const eventMap = (bindings: ServiceBindings): Promise<ReadonlyMap<string, Cluster>> =>
-  bindings.edge.keep(`${clustersKept(NATIONAL)} of any age`, CLUSTER_SECONDS, () =>
-    clustersSince(bindings, new Date(0), NATIONAL),
+// age, with the card it had from the start. One with a report from before the recent ones is taken from the join of
+// all.
+export async function eventMap(bindings: ServiceBindings): Promise<ReadonlyMap<string, Cluster>> {
+  const [all, { tickets, clusterOf }] = await Promise.all([
+    bindings.edge.keep("clusters of any age", EARLIER_SECONDS, () => joinedSince(bindings, new Date(0), NATIONAL)),
+    recent(bindings, NATIONAL),
+  ]);
+  const earlier = [...new Set(all.clusterOf.values())].filter((one) =>
+    one.tickets.some((ticket) => !tickets.has(ticket)),
   );
+  return new Map([...clusterOf, ...clusterOfTicket(earlier)]);
+}
