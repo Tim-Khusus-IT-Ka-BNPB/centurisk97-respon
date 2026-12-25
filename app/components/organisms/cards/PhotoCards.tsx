@@ -88,7 +88,8 @@ function PhotoItem({ photo, n, draftId }: { readonly photo: Photo; readonly n: n
 // A photo taken back leaves the focus to the one that moves into its place, or to the count.
 function PhotoList({ photos, draftId }: { readonly photos: readonly Photo[]; readonly draftId: string }) {
   const keepFocus = useKeptFocus(
-    (gone) => document.getElementById(gone.closest("li")?.id ?? "") ?? document.getElementById("photo-count"),
+    (gone) =>
+      document.getElementById((gone.closest("li") as HTMLLIElement).id) ?? document.getElementById("photo-count"),
   );
   if (photos.length === 0) return null;
   return (
