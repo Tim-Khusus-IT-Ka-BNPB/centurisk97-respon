@@ -171,10 +171,14 @@ describe("Batal", () => {
     });
     const dismissed = await post(phone, confirm.draft, { kind: "dismiss" });
     expect(dismissed.draft.card.kind).toBe("summary");
+    // The question whether to cancel is gone with its card: left in the conversation it would read as done.
+    expect(confirm.draft.transcript).toHaveLength(summary.transcript.length + 1);
+    expect(dismissed.draft.transcript).toEqual(summary.transcript);
     const typed = await post(phone, dismissed.draft, { kind: "freeText", text: "batal" });
     expect(typed.draft.card.kind).toBe("confirm");
     const closed = await post(phone, typed.draft, { kind: "freeText", text: "Kembali" });
     expect(closed.draft.card.kind).toBe("summary");
+    expect(closed.draft.transcript).toEqual(summary.transcript);
     expect(await storedFields(draft.draftId)).toEqual(before);
   });
 

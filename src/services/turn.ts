@@ -9,6 +9,7 @@ import {
   type StoredReply,
   storedReply,
   storeReply,
+  type TranscriptRow,
   touchDraft,
   transcript,
   transcriptRows,
@@ -609,7 +610,7 @@ async function commit(
     return { kind: "ok", status: 200, body: await viewOf(bindings, fresh, [], request.turnKey) };
   }
   const history = await transcript(db, draft.id);
-  const { draft: next, undoneAfter } = withHistoryMarks(history.length, draft, outcome.draft);
+  const { draft: next, undoneAfter } = withHistoryMarks(history, draft, outcome.draft);
   const village = next.content.states.place;
   const villageCode = village?.state === "value" ? (village.value as { villageCode: string }).villageCode : null;
   const notices = noticesOf(outcome, false);
@@ -678,7 +679,7 @@ async function lostRace(
 // takes back the lines it wrote, so the history never holds a question left without its answer.
 // History lines are numbered 1 to n, so where it stands is its length.
 function withHistoryMarks(
-  historyLength: number,
+  history: readonly TranscriptRow[],
   before: DraftRecord,
   next: TurnDraft,
 ): { readonly draft: TurnDraft; readonly undoneAfter: number | null } {
@@ -688,6 +689,9 @@ function withHistoryMarks(
     return { draft: next, undoneAfter: (previous as DraftSnapshot).transcriptSeq ?? null };
   const pushed = next.backStack.at(-1);
   if (pushed === undefined || pushed === previous) return { draft: next, undoneAfter: null };
-  const marked = { ...pushed, transcriptSeq: historyLength };
+  const marked = { ...pushed, transcriptSeq: history.length };
   return { draft: { ...next, backStack: [...next.backStack.slice(0, -1), marked] }, undoneAfter: null };
 }
+  // "Lanjutkan mengisi": the question whether to cancel goes with its card, or it would stand there as if it were done.
+  const asked = (before.content as DraftContent).overlay?.kind === "cancelConfirm" && next.content.overlay === null;
+  if (asked && history.at(-1)?.card_kind === "confirm") return { draft: next, undoneAfter: history.length - 1 };
