@@ -142,8 +142,27 @@ describe("public pages read on the server", () => {
     const busy = apiEnvelope("limit.address.searches", { params: { limit: 60 } });
     expect(await load("?q=aceh", json(busy, 429))).toEqual({ kind: "limit", query: "aceh", envelope: busy });
     expect(await load("?regency=11.08", json(OUTLOOK))).toEqual({ kind: "outlook", code: "11.08", outlook: OUTLOOK });
-    expect(await load("?regency=99.99", json({}, 404))).toEqual({ kind: "none", query: "" });
-    expect(await load("?regency=11.08", json({}, 503))).toEqual({ kind: "unavailable", query: "" });
+    expect(await load("?regency=99.99", json({}, 404))).toEqual({ kind: "none", query: "", contact: null });
+    expect(await load("?regency=11.08", json({}, 503))).toEqual({ kind: "unavailable", query: "", contact: null });
+    // With no outlook the regency's BPBD is still there to call, named as the outlook names it.
+    const withContact = async (contact: object, refused: number) =>
+      (
+        await info.loader({
+          request: new Request("http://localhost/info?regency=11.08"),
+          context: {
+            api: async (_method: string, path: string) =>
+              path === "/outlook/contact?regency=11.08" ? json(contact)() : json({}, refused)(),
+          },
+        } as Args)
+      ).data.load;
+    const called = { level: "regency", name: "Aceh Utara", phone: "0800-1108-0001" };
+    expect(await withContact(called, 503)).toEqual({
+      kind: "unavailable",
+      query: "",
+      contact: { ...called, name: "Kab. Aceh Utara" },
+    });
+    const province = { level: "province", name: "Aceh", phone: "0800-1100-0001" };
+    expect(await withContact(province, 404)).toEqual({ kind: "none", query: "", contact: province });
     // The page of a typed search is stored by no browser; a regency's page may be.
     const stored = async (query: string) => {
       const answer = await info.loader({
@@ -185,7 +204,9 @@ describe("public pages read on the server", () => {
       "/places/search?q=aceh",
       "/outlook?regency=11.08",
       "/outlook?regency=99.99",
+      "/outlook/contact?regency=99.99",
       "/outlook?regency=11.08",
+      "/outlook/contact?regency=11.08",
     ]);
     renderPage(
       routeElement(InfoRoute, {

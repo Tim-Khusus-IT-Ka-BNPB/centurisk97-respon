@@ -27,16 +27,27 @@ export type Regency = {
 };
 
 export type InfoLoad =
-  | { readonly kind: "start" | "short" | "unavailable" | "unreachable" | "none"; readonly query: string }
+  | { readonly kind: "start" | "short" | "unreachable"; readonly query: string }
+  // A regency with no outlook to show, and its BPBD to call all the same; null when that cannot be read either.
+  | {
+      readonly kind: "unavailable" | "none";
+      readonly query: string;
+      readonly contact: OutlookView["contact"] | null;
+    }
   | { readonly kind: "results"; readonly query: string; readonly regencies: readonly Regency[] }
   | { readonly kind: "limit"; readonly query: string; readonly envelope: ErrorEnvelope }
   // Lost: the word searched for from here that did not get through.
   | { readonly kind: "outlook"; readonly code: string; readonly outlook: OutlookView; readonly lost?: string };
 
-// Whom to call: beside what to prepare on a wide screen, or alone, a number beside the other.
+// Whom to call: beside what to prepare on a wide screen, or alone, a number beside the other. A regency with no number
+// recorded says so by 117, so that nobody looks on for one.
 function Calls({ contact, beside }: { readonly contact: OutlookView["contact"] | null; readonly beside: boolean }) {
   const t = useText();
-  const national = ["112", "117"].map((number) => ({ number, label: t(`card.sent.numbers.${number}`) }));
+  const national = ["112", "117"].map((number) => ({
+    number,
+    label: t(`card.sent.numbers.${number}`),
+    note: number === "117" && contact?.level === "national" ? t("card.sent.contact.missing") : undefined,
+  }));
   const own =
     contact === null || contact.level === "national"
       ? []
@@ -233,6 +244,7 @@ export function InfoScreen({
 }) {
   const t = useText();
   const outlook = load.kind === "outlook" ? load.outlook : null;
+  const contact = load.kind === "none" || load.kind === "unavailable" ? load.contact : (outlook?.contact ?? null);
   const warned = outlook?.days.some((day) => day.threats.length > 0) ?? false;
   // What a search or a choice brings by script, the page as first opened being the browser's own to read, is read out
   // from its name on, or from why there is none. The same page read again, as for another theme, leaves the reader be.
@@ -265,7 +277,7 @@ export function InfoScreen({
       >
         {outlook === null ? null : <OutlookAdvice outlook={outlook} />}
         <div className="flex flex-col gap-4">
-          <Calls contact={outlook?.contact ?? null} beside={warned} />
+          <Calls contact={contact} beside={warned} />
           {outlook === null ? null : <p className="text-meta text-muted">{t("info.note")}</p>}
         </div>
       </div>

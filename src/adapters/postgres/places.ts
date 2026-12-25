@@ -34,6 +34,19 @@ export async function activeVillage(db: Database, code: string): Promise<PlaceVa
   };
 }
 
+// A regency of the active snapshot by its names, or null when it is not there.
+export async function activeRegency(
+  db: Database,
+  code: string,
+): Promise<Pick<PlaceValue, "regencyName" | "provinceName"> | null> {
+  const found = await row<{ name: string; province_name: string }>(
+    db,
+    sql`select r.name, r.province_name from place_regency r
+      join place_snapshot s on s.id = r.snapshot_id and s.active where r.code = ${code}`,
+  );
+  return found && { regencyName: found.name, provinceName: found.province_name };
+}
+
 // Names of villages of one snapshot by code, in the shape of a place picked by search.
 export async function villagesOf(
   db: Database,

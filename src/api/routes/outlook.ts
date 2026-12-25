@@ -1,7 +1,8 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { nationSchema, outlookSchema } from "../../contract/outlook";
+import { contactSchema } from "../../contract/tracking";
 import { nationOutlook } from "../../services/maps";
-import { outlookFor } from "../../services/outlook";
+import { outlookFor, regencyContact } from "../../services/outlook";
 import { refuse } from "../envelope";
 import { type Api, addRoute, jsonResponse, refusal } from "../route";
 import { svgFile, svgSent } from "./shared";
@@ -28,6 +29,26 @@ export function addOutlookRoutes(api: Api): void {
       if (answer.kind === "unavailable") return refuse(c, 503, "request.unavailable");
       if (answer.kind === "notFound") return refuse(c, 404, "outlook.regencyNotFound");
       return c.json(answer.outlook, 200);
+    },
+  );
+
+  // The regency's own number stands whatever becomes of its outlook.
+  addRoute(
+    api,
+    "public",
+    createRoute({
+      method: "get",
+      path: "/outlook/contact",
+      request: { query: outlookQuery },
+      responses: {
+        200: jsonResponse("The BPBD of a regency to call, with or without an outlook", contactSchema),
+        400: refusal("No regency, or not a regency's code"),
+        404: refusal("There is no such regency"),
+      },
+    }),
+    async (c) => {
+      const contact = await regencyContact(c.env, c.req.valid("query").regency);
+      return contact === null ? refuse(c, 404, "outlook.regencyNotFound") : c.json(contact, 200);
     },
   );
 

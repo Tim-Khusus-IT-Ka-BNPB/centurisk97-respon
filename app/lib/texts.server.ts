@@ -96,6 +96,7 @@ export const PAGE_TEXTS = {
     "hazard.",
     "card.emergency.victims.",
     "card.photos.sending",
+    "card.sent.contact.",
   ],
   start: [
     ...SHELL,
@@ -186,6 +187,7 @@ export const PAGE_TEXTS = {
     // Too many place searches from one network says when to search again.
     "limit.",
     "emergency.callBpbd",
+    "card.sent.contact.",
     // Reading the phone's place, worded as on the report's place card.
     "card.placeSearch.locate",
     "card.placeSearch.locating",

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { outlookSchema } from "../../contract/outlook";
+import { contactSchema } from "../../contract/tracking";
 import { type Database, run, sql } from "../../platform/database";
 import { browser, failingDatabase, manualClock, query, testBindings, testDatabase } from "../../testing/api";
 import { api } from "../app";
@@ -62,6 +63,17 @@ describe("a regency's outlook", () => {
     expect(missing.status).toBe(404);
     expect(missing.json).toMatchObject({ error: { code: "outlook.regencyNotFound" } });
     for (const bad of ["", "?regency=1108", "?regency=11.08&x=1"]) expect((await open(bad)).status).toBe(400);
+  });
+
+  test("its BPBD to call is told with no outlook to tell it by, and the national line where none is recorded", async () => {
+    const contact = async (regency: string) => {
+      const read = await browser(fetchApi).call("GET", `/outlook/contact?regency=${regency}`);
+      return read.status === 200 ? contactSchema.parse(read.json) : [read.status, read.error.error.code];
+    };
+    expect(await contact("11.08")).toEqual({ level: "regency", name: "Aceh Utara", phone: "0800-1108-0001" });
+    expect(await contact("32.01")).toEqual({ level: "national" });
+    expect(await contact("99.99")).toEqual([404, "outlook.regencyNotFound"]);
+    expect((await browser(fetchApi).call("GET", "/outlook/contact?regency=1108")).status).toBe(400);
   });
 
   test("no file, a file that breaks its contract, or no database: 503, never a calm answer", async () => {

@@ -100,6 +100,14 @@ describe("one tap", () => {
     expect(calls).toHaveLength(1);
   });
 
+  test("a place with no BPBD's number recorded says so once the point is sent, and promises none any more", async () => {
+    answer(() => Response.json({ ...SENT, contact: { level: "national" } }, { status: 201 }));
+    draw("/emergency?ketuk=1");
+    expect(await screen.findByText("Nomor BPBD daerah Anda belum tercatat.")).toBeTruthy();
+    expect(screen.queryByText(/Nomor BPBD setempat muncul/)).toBeNull();
+    expect(phones()).toEqual(["tel:112", "tel:117"]);
+  });
+
   test("says it is sending while the point is on its way", async () => {
     let finish: (response: Response) => void = () => {};
     vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (finish = resolve)));

@@ -1,3 +1,4 @@
+import { activeRegency } from "../adapters/postgres/places";
 import { referenceFile } from "../adapters/postgres/reports";
 import type { Tracking } from "../contract/tracking";
 import { localDate } from "../domain/eventTime";
@@ -24,4 +25,14 @@ export async function outlookFor(bindings: ServiceBindings, regencyCode: string)
   if (outlook.days.length === 0) return { kind: "unavailable" };
   const contact = await contactOf(bindings, { villageCode: regencyCode, ...outlook });
   return { kind: "outlook", outlook: { ...outlook, mapRatio: regencyRatio(regencyCode), contact } };
+}
+
+// The BPBD to call of a regency ("11.08") by its code alone, as its number is needed most on a day its outlook cannot
+// be read. Null when there is no such regency.
+export async function regencyContact(
+  bindings: ServiceBindings,
+  regencyCode: string,
+): Promise<Tracking["contact"] | null> {
+  const regency = await activeRegency(bindings.db, regencyCode);
+  return regency && contactOf(bindings, { villageCode: regencyCode, ...regency });
 }

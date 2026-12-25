@@ -57,6 +57,7 @@ describe("route list", () => {
       { key: "GET /api/me", policy: "public" },
       { key: "GET /api/missing/mine", policy: "reporter" },
       { key: "GET /api/outlook", policy: "public" },
+      { key: "GET /api/outlook/contact", policy: "public" },
       { key: "GET /api/outlook/nation", policy: "public" },
       { key: "GET /api/outlook/nation.svg", policy: "public" },
       { key: "GET /api/places/districts/:code/villages", policy: "public" },

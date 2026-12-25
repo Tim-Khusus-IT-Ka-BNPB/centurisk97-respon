@@ -283,7 +283,12 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
               : [{ number: contact.phone, label: t("emergency.callBpbd", { name: contact.name }) }]),
           ]}
         />
-        {contact.level === "national" ? <p className="text-meta text-muted">{t("emergency.noBpbd")}</p> : null}
+        {contact.level === "national" ? (
+          // Once the place is read, a number not recorded there is not awaited any more.
+          <p className="text-meta text-muted">
+            {t(step.kind === "sent" ? "card.sent.contact.missing" : "emergency.noBpbd")}
+          </p>
+        ) : null}
       </section>
       <section aria-labelledby="point" className="flex flex-col gap-4 rounded-dock bg-surface p-4 md:p-6">
         <h2 id="point" className="text-heading">

@@ -23,6 +23,15 @@ export const headers = ({ loaderHeaders }: Route.HeadersArgs) => loaderHeaders;
 const nameOf = (code: string, name: string) =>
   code.slice(3) >= "71" || name.startsWith("Kab. ") ? name : `Kab. ${name}`;
 
+// The BPBD to call where there is no outlook to bring it, named as an outlook names its regency; null when it cannot be
+// read either.
+async function contactAlone(api: Route.LoaderArgs["context"]["api"], regency: string) {
+  const response = await api("GET", `/outlook/contact?regency=${regency}`);
+  if (!response.ok) return null;
+  const contact = (await response.json()) as OutlookView["contact"];
+  return contact.level === "regency" ? { ...contact, name: nameOf(regency, contact.name) } : contact;
+}
+
 // Each place found stands for its regency, once. When regencies bear the name, only those; else each with the
 // district or village that matched, as the search lists them: districts first.
 const regenciesOf = (items: PlaceResults["items"]): Regency[] => {
@@ -48,7 +57,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const response = await context.api("GET", `/outlook?regency=${regency}`);
     load = response.ok
       ? { kind: "outlook", code: regency, outlook: (await response.json()) as OutlookView }
-      : { kind: response.status === 404 ? "none" : "unavailable", query };
+      : {
+          kind: response.status === 404 ? "none" : "unavailable",
+          query,
+          contact: await contactAlone(context.api, regency),
+        };
   } else if (query.length >= 3) {
     const response = await context.api("GET", `/places/search?q=${encodeURIComponent(query)}`);
     // Too many searches from this network says when to try again; any other failure, that the search

@@ -139,6 +139,7 @@ describe("response schemas and the OpenAPI document", () => {
       "/api/missing",
       "/api/missing/mine",
       "/api/outlook",
+      "/api/outlook/contact",
       "/api/outlook/nation",
       "/api/outlook/nation.svg",
       "/api/places/at",

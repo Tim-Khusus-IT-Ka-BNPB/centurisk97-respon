@@ -16,7 +16,7 @@ const NATION: Nation = {
   counts: { awas: 1, siaga: 2, waspada: 3 },
   marks: [{ code: "11.08", name: "Kab. Uji", level: 3, threats: ["BNJ"], x: 100, y: 100, label: null }],
 };
-const NONE: InfoLoad = { kind: "none", query: "" };
+const NONE: InfoLoad = { kind: "none", query: "", contact: null };
 const OUTLOOK_LOAD = { kind: "outlook", code: "11.08", outlook: OUTLOOK } as const;
 const draw = (load: InfoLoad) => renderPage(<InfoScreen load={load} savedAt={SAVED} />, { path: "/info" });
 // The page as its route draws it, what it reads changing under it.
@@ -135,13 +135,28 @@ describe("the regional outlook", () => {
     expect(phones()).toEqual(["tel:112", "tel:117", "tel:+6280011080001"]);
   });
 
-  test("with no BPBD of its own and no threat: 112 and 117 alone, and nothing to prepare for", async () => {
+  test("with no BPBD of its own and no threat: 112 and 117 alone, said by 117, and nothing to prepare for", async () => {
     const days = OUTLOOK.days.map((day) => ({ ...day, threats: [] }));
     draw({ ...OUTLOOK_LOAD, outlook: { ...OUTLOOK, days, contact: { level: "national" } } });
     expect(await screen.findByRole("heading", { name: "Nomor yang bisa ditelepon" })).toBeTruthy();
     expect(phones()).toEqual(["tel:112", "tel:117"]);
+    expect(screen.getByText("Nomor BPBD daerah Anda belum tercatat.").closest("li")?.textContent).toMatch(/^117/);
     expect(screen.queryByText("Yang perlu disiapkan")).toBeNull();
   });
+
+  test.each(["unavailable", "none"] as const)(
+    "with its outlook %s, a regency's BPBD is still there to call",
+    async (kind) => {
+      const { unmount } = draw({ kind, query: "", contact: OUTLOOK.contact });
+      expect(await screen.findByRole("link", { name: /BPBD Kab\. Aceh Utara/ })).toBeTruthy();
+      expect(phones()).toEqual(["tel:112", "tel:117", "tel:080011080001"]);
+      expect(screen.queryByText("Nomor BPBD daerah Anda belum tercatat.")).toBeNull();
+      unmount();
+      draw({ kind, query: "", contact: { level: "national" } });
+      expect(await screen.findByText("Nomor BPBD daerah Anda belum tercatat.")).toBeTruthy();
+      expect(phones()).toEqual(["tel:112", "tel:117"]);
+    },
+  );
 
   test("a search lists each regency once, linked to its outlook; the numbers show before any is picked", async () => {
     draw({
@@ -258,8 +273,8 @@ describe("the regional outlook", () => {
   test.each([
     [{ kind: "results", query: "zzz", regencies: [] }, 'Tidak ada wilayah yang cocok dengan "zzz".'],
     [{ kind: "short", query: "ab" }, "Ketik paling sedikit 3 huruf."],
-    [{ kind: "unavailable", query: "" }, "Prakiraan belum bisa dibuka sekarang."],
-    [{ kind: "none", query: "" }, "Belum ada prakiraan untuk kabupaten atau kota ini."],
+    [{ kind: "unavailable", query: "", contact: null }, "Prakiraan belum bisa dibuka sekarang."],
+    [{ kind: "none", query: "", contact: null }, "Belum ada prakiraan untuk kabupaten atau kota ini."],
     [{ kind: "unreachable", query: "aceh" }, "Pencarian wilayah belum bisa dijangkau sekarang."],
     [
       {
@@ -286,6 +301,8 @@ describe("the regional outlook", () => {
     expect(screen.getAllByText("Kab. Uji").length).toBeGreaterThan(0);
     expect(screen.queryByText("Pilih kabupaten atau kota")).toBeNull();
     expect(phones()).toEqual(["tel:112", "tel:117"]);
+    // No regency is asked about yet, so none is said to have no number.
+    expect(screen.queryByText("Nomor BPBD daerah Anda belum tercatat.")).toBeNull();
   });
 });
 
