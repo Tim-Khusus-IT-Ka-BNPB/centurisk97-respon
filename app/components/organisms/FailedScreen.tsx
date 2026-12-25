@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigation, useRevalidator } from "react-router";
 import { FAILED_TEXTS } from "../../lib/failedTexts";
 import { keepsEmergency } from "../../lib/hooks";
-import { useNoStrayCalls } from "../../lib/strayPress";
+import { useNoStrayPress } from "../../lib/strayPress";
 import { useText } from "../../lib/text";
 import { EmergencyPanel } from "./EmergencyPanel";
 import { NationMap } from "./NationMap";
@@ -90,7 +90,7 @@ function Failed() {
 
 // In place of a page that cannot be shown: its data did not come, or drawing it failed.
 export function FailedScreen() {
-  useNoStrayCalls();
+  useNoStrayPress();
   return (
     <WithTexts texts={FAILED_TEXTS}>
       <NavProgress />

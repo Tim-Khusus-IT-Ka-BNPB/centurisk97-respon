@@ -4,11 +4,12 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 // Each test starts as a page load of its own, on a clock the test turns.
 let time = 0;
-let useNoStrayCalls: typeof import("./strayPress")["useNoStrayCalls"];
+let useNoStrayPress: typeof import("./strayPress")["useNoStrayPress"];
 let STRAY_MS: number;
+let strayUntilLater: () => void;
 beforeEach(async () => {
   vi.resetModules();
-  ({ useNoStrayCalls, STRAY_MS } = await import("./strayPress"));
+  ({ useNoStrayPress, STRAY_MS, strayUntilLater } = await import("./strayPress"));
   time = 0;
   vi.spyOn(performance, "now").mockImplementation(() => time);
 });
@@ -18,7 +19,7 @@ afterEach(() => {
 });
 
 function Page() {
-  useNoStrayCalls();
+  useNoStrayPress();
   const { pathname } = useLocation();
   return (
     <>
@@ -39,13 +40,14 @@ const open = (path: string) => {
 function pressed(name: string, at: number, detail = 1) {
   const event = new MouseEvent("click", { bubbles: true, cancelable: true, detail });
   Object.defineProperty(event, "timeStamp", { value: at });
-  let went = true;
+  let went = false;
   const read = (seen: Event) => {
     went = !seen.defaultPrevented;
     seen.preventDefault();
   };
-  window.addEventListener("click", read, { once: true });
+  window.addEventListener("click", read);
   screen.getByText(name).dispatchEvent(event);
+  window.removeEventListener("click", read);
   return went;
 }
 
@@ -66,6 +68,19 @@ test("a press that comes with a new page never calls; a later one does, and one 
   time = 20_000;
   await router.navigate("/missing?q=a");
   expect(pressed("Telepon 112", 20_100)).toBe(true);
+});
+
+test("right after what lay over the page is closed no press does anything, but one by keyboard", async () => {
+  open("/missing");
+  const heard = vi.fn();
+  document.body.addEventListener("click", heard);
+  time = 10_000;
+  strayUntilLater();
+  expect([pressed("Isi", 10_150, 2), pressed("Telepon 112", 10_000 + STRAY_MS - 1)]).toEqual([false, false]);
+  expect(heard).not.toHaveBeenCalled();
+  expect([pressed("Isi", 10_150, 0), pressed("Isi", 10_000 + STRAY_MS)]).toEqual([true, true]);
+  expect(heard).toHaveBeenCalledTimes(2);
+  document.body.removeEventListener("click", heard);
 });
 
 test("a page loaded whole counts from the moment it was asked for, one drawn in another's place from then", () => {

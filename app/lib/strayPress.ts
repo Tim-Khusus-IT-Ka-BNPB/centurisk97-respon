@@ -8,10 +8,17 @@ export const STRAY_MS = 600;
 // asked for, until then.
 let changed = 0;
 let drawn = false;
+// When what lay over the page was closed, on the same clock.
+let uncovered = Number.NEGATIVE_INFINITY;
+
+// The second of two quick presses beside a dialog falls on what stood behind it: until later, no press does anything.
+export const strayUntilLater = () => {
+  uncovered = performance.now();
+};
 
 // The second of two quick presses on a link lands on the page the first one opened, where a number to call may stand
 // under the finger. Such a press never calls; a later one does, and one by keyboard always.
-export function useNoStrayCalls(): void {
+export function useNoStrayPress(): void {
   const { pathname } = useLocation();
   // biome-ignore lint/correctness/useExhaustiveDependencies: each new address is a new page.
   useLayoutEffect(() => {
@@ -20,8 +27,11 @@ export function useNoStrayCalls(): void {
   }, [pathname]);
   useEffect(() => {
     const hold = (event: MouseEvent) => {
-      const stray = event.detail > 0 && event.timeStamp - changed < STRAY_MS;
-      if (stray && (event.target as Element).closest("a[href^='tel:']")) event.preventDefault();
+      if (event.detail === 0) return;
+      const covered = event.timeStamp - uncovered < STRAY_MS;
+      if (covered) event.stopPropagation();
+      const calls = (event.target as Element).closest("a[href^='tel:']") !== null;
+      if (covered || (calls && event.timeStamp - changed < STRAY_MS)) event.preventDefault();
     };
     document.addEventListener("click", hold, true);
     return () => document.removeEventListener("click", hold, true);

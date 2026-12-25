@@ -26,7 +26,7 @@ import { usePicked } from "./lib/picked";
 import { openTappedWarnings } from "./lib/push";
 import { useBackToWhereRead, useScrollKey, useStillOpening } from "./lib/scrollKey";
 import { slideToSections } from "./lib/sectionRow";
-import { useNoStrayCalls } from "./lib/strayPress";
+import { useNoStrayPress } from "./lib/strayPress";
 import { themeFromCookie } from "./lib/theme";
 import { useTheme } from "./lib/themeSwitch";
 
@@ -136,7 +136,7 @@ export default function App() {
   useEffect(() => openTappedWarnings(), []);
   useEffect(() => slideToSections(document), []);
   useStillOpening();
-  useNoStrayCalls();
+  useNoStrayPress();
   useKeptReportsSent();
   useKept();
   return (
