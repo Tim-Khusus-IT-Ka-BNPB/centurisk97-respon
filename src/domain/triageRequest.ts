@@ -18,6 +18,8 @@ export type TriageInput = {
 export type Lines = { readonly words: readonly string[]; readonly written: readonly string[] };
 
 const NOT_TOLD = "not told";
+// As much of what was told as the AI is given to read: the first lines, up to this many characters in all.
+const READ_MOST = 20_000;
 const VALUE_KINDS = ["count", "choice", "multiChoice", "text"];
 
 function eventTimeText(states: FieldStates): string {
@@ -31,6 +33,14 @@ function eventTimeText(states: FieldStates): string {
 // The report tells the event in its reporter's own words, not by taps alone.
 export const tellsAStory = ({ chronology }: FieldStates): boolean =>
   chronology?.state === "value" && (chronology.value as ChronologyValue).note !== null;
+
+function firstOf(lines: readonly string[]): readonly string[] {
+  let read = 0;
+  return lines.filter((line) => {
+    read += line.length;
+    return read <= READ_MOST;
+  });
+}
 
 // What the model reads of a report being sent: the ids its fields hold, a none as null, and the
 // place by name; never a name, a number or a point.
@@ -53,7 +63,7 @@ export function triageInput(states: FieldStates, { words, written }: Lines, sent
         : [place.villageName, place.districtName, place.regencyName, place.provinceName].join(", "),
     eventTime: `${eventTimeText(states)}; sent ${new Date(sentAtMs).toISOString()}`,
     values,
-    words,
-    written,
+    words: firstOf(words),
+    written: firstOf(written),
   };
 }

@@ -202,18 +202,52 @@ describe("what stands behind a report", () => {
     expect((await read(ticket)).triage.reasons).toEqual(["lifeAtRisk", "lifeHeard"]);
   });
 
+  test("one report data-processor never answers for holds up none of the rest, and is asked again each quarter hour", async () => {
+    const refused = await sent("flood");
+    await query`update report set district_code = '11.08.99' where ticket_number = ${refused}`;
+    const { check } = data.port;
+    const refusing = vi.spyOn(signals, "check").mockImplementation(async (question) => {
+      const answer = await check(question);
+      return question.district === "11.08.99" ? null : answer;
+    });
+    const asks = async () => {
+      data.questions.length = 0;
+      await runBacking(bindings);
+      return data.questions.filter((one) => one.district === "11.08.99").length;
+    };
+    clock.advance(MINUTE_MS);
+    const after = await sent("flood");
+    // It may have been away for a moment, so it is asked once more at the next look.
+    expect(await asks()).toBe(1);
+    expect((await read(after)).backing).not.toBeNull();
+    clock.advance(MINUTE_MS);
+    expect(await asks()).toBe(1);
+    clock.advance(MINUTE_MS);
+    expect(await asks()).toBe(0);
+    clock.advance(14 * MINUTE_MS);
+    expect(await asks()).toBe(1);
+    refusing.mockRestore();
+    clock.advance(MINUTE_MS);
+    expect(await asks()).toBe(1);
+    expect((await read(refused)).backing).not.toBeNull();
+    clock.advance(16 * MINUTE_MS);
+    expect(await asks()).toBe(1);
+  });
+
   test("while data-processor is silent what was known stays, and the rest is not asked", async () => {
     const ticket = await sent("flood");
     data.says.state = "danger";
     await runBacking(bindings);
     const before = (await read(ticket)).backing;
-    await sent("flood");
+    expect(before?.state).toBe("danger");
+    for (let more = 0; more < 3; more++) await sent("flood");
     data.says.away = true;
     clock.advance(16 * MINUTE_MS);
     data.questions.length = 0;
     await runBacking(bindings);
-    expect(data.questions).toHaveLength(1);
-    expect((await read(ticket)).backing).toEqual(before);
+    expect(data.questions).toHaveLength(3);
+    // Who else told of it, respon knows by itself.
+    expect((await read(ticket)).backing).toEqual({ ...before, otherPhones: true });
   });
 
   test("while it is silent the reports take turns, so each gets its look however many wait", async () => {

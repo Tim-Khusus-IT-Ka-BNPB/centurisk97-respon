@@ -341,6 +341,14 @@ describe("what the model reads of a report being sent", () => {
     expect(input.values).not.toHaveProperty("eventTime");
   });
 
+  test("of more than the AI is given, the first lines alone, each whole", () => {
+    const long = (letter: string, length = 6000) => letter.repeat(length);
+    const words = [long("a"), long("b"), long("c"), long("d"), "e"];
+    const input = triageInput({}, { words, written: [long("a", 20_000), "e"] }, SENT);
+    expect(input.words).toEqual(words.slice(0, 3));
+    expect(input.written).toEqual([long("a", 20_000)]);
+  });
+
   test("what was not told says so, and a date alone or an old event reads as such", () => {
     const NO_LINES = { words: [], written: [] };
     expect(triageInput({}, NO_LINES, SENT)).toMatchObject({

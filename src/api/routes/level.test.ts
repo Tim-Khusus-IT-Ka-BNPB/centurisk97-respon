@@ -434,8 +434,8 @@ describe("what respon judges itself", () => {
     expect(await backing(ticket)).toBeNull();
   });
 
-  test("with data-processor silent it is asked once, and every report due still counts who else told the same", async () => {
-    const reports = [await tapped(), await tapped(), await tapped()];
+  test("with data-processor silent it is asked three times, and every report due still counts who else told the same", async () => {
+    const reports = [await tapped(), await tapped(), await tapped(), await tapped()];
     await look();
     const district = districtOf(reports[0] as string);
     for (const ticket of reports)
@@ -444,7 +444,7 @@ describe("what respon judges itself", () => {
     clock.advance(16 * MINUTE_MS);
     data.questions.length = 0;
     await runBacking(on);
-    expect(data.questions).toHaveLength(1);
+    expect(data.questions).toHaveLength(3);
     for (const ticket of reports) {
       expect((await kept(ticket))?.reasons?.supports, ticket).toEqual(["otherPhones"]);
       expect((await backing(ticket))?.otherPhones, ticket).toBe(true);

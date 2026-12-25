@@ -175,7 +175,12 @@ const leftForLater = (error: unknown): true => {
   throw error;
 };
 
-// The last report looked at with no answer. One process at a time does the timed work, so it is kept here alone.
+// One report data-processor gives no answer for never holds up the rest; this many in one run, and it is away.
+const MISSES = 3;
+// The reports it gave none for: when last, and how often lately. Each is asked about once more at the next look, as it
+// may have been away for a moment, and from then on after as long as one it answered. And the last report looked at with
+// no answer. One process at a time does the timed work, so both are kept here alone.
+const unanswered = new Map<string, { readonly atMs: number; readonly times: number }>();
 let lastSilent: Pick<BackedReport, "sentMs" | "ticketNumber"> = { sentMs: 0, ticketNumber: "" };
 
 // Each minute: every report that is due. Once data-processor does not answer, the rest go by what respon judges
@@ -189,6 +194,21 @@ export async function runBacking(bindings: Runs): Promise<void> {
     failedAfter: new Date(now - AGAIN_MS),
     tries: READ_TRIES,
     limit: READ_AGAIN_PER_RUN,
+  for (const [ticketNumber, { atMs }] of unanswered) if (atMs <= now - AGAIN_MS) unanswered.delete(ticketNumber);
+  const missed = new Set<string>();
+  const ask = async (reports: readonly BackedReport[], look: (report: BackedReport) => Promise<boolean>) => {
+    for (const report of reports) {
+      if (missed.size === MISSES) return;
+      const { ticketNumber } = report;
+      const times = unanswered.get(ticketNumber)?.times ?? 0;
+      if (times > 1 || missed.has(ticketNumber)) continue;
+      if (await look(report).catch(leftForLater)) unanswered.delete(ticketNumber);
+      else {
+        unanswered.set(ticketNumber, { atMs: now, times: times + 1 });
+        missed.add(ticketNumber);
+      }
+    }
+  };
     unasked: false,
   });
   let asks = true;
@@ -201,12 +221,11 @@ export async function runBacking(bindings: Runs): Promise<void> {
     checkedBefore: new Date(now - AGAIN_MS),
     limit: PER_RUN,
   };
-  if (asks)
-    for (const report of await reportsToBack(bindings.db, due)) {
-      asks = (await backReport(bindings, report, takes).catch(leftForLater)) !== null;
-      if (!asks) break;
-    }
-  if (asks) return;
+  await ask(
+    await reportsToBack(bindings.db, due),
+    async (report) => (await backReport(bindings, report, takes)) !== null,
+  );
+  if (unanswered.size === 0) return;
   for (const report of await reportsToBack(bindings.db, { ...due, after: lastSilent })) {
     // Its turn is taken even where the look at it fails, so it holds up the others for one minute at most.
     lastSilent = report;
