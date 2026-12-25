@@ -295,8 +295,10 @@ export function victimWords(message: string): string | null {
     const { said, before, after, next } = around(text, match);
     if (denied(said, after) || after.startsWith(`${next}?`)) continue;
     if (isFeared(before, next) || isFeared(`${before}${match[0]} `, next)) continue;
-    const word = { held: false, caught: false, fades: false };
-    if (match.groups?.hurt && (thingBefore(wordsOf(before), word) ?? thingAfter(wordsOf(next), word))) continue;
+    const { hurt } = match.groups as Record<string, string | undefined>;
+    // A house or a car is never hurt: whoever is named beside it is.
+    const word = { held: false, caught: true, fades: false };
+    if (hurt && (thingBefore(wordsOf(before), word) ?? thingAfter(wordsOf(next), word))) continue;
     return `${before}${match[0]}${next}`.trim();
   }
   return null;

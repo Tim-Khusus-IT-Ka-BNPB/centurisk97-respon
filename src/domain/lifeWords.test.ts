@@ -190,6 +190,7 @@ describe("words of a life at risk, read by code", () => {
     "kami takut hanyut",
     "khawatir ada yang tertimbun",
     "takut ada yang hanyut lagi",
+    "takut ada buaya anak saya hanyut",
     "takut air naik dan ada yang hanyut",
     "sudah 2 orang hanyut, takut ada yang meninggal",
     // Past only in part, or a comparison, an age, a plea.
@@ -448,6 +449,8 @@ describe("words of people hurt or of victims, with no life at risk", () => {
     ["tidak ada korban luka, ada korban hilang", "ada korban hilang"],
     ["ada korban? ya ada yang luka", "ya ada yang luka"],
     ["bukan sapi, luka 2 orang", "luka 2 orang"],
+    ["mobil bapak terbalik luka parah", "mobil bapak terbalik luka parah"],
+    ["setelah banjir luka di kaki", "setelah banjir luka di kaki"],
     ["takut ada korban lagi", "takut ada korban lagi"],
     ["takut ada yang luka lagi", "takut ada yang luka lagi"],
   ])("%s tells of them", (line, quote) => {
