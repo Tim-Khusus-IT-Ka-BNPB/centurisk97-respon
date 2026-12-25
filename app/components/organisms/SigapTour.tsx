@@ -28,6 +28,8 @@ const shown = (selector: string) =>
 const PAD = 6;
 // The card's own distance from the screen's edge.
 const MARGIN = 16;
+// A screen lower than this, as at 400% zoom, has no room for the part lit beside the card's words: the words come first.
+const LOW = 320;
 // The phone's status bar, where the page reaches under it (the iOS app): the body starts below it.
 const statusBar = () => Number.parseFloat(getComputedStyle(document.body).paddingTop) || 0;
 
@@ -76,7 +78,8 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
       // No higher than the room there, so the part stays seen; its words then scroll, with the buttons in sight. Where
       // large letters leave next to no room it still takes the better half of the screen.
       const room = Math.max(over, under) - MARGIN - 2 * PAD;
-      (card.current as HTMLElement).style.maxHeight = `${Math.round(Math.max(room, innerHeight * 0.6))}px`;
+      (card.current as HTMLElement).style.maxHeight =
+        innerHeight < LOW ? "" : `${Math.round(Math.max(room, innerHeight * 0.6))}px`;
     };
     measure();
     addEventListener("resize", measure);

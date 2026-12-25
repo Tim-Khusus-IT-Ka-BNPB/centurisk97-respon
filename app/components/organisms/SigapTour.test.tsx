@@ -172,6 +172,17 @@ test("the card stands where there is room beside the part lit, no higher than th
   place(20, innerHeight);
   go("Lanjut");
   expect(stands()).toEqual([false, true, `${Math.round(innerHeight * 0.6)}px`]);
+  // On a screen as low as 400% zoom makes it, the words take the whole height.
+  const height = innerHeight;
+  const turn = (to: number) => {
+    window.innerHeight = to;
+    fireEvent(window, new Event("resize"));
+  };
+  turn(319);
+  expect(words().style.maxHeight).toBe("");
+  turn(320);
+  expect(words().style.maxHeight).toBe("192px");
+  turn(height);
   // The welcome lights nothing.
   for (let n = 0; n < 3; n += 1) go("Kembali");
   expect(stands()).toEqual([true, false, ""]);
