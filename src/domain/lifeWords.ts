@@ -326,7 +326,8 @@ export function lifeWords(message: string): readonly LifeWords[] {
     };
     const { said, before, after, next } = around(text, match);
     if (denied(said, after) || FIGURE_OF_SPEECH.test(after)) return [];
-    if (inside && SHELTER.test(after) && !FAILED.test(FLED.test(before) ? next : text)) return [];
+    if (inside && (SHELTER.test(after) || before.includes("ngungsi")) && !FAILED.test(FLED.test(before) ? next : text))
+      return [];
     if (away && isEvacuated(text, before, next)) return [];
     if (!word.held && isFeared(text.slice(0, match.index), after)) return [];
     if (dead === undefined) {
