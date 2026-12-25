@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
 import type { DraftBody } from "../../src/contract/draft";
+import leaving from "../../src/copy/leaving.json";
 import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../src/testing/samples";
 import { actOnDraft, loadDraftPage } from "./draftPage.server";
 import { actOnStart, loadStartPage, posterVillageCode } from "./startPage.server";
@@ -41,7 +42,9 @@ describe("copy for a page", () => {
     expect(texts["card.summary.send"]).toBeUndefined();
     const draft = pickTexts(["app."], SAMPLE_DRAFTS.chronologyStep);
     expect(draft["chronology.flood.step2.option.slowRise.label"]).toBeDefined();
-    expect(Object.keys(pickTexts(["app."], 7)).sort()).toEqual([
+    const picked = Object.keys(pickTexts(["app."], 7));
+    // Beside them only the words of the version before.
+    expect(picked.filter((key) => !Object.hasOwn(leaving, key)).sort()).toEqual([
       "app.brand",
       "app.krisLogo",
       "app.lang",
@@ -184,6 +187,16 @@ describe("the start step", () => {
     expect(await at(`?profile=${PROFILE}`)).toMatchObject({ view: "confirm", profileId: PROFILE });
     expect(await at(`?edit=${PROFILE}`)).toMatchObject({ view: "form", profileId: PROFILE, editing: true });
     expect(await at("?profile=someone-else")).toMatchObject({ view: "list", profileId: null });
+  });
+
+  test("a draft to delete is asked about only while it is there", async () => {
+    const [profile] = SAMPLE_ME.knownReporters;
+    const at = async (openDraft: unknown) => {
+      const { api } = fakeApi({ "GET /me": json({ ...SAMPLE_ME, knownReporters: [{ ...profile, openDraft }] }) });
+      return (await loadStartPage(new URL(`http://x/report?discard=${PROFILE}`), api)).view;
+    };
+    expect(await at({ draftId: DRAFT })).toBe("discardConfirm");
+    expect(await at(null)).toBe("list");
   });
 
   test("with no known number, or none readable, the form shows", async () => {

@@ -24,7 +24,8 @@ export async function loadStartPage(url: URL, api: ApiCall, language: LanguageId
   const listed = known.length > 0 && !url.searchParams.has("new") && knownOnlyBack(url) === null;
   let view: StartView = listed ? "list" : "form";
   let profileId: string | null = null;
-  if (has(discarded)) {
+  // Its draft may be gone already, sent or deleted in another tab: then there is nothing to ask.
+  if (known.some((profile) => profile.profileId === discarded && profile.openDraft !== null)) {
     view = "discardConfirm";
     profileId = discarded;
   } else if (has(edited)) {
