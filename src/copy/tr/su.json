@@ -296,6 +296,7 @@
   "card.video.pick": "Rékam vidéo",
   "card.video.kept": "Vidéo {n}, {seconds} detik",
   "card.video.remove": "Pupus",
+  "card.video.removeFailed": "Vidéo {n} acan kahapus. Mangga pariksa sambungan internét, teras cobian deui.",
   "card.video.sending": "Nuju ngintun video, bagian {done} ti {parts}...",
   "card.video.broken": "Sinyal peupeus. {done} ti {parts} bagian parantos dugi.",
   "card.video.resume": "Teraskeun ngintun",

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { keepUpload, openUpload } from "../../../lib/videoResume";
 import { renderPage } from "../../../testing/render";
@@ -6,6 +6,7 @@ import { browserSeconds, VideoUpload } from "./VideoUpload";
 
 const DRAFT = "11111111-1111-4111-8111-111111111111";
 const ID = "22222222-2222-4222-8222-222222222222";
+const OTHER = "33333333-3333-4333-8333-333333333333";
 const BASE = `/api/drafts/${DRAFT}/videos`;
 const PART = 4;
 const KEPT = [{ id: ID, seconds: 13, container: "mp4" }];
@@ -76,8 +77,42 @@ describe("a video of the scene", () => {
       `PUT ${BASE}/${ID}/parts/1`,
       `POST ${BASE}/${ID}/complete`,
     ]);
-    fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
+    const title = screen.getByRole("heading", { name: "Video kejadian" });
+    const remove = screen.getByRole("button", { name: "Hapus" });
+    remove.focus();
+    fireEvent.click(remove);
+    // The press shows at once; the row takes its button with it, and the focus stays in this part.
+    expect(remove.textContent).toBe("Menghapus...");
     await waitFor(() => expect(screen.queryByText("Video 1, 13 detik")).toBeNull());
+    expect(document.activeElement).toBe(title);
+  });
+
+  test("the camera gives way to the count of parts, and the focus stays in this part", async () => {
+    answer({ [`GET ${BASE}`]: { status: 200, body: [] }, [`POST ${BASE}`]: invalid("fieldError.video.tooBig") });
+    draw();
+    const camera = await screen.findByLabelText("Rekam video", {}, { timeout: 5000 });
+    camera.focus();
+    await pick();
+    await screen.findByText("Mengirim video, bagian 0 dari 1...");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Video kejadian" }));
+  });
+
+  test("a video not taken back says so under itself; one gone though its answer was lost goes from the list", async () => {
+    const two = [...KEPT, { id: OTHER, seconds: 5, container: "mp4" }];
+    answer({
+      [`GET ${BASE}`]: [{ status: 200, body: two }, "drop", { status: 200, body: KEPT }],
+      [`DELETE ${BASE}/${OTHER}`]: "drop",
+    });
+    draw();
+    const row = (await screen.findByText("Video 2, 5 detik")).closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Hapus" }));
+    expect((await within(row).findByRole("alert")).textContent).toBe(
+      "Video 2 belum terhapus. Periksa sambungan internet, lalu coba lagi.",
+    );
+    fireEvent.click(within(row).getByRole("button", { name: "Hapus" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Video 2, 5 detik")).toBeNull());
+    expect(screen.getByText("Video 1, 13 detik")).toBeTruthy();
   });
 
   test("a line that breaks after three tries says how much landed; Lanjutkan sends only the rest", async () => {
@@ -100,6 +135,8 @@ describe("a video of the scene", () => {
     expect(await screen.findByText("Sinyal putus. 1 dari 2 bagian sudah sampai.")).toBeTruthy();
     expect(calls.filter((call) => call.endsWith("/parts/1"))).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "Lanjutkan mengirim" }));
+    // The press shows at once, before the service has said what it holds.
+    expect(screen.getByText("Mengirim video, bagian 1 dari 2...")).toBeTruthy();
     expect(await screen.findByText("Video 1, 13 detik")).toBeTruthy();
     expect(calls.filter((call) => call.endsWith("/parts/0"))).toHaveLength(1);
   });
@@ -191,9 +228,9 @@ describe("a video of the scene", () => {
     const view = draw();
     expect(await screen.findByText("Video 3, 13 detik")).toBeTruthy();
     expect(screen.queryByLabelText("Rekam video")).toBeNull();
-    // A take-back the service refuses leaves the list as it was.
+    // A take-back the service refuses leaves the list as it was, and says so.
     fireEvent.click(screen.getAllByRole("button", { name: "Hapus" })[0] as HTMLElement);
-    await waitFor(() => expect(calls.some((call) => call.startsWith("DELETE"))).toBe(true));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Video 1 belum terhapus/);
     expect(screen.getByText("Video 3, 13 detik")).toBeTruthy();
     view.unmount();
     answer({

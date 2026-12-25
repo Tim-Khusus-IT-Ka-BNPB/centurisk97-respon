@@ -1,0 +1,20 @@
+import { useHydrated } from "@centurisk97/platform/kit";
+import { type ReactNode, useEffect, useRef } from "react";
+
+// What an answer says, brought into sight: it may stand above a long card pressed at its end. It takes the focus only
+// when the pressed control went with the answer. An answer that came with the page itself leaves the page as it opened.
+export function ToldLine({ answer, children }: { readonly answer: unknown; readonly children: ReactNode }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  const told = useRef<unknown>(useHydrated() ? undefined : answer);
+  useEffect(() => {
+    if (told.current === answer) return;
+    told.current = answer;
+    if (document.activeElement === document.body) line.current?.focus();
+    else line.current?.scrollIntoView({ block: "nearest" });
+  }, [answer]);
+  return (
+    <p ref={line} tabIndex={-1}>
+      {children}
+    </p>
+  );
+}

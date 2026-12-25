@@ -296,6 +296,7 @@
   "card.video.pick": "Rekam video",
   "card.video.kept": "Video {n}, {seconds} detik",
   "card.video.remove": "Ngicalang",
+  "card.video.removeFailed": "Video {n} durung kaicalang. Parisadaang sambungan internet, raris cobi malih.",
   "card.video.sending": "Ngaturang video, bagian {done} saking {parts}...",
   "card.video.broken": "Sinyal pegat. {done} saking {parts} bagian sampun rauh.",
   "card.video.resume": "Lanturang ngaturang",

@@ -1,10 +1,12 @@
 import { Button, Icon } from "@centurisk97/platform/kit";
-import { type ChangeEvent, useEffect, useId, useState } from "react";
+import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { deleteJson, getJson, postJson, putBytes } from "../../../lib/clientApi";
+import { useKeptFocus } from "../../../lib/keptFocus";
 import { useText } from "../../../lib/text";
 import { inMemory } from "../../../lib/uploads";
 import { dropUpload, keepUpload, type OpenUpload, openUpload, sameFile } from "../../../lib/videoResume";
+import { ToldLine } from "../ToldLine";
 
 type Kept = { readonly id: string; readonly seconds: number; readonly container: string };
 type Progress = {
@@ -42,6 +44,53 @@ export function browserSeconds(file: File): Promise<number | null> {
 }
 
 const refusalOf = (envelope: ErrorEnvelope) => envelope.fields[0]?.copyKey ?? envelope.error.copyKey;
+
+// A video kept, with the way to take it back; what kept it from going stands under it.
+function KeptVideo({
+  base,
+  video,
+  n,
+  onGone,
+}: {
+  readonly base: string;
+  readonly video: Kept;
+  readonly n: number;
+  readonly onGone: (left: readonly Kept[]) => void;
+}) {
+  const t = useText();
+  const [state, setState] = useState<"kept" | "removing" | "failed">("kept");
+  const remove = async () => {
+    setState("removing");
+    const answer = await deleteJson<Kept[]>(`${base}/${video.id}`);
+    // The answer may be lost with the video gone all the same: the list itself says.
+    const list = answer.kind === "ok" ? answer : await getJson<Kept[]>(base);
+    if (list.kind === "ok" && !list.body.some((one) => one.id === video.id)) onGone(list.body);
+    else setState("failed");
+  };
+  return (
+    <li className="flex flex-col gap-1 rounded-control border border-line px-3 py-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2">
+          <Icon name="camera" className="size-5 text-muted" />
+          {t("card.video.kept", { n, seconds: video.seconds })}
+        </span>
+        <Button
+          type="button"
+          size="min"
+          busyLabel={state === "removing" ? t("card.photos.removing") : null}
+          onClick={() => void remove()}
+        >
+          {t("card.video.remove")}
+        </Button>
+      </div>
+      {state === "failed" ? (
+        <div role="alert" className="text-meta text-danger">
+          <ToldLine answer={state}>{t("card.video.removeFailed", { n })}</ToldLine>
+        </div>
+      ) : null}
+    </li>
+  );
+}
 
 // A video of the scene (D77, D89): sent in parts, each tried again, and continued where it stopped.
 // Needs script, so the photo form stays the way to send with none.
@@ -130,6 +179,7 @@ export function VideoUpload({
   };
 
   const resume = async (file: File, upload: Progress) => {
+    setSending({ kind: "sending", done: upload.received.length, parts: upload.parts });
     const now = await getJson<Progress>(`${base}/${upload.id}`);
     if (now.kind === "ok") return send(file, now.body);
     settle(
@@ -139,32 +189,23 @@ export function VideoUpload({
     );
   };
 
-  const remove = async (id: string) => {
-    const answer = await deleteJson<Kept[]>(`${base}/${id}`);
-    if (answer.kind === "ok") setKept(answer.body);
-  };
+  const title = useRef<HTMLHeadingElement>(null);
+  const keepFocus = useKeptFocus(() => title.current);
 
   return (
-    <section aria-labelledby={`${inputId}-title`} className="flex flex-col gap-3 border-t border-line pt-4">
-      <h3 id={`${inputId}-title`} className="font-bold">
+    <section
+      aria-labelledby={`${inputId}-title`}
+      onFocus={keepFocus}
+      className="flex flex-col gap-3 border-t border-line pt-4"
+    >
+      <h3 id={`${inputId}-title`} ref={title} tabIndex={-1} className="font-bold">
         {t("card.video.title")}
       </h3>
       <p className="text-meta text-muted">{t("card.video.lead")}</p>
       {kept.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {kept.map((video, index) => (
-            <li
-              key={video.id}
-              className="flex items-center justify-between gap-3 rounded-control border border-line px-3 py-2"
-            >
-              <span className="inline-flex items-center gap-2">
-                <Icon name="camera" className="size-5 text-muted" />
-                {t("card.video.kept", { n: index + 1, seconds: video.seconds })}
-              </span>
-              <Button type="button" variant="secondary" size="min" onClick={() => void remove(video.id)}>
-                {t("card.video.remove")}
-              </Button>
-            </li>
+            <KeptVideo key={video.id} base={base} video={video} n={index + 1} onGone={setKept} />
           ))}
         </ul>
       ) : null}

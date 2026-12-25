@@ -296,6 +296,7 @@
   "card.video.pick": "Rekam video",
   "card.video.kept": "Video {n}, {seconds} detik",
   "card.video.remove": "Hapus",
+  "card.video.removeFailed": "Video {n} tenapa nihapus. Periksa sambungang internet, nampa cobai ulang.",
   "card.video.sending": "Angkirimi video, bagian {done} battu ri {parts}...",
   "card.video.broken": "Sinyal tappu'. {done} battu ri {parts} bagian le'ba' sampai.",
   "card.video.resume": "Lanjutkan angkirimi",

@@ -296,6 +296,7 @@
   "card.video.pick": "Rekam video",
   "card.video.kept": "Video {n}, {seconds} detik",
   "card.video.remove": "Hapus",
+  "card.video.removeFailed": "Video {n} ghi' ta' kaapus. Pèriksa sambungan internèt, pas cobâ pole.",
   "card.video.sending": "Ngèrèm video, bagiân {done} dâri {parts}...",
   "card.video.broken": "Sinyal peddhi. {done} dâri {parts} bagiân la sampè'.",
   "card.video.resume": "Terrus ngèrèm",

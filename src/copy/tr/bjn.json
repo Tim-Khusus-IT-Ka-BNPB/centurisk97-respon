@@ -296,6 +296,7 @@
   "card.video.pick": "Rekam video",
   "card.video.kept": "Video {n}, {seconds} detik",
   "card.video.remove": "Hapus",
+  "card.video.removeFailed": "Video {n} balum bisa dihapus. Periksa sambungan internet, lalu coba pulang.",
   "card.video.sending": "Mangirim video, bagian {done} dari {parts}...",
   "card.video.broken": "Sinyal putus. {done} dari {parts} bagian sudah sampai.",
   "card.video.resume": "Lanjutakan mangirim",

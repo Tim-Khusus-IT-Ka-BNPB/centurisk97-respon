@@ -299,6 +299,7 @@
   "card.video.pick": "Record video",
   "card.video.kept": "Video {n}, {seconds} seconds",
   "card.video.remove": "Delete",
+  "card.video.removeFailed": "Video {n} has not been deleted. Check your internet connection, then try again.",
   "card.video.sending": "Sending video, part {done} of {parts}...",
   "card.video.broken": "Signal lost. {done} of {parts} parts have arrived.",
   "card.video.resume": "Continue sending",

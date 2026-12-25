@@ -296,6 +296,7 @@
   "card.video.pick": "Rekam video",
   "card.video.kept": "Video {n}, {seconds} detik",
   "card.video.remove": "Hapus",
+  "card.video.removeFailed": "Video {n} dang dope tarhapus. Paperiksa hubungan internet, dung i cobai muse.",
   "card.video.sending": "Mangirim video, bagian {done} sian {parts}...",
   "card.video.broken": "Sinyal tarputus. {done} sian {parts} bagian situtu dung sahat.",
   "card.video.resume": "Lanjuthon mangirim",

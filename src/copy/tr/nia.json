@@ -296,6 +296,7 @@
   "card.video.pick": "Rekam video",
   "card.video.kept": "Video {n}, {seconds} detik",
   "card.video.remove": "Hapus",
+  "card.video.removeFailed": "Video {n} lö tehapus. Periksa sambungan internet, ba coba lagi.",
   "card.video.sending": "Mengirim video, bagian {done} moroi {parts}...",
   "card.video.broken": "Sinyal tesu'e. {done} moroi {parts} bagian no sampai.",
   "card.video.resume": "Lanjutkan mengirim",

@@ -296,6 +296,7 @@
   "card.video.pick": "Rakam video",
   "card.video.kept": "Video {n}, {seconds} saat",
   "card.video.remove": "Padam",
+  "card.video.removeFailed": "Video {n} belum terpadam. Periksa sambungan internet, lalu cuba lagi.",
   "card.video.sending": "Mengirim video, bahagian {done} daripada {parts}...",
   "card.video.broken": "Sinyal putus. {done} daripada {parts} bahagian sudah sampai.",
   "card.video.resume": "Sambung mengirim",

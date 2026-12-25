@@ -296,6 +296,7 @@
   "card.video.pick": "Rekam video",
   "card.video.kept": "Video {n}, {seconds} detik",
   "card.video.remove": "Busung",
+  "card.video.removeFailed": "Video {n} dé' pa na ri-hapus. Periksai sambungang internet, nainappa cobai paimeng.",
   "card.video.sending": "Mappalettu video, bagiang {done} polé ri {parts}...",
   "card.video.broken": "Sinyal tappa. {done} polé ri {parts} bagiang nasampeni.",
   "card.video.resume": "Lanjutkang mappalettu",

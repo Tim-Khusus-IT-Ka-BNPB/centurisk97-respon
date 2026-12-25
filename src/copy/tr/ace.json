@@ -296,6 +296,7 @@
   "card.video.pick": "Rekam video",
   "card.video.kept": "Video {n}, {seconds} detik",
   "card.video.remove": "Hapus",
+  "card.video.removeFailed": "Video {n} gohlom teuhapus. Periksa sambungan internet, laju cuba lom.",
   "card.video.sending": "Peukirém video, bagian {done} dari {parts}...",
   "card.video.broken": "Sinyal puteuh. {done} dari {parts} bagian ka sampoe.",
   "card.video.resume": "Teuruskan peukirém",

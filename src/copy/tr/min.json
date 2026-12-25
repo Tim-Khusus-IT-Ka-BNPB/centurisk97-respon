@@ -296,6 +296,7 @@
   "card.video.pick": "Rekam video",
   "card.video.kept": "Video {n}, {seconds} detik",
   "card.video.remove": "Hapuih",
+  "card.video.removeFailed": "Video {n} alun tahapuih. Pareso sambungan internet, lalu cubo baliak.",
   "card.video.sending": "Mangirim video, bagian {done} dari {parts}...",
   "card.video.broken": "Sinyal putuih. {done} dari {parts} bagian alah sampai.",
   "card.video.resume": "Lanjuikan mangirim",

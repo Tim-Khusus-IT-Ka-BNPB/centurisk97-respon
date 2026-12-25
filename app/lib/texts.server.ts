@@ -287,6 +287,7 @@ export const PAGE_TEXTS = {
     "desk.",
     // The follow-up file's videos are sent with the report's own uploader.
     "card.video.",
+    "card.photos.removing",
     "missing.",
     "version.",
     "stage.",

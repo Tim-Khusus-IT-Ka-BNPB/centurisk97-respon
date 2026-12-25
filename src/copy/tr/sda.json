@@ -296,6 +296,7 @@
   "card.video.pick": "Rekam video",
   "card.video.kept": "Video {n}, {seconds} detik",
   "card.video.remove": "Hapus",
+  "card.video.removeFailed": "Video {n} tae' pa' tihapus. Pakilalai sambungan internet, anna cobai pole.",
   "card.video.sending": "Ma'pangiri video, bagian {done} dio {parts}...",
   "card.video.broken": "Sinyal tae' mo. {done} dio {parts} bagian mangka narampo.",
   "card.video.resume": "Lanjutkan ma'pangiri",
