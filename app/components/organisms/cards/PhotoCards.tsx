@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Form, useRevalidator, useSubmit } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import { clockTime } from "../../../../src/copy/time";
+import { cn } from "../../../lib/cn";
 import { isRecentFile, type Position, photoFix, preparePhoto } from "../../../lib/device";
 import type { FieldProblem } from "../../../lib/envelope";
 import { problemOf, problemText } from "../../../lib/envelope";
@@ -293,6 +294,7 @@ export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
             size="main"
             variant={option.id === "continue" ? "accent" : "secondary"}
             aria-disabled={filming ? true : undefined}
+            className={cn(filming && "opacity-60")}
           >
             {t(option.labelKey)}
           </Button>

@@ -157,11 +157,17 @@ export function VideoUpload({
     run.current = { stop: new AbortController(), id };
     return run.current;
   };
-  const giveUp = (id: string) => void deleteJson(`${base}/${id}`);
+  // Given up with no signal it still counts as on its way at the service, so it is told again before the next one.
+  const untold = useRef(new Set<string>());
+  const giveUp = async (id: string) => {
+    untold.current.add(id);
+    const answer = await deleteJson(`${base}/${id}`);
+    if (answer.kind !== "unreachable") untold.current.delete(id);
+  };
   const cancel = () => {
     const { stop, id } = run.current;
     stop.abort();
-    if (id !== null) giveUp(id);
+    if (id !== null) void giveUp(id);
     settle({ kind: "idle" });
   };
 
@@ -209,6 +215,7 @@ export function VideoUpload({
       if (stop.aborted) return giveUp(cutOff.id);
       if (now.kind === "ok") return send(file, now.body, stop);
     }
+    await Promise.all([...untold.current].map(giveUp));
     const started = await postJson<Progress>(base, { bytes: file.size, seconds: await readSeconds(file) });
     if (stop.aborted) return started.kind === "ok" ? giveUp(started.body.id) : undefined;
     if (started.kind === "ok") {
@@ -256,7 +263,12 @@ export function VideoUpload({
       ) : null}
       <div role="status" className="flex flex-col gap-2">
         {sending.kind === "sending" ? (
-          <p id={VIDEO_SENDING} tabIndex={-1}>
+          // Also after a tap: it is the answer to a press that has to wait for it.
+          <p
+            id={VIDEO_SENDING}
+            tabIndex={-1}
+            className="rounded-control outline-offset-4 outline-focus focus:outline-2"
+          >
             {t("card.video.sending", { done: sending.done, parts: sending.parts })}
           </p>
         ) : null}

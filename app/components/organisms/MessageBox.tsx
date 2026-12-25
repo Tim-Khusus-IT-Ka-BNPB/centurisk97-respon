@@ -11,6 +11,7 @@ import { useText } from "../../lib/text";
 import { postedValue } from "../../lib/turnForm";
 import { REFUSALS, useDraftView } from "./cards/CardShell";
 import { useCharCount } from "./cards/FormCards";
+import { VIDEO_SENDING } from "./cards/VideoUpload";
 import { talkColumn } from "./ReportFrame";
 
 const MESSAGE_MAX = 2000;
@@ -108,6 +109,8 @@ function OpenBox() {
   const busy = useBusy("message");
   const retryAt = envelope?.retryAt ? Date.parse(envelope.retryAt.utc) : null;
   const waiting = useWaitingUntil(retryAt) || held;
+  // A video on its way is what a message waits for: a press shows it.
+  const waitsFor = () => document.getElementById(VIDEO_SENDING)?.focus();
   const problem = problemOf(envelope, "text");
   const refused = problem !== null || isLimit(envelope);
   // The box stays when its message is refused, so autofocus alone would not bring anyone back to it. A card's answer
@@ -147,7 +150,7 @@ function OpenBox() {
                 onKeyDown={(event) => {
                   if (!sendsOnEnter(event.nativeEvent, hasFinePointer())) return;
                   event.preventDefault();
-                  if (busy || waiting) return;
+                  if (busy || waiting) return waitsFor();
                   const form = event.currentTarget.form;
                   form?.requestSubmit(form.querySelector<HTMLButtonElement>('button[name="intent"]'));
                 }}
@@ -165,7 +168,11 @@ function OpenBox() {
                 variant="primary"
                 aria-label={t(busy ? "chat.box.sending" : "chat.box.send")}
                 aria-disabled={busy || waiting ? true : undefined}
-                onClick={(event) => (busy || waiting) && event.preventDefault()}
+                onClick={(event) => {
+                  if (!busy && !waiting) return;
+                  event.preventDefault();
+                  waitsFor();
+                }}
                 // One square whatever it does: it must not move under a thumb.
                 className="size-target shrink-0 p-0 md:size-target-main"
               >

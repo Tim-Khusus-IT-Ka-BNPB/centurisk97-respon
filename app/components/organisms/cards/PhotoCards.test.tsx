@@ -6,6 +6,7 @@ import { cameraJpeg } from "../../../../src/testing/photoBase";
 import { SAMPLE_DRAFTS } from "../../../../src/testing/samples";
 import { draftView, renderDraft, renderPage } from "../../../testing/render";
 import { CardView } from "../CardView";
+import { MessageBox } from "../MessageBox";
 import { DraftContext } from "./CardShell";
 
 // The test browser cannot post a real file through the router, so the submit is caught here,
@@ -167,8 +168,9 @@ describe("photo card", () => {
     const hold = vi.fn();
     const draft = { ...SAMPLE_DRAFTS.photos, card: { ...card, videos: true } as PhotosCard };
     renderPage(
-      <DraftContext.Provider value={{ ...draftView(draft), hold }}>
+      <DraftContext.Provider value={{ ...draftView(draft), hold, held: true }}>
         <CardView card={draft.card} />
+        <MessageBox />
       </DraftContext.Provider>,
     );
     const next = await screen.findByRole("button", { name: "Lanjut" });
@@ -179,6 +181,10 @@ describe("photo card", () => {
     expect(next.getAttribute("aria-disabled")).toBe("true");
     expect(hold.mock.calls).toEqual([[true]]);
     expect(fireEvent.submit(next.closest("form") as HTMLFormElement)).toBe(false);
+    expect(document.activeElement).toBe(line);
+    // The message box waits for the same, and its press shows the same line.
+    screen.getByRole("textbox").focus();
+    expect(fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }))).toBe(false);
     expect(document.activeElement).toBe(line);
     fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     expect(next.getAttribute("aria-disabled")).toBeNull();

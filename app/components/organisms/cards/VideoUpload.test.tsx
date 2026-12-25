@@ -168,6 +168,28 @@ describe("a video of the scene", () => {
     expect(openUpload(DRAFT)).toBeNull();
   });
 
+  test("Batal told with no signal is told again before the next video, which the service would not take beside it", async () => {
+    const routes: Record<string, Answer | Answer[]> = {
+      [`GET ${BASE}`]: { status: 200, body: [] },
+      [`POST ${BASE}`]: { status: 200, body: progress([]) },
+      [`PUT ${BASE}/${ID}/parts/0`]: "hang",
+      [`DELETE ${BASE}/${ID}`]: ["drop", { status: 200, body: [] }],
+    };
+    answer(routes);
+    draw();
+    await pick();
+    await screen.findByText("Mengirim video, bagian 0 dari 2...");
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    await waitFor(() => expect(calls).toContain(`DELETE ${BASE}/${ID}`));
+    calls.length = 0;
+    await pick();
+    await waitFor(() => expect(calls).toContain(`POST ${BASE}`));
+    expect(calls.slice(0, 2)).toEqual([`DELETE ${BASE}/${ID}`, `POST ${BASE}`]);
+    // Once told it is told no more.
+    fireEvent.click(await screen.findByRole("button", { name: "Batal" }));
+    await waitFor(() => expect(calls.filter((one) => one.startsWith("DELETE"))).toHaveLength(2));
+  });
+
   test.each([
     ["before the service has answered", false],
     ["of one a reload cut off", true],
