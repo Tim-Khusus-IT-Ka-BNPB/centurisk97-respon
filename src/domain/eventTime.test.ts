@@ -366,6 +366,7 @@ describe("event time from typed words", () => {
       ["jam 2 malam kemarin", ASKED, PAST_TWO, PAST_TWO, PAST_TWO],
       ["kemarin jam 2 malam", ASKED, LAST_NIGHT, LAST_NIGHT, LAST_NIGHT],
       ["kemarin dini hari jam 2", LAST_NIGHT, LAST_NIGHT, LAST_NIGHT, LAST_NIGHT],
+      ["kemarin jam 2 dinihari", LAST_NIGHT, LAST_NIGHT, LAST_NIGHT, LAST_NIGHT],
       ["kemarin jam 12 siang", ...Array.from({ length: 4 }, () => `${DAY_BEFORE} 12:00`)],
       ["kemarin lusa malam jam 12", ASKED, `${DAY_BEFORE} 00:00`, `${DAY_BEFORE} 00:00`, `${DAY_BEFORE} 00:00`],
       // The same night, told by its date.

@@ -312,7 +312,7 @@ function timeTold(words: string, writtenMs: number | null, localNowMs: number): 
   const [first, ...later] = runs.flatMap((run) => hourIn(run) ?? []);
   // An hour told with its day is of that day, whatever else the words tell of.
   const own = first !== undefined && dated(first.run);
-  const said = own ? first.run : runs.join(", ");
+  const said = own ? first.run : runs.join();
   const days = new Set(runs.filter(dated).map((run) => dateTold(run, null, null, localNowMs)));
   if (!written && !own && days.size !== 1) return null;
   // Said in the small hours, "kemarin malam" is this night or the one before.
@@ -362,7 +362,6 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
 // "Tadi habis maghrib", "sejak sebelum subuh": the part of the day is what tells the day.
 const BESIDE_A_PART = new RegExp(
   `(?<=\\b(?:tadi|sejak) )(?:(?:habis|abis|sehabis|setelah|sesudah|selepas|selesai|sebelum|menjelang|waktu|saat|ketika|pas|sekitar|hampir|pada|bakda|bada|ba da|sh?olat|salat) )+(?=(?:${PARTS})\\b)`,
-  "g",
 );
 // "Setengah 12" is half past eleven.
 const HALF_PAST = /\bsetengah (\d{1,2})\b/g;
