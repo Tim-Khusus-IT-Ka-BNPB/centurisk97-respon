@@ -3,10 +3,46 @@ import Capacitor
 import UIKit
 import WebKit
 
+// Capacitor opens the no-signal page for every load that ends early. One stopped because another took its place (a second
+// press, a link from a chat while the first page still loads) has lost nothing, so it is kept from it: the page asked for
+// last opens. All else goes on to Capacitor's own handler.
+private final class LoadGuard: NSObject, WKNavigationDelegate {
+    private let handler: WKNavigationDelegate
+
+    init(_ handler: WKNavigationDelegate) {
+        self.handler = handler
+    }
+
+    override func responds(to selector: Selector!) -> Bool {
+        super.responds(to: selector) || handler.responds(to: selector)
+    }
+
+    override func forwardingTarget(for selector: Selector!) -> Any? {
+        handler
+    }
+
+    private func replaced(_ error: Error) -> Bool {
+        let error = error as NSError
+        // 102 is WebKit's "frame load interrupted".
+        return (error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled)
+            || (error.domain == "WebKitErrorDomain" && error.code == 102)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if !replaced(error) { handler.webView?(webView, didFail: navigation, withError: error) }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if !replaced(error) { handler.webView?(webView, didFailProvisionalNavigation: navigation, withError: error) }
+    }
+}
+
 // The site in a web view, marked before it draws as being in the app (app.css hides the site's own bar then).
 final class SiteViewController: CAPBridgeViewController, WKScriptMessageHandler {
     var onChange: (() -> Void)?
     private var watch: NSKeyValueObservation?
+    // The web view holds its delegate weakly.
+    private var loads: LoadGuard?
 
     // Capacitor sets the web view's own script list just before this, and the first page loads after it.
     override func capacitorDidLoad() {
@@ -27,12 +63,21 @@ final class SiteViewController: CAPBridgeViewController, WKScriptMessageHandler 
         content.add(self, name: "shell")
         webView?.allowsBackForwardNavigationGestures = true
         watch = webView?.observe(\.url) { [weak self] _, _ in self?.onChange?() }
-        // A respon link tapped elsewhere (a chat, a mail) opens here: the one that launched the app, then any after.
-        if let url = ApplicationDelegateProxy.shared.lastURL { open(url) }
+        if let handler = webView?.navigationDelegate {
+            loads = LoadGuard(handler)
+            webView?.navigationDelegate = loads
+        }
+        // A respon link tapped elsewhere (a chat, a mail) while the app is open opens here.
         NotificationCenter.default.addObserver(forName: .capacitorOpenUniversalLink, object: nil, queue: .main) {
             [weak self] note in
             if let url = (note.object as? [String: Any])?["url"] as? URL { self?.open(url) }
         }
+    }
+
+    override func viewDidLoad() {
+        // Capacitor starts the home here; the link that launched the app takes its place.
+        super.viewDidLoad()
+        if let url = ApplicationDelegateProxy.shared.lastURL { open(url) }
     }
 
     private func open(_ url: URL) {
