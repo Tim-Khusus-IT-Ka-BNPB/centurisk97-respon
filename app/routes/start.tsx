@@ -48,7 +48,16 @@ export async function clientAction({
 // Most steps only draw the form again. The numbers known here are read anew when they are drawn again, or when an open
 // report this page did not know of stands in the way; not in between, where a dropped connection would take what was
 // typed.
-export function shouldRevalidate({ actionResult, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+export function shouldRevalidate({
+  actionResult,
+  currentUrl,
+  nextUrl,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  // What was just told leaves the address, and nothing else changes.
+  const told = new URL(currentUrl);
+  told.searchParams.delete("discarded");
+  if (told.search !== currentUrl.search && told.search === nextUrl.search) return false;
   if (!actionResult) return defaultShouldRevalidate;
   return !isLost(actionResult) && (actionResult.view === "list" || actionResult.view === "replaceConfirm");
 }

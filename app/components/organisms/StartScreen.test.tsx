@@ -1,8 +1,8 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
-import { createRoutesStub } from "react-router";
-import { describe, expect, test } from "vitest";
+import { createRoutesStub, Link, useLocation } from "react-router";
+import { describe, expect, test, vi } from "vitest";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { SAMPLE_FIELD_ERROR, SAMPLE_ME } from "../../../src/testing/samples";
 import type { StartActionData, StartPageData } from "../../lib/startTypes";
@@ -42,6 +42,15 @@ const acted = (extra: Partial<StartActionData>): StartActionData => ({
 });
 const draw = (data: StartPageData, action: StartActionData | null = null) =>
   renderPage(<StartScreen page={data} acted={action} />, { path: "/report", action: never });
+
+// The page with its address, and a link one step further.
+const Seen = () => (
+  <>
+    <StartScreen page={page()} acted={null} />
+    <output data-testid="address">{useLocation().search}</output>
+    <Link to="?zone=1">Langkah lain</Link>
+  </>
+);
 
 describe("numbers known on this device", () => {
   test("each row names the reporter and masked number, with its own removal, its open draft, then Nomor lain", async () => {
@@ -135,12 +144,46 @@ describe("numbers known on this device", () => {
     view.unmount();
     at("news");
     expect(await screen.findByText("Kabar dibatalkan. Laporan ini tidak berubah.")).toBeTruthy();
+    cleanup();
     at("report", acted({ view: "removeConfirm", profileId: profile.profileId }));
     expect(await screen.findByRole("heading", { name: "Hapus Uji Satu dari perangkat ini?" })).toBeTruthy();
     expect(screen.queryByText(/Isi laporan sudah dihapus/)).toBeNull();
+    cleanup();
     at("other");
-    await waitFor(() => expect(screen.getAllByRole("heading", { name: "Pilih pelapor" })).toHaveLength(2));
+    expect(await screen.findByRole("heading", { name: "Pilih pelapor" })).toBeTruthy();
     expect(screen.queryByText(/Isi laporan sudah dihapus/)).toBeNull();
+  });
+
+  test("what was deleted is told once: it leaves the address, and a step further or a page loaded again is without it", async () => {
+    renderPage(<Seen />, { path: "/report", entry: "/report?discarded=report" });
+    expect(await screen.findByText(/^Isi laporan sudah dihapus/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("address").textContent).toBe(""));
+    expect(screen.getByText(/^Isi laporan sudah dihapus/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Langkah lain" }));
+    await waitFor(() => expect(screen.queryByText(/^Isi laporan sudah dihapus/)).toBeNull());
+  });
+
+  test("with no signal Nomor lain and Ganti keep the page and say so, each press; with it they go", async () => {
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    const { unmount } = draw(page());
+    const other = await screen.findByRole("link", { name: "Nomor lain" });
+    // The page's own notice for a link the phone cannot open says less than this one does.
+    expect(other.hasAttribute("data-offline-skip")).toBe(true);
+    let told: Element | null = null;
+    for (const _press of [1, 2]) {
+      expect(fireEvent.click(other)).toBe(false);
+      const line = screen.getByText("Perlu sinyal untuk melanjutkan");
+      expect(line).not.toBe(told);
+      told = line;
+    }
+    expect(screen.getByRole("heading", { name: "Pilih pelapor" })).toBeTruthy();
+    unmount();
+    draw(page({ view: "confirm", profileId: profile.profileId }));
+    fireEvent.click(await screen.findByRole("link", { name: "Ganti" }));
+    expect(screen.getByRole("alert").textContent).toBe("Perlu sinyal untuk melanjutkan");
+    vi.unstubAllGlobals();
+    fireEvent.click(screen.getByRole("link", { name: "Ganti" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
   test("a picked number asks to confirm, with Ganti first and Ya last", async () => {

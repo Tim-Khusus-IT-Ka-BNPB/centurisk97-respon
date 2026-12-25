@@ -1,6 +1,6 @@
 import { ActionRow, Button, buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
-import type { ReactNode } from "react";
-import { Form, Link, useSearchParams } from "react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Form, Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { MeResponse } from "../../../src/contract/draft";
 import type { Text } from "../../../src/copy/text";
 import { clockTime } from "../../../src/copy/time";
@@ -24,6 +24,33 @@ import { ToldLine } from "./ToldLine";
 type Profile = MeResponse["knownReporters"][number];
 // Most who report are residents, so a new reporter starts as one; an officer changes it.
 const EMPTY: IdentityValues = { role: "citizen", name: "", number: "", officerRegency: "", officerPosition: "" };
+
+// A step the server draws. With no signal the page and what stands on it stay, and it says so.
+function StepLink({ to, children }: { readonly to: string; readonly children: ReactNode }) {
+  const t = useText();
+  // One more for each press with no signal, so each is told.
+  const [lost, setLost] = useState(0);
+  return (
+    <div className="flex flex-col gap-2">
+      <Link
+        to={to}
+        data-offline-skip
+        onClick={(event) => {
+          setLost(navigator.onLine ? 0 : lost + 1);
+          if (!navigator.onLine) event.preventDefault();
+        }}
+        className={buttonStyles({})}
+      >
+        {children}
+      </Link>
+      {lost === 0 ? null : (
+        <div key={lost} role="alert" className="text-meta text-danger">
+          <ToldLine answer={lost}>{t("reports.resume.needSignal")}</ToldLine>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const roleKey = (role: Profile["role"]) =>
   role === "claimedOfficer" ? "identity.role.officer" : "identity.role.citizen";
@@ -147,9 +174,7 @@ function KnownList({
           <KnownRow key={profile.profileId} profile={profile} />
         ))}
       </ul>
-      <Link to={step("new=1")} className={buttonStyles({})}>
-        {t("known.other")}
-      </Link>
+      <StepLink to={step("new=1")}>{t("known.other")}</StepLink>
     </AskCard>
   );
 }
@@ -278,9 +303,30 @@ function StaffSession() {
   );
 }
 
-// What "Hapus dan buat baru" on the home removed, in its own words, until the next press.
+// The address without what was just told, for Back and a page loaded again.
+const TOLD = { told: true } as const;
+
+// What "Hapus dan buat baru" on the home removed, in its own words, until the next press. Told once: it leaves the
+// address as it is told.
 function useDiscarded(acted: StartAnswer | null): string | null {
-  const gone = useSearchParams()[0].get("discarded");
+  const navigate = useNavigate();
+  const { key } = useLocation();
+  const [params] = useSearchParams();
+  const asked = params.get("discarded");
+  const [told, setTold] = useState<string | null>(null);
+  const leaving = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each key is a step further; the rest goes with it.
+  useEffect(() => {
+    if (asked !== null) {
+      setTold(asked);
+      leaving.current = true;
+      const rest = new URLSearchParams(params);
+      rest.delete("discarded");
+      void navigate(`?${rest}`, { replace: true, preventScrollReset: true, state: TOLD });
+    } else if (leaving.current) leaving.current = false;
+    else setTold(null);
+  }, [key]);
+  const gone = asked ?? told;
   if (acted !== null) return null;
   return gone === "report" ? "card.cancelled.body" : gone === "news" ? "followUp.saved.cancelled" : null;
 }
@@ -291,7 +337,8 @@ type StartProps = { readonly page: StartPageData; readonly acted: StartAnswer | 
 // 112 stands between the two and is not to be passed over.
 function useOpens({ me, view, editing }: StartPageData, acted: StartAnswer | null): boolean {
   const [params] = useSearchParams();
-  const further = params.has("new") || params.has("discarded") || editing || me?.session?.kind === "staff";
+  const told = (useLocation().state as Partial<typeof TOLD> | null)?.told === true;
+  const further = params.has("new") || params.has("discarded") || told || editing || me?.session?.kind === "staff";
   return acted === null && !further && (view === "list" || view === "form");
 }
 
@@ -377,9 +424,7 @@ export function StartScreen({ page, acted }: StartProps) {
         notices={notices}
       >
         <ActionRow>
-          <Link to={step(`edit=${profile.profileId}`)} className={buttonStyles({})}>
-            {t("identity.readBack.change")}
-          </Link>
+          <StepLink to={step(`edit=${profile.profileId}`)}>{t("identity.readBack.change")}</StepLink>
           <UseProfile profile={profile} labelKey="identity.readBack.yes" action="useProfile" />
         </ActionRow>
       </AskCard>

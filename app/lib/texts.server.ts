@@ -92,6 +92,8 @@ export const PAGE_TEXTS = {
     "resume.",
     "start.",
     "draft.retry",
+    // A step asked for with no signal.
+    "reports.resume.needSignal",
     "card.photos.removing",
     "card.cancelled.body",
     "followUp.saved.cancelled",

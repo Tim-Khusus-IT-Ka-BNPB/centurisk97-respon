@@ -123,11 +123,15 @@ test("a step from the numbers known here stays at its question when it does not 
 });
 
 test("the numbers known here are read again once one is gone or an open report stands in the way, and no sooner", async () => {
-  const again = (actionResult: unknown) =>
-    start.shouldRevalidate({ actionResult, defaultShouldRevalidate: true } as Args);
+  const at = (search: string) => new URL(`https://respon.test/report${search}`);
+  const again = (actionResult: unknown, currentUrl = at(""), nextUrl = at("")) =>
+    start.shouldRevalidate({ actionResult, currentUrl, nextUrl, defaultShouldRevalidate: true } as Args);
   expect(again(undefined)).toBe(true);
   expect(again(answer({ view: "list", removed: "0800****0001" }))).toBe(true);
   expect(again(answer({ view: "replaceConfirm" }))).toBe(true);
   expect(again(answer({ view: "readBack" }))).toBe(false);
   expect(again({ networkLost: true, unsent: new FormData() })).toBe(false);
+  // What was told leaves the address and nothing is asked for it; a step from there is.
+  expect(again(undefined, at("?discarded=report&new=1"), at("?new=1"))).toBe(false);
+  expect(again(undefined, at("?discarded=report"), at("?new=1"))).toBe(true);
 });
