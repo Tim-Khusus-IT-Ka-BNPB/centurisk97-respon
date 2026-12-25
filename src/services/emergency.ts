@@ -120,11 +120,13 @@ export async function oneTapEmergency(
   };
   // The phone's clock is a note only: the event is placed at the time it reached the desk (LR-09).
   const mark = reading.takenAtMs === undefined ? null : offlineMark(reading.takenAtMs, reading.sentAtMs, nowMs);
-  const deviceOpens = async () => oneTapOpensAt(await lastOneTap(db, profile.number_key, profile.owner_slot), nowMs);
+  const late = mark?.late ?? false;
+  const deviceOpens = async () =>
+    oneTapOpensAt(await lastOneTap(db, profile.number_key, profile.owner_slot, late), nowMs);
   const tooSoon = await deviceOpens();
   if (tooSoon !== null)
     return (await twin(false)) ?? { kind: "limit", refusal: { limitId: "oneTap.device", retryAtMs: tooSoon } };
-  const tooMany = oneTapDayOpensAt(await oneTapsOfDay(db, profile.number_key, nowMs), nowMs);
+  const tooMany = oneTapDayOpensAt(await oneTapsOfDay(db, profile.number_key, nowMs, late), nowMs);
   if (tooMany !== null)
     return (await twin(false)) ?? { kind: "limit", refusal: { limitId: "oneTap.number", retryAtMs: tooMany } };
   const refusal = await checkLimits(bindings, [counted], nowMs);

@@ -395,6 +395,31 @@ describe("one tap", () => {
     expect(report.emergency).toMatchObject({ kind: "oneTap" });
   });
 
+  test("one sent late never keeps an emergency now from going, that hour or that day; another late one waits for it", async () => {
+    const phone = await boundPhone();
+    const kept = (hours: number) => ({
+      ...HERE,
+      takenAtMs: clock.now() - hours * 3_600_000,
+      sentAtMs: clock.now(),
+      clientId: crypto.randomUUID(),
+    });
+    // As many late ones as a day takes, each waiting for the one before it.
+    for (const hours of [3, 4, 5]) {
+      clock.advance(31 * 60_000);
+      expect((await tap(phone, kept(hours))).status).toBe(201);
+      expect((await tap(phone, kept(hours))).error.error.code).toBe("limit.oneTap.device");
+    }
+    const now = await tap(phone, { ...HERE, clientId: crypto.randomUUID() });
+    expect(now.status, JSON.stringify(now.json)).toBe(201);
+    const { ticketNumber } = now.json as { ticketNumber: string };
+    expect((await emergencies()).some((one) => one.ticketNumber === ticketNumber)).toBe(true);
+    // A tap now holds back the next one, as ever.
+    expect((await tap(phone)).error.error.code).toBe("limit.oneTap.device");
+    clock.advance(31 * 60_000);
+    expect((await tap(phone, kept(6))).error.error.code).toBe("limit.oneTap.number");
+    expect((await tap(phone)).status).toBe(201);
+  });
+
   test("one kept on the phone for over 14 days reaches the desk and does not ring", async () => {
     clock.advance(31 * 60_000);
     const kept = { takenAtMs: clock.now() - 15 * 86_400_000, sentAtMs: clock.now(), clientId: crypto.randomUUID() };
