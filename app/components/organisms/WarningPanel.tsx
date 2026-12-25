@@ -128,7 +128,8 @@ function DistrictSearch({
                 void find();
               }
             }}
-            className="min-h-target rounded-control border border-control bg-surface px-3 text-ink"
+            // With room over it for what is wrong with the choice, said there as the focus comes.
+            className="min-h-target scroll-mt-40 rounded-control border border-control bg-surface px-3 text-ink"
           />
         </label>
         <Button
@@ -288,7 +289,7 @@ function Picker({
             <input
               type="radio"
               name="threshold"
-              className="size-5"
+              className="size-5 scroll-mt-40"
               checked={threshold === level}
               onChange={() => setThreshold(level)}
             />
