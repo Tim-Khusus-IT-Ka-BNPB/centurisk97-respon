@@ -170,6 +170,23 @@ describe("event time", () => {
     });
   });
 
+  test("Hari ini pressed just past midnight is the day its card was drawn on", async () => {
+    const late = manualClock("2026-11-22T16:55:00.000Z");
+    const night = testBindings({}, { clock: late }).bindings;
+    const phone = browser((request) => api.app.fetch(request, night));
+    const { draft } = await phone.call("POST", "/consent", {
+      role: "citizen",
+      name: "Uji Satu",
+      number: freshNumber().typed,
+      privacyVersion: PRIVACY.version,
+      agree: true,
+    });
+    const { draft: card } = await walkTo(phone, draft, village, { tick: () => late.advance(4000), stopAt: timeCard });
+    late.advance(Date.parse("2026-11-22T17:01:00.000Z") - late.now());
+    await post(phone, card, { optionIds: ["today", "hourUnknown"] });
+    expect((await storedFields(draft.draftId))?.eventTime).toMatchObject({ value: { localDate: "2026-11-22" } });
+  });
+
   test("no date picked, or an hour that cannot be read, is refused at that field", async () => {
     const { phone, draft } = await start();
     const { draft: card } = await walkTo(phone, draft, village, { tick, stopAt: timeCard });

@@ -187,6 +187,23 @@ describe("event time", () => {
     });
   });
 
+  test("today and yesterday are of the day the card was drawn on, pressed just past midnight too", () => {
+    const local = (text: string) => Date.parse(`${text}:00+07:00`);
+    const pressed = (option: string, drawn: string, now: string, hour = "") => {
+      const at = { ...context, nowMs: local(now), drawnMs: local(drawn) };
+      const result = applyAnswer(time, answer([option], { hour }), EMPTY_CONTENT, at, null);
+      const { eventTime } = states(result) as { eventTime: { value: { localDate: string } } };
+      return eventTime.value.localDate;
+    };
+    expect(pressed("today", "2026-11-22T23:59", "2026-11-23T00:01")).toBe("2026-11-22");
+    expect(pressed("today", "2026-11-22T23:59", "2026-11-23T00:01", "23.50")).toBe("2026-11-22");
+    expect(pressed("yesterday", "2026-11-22T23:59", "2026-11-23T00:01")).toBe("2026-11-21");
+    expect(pressed("today", "2026-11-22T23:59", "2026-11-23T00:59")).toBe("2026-11-22");
+    // Left open overnight, it is read in the morning.
+    expect(pressed("today", "2026-11-22T23:59", "2026-11-23T01:00")).toBe("2026-11-23");
+    expect(pressed("yesterday", "2026-11-22T21:00", "2026-11-23T06:00")).toBe("2026-11-22");
+  });
+
   test("no date, a bad date, a bad hour, the future and over 30 days are refused at their field", () => {
     const error = (fieldId: string, rule: string, label: string) => ({
       kind: "invalid",

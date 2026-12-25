@@ -488,6 +488,8 @@ async function takeOneTurn(
   const nowMs = bindings.clock.now();
   const context = {
     nowMs,
+    // Opening a draft counts as acting on it, and so does every turn that drew its card.
+    drawnMs: draft.lastActedAt.getTime(),
     zone: draftZone(draft.villageCode),
     reporter: { name: draft.name, number: draft.number },
     phraseOf,

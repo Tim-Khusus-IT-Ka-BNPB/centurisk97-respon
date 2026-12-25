@@ -9,7 +9,7 @@ import type { FieldError } from "../identityForm";
 import { LENGTHS } from "../limits";
 import { type MaskedText, maskText, type Reporter } from "../masking";
 import { tidy } from "../text";
-import { DAY_MS } from "../time";
+import { DAY_MS, HOUR_MS } from "../time";
 import type { DraftContent } from "./content";
 
 export type CardAnswer = {
@@ -19,6 +19,8 @@ export type CardAnswer = {
 
 export type AnswerContext = {
   readonly nowMs: number;
+  // When the card on screen was drawn, where it is known.
+  readonly drawnMs?: number;
   readonly zone: Zone;
   readonly reporter: Reporter;
   readonly phraseOf: PhraseOf;
@@ -122,6 +124,11 @@ function typedHour(raw: string): string | null | "invalid" {
   return `${(match[1] as string).padStart(2, "0")}:${match[2]}`;
 }
 
+// "Hari ini" is the day the card was drawn on, pressed just past midnight too. One left open for longer is read anew.
+function shownAt({ nowMs, drawnMs = nowMs }: AnswerContext): number {
+  return nowMs - drawnMs <= HOUR_MS ? drawnMs : nowMs;
+}
+
 // The event time card. The date is required, the hour optional and never guessed. Values of
 // inputs hidden for the answer picked are ignored, as a form with no script still sends them.
 export function answerEventTime(answer: CardAnswer, content: DraftContent, context: AnswerContext): Applied {
@@ -134,8 +141,8 @@ export function answerEventTime(answer: CardAnswer, content: DraftContent, conte
   if (picked.has("olderThan30Days")) value = { kind: "olderThan30Days" };
   else {
     let date: string;
-    if (picked.has("today")) date = localDate(context.nowMs, context.zone);
-    else if (picked.has("yesterday")) date = localDate(context.nowMs - DAY_MS, context.zone);
+    if (picked.has("today")) date = localDate(shownAt(context), context.zone);
+    else if (picked.has("yesterday")) date = localDate(shownAt(context) - DAY_MS, context.zone);
     else if (picked.has("otherDate")) {
       // An empty or unreadable date is refused below as a date not given.
       date = String(answer.values.date).trim();
