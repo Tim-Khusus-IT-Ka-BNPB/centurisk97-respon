@@ -65,7 +65,7 @@ describe("guided chronology", () => {
   test("a single step takes one pick, a multiple step several, never an exclusive one with others", () => {
     expect(apply(step(0), answer([]), typed)).toEqual({
       kind: "invalid",
-      errors: [{ fieldId: "options", rule: "required", params: { label: "chronology.flood.step1.question" } }],
+      errors: [{ fieldId: "options", rule: "missing.choose", params: {} }],
     });
     expect(apply(step(0), answer(["heavyRain", "riverRising"]), typed)).toEqual({ kind: "stale" });
     expect(apply(step(0), answer(["nope"]), typed)).toEqual({ kind: "stale" });
