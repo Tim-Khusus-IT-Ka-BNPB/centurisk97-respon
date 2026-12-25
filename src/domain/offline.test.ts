@@ -74,6 +74,17 @@ describe("a report kept on a phone with no signal", () => {
     expect(offlineMark(NOW - MINUTE_MS, NOW, NOW, LATE_MS + 1)).toEqual({ savedAt: NOW - MINUTE_MS, late: true });
   });
 
+  test("a page in view all along knows how old it is: a clock put right meanwhile makes none late, and tells no time saved", () => {
+    const saved = NOW - 2 * LATE_MS;
+    expect(offlineMark(saved, NOW, NOW, MINUTE_MS, false, true)).toEqual({ savedAt: null, late: false });
+    expect(offlineMark(saved, NOW, NOW, 2 * LATE_MS, false, true)).toEqual({ savedAt: saved, late: true });
+    expect(offlineMark(NOW - MINUTE_MS, NOW, NOW, MINUTE_MS, false, true)).toEqual({
+      savedAt: NOW - MINUTE_MS,
+      late: false,
+    });
+    expect(offlineMark(NOW - MINUTE_MS, NOW, NOW, LATE_MS + 1, false, true)).toEqual({ savedAt: null, late: true });
+  });
+
   test("a phone's clock runs behind once it is over an hour before a time given earlier", () => {
     expect([runsBehind(NOW - LATE_MS / 2, NOW), runsBehind(NOW - LATE_MS / 2 - 1, NOW)]).toEqual([false, true]);
     expect(runsBehind(NOW + DAY_MS, NOW)).toBe(false);

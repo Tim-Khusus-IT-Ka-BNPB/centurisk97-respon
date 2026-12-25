@@ -579,6 +579,16 @@ describe("one tap", () => {
     expect((await tap(phone)).error.error.code).toBe("limit.oneTap.device");
   });
 
+  test("one made minutes ago on a page in view all along rings, though the phone's clock was hours behind", async () => {
+    const phone = await boundPhone();
+    const kept = { takenAtMs: clock.now() - 3 * 3_600_000, sentAtMs: clock.now(), ageMs: 300_000, wasInView: true };
+    const sent = await tap(phone, { ...HERE, ...kept, clientId: crypto.randomUUID() });
+    const ticket = (sent.json as { ticketNumber: string }).ticketNumber;
+    expect((await emergencies()).some((one) => one.ticketNumber === ticket)).toBe(true);
+    const report = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticket}`)).json);
+    expect(report.offline).toEqual({ savedAt: null, late: false });
+  });
+
   test("one kept by a page that slept for hours is late for all that page measured, and holds back no tap now", async () => {
     const phone = await boundPhone();
     const takenAtMs = clock.now() - 5 * 3_600_000;

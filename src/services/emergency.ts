@@ -79,6 +79,8 @@ export type OfflineDetails = {
   readonly clockBehind?: boolean;
   // How long ago the page that sends it made it, by no clock that can be set; none from a page opened since.
   readonly ageMs?: number;
+  // Whether that page was in view all along, so the phone never slept and that measure is whole.
+  readonly wasInView?: boolean;
   readonly clientId?: string;
   // Who it was made under. A report kept by an earlier version of the page names nobody.
   readonly sender?: string;
@@ -132,9 +134,11 @@ export async function oneTapEmergency(
     return first;
   };
   // The phone's clock is a note only: the event is placed at the time it reached the desk (LR-09).
-  const { takenAtMs, sentAtMs, ageMs, clockBehind } = reading;
+  const { takenAtMs, sentAtMs, ageMs, clockBehind, wasInView } = reading;
   const mark =
-    (takenAtMs ?? sentAtMs) === undefined ? null : offlineMark(takenAtMs, sentAtMs, nowMs, ageMs, clockBehind);
+    (takenAtMs ?? sentAtMs) === undefined
+      ? null
+      : offlineMark(takenAtMs, sentAtMs, nowMs, ageMs, clockBehind, wasInView);
   const sender = strikeSubject({ ownerSlot: profile.owner_slot, numberKey: profile.number_key });
   const deviceOpens = async () => oneTapOpensAt(await lastOneTap(db, sender, mark), nowMs);
   const tooSoon = await deviceOpens();

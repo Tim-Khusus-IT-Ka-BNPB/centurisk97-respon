@@ -41,6 +41,8 @@ export function offlineMark(
   ageMs?: number,
   // Whether the phone knew, when it saved it, that its clock was behind.
   clockBehind = false,
+  // Whether that page was in view all along: the phone never slept, and it is as old as measured, whatever a clock says.
+  wasInView = false,
 ): OfflineMark {
   // One not told compares with nothing.
   const saved = savedMs ?? Number.NaN;
@@ -56,11 +58,10 @@ export function offlineMark(
     if (clockBehind ? sameClock(saved, sent, nowMs) : sent >= saved) waits.push(sent - saved);
     if (isBelieved) waits.push(nowMs - saved);
   }
-  const told = new Set(waits.map((ms) => ms > LATE_MS));
-  return {
-    savedAt: isBelieved && told.size === 1 ? saved : null,
-    late: Number(ageMs) > LATE_MS || (told.size === 1 && told.has(true)),
-  };
+  const measured = Number(ageMs) > LATE_MS;
+  const [told, ...others] = new Set(waits.map((ms) => ms > LATE_MS));
+  const isTold = told !== undefined && others.length === 0 && (!wasInView || told === measured);
+  return { savedAt: isBelieved && isTold ? saved : null, late: measured || (isTold && told) };
 }
 
 // Photos kept with a report made with no signal (LR-06): from the camera, at most 3, judged against

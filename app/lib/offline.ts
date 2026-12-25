@@ -59,6 +59,13 @@ export function noteServiceTime(ms: number, kept: boolean): void {
 // while the phone sleeps.
 const madeAt = new Map<string, number>();
 
+// When this page was last put out of view, as when the phone sleeps. One made since is as old as that measure says.
+let hiddenAt = Number.NEGATIVE_INFINITY;
+globalThis.document?.addEventListener("visibilitychange", () => {
+  if (document.hidden) hiddenAt = performance.now();
+});
+const wasInView = (clientId: string): boolean => (madeAt.get(clientId) ?? hiddenAt) > hiddenAt;
+
 // A report of the point the phone read now, under an id of its own and the one who reports.
 export function newReport({ lat, lon, accuracy }: Position, sender: string): OfflineReport {
   const report = { clientId: crypto.randomUUID(), lat, lon, accuracyM: accuracy, takenAtMs: Date.now(), sender };
@@ -75,8 +82,10 @@ const measuredAge = (clientId: string): number | undefined => {
 function ageOf({ clientId, takenAtMs, clockBehind }: OfflineReport): number | undefined {
   const nowMs = Date.now();
   const byClock = nowMs - takenAtMs;
-  if (clockBehind) return sameClock(takenAtMs, nowMs, servedMs) ? byClock : measuredAge(clientId);
-  return believable(takenAtMs, nowMs) ? byClock : (measuredAge(clientId) ?? byClock);
+  const measured = measuredAge(clientId);
+  if (wasInView(clientId)) return measured;
+  if (clockBehind) return sameClock(takenAtMs, nowMs, servedMs) ? byClock : measured;
+  return believable(takenAtMs, nowMs) ? byClock : (measured ?? byClock);
 }
 
 // Whether the time it was saved can be told: not where the phone's clock was wrong then, or is behind it now.
@@ -472,7 +481,12 @@ export const turnsDownTap = (answer: Answer<unknown>): answer is Refusal =>
 // desk marks one more than 2 hours late and does not ring for it (LR-09). It goes with whether that clock was known to be
 // behind: the service, which knows the time now, tells whether it still is.
 export const postKept = ({ photos: _photos, arrived: _arrived, refused: _refused, ...report }: OfflineReport) =>
-  postEmergency({ ...report, sentAtMs: Date.now(), ageMs: measuredAge(report.clientId) });
+  postEmergency({
+    ...report,
+    sentAtMs: Date.now(),
+    ageMs: measuredAge(report.clientId),
+    wasInView: wasInView(report.clientId),
+  });
 export const postKeptPhoto: PostPhoto = async (clientId, index, photo, savedAtMs) => {
   if (!isOver(photosWait)) return { kind: "unreachable" };
   const answer = await answered(

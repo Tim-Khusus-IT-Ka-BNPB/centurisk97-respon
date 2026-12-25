@@ -45,6 +45,13 @@ const refusedWith = (status: number) => ({
   envelope: envelope("request.refused"),
   retryAfterMs: 0,
 });
+// The page goes out of view and comes back, as when its phone sleeps.
+const putAway = () => {
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  document.dispatchEvent(new Event("visibilitychange"));
+  hidden.mockRestore();
+  document.dispatchEvent(new Event("visibilitychange"));
+};
 const storageFull = () =>
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new Error("full");
@@ -677,11 +684,29 @@ describe("while a page is open", () => {
   test("one this page kept while the phone slept for hours is as old as the phone's clock says", async () => {
     vi.useFakeTimers();
     const made = newReport({ lat: 5.1, lon: 97, accuracy: 12, readAt: 1 }, "sender-1");
+    putAway();
     vi.setSystemTime(Date.now() + 2 * 3_600_000);
     expect(isFresh(made)).toBe(true);
     // The page's own measure stood still.
     vi.setSystemTime(Date.now() + 1);
     expect(isFresh(made)).toBe(false);
+  });
+
+  test("one a page in view all along kept is as old as that page measured, whatever its clock was set to since", async () => {
+    vi.useFakeTimers();
+    const fetched = vi.fn(async (_url: string, _init: RequestInit) => Promise.reject(new TypeError("offline")));
+    vi.stubGlobal("fetch", fetched);
+    putAway();
+    vi.advanceTimersByTime(1);
+    const made = newReport({ lat: 5.1, lon: 97, accuracy: 12, readAt: 1 }, "sender-1");
+    vi.setSystemTime(Date.now() + 5 * 3_600_000);
+    expect(isFresh(made)).toBe(true);
+    await postKept(made);
+    putAway();
+    expect(isFresh(made)).toBe(false);
+    await postKept(made);
+    await postKept(report("a"));
+    expect(fetched.mock.calls.map(([, init]) => JSON.parse(String(init.body)).wasInView)).toEqual([true, false, false]);
   });
 
   test("the one its reporter pressed goes first, and has a run of its own when it came too late for one", async () => {
@@ -871,6 +896,7 @@ describe("a phone whose clock is wrong", () => {
       takenAtMs: now - 30 * DAY,
       clockBehind: true,
       sentAtMs: now + 3 * HOUR,
+      wasInView: false,
     });
   });
 
