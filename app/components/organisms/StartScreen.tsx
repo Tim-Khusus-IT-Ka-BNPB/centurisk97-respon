@@ -5,7 +5,7 @@ import type { MeResponse } from "../../../src/contract/draft";
 import type { Text } from "../../../src/copy/text";
 import { clockTime } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
-import { useBusy } from "../../lib/hooks";
+import { useBusy, useOnline } from "../../lib/hooks";
 import { wholeLoadProps } from "../../lib/nav";
 import { REPORT_BACK } from "../../lib/reportBack";
 import type { IdentityValues, StartAnswer, StartPageData } from "../../lib/startTypes";
@@ -25,33 +25,42 @@ type Profile = MeResponse["knownReporters"][number];
 // Most who report are residents, so a new reporter starts as one; an officer changes it.
 const EMPTY: IdentityValues = { role: "citizen", name: "", number: "", officerRegency: "", officerPosition: "" };
 
-// A step the server draws. With no signal the page and what stands on it stay, and it says so.
+// A step the server draws. With no signal the page and what stands on it stay, and it says so until there is one.
 function StepLink({
   children,
   ...link
-}: Pick<ComponentProps<typeof Link>, "to" | "id" | "aria-label" | "className"> & { readonly children: ReactNode }) {
+}: Pick<ComponentProps<typeof Link>, "to" | "id" | "aria-label" | "className" | "reloadDocument" | "discover"> & {
+  readonly children: ReactNode;
+}) {
   const t = useText();
   // One more for each press with no signal, so each is told.
   const [lost, setLost] = useState(0);
+  if (useOnline() && lost > 0) setLost(0);
   return (
-    <div className="flex flex-col gap-2">
+    <>
       <Link
         className={buttonStyles({})}
         {...link}
         data-offline-skip
         onClick={(event) => {
-          setLost(navigator.onLine ? 0 : lost + 1);
-          if (!navigator.onLine) event.preventDefault();
+          if (navigator.onLine) return;
+          event.preventDefault();
+          setLost(lost + 1);
         }}
       >
         {children}
       </Link>
       {lost === 0 ? null : (
-        <div key={lost} role="alert" className="text-meta text-danger">
+        // Under a whole row of buttons, which so keep their places.
+        <div
+          key={lost}
+          role="alert"
+          className="text-meta text-danger in-data-[slot=action-row]:@actions:order-last in-data-[slot=action-row]:@actions:basis-full"
+        >
           <ToldLine answer={lost}>{t("reports.resume.needSignal")}</ToldLine>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -120,13 +129,13 @@ function KnownRow({ profile }: { readonly profile: Profile }) {
       {profile.openDraft ? (
         <div className="flex flex-col gap-2 rounded-control bg-shoal p-3">
           <p className="tabular-nums">{resumeLine(t, profile.openDraft)}</p>
-          <Link
+          <StepLink
             to={`/report/${profile.openDraft.draftId}`}
             {...wholeLoadProps(`/report/${profile.openDraft.draftId}`)}
             className={buttonStyles({ variant: "accent" })}
           >
             {t("resume.continue")}
-          </Link>
+          </StepLink>
         </div>
       ) : null}
       <Form method="post" className="flex">
@@ -492,13 +501,12 @@ export function StartScreen({ page, acted }: StartProps) {
             {editing ? <HiddenValues values={values} withNumber={false} profileId={null} editing /> : null}
           </UseProfile>
         )}
-        <Link
+        <StepLink
           to={`/report/${profile.openDraft.draftId}`}
           {...wholeLoadProps(`/report/${profile.openDraft.draftId}`)}
-          className={buttonStyles({})}
         >
           {t("card.confirm.replaceDraft.back")}
-        </Link>
+        </StepLink>
       </Confirm>
     );
   if (view === "removeConfirm" && profile)

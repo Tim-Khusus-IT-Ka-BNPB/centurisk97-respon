@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { createRoutesStub, Link, useLocation } from "react-router";
@@ -184,9 +184,27 @@ describe("numbers known on this device", () => {
     draw(page({ view: "confirm", profileId: profile.profileId }));
     fireEvent.click(await screen.findByRole("link", { name: "Ganti" }));
     expect(screen.getByRole("alert").textContent).toBe("Perlu sinyal untuk melanjutkan");
+    // Back with signal it is gone by itself, and the link goes.
     vi.unstubAllGlobals();
+    act(() => void dispatchEvent(new Event("online")));
+    expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: "Ganti" }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  test("with no signal the way on to an open report keeps the page too, in the list and where it would be replaced", async () => {
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    for (const [view, name] of [
+      ["list", "Lanjutkan laporan"],
+      ["replaceConfirm", "Lanjutkan laporan lama"],
+    ] as const) {
+      const { unmount } = draw(page({ view, profileId: view === "list" ? null : profile.profileId }));
+      const [link] = await screen.findAllByRole("link", { name });
+      expect(fireEvent.click(link as HTMLElement), view).toBe(false);
+      expect(screen.getByRole("alert").textContent).toBe("Perlu sinyal untuk melanjutkan");
+      unmount();
+    }
+    vi.unstubAllGlobals();
   });
 
   test("a picked number asks to confirm, with Ganti first and Ya last", async () => {
