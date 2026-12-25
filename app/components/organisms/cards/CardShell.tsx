@@ -29,6 +29,8 @@ export type DraftView = {
   readonly searchLost?: boolean;
   // The 112 line the read carries, drawn inside the live card under its heading so it is in view.
   readonly lifeLine: boolean;
+  // Whether the page tells above the card that the number has used up its reports.
+  readonly limited?: boolean;
   // The site's own address, for absolute links such as the tracking link's QR code.
   readonly origin: string;
   // While a photo is made ready no message goes: it would take the turn the photo is to go under.
@@ -46,6 +48,9 @@ export function useDraftView(): DraftView {
   if (view === null) throw new Error("A card is drawn outside its draft page");
   return view;
 }
+
+// That notice's words. The focus goes to the question under them, so the question names them.
+export const LIMIT_NOTICE = "limit-notice";
 
 export const headingIdOf = (card: Card) => `card-${card.cardId}`;
 
@@ -191,7 +196,7 @@ export function CardShell({
   children,
 }: ShellProps) {
   const t = useText();
-  const { draft, envelope, networkLost, searchLost = false, lifeLine, unsent } = useDraftView();
+  const { draft, envelope, networkLost, searchLost = false, lifeLine, limited, unsent } = useDraftView();
   // While an answer is on its way the card says so, and a second tap sends nothing.
   const navigation = useNavigation();
   // Each try brings a key of its own, so the same words are told again.
@@ -211,6 +216,7 @@ export function CardShell({
   return (
     <AskCard
       headingId={headingIdOf(card)}
+      describedBy={limited ? LIMIT_NOTICE : undefined}
       title={title}
       lead={prompt}
       progress={progress ?? null}

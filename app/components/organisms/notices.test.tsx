@@ -69,6 +69,15 @@ describe("notices the page read carries", () => {
     expect(screen.getByRole("link", { name: "Lapor darurat" }).getAttribute("href")).toBe("/report?emergency=1");
   });
 
+  test("the question that takes the focus as the page opens is read with that notice", async () => {
+    const used: Notice = { ...notice("limit", "limit.send.ahead"), params: { limit: 5 } };
+    renderPage(<DraftScreen page={page({ ...SAMPLE_DRAFTS.choice, notices: [LIFE, used] })} acted={null} />);
+    const heading = await screen.findByRole("heading", { name: "Jenis bencana" });
+    expect(document.activeElement).toBe(heading);
+    const told = document.getElementById(heading.getAttribute("aria-describedby") as string);
+    expect(told?.textContent).toMatch(/^Nomor ini sudah mengirim 5 laporan dalam 24 jam\./);
+  });
+
   test("a number that has used up its emergencies too is led to 112, never into a report that cannot go", async () => {
     const full: Notice = {
       kind: "limit",
@@ -94,6 +103,7 @@ describe("notices the page read carries", () => {
     renderPage(<DraftScreen page={page({ ...SAMPLE_DRAFTS.numberForm, notices: [] })} acted={null} />);
     await screen.findByRole("heading", { name: "Korban" });
     expect(column().queryByRole("link", { name: "Telepon 112" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Korban" }).hasAttribute("aria-describedby")).toBe(false);
     renderPage(
       <DraftScreen
         page={page({ ...SAMPLE_DRAFTS.numberForm, notices: [LIFE, RESUMED] })}

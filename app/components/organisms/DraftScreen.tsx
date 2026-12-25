@@ -11,7 +11,7 @@ import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { CardView } from "./CardView";
 import { ChatLog } from "./ChatLog";
-import { DraftContext, type DraftView, type ONE_STEP } from "./cards/CardShell";
+import { DraftContext, type DraftView, LIMIT_NOTICE, type ONE_STEP } from "./cards/CardShell";
 import { EndCard } from "./cards/SummaryCards";
 import { DraftAside } from "./DraftAside";
 import { LifeLine } from "./LifeLine";
@@ -74,7 +74,9 @@ function DraftBodyView({
       ) : null}
       {limit ? (
         <Notice kind="limit">
-          <p className="tabular-nums">{limitText(t, { error: limit, retryAt: limit.retryAt }, now)}</p>
+          <p id={LIMIT_NOTICE} className="tabular-nums">
+            {limitText(t, { error: limit, retryAt: limit.retryAt }, now)}
+          </p>
           {/* An emergency still goes when the ordinary reports are used up. With them all used up none does: 112 is left. */}
           {limit.copyKey === "limit.send.ahead" ? (
             <Link to="/report?emergency=1" className={urgent}>
@@ -169,6 +171,7 @@ export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly a
   const view = useMemo<DraftView>(() => {
     // A refusal that carries the draft (stale tab, limit) is drawn from that draft.
     const draft = envelope?.draft ?? opened;
+    const { lifeLine, limit } = pageNotices(draft.notices, draft.card, quiet);
     return {
       draft,
       turnKey: page.turnKey,
@@ -177,7 +180,8 @@ export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly a
       networkLost: acted?.networkLost ?? false,
       unsent: acted?.unsent ?? null,
       searchLost: acted === null && page.searchLost === true,
-      lifeLine: pageNotices(draft.notices, draft.card, quiet).lifeLine,
+      lifeLine,
+      limited: limit !== null,
       origin: page.origin,
       held,
       hold,

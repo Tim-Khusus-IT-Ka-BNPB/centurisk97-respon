@@ -8,6 +8,7 @@ import { SigapFigure } from "./SigapFigure";
 // unless something else does. In little room its words flow round him and under him, at their full width.
 export function AskCard({
   headingId,
+  describedBy,
   title,
   lead,
   progress,
@@ -19,6 +20,8 @@ export function AskCard({
   ...section
 }: {
   readonly headingId: string;
+  // What stands over the card and is to be read with its question.
+  readonly describedBy?: string | undefined;
   readonly title: ReactNode;
   readonly lead?: ReactNode;
   readonly progress?: string | null;
@@ -47,7 +50,14 @@ export function AskCard({
       <div className="flow-root @[23rem]:flex @[23rem]:gap-4">
         <SigapFigure pose={pose} tall={tall} />
         <div className="min-w-0 @[23rem]:flex-1 @[23rem]:self-center">
-          <h2 id={headingId} tabIndex={-1} ref={heading} autoFocus={arrives} className="text-heading">
+          <h2
+            id={headingId}
+            aria-describedby={describedBy}
+            tabIndex={-1}
+            ref={heading}
+            autoFocus={arrives}
+            className="text-heading"
+          >
             {typeof title === "string" ? breakAfterSlash(title) : title}
           </h2>
           {progress ? <p className="mt-1.5 text-meta text-muted tabular-nums">{progress}</p> : null}
