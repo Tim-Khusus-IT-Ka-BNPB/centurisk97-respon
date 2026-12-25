@@ -87,10 +87,13 @@ export function FeedMap({
       theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
       map.once("idle", () => {
         element.dataset.ready = "true";
-        // The map's sources, open at first, fold into their button once they have been read.
-        window.setTimeout(() => {
+        // The map's sources, open at first, fold into their button once they have been read, or at a press on the map.
+        const fold = () =>
           element.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show");
-        }, SOURCES_MS);
+        window.setTimeout(fold, SOURCES_MS);
+        element.addEventListener("pointerdown", ({ target }) => {
+          if (!(target as Element).closest(".maplibregl-ctrl-attrib")) fold();
+        });
       });
       map.once("load", () => {
         map.resize();

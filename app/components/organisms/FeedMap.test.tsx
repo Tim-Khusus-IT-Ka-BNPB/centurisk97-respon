@@ -279,6 +279,22 @@ describe("the feed map", () => {
     view.unmount();
   });
 
+  test("a press on the map folds its sources at once, one on the sources themselves does not", async () => {
+    made.maps.length = 0;
+    const view = render(MAP([FEED_ENTRY]));
+    await waitFor(() => expect(made.maps).toHaveLength(1));
+    const sources = document.createElement("details");
+    sources.className = "maplibregl-ctrl-attrib maplibregl-compact-show";
+    const source = sources.appendChild(document.createElement("a"));
+    view.getByRole("region").append(sources);
+    (made.maps[0] as FakeMap).idle?.();
+    fireEvent.pointerDown(source);
+    expect(sources.classList.contains("maplibregl-compact-show")).toBe(true);
+    fireEvent.pointerDown(view.getByRole("region"));
+    expect(sources.classList.contains("maplibregl-compact-show")).toBe(false);
+    view.unmount();
+  });
+
   test("zoomed out a ring per province with its hazards in words, leading nearer; zoomed in the points", async () => {
     made.maps.length = 0;
     made.markers.length = 0;
