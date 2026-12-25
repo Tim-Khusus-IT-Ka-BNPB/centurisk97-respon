@@ -43,7 +43,7 @@ describe("a story applied", () => {
     expect(told.kind === "applied" && told.content.states.victims?.state === "value").toBe(yes);
   });
 
-  test("more of the story after the chronology is settled joins it; words on the summary do not", () => {
+  test("more of the story after the chronology is settled joins it, and so do words on the summary that tell more than an answer", () => {
     const value = { steps: [[], ["slowRise"]], otherText: {}, note: "Air naik.", text: "x" };
     const settled = {
       hazardType: { state: "value", value: "flood", origin: "tappedOption" },
@@ -67,8 +67,19 @@ describe("a story applied", () => {
       value: { note: "Air naik. rumah roboh." },
     });
     expect(onTaps.kind === "applied" && "quote" in (onTaps.content.states.chronology as object)).toBe(false);
-    const corrected = apply(settled, "maaf, rumah roboh", {}, {}, { kind: "summary" });
-    expect(corrected.kind === "applied" && corrected.content.states.chronology).toEqual(settled.chronology);
+    const roofs = { housesHeavy: { kind: "count", count: 2, quote: "dua rumah roboh", translation: null } } as const;
+    const onSummary = (text: string, fields: Extraction["fields"] = {}) => {
+      const told = apply(settled, text, fields, {}, { kind: "summary" });
+      const state = told.kind === "applied" ? told.content.states.chronology : undefined;
+      return state?.state === "value" && (state.value as { note: string | null }).note;
+    };
+    expect(onSummary("maaf, rumah roboh")).toBe("Air naik. maaf, rumah roboh.");
+    expect(onSummary("salah tulis, jalan putus")).toBe("Air naik. salah tulis, jalan putus.");
+    expect(onSummary("dua rumah roboh, jembatan putus", roofs)).toBe("Air naik. dua rumah roboh, jembatan putus.");
+    // The answer says it already, and a word or two to Sigap tells nothing.
+    for (const text of ["dua rumah roboh", "koreksi, dua rumah roboh bukan tiga"])
+      expect(onSummary(text, roofs), text).toBe("Air naik.");
+    expect(onSummary("ya, kirim")).toBe("Air naik.");
     const noted = { ...settled, chronology: { ...settled.chronology, value: { ...value, note: null } } } as FieldStates;
     const first = apply(noted, "rumah roboh", {}, {}, { kind: "choice", fieldId: "victims" });
     expect(first.kind === "applied" && first.content.states.chronology).toMatchObject({

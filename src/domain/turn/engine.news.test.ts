@@ -255,12 +255,16 @@ describe("news for a sent report", () => {
       }
     });
 
-    test("are no part of it in the review of a report not sent yet", () => {
-      const review = { ...followUp, content: { ...followUp.content, states: { ...base, chronology }, followUp: null } };
+    test("start no story in the review of an emergency not sent yet, which has none", () => {
       for (const followUpOf of [null, undefined]) {
-        const content = { ...review.content, followUp: followUpOf, emergency: { victims: "no" as const } };
-        const told = next({ ...review, content }, cry);
-        expect(told.draft.content.states.chronology).toEqual(chronology);
+        const content = {
+          ...followUp.content,
+          states: base,
+          followUp: followUpOf,
+          emergency: { victims: "no" as const },
+        };
+        const told = next({ ...followUp, content }, cry);
+        expect(told.draft.content.states).toEqual(base);
         expect(told.draft.content.lifeHeard).toBe(true);
       }
     });

@@ -296,17 +296,17 @@ export function applyStory(
     Object.entries(offered).filter(([id]) => applicable.has(id) && !(base && isLocked(base, id as FieldId))),
   ) as Partial<Record<FieldId, FieldState>>;
   const after = { ...content.states, ...states };
-  // More of the story after the chronology is settled joins it, unless it puts an answer right. In news, words of
-  // a danger join it always, and so do words that change nothing else or tell more than the answers they changed:
-  // they could not be sent otherwise. Said again in the same words, it is there already.
+  // Each was read from these words, and quotes them. Words that put one of them right hold more words by themselves.
+  const answers = Object.values(states) as { readonly quote: string }[];
+  const tells = (!correction || answers.length === 0) && tellsMore(message, answers);
+  // More of the story after the chronology is settled joins it. Words that correct answers join it where they tell
+  // more than those. In news, words of a danger join it always, and so do words that change nothing else: they could
+  // not be sent otherwise. Said again in the same words, it is there already.
+  const settled = chronology?.state === "value";
   const joins =
     !content.told?.includes(message) &&
-    ((!corrected && chronology?.state === "value") ||
-      (base &&
-        (extraction.lifeAtRisk ||
-          !changesNews(base, content.states, after) ||
-          // Each was read from these words, and quotes them.
-          (!correction && tellsMore(message, Object.values(states) as { readonly quote: string }[])))));
+    ((settled && (tells || !corrected)) ||
+      (base && (tells || extraction.lifeAtRisk || !changesNews(base, content.states, after))));
   if (!isDirect && (joins || outdatesStory(content.states, after)))
     states.chronology = chronologyWithWords(
       chronology,
