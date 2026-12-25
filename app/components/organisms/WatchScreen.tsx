@@ -256,7 +256,7 @@ function Volcanoes({ volcanoes }: { readonly volcanoes: Watch["volcanoes"] }) {
         </Notice>
       ) : (
         <>
-          <ul className="grid grid-cols-2 gap-2 @min-[21rem]:grid-cols-[repeat(4,minmax(max-content,1fr))]">
+          <ul className="grid grid-cols-2 gap-2 @min-[21rem]:grid-cols-[repeat(4,minmax(min-content,1fr))]">
             {([1, 2, 3, 4] as const).map((level) => {
               const count = volcanoes.counts[level - 1];
               return (
