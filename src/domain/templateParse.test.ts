@@ -9,7 +9,7 @@ const read = (text: string) => {
 };
 const counts = (text: string) =>
   Object.fromEntries(
-    Object.entries(read(text).fields).map(([id, value]) => [id, value?.kind === "count" ? value.count : null]),
+    Object.entries(read(text).fields).flatMap(([id, value]) => (value?.kind === "count" ? [[id, value.count]] : [])),
   );
 
 describe("words the model declined", () => {
@@ -65,6 +65,41 @@ describe("reading a message with no model", () => {
     expect(counts("atap rumah rusak berat")).toEqual({});
     expect(counts("beberapa rumah rusak berat")).toEqual({});
     expect(counts("belas rumah rusak berat")).toEqual({});
+  });
+
+  test("only people count as missing, before or after the word", () => {
+    expect(counts("3 motor hilang")).toEqual({});
+    expect(counts("hilang 3 motor")).toEqual({});
+    expect(counts("3 orang hilang")).toEqual({ missing: 3 });
+    expect(counts("hilang 3 orang, motor juga hilang")).toEqual({ missing: 3 });
+    expect(counts("motor hilang, 3 orang hilang")).toEqual({ missing: 3 });
+    expect(counts("kakek terjebak, 2 rumah hilang")).toEqual({});
+    expect(counts("2 rumah hilang, kakek terjebak")).toEqual({});
+    expect(counts("hilang 0")).toEqual({ missing: 0 });
+    expect(counts("3 rumah terendam")).toEqual({ housesFlooded: 3 });
+  });
+
+  test("words of a life at risk answer the victims, and who is trapped, as the model's answer does", () => {
+    const options = (id: string, quote: string) => ({ kind: "options", optionIds: [id], quote, translation: null });
+    expect(read("Banjir, KAKEK saya terjebak di loteng, adik hanyut")).toMatchObject({
+      lifeAtRisk: true,
+      fields: {
+        victims: options("yes", "kakek saya terjebak di loteng"),
+        trapped: options("seen", "kakek saya terjebak di loteng"),
+      },
+    });
+    expect(read("adik hanyut, kabarnya kakek terjebak").fields).toEqual({
+      victims: options("yes", "adik hanyut"),
+      trapped: options("heardOf", "kabarnya kakek terjebak"),
+    });
+    expect(read("adik saya hanyut")).toMatchObject({ lifeAtRisk: true });
+    expect(read("adik saya hanyut").fields).toEqual({ victims: options("yes", "adik saya hanyut") });
+    expect(read("ayah saya meninggal, 0 korban jiwa di sebelah")).toMatchObject({ lifeAtRisk: true });
+    // The dead with a figure are told by it, which rings only for more of them.
+    expect(read("2 orang meninggal")).toMatchObject({ lifeAtRisk: false, fields: { dead: { count: 2 }, victims: {} } });
+    expect(read("2 orang meninggal, 3 orang hilang")).toMatchObject({ lifeAtRisk: true });
+    expect(read("motor saya hanyut")).toMatchObject({ lifeAtRisk: false, fields: {} });
+    expect(read("tidak ada yang terjebak")).toMatchObject({ lifeAtRisk: false, fields: {} });
   });
 
   test("each span is read once, so families are not also people", () => {
@@ -149,6 +184,7 @@ describe("reading a message with no model", () => {
       reply: null,
       topic: "disaster",
     });
+    expect(raw("3 rumah hilang")).toMatchObject({ fields: [] });
     expect(raw("belas rumah rusak berat, tidak ada yang hilang")).toEqual({
       fields: [
         { field: "housesHeavy", value: "undefined", quote: "belas rumah rusak berat" },

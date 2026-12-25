@@ -161,6 +161,32 @@ describe("news of a life at risk rings", () => {
     expect((await read(ticket)).status).toBe("seen");
   });
 
+  test("by its words alone when no AI reads them: people swept away or trapped, with no figure", async () => {
+    const { phone, ticket } = await calm();
+    await onDesk(ticket, "view");
+    await news(phone, ticket, "motor tetangga hanyut");
+    expect(await ringing(ticket)).toBeNull();
+    await news(phone, ticket, "adik saya hanyut, belum ketemu");
+    expect((await ringing(ticket))?.alarm).toBe("news");
+    const { triage } = await read(ticket);
+    expect(triage.tier).toBe("darurat");
+    expect(triage.reasons).toContain("lifeHeard");
+  });
+
+  test("a report rings too for the same words typed at its summary, with nobody in danger answered before", async () => {
+    db = testDatabase();
+    const phone = browser(fetchApi);
+    const options = { tick, overrides: NOBODY };
+    const { draft } = await walkTo(phone, await startDraft(phone, freshNumber().typed), VILLAGE, options);
+    const told = await say(phone, draft, "adik saya hanyut, belum ketemu");
+    expect(told.card).toMatchObject({ kind: "choice", fieldId: "trapped" });
+    expect(told.notices.map((notice) => notice.copyKey)).toContain("notice.lifeLine");
+    const sent = await send(phone, (await walkTo(phone, told, VILLAGE, options)).draft);
+    expect(sent.status, JSON.stringify(sent.json)).toBe(201);
+    const ticket = (sent.json as { ticketNumber: string }).ticketNumber;
+    expect(await ringing(ticket)).toMatchObject({ alarm: "lifeAtRisk" });
+  });
+
   test("when the AI heard a danger in its words, whatever they changed; the desk reads that it was the AI", async () => {
     const { phone, ticket } = await calm();
     await onDesk(ticket, "view");

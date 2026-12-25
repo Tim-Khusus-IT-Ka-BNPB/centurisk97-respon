@@ -138,16 +138,15 @@ const RESCUE_NEEDED: Readonly<Partial<Record<FieldId, readonly string[]>>> = {
   medicalHelp: ["seriousInjuries", "suddenIllness", "both"],
 };
 
+const needsRescue = (id: FieldId, state: FieldState | undefined) =>
+  state?.state === "value" && RESCUE_NEEDED[id]?.includes(state.value as string) === true;
+
 // Words that tell of someone dead, missing, hurt or trapped answer "Ada korban?" with a Ya, quoting
 // the value that told it.
 function victimsTold(states: Partial<Record<FieldId, FieldState>>): FieldState | null {
-  const rescue = (id: FieldId) => {
-    const state = states[id];
-    return state?.state === "value" && (RESCUE_NEEDED[id] as readonly string[]).includes(state.value as string);
-  };
   const told =
     VICTIM_COUNTS.find((id) => (countOf(states[id]) ?? 0) > 0) ??
-    (Object.keys(RESCUE_NEEDED) as FieldId[]).find(rescue);
+    (Object.keys(RESCUE_NEEDED) as FieldId[]).find((id) => needsRescue(id, states[id]));
   const state = states[told as FieldId];
   if (state === undefined || !("quote" in state)) return null;
   return { state: "value", value: "yes", ...quoted(state.quote, state.translation ?? null) };
@@ -302,7 +301,10 @@ export function applyStory(
   ) as Partial<Record<FieldId, FieldState>>;
   const after = { ...content.states, ...states };
   // Each was read from these words, and quotes them. Words that put one of them right hold more words by themselves.
-  const answers = Object.values(states) as { readonly quote: string }[];
+  // A Ya to victims or to someone trapped says nothing of who or where: those words are still to be told.
+  const answers = (Object.entries(states) as [FieldId, FieldState][])
+    .filter(([id, state]) => !(id === "victims" && state.state === "value") && !needsRescue(id, state))
+    .map(([, state]) => state as { readonly quote: string });
   const tells = (!correction || answers.length === 0) && tellsMore(message, answers);
   // More of the story after the chronology is settled joins it. Words that correct answers join it where they tell
   // more than those. In news, words of a danger join it always, and so do words that change nothing else: they could

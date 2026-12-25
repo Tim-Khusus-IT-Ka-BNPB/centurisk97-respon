@@ -81,6 +81,20 @@ describe("a story applied", () => {
     for (const text of ["dua rumah roboh", "koreksi, dua rumah roboh bukan tiga"])
       expect(onSummary(text, roofs), text).toBe("Air naik.");
     expect(onSummary("ya, kirim")).toBe("Air naik.");
+    // A Ya to who is hurt, held or needs a doctor says nothing of who or where; a none, and a none who does, says it all.
+    const options = (id: string, quote: string) =>
+      ({ kind: "options", optionIds: [id], quote, translation: null }) as const;
+    for (const fields of [
+      { victims: options("yes", "kakek terjebak di loteng") },
+      { trapped: options("seen", "kakek terjebak di loteng") },
+      { medicalHelp: options("both", "kakek terjebak di loteng") },
+    ])
+      expect(onSummary("kakek terjebak di loteng", fields)).toBe("Air naik. kakek terjebak di loteng.");
+    for (const fields of [
+      { victims: options("noVictims", "tidak ada korban") },
+      { trapped: options("noneTrapped", "tidak ada korban") },
+    ])
+      expect(onSummary("tidak ada korban", fields)).toBe("Air naik.");
     const noted = { ...settled, chronology: { ...settled.chronology, value: { ...value, note: null } } } as FieldStates;
     const first = apply(noted, "rumah roboh", {}, {}, { kind: "choice", fieldId: "victims" });
     expect(first.kind === "applied" && first.content.states.chronology).toMatchObject({

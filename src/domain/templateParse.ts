@@ -1,5 +1,6 @@
 import type { FieldId } from "./fields/catalogue";
 import type { HazardTypeId } from "./hazards";
+import { type LifeWords, lifeWords } from "./lifeWords";
 import type { MaskedText } from "./masking";
 import { findNumbers } from "./numbers";
 import { folded } from "./text";
@@ -45,15 +46,20 @@ const WORD =
 const NUMBER = `(\\d[\\d.]*|${WORD}(?: ${WORD})*)`;
 const UNIT = "(?:orang|jiwa|kk|keluarga|rumah|unit|titik|buah)?";
 
-// One count proposed from the words: "tidak ada <words>", "<words> 5", or "lima rumah <words>".
-function proposed(text: string, fieldId: FieldId, words: string) {
+// One count proposed from the words: "tidak ada <words>", "<words> 5", or "lima rumah <words>". Only
+// people count as missing: "3 motor hilang" is none.
+function proposed(text: string, fieldId: FieldId, words: string, risks: readonly LifeWords[]) {
   const said = `(?:${words})`;
   const none = new RegExp(`tidak ada (?:yang )?${said}`).exec(text);
   if (none) return [{ field: fieldId, value: "0", quote: none[0] }];
   const match =
     new RegExp(`${said} (?:sebanyak |berjumlah |ada |jadi )?(\\d[\\d.]*)`).exec(text) ??
     new RegExp(`${NUMBER} ${UNIT} ?${said}`).exec(text);
-  return match ? [{ field: fieldId, value: String([...findNumbers(match[1] as string)][0]), quote: match[0] }] : [];
+  if (match === null) return [];
+  const value = String([...findNumbers(match[1] as string)][0]);
+  const at = match.index + match[0].search(said);
+  const people = risks.some((risk) => risk.at === at);
+  return fieldId === "missing" && value !== "0" && !people ? [] : [{ field: fieldId, value, quote: match[0] }];
 }
 
 // Words the model declined: what code reads in them stands, and words with no hazard and no figure in
@@ -63,8 +69,6 @@ export function declinedParse(message: MaskedText): unknown {
   return read.fields.length + read.hazardGuesses.length > 0 ? read : { ...read, topic: "steering" };
 }
 
-// Reads counts and hazard types from a message without the model, in the model's answer shape,
-// so the same checks keep a value only when its quote holds that number.
 // The model's reading with the hazard words added after its own guesses, so a story that plainly names one
 // is never left without a suggestion. A message the model refused stays refused.
 export function withWordGuesses(read: unknown, message: MaskedText): unknown {
@@ -78,12 +82,23 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
   return { ...(read as object), hazardGuesses: [...own, ...words] };
 }
 
+// Reads counts, hazard types and a life at risk from a message without the model, in the model's answer shape,
+// so the same checks keep a value only when its quote holds it.
 export function templateParse(message: MaskedText): unknown {
   const text = folded(message);
-  const fields = COUNT_WORDS.flatMap(([fieldId, words]) => proposed(text, fieldId, words));
+  const risks = lifeWords(message);
+  const held = risks.find(({ trapped }) => trapped !== null);
+  const fields = [
+    ...COUNT_WORDS.flatMap(([fieldId, words]) => proposed(text, fieldId, words, risks)),
+    ...risks.slice(0, 1).map(({ quote }) => ({ field: "victims", value: "yes", quote })),
+    ...(held ? [{ field: "trapped", value: held.trapped, quote: held.quote }] : []),
+  ];
   const hazardGuesses = HAZARD_WORDS.filter(([, pattern]) => pattern.test(text)).map(([hazardType]) => ({
     hazardType,
     confidence: 1,
   }));
-  return { fields, hazardGuesses, lifeAtRisk: false, reply: null, topic: "disaster" };
+  // The dead told with a figure bring 112 and the alarm by that figure, for more of them than were told before.
+  const counted = fields.some(({ field, value }) => field === "dead" && value !== "0");
+  const lifeAtRisk = risks.some(({ dead }) => !(dead && counted));
+  return { fields, hazardGuesses, lifeAtRisk, reply: null, topic: "disaster" };
 }

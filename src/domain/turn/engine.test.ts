@@ -148,7 +148,7 @@ describe("a turn", () => {
         fields: { dead: { kind: "count", count: 2, quote: "dua meninggal", translation: null } },
       }),
     );
-    expect(atConfirm).toMatchObject({ question: { kind: "cancelConfirm" }, notices: [] });
+    expect(atConfirm).toMatchObject({ question: { kind: "cancelConfirm" }, notices: [{ kind: "lifeLine" }] });
     expect(atConfirm.draft.content).toMatchObject({ states: { dead: { value: 2 } }, told: ["dua meninggal"] });
     // Undone at the question under it, which a step back opens first.
     const under = next(atConfirm.draft, { kind: "back" });
