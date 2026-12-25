@@ -27,8 +27,39 @@ const loadWhole = (to) =>
     headers: { "X-Remix-Reload-Document": "true", ...(to === null ? {} : { "X-Remix-Redirect": to }) },
   });
 
+// A line that is up but dead answers nothing for a minute or more. Past this wait the copy kept here is shown, and what
+// still comes renews it. The advice and the numbers hardly change and wait less, and so does every page for a minute
+// after one that had to: a tap that waited is loaded whole next.
+const WAIT_MS = 6_000;
+const SHORT_WAIT_MS = 2_000;
+let deadAt = Number.NEGATIVE_INFINITY;
+
+// The answer, or null when it takes too long and a copy in the language and theme picked is here.
+async function inPatience(answer, url) {
+  const short = ADVICE.includes(url.pathname) || Date.now() - deadAt < 60_000;
+  const first = await Promise.race([
+    answer,
+    new Promise((resolve) => setTimeout(() => resolve(null), short ? SHORT_WAIT_MS : WAIT_MS)),
+  ]);
+  if (first !== null) {
+    deadAt = Number.NEGATIVE_INFINITY;
+    return first;
+  }
+  const key = keptKey(url);
+  if (isOutdated(key) || !(await caches.match(key))) return answer;
+  deadAt = Date.now();
+  return null;
+}
+
 // With no signal, or the service failing, a tap to a public page loads it whole, as a full load would.
 async function dataOrWhole(event, page, request) {
+  const fresh = dataOf(event, page, request);
+  // What the copy is renewed with may come after the page was answered.
+  event.waitUntil(fresh);
+  return (await inPatience(fresh, page)) ?? loadWhole(`${page.pathname}${page.search}`);
+}
+
+async function dataOf(event, page, request) {
   try {
     const response = await fetch(request);
     if (response.status >= 500) return loadWhole(`${page.pathname}${page.search}`);
@@ -73,29 +104,30 @@ async function forgetRemoved(request) {
   );
 }
 
-// A page loaded whole: the network first, kept when whole; the kept copy when it fails.
+// A page loaded whole: the network first, kept when whole; the kept copy when it fails or takes too long.
 function answerPage(event, request, url) {
-  event.respondWith(
-    (async () => {
-      try {
-        const since = Date.now();
-        const response = await fetch(request);
-        if (response.ok && !response.redirected && keepable(url)) {
-          const copy = response.clone();
-          event.waitUntil(keepCopy(url, copy, since));
-        }
-        // Each home opened with signal keeps the emergency page as this phone now sees it: once its
-        // reporter is known it is the one-tap page, and a page led on elsewhere is dropped.
-        if (url.pathname === "/" && response.ok) event.waitUntil(Promise.all([keepEmergency(), keepMissing()]));
-        // The service failing: the copy kept here, where there is one, as with no signal.
-        if (response.status >= 500)
-          return (await fromKept(keptKey(url))) ?? (noPage(response) ? unreached() : response);
-        return response;
-      } catch {
-        return (await fromKept(keptKey(url))) ?? unreached();
-      }
-    })(),
-  );
+  const fresh = pageFrom(event, request, url);
+  event.waitUntil(fresh);
+  event.respondWith((async () => (await inPatience(fresh, url)) ?? (await fromKept(keptKey(url))) ?? fresh)());
+}
+
+async function pageFrom(event, request, url) {
+  try {
+    const since = Date.now();
+    const response = await fetch(request);
+    if (response.ok && !response.redirected && keepable(url)) {
+      const copy = response.clone();
+      event.waitUntil(keepCopy(url, copy, since));
+    }
+    // Each home opened with signal keeps the emergency page as this phone now sees it: once its
+    // reporter is known it is the one-tap page, and a page led on elsewhere is dropped.
+    if (url.pathname === "/" && response.ok) event.waitUntil(Promise.all([keepEmergency(), keepMissing()]));
+    // The service failing: the copy kept here, where there is one, as with no signal.
+    if (response.status >= 500) return (await fromKept(keptKey(url))) ?? (noPage(response) ? unreached() : response);
+    return response;
+  } catch {
+    return (await fromKept(keptKey(url))) ?? unreached();
+  }
 }
 
 // A built file: the kept copy first, kept as it arrives. Out of reach and not kept, a stylesheet answers
@@ -133,7 +165,8 @@ function answer(event) {
   const url = new URL(request.url);
   if (request.method === "POST" && (url.pathname === "/report" || url.pathname === "/report.data"))
     event.waitUntil(forgetRemoved(request.clone()));
-  if (request.method === "POST" && /^\/(?:language|theme)(?:\.data)?$/.test(url.pathname)) pickedAnew();
+  if (request.method === "POST" && /^\/(?:language|theme)(?:\.data)?$/.test(url.pathname))
+    event.waitUntil(pickedAnew());
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate" && !KEEPABLE.has(url.pathname)) {
     event.respondWith(fetch(request).then((response) => (noPage(response) ? unreached() : response), unreached));

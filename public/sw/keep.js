@@ -43,7 +43,8 @@ async function keepMaps(cache, html, signal) {
   for (const map of mapsIn(html)) {
     const file = (await caches.match(map)) ?? (await fetchWhole(map, signal));
     if (!file || !isOfItsAddress(file)) continue;
-    // Dropped and put anew, it is the newest in WebKit too.
+    // Put before it is dropped, so a full phone loses none; dropped and put anew, it is the newest in WebKit too.
+    await cache.put(map, file.clone());
     await cache.delete(map);
     await cache.put(map, file);
     await dropOldViews(cache, map.split("?")[0]);
@@ -145,10 +146,22 @@ const keptKey = (url) => (BY_ADDRESS.has(url.pathname) ? `${url.pathname}${url.s
 const RECENT_MS = 10 * 60_000;
 const keptAt = new Map();
 let pickedAt = 0;
-const pickedAnew = () => {
+// The pages kept before they were ever visited are read again once the choice is kept: no visit may do it for them.
+const KEPT_CHOICE_MS = 3_000;
+async function pickedAnew() {
   pickedAt = Date.now();
   keptAt.clear();
-};
+  await new Promise((resolve) => setTimeout(resolve, KEPT_CHOICE_MS));
+  const cache = await caches.open(KEPT);
+  await Promise.all(
+    [OFFLINE, ...ADVICE].map(async (path) => {
+      const since = Date.now();
+      if (await inTime((signal) => keepAdvice(cache, path, signal)).catch(() => false)) keptAt.set(path, since);
+    }),
+  );
+}
+// Kept before another language or theme was picked.
+const isOutdated = (key) => pickedAt > 0 && !(keptAt.get(key) >= pickedAt);
 const isRecent = (at) => at >= pickedAt && Date.now() - at < RECENT_MS;
 async function keepCopy(url, response, since) {
   // The whole page first: a line dropped mid-page leaves the copy kept before in place.
@@ -162,10 +175,14 @@ async function keepCopy(url, response, since) {
   // Asked for before the one kept, it comes late: the page in the theme or language left behind.
   if (since < keptAt.get(key)) return;
   keptAt.set(key, since);
-  // WebKit lists a copy kept again in its first place: dropped and put anew, it is the newest.
-  await cache.delete(key);
-  await keepAt(cache, key, response, since);
-  if (BY_ADDRESS.has(url.pathname)) await dropOldViews(cache, url.pathname);
+  // Over the one before: a full phone refuses the new copy and keeps the old.
+  await keepAt(cache, key, response.clone(), since);
+  if (BY_ADDRESS.has(url.pathname)) {
+    // WebKit lists a copy kept again in its first place: dropped and put anew, it is the newest.
+    await cache.delete(key);
+    await keepAt(cache, key, response, since);
+    await dropOldViews(cache, url.pathname);
+  }
   // Its build's map after the page, in its own time: a weak line on the map or a route file never keeps
   // the page from being kept (R4, R9).
   await inTime((signal) => keepMap(new TextDecoder().decode(body), signal)).catch(() => undefined);
@@ -188,4 +205,4 @@ async function keepWhole(page) {
 // The worker's parts share its one scope: what this part offers the others.
 Object.assign(self, { inTime, fetchWhole, fetchOwn, keepAssets, REMOVED, keepAt, keepPage, keepAdvice, keptBefore });
 Object.assign(self, { keepMissing, keepEmergency, keepable, keptKey, keptAt, keepCopy, keepWhole, dropOldViews });
-Object.assign(self, { pickedAnew, isOfItsAddress });
+Object.assign(self, { pickedAnew, isOutdated, isOfItsAddress });

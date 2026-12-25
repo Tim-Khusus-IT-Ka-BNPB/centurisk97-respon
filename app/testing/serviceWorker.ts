@@ -21,7 +21,12 @@ const nothing: Network = async () => {
 };
 // What the network answers: a test sets it; by default nothing answers. `scope` is the worker's own, where a
 // test can reach a helper the events do not show.
-export const sw: { network: Network; scope: Record<string, unknown> } = { network: nothing, scope: {} };
+// `waits` is how long the worker asked to wait, each time.
+export const sw: { network: Network; scope: Record<string, unknown>; waits: number[] } = {
+  network: nothing,
+  scope: {},
+  waits: [],
+};
 
 // A fetched answer names the address it came from, and the cache keeps that name.
 export const withUrl = (response: Response, url: string) => Object.defineProperty(response, "url", { value: url });
@@ -65,6 +70,7 @@ beforeEach(() => {
   stores = new Map();
   shown = [];
   sw.network = nothing;
+  sw.waits = [];
   const self = {
     location: { origin: ORIGIN },
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
@@ -84,8 +90,11 @@ beforeEach(() => {
       return response.url === "" ? withUrl(response, at(input)) : response;
     },
     AbortController,
-    // The worker's ten seconds pass in a few milliseconds here.
-    setTimeout: (run: () => void) => setTimeout(run, 5),
+    // The worker's seconds pass in a few milliseconds here.
+    setTimeout: (run: () => void, ms: number) => {
+      sw.waits.push(ms);
+      return setTimeout(run, 5);
+    },
     clearTimeout,
     Response,
     Request,
@@ -116,7 +125,7 @@ export async function ask(path: string, mode: RequestMode = "same-origin", desti
   });
   const response = await answer;
   // What it waits on may wait on more.
-  for (let settled = 0; settled < waits.length; settled = waits.length) await Promise.allSettled(waits.slice(settled));
+  while (waits.length > 0) await Promise.allSettled(waits.splice(0));
   return response;
 }
 

@@ -116,6 +116,69 @@ test("tapped again soon, a page is not read whole again; one that names a report
   expect(await tapped("/help.data")).toEqual(["/help"]);
 });
 
+test("on a line that is up but dead, the copy kept is shown after a few seconds and renewed by what still comes", async () => {
+  const cache = await caches.open(PAGES);
+  for (const path of ["/numbers", "/about", "/help"]) await cache.put(path, page(`<head></head><p>${path} kept</p>`));
+  const slowly = async (url: string) => {
+    await new Promise((later) => setTimeout(later, 40));
+    return page(`<head></head><p>${new URL(url).pathname} new</p>`);
+  };
+  const opened = async (path: string) => {
+    sw.waits = [];
+    const answer = await ask(path, "navigate");
+    return [await answer?.text(), sw.waits[0]];
+  };
+  sw.network = slowly;
+  const mark = '<head><meta name="respon-kept" content="1"></head>';
+  expect(await opened("/about")).toEqual([`${mark}<p>/about kept</p>`, 6_000]);
+  expect(await kept("/about")).toBe("<head></head><p>/about new</p>");
+  // The page after it does not wait as long; the numbers never do. One that answers in time ends that.
+  expect(await opened("/help")).toEqual([`${mark}<p>/help kept</p>`, 2_000]);
+  sw.network = async () => page("<p>in time</p>");
+  expect(await opened("/help")).toEqual(["<p>in time</p>", 2_000]);
+  expect(await opened("/help")).toEqual(["<p>in time</p>", 6_000]);
+  sw.network = slowly;
+  expect(await opened("/numbers")).toEqual([`${mark}<p>/numbers kept</p>`, 2_000]);
+  // A tap loads it whole. A page not kept here is waited for, and so is one kept in the language before.
+  expect((await ask("/numbers.data"))?.headers.get("X-Remix-Redirect")).toBe("/numbers");
+  expect(await (await ask("/track", "navigate"))?.text()).toContain("/track new");
+  await post("/language", { language: "jv" });
+  expect(await (await ask("/about", "navigate"))?.text()).toBe("<head></head><p>/about new</p>");
+});
+
+test("a full phone keeps the copies it has when a new one is refused", async () => {
+  const cache = await caches.open(PAGES);
+  const paths = ["/reports", "/info?regency=11.08"];
+  for (const path of paths) await cache.put(path, page(`<p>${path} kept</p>`));
+  sw.network = async () => page("<p>new</p>");
+  const refused = vi.spyOn(caches, "open").mockImplementation(async () => ({
+    ...cache,
+    put: async () => {
+      throw new DOMException("full", "QuotaExceededError");
+    },
+  }));
+  for (const path of paths) {
+    expect(await (await ask(path, "navigate"))?.text()).toBe("<p>new</p>");
+    expect(await kept(path)).toBe(`<p>${path} kept</p>`);
+  }
+  refused.mockRestore();
+});
+
+test("another language or theme picked, the pages kept before they were visited are read again in it", async () => {
+  const cache = await caches.open(PAGES);
+  const paths = ["/offline", "/prepare", "/numbers"];
+  for (const path of paths) await cache.put(path, page("<p>id</p>"));
+  sw.network = async () => page("<p>jv</p>");
+  await post("/language", { language: "jv" });
+  expect(await Promise.all(paths.map(kept))).toEqual(["<p>jv</p>", "<p>jv</p>", "<p>jv</p>"]);
+  // Out of reach, they stay as they are.
+  sw.network = async () => {
+    throw new TypeError("Failed to fetch");
+  };
+  await post("/theme", { theme: "dark" });
+  expect(await Promise.all(paths.map(kept))).toEqual(["<p>jv</p>", "<p>jv</p>", "<p>jv</p>"]);
+});
+
 test("a theme picked while a page is still being kept: the copy kept is the one in the new theme, whichever comes last", async () => {
   for (const late of ["old", "new"]) {
     let theme = "light";
@@ -123,6 +186,7 @@ test("a theme picked while a page is still being kept: the copy kept is the one 
     sw.network = async (url) => {
       if (url.endsWith(".data")) return new Response("data");
       const html = `<p>${theme}</p>`;
+      if (!url.endsWith("/help")) return page(html);
       await new Promise<void>((land) => {
         landed[theme] = land;
       });
