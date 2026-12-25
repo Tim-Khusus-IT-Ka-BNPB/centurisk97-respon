@@ -237,7 +237,7 @@ export function IdentityForm({
         </div>
         <div className="flex flex-col border-t border-line pt-4 wrap-anywhere">
           <p className="text-meta">{t("consent.text")}</p>
-          <details className="group">
+          <details className="group mt-2">
             <summary className="flex min-h-target cursor-pointer list-none items-center gap-1.5 rounded-control font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden">
               {t("consent.privacyOpen")}
               <Icon name="chevronRight" className="size-4 rotate-90 group-open:-rotate-90" />

@@ -19,7 +19,8 @@ export function LifeLine({
       className={cn(
         "@container",
         quiet
-          ? "sticky bottom-0 border-t border-line bg-surface pt-4 pb-6"
+          ? // The words that scroll under it fade out over it, never cut through.
+            "sticky bottom-0 border-t border-line bg-surface pt-4 pb-6 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-surface"
           : "rounded-control bg-signal-tint p-2.5 md:p-3",
       )}
     >
