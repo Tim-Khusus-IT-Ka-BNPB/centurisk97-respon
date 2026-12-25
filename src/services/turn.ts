@@ -391,7 +391,8 @@ async function prepare(
     const message = maskText(visible(request.text), reporter);
     if (isChatter(question, message))
       return { input: { kind: "chatter" }, messages: [{ speaker: "reporter", textMasked: message }] };
-    const byCode = draft.templatesOnly || isRemark(message);
+    // Words code keeps from the model come here only with someone in danger in them: code reads those.
+    const byCode = draft.templatesOnly || isRemark(message) || topicGate(message) !== null;
     const extraction = await extractFrom(bindings, draft, content, message, byCode, budget);
     const messages: NewMessage[] = [
       {

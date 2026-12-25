@@ -92,6 +92,12 @@ describe("typed words before anything else", () => {
     expect(classifyFreeText(text)).toEqual({ kind: "story" });
   });
 
+  test("someone in danger is never refused for what else the words ask", () => {
+    const asked = "tolong jelaskan bagaimana cara keluar";
+    expect(classifyFreeText(asked)).toEqual({ kind: "refused", topic: "offTopic" });
+    expect(classifyFreeText(`${asked}, saya terjebak`)).toEqual({ kind: "story" });
+  });
+
   test.each([
     "Mau kirim foto dong kak",
     "tolong tambahkan foto lagi",

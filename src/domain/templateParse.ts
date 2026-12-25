@@ -184,24 +184,43 @@ function putRight(text: string, left: string, risks: readonly LifeWords[]) {
   return [{ field: fieldId, value: String([...findNumbers(alone)][0]), quote }];
 }
 
+type WordsRead = {
+  readonly fields: readonly { readonly field: string; readonly value: string }[];
+  readonly hazardGuesses: readonly { readonly hazardType: HazardTypeId }[];
+  readonly lifeAtRisk: boolean;
+};
+const PEOPLE_AT_RISK = ["victims", "trapped", "dead", "missing"];
+const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+
 // Words the model declined: what code reads in them stands, and words with no hazard and no figure in
 // them are no report, counted as a strike.
 export function declinedParse(message: MaskedText): unknown {
-  const read = templateParse(message) as { readonly fields: unknown[]; readonly hazardGuesses: unknown[] };
+  const read = templateParse(message) as WordsRead;
   return read.fields.length + read.hazardGuesses.length > 0 ? read : { ...read, topic: "steering" };
 }
 
 // The model's reading with the hazard words added after its own guesses, so a story that plainly names one
-// is never left without a suggestion. A message the model refused stays refused.
+// is never left without a suggestion. A message the model refused stays refused, except where code hears someone in
+// danger: it is read as one the model declined, and to a reading that left them out they are added.
 export function withWordGuesses(read: unknown, message: MaskedText): unknown {
-  if ((read as { topic?: unknown } | null)?.topic !== "disaster") return read;
-  const model = (read as { hazardGuesses?: unknown }).hazardGuesses;
-  const own = Array.isArray(model) ? model : [];
+  const words = templateParse(message) as WordsRead;
+  const heard = lifeWords(message).length > 0;
+  if ((read as { topic?: unknown } | null)?.topic !== "disaster") return heard ? words : read;
+  const model = read as { hazardGuesses?: unknown; fields?: unknown; lifeAtRisk?: unknown };
+  const own = listOf(model.hazardGuesses);
   const named = new Set(own.map((guess) => (guess as { hazardType?: unknown } | null)?.hazardType));
-  const words = (templateParse(message) as { hazardGuesses: { hazardType: HazardTypeId }[] }).hazardGuesses
+  const guesses = words.hazardGuesses
     .filter((guess) => !named.has(guess.hazardType))
     .map((guess) => ({ ...guess, confidence: 0 }));
-  return { ...(read as object), hazardGuesses: [...own, ...words] };
+  const guessed = { ...model, hazardGuesses: [...own, ...guesses] };
+  if (!heard) return guessed;
+  // Before the model's own, which stand where they say something else.
+  const people = words.fields.filter(({ field, value }) => PEOPLE_AT_RISK.includes(field) && value !== "0");
+  return {
+    ...guessed,
+    fields: [...people, ...listOf(model.fields)],
+    lifeAtRisk: words.lifeAtRisk || model.lifeAtRisk === true,
+  };
 }
 
 // Reads counts, hazard types and a life at risk from a message without the model, in the model's answer shape,

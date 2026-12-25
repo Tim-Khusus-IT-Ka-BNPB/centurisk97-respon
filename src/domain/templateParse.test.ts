@@ -430,6 +430,49 @@ describe("reading a message with no model", () => {
     });
   });
 
+  test("someone in danger is heard whatever the model makes of the message", () => {
+    const message = maskText("banjir, 2 orang terjebak di atap, 1 orang hilang", { name: null, number: null });
+    const words = templateParse(message);
+    for (const refused of [
+      { topic: "offTopic", fields: [] },
+      { topic: "steering" },
+      { topic: "dataRequest" },
+      null,
+      "x",
+    ])
+      expect(withWordGuesses(refused, message)).toEqual(words);
+    // Left out by a model that keeps the message, they come before its own, which stand where they say something else.
+    const own = { field: "missing", value: "3", quote: "1 orang hilang" };
+    const model = { topic: "disaster", language: "id", lifeAtRisk: false, fields: [own] };
+    const people = ["missing", "victims", "trapped"];
+    const told = withWordGuesses(model, message) as { readonly fields: readonly { readonly field: string }[] };
+    expect(told).toMatchObject({ topic: "disaster", language: "id", lifeAtRisk: true });
+    expect(told.fields.map(({ field }) => field)).toEqual([...people, "missing"]);
+    expect(told.fields.at(-1)).toBe(own);
+    expect(withWordGuesses({ topic: "disaster", fields: "x" }, message)).toMatchObject({
+      fields: people.map((field) => ({ field })),
+    });
+  });
+
+  test("beside someone in danger the model's other answers are left to it", () => {
+    const read = (text: string, model: object = {}) =>
+      withWordGuesses({ topic: "disaster", ...model }, maskText(text, { name: null, number: null })) as {
+        readonly fields: unknown;
+        readonly lifeAtRisk: unknown;
+      };
+    // The dead ring by their figure, a none is the model's to read, and so are houses.
+    expect(read("3 orang meninggal, 5 rumah rusak berat")).toMatchObject({
+      fields: [{ field: "dead", value: "3" }, { field: "victims" }],
+      lifeAtRisk: false,
+    });
+    expect(read("3 orang meninggal", { lifeAtRisk: true }).lifeAtRisk).toBe(true);
+    expect(read("tidak ada yang hilang, ibu saya terjebak")).toMatchObject({
+      fields: [{ field: "victims" }, { field: "trapped", value: "seen" }],
+    });
+    // Nobody in danger: the reading stays the model's.
+    expect(read("banjir, 2 orang luka")).not.toHaveProperty("fields");
+  });
+
   test("its raw proposal, before the checks", () => {
     const raw = (text: string) => templateParse(maskText(text, { name: null, number: null }));
     expect((raw("gempa lalu tsunami") as { hazardGuesses: unknown }).hazardGuesses).toEqual([
