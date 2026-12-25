@@ -31,6 +31,15 @@ test("each service has one door by its name, with the id the tour points at", as
   ]);
 });
 
+test("the hazard signs beside Edukasi siaga lead there too, under the door's own cover", async () => {
+  draw();
+  const door = await screen.findByRole("link", { name: "Edukasi siaga" });
+  expect(door.className).toContain("after:absolute after:inset-0");
+  const signs = door.closest(".relative")?.querySelector('[aria-hidden="true"].grid') as HTMLElement;
+  expect(signs.children).toHaveLength(10);
+  expect(signs.classList).toContain("pointer-events-none");
+});
+
 test("the place search is a plain form to Info daerah, named by its own label", async () => {
   draw();
   const field = (await screen.findByLabelText("Kabupaten, kota, kecamatan, atau desa")) as HTMLInputElement;
