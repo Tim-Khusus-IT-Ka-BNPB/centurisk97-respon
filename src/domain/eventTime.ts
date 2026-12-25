@@ -115,8 +115,13 @@ const SLIP_MS = 2 * HOUR_MS;
 // When the part of the day told with no hour begins.
 const PAST_PART = /(?<=\b(?:tadi|sejak) )(?:subuh|pagi|siang|sore)\b|\b(?:subuh|pagi|siang|sore)(?= tadi\b)/;
 const PART_STARTS: Readonly<Record<string, string>> = { subuh: "04:00", pagi: "05:00", siang: "11:00", sore: "15:00" };
-const CLOCK = /(\d{1,2})[.:](\d{2})/;
-const SPOKEN_HOUR = /(?:jam|pukul|pkl)\s*(\d{1,2})(?!\d)/;
+// "1.50 meter", "tinggi air 1.50", "12.500" and "-6.20" are figures, not hours.
+const MEASURE =
+  "(?:tinggi|dalam|luas|lebar|panjang)(?:an|nya)? (?:(?:(?:muka )?air|banjir|genangan|ombak) )?(?:(?:sekitar|kira-kira|kurang lebih|hampir|sampai) )?";
+const UNIT = " ?(?:%|(?:[ckm]?m|m[23]|mtr|meter(?:an)?|ha|hektare?|kg|ton|liter|juta|jt|persen)\\b)";
+const CLOCK = new RegExp(`(?<![\\d.,-]|${MEASURE})(\\d{1,2})[.:](\\d{2})(?!\\d|${UNIT})`);
+// "Hujan 1 jam 15 menit" is how long, not when.
+const SPOKEN_HOUR = /(?:jam|pukul|pkl)\s*(\d{1,2})(?!\d| ?menit)/;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

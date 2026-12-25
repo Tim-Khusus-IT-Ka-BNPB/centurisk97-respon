@@ -388,6 +388,32 @@ describe("event time from typed words", () => {
     expect(timeOf("jam 25")).toEqual({ error: "hourFormat" });
   });
 
+  test("a depth, an area, an amount and a coordinate are no hour", () => {
+    const read = typedAt("14:00");
+    for (const figure of [
+      ...["tinggi air 1.50 meter", "airnya 1.50m", "1.50 meteran", "1,2 km dari 1.20 km", "luas 12.30 hektar"],
+      ...["12.30 ha", "1.50 m2", "1.50 mtr", "10.50 cm", "3.20 mm", "10.50 kg", "2.50 ton", "10.50 liter", "12.50%"],
+      ...["Rp 10.50 juta", "10.50 jt", "20.50 persen", "Rp 12.500", "1.200 rumah", "di -6.20, 106.84"],
+      ...["tinggi air 1.50", "setinggi 1.50", "tingginya 1.50", "ketinggian banjir sekitar 1.50"],
+      ...[
+        "kedalaman kira-kira 1.50",
+        "sedalam 1.20",
+        "luas 12.30",
+        "lebar hampir 2.50",
+        "panjangnya kurang lebih 10.50",
+      ],
+      ...["tinggi muka air 1.50", "tinggi genangan sampai 1.50", "hujan 1 jam 15 menit", "hujan 1 jam 5menit"],
+    ]) {
+      expect(read(`banjir tadi, ${figure}`), figure).toBe("2026-11-19 -");
+      expect(namesATime(figure), figure).toBe(figure.includes("jam"));
+    }
+    // An hour told beside one is still read, and a word that only begins like a unit is none.
+    expect(read("tadi jam 9.30, tinggi air 1.50 meter")).toBe("2026-11-19 09:30");
+    expect(read("tinggi air 1.50 meter, tadi 10.15")).toBe("2026-11-19 10:15");
+    expect(read("air makin tinggi jam 10.15 tadi")).toBe("2026-11-19 10:15");
+    expect(read("tadi 10.15 mobil hanyut")).toBe("2026-11-19 10:15");
+  });
+
   test("every month name is read", () => {
     const months = [
       "januari",
