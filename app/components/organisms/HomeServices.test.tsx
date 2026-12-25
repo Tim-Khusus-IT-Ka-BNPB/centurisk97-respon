@@ -39,6 +39,8 @@ test("the place search is a plain form to Info daerah, named by its own label", 
   // The browser sends it, never the router: from the kept home with no signal the service worker can answer.
   fireEvent.change(field, { target: { value: "bogor" } });
   expect(fireEvent.submit(field.form as HTMLFormElement)).toBe(true);
+  // Until its page comes the button says so, and takes no second press.
+  expect(within(field.form as HTMLElement).getByRole("button", { name: "Memuat..." }).ariaDisabled).toBe("true");
 });
 
 test("Info daerah shows a regency on its own land, and leads to it; with none, the country at rest", async () => {

@@ -1,6 +1,6 @@
 import { Button, buttonStyles, Icon, Notice } from "@centurisk97/platform/kit";
 import { type FormEvent, useState } from "react";
-import { Form, Link } from "react-router";
+import { Form, Link, useNavigation } from "react-router";
 import { cn } from "../../lib/cn";
 import { useText } from "../../lib/text";
 
@@ -18,6 +18,7 @@ export function InfoSearch({
   readonly change?: boolean;
 }) {
   const t = useText();
+  const busy = useNavigation().formMethod === "GET";
   // Asked with no signal: nothing is sent, and the page says the search cannot be reached.
   const [offline, setOffline] = useState(false);
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -45,7 +46,7 @@ export function InfoSearch({
               className="min-h-target w-full bg-transparent ps-10 text-ink outline-none placeholder:text-muted placeholder:opacity-100"
             />
           </div>
-          <Button variant="primary" className="shrink-0">
+          <Button variant="primary" className="shrink-0" busyLabel={busy ? t("common.loading") : null}>
             {t("info.search.submit")}
           </Button>
         </div>

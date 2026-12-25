@@ -4,6 +4,7 @@ import type { Nation } from "../../../src/contract/outlook";
 import type { Newest } from "../../../src/contract/publicFeed";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { onNation } from "../../../src/domain/nationProjection";
+import { useAway } from "../../lib/away";
 import { cn } from "../../lib/cn";
 import { hazardIcon } from "../../lib/hazardIcons";
 import { HAZARD_SIGNS, hasSign, type SignedHazard } from "../../lib/hazardSigns";
@@ -89,9 +90,15 @@ const LEVEL_WORD = { 2: "text-map-siaga", 3: "text-map-awas-ink" } as const;
 // the server for the way and die there, where the service worker still has an answer.
 function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
   const t = useText();
+  const [away, leave] = useAway();
   return (
     <Tile to="/info" door="info" title="home.door.info" note="home.door.info.note">
-      <form method="get" action="/info" className="relative z-1 mt-4 flex w-full max-w-md flex-col gap-1.5">
+      <form
+        method="get"
+        action="/info"
+        onSubmit={leave}
+        className="relative z-1 mt-4 flex w-full max-w-md flex-col gap-1.5"
+      >
         <label htmlFor="home-q" className="text-meta text-map-text">
           {t("info.search.label")}
         </label>
@@ -105,7 +112,7 @@ function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
             maxLength={60}
             className="min-h-target-min w-full min-w-0 flex-1 rounded-md bg-transparent px-1.5 outline-none"
           />
-          <Button variant="primary" className="shrink-0">
+          <Button variant="primary" className="shrink-0" busyLabel={away ? t("common.loading") : null}>
             {t("info.search.submit")}
           </Button>
         </span>

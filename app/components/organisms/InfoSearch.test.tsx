@@ -1,6 +1,6 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { renderPage } from "../../testing/render";
+import { never, renderPage } from "../../testing/render";
 import { InfoSearch } from "./InfoSearch";
 
 afterEach(() => vi.restoreAllMocks());
@@ -9,6 +9,22 @@ test("a search that cannot be reached says so and offers to try the same search 
   renderPage(<InfoSearch query="aceh" unreachable />, { path: "/info" });
   expect(await screen.findByText(/^Pencarian wilayah belum bisa dijangkau sekarang/)).toBeTruthy();
   expect(screen.getByRole("link", { name: "Coba lagi" }).getAttribute("href")).toBe("/info?q=aceh");
+});
+
+test("while the places are looked for the button says so", async () => {
+  let first = true;
+  renderPage(<InfoSearch query="" unreachable={false} />, {
+    path: "/info",
+    loader: () => {
+      if (!first) return never();
+      first = false;
+      return null;
+    },
+  });
+  const box = await screen.findByRole("searchbox");
+  fireEvent.change(box, { target: { value: "aceh" } });
+  await act(async () => fireEvent.submit(box.closest("form") as HTMLFormElement));
+  expect(screen.getByRole("button", { name: "Memuat..." })).toBeTruthy();
 });
 
 test("searched with no signal, nothing is asked and the page says the search cannot be reached", async () => {
