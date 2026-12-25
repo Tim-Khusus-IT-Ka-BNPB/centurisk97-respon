@@ -101,7 +101,7 @@ function VillageChoice({
         {t("missing.place.pick")}
       </legend>
       <FieldError id="villageCode" error={problemText(t, problem)} />
-      <div className="grid gap-2 @min-[34rem]:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 @min-[34rem]:grid-cols-2">
         {villages.map((village, index) => (
           <label key={village.code} className={tile}>
             <input
