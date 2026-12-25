@@ -251,6 +251,19 @@ describe("with no signal", () => {
     expect(screen.queryByText(WAITING)).toBeNull();
   });
 
+  test("the same when it goes by itself as the signal comes back", async () => {
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    await screen.findByText(/^Tidak ada sinyal/);
+    vi.stubGlobal("navigator", { ...navigator, onLine: true });
+    const retryAt = { utc: new Date(Date.now() + 60_000).toISOString(), zone: "WIB" as const };
+    answer(() => Response.json(envelope("limit.oneTap.device", { retryAt }), { status: 429 }));
+    await act(async () => void dispatchEvent(new Event("online")));
+    expect(screen.getByRole("status").textContent).toMatch(/^Darurat sekali ketuk sudah terkirim dari ponsel ini/);
+    expect(screen.queryByText(WAITING)).toBeNull();
+  });
+
   test.each([
     ["the service fails", 503, "request.unavailable"],
     ["a crowd on its network used up", 429, "limit.address.oneTap"],

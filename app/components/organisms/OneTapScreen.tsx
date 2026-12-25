@@ -252,7 +252,10 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
   }, [tapped, setSearch, send]);
   const contact = step.kind === "sent" ? step.sent.contact : start.contact;
   const problem = step.kind === "refused" ? step.envelope : null;
-  const waiting = t(online ? "emergency.offline.waiting" : "emergency.offline.kept");
+  const waiting =
+    limit === null
+      ? t(online ? "emergency.offline.waiting" : "emergency.offline.kept")
+      : limitText(t, limit, Date.now());
   // The button pressed is gone once the point is sent.
   useFocusOnChange(step.kind === "sent" ? "point-sent" : null, step.kind);
   // What went wrong stands over the button and pushes it down: both stay in sight, or the last of it with the button.
@@ -332,7 +335,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
               // Another try takes the words off, not their room, so the button stays under the finger.
               <div className={trying ? "invisible" : undefined}>
                 <Notice key={tries} kind="error">
-                  <p>{limit === null ? waiting : limitText(t, limit, Date.now())}</p>
+                  <p>{waiting}</p>
                 </Notice>
               </div>
             ) : null}
