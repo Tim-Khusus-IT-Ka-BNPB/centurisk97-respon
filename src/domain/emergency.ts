@@ -12,8 +12,8 @@ export const isVictimAnswer = (value: unknown): value is VictimAnswer => VICTIM_
 // How an emergency reached the desk: through the short conversation, or by one tap.
 export type EmergencyKind = "chat" | "oneTap";
 
-// What an emergency report holds when it is sent: it is happening now, and the kind of its hazard,
-// when one was told, was not asked. Both are the system's, never the reporter's.
+// What an emergency report holds when it is sent: with no time told it is happening now, and the kind of its hazard,
+// when one was told, was not asked. Both are the system's; what the reporter told of either stands.
 export function emergencyStates(states: FieldStates, nowMs: number, zone: Zone): FieldStates {
   const eventTime = {
     kind: "dateTime",
@@ -21,12 +21,13 @@ export function emergencyStates(states: FieldStates, nowMs: number, zone: Zone):
     localTime: localClock(nowMs, zone),
     zone,
   } as const;
+  const told = (id: "hazardType" | "hazardSubtype" | "eventTime") => states[id]?.state === "value";
   return {
     ...states,
-    ...(states.hazardType?.state === "value"
+    ...(told("hazardType") && !told("hazardSubtype")
       ? { hazardSubtype: { state: "value", value: "unknown", origin: "system" } }
       : {}),
-    eventTime: { state: "value", value: eventTime, origin: "system" },
+    ...(told("eventTime") ? {} : { eventTime: { state: "value", value: eventTime, origin: "system" } }),
   };
 }
 

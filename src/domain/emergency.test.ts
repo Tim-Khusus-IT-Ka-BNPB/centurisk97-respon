@@ -30,6 +30,31 @@ describe("an emergency when it is sent", () => {
     });
   });
 
+  test("keeps the time and the kind the reporter told, as the summary showed them", () => {
+    const states: FieldStates = {
+      place,
+      hazardType: { state: "value", value: "flood", origin: "tappedOption" },
+      hazardSubtype: { state: "value", value: "riverOverflow", origin: "tappedOption" },
+      eventTime: {
+        state: "value",
+        value: { kind: "dateTime", localDate: "2026-11-23", localTime: "21:00", zone: "WITA" },
+        origin: "quote",
+        quote: "kemarin malam jam 9",
+      },
+    };
+    expect(emergencyStates(states, NOW, "WITA")).toEqual(states);
+    // Asked and not known is still the system's to fill.
+    const open: FieldStates = {
+      ...states,
+      hazardSubtype: { state: "notYetKnown" },
+      eventTime: { state: "confirmedUnknown", origin: "tappedOption" },
+    };
+    expect(emergencyStates(open, NOW, "WITA")).toMatchObject({
+      hazardSubtype: { value: "unknown", origin: "system" },
+      eventTime: { value: { localDate: "2026-11-24", localTime: "11:05", zone: "WITA" }, origin: "system" },
+    });
+  });
+
   test("with no hazard told, has no kind of it either", () => {
     for (const states of [{ place }, { place, hazardType: { state: "notYetKnown" } }] as FieldStates[])
       expect(emergencyStates(states, NOW, "WIB").hazardSubtype).toBeUndefined();

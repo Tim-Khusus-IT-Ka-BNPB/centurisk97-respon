@@ -124,6 +124,20 @@ describe("an emergency told in the short conversation", () => {
     expect(map.points).toMatchObject([{ emergency: true }]);
   });
 
+  test("holds the time told in it, as its summary showed it", async () => {
+    const { phone, draft, send } = await walk("no");
+    await send({ optionIds: ["flood"] });
+    await send({ kind: "freeText", text: "kemarin malam jam 9" });
+    for (const optionIds of [["no"], ["cannotSend"]]) await send({ optionIds });
+    const time = { kind: "dateTime", localDate: "2026-11-23", localTime: "21:00", zone: "WIB" };
+    expect(draft().card).toMatchObject({ kind: "summary" });
+    expect(JSON.stringify(draft().card)).toContain('"localTime":"21:00"');
+    const sent = await phone.call("POST", `/drafts/${draft().draftId}/send`, sendBody(draft()));
+    const { ticketNumber } = sent.json as { ticketNumber: string };
+    const report = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticketNumber}`)).json);
+    expect(report).toMatchObject({ emergency: { kind: "chat" }, hazardSubtype: "unknown", eventTime: time });
+  });
+
   test("leaves the alarm once an officer opens it", async () => {
     const { phone, draft, send } = await walk("no");
     for (const optionIds of [["earthquake"], ["no"], ["cannotSend"]]) await send({ optionIds });
