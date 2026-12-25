@@ -78,7 +78,7 @@ export function PeriodSegment({ filters, className }: Pick<Counted, "filters"> &
   const t = useText();
   return (
     <details key={filters.period} className={cn("group/period relative", className)}>
-      <summary className="flex min-h-target-min cursor-pointer list-none items-center gap-2 rounded-control border border-line bg-surface px-3 font-semibold text-ink hover:border-control [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-target-min cursor-pointer list-none items-center gap-2 rounded-control border border-line bg-surface px-3 font-semibold text-ink hover:border-control max-[20rem]:flex-wrap [&::-webkit-details-marker]:hidden">
         <Icon name="clock" className="size-4 text-muted" />
         <span className="font-normal text-muted">{t("desk.filter.period")}</span>
         {t(`desk.period.${filters.period}`)}

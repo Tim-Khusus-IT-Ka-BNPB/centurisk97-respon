@@ -401,7 +401,7 @@ function GalleryView({ gallery, filters }: { readonly gallery: DeskGallery; read
           <p>{t("desk.gallery.cut", { count: gallery.photos.length })}</p>
         </Notice>
       ) : null}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 max-[20rem]:grid-cols-1 sm:grid-cols-3 xl:grid-cols-4">
         {gallery.photos.map((photo) => (
           <li key={photo.photoId}>
             <PhotoFigure photo={photo} />

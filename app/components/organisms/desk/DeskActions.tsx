@@ -38,7 +38,7 @@ const useBusy = (action: string) => {
 };
 
 const pick =
-  "flex min-h-target cursor-pointer items-center gap-3 rounded-control border border-line bg-surface px-3 py-2 hover:bg-sunken has-checked:border-primary has-checked:bg-selected has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-focus";
+  "flex min-h-target cursor-pointer items-center gap-3 rounded-control border border-line bg-surface px-3 py-2 wrap-anywhere hover:bg-sunken has-checked:border-primary has-checked:bg-selected has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-focus";
 
 // One piece of work, folded until wanted; it opens with a refusal inside it.
 function Fold({

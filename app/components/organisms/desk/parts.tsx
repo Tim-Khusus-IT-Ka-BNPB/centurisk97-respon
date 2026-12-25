@@ -106,7 +106,7 @@ export function LevelChip({ level }: { readonly level: Item["level"] }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-chip border px-2 py-0.5 text-meta font-semibold whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-chip border px-2 py-0.5 text-meta font-semibold whitespace-nowrap max-[20rem]:whitespace-normal",
         box,
       )}
     >
