@@ -315,9 +315,10 @@ export function EntriesMap({
   const t = useText();
   const media = useMedia();
   return (
-    <div className="group/map relative h-[max(11rem,min(17rem,40svh))] lg:h-auto lg:min-h-72 lg:flex-1">
+    <div className="group/map relative h-(--band) [--band:max(11rem,min(17rem,40svh))] lg:h-auto lg:min-h-72 lg:flex-1">
       <div className="absolute inset-0 flex items-center px-2 pb-6 transition-opacity duration-500 group-has-data-ready/map:opacity-0 motion-reduce:transition-none lg:px-6">
-        <NationMap className="w-full">
+        {/* No higher than its band, so on a phone on its side it stays under the title's words. */}
+        <NationMap className="mx-auto w-full max-w-[calc((var(--band)-1.5rem)*47/18)] lg:max-w-none">
           <div aria-hidden="true" className="absolute inset-0">
             {entries.flatMap(({ id, centre }) => {
               if (centre === null) return [];
