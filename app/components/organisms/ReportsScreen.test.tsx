@@ -90,6 +90,27 @@ describe("Laporan saya", () => {
     expect(remove.getAttribute("value")).toBe("removeProfileAsk");
   });
 
+  test("on a phone two people use, each report left open names whose it is; on one person's it does not", async () => {
+    const other = { ...profile, profileId: "p-2", name: "Uji Dua", maskedNumber: "0800****0002" };
+    const openDraft = { ...draft, draftId: "d-2" };
+    const knownReporters = [
+      { ...profile, openDraft: draft },
+      { ...other, openDraft },
+    ];
+    const view = draw({ me: { ...SAMPLE_ME, knownReporters } });
+    for (const { name, maskedNumber, openDraft: left } of knownReporters) {
+      const card = within(await screen.findByRole("region", { name: new RegExp(`belum selesai ${name}`) }));
+      expect(card.getByText(maskedNumber)).toBeTruthy();
+      expect(card.getByRole("link", { name: "Lanjutkan laporan" }).getAttribute("href")).toBe(
+        `/report/${left.draftId}`,
+      );
+    }
+    view.unmount();
+    draw({ me: { ...SAMPLE_ME, knownReporters: [{ ...profile, openDraft: draft }] } });
+    const only = within(await screen.findByRole("region", { name: "Ada laporan yang belum selesai" }));
+    expect(only.queryByText(profile.name)).toBeNull();
+  });
+
   test("news not sent yet is offered as news", async () => {
     const open = { ...draft, followUpOf: "LA-231126-01" };
     draw({ me: { ...SAMPLE_ME, knownReporters: [{ ...profile, openDraft: open }] } });

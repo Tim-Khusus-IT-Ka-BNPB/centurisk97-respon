@@ -18,8 +18,18 @@ import { resumeLine } from "./StartScreen";
 
 type Profile = MeResponse["knownReporters"][number];
 
-// The offer to go on with a report this device left unsent.
-function Resume({ profile }: { readonly profile: Profile }) {
+// One of the numbers this device keeps, by its name.
+function Who({ id, profile }: { readonly id: string; readonly profile: Profile }) {
+  return (
+    <span id={id} className="flex min-w-0 flex-col">
+      <span className="font-semibold">{profile.name}</span>
+      <span className="text-meta text-muted tabular-nums">{profile.maskedNumber}</span>
+    </span>
+  );
+}
+
+// The offer to go on with a report this device left unsent; whose it is, on a phone that keeps more than one number.
+function Resume({ profile, shared }: { readonly profile: Profile; readonly shared: boolean }) {
   const t = useText();
   const online = useOnline();
   const kept = useKept();
@@ -35,15 +45,17 @@ function Resume({ profile }: { readonly profile: Profile }) {
   const draft = profile.openDraft;
   if (draft === null) return null;
   const words = draft.followUpOf === null ? "resume" : "resume.followUp";
-  const hint = `resume-${draft.draftId}-signal`;
+  const title = `resume-${draft.draftId}`;
+  const [who, hint] = [`${title}-who`, `${title}-signal`];
   return (
     <section
-      aria-labelledby={`resume-${draft.draftId}`}
+      aria-labelledby={shared ? `${title} ${who}` : title}
       className="@container flex flex-col gap-3 rounded-dock bg-shoal p-4 md:p-6"
     >
-      <h2 id={`resume-${draft.draftId}`} className="text-heading">
+      <h2 id={title} className="text-heading">
         {t(`${words}.title`)}
       </h2>
+      {shared ? <Who id={who} profile={profile} /> : null}
       <p className="tabular-nums">{resumeLine(t, draft)}</p>
       {needSignal ? (
         <>
@@ -111,10 +123,7 @@ function Known({ profiles }: { readonly profiles: readonly Profile[] }) {
             key={profile.profileId}
             className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 last:border-b"
           >
-            <span id={`known-${profile.profileId}`} className="flex min-w-0 flex-col">
-              <span className="font-semibold">{profile.name}</span>
-              <span className="text-meta text-muted tabular-nums">{profile.maskedNumber}</span>
-            </span>
+            <Who id={`known-${profile.profileId}`} profile={profile} />
             <Form method="post" action="/report">
               <input type="hidden" name="profileId" value={profile.profileId} />
               <Button
@@ -232,7 +241,7 @@ export function ReportsScreen({
           </Notice>
         ) : null}
         {me?.knownReporters.map((profile) => (
-          <Resume key={profile.profileId} profile={profile} />
+          <Resume key={profile.profileId} profile={profile} shared={me.knownReporters.length > 1} />
         ))}
         {entries.length > 0 ? (
           <ol className="flex flex-col border-b border-line">
