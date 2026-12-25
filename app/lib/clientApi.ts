@@ -42,6 +42,9 @@ const json = <T>(response: Response) => response.json() as Promise<T>;
 
 export const getJson = <T>(path: string) => answerOf<T>(path, {}, json<T>);
 
+// A read whose answer alone counts: the service's health is the bare word "ok", no JSON.
+export const getOnly = (path: string) => answerOf<null>(path, {}, async () => null);
+
 export const postJson = <T>(path: string, body: unknown) => answerOf<T>(path, posted(body), json<T>);
 
 // A file kept behind a body, such as a photo of the work behind the tracking link's secret.

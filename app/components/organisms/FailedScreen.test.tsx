@@ -30,6 +30,9 @@ const lost = () => {
   throw new TypeError("Load failed");
 };
 
+// The service's own answer to how it is: a bare word, no JSON.
+const healthy = () => new Response("ok");
+
 const failedLoad = () => Promise.reject(new TypeError("Load failed"));
 
 afterEach(() => {
@@ -100,13 +103,13 @@ describe("a page that cannot be shown", () => {
     expect(load).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("link", { name: "Muat ulang" }));
     expect(status.textContent).toBe("");
-    await act(async () => answers[1]?.(Response.json({ ok: true })));
+    await act(async () => answers[1]?.(healthy()));
     expect(load).toHaveBeenCalledOnce();
     expect(asked).toHaveLength(1);
   });
 
   test("a page left open from the version before is loaded whole for its reader, once", async () => {
-    const [ask, load] = [vi.fn(async () => Response.json({ ok: true })), vi.fn()];
+    const [ask, load] = [vi.fn(async () => healthy()), vi.fn()];
     vi.stubGlobal("fetch", ask);
     vi.stubGlobal("location", { reload: load });
     history.replaceState({ key: "k", idx: 2 }, "");
@@ -144,7 +147,7 @@ describe("a page that cannot be shown", () => {
     expect(fireEvent.click(home)).toBe(false);
     expect(ask.mock.calls.map(([path]) => path)).toEqual(["/api/health"]);
     expect(go).not.toHaveBeenCalled();
-    await act(async () => answer(Response.json({ ok: true })));
+    await act(async () => answer(healthy()));
     expect(document.querySelector(".nav-progress")).toBeTruthy();
     expect(fireEvent.click(home)).toBe(false);
     expect([go.mock.calls, ask.mock.calls.length]).toEqual([[["/"]], 1]);

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { envelope } from "../../src/api/envelope";
-import { getJson, postForFile, postJson } from "./clientApi";
+import { getJson, getOnly, postForFile, postJson } from "./clientApi";
 
 const calls: [string, RequestInit][] = [];
 function answer(response: () => Response) {
@@ -30,6 +30,13 @@ describe("calls from the browser", () => {
     answer(() => new Response("foto"));
     const file = await postForFile("/tracking/photos", {});
     expect(file.kind === "ok" && (await file.body.text())).toBe("foto");
+  });
+
+  test("a read whose answer alone counts needs no JSON", async () => {
+    answer(() => new Response("ok"));
+    expect(await getOnly("/health")).toEqual({ kind: "ok", body: null });
+    answer(() => Response.json(envelope("request.unavailable"), { status: 503 }));
+    expect((await getOnly("/health")).kind).toBe("refused");
   });
 
   test("a refusal carries the API's envelope", async () => {

@@ -3,7 +3,7 @@ import { type MouseEvent, useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useNavigation, useRouteError } from "react-router";
 import { CopyError } from "../../../src/copy/catalogue";
 import { leavesPage, useAway } from "../../lib/away";
-import { getJson } from "../../lib/clientApi";
+import { getOnly } from "../../lib/clientApi";
 import { FAILED_TEXTS } from "../../lib/failedTexts";
 import { keepsEmergency } from "../../lib/hooks";
 import { isLost, withinTimeout } from "../../lib/network";
@@ -28,7 +28,7 @@ function Reload() {
   const moving = useNavigation().state !== "idle";
   const reload = useCallback(async () => {
     setBusy(true);
-    const answer = await getJson("/health");
+    const answer = await getOnly("/health");
     if (answer.kind === "ok") return globalThis.location.reload();
     setBusy(false);
     setTried(true);
@@ -77,7 +77,7 @@ function Home() {
     event.preventDefault();
     if (asking || away) return;
     setAsking(true);
-    const answer = await withinTimeout(getJson("/health"), HOME_WAIT_MS);
+    const answer = await withinTimeout(getOnly("/health"), HOME_WAIT_MS);
     setAsking(false);
     if (isLost(answer) || answer.kind !== "ok") return navigate("/");
     leave();
