@@ -3,9 +3,19 @@
 // them, so a removal never pairs two into a new tag character.
 const INVISIBLE = /[\p{Cf}\p{Cs}]/gu;
 
-// Words as a person sees them: compatibility forms folded and nothing invisible left. A family emoji
-// falls apart into its people.
-export const visible = (text: string): string => text.normalize("NFKC").replace(INVISIBLE, "");
+// The digits of any script come in runs of ten that begin at its zero.
+const FOREIGN_DIGIT = /(?![0-9])\p{Nd}/gu;
+function plainDigit(digit: string): string {
+  const code = digit.codePointAt(0) as number;
+  let before = 0;
+  while (/\p{Nd}/u.test(String.fromCodePoint(code - before - 1))) before += 1;
+  return String(before);
+}
+
+// Words as a person sees them: compatibility forms folded, digits of any script as 0 to 9, and nothing invisible left.
+// A family emoji falls apart into its people.
+export const visible = (text: string): string =>
+  text.normalize("NFKC").replace(INVISIBLE, "").replace(FOREIGN_DIGIT, plainDigit);
 
 // One space between words, no control characters, compatibility forms folded, nothing invisible.
 export function tidy(text: string): string {

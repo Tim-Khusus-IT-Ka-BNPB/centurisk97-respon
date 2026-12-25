@@ -216,7 +216,102 @@ describe("masking before the model and before storage", () => {
     expect(maskText("320101010101000", nobody)).toBe("320101010101000");
     expect(maskText("32010101010100012", nobody)).toBe("32010101010100012");
     expect(maskText("1.3201010101010001", nobody)).toBe("1.3201010101010001");
-    expect(maskText("3201010101010001,5", nobody)).toBe("3201010101010001,5");
+    expect(maskText("1,3201010101010001", nobody)).toBe("1,3201010101010001");
+    expect(maskText("32.01.01.010101-0001", nobody)).toBe("32.01.01.010101-0001");
+    expect(maskText("132.01.01.010101.0001", nobody)).toBe("132.01.01.010101.0001");
+    expect(maskText("32.01.01.010101.00012", nobody)).toBe("32.01.01.010101.00012");
+  });
+
+  test("a NIK beside a point, a decimal or anything else is one still", () => {
+    for (const [text, masked] of [
+      ["1.492512 3201010101010001 NIK ibu saya", "1.492512 [NIK] NIK ibu saya"],
+      ["3201010101010001 119.87", "[NIK] 119.87"],
+      ["119.87 3201010101010001", "119.87 [NIK]"],
+      ["3201010101010001 1.492512 124.841312", "[NIK] 1.492512 124.841312"],
+      ["3201010101010001,5", "[NIK],5"],
+      ["nik 32.01.01.010101.0001.", "nik [NIK]."],
+      ["nik 32-01-01-010101-0001 di 1.4925 124.8413", "nik [NIK] di 1.4925 124.8413"],
+      ["nik 32 01 01 010101 0001", "nik [NIK]"],
+    ] as const)
+      expect(maskText(text, nobody), text).toBe(masked);
+  });
+
+  test("an Indonesian mobile number in every spelling", () => {
+    for (const written of [
+      ...[
+        "0812 - 3456 - 7890",
+        "0812\u20133456\u20137890",
+        "0812 \u2014 3456 \u2014 7890",
+        "0812\u201334\u201356\u201378\u201390",
+      ],
+      ...[
+        "0812,3456,7890",
+        "0812/3456/7890",
+        "0812 / 3456 / 7890",
+        "0812_3456_7890",
+        "0812  3456  7890",
+        "0812 \t3456   7890",
+      ],
+      ...["0812\n3456\n7890", "0812 \r\n 3456 \r\n 7890", "0812.3456 - 7890", "+62 - 812 - 3456 - 7890"],
+      ...[
+        "62 812 - 3456 - 7890",
+        "62-812-3456-7890",
+        "62\u2013812\u20133456\u20137890",
+        "62 - 81234567890",
+        "08 1234 5678",
+      ],
+      ...["(0812) - 3456 - 7890", "(0812)\u20133456\u20137890", "(0812) 3456 - 7890", "0 8 1 2 3 4 5 6 7 8 9 0"],
+    ])
+      expect(maskText(`telp ${written} ya`, nobody), written).toBe("telp [nomor HP] ya");
+    expect(maskText("0812 3456 7890/0813 1111 2222, 081234567890,081311112222", nobody)).toBe(
+      "[nomor HP]/[nomor HP], [nomor HP],[nomor HP]",
+    );
+    for (const text of ["RT 08,09,10,11,12", "RT 08/09/10/11/12", "08,12,15,20,30 orang", "0812, 3456, 7890"])
+      expect(maskText(text, nobody), text).toBe(text);
+  });
+
+  test("the figure beside an Indonesian number stays", () => {
+    for (const number of ["081234567890", "0812 3456 7890", "0812-3456-789", "+62 812 3456 7890", "(0812) 3456 7890"])
+      for (const rest of [
+        ...[
+          " 2 orang tertimbun",
+          " 12 orang hanyut",
+          " 5 rumah roboh",
+          " 1.250 jiwa",
+          " 150 KK",
+          " 10.30",
+          " 25-12-2026",
+        ],
+        ...[
+          " 25/12",
+          " 1.5 meter",
+          " - 2 orang luka",
+          " / 3 korban",
+          "/12 orang",
+          ",3 orang hilang",
+          "\n3 orang hilang",
+        ],
+        ...[
+          "\n2. rumah rusak",
+          " - 5 ekor sapi",
+          " 3 perahu",
+          ", 3 orang",
+          " \u2013 40 rumah",
+          "-2 orang",
+          "\u20132 orang",
+          "  7 kk",
+        ],
+      ])
+        expect(maskText(`${number}${rest}`, nobody), number + rest).toBe(`[nomor HP]${rest}`);
+    expect(maskText("6281234567890 100 orang, 62 812 3456 7890 dan 123 orang", nobody)).toBe(
+      "[nomor HP] 100 orang, [nomor HP] dan 123 orang",
+    );
+    // Where the number would be too short without it, it was its own.
+    expect(maskText("0812 3456 78 orang", nobody)).toBe("[nomor HP] orang");
+    expect(maskText("(0812) 3456 78 orang", nobody)).toBe("[nomor HP] orang");
+    // An hour or a day that begins with 08 is no number, with its date or hour after it.
+    for (const text of ["jam 08.30 25-12-2026", "tanggal 08-12-2026 10.30", "jam 08.30 12/12/2026", "08 orang 1234567"])
+      expect(maskText(text, nobody), text).toBe(text);
   });
 
   test("ported pattern rules: email addresses", () => {

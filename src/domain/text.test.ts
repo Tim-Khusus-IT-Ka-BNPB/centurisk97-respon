@@ -10,6 +10,8 @@ describe("text helpers", () => {
     expect(visible("ban\u200Bjir\u200C di\u200D ru\u2060mah\uFEFF")).toBe("banjir di rumah");
     expect(visible("\u202Eharbmab\u202C \u2066x\u2069")).toBe("harbmab x");
     expect(visible("ｂａｎｊｉｒ\u00AD ２ orang")).toBe("banjir 2 orang");
+    // Arabic, Persian, Devanagari, Javanese and Balinese digits.
+    expect(visible("٠١٢٣٤٥٦٧٨٩ ۰۹ ०९ ꧐꧙ ᭐᭙ x")).toBe("0123456789 09 09 09 09 x");
     // Taking out what lies between two lone halves of a pair could join them into a tag character.
     expect(visible("a\uDB40\u200B\uDC41b")).toBe("ab");
     expect(visible("a\uDB40")).toBe("a");

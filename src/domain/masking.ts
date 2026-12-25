@@ -43,24 +43,28 @@ function ownNumberPattern(number: string | null): RegExp | null {
   return new RegExp(`(?<![\\d+])(?:\\((?=[^)]{1,7}\\)))?${lead}${national.join(BETWEEN)}(?!\\d)`, "g");
 }
 
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
-const PHONE_IN_BRACKETS = /\((?:\+62|62|0)[ .-]?8\d{1,3}\)[ .-]?\d{3,4}(?:[ .-]?\d{2,5}){1,2}(?!\d)/g;
+// Begun only where its run of letters begins, so a long run is read once.
+const EMAIL = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 // At most four digit groups, so a list of counts ("10 20 30 40 50") is never taken for an id,
-// nor are the two of a point ("1.492512 124.841312").
-const DIGIT_GROUPS = /(?<![\d.,])(?!\d{1,3}\.\d+ \d{1,3}\.\d)\d+(?:[ .-]\d+){0,3}(?!\d|[.,-]\d)/g;
+// nor are the two of a point ("1.492512 124.841312"). An id begins with its province's code: never with 0 or 628, as a
+// phone number and the figure after it do.
+const DIGIT_GROUPS = /(?<![\d.,])(?!0|62[ .-]?8)(?!\d{1,3}\.\d+ \d{1,3}\.\d)\d+(?:[ .-]\d+){0,3}(?!\d|[.,-]\d)/g;
 const NATIONAL_ID_DIGITS = 16;
-// The 0 of "-0.891712 119.870712" is no phone's: a decimal, with nothing or another decimal after it.
-const PHONE = /(?<![\d+])(?:\+62|62|0(?!\.\d+(?: \d{1,3}\.\d|(?![ .-]?\d))))[ .-]?8(?:[ .-]?\d){7,12}(?!\d)/g;
+// Those digits in one run, or as "32.01.01.010101.0001", whatever stands beside them; not the decimals of a figure.
+const NATIONAL_ID = /(?<!\d|\d[.,])(?!0|628)\d{16}(?!\d)|(?<!\d)\d\d([ .-])\d\d\1\d\d\1\d{6}\1\d{4}(?!\d)/g;
 
 // A number written in groups ends where digits of something else follow: a count, a date, an hour or a decimal.
 const COUNTED =
   "orang|jiwa|warga|korban|kk|keluarga|anak|bayi|balita|lansia|rumah|bangunan|unit|titik|buah|desa|rt|rw|ha|hektare?|km|m|meter|cm|jam|menit|hari|rb|ribu|jt|juta|(?:jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)\\p{L}*";
-const NEXT_FIGURE = [
-  `\\d{1,3}(?:\\.\\d{3})* ?(?:${COUNTED})(?!\\p{L})`,
-  "\\d{1,2}([-./])\\d{1,2}\\1(?:19|20)\\d\\d",
-  "\\d{1,3}\\.\\d+(?![ .-]?\\d)",
-  "\\d{1,2}[:/]\\d",
-].join("|");
+const nextFigure = (group: number) =>
+  [
+    `\\d{1,3}(?:\\.\\d{3})* ?(?:${COUNTED})(?!\\p{L})`,
+    `\\d{1,2}([-./])\\d{1,2}\\${group}(?:19|20)\\d\\d`,
+    "\\d{1,3}\\.\\d+(?![ .-]?\\d)",
+    "\\d{1,2}[:/]\\d",
+    // No number ends in a group of one, unless each digit stands alone: "5 ekor sapi".
+    "(?<!\\D\\d\\D{1,3})\\d \\p{L}",
+  ].join("|");
 // "+1.4925 124.8413" is a place, "+15.000.000" an amount and "+10 20 30 40" counts: no number in America has +10 or +11.
 const NO_NUMBER = [
   "1[01]",
@@ -70,7 +74,28 @@ const NO_NUMBER = [
 // A number of any country, written whole: + or 00, then 8 to 15 digits, in one run or in groups. The 00 of a ticket's
 // number, of an hour or of a decimal starts none.
 export const WHOLE_NUMBER = new RegExp(
-  `(?:\\((?=[^)]{1,7}\\)))?(?:(?<!\\d)\\+ ?|(?<![\\p{L}\\d#/-]|\\d[.,])(?<!(?:tiket|laporan|resi)[ :.]{1,3})00)(?!${NO_NUMBER})\\(?[1-9](?:\\d{7,14}|(?:(?! (?:${NEXT_FIGURE}))\\)?(?: ?[\u2010-\u2015-] ?|[ .])?\\(?\\d){7,14})(?!\\d)`,
+  `(?:\\((?=[^)]{1,7}\\)))?(?:(?<!\\d)\\+ ?|(?<![\\p{L}\\d#/-]|\\d[.,])(?<!(?:tiket|laporan|resi)[ :.]{1,3})00)(?!${NO_NUMBER})\\(?[1-9](?:\\d{7,14}|(?:(?!(?: | ?[\u2010-\u2015-] ?)(?:${nextFigure(1)}))\\)?(?: ?[\u2010-\u2015-] ?|[ .])?\\(?\\d){7,14})(?!\\d)`,
+  "giu",
+);
+
+// What people put between a number and what follows it: a space or some, a dash or a slash with or without them, a comma
+// with nothing after it, a new line.
+const APART = "[ \\t]{1,3}| ?[\u2010-\u2015/_-] ?|,|[ \\t]?\\r?\\n[ \\t]?";
+// Between its own groups too, where three digits or more follow: "0812 - 3456 - 7890", "0812,3456,7890".
+const GROUPED = `[ .\u2010-\u2015-]|(?:${APART})(?=\\d{3})`;
+const BRACKETED = "[ .\u2010-\u2015-]| [\u2010-\u2015-] ";
+// The digits after a number's start, up to the figure of something else. Where that leaves too few, it was its own.
+const upToFigure = (apart: string, digits: string, count: string) =>
+  `(?:(?:(?!(?:${APART})(?:${nextFigure(1)}))(?:${apart})?${digits})${count}|(?:(?:${apart})?${digits})${count})(?!\\d)`;
+// The 0 of "-0.891712 119.870712" is no phone's: a decimal, with nothing or another decimal after it. "08.30
+// 25-12-2026" is an hour and its date: a start that is split is of a number only while no other figure follows.
+const PHONE = new RegExp(
+  `(?<![\\d+])(?:\\+?62(?:${BRACKETED})?|0(?!\\.\\d+(?: \\d{1,3}\\.\\d|(?![ .-]?\\d)))[ .-]?)8` +
+    `(?:(?=\\d)${upToFigure(GROUPED, "\\d", "{7,12}")}|(?:(?! (?:${nextFigure(2)}))[ .-]?\\d){7,12}(?!\\d))`,
+  "giu",
+);
+const PHONE_IN_BRACKETS = new RegExp(
+  `\\((?:\\+62|62|0)[ .-]?8\\d{1,3}\\)(?:${BRACKETED})?\\d{3,4}${upToFigure(BRACKETED, "\\d{2,5}", "{1,2}")}`,
   "giu",
 );
 
@@ -85,6 +110,7 @@ export function maskText(text: string, reporter: Reporter): MaskedText {
     .replace(EMAIL, MASK_TOKENS.email)
     .replace(WHOLE_NUMBER, MASK_TOKENS.phoneNumber)
     .replace(PHONE_IN_BRACKETS, MASK_TOKENS.phoneNumber)
+    .replace(NATIONAL_ID, MASK_TOKENS.nik)
     .replace(DIGIT_GROUPS, (digits) =>
       digits.replace(/\D/g, "").length === NATIONAL_ID_DIGITS ? MASK_TOKENS.nik : digits,
     )
