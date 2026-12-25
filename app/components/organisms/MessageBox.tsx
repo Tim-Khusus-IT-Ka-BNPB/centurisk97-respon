@@ -95,13 +95,15 @@ function OpenBox() {
   const { draftId } = draft;
   const text = postedValue(posted, "text", unsent.get(draftId) ?? "");
   const count = useCharCount(text);
-  const onItsWay = String(useNavigation().formData?.get("text") ?? "");
+  // A form sent as files are comes back with the line ends of the web.
+  const onItsWay = String(useNavigation().formData?.get("text") ?? "").replaceAll("\r\n", "\n");
   const undo = envelope !== null && REFUSALS.has(envelope.error.code);
-  // A message on its way is unsent no longer; one that was not taken is so again, as the box holds it. A "kembali"
-  // that found nothing to undo is not worth keeping.
+  // A message on its way is unsent no longer, and what was added to it since is; one that was not taken is so again, as
+  // the box holds it. A "kembali" that found nothing to undo is not worth keeping.
   useEffect(() => {
-    if (onItsWay !== "") unsent.delete(draftId);
-    else if (posted?.text && !undo) unsent.set(draftId, (document.getElementById("text") as HTMLTextAreaElement).value);
+    const { value } = document.getElementById("text") as HTMLTextAreaElement;
+    if (onItsWay !== "") unsent.set(draftId, value.replace(onItsWay, ""));
+    else if (posted?.text && !undo) unsent.set(draftId, value);
   }, [onItsWay, posted, undo, draftId]);
   const busy = useBusy("message");
   const retryAt = envelope?.retryAt ? Date.parse(envelope.retryAt.utc) : null;

@@ -248,18 +248,18 @@ describe("the draft page", () => {
     lost = false;
     await press("Tidak ada semua");
     expect(box().value).toBe(", listrik mati");
+    // Sent again as it was, it leaves what was added to it since.
+    lost = true;
+    fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
+    await screen.findByRole("button", { name: "Kirim lagi" });
+    lost = false;
+    type(", listrik mati, dua rumah rusak");
+    await press("Kirim lagi");
+    expect(box().value).toBe(", dua rumah rusak");
     await press("Kirim pesan");
     expect(box().value).toBe("");
   });
 
-  test("a sent draft has no box and no resumed notice", async () => {
-    renderPage(
-      <DraftScreen
-        page={page({
-          ...SAMPLE_DRAFTS.sent,
-          notices: [{ kind: "resumed", copyKey: "notice.resumed", params: {}, retryAt: null }],
-        })}
-        acted={null}
   test("a card's answer over the limit leaves the focus on the card, a message over it brings it to the box", async () => {
     const refuse = (posted: DraftActionData["posted"]) => ({ envelope: { ...limit }, posted, networkLost: false });
     renderPage(<LivePage />, {
@@ -280,6 +280,14 @@ describe("the draft page", () => {
     await waitFor(() => expect(document.activeElement).toBe(box));
   });
 
+  test("a sent draft has no box and no resumed notice", async () => {
+    renderPage(
+      <DraftScreen
+        page={page({
+          ...SAMPLE_DRAFTS.sent,
+          notices: [{ kind: "resumed", copyKey: "notice.resumed", params: {}, retryAt: null }],
+        })}
+        acted={null}
       />,
     );
     await screen.findByTestId("ticket-number");
@@ -447,6 +455,27 @@ describe("what a photo leaves in place", () => {
     expect(screen.getByRole("region", { name: "Foto kejadian" })).not.toBe(region);
   });
 
+  test("while a photo is made ready no message goes: it would take the photo's turn", async () => {
+    // The phone never says where it is.
+    vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition: () => {} } });
+    open([at(3, []), at(4, [])]);
+    const camera = await screen.findByLabelText("Ambil foto");
+    const send = screen.getByRole("button", { name: "Kirim pesan" });
+    const take = (type: string) =>
+      fireEvent.change(camera, { target: { files: [new File([new Uint8Array(4)], "foto", { type })] } });
+    take("image/png");
+    await screen.findByText(/^Foto tidak terbaca/);
+    await waitFor(() => expect(send.getAttribute("aria-disabled")).toBeNull());
+    take("image/jpeg");
+    await waitFor(() => expect(send.getAttribute("aria-disabled")).toBe("true"));
+    fireEvent.change(box(), { target: { value: "air naik" } });
+    fireEvent.click(send);
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(send.getAttribute("aria-label")).toBe("Kirim pesan");
+    expect(box().value).toBe("air naik");
+    vi.unstubAllGlobals();
+  });
+
   test("the last photo taken back leaves the focus to the count", async () => {
     open([at(3, [first]), at(4, [])]);
     await screen.findByText("1 dari 10 foto");
@@ -475,27 +504,6 @@ describe("what a photo leaves in place", () => {
     camera.blur();
     fireEvent.click(lanjut);
     await screen.findByText("2 dari 10 foto");
-  test("while a photo is made ready no message goes: it would take the photo's turn", async () => {
-    // The phone never says where it is.
-    vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition: () => {} } });
-    open([at(3, []), at(4, [])]);
-    const camera = await screen.findByLabelText("Ambil foto");
-    const send = screen.getByRole("button", { name: "Kirim pesan" });
-    const take = (type: string) =>
-      fireEvent.change(camera, { target: { files: [new File([new Uint8Array(4)], "foto", { type })] } });
-    take("image/png");
-    await screen.findByText(/^Foto tidak terbaca/);
-    await waitFor(() => expect(send.getAttribute("aria-disabled")).toBeNull());
-    take("image/jpeg");
-    await waitFor(() => expect(send.getAttribute("aria-disabled")).toBe("true"));
-    fireEvent.change(box(), { target: { value: "air naik" } });
-    fireEvent.click(send);
-    fireEvent.keyDown(box(), { key: "Enter" });
-    expect(send.getAttribute("aria-label")).toBe("Kirim pesan");
-    expect(box().value).toBe("air naik");
-    vi.unstubAllGlobals();
-  });
-
     await waitFor(() => expect(document.activeElement).toBe(count));
     expect(scrolled).toEqual([camera.form, camera.form]);
     vi.restoreAllMocks();
