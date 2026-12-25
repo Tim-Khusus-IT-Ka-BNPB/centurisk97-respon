@@ -31,7 +31,13 @@ test("the seed passes; no source, date or place, or one broken place, does not",
 test("two of each kind at most within 30 km, nearest first, in upstream's order of kinds", () => {
   const here = { lat: 5.15, lon: 97.05 };
   // A tenth of a degree of latitude is 11.1 km.
-  const at = (kind: string, northKm: number, name: string) => [kind, here.lat + northKm / 111.2, here.lon, name, "112"];
+  const at = (kind: string, northKm: number, name: string) => [
+    kind,
+    here.lat + northKm / 111.2,
+    here.lon,
+    name,
+    `+62800${String(northKm * 1000).padStart(6, "0")}`,
+  ];
   const near = nearestFacilities(
     checkFacilityFile(
       file(
@@ -55,4 +61,34 @@ test("two of each kind at most within 30 km, nearest first, in upstream's order 
   expect(near[0]).toMatchObject({ lat: here.lat + 1 / 111.2, lon: here.lon });
   expect(NEAR).toEqual({ perKind: 2, maxKm: 30 });
   expect(nearestFacilities(checkFacilityFile(file(at("rs", 30, "Tepi"))) as FacilityFile, here)).toHaveLength(1);
+});
+
+test("a place the map holds twice is told once, so the next one has room", () => {
+  const here = { lat: 5.15, lon: 97.05 };
+  const names = (...places: readonly [northKm: number, name: string, phone: string, kind?: string][]) =>
+    nearestFacilities(
+      checkFacilityFile(
+        file(...places.map(([km, name, phone, kind = "rs"]) => [kind, here.lat + km / 111.2, here.lon, name, phone])),
+      ) as FacilityFile,
+      here,
+    ).map((one) => one.name);
+  // The same number, however it is written and whatever the name, near or far.
+  expect(
+    names(
+      [0.4, "RS HERMINA", "+622180191223"],
+      [0.5, "IGD Hermina", "+622180191223"],
+      [20, "Klinik Hermina", "02180191223"],
+      [21, "RS Budi", "+622180191220"],
+    ),
+  ).toEqual(["RS HERMINA", "RS Budi"]);
+  // The same name a short walk apart is one place under two numbers; farther off it is another.
+  expect(
+    names([1, "RS. Permata Bunda", "+62800001"], [1.9, "rs permata bunda", "+62800002"], [3, "RS C", "113"]),
+  ).toEqual(["RS. Permata Bunda", "RS C"]);
+  expect(names([1, "Polsek", "+62800001"], [2.1, "Polsek", "+62800002"])).toEqual(["Polsek", "Polsek"]);
+  expect(names([1, "RS 1", "+62800001"], [1.1, "RS 2", "+62800002"])).toEqual(["RS 1", "RS 2"]);
+  // Two kinds may share a number.
+  expect(names([1, "RS A", "113"], [1, "Damkar A", "113", "damkar"])).toEqual(["RS A", "Damkar A"]);
+  // With no name nobody can tell whose number it is.
+  expect(names([0.1, "", "1500799"], [0.2, "RSIA Bunda", "1500799"])).toEqual(["RSIA Bunda"]);
 });
