@@ -14,19 +14,20 @@ export function LifeLine({
   readonly quiet?: boolean;
 }) {
   const t = useText();
+  const words = <p className={cn("min-w-0 text-meta", !quiet && "md:text-body")}>{t(textKey)}</p>;
   return (
     <div
       className={cn(
         "@container",
         quiet
           ? // The words that scroll under it fade out over it, never cut through.
-            "sticky bottom-0 border-t border-line bg-surface pt-4 pb-6 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-surface"
+            "sticky bottom-0 border-t border-line bg-surface py-4 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-surface"
           : "rounded-control bg-signal-tint p-2.5 md:p-3",
       )}
     >
-      {titleKey === undefined ? null : <p className="pb-1 font-bold">{t(titleKey)}</p>}
+      {/* Under a title the words take the whole width: beside the button they would stand twice as high. */}
       <div className="flex items-center justify-between gap-3 @max-[13rem]:flex-col @max-[13rem]:items-stretch">
-        <p className={cn("min-w-0 text-meta", !quiet && "md:text-body")}>{t(textKey)}</p>
+        {titleKey === undefined ? words : <p className="min-w-0 font-bold">{t(titleKey)}</p>}
         {/* In little room the button is its number alone; its name stays whole. */}
         <a
           href="tel:112"
@@ -38,6 +39,7 @@ export function LifeLine({
           <span className="hidden @actions:inline">{t("notice.lifeLine.call")}</span>
         </a>
       </div>
+      {titleKey === undefined ? null : <div className="pt-1">{words}</div>}
     </div>
   );
 }
