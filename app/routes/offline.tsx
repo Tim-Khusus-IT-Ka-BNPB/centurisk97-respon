@@ -23,9 +23,12 @@ export const loader = ({ request, context }: Route.LoaderArgs) => ({
   nonce: context.nonce,
 });
 
-// Its one line of script: an empty address drops what follows a #, which is all a tracking link has.
+// Its script. A press asks for the page again: an empty address drops what follows a #, which is all a tracking link
+// has. So does the signal's return, once each time it comes back: the page asked for opens, and what waits on this
+// phone goes from there.
 const RELOAD =
-  'document.getElementById("reload").addEventListener("click",function(e){e.preventDefault();location.reload()})';
+  'document.getElementById("reload").addEventListener("click",function(e){e.preventDefault();location.reload()});' +
+  'addEventListener("online",function(){location.reload()})';
 
 function OfflineScreen() {
   const t = useText();

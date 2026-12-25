@@ -100,7 +100,7 @@ describe("route modules", () => {
     const loaderData = offline.loader({ request: visit(), context: { nonce: "n" } } as Args);
     renderPage(routeElement(OfflineRoute, { loaderData }), { path: "/feed" });
     expect(await screen.findByRole("heading", { name: "Tidak ada sinyal" })).toBeTruthy();
-    // Of an empty address, so of its own; its one line of script asks for it with what follows a # too.
+    // Of an empty address, so of its own; its script asks for it with what follows a # too.
     const again = screen.getByText("Muat ulang");
     expect([again.id, again.getAttribute("href")]).toEqual(["reload", ""]);
     const script = document.querySelector("script[nonce]") as HTMLScriptElement;
@@ -109,6 +109,11 @@ describe("route modules", () => {
     new Function("location", script.textContent as string)({ reload });
     expect(fireEvent.click(again)).toBe(false);
     expect(reload).toHaveBeenCalledOnce();
+    // Nothing else asks for it but the signal that comes back.
+    dispatchEvent(new Event("offline"));
+    expect(reload).toHaveBeenCalledOnce();
+    dispatchEvent(new Event("online"));
+    expect(reload).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("link", { name: "Ke halaman awal" }).getAttribute("href")).toBe("/");
   });
 
