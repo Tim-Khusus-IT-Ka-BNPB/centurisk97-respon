@@ -63,7 +63,9 @@ let going: { readonly clientId: string; readonly arrived: boolean } | null = nul
 
 // Those the desk does not have yet, the oldest first.
 export const waitingReports = (): OfflineReport[] =>
-  keptReports().filter((one) => !one.arrived && !(going?.arrived && going.clientId === one.clientId));
+  keptReports().filter(
+    (one) => !one.arrived && !(going?.arrived && going.clientId === one.clientId) && !live.has(one.clientId),
+  );
 
 // Those their reporter took off this phone: nothing read for one later brings it back.
 const removed = new Set<string>();
@@ -282,7 +284,8 @@ let quietUntilMs = 0;
 const quiet = new Map<string, number>();
 let photosQuietUntilMs = 0;
 
-const goesNow = (one: OfflineReport) => goesByItself(one) && (quiet.get(one.clientId) ?? 0) <= Date.now();
+const goesNow = (one: OfflineReport) =>
+  goesByItself(one) && !live.has(one.clientId) && (quiet.get(one.clientId) ?? 0) <= Date.now();
 
 // How long a send may take before the phone keeps what it sent and tries again later: a photo is far larger than a
 // point, and one that did arrive is kept once.
@@ -308,6 +311,21 @@ async function postEmergency(body: {
 
 // Sent at once it is no kept report: only its id goes with the point, so a repeat gives one ticket.
 export const postLive = ({ takenAtMs: _saved, ...point }: OfflineReport) => postEmergency(point);
+
+// On its way at once by the press itself: no run sends it a second time meanwhile, and no page tells it as waiting.
+const live = new Set<string>();
+
+// A new report goes at once. It is kept before, so a page closed with no answer yet loses nothing, and it stays kept
+// unless the desk's answer is final.
+export async function sendLive(report: OfflineReport): Promise<Answer<OneTapSent>> {
+  live.add(report.clientId);
+  keepReport(report);
+  const answer = await postLive(report);
+  live.delete(report.clientId);
+  if (answer.kind === "ok" || (answer.kind === "refused" && !keepsTap(answer))) dropReport(report.clientId);
+  else tell();
+  return answer;
+}
 
 // Whether a tap refused now is kept and sent again by itself: the service failed, or the network this phone shares
 // with others sent too many. A limit of the phone or the number itself is told instead.

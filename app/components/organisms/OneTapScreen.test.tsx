@@ -114,8 +114,11 @@ describe("one tap", () => {
     draw("/emergency?ketuk=1");
     expect(await screen.findByText("Mengirim titik lokasi...")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tunggu sebentar..." })).toBeTruthy();
+    // A page closed now loses nothing: the next one sends it.
+    expect(JSON.parse(localStorage.getItem("respon-offline-reports") as string)).toHaveLength(1);
     await act(async () => finish(Response.json(SENT, { status: 201 })));
     expect(await screen.findByText(/Terkirim ke meja BNPB/)).toBeTruthy();
+    expect(localStorage.getItem("respon-offline-reports")).toBeNull();
   });
 
   test.each([

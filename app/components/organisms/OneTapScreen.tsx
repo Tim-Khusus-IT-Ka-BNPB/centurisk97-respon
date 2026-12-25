@@ -20,8 +20,8 @@ import {
   photoText,
   postKept,
   postKeptPhoto,
-  postLive,
   sendKept,
+  sendLive,
   sendWhileOpen,
   waitingReports,
   whyItWaits,
@@ -47,16 +47,16 @@ async function sendPoint(onSending: () => void): Promise<Step> {
   const read = await readPosition();
   if (read.kind !== "read") return { kind: "noPosition", reason: read.kind };
   const report = newReport(read.position);
-  const kept = (): Step => {
+  const kept = { kind: "kept", report, limit: null } as const;
+  if (navigator.onLine === false) {
     keepReport(report);
-    return { kind: "kept", report, limit: null };
-  };
-  if (navigator.onLine === false) return kept();
+    return kept;
+  }
   onSending();
-  const answer = await postLive(report);
+  const answer = await sendLive(report);
   if (answer.kind === "ok") return { kind: "sent", sent: answer.body };
   if (answer.kind === "refused" && !keepsTap(answer)) return { kind: "refused", envelope: answer.envelope };
-  return kept();
+  return kept;
 }
 
 // What a kept report tells now, from what it told before: a photo is read while the rest is filled in.

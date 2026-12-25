@@ -15,6 +15,7 @@ import {
   postLive,
   removeReport,
   sendKept,
+  sendLive,
   sendWhileOpen,
   waitingReports,
   watchKept,
@@ -322,6 +323,31 @@ describe("what a tap that was not taken becomes", () => {
     [422, "request.invalidFields", false],
   ] as const)("%i %s is kept: %s", (status, code, kept) => {
     expect(keepsTap(refusal(status, code))).toBe(kept);
+  });
+
+  test("it is kept before it goes, so a page closed without an answer loses nothing, and dropped at a final answer", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = resolve)));
+    const stored = () => JSON.parse(localStorage.getItem("respon-offline-reports") ?? "[]").length;
+    // The reporter may be on another page by the time it ends.
+    const shown = vi.fn(() => waitingReports().length);
+    const leave = watchKept(shown);
+    for (const [status, body, left] of [
+      [201, SENT, 0],
+      [429, envelope("limit.oneTap.device"), 0],
+      [503, envelope("request.unavailable"), 1],
+    ] as const) {
+      const sending = sendLive(report("pressed"));
+      // On its way: this page neither tells it as waiting nor sends it a second time.
+      expect([stored(), waitingReports()]).toEqual([1, []]);
+      const post = vi.fn();
+      expect((await sendKept(post, vi.fn())).left).toBe(1);
+      expect(post).not.toHaveBeenCalled();
+      answer(Response.json(body, { status }));
+      expect((await sending).kind).toBe(status === 201 ? "ok" : "refused");
+      expect([stored(), shown.mock.results.at(-1)?.value]).toEqual([left, left]);
+    }
+    leave();
   });
 
   test("an answer that takes over 15 s is not waited for, a photo's over 60 s", async () => {
