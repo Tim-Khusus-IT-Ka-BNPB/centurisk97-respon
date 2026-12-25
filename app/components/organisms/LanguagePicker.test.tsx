@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useLocation } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { STRAY_MS } from "../../lib/strayPress";
@@ -55,7 +55,8 @@ const FAILED = "Belum tersimpan. Periksa sambungan internet, lalu coba lagi.";
 const busy = () => document.querySelector(".nav-progress");
 const said = () => document.querySelector("p[role=status]")?.textContent;
 // The page's data, read before the page is drawn anew.
-const read = { asked: [] as string[], answer: (): Response => new Response() };
+const come = (status = 200) => new Response(null, { status, headers: { "X-Remix-Response": "yes" } });
+const read = { asked: [] as string[], answer: () => come() };
 // The service's answers to the languages posted, given when the test says so.
 function service() {
   const posts: { body: string; answer: (type: string) => void; drop: () => void }[] = [];
@@ -91,7 +92,7 @@ async function openDialog(loader = () => null as unknown, onLost?: (lost: boolea
 describe("a language pressed", () => {
   afterEach(() => {
     read.asked.length = 0;
-    read.answer = () => new Response();
+    read.answer = () => come();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
@@ -178,6 +179,11 @@ describe("a language pressed", () => {
       expect(await within(dialog).findByText(FAILED)).toBeTruthy();
     }
     expect([read.asked, drawn, close.mock.calls.length]).toEqual([["/_root.data", "/_root.data"], 1, 0]);
+    // A page that says there is nothing at its address comes as any other.
+    read.answer = () => come(404);
+    fireEvent.click(name("English"));
+    await act(async () => posts[2]?.answer("opaqueredirect"));
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
   });
 
   test("one not kept once its dialog was closed is said on the page", async () => {
@@ -210,8 +216,16 @@ describe("a language pressed", () => {
     // At the foot of the screen, however far down the list the name stands.
     expect((await screen.findByText(FAILED)).className).toMatch(/sticky .* bottom-\[/);
     expect(screen.getByText("/language")).toBeTruthy();
+    // Kept, but the page to go back to cannot be read: the chooser stays and says so.
+    read.answer = () => new Response(null, { status: 503 });
     fireEvent.click(name);
     await act(async () => posts[1]?.answer("opaqueredirect"));
+    const line = await screen.findByText(FAILED);
+    expect([screen.getByText("/language").tagName, line.className.includes("sticky")]).toEqual(["OUTPUT", true]);
+    expect(name.className).toContain("scroll-mb-");
+    read.answer = () => come();
+    fireEvent.click(name);
+    await act(async () => posts[2]?.answer("opaqueredirect"));
     expect(await screen.findByText("/help?open=q-after-track")).toBeTruthy();
   });
 });

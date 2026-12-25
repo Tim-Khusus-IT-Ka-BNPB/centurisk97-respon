@@ -64,7 +64,8 @@ describe("theme switch", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("belum"));
     expect(button.getAttribute("aria-label")).toBe("Pakai tema terang");
     expect(loader).toHaveBeenCalledTimes(1);
-    vi.stubGlobal("fetch", async () => ({ type: "opaqueredirect" }));
+    const come = { type: "opaqueredirect", status: 200, headers: new Headers({ "X-Remix-Response": "yes" }) };
+    vi.stubGlobal("fetch", async () => come);
     fireEvent.click(button);
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(""));
     expect(button.getAttribute("aria-label")).toBe("Pakai tema gelap");
