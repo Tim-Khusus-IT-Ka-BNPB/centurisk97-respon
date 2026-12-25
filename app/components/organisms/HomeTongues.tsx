@@ -160,7 +160,7 @@ function Pick({
 }
 
 // The country as a quiet map, each language named where it is spoken. Four can be picked to read an example in them.
-function TongueMap({ onPick, onReach }: { readonly onPick: () => void; readonly onReach: (at: boolean) => void }) {
+function TongueMap({ onPick, onLeave }: { readonly onPick: () => void; readonly onLeave: () => void }) {
   const t = useText();
   return (
     <div className="@container mx-[calc(50%-50vw)]">
@@ -204,8 +204,7 @@ function TongueMap({ onPick, onReach }: { readonly onPick: () => void; readonly 
         </ul>
         <fieldset
           aria-label={t("app.language.label")}
-          onFocus={() => onReach(true)}
-          onBlur={() => onReach(false)}
+          onBlur={onLeave}
           className="flex flex-wrap gap-2 px-4 pt-4 @min-[18rem]:block @min-[18rem]:p-0"
         >
           {EXAMPLES.map((example, index) => (
@@ -279,7 +278,7 @@ export function HomeTongues() {
       <h2 id="tongues" className="text-display text-balance">
         {t("home.tongues.title")}
       </h2>
-      <TongueMap onPick={pick} onReach={setPicking} />
+      <TongueMap onPick={pick} onLeave={() => setPicking(false)} />
       <div
         ref={examples}
         aria-live={picking ? "polite" : undefined}

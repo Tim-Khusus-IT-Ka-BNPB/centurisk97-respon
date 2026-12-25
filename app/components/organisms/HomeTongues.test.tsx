@@ -89,13 +89,13 @@ test("the example is read out as it is picked, and not when the page's own langu
   const live = () => examples()[0]?.parentElement?.getAttribute("aria-live");
   const minang = screen.getByRole("radio", { name: "Minang" });
   expect(live()).toBeFalsy();
+  // Nor as the keyboard goes by.
   fireEvent.focus(minang);
+  expect(live()).toBeFalsy();
+  fireEvent.click(minang);
   expect(live()).toBe("polite");
   fireEvent.blur(minang);
   expect(live()).toBeFalsy();
-  // A press that brings no focus, as in Safari.
-  fireEvent.click(minang);
-  expect(live()).toBe("polite");
 });
 
 test("every language the site speaks is named on the map, and the regional ones in words, by the list's own names", () => {
