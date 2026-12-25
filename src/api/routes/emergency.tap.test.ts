@@ -522,6 +522,18 @@ describe("one tap", () => {
     expect(report.offline).toEqual({ savedAt: null, late: false });
   });
 
+  test("one kept by a page that slept for hours is late for all that page measured, and holds back no tap now", async () => {
+    const phone = await boundPhone();
+    const takenAtMs = clock.now() - 5 * 3_600_000;
+    const kept = { takenAtMs, sentAtMs: clock.now(), ageMs: 1153, clientId: crypto.randomUUID() };
+    const sent = await tap(phone, { ...HERE, ...kept });
+    const ticket = (sent.json as { ticketNumber: string }).ticketNumber;
+    expect((await emergencies()).some((one) => one.ticketNumber === ticket)).toBe(false);
+    const report = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticket}`)).json);
+    expect(report.offline).toMatchObject({ savedAt: { utc: new Date(takenAtMs).toISOString() }, late: true });
+    expect((await tap(phone, { ...HERE, clientId: crypto.randomUUID() })).status).toBe(201);
+  });
+
   test("opens again after 30 minutes, named in the refusal; two at once send one", async () => {
     const phone = await boundPhone();
     const both = await Promise.all([tap(phone), tap(phone)]);

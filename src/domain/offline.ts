@@ -13,7 +13,7 @@ export const LATE_MS = 2 * HOUR_MS;
 export const keptTooLong = (savedMs: number, nowMs: number): boolean => savedMs < nowMs - KEPT_MS;
 
 // A phone's time the service can believe: no more than 5 minutes ahead, no more than 14 days old.
-function believable(ms: number | undefined, nowMs: number): ms is number {
+export function believable(ms: number | undefined, nowMs: number): ms is number {
   const at = ms ?? Number.NaN;
   return at <= nowMs + AHEAD_MS && !keptTooLong(at, nowMs);
 }
@@ -28,11 +28,12 @@ export function offlineMark(
   savedMs: number | undefined,
   sentByPhoneMs: number | undefined,
   nowMs: number,
-  // How long ago it was made, as the page it was made in measured it: no clock put right since makes it late.
+  // How long ago it was made, as the page it was made in measured it. That measure may stand still while the phone
+  // sleeps, so it tells only of a report whose saved time is no use.
   ageMs?: number,
 ): OfflineMark {
-  if (ageMs !== undefined) return { savedAt: believable(savedMs, nowMs) ? savedMs : null, late: ageMs > LATE_MS };
   if (!believable(savedMs, nowMs)) {
+    if (ageMs !== undefined) return { savedAt: null, late: ageMs > LATE_MS };
     const at = savedMs ?? nowMs;
     return { savedAt: null, late: keptTooLong(at, nowMs) && Math.abs((sentByPhoneMs ?? nowMs) - at) > LATE_MS };
   }

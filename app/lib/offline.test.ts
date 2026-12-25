@@ -6,6 +6,7 @@ import {
   dropReport,
   hasNoSender,
   isAtDesk,
+  isFresh,
   isStored,
   type KeptPhoto,
   keepReport,
@@ -650,6 +651,16 @@ describe("while a page is open", () => {
     dispatchEvent(new Event("online"));
     expect(send).not.toHaveBeenCalled();
     leave();
+  });
+
+  test("one this page kept while the phone slept for hours is as old as the phone's clock says", async () => {
+    vi.useFakeTimers();
+    const made = newReport({ lat: 5.1, lon: 97, accuracy: 12, readAt: 1 }, "sender-1");
+    vi.setSystemTime(Date.now() + 2 * 3_600_000);
+    expect(isFresh(made)).toBe(true);
+    // The page's own measure stood still.
+    vi.setSystemTime(Date.now() + 1);
+    expect(isFresh(made)).toBe(false);
   });
 
   test("the one its reporter pressed goes first, and has a run of its own when it came too late for one", async () => {

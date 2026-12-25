@@ -1,6 +1,6 @@
 import type { OneTapSent } from "../../src/contract/emergency";
 import type { ErrorEnvelope } from "../../src/contract/errors";
-import { keptTooLong, LATE_MS } from "../../src/domain/offline";
+import { believable, keptTooLong, LATE_MS } from "../../src/domain/offline";
 import { type Answer, postForm, postJson } from "./clientApi";
 import type { Position } from "./device";
 import { isLost, withinTimeout } from "./network";
@@ -36,7 +36,8 @@ export type OfflineReport = {
 
 const KEY = "respon-offline-reports";
 
-// When each report of this page was made, by a measure no clock put right in between can change.
+// When each report of this page was made, by a measure no clock put right in between can change. It may stand still
+// while the phone sleeps.
 const madeAt = new Map<string, number>();
 
 // A report of the point the phone read now, under an id of its own and the one who reports.
@@ -50,8 +51,13 @@ const measuredAge = (clientId: string): number | undefined => {
   const made = madeAt.get(clientId);
   return made === undefined ? undefined : Math.round(performance.now() - made);
 };
-// How long ago it was made: one an earlier page made, only the phone's clock can say.
-const ageOf = (one: OfflineReport): number => measuredAge(one.clientId) ?? Date.now() - one.takenAtMs;
+// How long ago it was made, as the desk judges it: by the phone's clock, and by this page's measure where that clock
+// cannot be right about it.
+function ageOf({ clientId, takenAtMs }: OfflineReport): number {
+  const nowMs = Date.now();
+  const measured = believable(takenAtMs, nowMs) ? undefined : measuredAge(clientId);
+  return measured ?? nowMs - takenAtMs;
+}
 
 // Whether it still tells of an emergency now: later than that it rings at no desk.
 export const isFresh = (one: OfflineReport): boolean => ageOf(one) <= LATE_MS;
@@ -422,8 +428,8 @@ export const turnsDownTap = (answer: Answer<unknown>): answer is Refusal =>
   answer.kind === "refused" && !keepsTap(answer) && !lacksSender(answer);
 
 // A report kept on the phone goes with when it was saved and when it is sent, both by the phone's
-// clock, and with how old it is by this page's own measure when it was made here: the desk marks one more than 2 hours
-// late and does not ring for it (LR-09).
+// clock, and with how old it is by this page's own measure when it was made here, for a clock put right meanwhile: the
+// desk marks one more than 2 hours late and does not ring for it (LR-09).
 export const postKept = ({ photos: _photos, arrived: _arrived, refused: _refused, ...report }: OfflineReport) =>
   postEmergency({ ...report, sentAtMs: Date.now(), ageMs: measuredAge(report.clientId) });
 export const postKeptPhoto: PostPhoto = async (clientId, index, photo, savedAtMs) => {
