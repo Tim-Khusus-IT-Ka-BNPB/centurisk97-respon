@@ -18,9 +18,9 @@ const COUNT_WORDS: readonly (readonly [FieldId, string])[] = [
   ["housesFlooded", "terendam"],
   ["healthFacilities", "fasilitas kesehatan|puskesmas"],
   ["worshipPlaces", "tempat ibadah|masjid|gereja"],
-  ["dead", "meninggal(?: dunia)?|tewas|wafat|korban jiwa"],
+  ["dead", "meninggal(?: dunia)?|tewas|wafat|korban jiwa|md\\b"],
   ["missing", "hilang"],
-  ["injured", "luka-luka|(?:ter)?luka(?: (?:berat|ringan|parah|sedang))?"],
+  ["injured", "luka-luka|(?:ter)?luka(?: (?:berat|ringan|parah|sedang))?|ll\\b"],
   ["displacedPeople", "(?<!keluarga |kk )(?:mengungsi|pengungsi)"],
   ["schools", "sekolah"],
   ["roads", "jalan|jembatan"],
@@ -46,6 +46,7 @@ const WORD =
   "(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|belas|puluh|ratus|ribu)";
 const NUMBER = `((?<!\\d|\\d\\.)\\d[\\d.]*|(?<!${WORD} )${WORD}(?: ${WORD})*)`;
 const UNITS = "orang|jiwa|kk|keluarga|rumah|unit|titik|buah";
+const PEOPLE = "warga|wrg|org";
 
 // A figure that measures, says when or is told in thousands counts nothing as it stands: "terendam 50 cm", "hilang 3
 // hari", "terendam 25 desember", "mengungsi 2 ribu". "Meninggal 2 jam 5" and "hilang 2 hari ini" count two.
@@ -60,7 +61,7 @@ const NAMES_NOBODY =
   "kelas|sdn?|sm[pak]n?|mtsn?|negeri|rp|magnitudo|(?:ber)?(?:umur|usia)(?:nya)?(?: (?:sekitar|kira-kira))?";
 const NAMED_BY =
   `(?=[\\da-z])(?<!\\d[.:/]?|\\b(?:${NAMES})[ .:]*)` +
-  `(?:(?<!\\b(?:${NAMES_NOBODY})[ .:]*)|(?=[\\d.]+ (?:orang|jiwa|warga|korban|kk|keluarga)\\b))`;
+  `(?:(?<!\\b(?:${NAMES_NOBODY})[ .:]*)|(?=[\\d.]+ (?:orang|jiwa|${PEOPLE}|korban|kk|keluarga)\\b))`;
 
 // How many more, not how many in all: "tambah 2 orang meninggal lagi", "ada 2 lagi yang hilang". "Bertambah jadi 5" and
 // "tinggal 2 orang lagi" tell of all.
@@ -112,11 +113,11 @@ export function refusedFields(message: string): readonly FieldId[] {
 const WORDS_COUNTED = COUNT_WORDS.map(([, words]) => words).join("|");
 const NO_FIELD = "korban|rusak|roboh|rubuh|ambruk|hancur|retak|putus|jebol|hanyut|terbakar|tertimbun|tertimpa|terjebak";
 const COUNTED = new RegExp(
-  `(?:(?:(?<none>tidak ada (?:yang )?)|${NAMED_BY}(?<before>${NUMBER}) (?:(?:${UNITS}|warga|korban) ?)?(?:(?:yang|yg) )?)?` +
+  `(?:(?:(?<none>tidak ada (?:yang )?)|${NAMED_BY}(?<before>${NUMBER}) (?:(?:${UNITS}|${PEOPLE}|korban) ?)?(?:(?:yang|yg) )?)?` +
     `(?<![a-z])(?:${COUNT_WORDS.map(([fieldId, words]) => `(?<${fieldId}>${words})`).join("|")})` +
     `|(?:${NAMED_BY}${NUMBER} rumah )?(?<![a-z])(?:${NO_FIELD}))` +
     `(?:(?=(?<gap>(?: ?[:=] ?| )(?:sebanyak |berjumlah |ada |jadi )?)(?<after>\\d[\\d.]*(?!\\.?\\d|${NO_COUNT})` +
-    `|${WORD}(?: ${WORD})*(?= ?(?:[,.;:!?]|$)| (?:${UNITS}|warga|dan|${WORDS_COUNTED}|${NO_FIELD})\\b)))|)`,
+    `|${WORD}(?: ${WORD})*(?= ?(?:[,.;:!?]|$)| (?:${UNITS}|${PEOPLE}|dan|${WORDS_COUNTED}|${NO_FIELD})\\b)))|)`,
   "g",
 );
 // "Jembatan 2 rusak berat" counts bridges.
