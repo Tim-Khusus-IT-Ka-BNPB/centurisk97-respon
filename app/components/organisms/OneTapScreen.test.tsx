@@ -335,8 +335,8 @@ describe("with no signal", () => {
           })
         : Response.json(envelope("request.refused"), { status: 409 }),
     );
-    draw();
-    fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    // The press was on the home: here the older one is what the button would send.
+    draw("/emergency?ketuk=1");
     await screen.findByRole("button", { name: "Coba lagi" });
     await act(async () => older(Response.json(SENT, { status: 201 })));
     expect(screen.queryByText(/^Terkirim ke meja BNPB/)).toBeNull();
