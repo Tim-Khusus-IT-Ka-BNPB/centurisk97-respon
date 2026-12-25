@@ -28,10 +28,10 @@ const shown = (selector: string) =>
 const PAD = 6;
 // The card's own distance from the screen's edge.
 const MARGIN = 16;
-// A screen lower than this, in the size of the letters read, as at 400% zoom or with large text, has no room for
-// the part lit beside the card's words: the words come first.
-const LOW_REM = 20;
-const isLow = () => innerHeight < LOW_REM * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+// Fewer of a step's words in sight than this, in the size of the letters read, as on a low screen, at 400% zoom or with
+// large text, and there is no room for the part lit beside them: the words come first.
+const WORDS_REM = 12;
+const leastWords = () => WORDS_REM * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
 // The phone's status bar, where the page reaches under it (the iOS app): the body starts below it.
 const statusBar = () => Number.parseFloat(getComputedStyle(document.body).paddingTop) || 0;
 
@@ -43,6 +43,7 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
   const [at, setAt] = useState(0);
   const light = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
+  const words = useRef<HTMLDivElement>(null);
   const [lit, setLit] = useState(false);
   // The card stands where the screen has more room beside the part lit: over the phone's bar, under anything else.
   const [above, setAbove] = useState(false);
@@ -78,11 +79,12 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
       const under = innerHeight - rect.bottom;
       setAbove(over > under);
       // No higher than the room there, so the part stays seen; its words then scroll, with the buttons in sight. Where
-      // large letters leave next to no room it still takes the better half of the screen.
-      const room = Math.max(over, under) - MARGIN - 2 * PAD;
-      (card.current as HTMLElement).style.maxHeight = isLow()
-        ? ""
-        : `${Math.round(Math.max(room, innerHeight * 0.6))}px`;
+      // the part leaves next to no room it still takes the better half of the screen, and the whole of it where that
+      // leaves the words, over the buttons, next to none.
+      const height = Math.round(Math.max(Math.max(over, under) - MARGIN - 2 * PAD, innerHeight * 0.6));
+      const left = height - (ways.current as HTMLDivElement).offsetHeight;
+      const needed = Math.min((words.current as HTMLDivElement).scrollHeight, leastWords());
+      (card.current as HTMLElement).style.maxHeight = left < needed ? "" : `${height}px`;
     };
     measure();
     addEventListener("resize", measure);
@@ -134,7 +136,7 @@ export function SigapTour({ onClose }: { readonly onClose: () => void }) {
           >
             {/* Read out as it changes, its buttons not: the focus stays on the one that changed it. */}
             <div aria-live="polite" className="flex min-h-0 flex-col">
-              <div key={step.key} className="flex min-h-0 flex-col gap-2 overflow-y-auto px-4 pt-4 pb-2">
+              <div key={step.key} ref={words} className="flex min-h-0 flex-col gap-2 overflow-y-auto px-4 pt-4 pb-2">
                 <p className="text-meta text-muted tabular-nums">
                   {t("sigap.tour.of", { n: at + 1, total: steps.length })}
                 </p>

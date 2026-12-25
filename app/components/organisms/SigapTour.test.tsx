@@ -172,22 +172,23 @@ test("the card stands where there is room beside the part lit, no higher than th
   place(20, innerHeight);
   go("Lanjut");
   expect(stands()).toEqual([false, true, `${Math.round(innerHeight * 0.6)}px`]);
-  // On a screen as low as 400% zoom makes it, the words take the whole height.
+  // Where that leaves the words, over the buttons, less than 12 letters' height, they take the whole height.
   const height = innerHeight;
   const turn = (to: number) => {
     window.innerHeight = to;
     fireEvent(window, new Event("resize"));
+    return words().style.maxHeight;
   };
-  turn(319);
-  expect(words().style.maxHeight).toBe("");
-  turn(320);
-  expect(words().style.maxHeight).toBe("192px");
-  // Letters twice as large make a small phone's screen as low.
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(100);
+  const needed = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(500);
+  expect([turn(486), turn(485)]).toEqual(["292px", ""]);
+  // Short words need no more than they are.
+  needed.mockReturnValue(150);
+  expect([turn(485), turn(416), turn(415)]).toEqual(["291px", "250px", ""]);
+  // Letters twice as large need twice the room.
   document.documentElement.style.fontSize = "32px";
-  turn(568);
-  expect(words().style.maxHeight).toBe("");
-  turn(640);
-  expect(words().style.maxHeight).toBe("384px");
+  needed.mockReturnValue(500);
+  expect([turn(806), turn(805)]).toEqual(["484px", ""]);
   document.documentElement.style.fontSize = "";
   turn(height);
   // The welcome lights nothing.
