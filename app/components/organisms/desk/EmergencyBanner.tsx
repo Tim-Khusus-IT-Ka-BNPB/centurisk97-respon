@@ -13,6 +13,12 @@ import { ALL_FILTERS, deskLink, whenShort } from "./parts";
 
 const REFRESH_MS = 20_000;
 
+// A service put back to the version before this page's tells no count: then what it gives is all it knows of.
+const counted = ({ emergencies, ringing }: DeskEmergencies): DeskEmergencies => ({
+  emergencies,
+  ringing: ringing ?? { total: emergencies.length, lesser: emergencies.filter((one) => !isEmergency(one)).length },
+});
+
 // What nobody has opened, read again every 20 seconds, hidden tabs included: an alarm waits for no
 // one to look. A read that fails keeps what was there.
 function useEmergencies(initial: DeskEmergencies): DeskEmergencies {
@@ -21,7 +27,7 @@ function useEmergencies(initial: DeskEmergencies): DeskEmergencies {
   const readAgain = useCallback(async () => {
     const answer = await getJson<DeskEmergencies>("/desk/emergencies");
     // Refused or unreachable: the next read is 20 seconds away.
-    if (live.current && answer.kind === "ok") setRead(answer.body);
+    if (live.current && answer.kind === "ok") setRead(counted(answer.body));
   }, []);
   // At once as something changes, and every 20 seconds whatever the line does.
   useDeskRefresh(() => void readAgain(), true);
@@ -64,8 +70,8 @@ const ALL_RINGING = deskLink(ALL_FILTERS, { view: "list", has: "ringing" });
 const cell =
   "flex min-h-target-min min-w-0 flex-col justify-center rounded-control bg-signal-deep px-3 py-1.5 text-meta leading-snug text-on-signal no-underline hover:bg-[color-mix(in_oklab,var(--signal-deep),var(--on-signal)_14%)]";
 
-// One row of them, which scrolls out to the bar's own edges; its last leads to the list of all, when it holds not all.
-function Rows({ emergencies, total }: { readonly emergencies: readonly DeskEmergency[]; readonly total: number }) {
+// One row of them, which scrolls out to the bar's own edges.
+function Rows({ emergencies }: { readonly emergencies: readonly DeskEmergency[] }) {
   const t = useText();
   const row = useRef<HTMLUListElement>(null);
   useScrollRow(row);
@@ -89,13 +95,6 @@ function Rows({ emergencies, total }: { readonly emergencies: readonly DeskEmerg
           </Link>
         </li>
       ))}
-      {total > emergencies.length ? (
-        <li className="flex shrink-0">
-          <Link to={ALL_RINGING} className={cn(cell, "font-bold")}>
-            {t("desk.map.toList")}
-          </Link>
-        </li>
-      ) : null}
     </ul>
   );
 }
@@ -144,7 +143,12 @@ export function EmergencyBanner({ initial }: { readonly initial: DeskEmergencies
         <Icon name="triangleAlert" className="size-5" />
         {titleOf(t, { total, lesser })}
       </h2>
-      <Rows emergencies={shown} total={total} />
+      {total > shown.length ? (
+        <Link to={ALL_RINGING} className={cn(cell, "font-bold")}>
+          {t("desk.map.toList")}
+        </Link>
+      ) : null}
+      {shown.length > 0 ? <Rows emergencies={shown} /> : null}
     </section>
   );
 }

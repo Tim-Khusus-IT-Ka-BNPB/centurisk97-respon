@@ -180,11 +180,11 @@ describe("the desk's emergencies", () => {
     expect(links()).toEqual([]);
   });
 
-  test("more than have a place are counted whole, and the last place leads to the list of all", async () => {
+  test("more than have a place are counted whole, and the list of all comes before them", async () => {
     await draw([SECOND, FIRST], 94);
     expect(screen.getByRole("alert").textContent).toBe("94 laporan darurat belum dibuka");
-    expect(links()).toEqual(["/desk/LA-241126-02", "/desk/LA-241126-01", "/desk?view=list&has=ringing"]);
-    expect(screen.getAllByRole("link").at(-1)?.textContent).toBe("Buka daftar lengkap");
+    expect(links()).toEqual(["/desk?view=list&has=ringing", "/desk/LA-241126-02", "/desk/LA-241126-01"]);
+    expect(screen.getAllByRole("link")[0]?.textContent).toBe("Buka daftar lengkap");
   });
 
   test("a landslide with no place in the bar is counted among them all the same", async () => {
@@ -223,11 +223,22 @@ describe("the desk's emergencies", () => {
     answer(() => Response.json(ringing([third, old], 20)));
     await draw([fourth, third], 21);
     await later(20_000);
-    expect(links().slice(0, 2)).toEqual(["/desk/third", "/desk/old"]);
+    expect(links().slice(1)).toEqual(["/desk/third", "/desk/old"]);
     expect(alarm.sound).not.toHaveBeenCalled();
     answer(() => Response.json(ringing([late, third], 20)));
     await later(20_000);
     expect(alarm.notify.mock.calls.map(([, , link]) => link)).toEqual(["/desk/late"]);
+  });
+
+  test("a service put back to the version before, which tells no count, is counted by what it gives", async () => {
+    answer(() => Response.json({ emergencies: [{ ...FIRST, alarm: "signs" }, SECOND] }));
+    await draw([FIRST]);
+    await later(20_000);
+    expect(screen.getByRole("alert").textContent).toBe("2 laporan mendesak belum dibuka");
+    expect(links()).toEqual(["/desk/LA-241126-01", "/desk/LA-241126-02"]);
+    answer(() => Response.json({ emergencies: [SECOND] }));
+    await later(20_000);
+    expect(screen.getByRole("alert").textContent).toBe("1 laporan darurat belum dibuka");
   });
 
   test("a refused or lost read keeps what was there", async () => {
