@@ -98,9 +98,8 @@ export function nextQuestion(content: DraftContent): Question {
       .filter(askable(content))
       .filter((field) => field.group === groupId && !done.includes(field.id as FieldId));
     if (open[0]) return questionFor(open[0], open, content);
-    // After "Ubah" the reporter returns to the summary, unless the change opened a new field.
-    return unasked[0] ? questionFor(unasked[0], unasked, content) : { kind: "summary" };
   }
+  // After "Ubah" the reporter returns to the summary, unless the change opened a new field or photos are to be added.
   if (unasked[0]) return questionFor(unasked[0], unasked, content);
   return content.photosDone ? { kind: "summary" } : { kind: "photos" };
 }

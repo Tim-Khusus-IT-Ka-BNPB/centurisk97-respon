@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { draft, floodSummary, next, placed, run, story, tapped } from "../../testing/turn";
+import { draft, floodSummary, next, placed, run, story, tapped, unknown } from "../../testing/turn";
 import type { FieldStates } from "../fieldState";
 import { currentQuestion, type TurnDraft, type TurnInput } from "./engine";
 import { classifyFreeText, wishesPhoto } from "./freeText";
@@ -170,6 +170,19 @@ describe("a turn", () => {
     expect(edit.question).toEqual({ kind: "choice", fieldId: "victims" });
     expect(edit.draft.state).toBe("asking");
     expect(summary.state).toBe("summary");
+  });
+
+  const picks = (...optionIds: string[]): TurnInput => ({
+    kind: "answer",
+    answer: { optionIds, values: {} },
+    village: null,
+  });
+
+  test("the photos open from the summary after an Ubah is answered too", () => {
+    const edit = next(floodSummary(), { kind: "editGroup", groupId: "victims" });
+    const changed = next(edit.draft, picks("noVictims"));
+    expect(changed.question).toEqual({ kind: "summary" });
+    expect(next(changed.draft, { kind: "editGroup", groupId: "photos" }).question).toEqual({ kind: "photos" });
   });
 
   test("a photo wished for beside other words opens its card once they are read, from the summary alone", () => {
