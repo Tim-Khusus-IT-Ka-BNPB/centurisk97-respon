@@ -1,30 +1,25 @@
 import { Button, buttonStyles, Icon, Notice, useMountFocus } from "@centurisk97/platform/kit";
 import { Form, Link, useSearchParams } from "react-router";
-import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { OwnReportDetail } from "../../../src/contract/ownReport";
 import { hazardKey } from "../../../src/copy/hazardKey";
 import { clockTime, longDate } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
-import { isLimit } from "../../lib/envelope";
 import { useBusy } from "../../lib/hooks";
 import { COLUMN, REPORT_PART } from "../../lib/look";
 import { wholeLoadProps } from "../../lib/nav";
-import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { ContactBlock, QrCode, TrackingLinkText, trackingPath } from "./cards/TicketCards";
-import { OwnNews, unreadIn } from "./OwnNews";
+import { OwnNews, type Refusal, Refused, unreadIn } from "./OwnNews";
 import { TitleBand } from "./PageBanner";
 import { ReportEvent, ReportStatus } from "./ReportProgress";
 import { FileButtons, VersionList } from "./VersionList";
 import { WaitingNotice } from "./WaitingNotice";
 
-// What was kept on this page just now, by its name in the address.
+// What became of news to be added, by its name in the address.
 const SAVED = {
   sent: "followUp.saved.sent",
   cancelled: "followUp.saved.cancelled",
   expired: "followUp.saved.expired",
-  newsStop: "news.saved.stop",
-  newsStart: "news.saved.start",
 } as const;
 
 // It takes the focus, as the button that was pressed stayed behind on the page before.
@@ -36,9 +31,6 @@ function Saved({ children }: { readonly children: string }) {
     </div>
   );
 }
-
-// A refusal of news to be added is told beside its button, any other at the top.
-const isFollowUp = (envelope: ErrorEnvelope) => envelope.error.code.startsWith("followUp.");
 
 // A report as a file, one per version.
 function Documents({ report }: { readonly report: OwnReportDetail }) {
@@ -145,12 +137,13 @@ function AddNews({
 }
 
 // News for the report while it is taken, and why not once it is not.
-function FollowUp({ report, envelope }: { readonly report: OwnReportDetail; readonly envelope: ErrorEnvelope | null }) {
+function FollowUp({ report, refusal }: { readonly report: OwnReportDetail; readonly refusal: Refusal | null }) {
   const t = useText();
   const busy = useBusy("followUp", "action");
   const { followUp } = report;
   const open = followUp.state === "open";
-  const unfinished = envelope?.error.code === "followUp.finishFirst" ? envelope.error.params.draftId : null;
+  const error = refusal?.envelope?.error;
+  const unfinished = error?.code === "followUp.finishFirst" ? error.params.draftId : null;
   return (
     <section aria-labelledby="own-follow-up" className={cn(REPORT_PART, "items-start")}>
       <h2 id="own-follow-up" className="text-heading">
@@ -165,9 +158,8 @@ function FollowUp({ report, envelope }: { readonly report: OwnReportDetail; read
             })
           : t(`followUp.closed.${followUp.reason}`)}
       </p>
-      {envelope === null ? null : (
-        <Notice kind="error">
-          <p>{t(envelope.error.copyKey, envelope.error.params)}</p>
+      {refusal === null ? null : (
+        <Refused envelope={refusal.envelope} lost="failed.lead">
           {unfinished ? (
             <Link
               to={`/report/${unfinished}`}
@@ -178,7 +170,7 @@ function FollowUp({ report, envelope }: { readonly report: OwnReportDetail; read
             </Link>
           ) : null}
           {/* The number registered again on this phone takes news for its report once more. */}
-          {envelope.error.params.reason === "followUp.closed.noProfile" ? (
+          {error?.params.reason === "followUp.closed.noProfile" ? (
             <Link
               to={`/report?${new URLSearchParams({ kembali: `/reports/${report.tracking.ticketNumber}` })}`}
               className="w-fit font-semibold underline"
@@ -186,7 +178,7 @@ function FollowUp({ report, envelope }: { readonly report: OwnReportDetail; read
               {t("followUp.registerAgain")}
             </Link>
           ) : null}
-        </Notice>
+        </Refused>
       )}
       {followUp.state === "open" ? (
         <AddNews report={report} open={followUp.openDraft} busy={busy} />
@@ -235,19 +227,19 @@ function OwnLink({ report, origin }: { readonly report: OwnReportDetail; readonl
 export function OwnReportScreen({
   report,
   origin,
-  envelope = null,
+  refusal = null,
 }: {
   readonly report: OwnReportDetail;
   // The site's address, so the tracking link is shown whole.
   readonly origin: string;
-  // A refused act on this page.
-  readonly envelope?: ErrorEnvelope | null;
+  readonly refusal?: Refusal | null;
 }) {
   const t = useText();
   const { tracking } = report;
   const [search] = useSearchParams();
   const saved = search.get("saved");
   const unread = unreadIn(report.news);
+  const ofNews = refusal?.action.startsWith("news") === true;
   return (
     <>
       <TitleBand
@@ -264,13 +256,8 @@ export function OwnReportScreen({
         }
       />
       <div className={cn(COLUMN, "flex flex-col gap-8 pt-2 pb-8 md:gap-10 md:pt-4 md:pb-10")}>
-        {envelope === null && saved !== null && Object.hasOwn(SAVED, saved) ? (
+        {refusal === null && saved !== null && Object.hasOwn(SAVED, saved) ? (
           <Saved>{t(SAVED[saved as keyof typeof SAVED], { version: report.versions.length })}</Saved>
-        ) : null}
-        {envelope !== null && !isFollowUp(envelope) ? (
-          <Notice kind={isLimit(envelope) ? "limit" : "error"}>
-            {isLimit(envelope) ? limitText(t, envelope, Date.now()) : t(envelope.error.copyKey, envelope.error.params)}
-          </Notice>
         ) : null}
         {search.get("refused") === "document" ? <Notice kind="error">{t("version.refused")}</Notice> : null}
         {/* The news itself comes after the link and the stages, off a phone's first screen. */}
@@ -296,10 +283,10 @@ export function OwnReportScreen({
               )}
               promise={t("card.sent.contactPromise")}
             />
-            <OwnNews report={report} />
+            <OwnNews report={report} refusal={ofNews ? refusal : null} />
           </div>
           <div className="flex min-w-0 flex-col gap-8 md:gap-10">
-            <FollowUp report={report} envelope={envelope !== null && isFollowUp(envelope) ? envelope : null} />
+            <FollowUp report={report} refusal={ofNews ? null : refusal} />
             <Documents report={report} />
             <ReportEvent tracking={tracking} />
             <ContactBlock contact={tracking.contact} />

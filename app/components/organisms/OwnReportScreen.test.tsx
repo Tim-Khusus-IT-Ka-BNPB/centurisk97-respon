@@ -1,8 +1,11 @@
 import { fireEvent, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../src/api/envelope";
+import { TextContext } from "../../lib/text";
 import { OWN_REPORT } from "../../testing/ownReport";
-import { never, renderPage } from "../../testing/render";
+import { never, renderPage, text } from "../../testing/render";
 import { OwnReportScreen } from "./OwnReportScreen";
 
 type Version = (typeof OWN_REPORT.versions)[number];
@@ -11,6 +14,10 @@ const PATH = "/reports/LA-231126-01";
 const ORIGIN = "https://lapor.example";
 const draw = (report = OWN_REPORT, entry = PATH) =>
   renderPage(<OwnReportScreen report={report} origin={ORIGIN} />, { path: PATH, entry, action: never });
+
+const Lost = () => (
+  <OwnReportScreen report={OWN_REPORT} origin={ORIGIN} refusal={{ action: "newsStop", envelope: null }} />
+);
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -142,10 +149,14 @@ describe("the reporter's own report", () => {
 
   test("a refused start says why, and leads to the report that must be finished first", async () => {
     const refused = (code: "followUp.finishFirst" | "followUp.closed", params: Record<string, string>) =>
-      renderPage(<OwnReportScreen report={OWN_REPORT} origin={ORIGIN} envelope={envelope(code, { params })} />, {
-        path: PATH,
-        entry: `${PATH}?saved=sent`,
-      });
+      renderPage(
+        <OwnReportScreen
+          report={OWN_REPORT}
+          origin={ORIGIN}
+          refusal={{ action: "followUp", envelope: envelope(code, { params }) }}
+        />,
+        { path: PATH, entry: `${PATH}?saved=sent` },
+      );
     const view = refused("followUp.finishFirst", { draftId: "d-1" });
     expect((await screen.findByRole("alert")).textContent).toContain("Ada laporan yang belum selesai");
     expect(screen.getByRole("link", { name: "Buka laporan yang belum selesai" }).getAttribute("href")).toBe(
@@ -181,28 +192,55 @@ describe("the reporter's own report", () => {
     expect((await screen.findByRole("status")).textContent).toMatch(/^Kabar tidak terkirim karena waktunya habis/);
   });
 
-  test("the news stopped or started is told; a limit on it is told with its time", async () => {
+  test("the news stopped or started is told by its button; a limit on it too, with its time", async () => {
+    // Over the button that was pressed, not at the top of the page.
+    const news = () => within(screen.getByRole("region", { name: "Kabar petugas" }));
     const view = draw(OWN_REPORT, `${PATH}?saved=newsStop`);
-    expect((await screen.findByRole("status")).textContent).toBe("Kabar untuk laporan ini dihentikan.");
+    await screen.findByRole("status");
+    expect(news().getByRole("status").textContent).toBe("Kabar untuk laporan ini dihentikan.");
     view.unmount();
     const started = draw(OWN_REPORT, `${PATH}?saved=newsStart`);
-    expect((await screen.findByRole("status")).textContent).toBe("Kabar untuk laporan ini dinyalakan lagi.");
+    await screen.findByRole("status");
+    expect(news().getByRole("status").textContent).toBe("Kabar untuk laporan ini dinyalakan lagi.");
     started.unmount();
     const other = draw(OWN_REPORT, `${PATH}?saved=toString`);
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("status")).toBeNull();
     other.unmount();
-    const refused = (one: ReturnType<typeof envelope>) =>
-      renderPage(<OwnReportScreen report={OWN_REPORT} origin={ORIGIN} envelope={one} />, { path: PATH });
+    const refused = (one: ReturnType<typeof envelope> | null) =>
+      renderPage(
+        <OwnReportScreen report={OWN_REPORT} origin={ORIGIN} refusal={{ action: "newsStop", envelope: one }} />,
+        { path: PATH, entry: `${PATH}?saved=newsStart` },
+      );
     const limited = refused(
       envelope("limit.news.hour", {
         params: { limit: 120 },
         retryAt: { utc: "2026-11-23T05:00:00.000Z", zone: "WIB" },
       }),
     );
-    expect(await screen.findByText(/paling banyak 120 kali per jam/)).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/paling banyak 120 kali per jam/);
+    expect(news().getByRole("alert")).toBeTruthy();
+    // What was kept before is not told again beside a refusal.
+    expect(screen.queryByRole("status")).toBeNull();
     limited.unmount();
-    refused(envelope("report.notFound"));
+    const gone = refused(envelope("report.notFound"));
     expect((await screen.findByRole("alert")).textContent).toContain("Laporan tidak ditemukan");
+    gone.unmount();
+    refused(null);
+    await screen.findByRole("alert");
+    expect(news().getByRole("alert").textContent).toBe("Belum tersimpan. Periksa sambungan internet, lalu coba lagi.");
+  });
+
+  test("with no script the browser goes to what came of an act, far down the page loaded again", () => {
+    const Stub = createRoutesStub([{ path: PATH, Component: Lost }]);
+    const page = document.createElement("div");
+    page.innerHTML = renderToString(
+      <TextContext.Provider value={text}>
+        <Stub initialEntries={[PATH]} />
+      </TextContext.Provider>,
+    );
+    expect([...page.querySelectorAll("[autofocus]")].map((one) => one.textContent)).toEqual([
+      "Belum tersimpan. Periksa sambungan internet, lalu coba lagi.",
+    ]);
   });
 });

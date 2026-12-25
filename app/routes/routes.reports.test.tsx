@@ -191,6 +191,27 @@ describe("route modules", () => {
       path: "/reports/LA-231126-01",
     });
     expect((await screen.findByRole("alert")).textContent).toContain("72 jam");
+    cleanup();
+
+    // With script, an act that got no answer keeps the page as it is and says so by its button.
+    const acted = (action: string, serverAction: () => Promise<unknown>) =>
+      ownReport.clientAction({ request: request(action), serverAction } as Args);
+    const offline = () => Promise.reject(new TypeError("Failed to fetch"));
+    expect(await acted("newsStop", async () => refused.data)).toBe(refused.data);
+    for (const [action, region, words] of [
+      ["newsStop", "Kabar petugas", /^Belum tersimpan\./],
+      ["followUp", "Tambah kabar", /^Sambungan internet mungkin terputus/],
+    ] as const) {
+      const lost = await acted(action, offline);
+      expect(ownReport.shouldRevalidate({ actionResult: lost, defaultShouldRevalidate: true } as Args)).toBe(false);
+      renderPage(routeElement(OwnReportRoute, { loaderData: loaded.data, actionData: lost }), {
+        path: "/reports/LA-231126-01",
+      });
+      const told = await screen.findByRole("alert");
+      expect(told.textContent).toMatch(words);
+      expect(screen.getByRole("region", { name: region }).contains(told)).toBe(true);
+      cleanup();
+    }
   });
 
   test("a draft of news that is over leads back to its report", async () => {

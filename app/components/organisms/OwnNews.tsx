@@ -1,10 +1,13 @@
-import { Button, Icon, type IconName } from "@centurisk97/platform/kit";
-import { useEffect, useRef } from "react";
-import { Form, useFetcher } from "react-router";
+import { Button, Icon, type IconName, Notice } from "@centurisk97/platform/kit";
+import { type ReactNode, useEffect, useRef } from "react";
+import { Form, useFetcher, useSearchParams } from "react-router";
+import type { ErrorEnvelope } from "../../../src/contract/errors";
 import type { NewsItem, OwnReportDetail } from "../../../src/contract/ownReport";
 import { clockTime, longDate } from "../../../src/copy/time";
+import { isLimit } from "../../lib/envelope";
 import { useBusy } from "../../lib/hooks";
 import { REPORT_PART } from "../../lib/look";
+import { limitText } from "../../lib/status";
 import { useText } from "../../lib/text";
 import { ChangeList } from "./VersionList";
 
@@ -100,14 +103,57 @@ function MarkRead({ unread }: { readonly unread: boolean }) {
   ) : null;
 }
 
-// Stopping the news, or wanting it again; what stays either way is said first.
-function Switch({ stopped }: { readonly stopped: boolean }) {
+// An act on this page that was refused, by its button's value, or that got no answer: then it has no envelope.
+export type Refusal = { readonly action: string; readonly envelope: ErrorEnvelope | null };
+
+// What came of an act, told over its button, where the reader is looking. With no script the page loads again from its
+// top, and the browser goes to these words.
+const TOLD = { tabIndex: -1, autoFocus: true, className: "outline-none" } as const;
+
+export function Refused({
+  envelope,
+  lost,
+  children,
+}: Pick<Refusal, "envelope"> & {
+  // The words for no answer at all.
+  readonly lost: string;
+  readonly children?: ReactNode;
+}) {
   const t = useText();
+  const limit = envelope !== null && isLimit(envelope);
+  return (
+    <Notice kind={limit ? "limit" : "error"}>
+      <p role={limit ? "alert" : undefined} {...TOLD}>
+        {envelope === null
+          ? t(lost)
+          : limit
+            ? limitText(t, envelope, Date.now())
+            : t(envelope.error.copyKey, envelope.error.params)}
+      </p>
+      {children}
+    </Notice>
+  );
+}
+
+const SAVED = { newsStop: "news.saved.stop", newsStart: "news.saved.start" } as const;
+
+// Stopping the news, or wanting it again; what stays either way is said first.
+function Switch({ stopped, refusal }: { readonly stopped: boolean; readonly refusal: Refusal | null }) {
+  const t = useText();
+  const [search] = useSearchParams();
+  const saved = search.get("saved");
   const act = stopped ? "newsStart" : "newsStop";
   const busy = useBusy(act, "action");
   return (
     <Form method="post" preventScrollReset className="flex flex-col items-start gap-3 border-t border-line pt-4">
       <p className="text-meta text-muted">{t(stopped ? "news.stopped" : "news.lead")}</p>
+      {refusal !== null ? (
+        <Refused envelope={refusal.envelope} lost="info.warn.failed" />
+      ) : saved !== null && Object.hasOwn(SAVED, saved) ? (
+        <div role="status" {...TOLD}>
+          <Notice kind="info">{t(SAVED[saved as keyof typeof SAVED])}</Notice>
+        </div>
+      ) : null}
       <Button name="action" value={act} size="min" busyLabel={busy ? t("news.busy") : null}>
         <Icon name={stopped ? "bell" : "bellOff"} className="size-5" />
         {t(stopped ? "news.start" : "news.stop")}
@@ -119,7 +165,13 @@ function Switch({ stopped }: { readonly stopped: boolean }) {
 export const unreadIn = (news: OwnReportDetail["news"]) => news.items.filter((item) => item.isNew).length;
 
 // What staff answered and did, the newest first.
-export function OwnNews({ report }: { readonly report: OwnReportDetail }) {
+export function OwnNews({
+  report,
+  refusal = null,
+}: {
+  readonly report: OwnReportDetail;
+  readonly refusal?: Refusal | null;
+}) {
   const t = useText();
   const { items, stopped } = report.news;
   const unread = unreadIn(report.news);
@@ -146,7 +198,7 @@ export function OwnNews({ report }: { readonly report: OwnReportDetail }) {
         </ol>
       )}
       <MarkRead unread={unread > 0} />
-      <Switch stopped={stopped} />
+      <Switch stopped={stopped} refusal={refusal} />
     </section>
   );
 }

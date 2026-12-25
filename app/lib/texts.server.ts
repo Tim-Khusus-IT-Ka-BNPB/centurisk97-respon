@@ -237,6 +237,9 @@ export const PAGE_TEXTS = {
     "news.",
     // The way to the news not yet read, as the home counts it.
     "home.reports.unread",
+    // An act on this page that got no answer.
+    "failed.lead",
+    "info.warn.failed",
     "common.retryTime.",
     "error.",
     "limit.",
