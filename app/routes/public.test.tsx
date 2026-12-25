@@ -2,6 +2,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type { ApiCall } from "../../src/api/bridge";
 import { envelope as apiEnvelope } from "../../src/api/envelope";
+import { SAMPLE_ME } from "../../src/testing/samples";
 import { PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import { OUTLOOK } from "../testing/outlook";
 import { renderPage } from "../testing/render";
@@ -252,21 +253,29 @@ describe("public pages read on the server", () => {
         request: new Request(`http://x/orang-hilang${query}`),
         context: { api: api(answers) },
       } as Args);
-    const mine = json([]);
-    expect(await load("", { "GET /missing/mine": json(apiEnvelope("auth.signInFirst"), 401) })).toMatchObject({
-      kind: "whoFirst",
-    });
-    expect(await load("", { "GET /missing/mine": mine })).toMatchObject({ kind: "form", search: { kind: "start" } });
-    expect(await load("?q=ab", { "GET /missing/mine": mine })).toMatchObject({ search: { kind: "short" } });
-    expect(await load("?q=uji", { "GET /missing/mine": mine, "GET /places/search": json({}, 503) })).toMatchObject({
+    const nobody = json({ ...SAMPLE_ME, knownReporters: [] });
+    const known = { "GET /missing/mine": json([]), "GET /me": json(SAMPLE_ME) };
+    const refusedMine = json(apiEnvelope("auth.signInFirst"), 401);
+    expect(await load("", { "GET /missing/mine": refusedMine, "GET /me": nobody })).toMatchObject({ kind: "whoFirst" });
+    // Its reporter taken off it, a phone is asked before the form is filled, not after.
+    expect(await load("", { ...known, "GET /me": nobody })).toMatchObject({ kind: "whoFirst" });
+    // The service failing is no reason to ask who reports.
+    for (const path of ["GET /missing/mine", "GET /me"]) {
+      const failed = await load("", { ...known, [path]: json({}, 503) }).catch((thrown: unknown) => thrown);
+      expect((failed as Response).status).toBe(503);
+    }
+    expect(await load("", known)).toMatchObject({ kind: "form", search: { kind: "start" } });
+    for (const words of ["", "+++", "ab"])
+      expect(await load(`?q=${words}`, known)).toMatchObject({ search: { kind: "short" } });
+    expect(await load("?q=uji", { ...known, "GET /places/search": json({}, 503) })).toMatchObject({
       search: { kind: "unavailable" },
     });
-    expect(
-      await load("?q=uji", { "GET /missing/mine": mine, "GET /places/search": json({ ...found, items: [] }) }),
-    ).toMatchObject({ search: { kind: "none" } });
-    const results = await load("?q=uji&sent=1", { "GET /missing/mine": mine, "GET /places/search": json(found) });
+    expect(await load("?q=uji", { ...known, "GET /places/search": json({ ...found, items: [] }) })).toMatchObject({
+      search: { kind: "none" },
+    });
+    const results = await load("?q=uji", { ...known, "GET /places/search": json(found) });
     expect(results).toMatchObject({
-      sent: true,
+      sent: false,
       search: {
         kind: "results",
         villages: [
@@ -305,7 +314,7 @@ describe("public pages read on the server", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Lapor orang hilang" })).toBeTruthy();
     expect((screen.getByLabelText("Nama lengkap") as HTMLInputElement).value).toBe("Uji");
     cleanup();
-    renderPage(routeElement(MissingRoute, { loaderData: results }), { path: "/missing" });
+    renderPage(routeElement(MissingRoute, { loaderData: await load("?sent=1", known) }), { path: "/missing" });
     expect(await screen.findByRole("heading", { name: "Laporan orang hilang terkirim" })).toBeTruthy();
   });
 });
