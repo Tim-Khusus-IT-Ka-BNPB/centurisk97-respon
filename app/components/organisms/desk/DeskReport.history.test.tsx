@@ -27,7 +27,7 @@ describe("a report on the desk", () => {
         origin: "quote" as const,
       },
     };
-    const versions = [{ version: 2, at: SENT, madeBy: "reporter" as const, changes: [change] }];
+    const versions = [{ version: 2, at: SENT, madeBy: "reporter" as const, changes: [change], photos: 1, videos: 0 }];
     const history = [
       ...REPORT.history,
       {

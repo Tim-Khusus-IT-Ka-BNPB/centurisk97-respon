@@ -25,15 +25,30 @@ const versionRow = (found: Stored): VersionRow => ({
   states: found.fields as FieldStates | null as FieldStates,
 });
 
-// Every version of a report, the first one first.
-export async function reportVersions(db: Database, ticketNumber: string): Promise<VersionRow[]> {
-  const found = await rows<Stored>(
+// What came with a version: a photo names its own; a video came before the reporter sent it, and after the time before.
+const PHOTOS = sql`(select count(*)::int from draft_photo p
+  where p.draft_id = r.draft_id and coalesce(p.version, 1) = v.version)`;
+const VIDEOS = sql`(select count(*)::int from draft_video d
+  where d.draft_id = r.draft_id and d.received_at <= v.created_at and not exists (
+    select 1 from report_version b where b.report_id = r.id and b.version < v.version and d.received_at <= b.created_at
+      and not exists (select 1 from field_check c where c.ticket_number = r.ticket_number and c.version = b.version)))`;
+
+// Every version of a report, the first one first, with the photos and videos its reporter sent with it.
+export async function reportVersions(
+  db: Database,
+  ticketNumber: string,
+): Promise<(VersionRow & { readonly photos: number; readonly videos: number })[]> {
+  const found = await rows<Stored & { photos: number; videos: number }>(
     db,
-    sql`select v.version, v.created_at, v.fields, ${CHECK_NOTE} as note
+    sql`select v.version, v.created_at, v.fields, ${CHECK_NOTE} as note, ${PHOTOS} as photos, ${VIDEOS} as videos
       from report_version v join report r on r.id = v.report_id
       where r.ticket_number = ${ticketNumber} order by v.version`,
   );
-  return found.map(versionRow);
+  return found.map((one) => ({
+    ...versionRow(one),
+    photos: one.photos,
+    videos: one.note === null ? one.videos : 0,
+  }));
 }
 
 type VersionDetail = VersionRow & {

@@ -376,6 +376,16 @@ describe("a video sent as news", () => {
     });
     expect(sent.status, JSON.stringify(sent.json)).toBe(201);
     expect(await told()).toEqual([2, 2]);
+    // Each version tells the ones it brought, also with an officer's between the news and its video.
+    const versions = async () =>
+      ((await phone.call("GET", `/reports/${ticket}`)).json as { versions: object[] }).versions.map((one) => ({
+        ...one,
+        at: undefined,
+      }));
+    expect(await versions()).toMatchObject([
+      { version: 2, photos: 0, videos: 1 },
+      { version: 1, photos: 0, videos: 1 },
+    ]);
 
     const more = await news();
     expect((await film(more.draftId)).status).toBe(200);

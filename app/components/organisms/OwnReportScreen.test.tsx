@@ -91,6 +91,17 @@ describe("the reporter's own report", () => {
     expect(await screen.findByText(/Kabar tambahan Anda/)).toBeTruthy();
   });
 
+  test("a version tells the photos and videos news brought, also when it changed nothing; the first tells none", async () => {
+    const [second, first] = OWN_REPORT.versions as [Version, Version];
+    const news = { ...second, madeBy: "reporter" as const, changes: [], photos: 2, videos: 1 };
+    draw({ ...OWN_REPORT, versions: [news, { ...first, photos: 3, videos: 1 }] });
+    const documents = within(await screen.findByRole("region", { name: "Dokumen laporan" }));
+    const [newest, oldest] = documents.getAllByRole("listitem").filter((item) => item.textContent?.startsWith("Versi"));
+    const told = within(newest as HTMLElement).getAllByRole("listitem");
+    expect(told.map((line) => line.textContent)).toEqual(["2 foto baru", "1 video baru"]);
+    expect(within(oldest as HTMLElement).queryByRole("listitem")).toBeNull();
+  });
+
   test("a file on its way is said on its button, and one that did not come beside its version", async () => {
     let fail: () => void = () => {};
     vi.stubGlobal("fetch", () => new Promise((_, reject) => (fail = () => reject(new TypeError("offline")))));

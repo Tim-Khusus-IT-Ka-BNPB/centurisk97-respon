@@ -14,6 +14,8 @@ export const OWN_REPORT: OwnReportDetail = {
       version: 2,
       at: { utc: "2026-11-23T05:00:00.000Z", zone: "WIB" },
       madeBy: "officer",
+      photos: 0,
+      videos: 0,
       changes: [
         {
           fieldId: "dead",
@@ -27,7 +29,14 @@ export const OWN_REPORT: OwnReportDetail = {
         },
       ],
     },
-    { version: 1, at: { utc: "2026-11-23T02:00:00.000Z", zone: "WIB" }, madeBy: "reporter", changes: [] },
+    {
+      version: 1,
+      at: { utc: "2026-11-23T02:00:00.000Z", zone: "WIB" },
+      madeBy: "reporter",
+      changes: [],
+      photos: 1,
+      videos: 0,
+    },
   ],
   news: { stopped: false, items: [] },
   maskedNumber: "0800****0001",

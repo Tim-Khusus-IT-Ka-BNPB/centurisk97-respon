@@ -193,6 +193,8 @@ export const REPORT: DeskReport = {
       version: 2,
       at: { ...SENT, utc: "2026-11-24T03:00:00.000Z" },
       madeBy: "officer",
+      photos: 0,
+      videos: 0,
       changes: [
         {
           fieldId: "dead",
@@ -201,7 +203,7 @@ export const REPORT: DeskReport = {
         },
       ],
     },
-    { version: 1, at: SENT, madeBy: "reporter", changes: [] },
+    { version: 1, at: SENT, madeBy: "reporter", changes: [], photos: 0, videos: 0 },
   ],
 };
 

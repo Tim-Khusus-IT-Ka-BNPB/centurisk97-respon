@@ -4,13 +4,15 @@ import { valueChangeSchema } from "./card";
 import { timeSchema } from "./common";
 import { ticketStatusSchema, trackingSchema } from "./tracking";
 
-// A version of a report: when it was made, by whom, and the values that say something else than in
-// the version before. A value never reached is null.
+// A version of a report: when it was made, by whom, the values that say something else than in
+// the version before, and the photos and videos news brought with it. A value never reached is null.
 export const reportVersionSchema = z.object({
   version: z.number().int().positive(),
   at: timeSchema,
   madeBy: z.enum(["reporter", "officer"]),
   changes: z.array(valueChangeSchema),
+  photos: z.number().int(),
+  videos: z.number().int(),
 });
 
 // What staff did that the reporter is told. An officer is never named.

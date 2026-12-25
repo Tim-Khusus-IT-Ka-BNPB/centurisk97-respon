@@ -28,9 +28,14 @@ function addedTo(t: Text, change: Change, hazardType: string | null): string | n
 export function ChangeList({
   changes,
   hazardType,
+  photos = 0,
+  videos = 0,
 }: {
   readonly changes: readonly Change[];
   readonly hazardType: string | null;
+  // How many came with them.
+  readonly photos?: number;
+  readonly videos?: number;
 }) {
   const t = useText();
   return (
@@ -45,6 +50,8 @@ export function ChangeList({
           </li>
         );
       })}
+      {photos > 0 ? <li className="font-semibold">{t("card.followUp.photos", { count: photos })}</li> : null}
+      {videos > 0 ? <li className="font-semibold">{t("card.followUp.videos", { count: videos })}</li> : null}
     </ul>
   );
 }
@@ -134,7 +141,10 @@ export function VersionList({
               </div>
               {files(one.version)}
             </div>
-            {one.changes.length === 0 ? null : <ChangeList changes={one.changes} hazardType={hazardType} />}
+            {/* The first changed nothing: what it holds is the report itself. */}
+            {one.version > 1 && one.changes.length + one.photos + one.videos > 0 ? (
+              <ChangeList changes={one.changes} photos={one.photos} videos={one.videos} hazardType={hazardType} />
+            ) : null}
           </li>
         );
       })}

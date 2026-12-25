@@ -20,6 +20,8 @@ export async function versionsOf(
         at: at(one.createdAt, zone),
         madeBy: one.madeBy,
         changes: before === undefined ? [] : changeRows(before, one.states),
+        photos: one.photos,
+        videos: one.videos,
       };
     })
     .toReversed();

@@ -254,6 +254,9 @@ export const PAGE_TEXTS = {
     "error.",
     "limit.",
     "version.",
+    // The photos and videos a version brought, on the desk too.
+    "card.followUp.photos",
+    "card.followUp.videos",
     "tracking.",
     "stage.",
     "hazard.",
@@ -295,6 +298,8 @@ export const PAGE_TEXTS = {
     "card.photos.removing",
     "missing.",
     "version.",
+    "card.followUp.photos",
+    "card.followUp.videos",
     "stage.",
     "hazard.",
     "hazardSubtype.",
