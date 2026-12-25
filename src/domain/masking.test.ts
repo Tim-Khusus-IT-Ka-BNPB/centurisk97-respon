@@ -207,7 +207,8 @@ describe("masking before the model and before storage", () => {
     expect(maskText("nik 3201010101010001", nobody)).toBe("nik [NIK]");
     expect(maskText("nik 3201 0101 0101 0001", nobody)).toBe("nik [NIK]");
     for (const after of [" warga", " 5 orang", ", alamat"])
-      expect(maskText(`nik 3201 0101 0101 0001${after}`, nobody)).toBe(`nik [NIK]${after}`);
+      for (const id of ["3201 0101 0101 0001", "320101-01-01-010001"])
+        expect(maskText(`nik ${id}${after}`, nobody)).toBe(`nik [NIK]${after}`);
     // The 16 digits of a phone number and a count are none.
     expect(maskText("62 81234567890 100 orang mengungsi", nobody)).toBe("[nomor HP] 100 orang mengungsi");
     expect(maskText("nik 320101-01-01-010001", nobody)).toBe("nik [NIK]");
@@ -238,6 +239,16 @@ describe("masking before the model and before storage", () => {
       ["nik 32 01 01 010101 0001", "nik [NIK]"],
     ] as const)
       expect(maskText(text, nobody), text).toBe(masked);
+  });
+
+  test("a NIK in groups after another figure is one still, and years in a row are none", () => {
+    for (const before of ["jam 5", "tgl 25", "04:12", "25-12-2026", "rt 3 rw 2", "rp 500.000", "1.492512 124.841312"])
+      for (const id of ["3201 0101 0101 0001", "3201-0101-0101-0001", "320101 010101 0001", "1971 0101 0101 0001"])
+        expect(maskText(`${before} ${id} nik saya`, nobody), before + id).toBe(`${before} [NIK] nik saya`);
+    for (const text of ["tahun 2021 2022 2023 2024", "1998 1999 2000 2001 banjir", "2020 2021 2022 2023 2024 2025"])
+      expect(maskText(text, nobody), text).toBe(text);
+    expect(maskText("5 0201 0101 0101 0001", nobody)).toBe("5 0201 0101 0101 0001");
+    expect(maskText("5 3201 0101-0101 0001 7", nobody)).toBe("5 3201 0101-0101 0001 7");
   });
 
   test("an Indonesian mobile number in every spelling", () => {
@@ -316,6 +327,67 @@ describe("masking before the model and before storage", () => {
     // An hour or a day that begins with 08 is no number, with its date or hour after it.
     for (const text of ["jam 08.30 25-12-2026", "tanggal 08-12-2026 10.30", "jam 08.30 12/12/2026", "08 orang 1234567"])
       expect(maskText(text, nobody), text).toBe(text);
+  });
+
+  test("a figure after a whole number stays, whatever its word", () => {
+    for (const number of [
+      ...["081234567890", "0812345678", "0812 3456 7890", "0812-3456-789", "0812,3456,7890", "08 1234567890"],
+      ...["+62 812 3456 7890", "0062 812 3456 7890", "(+62) 812 3456 7890", "+(62) 812-3456-7890", "62 812 3456 7890"],
+      ...["(0812) 3456 7890", "(0812) 3456-789", "+62 (0)812 3456 7890", "+62 0812 3456 7890"],
+      ...["+65 9123 45678", "+1 (415) 555-0100", "+60 12-345 6789", "+971 50 123 4567"],
+    ])
+      for (const rest of [" 12 terjebak", " 1500 mengungsi", " 40pohon", "\n12 terjebak"])
+        expect(maskText(`wa ${number}${rest}`, nobody), number + rest).toBe(`wa [nomor HP]${rest}`);
+    // A last group before a word that is no figure's belongs to a number that is not whole without it.
+    for (const written of [
+      "0812 34 56 78 90",
+      "0812 3456 78 90",
+      "0812 345 678 90",
+      "(0812) 3456 78 90",
+      "+380 44 123 45 67",
+    ])
+      expect(maskText(`wa ${written} ya`, nobody), written).toBe("wa [nomor HP] ya");
+    expect(maskText("0812 345 678 12 org dan 0813 345 678 3 siswa", nobody)).toBe(
+      "[nomor HP] 12 org dan [nomor HP] 3 siswa",
+    );
+  });
+
+  test("a mobile number with a slash, a comma, a new line or two marks between its groups", () => {
+    for (const written of [
+      ...["0812--3456--7890", "0812 . 3456 . 7890", "62_812_3456_7890", "+62/812/3456/7890", "+62_812_3456_7890"],
+      ...["+62,812,3456,7890", "+62\n812\n3456\n7890", "0062/812/3456/7890"],
+    ])
+      expect(maskText(`telp ${written} ya`, nobody), written).toBe("telp [nomor HP] ya");
+  });
+
+  test("a mobile number with no 0 in front", () => {
+    for (const written of ["8123456789", "81234567890", "895345678901", "812 3456 7890", "812-3456-789"])
+      expect(maskText(`wa ${written} ya`, nobody), written).toBe("wa [nomor HP] ya");
+    for (const text of [
+      ...["rp 8500000000", "Rp. 8500000000", "Rp8500000000", "81234567890 jiwa", "850 1200 3400 kk", "812345678 ya"],
+      ...[
+        "8412345678 ya",
+        "8612345678 ya",
+        "8012345678",
+        "812 3456-7890",
+        "812 3456 78",
+        "8123456789.5",
+        "8123456789,5",
+      ],
+      ...["x8123456789", "#8123456789", "1,8123456789", "8123456789012"],
+    ])
+      expect(maskText(text, nobody), text).toBe(text);
+  });
+
+  test("a day, a month with its year and an hour that begin with 08 are no number, with the count after them", () => {
+    for (const text of [
+      ...["08-12-2026 1500 jiwa", "banjir 08.01.2027 12 org hanyut", "08/12/2026 1500 jiwa", "08-12-26 1500 jiwa"],
+      ...["17-08-2026 1500 jiwa", "17.08.2026 1500 jiwa", "08-12 15000 jiwa", "jam 08.30 15000 jiwa"],
+      ...["2026-08-12 15000 jiwa"],
+    ])
+      expect(maskText(text, nobody), text).toBe(text);
+    for (const written of ["08-1234-5678", "08-12-3456-7890", "08.12.3456.7890", "08-12 3456 7890", "08-2026-15007"])
+      expect(maskText(`${written} ya`, nobody), written).toBe("[nomor HP] ya");
   });
 
   test("ported pattern rules: email addresses", () => {
