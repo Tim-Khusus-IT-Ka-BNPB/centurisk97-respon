@@ -222,7 +222,7 @@ describe("with no signal", () => {
       expect(alert.textContent).toMatch(WAITING);
       expect(alert.parentElement?.nextElementSibling).toBe(button);
       // What failed pushes the button down: it comes back into sight with the words.
-      expect(moved).toHaveBeenLastCalledWith("send-point", { block: "nearest" });
+      await waitFor(() => expect(moved).toHaveBeenLastCalledWith("send-point", { block: "nearest" }));
       // Said anew each time, for one who hears the page, and once on it.
       expect(alert).not.toBe(told);
       expect(screen.getAllByText(WAITING)).toHaveLength(1);
