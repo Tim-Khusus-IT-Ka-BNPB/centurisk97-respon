@@ -69,6 +69,7 @@ function opening(draftId: string, at: Date, content: DraftContent, village: Plac
     completePercent: 0,
     asked: {},
     photos: [],
+    videos: 0,
   });
   return {
     state: stateFor(question, "place"),

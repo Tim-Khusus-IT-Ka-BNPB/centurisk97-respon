@@ -33,7 +33,7 @@ function News({ card, followUp }: { readonly card: SummaryCard; readonly followU
   const { draft, turnKey, envelope } = useDraftView();
   const busy = useBusy("send");
   const problem = cardProblem(envelope);
-  const nothing = followUp.changes.length === 0 && card.photos.count === 0;
+  const nothing = followUp.changes.length === 0 && card.photos.count === 0 && !card.videos;
   return (
     <section aria-labelledby="follow-up-news" className="flex flex-col gap-3 rounded-control bg-shoal p-4">
       <h3 id="follow-up-news" className="font-bold">
@@ -49,6 +49,12 @@ function News({ card, followUp }: { readonly card: SummaryCard; readonly followU
           {t("card.followUp.photos", { count: card.photos.count })}
         </p>
       )}
+      {card.videos ? (
+        <p className="flex items-center gap-2">
+          <Icon name="camera" className="size-5 text-muted" />
+          {t("card.followUp.videos", { count: card.videos })}
+        </p>
+      ) : null}
       {problem ? <Notice kind="error">{t(problem.copyKey, problem.params)}</Notice> : null}
       {/* Sent, it leads to its report's page, which opens at its top; refused, this page stays where it stands. */}
       <Form method="post" replace className="flex flex-col">

@@ -20,6 +20,7 @@ export type ReportRecord = {
   readonly reporterName: string;
   readonly rating: number | null;
   readonly photoCount: number;
+  readonly videoCount: number;
   readonly history: readonly { readonly toStatus: TicketStatus; readonly atMs: number; readonly note: string | null }[];
 };
 
@@ -39,11 +40,13 @@ type ReportRow = {
   reporter_name: string;
   rating: number | null;
   photo_count: number;
+  video_count: number;
 };
 
 const SELECT = sql`select r.id, r.ticket_number, r.draft_id, r.reporter_id, r.number_key, r.owner_slot, r.hazard_type, r.village_code,
     r.sent_at, t.status, t.doubted, v.fields, v.reporter_name, g.rating,
-    (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photo_count
+    (select count(*) from draft_photo p where p.draft_id = r.draft_id) as photo_count,
+    (select count(*) from draft_video m where m.draft_id = r.draft_id) as video_count
   from report r
   join ticket t on t.report_id = r.id
   join report_version v on v.report_id = r.id and v.version = 1
@@ -71,6 +74,7 @@ async function withHistory(db: Database, found: ReportRow | null): Promise<Repor
     reporterName: found.reporter_name,
     rating: found.rating,
     photoCount: found.photo_count,
+    videoCount: found.video_count,
     history: history.map((one) => ({ toStatus: one.to_status, atMs: Date.parse(one.at), note: one.note })),
   };
 }

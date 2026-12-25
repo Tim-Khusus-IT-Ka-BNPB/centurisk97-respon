@@ -11,7 +11,7 @@ export const context: AnswerContext = {
   zone: "WIB",
   reporter: { name: "Uji Satu", number: null },
   phraseOf: (key) => key,
-  photoCount: 0,
+  takenCount: 0,
 };
 export const tapped = (value: string): FieldState => ({ state: "value", value, origin: "tappedOption" });
 export const unknown: FieldState = { state: "confirmedUnknown", origin: "tappedOption" };

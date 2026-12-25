@@ -45,6 +45,7 @@ export const trackingSchema = z.object({
   place: z.object({ villageName: z.string(), districtName: z.string(), regencyName: z.string() }),
   eventTime: eventTimeSchema.nullable(),
   photoCount: z.number().int().nonnegative(),
+  videoCount: z.number().int().nonnegative(),
   contact: contactSchema,
 });
 

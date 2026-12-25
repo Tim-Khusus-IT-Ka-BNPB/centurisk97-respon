@@ -9,7 +9,7 @@ const context: AnswerContext = {
   zone: "WIB",
   reporter: { name: "Uji Satu", number: "+6280000000001" },
   phraseOf: (key) => `phrase ${key.split(".").slice(-2, -1)[0]}`,
-  photoCount: 0,
+  takenCount: 0,
 };
 const tapped = (value: string): FieldState => ({ state: "value", value, origin: "tappedOption" });
 const village: PlaceValue = {
@@ -275,8 +275,8 @@ describe("the GPS reading and the photo step", () => {
 
   test("Lanjut needs a photo and Tidak bisa mengirim foto needs none", () => {
     const photos: Question = { kind: "photos" };
-    const run = (given: CardAnswer, photoCount: number) =>
-      applyAnswer(photos, given, EMPTY_CONTENT, { ...context, photoCount });
+    const run = (given: CardAnswer, takenCount: number) =>
+      applyAnswer(photos, given, EMPTY_CONTENT, { ...context, takenCount });
     expect(run(answer(["continue"]), 1)).toMatchObject({ kind: "applied", content: { photosDone: "continued" } });
     expect(run(answer(["cannotSend"]), 0)).toMatchObject({ kind: "applied", content: { photosDone: "cannotSend" } });
     for (const [given, count] of [

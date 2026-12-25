@@ -49,6 +49,7 @@ type ViewInput = {
   readonly nowMs: number;
   readonly ticket: SentTicket | null;
   readonly photos: readonly PhotoRecord[];
+  readonly videos: number;
   // When the chat opens again for a blocked device or number; null when it is open.
   readonly chatClosedUntilMs: number | null;
 };
@@ -110,6 +111,7 @@ export function draftView(input: ViewInput): DraftBody {
           completePercent: percent,
           asked: draft.asked,
           photos: input.photos,
+          videos: input.videos,
         });
   return {
     draftId: draft.id,

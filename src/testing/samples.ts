@@ -114,6 +114,7 @@ const BUILT: CardContext = {
   completePercent: 0,
   asked: {},
   photos: [],
+  videos: 0,
 };
 
 const readVillage = (code: string, villageName: string, km: number) => ({
@@ -176,6 +177,7 @@ const SAMPLE_TRACKING: Tracking = {
   place: { villageName: "Sukamaju", districtName: "Contoh", regencyName: "Aceh Utara" },
   eventTime: { kind: "dateOnly", localDate: "2026-11-23", zone: "WIB" },
   photoCount: 2,
+  videoCount: 0,
   contact: { level: "regency", name: "Aceh Utara", phone: "0800-1111-2222" },
 };
 

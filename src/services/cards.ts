@@ -219,6 +219,8 @@ export type CardContext = {
   readonly asked: AskedCounts;
   // The draft's photos in the order they arrived.
   readonly photos: readonly (KeptPhoto & { readonly id: string })[];
+  // How many videos it holds beside them.
+  readonly videos: number;
 };
 
 const readVillage = (village: PlaceReading["village"]) => ({
@@ -266,7 +268,7 @@ function photosCard(base: CardBase, content: DraftContent, context: CardContext)
     })),
     max,
     options: [
-      count > 0
+      count + context.videos > 0
         ? option("continue", "card.photos.continue", null)
         : option("cannotSend", "card.photos.cannotSend", null),
     ],
@@ -299,6 +301,7 @@ function followUpCard(base: CardBase, content: DraftContent, followUp: FollowUpO
       count: context.photos.length,
       withPlace: context.photos.filter((photo) => photo.point !== null).length,
     },
+    videos: context.videos,
     followUp: {
       ticketNumber: followUp.ticketNumber,
       hazardType: chosenHazardType(content.states),
@@ -491,6 +494,7 @@ export function cardFor(question: Question, content: DraftContent, context: Card
           count: context.photos.length,
           withPlace: context.photos.filter((photo) => photo.point !== null).length,
         },
+        videos: context.videos,
       };
     default:
       return {

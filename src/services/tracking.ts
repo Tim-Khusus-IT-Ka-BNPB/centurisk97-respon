@@ -81,6 +81,7 @@ export async function trackingOf(bindings: ServiceBindings, report: ReportRecord
     place: { villageName: place.villageName, districtName: place.districtName, regencyName: place.regencyName },
     eventTime: fieldValue<EventTimeValue>(report, "eventTime"),
     photoCount: report.photoCount,
+    videoCount: report.videoCount,
     contact: await contactOf(bindings, place),
   };
 }

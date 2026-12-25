@@ -108,6 +108,34 @@ describe("a video of the scene", () => {
     await waitFor(() => expect(document.activeElement).toBe(title));
   });
 
+  test("a video that has arrived is told to the page around it, and so is one taken off", async () => {
+    const changed = vi.fn();
+    answer({
+      [`GET ${BASE}`]: { status: 200, body: [] },
+      [`POST ${BASE}`]: { status: 200, body: progress([]) },
+      [`PUT ${BASE}/${ID}/parts/0`]: { status: 200, body: progress([0]) },
+      [`PUT ${BASE}/${ID}/parts/1`]: { status: 200, body: progress([0, 1]) },
+      [`POST ${BASE}/${ID}/complete`]: { status: 200, body: KEPT },
+      [`DELETE ${BASE}/${ID}`]: { status: 200, body: [] },
+    });
+    renderPage(
+      <VideoUpload
+        base={`/drafts/${DRAFT}/videos`}
+        resumeKey={DRAFT}
+        readSeconds={async () => 12.5}
+        retryMs={0}
+        onChange={changed}
+      />,
+      { path: "/report/d" },
+    );
+    await screen.findByLabelText("Rekam video");
+    expect(changed).not.toHaveBeenCalled();
+    await pick();
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+    fireEvent.click(await screen.findByRole("button", { name: "Hapus" }));
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(2));
+  });
+
   test("Batal stops the send at once and gives up what was sent; the camera is back", async () => {
     const sending = vi.fn();
     const routes: Record<string, Answer | Answer[]> = {

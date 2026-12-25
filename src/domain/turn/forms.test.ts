@@ -9,7 +9,7 @@ const context: AnswerContext = {
   zone: "WIB",
   reporter: { name: "Uji Satu", number: "+6280000000001" },
   phraseOf: (key) => `phrase ${key.split(".").slice(-2, -1)[0]}`,
-  photoCount: 0,
+  takenCount: 0,
 };
 const with_ = (states: FieldStates, extra: Partial<DraftContent> = {}): DraftContent => ({
   ...EMPTY_CONTENT,

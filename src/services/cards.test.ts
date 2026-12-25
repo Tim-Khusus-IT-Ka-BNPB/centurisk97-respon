@@ -12,6 +12,7 @@ const context: CardContext = {
   completePercent: 0,
   asked: {},
   photos: [],
+  videos: 0,
 };
 
 describe("choice cards", () => {

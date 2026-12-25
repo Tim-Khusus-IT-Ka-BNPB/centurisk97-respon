@@ -20,6 +20,7 @@ import { draftPhotos, type PhotoRecord } from "../adapters/postgres/photos";
 import { activeVillage, villageCentre } from "../adapters/postgres/places";
 import { type ReportRecord, referenceFile, reportByDraft } from "../adapters/postgres/reports";
 import type { Seen } from "../adapters/postgres/strikes";
+import { draftVideos } from "../adapters/postgres/videos";
 import type { DraftBody } from "../contract/draft";
 import { isFinal } from "../domain/draftStates";
 import { checkFacilityFile } from "../domain/facilities";
@@ -158,6 +159,7 @@ export async function viewOf(
     nowMs: bindings.clock.now(),
     ticket,
     photos: photos ?? (await draftPhotos(bindings.db, draft.id)),
+    videos: (await draftVideos(bindings.db, draft.id)).length,
     chatClosedUntilMs,
   });
 }
@@ -290,6 +292,7 @@ async function prepare(
   request: TurnRequest,
   question: Question,
   photos: readonly PhotoRecord[],
+  videos: number,
   budget: ModelBudget,
 ): Promise<Prepared> {
   const reporter = { name: draft.name, number: draft.number };
@@ -353,17 +356,20 @@ async function prepare(
       completePercent: 0,
       asked: draft.asked,
       photos,
+      videos,
     });
+    // A video that came in after the card was drawn makes its "Tidak bisa mengirim foto" the "Lanjut" it now is.
+    const optionIds = request.optionIds.map((id) => (id === "cannotSend" && videos > 0 ? "continue" : id));
     // A place taken shows as the village's name, whether picked, read from GPS or confirmed.
     const confirmed =
       question.kind === "placeConfirm" && request.optionIds[0] === "confirm"
         ? (content.placeReading as PlaceReading).village
         : null;
     const named = village ?? confirmed;
-    const line = named ? named.villageName : answerLine(card, request.optionIds, request.values, reporter);
+    const line = named ? named.villageName : answerLine(card, optionIds, request.values, reporter);
     const translated = await typedTranslation(bindings, draft, question, request.values, budget);
     return {
-      input: { kind: "answer", answer: { optionIds: request.optionIds, values: request.values }, village },
+      input: { kind: "answer", answer: { optionIds, values: request.values }, village },
       messages: line === "" ? [] : [{ speaker: "reporter", textMasked: line, ...translated }],
       typed:
         translated === null || translated.indonesian === null
@@ -430,9 +436,10 @@ async function takeOneTurn(
   const before = turnDraft(draft);
   const question = currentQuestion(before);
   const photos = await draftPhotos(bindings.db, draft.id);
+  const videos = (await draftVideos(bindings.db, draft.id)).length;
   // The model's time for this turn, shared by every call it makes.
   const budget = turnBudget(bindings.clock.now());
-  const prepared = await prepare(bindings, principal, draft, request, question, photos, budget);
+  const prepared = await prepare(bindings, principal, draft, request, question, photos, videos, budget);
   if ("errors" in prepared)
     return {
       kind: "invalid",
@@ -446,7 +453,7 @@ async function takeOneTurn(
     zone: draftZone(draft.villageCode),
     reporter: { name: draft.name, number: draft.number },
     phraseOf,
-    photoCount: photos.length,
+    takenCount: photos.length + videos,
   };
   const outcome = runTurn(before, prepared.input, context);
   if (outcome.kind === "stale") return changed();
@@ -490,7 +497,7 @@ async function takeOneTurn(
         ]
       : prepared.messages;
   const chatClosedUntilMs = struck?.blockedUntilMs ?? (await chatBlockedUntil(bindings, draft));
-  return commit(bindings, draft, request, requestHash, offered, lines, photos, {
+  return commit(bindings, draft, request, requestHash, offered, lines, photos, videos, {
     writes: struck?.writes ?? [],
     chatClosedUntilMs,
   });
@@ -595,6 +602,7 @@ async function commit(
   outcome: Exclude<TurnOutcome, { kind: "stale" | "invalid" | "backRefused" }>,
   messages: NewMessage[],
   photos: readonly PhotoRecord[],
+  videos: number,
   chat: { readonly writes: readonly Query[]; readonly chatClosedUntilMs: number | null },
 ): Promise<Answer> {
   const db = bindings.db;
@@ -628,6 +636,7 @@ async function commit(
       completePercent: 0,
       asked: next.asked,
       photos,
+      videos,
     });
     lines.push({
       speaker: "assistant",
@@ -647,6 +656,7 @@ async function commit(
     nowMs: bindings.clock.now(),
     ticket: null,
     photos,
+    videos,
     chatClosedUntilMs: chat.chatClosedUntilMs,
   });
   const done = await atomically(db, [
@@ -683,6 +693,9 @@ function withHistoryMarks(
   before: DraftRecord,
   next: TurnDraft,
 ): { readonly draft: TurnDraft; readonly undoneAfter: number | null } {
+  // "Lanjutkan mengisi": the question whether to cancel goes with its card, or it would stand there as if it were done.
+  const asked = (before.content as DraftContent).overlay?.kind === "cancelConfirm" && next.content.overlay === null;
+  if (asked && history.at(-1)?.card_kind === "confirm") return { draft: next, undoneAfter: history.length - 1 };
   const previous = before.backStack.at(-1);
   if (next.backStack.length < before.backStack.length)
     // A step stored before the history was marked keeps its lines.
@@ -692,6 +705,3 @@ function withHistoryMarks(
   const marked = { ...pushed, transcriptSeq: history.length };
   return { draft: { ...next, backStack: [...next.backStack.slice(0, -1), marked] }, undoneAfter: null };
 }
-  // "Lanjutkan mengisi": the question whether to cancel goes with its card, or it would stand there as if it were done.
-  const asked = (before.content as DraftContent).overlay?.kind === "cancelConfirm" && next.content.overlay === null;
-  if (asked && history.at(-1)?.card_kind === "confirm") return { draft: next, undoneAfter: history.length - 1 };

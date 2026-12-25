@@ -93,6 +93,13 @@ describe("tracking page", () => {
     expect(screen.queryByRole("region", { name: "Balasan petugas" })).toBeNull();
   });
 
+  test("videos are told beside the photos", async () => {
+    answer(200, { ...tracking, videoCount: 1 });
+    draw();
+    const event = await screen.findByRole("region", { name: "Kejadian" });
+    expect(within(event).getByText("2 foto, 1 video")).toBeTruthy();
+  });
+
   test("staff's replies are listed as given, newest first, with their time and no name", async () => {
     answer(200, {
       ...tracking,

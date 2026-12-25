@@ -27,5 +27,6 @@
   "common.weekday.4": "Kamis",
   "common.weekday.5": "Jumat",
   "common.weekday.6": "Sabtu",
-  "common.date": "{day} {month} {year}"
+  "common.date": "{day} {month} {year}",
+  "common.videos": "{count} video"
 }

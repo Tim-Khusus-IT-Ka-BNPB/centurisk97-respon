@@ -27,6 +27,7 @@ const context = {
   completePercent: 50,
   asked: {},
   photos: [],
+  videos: 0,
 };
 
 describe("cards", () => {

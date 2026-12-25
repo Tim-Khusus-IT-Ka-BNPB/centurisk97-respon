@@ -63,6 +63,13 @@ describe("news for a sent report", () => {
     expect(screen.getByRole("button", { name: "Batalkan kabar" })).toBeTruthy();
   });
 
+  test("a video alone is news", async () => {
+    draw(news({}, { videos: 1 }));
+    const sent = within(await screen.findByRole("region", { name: "Yang akan dikirim" }));
+    expect(sent.getByText("1 video baru")).toBeTruthy();
+    expect(sent.queryByText("Belum ada yang berubah.")).toBeNull();
+  });
+
   test("what would be sent stands first, with its photos, and sending it is told", async () => {
     draw(
       news(

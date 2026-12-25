@@ -62,12 +62,12 @@ function answerPlaceConfirm(answer: CardAnswer, content: DraftContent, village: 
   return STALE;
 }
 
-// "Lanjut" needs a photo taken; "Tidak bisa mengirim foto" needs none.
-function answerPhotos(answer: CardAnswer, content: DraftContent, photoCount: number): Applied {
+// "Lanjut" needs a photo or a video taken; "Tidak bisa mengirim foto" needs none.
+function answerPhotos(answer: CardAnswer, content: DraftContent, takenCount: number): Applied {
   const [option, ...rest] = answer.optionIds;
   if (rest.length > 0) return STALE;
-  if (option === "continue" && photoCount > 0) return applied({ ...content, photosDone: "continued" });
-  if (option === "cannotSend" && photoCount === 0) return applied({ ...content, photosDone: "cannotSend" });
+  if (option === "continue" && takenCount > 0) return applied({ ...content, photosDone: "continued" });
+  if (option === "cannotSend" && takenCount === 0) return applied({ ...content, photosDone: "cannotSend" });
   return STALE;
 }
 
@@ -213,7 +213,7 @@ function dispatch(
     case "placeConfirm":
       return answerPlaceConfirm(answer, content, village);
     case "photos":
-      return answerPhotos(answer, content, context.photoCount);
+      return answerPhotos(answer, content, context.takenCount);
     case "emergencyVictims":
       return answerVictims(answer, content);
     case "sameEvent":

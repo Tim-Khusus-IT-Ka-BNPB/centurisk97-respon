@@ -152,9 +152,12 @@ function ReportSummary({ card }: { readonly card: SummaryCard }) {
             </Button>
           </TurnForm>
         </div>
-        <p className="tabular-nums">
-          {card.photos.count === 0 ? t("card.summary.noPhotos") : t("card.summary.photos", card.photos)}
-        </p>
+        {card.photos.count === 0 && card.videos ? null : (
+          <p className="tabular-nums">
+            {card.photos.count === 0 ? t("card.summary.noPhotos") : t("card.summary.photos", card.photos)}
+          </p>
+        )}
+        {card.videos ? <p className="tabular-nums">{t("common.videos", { count: card.videos })}</p> : null}
       </section>
       {problem ? <Notice kind="error">{t(problem.copyKey, problem.params)}</Notice> : null}
       <SendAction />

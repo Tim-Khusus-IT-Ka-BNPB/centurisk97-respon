@@ -274,7 +274,7 @@ export const cardSchema = z.discriminatedUnion("kind", [
     kind: z.literal("photos"),
     photos: z.array(photoSchema),
     max: z.number().int().positive(),
-    // "Lanjut" once a photo is kept, "Tidak bisa mengirim foto" before.
+    // "Lanjut" once a photo or a video is kept, "Tidak bisa mengirim foto" before.
     options: z.array(cardOptionSchema),
   }),
   z.object({
@@ -298,6 +298,8 @@ export const cardSchema = z.discriminatedUnion("kind", [
       )
       .optional(),
     photos: z.object({ count: z.number().int().nonnegative(), withPlace: z.number().int().nonnegative() }),
+    // Absent in a body from before videos were counted.
+    videos: z.number().int().nonnegative().optional(),
     // News for a sent report: which one, what it would change, and whether it may add photos.
     followUp: z
       .object({

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { Card } from "../../../../src/contract/card";
 import type { DraftBody } from "../../../../src/contract/draft";
@@ -334,6 +334,10 @@ describe("summary and the end of a draft", () => {
     const card = SAMPLE_DRAFTS.summary.card as Extract<Card, { kind: "summary" }>;
     draw({ ...SAMPLE_DRAFTS.summary, card: { ...card, photos: { count: 0, withPlace: 0 } } });
     expect(await screen.findByText("Tanpa foto")).toBeTruthy();
+    cleanup();
+    draw({ ...SAMPLE_DRAFTS.summary, card: { ...card, photos: { count: 0, withPlace: 0 }, videos: 2 } });
+    expect(await screen.findByText("2 video")).toBeTruthy();
+    expect(screen.queryByText("Tanpa foto")).toBeNull();
   });
 
   test("a failed send says so above Kirim and keeps focus on it", async () => {

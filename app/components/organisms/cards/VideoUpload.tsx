@@ -108,6 +108,7 @@ export function VideoUpload({
   readSeconds = browserSeconds,
   retryMs = 1000,
   onSending,
+  onChange,
 }: {
   readonly base: string;
   readonly resumeKey: string;
@@ -116,6 +117,8 @@ export function VideoUpload({
   readonly retryMs?: number;
   // While a video is on its way, for a page that must not go on without it.
   readonly onSending?: (sending: boolean) => void;
+  // One came in or was taken back, for a page that says how many it holds.
+  readonly onChange?: () => void;
 }) {
   const t = useText();
   const inputId = useId();
@@ -136,6 +139,10 @@ export function VideoUpload({
     return () => onSending(false);
   }, [going, onSending]);
 
+  const holds = (videos: readonly Kept[]) => {
+    setKept(videos);
+    onChange?.();
+  };
   const settle = (next: Sending) => {
     if (next.kind === "idle" || next.kind === "refused") {
       dropUpload(resumeKey);
@@ -184,7 +191,7 @@ export function VideoUpload({
     setSending({ kind: "sending", done, parts: upload.parts });
     const whole = await postJson<Kept[]>(`${base}/${upload.id}/complete`, {});
     if (whole.kind === "ok") {
-      setKept(whole.body);
+      holds(whole.body);
       settle({ kind: "idle" });
     } else if (whole.kind === "unreachable") setSending({ kind: "broken", file, upload: { ...upload, received: [] } });
     else settle({ kind: "refused", copyKey: refusalOf(whole.envelope) });
@@ -243,7 +250,7 @@ export function VideoUpload({
       {kept.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {kept.map((video, index) => (
-            <KeptVideo key={video.id} base={base} video={video} n={index + 1} onGone={setKept} />
+            <KeptVideo key={video.id} base={base} video={video} n={index + 1} onGone={holds} />
           ))}
         </ul>
       ) : null}

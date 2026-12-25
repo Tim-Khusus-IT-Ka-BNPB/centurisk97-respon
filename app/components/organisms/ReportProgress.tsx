@@ -163,6 +163,8 @@ export function ReportEvent({ tracking }: { readonly tracking: Tracking }) {
       time: localClockText(event.localTime),
       zone: event.zone,
     });
+  const photos = t("tracking.photos", { count: tracking.photoCount });
+  const taken = tracking.videoCount === 0 ? photos : `${photos}, ${t("common.videos", { count: tracking.videoCount })}`;
   return (
     <section aria-labelledby="tracking-event" className={cn("@container", REPORT_PART)}>
       <h2 id="tracking-event" className="text-heading">
@@ -186,7 +188,7 @@ export function ReportEvent({ tracking }: { readonly tracking: Tracking }) {
         />
         {eventTime ? <Row label={t("tracking.row.eventTime")} value={eventTime} /> : null}
         <Row label={t("tracking.row.sentAt")} value={at(tracking.sentAt)} />
-        <Row label={t("tracking.row.photos")} value={t("tracking.photos", { count: tracking.photoCount })} />
+        <Row label={t("tracking.row.photos")} value={taken} />
       </dl>
     </section>
   );

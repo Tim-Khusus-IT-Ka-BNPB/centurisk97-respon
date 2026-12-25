@@ -1,6 +1,6 @@
 import { Button, buttonStyles, FieldError, Icon, useHydrated } from "@centurisk97/platform/kit";
 import { useEffect, useRef, useState } from "react";
-import { Form, useSubmit } from "react-router";
+import { Form, useRevalidator, useSubmit } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import { clockTime } from "../../../../src/copy/time";
 import { isRecentFile, type Position, photoFix, preparePhoto } from "../../../lib/device";
@@ -248,6 +248,7 @@ export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
   const hydrated = useHydrated();
   const [preparing, setPreparing] = useState<Preparing>({ kind: "idle" });
   const [filming, setFilming] = useState(false);
+  const { revalidate } = useRevalidator();
   const busy = preparing.kind === "preparing";
   const held = busy || filming;
   useEffect(() => {
@@ -271,6 +272,8 @@ export function PhotosCardView({ card }: { readonly card: PhotosCard }) {
           base={`/drafts/${encodeURIComponent(draft.draftId)}/videos`}
           resumeKey={draft.draftId}
           onSending={setFilming}
+          // The way on is "Lanjut" once one is in, as with a photo.
+          onChange={() => void revalidate()}
         />
       ) : null}
       {/* A video is taken at this step alone: gone on without it, it would be lost. The press shows what it waits for. */}
