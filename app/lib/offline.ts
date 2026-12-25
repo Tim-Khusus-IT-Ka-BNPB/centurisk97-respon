@@ -44,8 +44,10 @@ const measuredAge = (clientId: string): number | undefined => {
 // How long ago it was made: one an earlier page made, only the phone's clock can say.
 const ageOf = (one: OfflineReport): number => measuredAge(one.clientId) ?? Date.now() - one.takenAtMs;
 
-// Those a phone would not store (a private window, or no room left): kept for as long as this page is open.
+// Those a phone would not store (a private window, or no room left), and the photos of stored ones that gave their
+// room to a report: kept for as long as this page is open.
 let unstored: readonly OfflineReport[] = [];
+const spared = new Map<string, readonly KeptPhoto[]>();
 
 function storedReports(): OfflineReport[] {
   try {
@@ -56,7 +58,13 @@ function storedReports(): OfflineReport[] {
   }
 }
 
-export const keptReports = (): OfflineReport[] => [...storedReports(), ...unstored];
+export const keptReports = (): OfflineReport[] => [
+  ...storedReports().map((one) => ({ ...one, photos: spared.get(one.clientId) ?? one.photos })),
+  ...unstored,
+];
+
+// Whether it is still here once this page is closed.
+export const isStored = (clientId: string): boolean => storedReports().some((one) => one.clientId === clientId);
 
 // The report whose turn it is in a run, and whether the desk has it while its photos are still on the way.
 let going: { readonly clientId: string; readonly arrived: boolean } | null = null;
@@ -104,14 +112,25 @@ const without = (reports: readonly OfflineReport[], clientId: string) =>
 
 // False when the phone has no room for what the report has now: it stays as it was stored before.
 export function keepReport(report: OfflineReport): boolean {
-  if (removed.has(report.clientId)) return false;
-  const stored = storedReports();
-  if (store([...without(stored, report.clientId), report])) {
-    unstored = without(unstored, report.clientId);
+  const { clientId } = report;
+  if (removed.has(clientId)) return false;
+  const others = without(storedReports(), clientId);
+  if (store([...others, report])) {
+    unstored = without(unstored, clientId);
+    spared.delete(clientId);
     return true;
   }
-  if (stored.some((one) => one.clientId === report.clientId)) return false;
-  unstored = [...without(unstored, report.clientId), report];
+  if (isStored(clientId) && !spared.has(clientId)) return false;
+  // A report comes before photos: its own give their room first, then those of the others, the oldest first.
+  const whole = [report, ...others];
+  for (let given = 1; given <= whole.length; given += 1) {
+    const [own, ...rest] = whole.map((one, at) => (at < given ? { ...one, photos: undefined } : one));
+    if (!store([...rest, own as OfflineReport])) continue;
+    unstored = without(unstored, clientId);
+    for (const { clientId: id, photos } of whole.slice(0, given)) if (photos) spared.set(id, photos);
+    return true;
+  }
+  unstored = [...without(unstored, clientId), report];
   return true;
 }
 
@@ -139,7 +158,10 @@ export function keptPhotoForm(index: number, photo: KeptPhoto, offsetMinutes: nu
 
 export function dropReport(clientId: string): void {
   unstored = without(unstored, clientId);
+  spared.delete(clientId);
   store(without(storedReports(), clientId));
+  // Its room is for what the phone could not store before.
+  for (const one of keptReports()) if (!isStored(one.clientId) || spared.has(one.clientId)) keepReport(one);
   tell();
 }
 

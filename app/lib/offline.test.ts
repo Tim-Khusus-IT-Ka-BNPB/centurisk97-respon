@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { envelope } from "../../src/api/envelope";
 import {
   dropReport,
+  isStored,
   type KeptPhoto,
   keepReport,
   keepsTap,
@@ -87,6 +88,56 @@ describe("reports kept on the phone", () => {
     expect(keepReport({ ...report("a"), victims: "yes" })).toBe(true);
     expect(keptReports().map((one) => one.clientId)).toEqual(["stored", "a"]);
     expect(JSON.parse(localStorage.getItem("respon-offline-reports") as string)).toHaveLength(2);
+  });
+
+  test("a report comes before photos: theirs give their room, stay with the page, and are stored again once there is room", () => {
+    const own = Storage.prototype.setItem;
+    let room = 100_000;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (value.length > room) throw new Error("full");
+      own.call(this, key, value);
+    });
+    const photos = [{ jpeg: "A".repeat(1000), fix: null }];
+    const stored = () =>
+      JSON.parse(localStorage.getItem("respon-offline-reports") as string).map((one: OfflineReport) => [
+        one.clientId,
+        one.photos?.length ?? 0,
+      ]);
+    const kept = () => keptReports().map((one) => [one.clientId, one.photos?.length ?? 0]);
+    for (const id of ["a", "b"]) keepReport({ ...report(id), photos });
+    room = 2000;
+    expect(keepReport(report("new"))).toBe(true);
+    // The oldest gave its photos, and no more than were needed.
+    expect(stored()).toEqual([
+      ["a", 0],
+      ["b", 1],
+      ["new", 0],
+    ]);
+    expect(kept()).toEqual([
+      ["a", 1],
+      ["b", 1],
+      ["new", 0],
+    ]);
+    // What it tells later is stored without them too; the photos of one stored whole are its own.
+    expect(keepReport({ ...report("a"), victims: "yes", photos })).toBe(true);
+    expect(keepReport({ ...report("new"), photos })).toBe(false);
+    expect(stored()).toEqual([
+      ["b", 1],
+      ["new", 0],
+      ["a", 0],
+    ]);
+    dropReport("b");
+    expect(stored()).toEqual([
+      ["new", 0],
+      ["a", 1],
+    ]);
+    // With no room for a report alone, only the page holds it.
+    room = 10;
+    expect(keepReport(report("last"))).toBe(true);
+    expect([isStored("a"), isStored("last")]).toEqual([true, false]);
+    room = 100_000;
+    dropReport("new");
+    expect(isStored("last")).toBe(true);
   });
 
   test("sent oldest first: sent and refused go, the network's failure and too soon stay", async () => {

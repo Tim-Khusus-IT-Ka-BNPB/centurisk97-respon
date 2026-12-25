@@ -3,8 +3,10 @@ import { renderToString } from "react-dom/server";
 import { createRoutesStub } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../src/api/envelope";
+import { makeText } from "../../../src/copy/text";
 import { dropReport, keepReport, keptReports, type OfflineReport, postKept, sendKept } from "../../lib/offline";
 import { TextContext } from "../../lib/text";
+import { PAGE_TEXTS, pickTexts } from "../../lib/texts.server";
 import { renderPage, text } from "../../testing/render";
 import { KeptReports } from "./KeptReports";
 
@@ -103,6 +105,26 @@ describe("emergency reports that wait on this phone", () => {
     answer(() => Promise.reject(new TypeError("offline")));
     press("Kirim sekarang");
     await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/^Tidak ada sinyal\. Laporan tersimpan/));
+  });
+
+  test("one the phone would not store says so, once, in place of when it was saved", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("refused");
+    });
+    keep();
+    renderPage(
+      <TextContext.Provider value={makeText(pickTexts(PAGE_TEXTS.home))}>
+        <KeptReports />
+      </TextContext.Provider>,
+      { path: "/", loader },
+    );
+    const words = /^Laporan belum terkirim dan tidak bisa disimpan di ponsel ini/;
+    expect(await screen.findByText(words)).toBeTruthy();
+    expect(screen.queryByText(/^Disimpan di ponsel ini/)).toBeNull();
+    answer(() => Promise.reject(new TypeError("offline")));
+    press("Kirim sekarang");
+    expect((await screen.findByRole("alert")).textContent).toMatch(words);
+    expect(screen.getAllByText(words)).toHaveLength(1);
   });
 
   test("one kept for over 14 days says it does not go by itself, until its reporter sends it", async () => {

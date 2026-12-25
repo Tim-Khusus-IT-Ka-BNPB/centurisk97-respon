@@ -254,7 +254,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     void send();
   }, [tapped, setSearch, send]);
   const contact = step.kind === "sent" ? step.sent.contact : start.contact;
-  const waiting = waitingText(t, online, step.kind === "kept" ? step.limit : null);
+  const waiting = step.kind === "kept" ? waitingText(t, online, step.limit, step.report.clientId) : null;
   const [removed, setRemoved] = useState(false);
   const onRemoved = () => {
     setRemoved(true);

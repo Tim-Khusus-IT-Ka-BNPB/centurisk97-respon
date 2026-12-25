@@ -8,6 +8,7 @@ import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import {
   type DeskAnswer,
   goesByItself,
+  isStored,
   type OfflineReport,
   postKept,
   postKeptPhoto,
@@ -23,9 +24,13 @@ import { useText } from "../../lib/text";
 // A press of "Kirim sekarang" shows for at least this long: with no way out it fails before anyone could see it.
 export const PRESS_MS = 600;
 
-// Why a kept report still waits: no signal, a full network or service, or the limit the service named.
-export const waitingText = (t: Text, online: boolean, limit: ErrorEnvelope | null): string =>
-  limit === null ? t(online ? "emergency.offline.waiting" : "emergency.offline.kept") : limitText(t, limit, Date.now());
+// Why a kept report still waits: no signal, a full network or service, or the limit the service named. One the phone
+// would not store goes only from the page that is open.
+export function waitingText(t: Text, online: boolean, limit: ErrorEnvelope | null, clientId: string): string {
+  if (limit !== null) return limitText(t, limit, Date.now());
+  if (!isStored(clientId)) return t("emergency.offline.unstored");
+  return t(online ? "emergency.offline.waiting" : "emergency.offline.kept");
+}
 
 // The desk turned a point down, and why.
 export function TurnedDown({ envelope }: { readonly envelope: ErrorEnvelope }) {
@@ -128,9 +133,13 @@ function KeptReport({
       <h2 id={heading} className="text-heading">
         {t("emergency.kept.title")}
       </h2>
-      <p className="tabular-nums">
-        {t("emergency.kept.body", { date: longDate(t, at), time: clockTime(at), zone: at.zone })}
-      </p>
+      {isStored(report.clientId) ? (
+        <p className="tabular-nums">
+          {t("emergency.kept.body", { date: longDate(t, at), time: clockTime(at), zone: at.zone })}
+        </p>
+      ) : failed === null ? (
+        <p>{waitingText(t, online, null, report.clientId)}</p>
+      ) : null}
       {asks && failed === null ? <p>{t("emergency.kept.old")}</p> : null}
       <Button
         type="button"
@@ -145,7 +154,7 @@ function KeptReport({
         // Another try takes the words off, not their room.
         <div className={trying ? "invisible" : undefined}>
           <Notice key={failed.tries} kind="error">
-            <p>{waitingText(t, online, failed.limit)}</p>
+            <p>{waitingText(t, online, failed.limit, report.clientId)}</p>
           </Notice>
         </div>
       )}

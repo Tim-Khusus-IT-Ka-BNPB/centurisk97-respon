@@ -37,6 +37,7 @@ const KEPT = [
   "emergency.offline.sendNow",
   "emergency.offline.waiting",
   "emergency.offline.kept",
+  "emergency.offline.unstored",
   "emergency.busy",
   "emergency.sending",
   "emergency.sent",

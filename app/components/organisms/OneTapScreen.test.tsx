@@ -215,6 +215,27 @@ describe("with no signal", () => {
     expect(localStorage.getItem("respon-offline-reports")).toBeNull();
   });
 
+  test("a phone that stores nothing is told so, never that the report is saved, and it goes from the open page", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("refused");
+    });
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    answer(() => {
+      throw new TypeError("no signal");
+    });
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    const words = /^Laporan belum terkirim dan tidak bisa disimpan di ponsel ini\. Biarkan halaman ini terbuka/;
+    expect(await screen.findByText(words)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kirim sekarang" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(words);
+    expect(screen.queryByText(/tersimpan di ponsel ini/)).toBeNull();
+    vi.stubGlobal("navigator", { ...navigator, onLine: true });
+    answer(() => Response.json(SENT, { status: 201 }));
+    await act(async () => void dispatchEvent(new Event("online")));
+    expect(await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+  });
+
   test("a send the network does not carry is kept; Kirim sekarang tries again", async () => {
     answer(() => {
       throw new TypeError("offline");
