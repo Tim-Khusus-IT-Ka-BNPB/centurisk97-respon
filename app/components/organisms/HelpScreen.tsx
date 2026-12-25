@@ -190,7 +190,8 @@ function SearchResults({
 }
 
 // The help centre: what to do now, the map of topics, the questions beside a sticky index, and a
-// desk to call at the end. A search replaces the map and the questions with its results.
+// desk to call at the end. A search replaces the map and the questions with its results, first of all: right under
+// the field, where the eye is.
 export function HelpScreen({
   education,
   query,
@@ -217,6 +218,7 @@ export function HelpScreen({
   }));
   return (
     <div className="flex flex-col gap-10 md:gap-16">
+      {results ? <SearchResults hits={results.hits} query={results.query} open={open} onClear={onClear} /> : null}
       <HelpDoors />
       {education === null ? (
         <p className="flex gap-2.5">
@@ -224,9 +226,7 @@ export function HelpScreen({
           {t("help.education.unavailable")}
         </p>
       ) : null}
-      {results ? (
-        <SearchResults hits={results.hits} query={results.query} open={open} onClear={onClear} />
-      ) : (
+      {results ? null : (
         <>
           <TopicDirectory education={education} topics={topics} />
           <div className={READING}>

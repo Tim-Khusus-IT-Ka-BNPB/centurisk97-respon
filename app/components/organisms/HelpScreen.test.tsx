@@ -130,6 +130,9 @@ describe("the help centre", () => {
     expect(hit.textContent).toContain("Siapkan tas siaga");
     expect(hit.textContent).toContain("Lihat di halaman Edukasi siaga");
     expect(screen.queryByRole("region", { name: "Topik bantuan" })).toBeNull();
+    // First on the page, right under the field: the doors come after what was asked for.
+    const doors = screen.getByRole("region", { name: "Yang bisa Anda lakukan sekarang" });
+    expect(hit.compareDocumentPosition(doors)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     // The count is said once more to a screen reader as the list narrows.
     expect(screen.getByRole("status").textContent).toBe('1 hasil untuk "tas siaga"');
   });
