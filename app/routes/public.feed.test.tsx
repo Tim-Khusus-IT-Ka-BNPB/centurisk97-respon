@@ -70,6 +70,10 @@ describe("public pages read on the server", () => {
     expect(feed.meta({ data: read, matches: [] } as Args)).toContainEqual({
       title: "Situasi terkini, Respon Bencana BNPB",
     });
+    expect(feed.meta({ data: watch, matches: [] } as Args)).toContainEqual({
+      title: "Peringatan, Situasi terkini, Respon Bencana BNPB",
+    });
+    expect(feed.meta({ data: undefined, matches: [] } as Args)).toEqual([]);
     renderPage(routeElement(FeedRoute, { loaderData: read }), { path: "/feed" });
     expect(await screen.findByRole("heading", { level: 1, name: "Situasi terkini" })).toBeTruthy();
   });

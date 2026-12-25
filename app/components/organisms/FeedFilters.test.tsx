@@ -14,6 +14,7 @@ test("the two views are one switch: the picked half is the page, with a check", 
     ["Kejadian", null],
     ["Peringatan", "true"],
   ]);
+  expect(modes.querySelector("[data-told]")?.textContent).toBe("Peringatan");
   expect(modes.className).toContain("rounded-control");
   expect(modes.className).not.toContain("rounded-full");
 });

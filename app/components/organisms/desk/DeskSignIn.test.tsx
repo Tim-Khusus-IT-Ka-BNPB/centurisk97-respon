@@ -1,9 +1,25 @@
 import { fireEvent, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../../src/api/envelope";
 import { renderDesk } from "../../../testing/desk";
 import { never } from "../../../testing/render";
 import { DeskRefused, DeskSignIn } from "./DeskSignIn";
+
+// The desk page, before and after a code that is right.
+function Desk() {
+  const [open, enter] = useState(false);
+  return open ? (
+    <h1>Peta laporan</h1>
+  ) : (
+    <>
+      <DeskSignIn envelope={null} />
+      <button type="button" onClick={() => enter(true)}>
+        Kode benar
+      </button>
+    </>
+  );
+}
 
 describe("signing in and refusals", () => {
   test("the code field with its fix, focused", async () => {
@@ -21,6 +37,14 @@ describe("signing in and refusals", () => {
     fireEvent.change(screen.getByLabelText("Kode masuk"), { target: { value: "kode" } });
     screen.getByRole("button", { name: "Masuk" }).click();
     expect(await screen.findByRole("button", { name: "Memeriksa kode..." })).toBeTruthy();
+  });
+
+  test("signed in, the desk in its place is told by its title", async () => {
+    await renderDesk(<Desk />, { path: "/desk" });
+    const button = screen.getByRole("button", { name: "Kode benar" });
+    button.focus();
+    fireEvent.click(button);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Peta laporan" }));
   });
 
   test("a limit on signing in names the time; a plain refusal names its fix", async () => {

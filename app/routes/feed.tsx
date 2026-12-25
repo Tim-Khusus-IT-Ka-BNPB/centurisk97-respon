@@ -16,7 +16,12 @@ import type { Route } from "./+types/feed";
 export const headers = () => ({ "cache-control": "private, no-store" });
 
 export const meta = (args: Route.MetaArgs) =>
-  pageMeta(args, { title: "page.feed.title", description: "meta.feed.description", path: "/feed" });
+  pageMeta(args, {
+    title: "page.feed.title",
+    name: args.data?.mode === "watch" ? "feed.mode.watch" : null,
+    description: "meta.feed.description",
+    path: "/feed",
+  });
 
 // A read that failed answers 503, so the service worker keeps its good copy and shows that instead.
 const statusOf = (kind: string) => (kind === "unavailable" ? 503 : 200);

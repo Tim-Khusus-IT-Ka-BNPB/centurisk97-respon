@@ -134,6 +134,8 @@ export function FeedModes({ mode }: { readonly mode: "events" | "watch" }) {
           key={id}
           to={to}
           aria-current={id === mode ? "true" : undefined}
+          // The other view takes the pressed link with it: the page is told by this half (useToldPage).
+          data-told={id === mode ? "" : undefined}
           className="inline-flex min-h-target grow basis-28 items-center justify-center gap-2 rounded-chip px-2 font-medium text-muted no-underline transition-colors duration-100 hover:text-ink motion-reduce:transition-none md:px-4 aria-[current=true]:bg-thumb aria-[current=true]:font-bold aria-[current=true]:text-ink aria-[current=true]:shadow-card"
         >
           <Icon name={id === mode ? "check" : icon} className="size-4" />

@@ -1,10 +1,12 @@
 import { Button, buttonStyles, Field, Input, Notice, Panel } from "@centurisk97/platform/kit";
+import { useEffect } from "react";
 import { Form, Link, useLocation, useNavigation } from "react-router";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
 import { problemOf, problemText } from "../../../lib/envelope";
 import { useFocusOnChange } from "../../../lib/hooks";
 import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
+import { tellPage } from "../../../lib/toldPage";
 
 // Where auth signs staff in: one button there and back to this page, and why the last try did not
 // open the desk.
@@ -60,6 +62,8 @@ function CodeSignIn({ envelope }: { readonly envelope: ErrorEnvelope | null }) {
   const busy = useNavigation().state === "submitting";
   const problem = problemOf(envelope, "code");
   useFocusOnChange(problem === null ? null : "code", envelope);
+  // Signed in, the desk takes this page's place at the same address.
+  useEffect(() => () => tellPage(), []);
   return (
     <div className="mx-auto w-full max-w-[28rem] md:pt-10">
       <Panel

@@ -38,6 +38,7 @@ function Site() {
           <main key="feed">
             <h1>Situasi terkini</h1>
             <button type="button">Saring</button>
+            <a href="/feed?mode=peringatan">Peringatan</a>
           </main>
         }
       />
@@ -85,6 +86,31 @@ test("a page that takes the place of another is told by its title, and does not 
   // Back is told too.
   await open(-1);
   expect(at()).toBe("Banjir");
+});
+
+test("the same page asked for something else is told once what was pressed is gone, an address put right is not", async () => {
+  render(site);
+  await open("/feed");
+  // Drawn anew, it takes the focus with it.
+  const gone = () => act(async () => (document.activeElement as HTMLElement).blur());
+  await gone();
+  await open("/feed?kind=flood");
+  expect(at()).toBe("Situasi terkini");
+  await gone();
+  await open(-1);
+  expect(at()).toBe("Situasi terkini");
+  // A switch is told by the half that is on, still reached by Tab.
+  const half = screen.getByRole("link");
+  half.setAttribute("data-told", "");
+  await gone();
+  await open("/feed?mode=peringatan");
+  expect([at(), half.hasAttribute("tabindex")]).toEqual(["Peringatan", false]);
+  await gone();
+  await act(async () => void go("/feed", { replace: true }));
+  expect(document.activeElement).toBe(document.body);
+  // Led on to another page, it is told by its title.
+  await act(async () => void go("/prepare", { replace: true }));
+  expect(at()).toBe("Siaga bencana");
 });
 
 test("a page that has put the focus somewhere itself keeps it there, and one with no title takes none", async () => {
