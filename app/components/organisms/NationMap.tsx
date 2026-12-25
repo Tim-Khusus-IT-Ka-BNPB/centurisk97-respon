@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Nation } from "../../../src/contract/outlook";
 import { NATION, OCEANS } from "../../../src/domain/nationProjection";
 import { cn } from "../../lib/cn";
+import { SiteLink } from "../../lib/siteLink";
 import { useText } from "../../lib/text";
 
 type Mark = Nation["marks"][number];
@@ -29,16 +30,22 @@ export function Placed({ at, className, named, children }: PlacedProps) {
   );
 }
 
-// The regency, its level and its threats, in the page's own text size whatever the map's.
+// The regency, its level and its threats, in the page's own text size whatever the map's: the way to its three days.
+// What is pressed is a little larger than the words, 44px tall, and they stand where they would without it.
 function Words({ mark }: { readonly mark: Omit<Mark, "label"> }) {
   const t = useText();
   return (
-    <p className="text-[0.84375rem] text-map-text leading-[1.3]">
-      <b className="block font-bold text-[0.9375rem] text-white tracking-[-0.01em]">{mark.name}</b>
-      <b className={cn("font-bold", mark.level === 3 ? "text-map-awas-ink" : "text-map-siaga")}>
-        {t(`info.level.${mark.level}`)}
-      </b>
-      , {mark.threats.map((code) => t(`info.threat.${code}`)).join(", ")}
+    <p className="text-[0.84375rem] leading-[1.3]">
+      <SiteLink
+        href={`/info?regency=${mark.code}`}
+        className="-m-1 inline-block p-1 text-map-text no-underline underline-offset-4 hover:underline"
+      >
+        <b className="block font-bold text-[0.9375rem] text-white tracking-[-0.01em]">{mark.name}</b>{" "}
+        <b className={cn("font-bold", mark.level === 3 ? "text-map-awas-ink" : "text-map-siaga")}>
+          {t(`info.level.${mark.level}`)}
+        </b>
+        , {mark.threats.map((code) => t(`info.threat.${code}`)).join(", ")}
+      </SiteLink>
     </p>
   );
 }

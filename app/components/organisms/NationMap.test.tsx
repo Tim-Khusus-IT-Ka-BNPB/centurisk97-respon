@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
 import type { Nation } from "../../../src/contract/outlook";
 import { copy } from "../../../src/copy";
@@ -38,20 +39,36 @@ const NATION: Nation = {
 };
 const draw = (ui: React.ReactNode) => {
   cleanup();
-  return render(<TextContext value={textFrom(copy)}>{ui}</TextContext>).container;
+  return render(
+    <MemoryRouter>
+      <TextContext value={textFrom(copy)}>{ui}</TextContext>
+    </MemoryRouter>,
+  ).container;
 };
 
 test("the named regencies stand on the map in words: name, level and threats; a phone's one is the first", () => {
   const map = draw(<NationMap nation={NATION} />);
   expect(screen.getAllByText("Kab. Luwu")).toHaveLength(1);
   const [wide, phone] = screen.getAllByText("Kab. Bogor").map((name) => name.closest("p") as HTMLElement);
-  for (const words of [wide, phone]) expect(words?.textContent).toBe("Kab. BogorAwas, Longsor, Banjir");
-  expect(screen.getByText("Kab. Luwu").closest("p")?.textContent).toBe("Kab. LuwuSiaga, Angin kencang");
+  for (const words of [wide, phone]) expect(words?.textContent).toBe("Kab. Bogor Awas, Longsor, Banjir");
+  expect(screen.getByText("Kab. Luwu").closest("p")?.textContent).toBe("Kab. Luwu Siaga, Angin kencang");
   // The colours under the dots are this outlook's own picture.
   expect(map.querySelector("img")?.getAttribute("src")).toBe(
     "/map/nation.svg?made=2026-12-24T15%3A02%3A00%2B07%3A00%202026-12-24",
   );
   expect(within(map).queryByRole("img")).toBeNull();
+});
+
+test("a named regency leads to its own three days, by all of its words and a little around them", () => {
+  draw(<NationMap nation={NATION} />);
+  const ways = screen.getAllByRole("link");
+  expect(ways.map((way) => [way.textContent, way.getAttribute("href")])).toEqual([
+    ["Kab. Bogor Awas, Longsor, Banjir", "/info?regency=32.01"],
+    ["Kab. Luwu Siaga, Angin kencang", "/info?regency=73.17"],
+    ["Kab. Bogor Awas, Longsor, Banjir", "/info?regency=32.01"],
+  ]);
+  // The room around the words is given back, so that they stand where their line ends.
+  for (const way of ways) for (const look of ["inline-block", "p-1", "-m-1"]) expect(way.classList).toContain(look);
 });
 
 test("a phone's words stand left of their line when the regency is far to the east", () => {
