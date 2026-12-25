@@ -1,6 +1,6 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createRoutesStub } from "react-router";
+import { createRoutesStub, useLoaderData, useNavigate } from "react-router";
 import { describe, expect, test, vi } from "vitest";
 import { qrModules } from "../../../src/domain/qr";
 import { TextContext } from "../../lib/text";
@@ -117,4 +117,45 @@ test("with no script the browser's own print is used: no button that does nothin
   );
   expect(html).toContain("Uji Satu");
   expect(html).not.toContain("Cetak poster");
+});
+
+let go: ReturnType<typeof useNavigate>;
+const Nothing = () => null;
+const Searching = () => {
+  go = useNavigate();
+  return (
+    <TextContext.Provider value={text}>
+      <PosterScreen load={useLoaderData<PosterLoad>()} origin="" />
+    </TextContext.Provider>
+  );
+};
+
+test("a search moves to what it found, and after Back the field names the search shown", async () => {
+  const Stub = createRoutesStub([
+    {
+      path: "/poster",
+      Component: Searching,
+      loader: ({ request }): PosterLoad => {
+        const query = new URL(request.url).searchParams.get("q") ?? "";
+        return { kind: "results", query, items: query === "zzz" ? [] : [village("11.08.01.2001", "Uji Satu")] };
+      },
+      HydrateFallback: Nothing,
+    },
+  ]);
+  render(<Stub initialEntries={["/poster?q=zzz"]} />);
+  const field = () => screen.getByLabelText("Kecamatan atau desa/kelurahan") as HTMLInputElement;
+  const none = await screen.findByText('Tidak ada kecamatan atau desa yang cocok dengan "zzz".');
+  field().focus();
+  fireEvent.change(field(), { target: { value: "uji" } });
+  fireEvent.click(screen.getByRole("button", { name: "Cari" }));
+  const found = await screen.findByRole("region", { name: "Hasil pencarian" });
+  await waitFor(() => expect(document.activeElement?.id).toBe("poster-found"));
+  expect(document.activeElement?.contains(found)).toBe(true);
+  expect(none.isConnected).toBe(false);
+  field().focus();
+  await act(async () => go(-1));
+  expect(await screen.findByText('Tidak ada kecamatan atau desa yang cocok dengan "zzz".')).toBeTruthy();
+  expect(field().value).toBe("zzz");
+  // The field drawn anew leaves the focus with what is shown, not nowhere.
+  await waitFor(() => expect(document.activeElement?.id).toBe("poster-found"));
 });

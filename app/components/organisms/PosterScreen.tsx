@@ -1,7 +1,8 @@
 import { Button, buttonStyles, Emblem, Icon, Notice, useHydrated } from "@centurisk97/platform/kit";
-import { Form, Link } from "react-router";
+import { Form, Link, useLocation } from "react-router";
 import type { PlaceResults } from "../../../src/contract/card";
 import { qrModules, qrPath } from "../../../src/domain/qr";
+import { useFocusOnChange } from "../../lib/hooks";
 import { useText } from "../../lib/text";
 
 type Item = PlaceResults["items"][number];
@@ -110,6 +111,8 @@ function Results({ items, query }: { readonly items: readonly Item[]; readonly q
 export function PosterScreen({ load, origin }: { readonly load: PosterLoad; readonly origin: string }) {
   const t = useText();
   const hydrated = useHydrated();
+  // Each search or place opened is moved to: the field, or the link pressed, may be drawn anew or gone.
+  useFocusOnChange("poster-found", useLocation().key);
   return (
     <div className="min-h-dvh print:bg-white">
       <main className="mx-auto flex w-full max-w-[72rem] flex-col gap-6 px-4 py-8 md:px-6 print:p-0">
@@ -123,7 +126,9 @@ export function PosterScreen({ load, origin }: { readonly load: PosterLoad; read
           <Form method="get" action="/poster" className="flex max-w-xl flex-wrap items-end gap-3">
             <label className="flex min-w-0 flex-1 flex-col gap-1.5">
               <span className="font-semibold">{t("poster.search.label")}</span>
+              {/* Drawn anew with its results, so after Back it names the search they are of. */}
               <input
+                key={load.query}
                 name="q"
                 defaultValue={load.query}
                 minLength={3}
@@ -134,7 +139,7 @@ export function PosterScreen({ load, origin }: { readonly load: PosterLoad; read
             <Button variant="primary">{t("poster.search.submit")}</Button>
           </Form>
         </header>
-        <div className="flex flex-col gap-4 print:hidden">
+        <div id="poster-found" tabIndex={-1} className="flex flex-col gap-4 print:hidden">
           {load.kind === "short" ? <Notice kind="info">{t("poster.search.short")}</Notice> : null}
           {load.kind === "unavailable" ? <Notice kind="error">{t("poster.unavailable")}</Notice> : null}
           {load.kind === "results" ? <Results items={load.items} query={load.query} /> : null}

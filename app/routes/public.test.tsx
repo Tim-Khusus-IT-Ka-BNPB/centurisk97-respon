@@ -46,6 +46,7 @@ describe("public pages read on the server", () => {
       } as Args);
     expect((await load("")).load).toEqual({ kind: "start", query: "" });
     expect((await load("?q=ab")).load).toEqual({ kind: "short", query: "ab" });
+    for (const nothing of ["?q=", "?q=+++"]) expect((await load(nothing)).load).toEqual({ kind: "short", query: "" });
     expect((await load("?q=baktiya")).load).toMatchObject({ kind: "results", query: "baktiya" });
     expect((await load("?q=baktiya", json({}, 503))).load).toEqual({ kind: "unavailable", query: "baktiya" });
     expect((await load("?district=11.08.01")).load).toMatchObject({ kind: "sheets", one: false, cut: false });

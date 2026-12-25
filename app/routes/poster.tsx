@@ -51,7 +51,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     load = response.ok
       ? { kind: "results", query, items: ((await response.json()) as PlaceResults).items }
       : { kind: "unavailable", query };
-  } else if (query.length > 0) load = { kind: "short", query };
+  } else if (search.has("q")) load = { kind: "short", query };
   return { load, texts };
 }
 
