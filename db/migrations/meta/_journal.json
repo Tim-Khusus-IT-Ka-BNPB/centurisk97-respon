@@ -225,6 +225,13 @@
       "when": 1798183777717,
       "tag": "0031_news_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798200894920,
+      "tag": "0032_foreign_numbers",
+      "breakpoints": true
     }
   ]
 }

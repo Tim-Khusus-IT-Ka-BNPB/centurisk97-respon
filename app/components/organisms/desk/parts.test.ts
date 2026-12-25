@@ -32,6 +32,8 @@ describe("desk helpers", () => {
 
   test("a stored number reads in groups", () => {
     expect(spacedNumber("+6281234567890")).toBe("+62 812-3456-7890");
+    expect(spacedNumber("+6580000001")).toBe("+65 8000-0001");
+    expect(spacedNumber("Dihapus")).toBe("Dihapus");
   });
 });
 

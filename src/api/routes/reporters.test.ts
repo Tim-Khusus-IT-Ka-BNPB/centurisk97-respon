@@ -105,6 +105,16 @@ describe("consent", () => {
     expect(await query`select 1 from reporter where number = ${number.stored}`).toHaveLength(1);
   });
 
+  test("a visitor reports with their own country's number, shown back to them masked by its code", async () => {
+    const phone = browser(fetchApi);
+    const own = `+65${freshNumber().stored.slice(-8)}`;
+    const answer = await phone.call("POST", "/consent", citizen(`00${own.slice(1)}`));
+    expect(answer.status, JSON.stringify(answer.json)).toBe(201);
+    expect(await stored(own)).toEqual({ reporters: 1, profiles: 1, consents: 1, drafts: 1 });
+    const me = (await phone.call("GET", "/me")).json as { knownReporters: { maskedNumber: string }[] };
+    expect(me.knownReporters.map((one) => one.maskedNumber)).toEqual([`+65 ****${own.slice(-4)}`]);
+  });
+
   test("a refused form stores nothing and names each field", async () => {
     const number = freshNumber();
     const phone = browser(fetchApi);

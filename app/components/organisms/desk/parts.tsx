@@ -9,6 +9,7 @@ import {
   longDate,
   shortDate,
 } from "../../../../src/copy/time";
+import { numberGroups } from "../../../../src/domain/phoneNumber";
 import { cn } from "../../../lib/cn";
 import { STATUS_GROUPS } from "../../../lib/deskMap";
 import type { DeskFilters } from "../../../lib/deskTypes";
@@ -35,7 +36,10 @@ export function eventShort(t: Text, time: Item["eventTime"]): string {
 }
 
 // "+6280000000001" as "+62 800-0000-0001": grouped to read aloud on the phone.
-export const spacedNumber = (stored: string) => `+62 ${stored.slice(3, 6)}-${stored.slice(6, 10)}-${stored.slice(10)}`;
+export function spacedNumber(stored: string): string {
+  const [code, ...groups] = numberGroups(stored);
+  return [code, groups.join("-")].filter(Boolean).join(" ");
+}
 
 // The desk's address for these filters; the map view, an empty filter and the first page are left out.
 export function deskLink(filters: DeskFilters, change: Partial<DeskFilters> = {}): string {

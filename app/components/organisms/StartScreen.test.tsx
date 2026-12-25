@@ -415,6 +415,31 @@ describe("identity and consent", () => {
     expect(screen.getByLabelText("BPBD").getAttribute("aria-describedby")).toBe("officerRegency-hint");
   });
 
+  test("a number typed with its own country's code stands without the +62", async () => {
+    draw(page({ me: null, view: "form" }));
+    const number = (await screen.findByLabelText("Nomor HP")) as HTMLInputElement;
+    const led = () => number.closest(".contents")?.className.includes("[&_span]:hidden") === false;
+    const type = (value: string) => fireEvent.input(number, { target: { value } });
+    expect(led()).toBe(true);
+    type("+");
+    expect([led(), number.getAttribute("aria-describedby")]).toEqual([false, null]);
+    type("+65 8000 0001");
+    expect(screen.getByLabelText("Nomor HP")).toBe(number);
+    type("812");
+    expect([led(), number.getAttribute("aria-describedby")]).toEqual([true, "number-prefix"]);
+  });
+
+  test("a refused number typed with its country's code comes back without the +62", async () => {
+    const refused: ErrorEnvelope = {
+      ...SAMPLE_FIELD_ERROR,
+      fields: [{ fieldId: "number", copyKey: "fieldError.number.format", params: {} }],
+    };
+    draw(page({ me: null, view: "form" }), acted({ envelope: refused, values: { ...EMPTY, number: "+65 8000" } }));
+    const number = await screen.findByLabelText("Nomor HP");
+    expect(number.getAttribute("aria-describedby")).toBe("number-error");
+    expect(screen.getByText(/Untuk nomor luar negeri, tulis lengkap dengan \+ dan kode negaranya/)).toBeTruthy();
+  });
+
   test("a missing role ties its error to the radios; a service fault and a device limit are named", async () => {
     const refused: ErrorEnvelope = {
       ...SAMPLE_FIELD_ERROR,

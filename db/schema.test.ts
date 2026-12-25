@@ -131,6 +131,10 @@ describe("schema", () => {
     expect(await refusal(number("080000000001"))).toBe("CHECK");
     expect(await refusal(number("+628000000"))).toBe("CHECK");
     expect(await refusal(number("+62800000000a"))).toBe("CHECK");
+    expect(await refusal(number("+622180000000"))).toBe("CHECK");
+    expect(await refusal(number("+6580000000"))).toBe("ok");
+    expect(await refusal(number("+0580000000"))).toBe("CHECK");
+    expect(await refusal(number("+6580000"))).toBe("CHECK");
     expect(await refusal(sql`insert into ticket_day_counter (wib_date, last_n) values ('2026-11-23', 0)`)).toBe(
       "CHECK",
     );

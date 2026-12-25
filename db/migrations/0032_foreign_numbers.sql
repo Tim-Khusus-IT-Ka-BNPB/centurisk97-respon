@@ -1,0 +1,2 @@
+ALTER TABLE "reporter" DROP CONSTRAINT "reporter_number";--> statement-breakpoint
+ALTER TABLE "reporter" ADD CONSTRAINT "reporter_number" CHECK ("reporter"."number" ~ '^\+(628[0-9]{8,12}|(?!62)[1-9][0-9]{7,14})$');

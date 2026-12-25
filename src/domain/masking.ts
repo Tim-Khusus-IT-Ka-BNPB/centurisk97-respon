@@ -1,3 +1,4 @@
+import { numberGroups } from "./phoneNumber";
 import { tidy } from "./text";
 
 declare const masked: unique symbol;
@@ -23,12 +24,13 @@ function ownNamePattern(name: string | null): RegExp | null {
   return new RegExp(`(?<![${LETTER_OR_DIGIT}])${words.map(literal).join("\\s+")}(?![${LETTER_OR_DIGIT}])`, "giu");
 }
 
-// The stored number is +62 followed by the national digits. Any written form of those digits,
-// with or without 0, 62 or +62 in front and with single separators, is the reporter's own number.
+// The stored number is + and the country's code, then the national digits. Any written form of those digits, with or
+// without 0 or that code in front (62, +62, 0062) and with single separators, is the reporter's own number.
 function ownNumberPattern(number: string | null): RegExp | null {
-  const national = /^\+62(\d+)$/.exec(String(number))?.[1];
-  if (!national) return null;
-  return new RegExp(`(?<![\\d+])(?:(?:\\+62|62|0)[ .-]?)?${[...national].join("[ .-]?")}(?!\\d)`, "g");
+  const [code, ...groups] = numberGroups(String(number));
+  if (groups.length === 0) return null;
+  const national = [...groups.join("")].join("[ .-]?");
+  return new RegExp(`(?<![\\d+])(?:(?:(?:\\+|00)?${code.slice(1)}|0)[ .-]?)?${national}(?!\\d)`, "g");
 }
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;

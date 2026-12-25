@@ -40,10 +40,19 @@ describe("masking before the model and before storage", () => {
       "6280000000001",
       "+62 800 0000 0001",
       "+62.800.0000.0001",
+      "0062 800 0000 0001",
       "800 0000 0001",
     ]) {
       expect(maskText(`hubungi ${written} ya`, reporter)).toBe("hubungi [nomor HP] ya");
     }
+  });
+
+  test("an own number of another country, in every written form", () => {
+    const abroad = { name: null, number: "+6580000001" };
+    for (const written of ["+65 8000 0001", "65-8000-0001", "0065 80000001", "08000 0001", "8000 0001"])
+      expect(maskText(`hubungi ${written} ya`, abroad)).toBe("hubungi [nomor HP] ya");
+    expect(maskText("+62 8000 0001 x", abroad)).toBe("+62 [nomor HP] x");
+    expect(maskText("8000 0001 x", { name: null, number: "Dihapus" })).toBe("8000 0001 x");
   });
 
   test("a longer digit run that only starts like the own number stays a count list", () => {

@@ -10,9 +10,11 @@ import {
   PrefixedInput,
   TileCheck,
 } from "@centurisk97/platform/kit";
-import { useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 import { Form, useSearchParams } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
+import { typedWhole } from "../../../src/domain/phoneNumber";
+import { cn } from "../../lib/cn";
 import { cardProblem, firstInvalid, isLimit, problemOf, problemText } from "../../lib/envelope";
 import { useBusy, useFocusOnChange } from "../../lib/hooks";
 import type { SigapPose } from "../../lib/sigap";
@@ -105,6 +107,35 @@ function StepAgain({ action }: { readonly action: string }) {
   );
 }
 
+// The number's box, led by +62. One typed with a country's code of its own, +62 too, stands without it.
+function NumberInput({
+  defaultValue,
+  ...control
+}: Omit<ComponentProps<typeof PrefixedInput>, "prefix" | "prefixId" | "defaultValue"> & {
+  readonly defaultValue: string;
+}) {
+  const t = useText();
+  const [whole, setWhole] = useState(typedWhole(defaultValue));
+  return (
+    <div className={cn("contents", whole && "[&_input]:rounded-s-control [&_span]:hidden")}>
+      <PrefixedInput
+        {...control}
+        aria-describedby={
+          [whole ? null : PREFIX_ID, control["aria-describedby"]].filter(Boolean).join(" ") || undefined
+        }
+        prefix={t("identity.number.prefix")}
+        prefixId={PREFIX_ID}
+        type="tel"
+        inputMode="tel"
+        placeholder={t("identity.number.placeholder")}
+        defaultValue={defaultValue}
+        onInput={(event) => setWhole(typedWhole(event.currentTarget.value))}
+        aria-required
+      />
+    </div>
+  );
+}
+
 type FormProps = {
   readonly values: IdentityValues;
   readonly envelope: ErrorEnvelope | null;
@@ -150,18 +181,7 @@ export function IdentityForm({
     >
       {(control) =>
         name === "number" ? (
-          <PrefixedInput
-            {...control}
-            aria-describedby={[PREFIX_ID, control["aria-describedby"]].filter(Boolean).join(" ")}
-            prefix={t("identity.number.prefix")}
-            prefixId={PREFIX_ID}
-            type="tel"
-            inputMode="tel"
-            autoComplete={autoComplete}
-            placeholder={t("identity.number.placeholder")}
-            defaultValue={values[name]}
-            aria-required
-          />
+          <NumberInput {...control} autoComplete={autoComplete} defaultValue={values[name]} />
         ) : (
           <Input
             {...control}

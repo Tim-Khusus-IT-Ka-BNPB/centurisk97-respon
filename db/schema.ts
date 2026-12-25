@@ -29,8 +29,9 @@ const serial = () => bigint("id", { mode: "number" }).primaryKey().generatedByDe
 const oneOf = (column: string, values: readonly string[]) =>
   sql.raw(`${column} in (${values.map((value) => `'${value}'`).join(", ")})`);
 
-// Indonesian mobile numbers in E.164: +628 then 8 to 12 digits.
-const MOBILE = sql.raw(String.raw`~ '^\+628[0-9]{8,12}$'`);
+// Phone numbers in E.164: an Indonesian mobile number (+628, then 8 to 12 digits), or another country's (8 to 15
+// digits, its code first).
+const PHONE = sql.raw(String.raw`~ '^\+(628[0-9]{8,12}|(?!62)[1-9][0-9]{7,14})$'`);
 const REGENCY_CODE = String.raw`'^[0-9]{2}\.[0-9]{2}$'`;
 const DISTRICT_CODE = String.raw`'^[0-9]{2}\.[0-9]{2}\.[0-9]{2}$'`;
 const VILLAGE_CODE = String.raw`'^[0-9]{2}\.[0-9]{2}\.[0-9]{2}\.[0-9]{4}$'`;
@@ -50,7 +51,7 @@ export const reporter = pgTable(
     number_key: text().notNull().unique(),
     created_at: at("created_at").notNull(),
   },
-  (t) => [check("reporter_number", sql`${t.number} ${MOBILE}`)],
+  (t) => [check("reporter_number", sql`${t.number} ${PHONE}`)],
 );
 
 export const device = pgTable("device", {
