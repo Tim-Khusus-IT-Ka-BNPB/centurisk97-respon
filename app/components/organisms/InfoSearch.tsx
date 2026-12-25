@@ -45,7 +45,8 @@ export function InfoSearch({
   const [own, setOwn] = useState<{ readonly key: string; readonly refusal: Refusal } | null>(null);
   const refused = own?.key === key ? own.refusal : null;
   const told = refused ?? refusal;
-  useFocusOnChange(refused === "unreachable" ? "info-told" : null, refused);
+  // At every press: the same words may be there from the one before.
+  useFocusOnChange(refused === "unreachable" ? "info-told" : null, own);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     const box = field.current as HTMLInputElement;
     const why = box.value.trim().length < 3 ? "short" : navigator.onLine ? null : "unreachable";

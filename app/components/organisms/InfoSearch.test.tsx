@@ -81,6 +81,11 @@ test("searched with no signal, nothing is asked and the page says so in place of
   expect(document.activeElement).toBe(screen.getByText(UNREACHABLE).closest("[tabindex]"));
   expect(screen.queryByText("Kota Bogor")).toBeNull();
   expect([field.value, words]).toEqual(["aceh", [null]]);
+  // Tried again with none yet, the same words are said again.
+  const retry = screen.getByRole("button", { name: "Coba lagi" });
+  retry.focus();
+  await act(async () => fireEvent.click(retry));
+  expect(document.activeElement).toBe(screen.getByText(UNREACHABLE).closest("[tabindex]"));
   // With signal again the same word goes, and its answer takes the notice's place.
   online.mockReturnValue(true);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Coba lagi" })));
