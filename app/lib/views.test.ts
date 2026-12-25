@@ -7,8 +7,9 @@ import { FIELDS } from "../../src/domain/fields/catalogue";
 import { HAZARD_TYPE_IDS, subtypeChoices } from "../../src/domain/hazards";
 import { SAMPLE_DRAFTS } from "../../src/testing/samples";
 import { text as t } from "../testing/render";
+import { statusText } from "./draftStatus";
 import { areaName, rowText, searchStatus } from "./place";
-import { limitText, statusText } from "./status";
+import { limitText } from "./status";
 
 type Places = NonNullable<Extract<Card, { kind: "placeSearch" }>["places"]>;
 type Item = Places["items"][number];
@@ -255,5 +256,37 @@ describe("the one polite status", () => {
     expect(statusText(t, SAMPLE_DRAFTS.placeSearch, null, now)).toContain("tempat cocok");
     expect(statusText(t, SAMPLE_DRAFTS.numberForm, null, now)).toBe("");
     expect(statusText(t, { ...SAMPLE_DRAFTS.numberForm, transcript: [] }, null, now)).toBe("");
+  });
+
+  test("what Sigap answers a typed message with is announced, for the focus goes to the question alone", () => {
+    const at = SAMPLE_DRAFTS.numberForm.keptUntil;
+    const says = (copyKey: string, params = {}) => ({
+      speaker: "assistant" as const,
+      cardKind: null,
+      copyKey,
+      params,
+      at,
+    });
+    const typed = { speaker: "reporter" as const, textMasked: "banjir di Sukamaju", at };
+    const answered = (draft: DraftBody, ...lines: DraftBody["transcript"]) =>
+      statusText(t, { ...draft, transcript: [says("reply.thanks"), typed, ...lines, says("card.x.title")] }, null, now);
+    const { numberForm, placeSearch } = SAMPLE_DRAFTS;
+    expect(answered(numberForm, says("reply.status.none"))).toBe("Dari nomor ini belum ada laporan yang terkirim.");
+    // What he took from it is a list on screen, and is read as one. The line on safety is the hazard's, not an answer.
+    const facts = JSON.stringify([
+      { field: "housesFlooded", value: 50 },
+      { field: "dead", value: null },
+    ]);
+    expect(answered(numberForm, says("reply.noted", { facts }), says("safety.flood"), says("reply.stillOpen"))).toBe(
+      "Terima kasih. Ini yang saya tangkap dari pesan Anda: 50 rumah terendam; Tidak ada orang meninggal. Kalau ada yang kurang tepat, tulis saja koreksinya di kotak pesan. Pertanyaan tadi belum terjawab, jadi saya tanyakan lagi.",
+    );
+    // An answer to a press says nothing again of the words before it.
+    const question = { ...says("card.y.title"), cardKind: "placeSearch" };
+    expect(answered(numberForm, says("reply.kept"), question, says("refusal.offTopic"))).toBe(t("refusal.offTopic"));
+    // The places found for one they named belong to the answer; a search of their own came after it.
+    const named = { ...placeSearch, card: { ...placeCard, named: true } };
+    const place = says("reply.notedPlace", { place: "Sukamaju" });
+    expect(answered(named, place)).toMatch(/^Anda menyebut Sukamaju\. .* tempat cocok/);
+    expect(answered(placeSearch, place)).toBe(searchStatus(placeCard, t));
   });
 });
