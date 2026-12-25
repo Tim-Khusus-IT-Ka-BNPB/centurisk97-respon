@@ -192,6 +192,17 @@ describe("masking before the model and before storage", () => {
     expect(maskText("08123456789012345", nobody)).toBe("08123456789012345");
   });
 
+  test("a point is no phone number and no NIK", () => {
+    for (const point of [
+      ...["-0.891712, 119.870712", "-0.891712 119.870712", "-0.8917 119.8707", "0.81234567", "0.812345678901 di sini"],
+      ...["1.492512 124.841312", "-6.208812 106.845612", "106.845612 -6.2088123", "124.841312 1.4925121"],
+    ])
+      expect(maskText(`titik ${point}`, nobody), point).toBe(`titik ${point}`);
+    // Written with dots or a dash, a phone number is one still.
+    for (const written of ["0.812.3456.7890", "0812.3456.7890", "0.812 3456 7890", "0.812-3456-7890"])
+      expect(maskText(`telp ${written}`, nobody), written).toBe("telp [nomor HP]");
+  });
+
   test("ported pattern rules: a NIK in up to four groups", () => {
     expect(maskText("nik 3201010101010001", nobody)).toBe("nik [NIK]");
     expect(maskText("nik 3201 0101 0101 0001", nobody)).toBe("nik [NIK]");

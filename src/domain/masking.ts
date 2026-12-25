@@ -40,10 +40,12 @@ function ownNumberPattern(number: string | null): RegExp | null {
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const PHONE_IN_BRACKETS = /\((?:\+62|62|0)[ .-]?8\d{1,3}\)[ .-]?\d{3,4}(?:[ .-]?\d{2,5}){1,2}(?!\d)/g;
-// At most four digit groups, so a list of counts ("10 20 30 40 50") is never taken for an id.
-const DIGIT_GROUPS = /(?<![\d.,])\d+(?:[ .-]\d+){0,3}(?!\d|[.,-]\d)/g;
+// At most four digit groups, so a list of counts ("10 20 30 40 50") is never taken for an id,
+// nor are the two of a point ("1.492512 124.841312").
+const DIGIT_GROUPS = /(?<![\d.,])(?!\d{1,3}\.\d+ \d{1,3}\.\d)\d+(?:[ .-]\d+){0,3}(?!\d|[.,-]\d)/g;
 const NATIONAL_ID_DIGITS = 16;
-const PHONE = /(?<![\d+])(?:\+62|62|0)[ .-]?8(?:[ .-]?\d){7,12}(?!\d)/g;
+// The 0 of "-0.891712 119.870712" is no phone's: a decimal, with nothing or another decimal after it.
+const PHONE = /(?<![\d+])(?:\+62|62|0(?!\.\d+(?: \d{1,3}\.\d|(?![ .-]?\d))))[ .-]?8(?:[ .-]?\d){7,12}(?!\d)/g;
 
 // A number written in groups ends where digits of something else follow: a count, a date, an hour or a decimal.
 const COUNTED =
