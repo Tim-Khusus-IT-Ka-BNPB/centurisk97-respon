@@ -82,13 +82,15 @@ export function answerNumbers(fieldIds: readonly FieldId[], answer: CardAnswer, 
 export function answerText(fieldId: FieldId, answer: CardAnswer, content: DraftContent, reporter: Reporter): Applied {
   const [option, ...rest] = answer.optionIds;
   if (rest.length > 0 || (option !== undefined && option !== "unknown")) return STALE;
-  if (option === "unknown")
+  const text = tidy(answer.values[fieldId] ?? "");
+  // "Tidak tahu" takes back what the box was drawn with, but never what was just typed into it.
+  const drawn = content.states[fieldId];
+  if (option === "unknown" && (text === "" || (drawn?.state === "value" && drawn.value === text)))
     return {
       kind: "applied",
       content: withStates(content, { [fieldId]: { state: "confirmedUnknown", origin: "tappedOption" } }),
     };
   const { maxLength: max } = fieldById(fieldId) as { maxLength: number };
-  const text = tidy(answer.values[fieldId] ?? "");
   if (text.length > max)
     return invalid({ fieldId, rule: "text.tooLong", params: { label: labelOf(fieldId), length: text.length, max } });
   if (UNKNOWN_WORDS.test(text))

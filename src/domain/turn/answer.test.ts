@@ -65,9 +65,15 @@ describe("place and RT/RW", () => {
       value: { rt: "3", rw: null },
       origin: "boxEntry",
     });
-    expect(states(apply(rtrw, answer(["unknown"], { rt: "5" })))?.neighbourhood).toEqual({
+    expect(states(apply(rtrw, answer(["unknown"], { rt: " " })))?.neighbourhood).toEqual({
       state: "confirmedUnknown",
       origin: "tappedOption",
+    });
+    // An RT whose RW is not known is still told.
+    expect(states(apply(rtrw, answer(["unknown"], { rt: "5", rw: "" })))?.neighbourhood).toEqual({
+      state: "value",
+      value: { rt: "5", rw: null },
+      origin: "boxEntry",
     });
     expect(states(apply(rtrw, answer([], {})))?.neighbourhood).toEqual({
       state: "confirmedUnknown",

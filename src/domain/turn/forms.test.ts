@@ -118,6 +118,17 @@ describe("text questions", () => {
       state: "none",
       origin: "boxEntry",
     });
+    // Tidak tahu takes back the words the box was drawn with, not words just typed.
+    const drawn = with_({ shelters: { state: "value", value: "masjid", origin: "quote", quote: "masjid" } });
+    const unknown = { state: "confirmedUnknown", origin: "tappedOption" };
+    expect(states(apply(shelters, answer(["unknown"], { shelters: "masjid " }), drawn))?.shelters).toEqual(unknown);
+    expect(states(apply(shelters, answer(["unknown"], { shelters: " " }), drawn))?.shelters).toEqual(unknown);
+    for (const before of [drawn, with_({}), with_({ shelters: { state: "notYetKnown" } })])
+      expect(states(apply(shelters, answer(["unknown"], { shelters: "balai desa" }), before))?.shelters).toEqual({
+        state: "value",
+        value: "balai desa",
+        origin: "boxEntry",
+      });
     expect(apply(shelters, answer(["unknown", "x"]))).toEqual({ kind: "stale" });
     expect(apply(shelters, answer(["x"]))).toEqual({ kind: "stale" });
   });

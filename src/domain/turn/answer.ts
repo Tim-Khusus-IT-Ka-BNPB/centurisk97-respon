@@ -113,7 +113,8 @@ function answerNeighbourhood(answer: CardAnswer, content: DraftContent): Applied
   if (rest.length > 0 || (option !== undefined && option !== "unknown")) return STALE;
   const rt = tidy(answer.values.rt ?? "");
   const rw = tidy(answer.values.rw ?? "");
-  if (option === "unknown" || (rt === "" && rw === ""))
+  // "Tidak tahu" is for what is left empty: an RT typed without its RW is kept.
+  if (rt === "" && rw === "")
     return applied(
       withStates(content, {
         neighbourhood: { state: "confirmedUnknown", origin: option ? "tappedOption" : "boxEntry" },
