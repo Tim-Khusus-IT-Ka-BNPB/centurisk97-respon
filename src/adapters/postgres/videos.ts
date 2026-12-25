@@ -50,7 +50,9 @@ export async function keepPart(
 
 export const dropUpload = (db: Database, id: string) => run(db, sql`delete from video_upload where id = ${id}`);
 
-export const keepVideo = (
+// Kept only while its draft is still at its photo step, whatever happened to the draft as the file was read: false when
+// it moved on, or was sent.
+export const keepVideo = async (
   db: Database,
   video: {
     id: string;
@@ -64,12 +66,13 @@ export const keepVideo = (
   },
   at: Date,
 ) =>
-  run(
+  (await row(
     db,
-    sql`insert into draft_video (id, draft_id, store_key, bytes, container, seconds, received_at, made_at, lat, lon)
-      values (${video.id}, ${video.draftId}, ${video.storeKey}, ${video.bytes}, ${video.container}, ${video.seconds}, ${at},
-        ${video.madeAt}, ${video.point?.lat ?? null}, ${video.point?.lon ?? null})`,
-  );
+    sql`with step as (select id from report_draft where id = ${video.draftId} and state = 'photos' for update)
+      insert into draft_video (id, draft_id, store_key, bytes, container, seconds, received_at, made_at, lat, lon)
+      select ${video.id}, step.id, ${video.storeKey}, ${video.bytes}, ${video.container}, ${video.seconds}, ${at},
+        ${video.madeAt}, ${video.point?.lat ?? null}, ${video.point?.lon ?? null} from step returning id`,
+  )) !== null;
 
 export const draftVideos = (db: Database, draftId: string) =>
   rows<KeptVideo>(
@@ -105,6 +108,15 @@ export const reportVideos = (db: Database, ticketNumber: string) =>
     sql`select v.id, v.seconds, v.container, v.made_at, v.lat, v.lon from draft_video v
       join report r on r.draft_id = v.draft_id
       where r.ticket_number = ${ticketNumber} order by v.received_at, v.id`,
+  );
+
+// Videos left with news already sent go to its report, as its photos do (sendFollowUpDraft): an address still on the
+// version before this rule leaves them there.
+export const joinNewsVideos = (db: Database) =>
+  run(
+    db,
+    sql`update draft_video v set draft_id = r.draft_id from report_draft d join report r on r.id = d.follow_up_of
+      where v.draft_id = d.id and d.state = 'sent'`,
   );
 
 // Uploads with no new part for a day, for the sweep to give up.

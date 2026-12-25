@@ -195,7 +195,7 @@ export async function completeVideo(
   // A made time from before phones filmed, or ahead of now, is not believed.
   const made =
     checked.createdMs !== null && checked.createdMs > MADE_SINCE_MS && checked.createdMs <= nowMs + 5 * 60_000;
-  await keepVideo(
+  const kept = await keepVideo(
     bindings.db,
     {
       id,
@@ -209,6 +209,7 @@ export async function completeVideo(
     },
     new Date(nowMs),
   );
+  if (!kept) return drop("notNow", true);
   await dropUpload(bindings.db, id);
   return { kind: "ok", body: await draftVideos(bindings.db, draftId) };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import { joinNewsVideos } from "../../adapters/postgres/videos";
 import { LIMITS, windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
 import { VIDEO } from "../../domain/video";
@@ -405,6 +406,60 @@ describe("a video sent as news", () => {
     expect((await film(more.draftId)).status).toBe(200);
     const fourth = await phone.call("POST", `/drafts/${more.draftId}/videos`, { bytes: 4000, seconds: null });
     expect(fourth.error.fields[0]?.copyKey).toBe("fieldError.video.tooMany");
+  });
+});
+
+describe("a video that finishes as its news is sent", () => {
+  test("is refused once its draft went on, and one the version before left there goes to the report by the sweep", async () => {
+    const { phone, draft } = await atPhotos();
+    const { id } = await upload(phone, draft.draftId, movie(4000));
+    const state = (to: string) => query`update report_draft set state = ${to} where id = ${draft.draftId}`;
+    // The file is read; meanwhile the draft goes on.
+    const late: ApiBindings = {
+      ...bindings,
+      photos: {
+        ...bindings.photos,
+        range: async (key, offset, length) => {
+          await state("summary");
+          return bindings.photos.range(key, offset, length);
+        },
+      },
+    };
+    const cookie = [...phone.cookies].map(([name, value]) => `${name}=${value}`).join("; ");
+    const answer = await api.app.fetch(
+      new Request(`http://localhost/api/drafts/${draft.draftId}/videos/${id}/complete`, {
+        method: "POST",
+        headers: { "x-client-address": phone.address, origin: TEST_ORIGIN, "x-respon-client": "1", cookie },
+      }),
+      late,
+    );
+    expect([answer.status, await answer.json()]).toMatchObject([
+      422,
+      { fields: [{ copyKey: "fieldError.video.notNow" }] },
+    ]);
+    expect(await query`select 1 from draft_video where draft_id = ${draft.draftId}`).toEqual([]);
+    expect(await query`select 1 from video_upload where id = ${id}`).toEqual([]);
+
+    await state("photos");
+    await phone.call(
+      "POST",
+      `/drafts/${draft.draftId}/videos/${(await upload(phone, draft.draftId, movie(4000))).id}/complete`,
+    );
+    const ticket = await sendDraft(phone, (await phone.call("GET", `/drafts/${draft.draftId}`)).draft, VILLAGE, {
+      tick,
+    });
+    tick();
+    const { draftId } = (await phone.call("POST", `/reports/${ticket}/follow-ups`)).json as { draftId: string };
+    await query`update draft_video set draft_id = ${draftId} where draft_id = ${draft.draftId}`;
+    const held = async () =>
+      (await query`select draft_id from draft_video where draft_id in (${draftId}, ${draft.draftId})`)[0];
+    // News still being told keeps its own.
+    await joinNewsVideos(testDatabase());
+    expect(await held()).toEqual({ draft_id: draftId });
+    await query`update report_draft set state = 'sent', fields = null, back_stack = null, ended_at = now(),
+      end_reason = 'sent' where id = ${draftId}`;
+    await joinNewsVideos(testDatabase());
+    expect(await held()).toEqual({ draft_id: draft.draftId });
   });
 });
 

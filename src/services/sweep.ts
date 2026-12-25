@@ -8,6 +8,7 @@ import {
   removeDeviceBatch,
   removeEmptiedBatch,
 } from "../adapters/postgres/sweep";
+import { joinNewsVideos } from "../adapters/postgres/videos";
 import { ERASE_AFTER_MS, withoutWords } from "../domain/doubt";
 import { MISSING_KEPT_MS } from "../domain/missingPerson";
 import { RETENTION, sweepCutoffs } from "../domain/retention";
@@ -60,12 +61,14 @@ async function drain(step: () => Promise<number>): Promise<number> {
 // The scheduled run, every 15 minutes: expire drafts 24 hours after the reporter last acted,
 // prune stored replies, counters and model usage, remove old devices and emptied drafts, then
 // anonymise missing persons closed two years ago, reports in the folder nobody decided for 90 days and reports whose
-// handling ended two years ago, then delete the files of photos that left with their drafts or reports, and end expired desk sessions.
+// handling ended two years ago, then delete the files of photos that left with their drafts or reports, and end expired
+// desk sessions. Videos left with sent news go to their report first.
 // Safe to run again at any time: each step only touches rows that are still due.
 export async function runSweep(db: Database, photos: PhotoStore, clock: Clock, log: Logger): Promise<SweepCounts> {
   const started = Date.now();
   const nowMs = clock.now();
   const cutoffs = sweepCutoffs(nowMs);
+  await joinNewsVideos(db);
   const counts = {
     expired: await drain(() => expireBatch(db, cutoffs, new Date(nowMs), RETENTION.batch)),
     pruned: await drain(() => pruneBatch(db, cutoffs, RETENTION.batch)),
