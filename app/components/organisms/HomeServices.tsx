@@ -124,6 +124,9 @@ function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
             name="q"
             type="search"
             aria-describedby={refused === null ? undefined : "home-q-told"}
+            onChange={(event) => {
+              if (refused?.why === "short" && event.target.value.trim().length >= 3) setRefused(null);
+            }}
             maxLength={60}
             className="min-h-target-min w-full min-w-0 flex-1 rounded-md bg-transparent px-1.5 outline-none"
           />

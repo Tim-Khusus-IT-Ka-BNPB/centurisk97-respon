@@ -80,6 +80,11 @@ test("a word too short, or one asked for with no signal, is told about under its
     expect(scrolled).toHaveBeenCalledTimes(times + 1);
   }
   expect(scrolled).toHaveBeenLastCalledWith("home-q-told", { block: "nearest" });
+  // Said only for as long as it is so.
+  fireEvent.change(field, { target: { value: "bo" } });
+  expect(screen.getByRole("alert").textContent).toBe(short);
+  fireEvent.change(field, { target: { value: "bog" } });
+  expect([screen.queryByRole("alert"), field.getAttribute("aria-describedby")]).toEqual([null, null]);
   online.mockReturnValue(false);
   expect(send("bogor")).toEqual([false, expect.stringMatching(/^Pencarian wilayah belum bisa dijangkau/), "bogor"]);
   expect(button.textContent).toBe("Cari");
