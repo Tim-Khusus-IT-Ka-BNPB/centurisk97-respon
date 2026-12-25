@@ -327,6 +327,23 @@ describe("with no signal", () => {
     expect(screen.getByRole("button", { name: "Coba lagi" })).toBeTruthy();
   });
 
+  test("one kept before the page was left is told again on coming back, and Kirim sekarang sends it", async () => {
+    const own = { clientId: "00000000-0000-4000-8000-000000000001", lat: 5, lon: 97, accuracyM: 9, takenAtMs: 1 };
+    localStorage.setItem("respon-offline-reports", JSON.stringify([own]));
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    answer(() => {
+      throw new TypeError("no signal");
+    });
+    draw();
+    expect(await screen.findByText(/^Tidak ada sinyal\. Laporan tersimpan di ponsel ini/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Kirim titik lokasi sekarang" })).toBeNull();
+    answer(() => Response.json(SENT, { status: 201 }));
+    vi.stubGlobal("navigator", { ...navigator, onLine: true });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim sekarang" }));
+    expect(await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toBeTruthy();
+    expect(calls.at(-1)?.body).toMatchObject({ clientId: own.clientId });
+  });
+
   test("a report kept before goes as soon as the page opens with signal", async () => {
     localStorage.setItem(
       "respon-offline-reports",

@@ -211,6 +211,11 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     });
   }, []);
   useEffect(() => sendWhileOpen(flush), [flush]);
+  // One kept before the page was left still waits: it is told again, with the button that sends it.
+  useEffect(() => {
+    const report = keptReports().findLast((one) => !one.arrived);
+    if (report) setStep((now) => (now.kind === "ready" ? { kind: "kept", report } : now));
+  }, []);
   // "Kirim sekarang": the button says it is on its way, and what did not go again is told beside it.
   const [trying, setTrying] = useState(false);
   const [tries, setTries] = useState(0);
