@@ -1,7 +1,9 @@
-import { fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { useLocation } from "react-router";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { STRAY_MS } from "../../lib/strayPress";
 import { renderPage } from "../../testing/render";
-import { LanguageChooser, LanguageLink, LanguagePicker } from "./LanguagePicker";
+import { LanguageChooser, LanguageLink, LanguagePage, LanguagePicker } from "./LanguagePicker";
 
 const offered = vi.hoisted(() => ({
   list: [
@@ -45,6 +47,125 @@ describe("the language chooser", () => {
   });
 });
 
+function Here() {
+  const { pathname, search } = useLocation();
+  return <output>{`${pathname}${search}`}</output>;
+}
+const FAILED = "Belum tersimpan. Periksa sambungan internet, lalu coba lagi.";
+const busy = () => document.querySelector(".nav-progress");
+const said = () => document.querySelector("p[role=status]")?.textContent;
+// The service's answers to the languages posted, given when the test says so.
+function service() {
+  const posts: { body: string; answer: (type: string) => void; drop: () => void }[] = [];
+  vi.stubGlobal("fetch", (_path: string, init: RequestInit) => {
+    const { promise, resolve, reject } = Promise.withResolvers<unknown>();
+    posts.push({
+      body: String(init.body),
+      answer: (type) => resolve({ type }),
+      drop: () => reject(new TypeError("Load failed")),
+    });
+    return promise;
+  });
+  return posts;
+}
+// The header's dialog, open; the test browser has none of its own.
+async function openDialog(loader = () => null as unknown) {
+  renderPage(<LanguagePicker />, { path: "/help", loader });
+  await screen.findByRole("link", { name: /Bahasa Indonesia/ });
+  const dialog = document.querySelector("dialog") as HTMLDialogElement;
+  dialog.open = true;
+  const close = vi.fn(() => {
+    dialog.open = false;
+    dialog.dispatchEvent(new Event("close"));
+  });
+  dialog.close = close;
+  return { dialog, close, name: (name: string) => within(dialog).getByRole("button", { name }) };
+}
+
+describe("a language pressed", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  test("the dialog stays, at work and deaf to more presses, until the page behind it is read again", async () => {
+    const posts = service();
+    const answers = [null, Promise.withResolvers<unknown>()] as const;
+    let asked = 0;
+    const { close, name } = await openDialog(() => (asked++ === 0 ? answers[0] : answers[1].promise));
+    vi.useFakeTimers();
+    expect([busy(), name("English").getAttribute("aria-busy")]).toEqual([null, null]);
+    name("English").focus();
+    fireEvent.click(name("English"));
+    expect(busy()?.getAttribute("aria-hidden")).toBe("true");
+    expect(name("English").getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(name("English"));
+    fireEvent.click(name("Jawa"));
+    await act(async () => posts[0]?.answer("opaqueredirect"));
+    expect(posts.map((post) => post.body)).toEqual(["language=en"]);
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect([asked, close.mock.calls.length]).toEqual([2, 0]);
+    expect(document.activeElement).toBe(name("English"));
+    await act(async () => answers[1].resolve(null));
+    expect(close).toHaveBeenCalledOnce();
+    expect([busy(), said()]).toEqual([null, ""]);
+  });
+
+  test("answered at once, it still stays under the second of two quick presses", async () => {
+    const posts = service();
+    const { close, name } = await openDialog();
+    vi.useFakeTimers();
+    fireEvent.click(name("English"));
+    await act(async () => posts[0]?.answer("opaqueredirect"));
+    await act(() => vi.advanceTimersByTimeAsync(STRAY_MS - 1));
+    fireEvent.click(name("English"));
+    expect([posts.length, close.mock.calls.length]).toEqual([1, 0]);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  test("one that could not be kept is said in the dialog, which stays to try again and forgets it once closed", async () => {
+    const posts = service();
+    let asked = 0;
+    const { dialog, close, name } = await openDialog(() => {
+      asked++;
+      return null;
+    });
+    fireEvent.click(name("English"));
+    await act(async () => posts[0]?.drop());
+    expect(await within(dialog).findByText(FAILED)).toBeTruthy();
+    expect([busy(), asked, close.mock.calls.length]).toEqual([null, 1, 0]);
+    // Tried again, the words go while it is on its way.
+    fireEvent.click(name("English"));
+    expect([posts.length, said()]).toEqual([2, ""]);
+    await act(async () => posts[1]?.answer("basic"));
+    expect(await within(dialog).findByText(FAILED)).toBeTruthy();
+    act(() => dialog.close());
+    expect([close.mock.calls.length, said()]).toEqual([1, ""]);
+  });
+
+  test("on the chooser's own page it goes back to where the reader was, or says there that it was not kept", async () => {
+    const posts = service();
+    renderPage(
+      <>
+        <LanguagePage back="/help?open=q-after-track" />
+        <Here />
+      </>,
+      { path: "/:place", entry: "/language" },
+    );
+    const name = await screen.findByRole("button", { name: "English" });
+    fireEvent.click(name);
+    expect(busy()).not.toBeNull();
+    await act(async () => posts[0]?.drop());
+    // At the foot of the screen, however far down the list the name stands.
+    expect((await screen.findByText(FAILED)).className).toContain("sticky bottom-");
+    expect(screen.getByText("/language")).toBeTruthy();
+    fireEvent.click(name);
+    await act(async () => posts[1]?.answer("opaqueredirect"));
+    expect(await screen.findByText("/help?open=q-after-track")).toBeTruthy();
+  });
+});
+
 describe("the language picker", () => {
   test("says the language in use and opens the chooser in a dialog, or as its page with no dialog", async () => {
     renderPage(<LanguagePicker />, { path: "/report", entry: "/report?village=1108012005" });
@@ -60,14 +181,6 @@ describe("the language picker", () => {
     expect(
       within(dialog).getByRole("button", { name: "Tutup", hidden: true }).closest("form")?.getAttribute("method"),
     ).toBe("dialog");
-    // The page is drawn again behind the dialog in the language picked, so a tap closes it too.
-    const close = vi.fn();
-    dialog.close = close;
-    within(dialog)
-      .getByRole("button", { name: "English", hidden: true })
-      .closest("form")
-      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    expect(close).toHaveBeenCalledOnce();
   });
 
   test("in a phone's menu it is the Bahasa row with the language in use, opening the chooser as its page", async () => {

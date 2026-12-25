@@ -7,7 +7,6 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
-  type ShouldRevalidateFunctionArgs,
   useLocation,
   useMatches,
   useRevalidator,
@@ -23,6 +22,7 @@ import { FAILED_TEXTS } from "./lib/failedTexts";
 import { useKept } from "./lib/kept";
 import { postKept, postKeptPhoto, sendKept, sendWhileOpen } from "./lib/offline";
 import { followLinksOffline } from "./lib/offlineLinks";
+import { usePicked } from "./lib/picked";
 import { openTappedWarnings } from "./lib/push";
 import { useNoStrayCalls } from "./lib/strayPress";
 import { themeFromCookie } from "./lib/theme";
@@ -50,9 +50,9 @@ export const loader = ({ request, context }: Route.LoaderArgs) => ({
   language: new URL(request.url).pathname.startsWith("/desk") ? "id" : languageFrom(request.headers.get("cookie")),
 });
 
-// Only a theme or a language picked changes them, and the page knows its own theme (lib/picked). Left out of every
-// other refresh, they stay when it fails, and so does the theme.
-export const shouldRevalidate = ({ formAction }: ShouldRevalidateFunctionArgs) => formAction === "/language";
+// Only a theme or a language picked changes them, and the page knows its own (lib/picked). Left out of every
+// refresh, they stay when it fails, and so does the theme.
+export const shouldRevalidate = () => false;
 
 // Every page has its own; this is what is left when the page cannot be shown.
 export const meta: Route.MetaFunction = () => [
@@ -67,7 +67,8 @@ const useScript = () =>
 export function Layout({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const script = useScript();
-  const language = useRouteLoaderData<typeof loader>("root")?.language ?? "id";
+  const loaded = useRouteLoaderData<typeof loader>("root");
+  const language = usePicked().language ?? loaded?.language ?? "id";
   // Marked once the script has taken the page over, with all it draws only for script in place.
   const hydrated = useHydrated();
   return (

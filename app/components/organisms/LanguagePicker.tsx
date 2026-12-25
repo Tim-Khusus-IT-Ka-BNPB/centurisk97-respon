@@ -1,17 +1,20 @@
 import { Icon } from "@centurisk97/platform/kit";
-import { type MouseEvent, type ReactNode, useId, useRef } from "react";
-import { Form, useLocation } from "react-router";
-import { LANGUAGE_GROUPS, OFFERED } from "../../../src/copy/languages";
+import { type FormEvent, type MouseEvent, type ReactNode, useId, useRef, useState } from "react";
+import { useLocation, useNavigate, useRevalidator } from "react-router";
+import { LANGUAGE_GROUPS, type LanguageId, OFFERED } from "../../../src/copy/languages";
 import { cn } from "../../lib/cn";
 import { backHere } from "../../lib/help";
+import { pickLanguage } from "../../lib/picked";
+import { STRAY_MS } from "../../lib/strayPress";
 import { useText } from "../../lib/text";
+import { NotKept } from "./NotKept";
 
 // "Bahasa Batak Toba" reads as "Batak Toba" on a tile under its island; "Bahasa Indonesia" as "Indonesia".
 const shortName = (name: string) => name.replace(/^Bahasa /, "");
 
 // The languages with words of their own, grouped by where each is spoken. Each name is the button that keeps its
-// language, so one tap applies it; in the header's dialog it also closes the dialog, since the page drawn again
-// behind it keeps it mounted.
+// language, so one tap applies it: the header's dialog stays until the page behind it is in that language, the
+// chooser's own page goes back to where the reader was. Until then no other name is taken.
 function Languages({ back, page = false }: { readonly back: string; readonly page?: boolean }) {
   const t = useText();
   // The header's dialog and the page can both be drawn, so each names its groups by its own ids.
@@ -21,14 +24,37 @@ function Languages({ back, page = false }: { readonly back: string; readonly pag
   const groups = LANGUAGE_GROUPS.map(([group, ids]) => [group, ids.filter((id) => named.has(id))] as const).filter(
     ([, ids]) => ids.length > 0,
   );
+  const navigate = useNavigate();
+  const { revalidate } = useRevalidator();
+  const [asked, setAsked] = useState<LanguageId | null>(null);
+  const [failed, setFailed] = useState(false);
+  const pick = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (asked !== null) return;
+    const dialog = event.currentTarget.closest("dialog");
+    const language = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement).value as LanguageId;
+    setAsked(language);
+    setFailed(false);
+    // The second of two quick presses still lands on the list, never on what stands behind it.
+    const pressed = new Promise((resolve) => setTimeout(resolve, STRAY_MS));
+    const kept = await pickLanguage(language);
+    if (kept) {
+      await Promise.all([pressed, page ? null : revalidate()]);
+      if (page) await navigate(back);
+      else dialog?.close();
+    }
+    setAsked(null);
+    setFailed(!kept);
+  };
   return (
-    <Form
+    <form
       method="post"
       action="/language"
-      onSubmit={(event) => event.currentTarget.closest("dialog")?.close()}
+      onSubmit={pick}
       className={cn("flex flex-col", page ? "gap-7" : "min-h-0 flex-1 gap-5 overflow-y-auto px-5 py-5 md:px-8 md:py-6")}
     >
       <input type="hidden" name="back" value={back} />
+      {asked === null ? null : <span aria-hidden="true" className="nav-progress" />}
       {groups.map(([group, ids]) => (
         // Named by a line of its own, not a legend: Safari keeps a legend at the top edge, never beside the names.
         <fieldset
@@ -53,7 +79,8 @@ function Languages({ back, page = false }: { readonly back: string; readonly pag
                 value={id}
                 lang={id}
                 aria-current={id === current ? "true" : undefined}
-                className="group/name flex min-h-12 items-center gap-2 rounded-control px-3 text-start font-semibold text-primary transition-colors duration-100 hover:bg-selected aria-[current=true]:bg-primary aria-[current=true]:text-on-primary motion-reduce:transition-none sm:text-card"
+                aria-busy={id === asked ? "true" : undefined}
+                className="group/name flex min-h-12 items-center gap-2 rounded-control px-3 text-start font-semibold text-primary transition-colors duration-100 hover:bg-selected aria-busy:bg-selected aria-[current=true]:bg-primary aria-[current=true]:text-on-primary motion-reduce:transition-none sm:text-card"
               >
                 <span className="min-w-0 flex-1">{shortName(named.get(id) as string)}</span>
                 <Icon name="check" className="hidden size-5 shrink-0 group-aria-[current=true]/name:block" />
@@ -62,7 +89,12 @@ function Languages({ back, page = false }: { readonly back: string; readonly pag
           </div>
         </fieldset>
       ))}
-    </Form>
+      {/* At the screen's foot however far the list is scrolled, so it is seen from the name pressed. */}
+      <NotKept
+        failed={failed}
+        className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 rounded-control border border-line bg-surface p-3 shadow-float"
+      />
+    </form>
   );
 }
 
@@ -119,6 +151,8 @@ export function LanguagePicker({ className }: { readonly className?: string }) {
   const t = useText();
   const dialog = useRef<HTMLDialogElement>(null);
   const { back, href, current } = useChooser();
+  // Drawn anew each time it closes, so it opens with nothing left of the last time.
+  const [times, setTimes] = useState(0);
   if (OFFERED.length < 2) return null;
   const open = (event: MouseEvent<HTMLAnchorElement>) => {
     if (typeof dialog.current?.showModal !== "function") return;
@@ -142,9 +176,11 @@ export function LanguagePicker({ className }: { readonly className?: string }) {
       <dialog
         ref={dialog}
         aria-labelledby="language-title"
+        onClose={() => setTimes(times + 1)}
         className="m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100%-2rem))] overflow-hidden rounded-card bg-transparent p-0 shadow-2xl backdrop:bg-[color-mix(in_oklab,var(--ink),transparent_45%)] backdrop:backdrop-blur-sm open:flex open:flex-col"
       >
         <LanguageChooser
+          key={times}
           back={back}
           onClose={
             <form method="dialog">

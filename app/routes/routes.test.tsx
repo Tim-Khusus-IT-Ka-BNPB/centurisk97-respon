@@ -73,10 +73,8 @@ describe("route modules", () => {
           context: { origin: "https://respon.example.test" },
         } as Args).language,
       ).toBe(language);
-    expect(root.shouldRevalidate({ formAction: "/language" } as Args)).toBe(true);
-    // The page knows the theme picked on it, so no refresh asks for it.
-    expect(root.shouldRevalidate({ formAction: "/theme" } as Args)).toBe(false);
-    expect(root.shouldRevalidate({ formAction: "/report" } as Args)).toBe(false);
+    // What a refresh asks for never holds them: the page knows the theme and the language picked on it.
+    expect(root.shouldRevalidate()).toBe(false);
     expect(root.links().map((link) => (link as { href: string }).href)).toEqual([
       "/favicon-32.png",
       "/apple-touch-icon.png",
