@@ -216,6 +216,40 @@ describe("what stands behind a report", () => {
     expect((await read(ticket)).backing).toEqual(before);
   });
 
+  test("while it is silent the reports take turns, so each gets its look however many wait", async () => {
+    const tickets = [await sent("flood"), await sent("flood"), await sent("flood")];
+    // Two hundred more were sent between the first and the others, which is all one look takes.
+    const [first] = await query<{ at: string }>`select sent_at as at from report where ticket_number = ${tickets[0]}`;
+    await query`with made as (select 'LA-000000-' || (100 + n) as id, r.*, ${first?.at}::timestamptz + n * interval '1 millisecond' as at
+        from generate_series(1, 200) n, (select id as like_id, village_code, regency_code, province_code from report
+          where ticket_number = ${tickets[0]}) r),
+      drafts as (insert into report_draft (id, owner_slot, state, created_at, last_acted_at, ended_at)
+        select id, id, 'sent', at, at, at from made),
+      reports as (insert into report (id, ticket_number, draft_id, number_key, owner_slot, number_unverified, hazard_type,
+          village_code, district_code, regency_code, province_code, sent_at)
+        select id, id, id, id, id, true, 'flood', village_code, ${GONE}, regency_code, province_code, at from made),
+      versions as (insert into report_version (report_id, version, fields, reporter_name, reporter_number, reporter_role,
+          privacy_version, consent_agreed_at, complete_percent, created_at)
+        select m.id, 1, v.fields, v.reporter_name, v.reporter_number, v.reporter_role, v.privacy_version, m.at, 50, m.at
+        from made m join report_version v on v.report_id = m.like_id)
+      insert into ticket (ticket_number, report_id, status, updated_at, assigned_area, level, level_reasons, level_order)
+      select id, id, 'new', at, regency_code, 'sampah', '{}', 2 from made`;
+    // Marked, so a look at one is seen by the level it puts back.
+    await query`update ticket set level = 'sampah' where ticket_number in (${tickets[0]}, ${tickets[1]}, ${tickets[2]})`;
+    const waiting = async () =>
+      (await query<{ n: number }>`select count(*)::int as n from ticket where level = 'sampah'`)[0]?.n;
+    data.says.away = true;
+    expect(await waiting()).toBe(203);
+    await runBacking(bindings);
+    expect(await waiting()).toBe(3);
+    await runBacking(bindings);
+    expect(await waiting()).toBe(0);
+    // Past the newest they begin again.
+    await query`update ticket set level = 'sampah' where ticket_number = 'LA-000000-101'`;
+    await runBacking(bindings);
+    expect(await waiting()).toBe(0);
+  });
+
   test("one that others keep writing to is left for the next look, and holds up none of the rest", async () => {
     const [first, second] = [await sent("flood"), await sent("flood")];
     const [{ id: crowded }] = (await query`select id from report where ticket_number = ${first}`) as [{ id: string }];

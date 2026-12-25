@@ -124,15 +124,30 @@ export const backedOf = (found: BackedRow): BackedReport => ({
   privacyVersion: found.privacy_version,
 });
 
-// Reports sent after a time that were not checked since another, those never checked first.
+// Reports sent after a time that were not checked since another: those never checked first or, with `after`, in the
+// order they were sent from the one after that report on, and past the newest the oldest again.
 export async function reportsToBack(
   db: Database,
-  { sentAfter, checkedBefore, limit }: { sentAfter: Date; checkedBefore: Date; limit: number },
+  {
+    sentAfter,
+    checkedBefore,
+    limit,
+    after,
+  }: {
+    sentAfter: Date;
+    checkedBefore: Date;
+    limit: number;
+    after?: { readonly sentMs: number; readonly ticketNumber: string };
+  },
 ): Promise<BackedReport[]> {
+  const order =
+    after === undefined
+      ? sql`b.checked_at nulls first, r.sent_at`
+      : sql`(r.sent_at, r.ticket_number) <= (${new Date(after.sentMs)}, ${after.ticketNumber}), r.sent_at, r.ticket_number`;
   const found = await rows<BackedRow>(
     db,
     sql`${BACKED} where r.sent_at > ${sentAfter} and (b.checked_at is null or b.checked_at < ${checkedBefore})
-      order by b.checked_at nulls first, r.sent_at limit ${limit}`,
+      order by ${order} limit ${limit}`,
   );
   return found.map(backedOf);
 }

@@ -170,8 +170,12 @@ const leftForLater = (error: unknown): true => {
   throw error;
 };
 
+// The last report looked at with no answer. One process at a time does the timed work, so it is kept here alone.
+let lastSilent: Pick<BackedReport, "sentMs" | "ticketNumber"> = { sentMs: 0, ticketNumber: "" };
+
 // Each minute: every report that is due. Once data-processor does not answer, the rest go by what respon judges
-// itself.
+// itself. Such a look counts as no check, so they take turns by when they were sent: each look goes on after the last
+// one of the look before, and from the start again past the newest.
 export async function runBacking(bindings: Runs): Promise<void> {
   const now = bindings.clock.now();
   const takes = await folderTakes(bindings, new Date(now));
@@ -187,13 +191,22 @@ export async function runBacking(bindings: Runs): Promise<void> {
     asks = await readAgain(bindings, report, takes).catch(leftForLater);
     if (!asks) break;
   }
-  const due = await reportsToBack(bindings.db, {
+  const due = {
     sentAfter: new Date(now - CHECKED_FOR_MS),
     checkedBefore: new Date(now - AGAIN_MS),
     limit: PER_RUN,
-  });
-  for (const report of due)
-    if ((await backReport(bindings, report, takes, asks).catch(leftForLater)) === null) asks = false;
+  };
+  if (asks)
+    for (const report of await reportsToBack(bindings.db, due)) {
+      asks = (await backReport(bindings, report, takes).catch(leftForLater)) !== null;
+      if (!asks) break;
+    }
+  if (asks) return;
+  for (const report of await reportsToBack(bindings.db, { ...due, after: lastSilent })) {
+    // Its turn is taken even where the look at it fails, so it holds up the others for one minute at most.
+    lastSilent = report;
+    await backReport(bindings, report, takes, false).catch(leftForLater);
+  }
 }
 
 // From the command line: every report the AI was never asked about although its sender wrote something, however
