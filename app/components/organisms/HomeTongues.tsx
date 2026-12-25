@@ -1,5 +1,5 @@
 import { Icon } from "@centurisk97/platform/kit";
-import { type CSSProperties, useRef } from "react";
+import { type CSSProperties, useRef, useState } from "react";
 import { LANGUAGES, type LanguageId } from "../../../src/copy/languages";
 import { NATION } from "../../../src/domain/nationProjection";
 import type { NotedFact } from "../../../src/domain/turn/acknowledge";
@@ -160,7 +160,7 @@ function Pick({
 }
 
 // The country as a quiet map, each language named where it is spoken. Four can be picked to read an example in them.
-function TongueMap({ onPick }: { readonly onPick: () => void }) {
+function TongueMap({ onPick, onReach }: { readonly onPick: () => void; readonly onReach: (at: boolean) => void }) {
   const t = useText();
   return (
     <div className="@container mx-[calc(50%-50vw)]">
@@ -204,6 +204,8 @@ function TongueMap({ onPick }: { readonly onPick: () => void }) {
         </ul>
         <fieldset
           aria-label={t("app.language.label")}
+          onFocus={() => onReach(true)}
+          onBlur={() => onReach(false)}
           className="flex flex-wrap gap-2 px-4 pt-4 @min-[18rem]:block @min-[18rem]:p-0"
         >
           {EXAMPLES.map((example, index) => (
@@ -262,6 +264,13 @@ function Example({ example }: { readonly example: (typeof EXAMPLES)[number] }) {
 export function HomeTongues() {
   const t = useText();
   const examples = useRef<HTMLDivElement>(null);
+  // Read out as one is picked on the map; in another language of the page its words change too, which nobody asked for.
+  const [picking, setPicking] = useState(false);
+  const pick = () => {
+    setPicking(true);
+    // It comes up from under the screen, where the map had left it.
+    examples.current?.scrollIntoView({ block: "nearest" });
+  };
   return (
     <section
       aria-labelledby="tongues"
@@ -270,9 +279,12 @@ export function HomeTongues() {
       <h2 id="tongues" className="text-display text-balance">
         {t("home.tongues.title")}
       </h2>
-      {/* The example picked comes up from under the screen, where the map had left it. */}
-      <TongueMap onPick={() => examples.current?.scrollIntoView({ block: "nearest" })} />
-      <div ref={examples} aria-live="polite" className="grid scroll-mb-4 grid-cols-[minmax(0,1fr)]">
+      <TongueMap onPick={pick} onReach={setPicking} />
+      <div
+        ref={examples}
+        aria-live={picking ? "polite" : undefined}
+        className="grid scroll-mb-4 grid-cols-[minmax(0,1fr)]"
+      >
         {EXAMPLES.map((example) => (
           <Example key={example.lang} example={example} />
         ))}

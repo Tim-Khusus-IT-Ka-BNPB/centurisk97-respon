@@ -85,6 +85,19 @@ test("the languages are picked on the map by plain radios, the first one to begi
   }
 });
 
+test("the example is read out as it is picked, and not when the page's own language changes", () => {
+  const live = () => examples()[0]?.parentElement?.getAttribute("aria-live");
+  const minang = screen.getByRole("radio", { name: "Minang" });
+  expect(live()).toBeFalsy();
+  fireEvent.focus(minang);
+  expect(live()).toBe("polite");
+  fireEvent.blur(minang);
+  expect(live()).toBeFalsy();
+  // A press that brings no focus, as in Safari.
+  fireEvent.click(minang);
+  expect(live()).toBe("polite");
+});
+
 test("every language the site speaks is named on the map, and the regional ones in words, by the list's own names", () => {
   const named = (without: readonly string[]) =>
     LANGUAGES.filter(([id]) => !without.includes(id))
