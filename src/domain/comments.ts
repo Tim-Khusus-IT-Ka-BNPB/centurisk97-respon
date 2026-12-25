@@ -1,4 +1,5 @@
 import { COMMENT_MAX } from "./commentLength";
+import { WHOLE_NUMBER } from "./masking";
 import { findNumbers } from "./numbers";
 import { visible } from "./text";
 
@@ -78,6 +79,7 @@ export function cleanComment(typed: string): CleanComment {
   const text = plain
     .replace(EMAIL, TOKENS.email)
     .replace(MOBILE, TOKENS.number)
+    .replace(WHOLE_NUMBER, TOKENS.number)
     .replace(LONG_DIGITS, TOKENS.number)
     .replace(ACCOUNT, TOKENS.account)
     .replace(URL, TOKENS.link)

@@ -24,6 +24,7 @@ describe("a comment cleaned for the card", () => {
     expect(kept("hubungi 0812-3456-7890 ya")).toBe("hubungi [nomor dihapus] ya");
     expect(kept("hubungi +62 812 3456 7890")).toBe("hubungi [nomor dihapus]");
     expect(kept("wa 62 8123 4567 890")).toBe("wa [nomor dihapus]");
+    expect(kept("hubungi +1 (415) 555-0100 ya")).toBe("hubungi [nomor dihapus] ya");
     expect(kept("hubungi 0812/3456/7890")).toBe("hubungi [nomor dihapus]");
     expect(kept("nik 1234567890123456")).toBe("nik [nomor dihapus]");
     expect(kept("kode 12 345 678 90")).toBe("kode [nomor dihapus]");

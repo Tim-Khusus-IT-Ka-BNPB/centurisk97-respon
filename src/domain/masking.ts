@@ -45,6 +45,28 @@ const DIGIT_GROUPS = /(?<![\d.,])\d+(?:[ .-]\d+){0,3}(?!\d|[.,-]\d)/g;
 const NATIONAL_ID_DIGITS = 16;
 const PHONE = /(?<![\d+])(?:\+62|62|0)[ .-]?8(?:[ .-]?\d){7,12}(?!\d)/g;
 
+// A number written in groups ends where digits of something else follow: a count, a date, an hour or a decimal.
+const COUNTED =
+  "orang|jiwa|warga|korban|kk|keluarga|anak|bayi|balita|lansia|rumah|bangunan|unit|titik|buah|desa|rt|rw|ha|hektare?|km|m|meter|cm|jam|menit|hari|rb|ribu|jt|juta|(?:jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)\\p{L}*";
+const NEXT_FIGURE = [
+  `\\d{1,3}(?:\\.\\d{3})* ?(?:${COUNTED})(?!\\p{L})`,
+  "\\d{1,2}([-./])\\d{1,2}\\1(?:19|20)\\d\\d",
+  "\\d{1,3}\\.\\d+(?![ .-]?\\d)",
+  "\\d{1,2}[:/]\\d",
+].join("|");
+// "+1.4925 124.8413" is a place, "+15.000.000" an amount and "+10 20 30 40" counts: no number in America has +10 or +11.
+const NO_NUMBER = [
+  "1[01]",
+  "(?:[0-6]|9[5-9]|1[0-4]\\d)\\.\\d+(?: \\d{1,3}\\.\\d|(?![ .-]?\\d))",
+  "\\d{1,3}(?:\\.\\d{3})+(?![ .-]?\\d)",
+].join("|");
+// A number of any country, written whole: + or 00, then 8 to 15 digits, in one run or in groups. The 00 of a ticket's
+// number, of an hour or of a decimal starts none.
+export const WHOLE_NUMBER = new RegExp(
+  `(?:\\((?=[^)]{1,7}\\)))?(?:(?<!\\d)\\+ ?|(?<![\\p{L}\\d#/-]|\\d[.,])(?<!(?:tiket|laporan|resi)[ :.]{1,3})00)(?!${NO_NUMBER})\\(?[1-9](?:\\d{7,14}|(?:(?! (?:${NEXT_FIGURE}))\\)?(?: ?[\u2010-\u2015-] ?|[ .])?\\(?\\d){7,14})(?!\\d)`,
+  "giu",
+);
+
 // Removes the reporter's own full name and own number, then any phone number, NIK and email address.
 export function maskText(text: string, reporter: Reporter): MaskedText {
   let result = text;
@@ -54,6 +76,7 @@ export function maskText(text: string, reporter: Reporter): MaskedText {
   if (number) result = result.replace(number, MASK_TOKENS.phoneNumber);
   result = result
     .replace(EMAIL, MASK_TOKENS.email)
+    .replace(WHOLE_NUMBER, MASK_TOKENS.phoneNumber)
     .replace(PHONE_IN_BRACKETS, MASK_TOKENS.phoneNumber)
     .replace(DIGIT_GROUPS, (digits) =>
       digits.replace(/\D/g, "").length === NATIONAL_ID_DIGITS ? MASK_TOKENS.nik : digits,

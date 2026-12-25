@@ -86,7 +86,8 @@ describe("masking before the model and before storage", () => {
   test("a longer digit run that only starts like the own number stays a count list", () => {
     expect(maskText("80000000001234 x", { name: null, number: "+6280000000001" })).toBe("80000000001234 x");
     expect(maskText("980000000001 x", { name: null, number: "+6280000000001" })).toBe("980000000001 x");
-    expect(maskText("+80000000001 x", { name: null, number: "+6280000000001" })).toBe("+80000000001 x");
+    // Typed with a +, it is a number all the same, of whomever.
+    expect(maskText("+80000000001 x", { name: null, number: "+6280000000001" })).toBe("[nomor HP] x");
   });
 
   test("the own number is masked every time it appears", () => {
@@ -118,6 +119,69 @@ describe("masking before the model and before storage", () => {
     expect(maskText("telp (0812) 3456 78 90", nobody)).toBe("telp [nomor HP]");
     expect(maskText("telp (0812) 345678", nobody)).toBe("telp [nomor HP]");
     expect(maskText("telp (0812) 1 2345 678", nobody)).toBe("telp (0812) 1 2345 678");
+  });
+
+  test("numbers of any country, of anyone, written with + or 00", () => {
+    for (const written of [
+      ...["+60 12-345 6789", "+1 (415) 555-0100", "006591234567", "+6591234567", "+65 9123 4567", "+ 65 9123 4567"],
+      ...["(+65) 9123 4567", "+(65) 9123 4567", "+65.9123.4567", "+65-9123-4567", "+65 - 9123 - 4567"],
+      ...["+1-415-555-0100", "+1.415.555.0100", "+1 415.555.0100", "001 (415) 555-0100", "+1 415\u2010555\u20130100"],
+      ...["+44 (0)20 7946 0958", "+33 6 12 34 56 78", "+33 6.12.34.56.78", "+49 151 23456789", "+61 412 345 678"],
+      ...["+81 90 1234 5678", "+81 3 1234 5678", "+82 10 1234 5678", "+84 912 345 678", "+86 131 2345 6789"],
+      ...["+91 98765 43210", "+94 71 234 5678", "+95 9 123 456 789", "+673 712 3456", "+852 9123 4567"],
+      ...["+855 12 345 678", "+880 1712-345678", "+886 912 345 678", "+966 50 123 4567", "+971 50 123 4567"],
+      ...["+670 7723 4567", "+290 12345", "+675 7012 3456", "+62 21 2982 7793", "+812 3456 7890"],
+      ...["0060123456789", "0060 12-345 6789", "+123456789012345", "00123456789012345"],
+    ])
+      expect(maskText(`teman ${written}, tolong`, nobody), written).toBe("teman [nomor HP], tolong");
+    expect(maskText("WA+6591234567 telp.006591234567", nobody)).toBe("WA[nomor HP] telp.[nomor HP]");
+    expect(maskText("(+65 9123 4567)", nobody)).toBe("([nomor HP])");
+    expect(maskText("+65 9123 4567/+65 9876 5432 +60 12-345 6789", nobody)).toBe("[nomor HP]/[nomor HP] [nomor HP]");
+  });
+
+  test("the figure beside a number written with + or 00 stays, and so does a NIK's mark", () => {
+    for (const rest of [
+      ...[
+        " 3 orang hilang",
+        " 12 rumah rusak",
+        " 1.250 jiwa mengungsi",
+        " 150 KK",
+        " 2 ribu warga",
+        " 40cm",
+        ". 3 orang",
+      ],
+      ...[", 3 orang", " 25-12-2026", " 25.12.2026", " 5/1/2027", " 25/12", " 25 Desember", " 10.30", " 10:30"],
+      ...[" jam 10.30", " 1.5 meter", " 106.84561", "\n3 orang"],
+    ])
+      for (const number of ["+6591234567", "+65 9123 4567", "0065 9123 4567"])
+        expect(maskText(`${number}${rest}`, nobody), number + rest).toBe(`[nomor HP]${rest}`);
+    for (const id of ["3201010101010001", "3201 0101 0101 0001"])
+      expect(maskText(`+6591234567 ${id}`, nobody), id).toBe("[nomor HP] [NIK]");
+    expect(maskText("+65 9123 4567 3201010101010001", nobody)).toBe("[nomor HP] [NIK]");
+    // A last group that only looks like a count's beginning belongs to the number.
+    expect(maskText("+33 6 12 34 56 78 orangtua", nobody)).toBe("[nomor HP] orangtua");
+  });
+
+  test("points, amounts, counts, dates, hours and ticket numbers are no number of another country", () => {
+    for (const text of [
+      ...["+6.2088, +106.8456", "+6.208812 +106.845612", "+1.4925 124.8413", "+1.49251234", "+95.32123456"],
+      ...["+106.84561234", "+141.00123456", "+1.5 124.841312", "-6.2088 106.8456", "-6.0012345678", "-6,0012345678"],
+      ...["Rp15.000.000", "+15.000.000 rupiah", "Rp +150.000.000", "+1.500.000.000", "Rp 1.250.000.000"],
+      ...["+10 orang, +20 rumah", "+100 200 300", "+11 22 33 44 55", "+5 +10 +15 +20", "+12 rumah 34 jiwa 56 desa"],
+      ...["10 20 30 40 50 60", "100 200 300 400 jiwa", "12345678 orang", "+650 cm", "+12.50 dan +13.00"],
+      ...["UTC+7 25-12-2026", "25-12-2026 10.00 (+7)", "2026-12-25T10:00:00+07:00", "jam 00.30 12-12-2026"],
+      ...["23.00 12-12-2026", "3.0012345678", "00:15 25/12/2026", "12-12-2026 dan 13.12.2026"],
+      ...["LA-251226-63", "LA-00125122663", "#00123456789", "TKT00123456789", "12/00123456789", "tiket 00123456789"],
+      ...[
+        "Nomor laporan: 00123456789",
+        "resi 00123456789",
+        "+1234567",
+        "001234567",
+        "+12345678901234567",
+        "+012345678",
+      ],
+    ])
+      expect(maskText(text, nobody), text).toBe(text);
   });
 
   test("short or non mobile digit runs are not phone numbers", () => {
