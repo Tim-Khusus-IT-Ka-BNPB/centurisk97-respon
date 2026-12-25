@@ -135,9 +135,16 @@ export const evidenceOf = (
   struck: reasons.includes("struck"),
 });
 
-// Something the sender could not produce alone agrees with the report.
-export const confirmed = ({ otherPhones, freshPhoto, data }: Evidence): boolean =>
+// Another phone costs one person little to add, so one alone confirms nothing: it takes two.
+const PHONES_CONFIRM = 2;
+
+// Something from outside the sender's words agrees with the report: enough to keep it out of Sampah.
+export const backed = ({ otherPhones, freshPhoto, data }: Evidence): boolean =>
   otherPhones > 0 || freshPhoto || data === "data";
+
+// Something the sender could not easily produce alone agrees with the report.
+const confirmed = (evidence: Evidence): boolean =>
+  backed({ ...evidence, otherPhones: evidence.otherPhones >= PHONES_CONFIRM ? evidence.otherPhones : 0 });
 
 // A reason that is about the sender and not the content: confirmation from outside outweighs it.
 const senderDoubted = ({ place, history, struck }: Evidence): boolean =>
@@ -145,7 +152,7 @@ const senderDoubted = ({ place, history, struck }: Evidence): boolean =>
 
 function levelOf(evidence: Evidence): Level {
   const { reading } = evidence.settled;
-  if (reading === "notAReport" && !confirmed(evidence) && !evidence.lifeAtRisk) return "sampah";
+  if (reading === "notAReport" && !backed(evidence) && !evidence.lifeAtRisk) return "sampah";
   if (reading === "notAReport" || reading === "groundForDoubt") return "diragukan";
   if (confirmed(evidence)) return "terkonfirmasi";
   return senderDoubted(evidence) ? "diragukan" : "belumTerkonfirmasi";
@@ -185,7 +192,7 @@ function reasonsOf(evidence: Evidence): Reasons {
   const unread = NO_READING[settled.reading];
   return {
     supports: [
-      ...when(otherPhones > 0, "otherPhones" as const),
+      ...when(otherPhones >= PHONES_CONFIRM, "otherPhones" as const),
       ...when(freshPhoto, "freshPhoto" as const),
       ...when(data === "data", "dataSeen" as const),
       ...when(data === "danger", "dataDanger" as const),
@@ -201,7 +208,7 @@ function reasonsOf(evidence: Evidence): Reasons {
     ],
     missing: [
       ...(unread === undefined ? [] : [unread]),
-      ...when(otherPhones === 0, "noOtherPhones" as const),
+      ...when(otherPhones < PHONES_CONFIRM, "noOtherPhones" as const),
       ...when(!freshPhoto, "noFreshPhoto" as const),
       ...when(data !== "data" && data !== "danger", "noData" as const),
     ],

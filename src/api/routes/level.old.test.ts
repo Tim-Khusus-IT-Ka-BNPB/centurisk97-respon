@@ -62,13 +62,16 @@ test("a report from before levels gets its own by the rule, from what is stored"
             await apply([MIGRATION[1] as string]);
             // No reading of its words; what sits in the folder was read as no report by the rule before.
             const settled: Settled = { reading: inFolder ? "notAReport" : "none", ...NOTHING };
-            const byRule = leveled(
-              evidenceOf(reasons, {}, settled, {
-                otherPhones: behind?.otherPhones ? 1 : 0,
-                freshPhoto: behind?.freshPhoto ?? false,
-                data: behind?.state ?? null,
-              }),
-            );
+            // It kept only that there was another phone, and one was enough then.
+            const withPhones = (otherPhones: number) =>
+              leveled(
+                evidenceOf(reasons, {}, settled, {
+                  otherPhones: behind?.otherPhones ? otherPhones : 0,
+                  freshPhoto: behind?.freshPhoto ?? false,
+                  data: behind?.state ?? null,
+                }),
+              );
+            const byRule = { ...withPhones(2), order: withPhones(1).order };
             expect(await kept(ticket), JSON.stringify({ behind, inFolder, reasons })).toEqual({
               ...byRule,
               level: inFolder ? "sampah" : byRule.level,

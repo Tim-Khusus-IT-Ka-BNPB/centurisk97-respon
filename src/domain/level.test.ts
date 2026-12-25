@@ -198,7 +198,7 @@ const bare: Evidence = {
   history: "none",
   struck: false,
 };
-const CONFIRMS: readonly Partial<Evidence>[] = [{ otherPhones: 1 }, { freshPhoto: true }, { data: "data" }];
+const CONFIRMS: readonly Partial<Evidence>[] = [{ otherPhones: 2 }, { freshPhoto: true }, { data: "data" }];
 const SENDER: readonly Partial<Evidence>[] = [{ place: "doubted" }, { history: "invalid" }, { struck: true }];
 
 describe("the level, by rule", () => {
@@ -212,6 +212,9 @@ describe("the level, by rule", () => {
 
   test("something the sender could not produce alone confirms it", () => {
     for (const one of CONFIRMS) expect(levelOf({ ...bare, ...one }), JSON.stringify(one)).toBe("terkonfirmasi");
+    // One other phone may be the sender's own: it takes two, and it lifts no doubt about the sender.
+    expect(levelOf({ ...bare, otherPhones: 1 })).toBe("belumTerkonfirmasi");
+    expect(levelOf({ ...bare, otherPhones: 1, struck: true })).toBe("diragukan");
   });
 
   test("no report at all goes to Sampah, unless something confirms it or a life is at risk", () => {
@@ -219,7 +222,8 @@ describe("the level, by rule", () => {
     expect(levelOf(none)).toBe("sampah");
     expect(levelOf({ ...none, data: "danger", place: "gps", history: "handled" })).toBe("sampah");
     expect(levelOf({ ...none, lifeAtRisk: true })).toBe("diragukan");
-    for (const one of CONFIRMS) expect(levelOf({ ...none, ...one }), JSON.stringify(one)).toBe("diragukan");
+    for (const one of [...CONFIRMS, { otherPhones: 1 }])
+      expect(levelOf({ ...none, ...one }), JSON.stringify(one)).toBe("diragukan");
   });
 
   test("a ground for doubt in the words marks it, confirmed or not", () => {
@@ -244,6 +248,7 @@ describe("what a level rests on", () => {
       missing: ["noReading", "noOtherPhones", "noFreshPhoto", "noData"],
     });
     expect(reasonsOf(bare).missing).toEqual(["noOtherPhones", "noFreshPhoto", "noData"]);
+    expect(reasonsOf({ ...bare, otherPhones: 1 })).toEqual(reasonsOf(bare));
     for (const data of ["unchecked", "unseeable", null] as const)
       expect(reasonsOf({ ...bare, data }).missing).toContain("noData");
     for (const [reading, named] of [

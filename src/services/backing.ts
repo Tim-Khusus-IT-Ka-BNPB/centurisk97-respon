@@ -17,7 +17,7 @@ import { signalsAround } from "../adapters/postgres/signals";
 import { otherReporters, reporterLines } from "../adapters/postgres/triage";
 import { type BackingState, toldSpan } from "../domain/backing";
 import { DOUBT_LOOK_BACK_MS, dataOwed } from "../domain/doubt";
-import { confirmed, evidenceOf, leveled, settle, withReading } from "../domain/level";
+import { backed, evidenceOf, leveled, settle, withReading } from "../domain/level";
 import { type Tie, tieOf } from "../domain/quakeTie";
 import { DAY_MS, MINUTE_MS } from "../domain/time";
 import { type TriageInput, triageInput } from "../domain/triageRequest";
@@ -138,7 +138,7 @@ async function backReport(
   ]);
   const { ticketNumber, revision, inFolder } = report;
   const { group } = answer;
-  if (inFolder && confirmed(evidence)) await bringBack(bindings.db, ticketNumber, now);
+  if (inFolder && backed(evidence)) await bringBack(bindings.db, ticketNumber, now);
   const junk = !inFolder && first !== null && second !== null && reached.level === "sampah";
   if (junk && takes && !dataOwed(group, state)) {
     const sentAfter = new Date(now.getTime() - DOUBT_LOOK_BACK_MS);
