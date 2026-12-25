@@ -77,15 +77,18 @@ const measuredAge = (clientId: string): number | undefined => {
   const made = madeAt.get(clientId);
   return made === undefined ? undefined : Math.round(performance.now() - made);
 };
-// How long ago it was made, as the desk judges it: by the phone's clock, and by this page's measure where that clock
-// cannot be right about it. None can tell it of one an earlier page made by a wrong clock that was put right since.
+// How long ago it was made, as the desk judges it: by this page's measure where it was in view all along, or else by the
+// phone's clock. Where that was put right or set again since, nobody can tell, unless this page measured hours already.
 function ageOf({ clientId, takenAtMs, clockBehind }: OfflineReport): number | undefined {
   const nowMs = Date.now();
   const byClock = nowMs - takenAtMs;
   const measured = measuredAge(clientId);
   if (wasInView(clientId)) return measured;
-  if (clockBehind) return sameClock(takenAtMs, nowMs, servedMs) ? byClock : measured;
-  return believable(takenAtMs, nowMs) ? byClock : (measured ?? byClock);
+  const isTold = clockBehind
+    ? sameClock(takenAtMs, nowMs, servedMs)
+    : believable(takenAtMs, nowMs) || (measured === undefined && keptTooLong(takenAtMs, nowMs));
+  if (isTold) return byClock;
+  return Number(measured) > LATE_MS ? measured : undefined;
 }
 
 // Whether the time it was saved can be told: not where the phone's clock was wrong then, or is behind it now.

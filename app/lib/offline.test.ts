@@ -164,6 +164,30 @@ describe("reports kept on the phone", () => {
     expect(post.mock.calls.map(([one]) => one.clientId)).toEqual(["a", "b", "untold"]);
   });
 
+  test("one kept while the phone slept, by a clock put right since, is of no known age until this page measured hours", async () => {
+    vi.useFakeTimers();
+    const at = { lat: 5.1, lon: 97, accuracy: 12, readAt: 1 };
+    const now = Date.now();
+    vi.setSystemTime(now + 3 * 86_400_000);
+    const slept = newReport(at, "sender-1");
+    vi.advanceTimersByTime(1);
+    putAway();
+    vi.setSystemTime(now);
+    vi.advanceTimersByTime(1);
+    const made = newReport(at, "sender-1");
+    for (const one of [slept, made]) keepReport(one);
+    expect([slept, made].map(isFresh)).toEqual([false, true]);
+    const post = vi.fn(async (_one: OfflineReport) => ({ kind: "unreachable" as const }));
+    const order = async () => {
+      post.mockClear();
+      await sendKept(post, vi.fn());
+      return post.mock.calls[0]?.[0].clientId;
+    };
+    expect(await order()).toBe(made.clientId);
+    vi.advanceTimersByTime(2 * 3_600_000 + 1);
+    expect(await order()).toBe(slept.clientId);
+  });
+
   test("sent oldest first: a sent one goes, a refused one stays with why, the network's failure and too soon wait", async () => {
     for (const id of ["a", "b", "taken", "c", "d"]) keepReport(report(id));
     const answers = {
