@@ -122,14 +122,26 @@ function DraftParts({ view, quiet }: { readonly view: DraftView; readonly quiet:
   );
 }
 
+// The draft with its notices. Read again where it stands (a video that came in, another language) it is no return to
+// it: it keeps those it had, and nothing comes in above what is being done.
+function useOpened(page: Loaded): Loaded["draft"] {
+  const { key } = useLocation();
+  const [opened, setOpened] = useState({ key, page, notices: page.draft.notices });
+  const told = opened.key !== key || !page.draft.notices.some((notice) => notice.kind === "resumed");
+  const { notices } = opened.page !== page && told ? page.draft : opened;
+  if (opened.page !== page || opened.key !== key) setOpened({ key, page, notices });
+  return useMemo(() => ({ ...page.draft, notices }), [page, notices]);
+}
+
 export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly acted: DraftAnswer | null }) {
   const envelope = acted?.envelope ?? page.envelope;
   const stepped = (useLocation().state as Partial<typeof ONE_STEP> | null)?.step === true;
   const quiet = acted !== null || page.searching || stepped;
   const [held, hold] = useState(false);
+  const opened = useOpened(page);
   const view = useMemo<DraftView>(() => {
     // A refusal that carries the draft (stale tab, limit) is drawn from that draft.
-    const draft = envelope?.draft ?? page.draft;
+    const draft = envelope?.draft ?? opened;
     return {
       draft,
       turnKey: page.turnKey,
@@ -143,7 +155,7 @@ export function DraftScreen({ page, acted }: { readonly page: Loaded; readonly a
       held,
       hold,
     };
-  }, [page, envelope, acted, quiet, held]);
+  }, [page, opened, envelope, acted, quiet, held]);
   const { card } = view.draft;
   return (
     <DraftContext.Provider value={view}>
