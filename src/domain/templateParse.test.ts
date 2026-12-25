@@ -65,6 +65,76 @@ describe("reading a message with no model", () => {
     expect(read("gunung erupsi").hazardGuesses.map((guess) => guess.hazardType)).toEqual(["volcanicEruption"]);
   });
 
+  test.each([
+    // Each word takes the figure right before it.
+    ["gempa 1 orang meninggal 12 orang luka 30 rumah rusak berat", { dead: 1, injured: 12, housesHeavy: 30 }],
+    ["3 meninggal 5 luka 2 hilang", { dead: 3, injured: 5, missing: 2 }],
+    ["1 orang hilang 20 rumah terendam", { missing: 1, housesFlooded: 20 }],
+    ["10 rumah terendam 200 orang mengungsi", { housesFlooded: 10, displacedPeople: 200 }],
+    ["50 kk mengungsi 20 unit terendam", { displacedFamilies: 50, housesFlooded: 20 }],
+    ["1 orang meninggal, 12 orang luka dan 30 rumah rusak berat", { dead: 1, injured: 12, housesHeavy: 30 }],
+    ["tiga orang meninggal lima orang luka", { dead: 3, injured: 5 }],
+    ["3 warga meninggal 5 korban luka", { dead: 3, injured: 5 }],
+    ["3 orang yang meninggal 5 orang yg luka", { dead: 3, injured: 5 }],
+    ["2 meninggal 3 luka berat 4 luka ringan", { dead: 2, injured: 3 }],
+    ["3 meninggal luka 5", { dead: 3, injured: 5 }],
+    ["jumlah meninggal 3 5 luka", { dead: 3, injured: 5 }],
+    // Or the one right after it, where the list goes on so to its end.
+    ["meninggal 3 luka 5", { dead: 3, injured: 5 }],
+    ["meninggal 1 luka 12 rusak berat 30", { dead: 1, injured: 12, housesHeavy: 30 }],
+    ["yang meninggal 3 orang yang luka 5 orang", { dead: 3, injured: 5 }],
+    ["mengungsi 1.200 terendam 350", { displacedPeople: 1200, housesFlooded: 350 }],
+    ["meninggal 2 luka berat 3 luka ringan 4", { dead: 2, injured: 3 }],
+    ["meninggal 2 luka parah 3 hilang 4", { dead: 2, injured: 3, missing: 4 }],
+    ["meninggal 2 luka sedang 3 hilang 4", { dead: 2, injured: 3, missing: 4 }],
+    ["meninggal dunia 3 luka 5", { dead: 3, injured: 5 }],
+    ["meninggal: 3 terluka : 5 hilang= 1", { dead: 3, injured: 5, missing: 1 }],
+    ["meninggal tiga luka lima", { dead: 3, injured: 5 }],
+    ["meninggal dua belas orang, hilang satu", { dead: 12, missing: 1 }],
+    ["meninggal dua warga", { dead: 2 }],
+    ["meninggal sebanyak 3 luka berjumlah 5 hilang ada 2", { dead: 3, injured: 5, missing: 2 }],
+    ["meninggal dua, luka satu.", { dead: 2, injured: 1 }],
+    ["meninggal dua dan luka satu", { dead: 2, injured: 1 }],
+    ["meninggal dua tertimpa pohon", { dead: 2 }],
+    // The figure of a word that has none of its own before it is of the next.
+    ["ada yang meninggal 5 luka", { injured: 5 }],
+    ["ada yang meninggal 5 luka 2 hilang", { injured: 5, missing: 2 }],
+    ["3 sekolah rusak berat 5 rumah terendam", { schools: 3, housesFlooded: 5 }],
+    ["tidak ada korban jiwa 5 rumah terendam", { dead: 0, housesFlooded: 5 }],
+    ["tidak ada yang meninggal 3 luka", { dead: 0, injured: 3 }],
+    ["luka-luka 3 pengungsi 5 jalan 2", { injured: 3, displacedPeople: 5, roads: 2 }],
+    ["3 orang meninggal, tidak ada yang meninggal", { dead: 0 }],
+    // A victim, a house and what is built take theirs too.
+    ["korban 3 meninggal 1 luka 2", { dead: 1, injured: 2 }],
+    ["korban 3 meninggal 2 luka", { dead: 3, injured: 2 }],
+    ["hanyut 2 rumah terendam 5", { housesFlooded: 5 }],
+    ["masjid 2 rusak", { worshipPlaces: 2 }],
+    ["jembatan 2 rusak berat", { roads: 2 }],
+    ["sekolah 3 terendam", { schools: 3 }],
+    ["puskesmas 1 terendam", { healthFacilities: 1 }],
+    ["masjid 4 rusak berat", { worshipPlaces: 4 }],
+    ["meninggal 5 rumah rusak berat", { housesHeavy: 5 }],
+    ["jembatan 2 orang meninggal, rumah rusak", { dead: 2 }],
+    ["mengungsi 5 terendam", { housesFlooded: 5 }],
+    ["sekolah 3 mengungsi", { displacedPeople: 3 }],
+    // A figure in words is one only where nothing else is counted by it.
+    ["hilang satu per satu", {}],
+    ["jalan satu-satunya", {}],
+    ["terendam satu kampung", {}],
+  ])("each word of a list takes its own figure: %s", (text, told) => {
+    expect(counts(text)).toEqual(told);
+  });
+
+  test("a figure before houses that fell is of the houses, one before people is of who they are", () => {
+    const damage = "rusak roboh rubuh ambruk hancur retak putus jebol hanyut terbakar tertimbun tertimpa terjebak";
+    for (const word of damage.split(" ")) {
+      expect(counts(`luka 3 rumah ${word}`), word).toEqual({});
+      expect(counts(`luka 3 rumah ${word} 5`), word).toEqual({ injured: 3 });
+      expect(counts(`luka 3 ${word}`), word).toEqual({ injured: 3 });
+      expect(counts(`luka dua ${word}`), word).toEqual({ injured: 2 });
+    }
+  });
+
   test("tidak ada before the words is a none; words with no number are nothing", () => {
     expect(read("tidak ada korban jiwa").fields).toEqual({
       dead: { kind: "count", count: 0, quote: "tidak ada korban jiwa", translation: null },

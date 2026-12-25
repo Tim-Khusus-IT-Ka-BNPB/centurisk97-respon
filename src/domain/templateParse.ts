@@ -18,9 +18,9 @@ const COUNT_WORDS: readonly (readonly [FieldId, string])[] = [
   ["housesFlooded", "terendam"],
   ["healthFacilities", "fasilitas kesehatan|puskesmas"],
   ["worshipPlaces", "tempat ibadah|masjid|gereja"],
-  ["dead", "meninggal|tewas|wafat|korban jiwa"],
+  ["dead", "meninggal(?: dunia)?|tewas|wafat|korban jiwa"],
   ["missing", "hilang"],
-  ["injured", "luka-luka|luka|terluka"],
+  ["injured", "luka-luka|(?:ter)?luka(?: (?:berat|ringan|parah|sedang))?"],
   ["displacedPeople", "(?<!keluarga |kk )(?:mengungsi|pengungsi)"],
   ["schools", "sekolah"],
   ["roads", "jalan|jembatan"],
@@ -46,7 +46,6 @@ const WORD =
   "(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|belas|puluh|ratus|ribu)";
 const NUMBER = `((?<!\\d|\\d\\.)\\d[\\d.]*|${WORD}(?: ${WORD})*)`;
 const UNITS = "orang|jiwa|kk|keluarga|rumah|unit|titik|buah";
-const UNIT = `(?:${UNITS})?`;
 
 // A figure that measures, says when or is told in thousands counts nothing as it stands: "terendam 50 cm", "hilang 3
 // hari", "terendam 25 desember", "mengungsi 2 ribu". "Meninggal 2 jam 5" and "hilang 2 hari ini" count two.
@@ -100,20 +99,66 @@ export function refusedFields(message: string): readonly FieldId[] {
   ).map(([fieldId]) => fieldId);
 }
 
-// One count proposed from the words: "tidak ada <words>", "<words> 5", or "lima rumah <words>". Only
-// people count as missing: "3 motor hilang" is none.
-function proposed(text: string, fieldId: FieldId, words: string, risks: readonly LifeWords[]) {
-  const said = `(?:${words})`;
-  const none = new RegExp(`tidak ada (?:yang )?${said}`).exec(text);
-  if (none) return [{ field: fieldId, value: "0", quote: none[0] }];
-  const match =
-    new RegExp(`${said} (?:sebanyak |berjumlah |ada |jadi )?(\\d[\\d.]*)(?!\\.?\\d|${NO_COUNT})`).exec(text) ??
-    new RegExp(`${NAMED_BY}${NUMBER} ${UNIT} ?${said}`).exec(text);
-  if (match === null) return [];
-  const value = String([...findNumbers(match[1] as string)][0]);
-  const at = match.index + match[0].search(said);
-  const people = risks.some((risk) => risk.at === at);
-  return fieldId === "missing" && value !== "0" && !people ? [] : [{ field: fieldId, value, quote: match[0] }];
+// Every word that counts something, with the figure right before it and the one right after it. Words with no field of
+// their own take theirs all the same: "korban 3 meninggal 1", "meninggal 2 rumah roboh 5". One right before those is of
+// them only as houses: "meninggal 3 tertimbun" tells of three dead.
+const WORDS_COUNTED = COUNT_WORDS.map(([, words]) => words).join("|");
+const NO_FIELD = "korban|rusak|roboh|rubuh|ambruk|hancur|retak|putus|jebol|hanyut|terbakar|tertimbun|tertimpa|terjebak";
+const COUNTED = new RegExp(
+  `(?:(?:(?<none>tidak ada (?:yang )?)|${NAMED_BY}(?<before>${NUMBER}) (?:(?:${UNITS}|warga|korban) ?)?(?:(?:yang|yg) )?)?` +
+    `(?<![a-z])(?:${COUNT_WORDS.map(([fieldId, words]) => `(?<${fieldId}>${words})`).join("|")})` +
+    `|(?:${NAMED_BY}${NUMBER} rumah )?(?<![a-z])(?:${NO_FIELD}))` +
+    `(?:(?=(?<gap>(?: ?[:=] ?| )(?:sebanyak |berjumlah |ada |jadi )?)(?<after>\\d[\\d.]*(?!\\.?\\d|${NO_COUNT})` +
+    `|${WORD}(?: ${WORD})*(?= ?(?:[,.;:!?]|$)| (?:${UNITS}|warga|dan|${WORDS_COUNTED}|${NO_FIELD})\\b)))|)`,
+  "g",
+);
+// "Jembatan 2 rusak berat" counts bridges.
+const BUILT: readonly (string | undefined)[] = ["schools", "worshipPlaces", "healthFacilities", "roads"];
+const DAMAGED = /^ (?:rusak|terendam)/;
+
+type Counted = {
+  readonly fieldId: string | undefined;
+  readonly at: number;
+  readonly none: boolean;
+  // The figure as told, and the words of it; undefined for a word that has none.
+  readonly figure: string | undefined;
+  readonly quote: string;
+};
+
+// The counts told, each word with its own figure: the one right before it, unless that is of the word before. In a list
+// with no commas that is so where the list goes on so to its end: "meninggal 3 luka 5", but "1 orang meninggal 12 luka".
+function countsTold(text: string): readonly Counted[] {
+  // From the last word back, whether the figure after each is its own.
+  let own: boolean | undefined;
+  let next: number | undefined;
+  const found = [...text.matchAll(COUNTED)].reverse().map((match) => {
+    const { none, before, gap, after, ...words } = match.groups as Record<string, string | undefined>;
+    const said = Object.entries(words).find(([, word]) => word !== undefined);
+    const end = match.index + match[0].length;
+    const figureAt = end + String(gap).length;
+    const figureEnd = figureAt + String(after).length;
+    const isShared = figureAt === next && !(BUILT.includes(said?.[0]) && DAMAGED.test(text.slice(figureEnd)));
+    own = after !== undefined && (!isShared || own);
+    next = match.index;
+    return {
+      match,
+      none,
+      before,
+      after: own ? after : undefined,
+      said,
+      at: end - String(said?.[1]).length,
+      figureAt,
+      figureEnd,
+    };
+  });
+  let taken: number | undefined;
+  return found.reverse().map(({ match, none, before, after, said, at, figureAt, figureEnd }) => {
+    const word = { fieldId: said?.[0], at, none: none !== undefined };
+    if (none !== undefined) return { ...word, figure: "0", quote: match[0] };
+    if (before !== undefined && match.index !== taken) return { ...word, figure: before, quote: match[0] };
+    if (after !== undefined) taken = figureAt;
+    return { ...word, figure: after, quote: text.slice(at, figureEnd) };
+  });
 }
 
 // "Bukan 3 orang meninggal, tapi 2 orang": a figure left alone is of the one thing the words name.
@@ -157,7 +202,16 @@ export function templateParse(message: MaskedText): unknown {
   const text = saidNow(message);
   const risks = lifeWords(message);
   const left = withoutRefused(text);
-  const counts = COUNT_WORDS.flatMap(([fieldId, words]) => proposed(left, fieldId, words, risks));
+  const told = countsTold(left);
+  const counts = COUNT_WORDS.flatMap(([field]) => {
+    // Only people count as missing: "3 motor hilang" is none.
+    const own = told.filter(
+      ({ fieldId, figure, at }) =>
+        fieldId === field && (field !== "missing" || figure === "0" || risks.some((risk) => risk.at === at)),
+    );
+    const count = own.find(({ none }) => none) ?? own.find(({ figure }) => figure !== undefined);
+    return count ? [{ field, value: String([...findNumbers(String(count.figure))][0]), quote: count.quote }] : [];
+  });
   const victims = risks[0]?.quote ?? victimWords(message);
   const held = risks.find(({ trapped }) => trapped !== null);
   const fields = [
