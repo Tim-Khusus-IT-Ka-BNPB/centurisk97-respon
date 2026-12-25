@@ -48,12 +48,26 @@ export type NewMissing = {
   readonly at: Date;
 };
 
-// The report and its first history row, together; null when this number already sent its day's share.
-export async function addMissing(db: Database, report: NewMissing, perDay: number): Promise<boolean> {
+// The same form from the same number within this time is one report sent again: its answer was lost on the way, or the
+// button was pressed twice.
+const AGAIN_MS = 10 * 60_000;
+
+// The report and its first history row, together. The id it is kept under: its own, or that of the same form sent
+// moments before; null when this number already sent its day's share.
+export async function addMissing(db: Database, report: NewMissing, perDay: number): Promise<string | null> {
   const { person } = report;
   const since = new Date(report.at.getTime() - 86_400_000);
+  const same = sql`select id from missing_person
+    where number_key = ${report.numberKey} and created_at > ${new Date(report.at.getTime() - AGAIN_MS)}
+      and (village_code, name, nickname, relation, sex, age, clothes, marks, last_seen_date, last_seen_time,
+        person_number, contact_number, wait_place, photo_key is null)
+      is not distinct from (${report.villageCode}, ${person.name}, ${person.nickname}, ${person.relation},
+        ${person.sex}, ${person.age}, ${person.clothes}, ${person.marks}, ${person.lastSeen.date},
+        ${person.lastSeen.time}, ${person.personNumber}, ${person.contactNumber}, ${person.waitPlace},
+        ${report.photoKey === null}) limit 1`;
   const done = await atomically(db, [
     inTurn(report.numberKey),
+    holds(sql`not exists (${same})`),
     holds(
       sql`(select count(*) from missing_person where number_key = ${report.numberKey} and created_at > ${since}) < ${perDay}`,
     ),
@@ -68,7 +82,7 @@ export async function addMissing(db: Database, report: NewMissing, perDay: numbe
     sql`insert into missing_person_history (missing_id, from_status, to_status, at)
       values (${report.id}, null, 'open', ${report.at})`,
   ]);
-  return done !== null;
+  return done === null ? ((await row<{ id: string }>(db, same))?.id ?? null) : report.id;
 }
 
 export const missingList = (db: Database, scope: StaffScope, status: MissingStatus | null) =>

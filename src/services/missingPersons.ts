@@ -63,7 +63,7 @@ export async function reportMissing(
   const id = crypto.randomUUID();
   const photoKey = clean === null ? null : `missing/${id}.jpg`;
   if (clean !== null) await bindings.photos.put(photoKey as string, clean);
-  const added = await addMissing(
+  const kept = await addMissing(
     bindings.db,
     {
       id,
@@ -84,11 +84,8 @@ export async function reportMissing(
     },
     MISSING_PER_DAY,
   );
-  if (!added) {
-    if (photoKey !== null) await bindings.photos.delete([photoKey]);
-    return { kind: "tooMany" };
-  }
-  return { kind: "sent", id };
+  if (kept !== id && photoKey !== null) await bindings.photos.delete([photoKey]);
+  return kept === null ? { kind: "tooMany" } : { kind: "sent", id: kept };
 }
 
 const viewOf = (one: MissingRow) => {

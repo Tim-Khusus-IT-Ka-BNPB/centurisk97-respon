@@ -64,8 +64,8 @@ const reporter = async () => {
   return phone;
 };
 
-const sent = async (phone: Phone, photo?: Uint8Array) => {
-  const answer = await phone.upload("/missing", form({}, photo));
+const sent = async (phone: Phone, photo?: Uint8Array, change: Record<string, string> = {}) => {
+  const answer = await phone.upload("/missing", form(change, photo));
   expect(answer.status, JSON.stringify(answer.json)).toBe(201);
   return (answer.json as { id: string }).id;
 };
@@ -184,9 +184,27 @@ describe("a missing person reported from a phone", () => {
     expect(today.error.fields.map((field: { fieldId: string }) => field.fieldId)).toEqual(["villageCode"]);
   });
 
+  test("the same form sent again, or twice at once, is the report kept already; later, or changed, it is a new one", async () => {
+    const phone = await reporter();
+    const removed = vi.spyOn(bindings.photos, "delete");
+    const [first, second] = await Promise.all([sent(phone, cameraJpeg()), sent(phone, cameraJpeg())]);
+    expect(second).toBe(first);
+    expect(removed).toHaveBeenCalledTimes(1);
+    expect(removed).not.toHaveBeenCalledWith([`missing/${first}.jpg`]);
+    removed.mockRestore();
+    const noPhoto = await sent(phone);
+    // A box left empty both times is the same too.
+    const other = await sent(phone, cameraJpeg(), { age: "" });
+    expect(await sent(phone, cameraJpeg(), { age: "" })).toBe(other);
+    clock.advance(10 * 60_000);
+    const later = await sent(phone, cameraJpeg());
+    expect(new Set([first, noPhoto, other, later]).size).toBe(4);
+    expect((await phone.call("GET", "/missing/mine")).json).toHaveLength(4);
+  });
+
   test("five a day from one number; a sixth is refused and its photo not kept", async () => {
     const phone = await reporter();
-    for (let n = 0; n < 5; n++) await sent(phone);
+    for (let n = 0; n < 5; n++) await sent(phone, undefined, { age: `${20 + n}` });
     const removed = vi.spyOn(bindings.photos, "delete");
     const sixth = await phone.upload("/missing", form({}, cameraJpeg()));
     expect(sixth.status).toBe(429);
