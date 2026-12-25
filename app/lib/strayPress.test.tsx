@@ -6,10 +6,9 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 let time = 0;
 let useNoStrayPress: typeof import("./strayPress")["useNoStrayPress"];
 let STRAY_MS: number;
-let strayUntilLater: () => void;
 beforeEach(async () => {
   vi.resetModules();
-  ({ useNoStrayPress, STRAY_MS, strayUntilLater } = await import("./strayPress"));
+  ({ useNoStrayPress, STRAY_MS } = await import("./strayPress"));
   time = 0;
   vi.spyOn(performance, "now").mockImplementation(() => time);
 });
@@ -28,6 +27,19 @@ function Page() {
         <span>Telepon 112</span>
       </a>
       <a href="#main">Isi</a>
+      <dialog>
+        <button type="button" onClick={(event) => event.currentTarget.closest("dialog")?.removeAttribute("open")}>
+          Tutup
+        </button>
+      </dialog>
+      <details>
+        <summary>Lainnya</summary>
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: as the kit's sheet draws it. */}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: as above. */}
+        <span className="fixed" onClick={(event) => event.currentTarget.parentElement?.removeAttribute("open")}>
+          Beside
+        </span>
+      </details>
     </>
   );
 }
@@ -70,12 +82,28 @@ test("a press that comes with a new page never calls; a later one does, and one 
   expect(pressed("Telepon 112", 20_100)).toBe(true);
 });
 
-test("right after what lay over the page is closed no press does anything, but one by keyboard", async () => {
+test.each([
+  ["a dialog", "dialog", "Tutup"],
+  ["a sheet", "details", "Beside"],
+])("right after a press closed %s no press does anything, but one by keyboard", async (_what, over, closer) => {
   open("/missing");
+  const layer = document.querySelector(over) as HTMLElement;
+  layer.setAttribute("open", "");
   const heard = vi.fn();
   document.body.addEventListener("click", heard);
-  time = 10_000;
-  strayUntilLater();
+  // A press that leaves it open holds nothing back, and neither does one closed by Escape.
+  pressed("Isi", 9_000);
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(pressed("Isi", 9_100)).toBe(true);
+  await new Promise((resolve) => setTimeout(resolve));
+  layer.removeAttribute("open");
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(pressed("Isi", 9_200)).toBe(true);
+  layer.setAttribute("open", "");
+  heard.mockClear();
+  pressed(closer, 10_000);
+  await new Promise((resolve) => setTimeout(resolve));
+  heard.mockClear();
   expect([pressed("Isi", 10_150, 2), pressed("Telepon 112", 10_000 + STRAY_MS - 1)]).toEqual([false, false]);
   expect(heard).not.toHaveBeenCalled();
   expect([pressed("Isi", 10_150, 0), pressed("Isi", 10_000 + STRAY_MS)]).toEqual([true, true]);

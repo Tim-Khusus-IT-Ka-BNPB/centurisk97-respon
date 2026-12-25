@@ -5,7 +5,7 @@ import { LANGUAGE_GROUPS, type LanguageId, OFFERED } from "../../../src/copy/lan
 import { cn } from "../../lib/cn";
 import { backHere } from "../../lib/help";
 import { pickLanguage, readAnew } from "../../lib/picked";
-import { STRAY_MS, strayUntilLater } from "../../lib/strayPress";
+import { STRAY_MS } from "../../lib/strayPress";
 import { useText } from "../../lib/text";
 import { NotKept } from "./NotKept";
 
@@ -209,11 +209,7 @@ export function LanguagePicker({
       <dialog
         ref={dialog}
         aria-labelledby="language-title"
-        onClose={() => {
-          // The second of two quick presses beside it falls on nothing.
-          strayUntilLater();
-          setTimes(times + 1);
-        }}
+        onClose={() => setTimes(times + 1)}
         onClick={(event) => (event.target === event.currentTarget ? event.currentTarget.close() : undefined)}
         className="m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100%-2rem))] overflow-hidden rounded-card bg-transparent p-0 shadow-2xl backdrop:bg-[color-mix(in_oklab,var(--ink),transparent_45%)] backdrop:backdrop-blur-sm open:flex open:flex-col"
       >
