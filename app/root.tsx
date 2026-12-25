@@ -27,7 +27,7 @@ import { useBackToWhereRead, useScrollKey, useStillOpening } from "./lib/scrollK
 import { slideToSections } from "./lib/sectionRow";
 import { useNoStrayPress } from "./lib/strayPress";
 import { themeFromCookie } from "./lib/theme";
-import { useTheme } from "./lib/themeSwitch";
+import { useTheme, useToldShell } from "./lib/themeSwitch";
 import { useToldPage } from "./lib/toldPage";
 
 // zod, on the desk's pages, tries to make code from text for speed, which a page's policy refuses. Told here, before it
@@ -76,6 +76,7 @@ export function Layout({ children }: { children: ReactNode }) {
   // choice kept.
   const drawn = useMatches().at(-1)?.loaderData as { readonly texts?: Texts } | undefined;
   const language = drawn?.texts?.["app.lang"] ?? loaded?.language ?? "id";
+  useToldShell(theme, language);
   // Marked once the script has taken the page over, with all it draws only for script in place.
   const hydrated = useHydrated();
   return (

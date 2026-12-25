@@ -1,4 +1,4 @@
-import { type ComponentProps, useCallback, useState } from "react";
+import { type ComponentProps, useCallback, useEffect, useState } from "react";
 import { useLocation, useRouteLoaderData } from "react-router";
 import { backHere } from "./help";
 import { pickTheme, readAnew, usePicked } from "./picked";
@@ -10,6 +10,13 @@ export function useTheme(): Theme {
   const { theme } = usePicked();
   const loaded = useRouteLoaderData("root") as { readonly theme?: Theme } | undefined;
   return theme ?? loaded?.theme ?? drawnTheme();
+}
+
+// The iPhone app's own tab bar reads its names and its theme from the page at a new address, and when the page says
+// "toggle". A theme or a language picked in place changes no address, so once the page is in it, it says so.
+export function useToldShell(theme: Theme, language: string): void {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each change of either is told.
+  useEffect(() => void document.dispatchEvent(new Event("toggle")), [theme, language]);
 }
 
 // What the kit's theme switch needs from this app: the theme a press brings and its spoken name, the page to

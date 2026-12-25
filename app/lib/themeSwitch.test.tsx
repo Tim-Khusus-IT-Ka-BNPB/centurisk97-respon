@@ -1,8 +1,9 @@
 import { ThemeSwitch } from "@centurisk97/platform/kit";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { renderPage } from "../testing/render";
-import { useThemeSwitch } from "./themeSwitch";
+import type { Theme } from "./theme";
+import { useThemeSwitch, useToldShell } from "./themeSwitch";
 
 function Switch({ asRow = false }: { readonly asRow?: boolean }) {
   const { failed, ...props } = useThemeSwitch(asRow);
@@ -89,4 +90,20 @@ describe("theme switch", () => {
     const button = await screen.findByRole("button", { name: "Pakai tema gelap" });
     expect(button.textContent).toBe("");
   });
+});
+
+test("a theme or a language picked in place is told to the iPhone app's own bar once it is drawn, and nothing else is", () => {
+  const told = vi.fn();
+  document.addEventListener("toggle", told, true);
+  const page = renderHook(({ theme, language }) => useToldShell(theme, language), {
+    initialProps: { theme: "light" as Theme, language: "id" },
+  });
+  told.mockClear();
+  page.rerender({ theme: "light", language: "id" });
+  expect(told).not.toHaveBeenCalled();
+  page.rerender({ theme: "dark", language: "id" });
+  expect(told).toHaveBeenCalledTimes(1);
+  page.rerender({ theme: "dark", language: "jv" });
+  expect(told).toHaveBeenCalledTimes(2);
+  document.removeEventListener("toggle", told, true);
 });
