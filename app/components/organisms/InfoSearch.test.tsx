@@ -49,6 +49,14 @@ test("while the places are looked for the button says so", async () => {
   type(field, "aceh");
   await send(field);
   expect(screen.getByRole("button", { name: "Memuat..." })).toBeTruthy();
+  // Another word is asked for at once; the one looked for typed again is on its way.
+  type(field, "bogor");
+  expect(screen.getByRole("button", { name: "Cari" })).toBeTruthy();
+  type(field, "aceh");
+  expect(screen.getByRole("button", { name: "Memuat..." })).toBeTruthy();
+  type(field, "bogor");
+  await send(field);
+  expect(screen.getByRole("button", { name: "Memuat..." })).toBeTruthy();
 });
 
 test.each(["", "   ", " ab "])(

@@ -1,5 +1,13 @@
 import { errorIdOf } from "@centurisk97/platform/kit";
-import { type FormEvent, type SyntheticEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ChangeEvent,
+  type FormEvent,
+  type SyntheticEvent,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { type SubmitOptions, useNavigation, useSubmit } from "react-router";
 import { INTENT } from "./turnForm";
 import { withFilesInMemory } from "./uploads";
@@ -8,6 +16,25 @@ import { withFilesInMemory } from "./uploads";
 export function useBusy(value: string, name = INTENT): boolean {
   const navigation = useNavigation();
   return navigation.state !== "idle" && navigation.formData?.getAll(name).includes(value) === true;
+}
+
+// A search's one field and its button, which says it is looking only for as long as the field holds the word asked
+// for: one put right meanwhile is asked for at once. A word that history brings back shows in the field, unless another
+// is being typed there.
+export function useSearchField(id: string, query: string) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const { formMethod, location } = useNavigation();
+  const asked = formMethod === "GET" ? new URLSearchParams(location.search).get("q") : null;
+  const last = useRef(query);
+  useEffect(() => {
+    const box = document.getElementById(id) as HTMLInputElement;
+    if (last.current !== query && document.activeElement !== box) box.value = query;
+    last.current = query;
+  }, [id, query]);
+  return {
+    looking: asked !== null && (typed ?? asked) === asked,
+    onTyped: (event: ChangeEvent<HTMLInputElement>) => setTyped(event.target.value),
+  };
 }
 
 // Focuses a field with what is wrong with it, which stands under it, and its name, over it, in sight too; in too little
@@ -123,10 +150,10 @@ export function useSubmitInMemory(
           if (typeof value !== "string") form.set(name, new File(["?"], value.name, { type: value.type }));
         return form;
       })
+      .then(ready)
       .then((copy) => submit(copy, { method: "post", encType: "multipart/form-data", ...options }))
       .finally(() => {
         sending.current = false;
       });
   };
 }
-      .then(ready)

@@ -6,7 +6,7 @@ import { RELATIONS, SEXES } from "../../../src/domain/missingPerson";
 import { cn } from "../../lib/cn";
 import { preparePhoto } from "../../lib/device";
 import { firstInvalid, problemOf, problemText } from "../../lib/envelope";
-import { useFocusOnChange, useSubmitInMemory } from "../../lib/hooks";
+import { useFocusOnChange, useSearchField, useSubmitInMemory } from "../../lib/hooks";
 import { SECTION_TITLE } from "../../lib/look";
 import type { MissingLoad, MissingVillage } from "../../lib/missingTypes";
 import { useText } from "../../lib/text";
@@ -303,7 +303,7 @@ function WhoFirst() {
 function PlaceSearch({ load }: { readonly load: FormLoad }) {
   const t = useText();
   const { kind } = load.search;
-  const busy = useNavigation().formMethod === "GET";
+  const { looking, onTyped } = useSearchField("missing-q", load.query);
   const asked = useRef(false);
   useEffect(() => {
     if (!asked.current) return;
@@ -336,18 +336,17 @@ function PlaceSearch({ load }: { readonly load: FormLoad }) {
             {t("missing.place.hint")}
           </p>
           <Input
-            // Drawn anew with its villages, so after Back it names the search they are of.
-            key={load.query}
             id="missing-q"
             name="q"
             type="search"
             aria-describedby="missing-q-hint missing-said"
             defaultValue={load.query}
+            onChange={onTyped}
             autoFocus={kind !== "start" && kind !== "results"}
             maxLength={60}
           />
         </div>
-        <Button variant="secondary" busyLabel={busy ? t("common.loading") : null}>
+        <Button variant="secondary" busyLabel={looking ? t("common.loading") : null}>
           <Icon name="search" className="size-5" />
           {t("missing.place.submit")}
         </Button>

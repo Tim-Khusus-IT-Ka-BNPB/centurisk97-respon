@@ -156,6 +156,21 @@ describe("the village search", () => {
     expect(document.activeElement).toBe(heading);
   });
 
+  test("put right while the first is looked for is asked for at once, and what is typed stays", async () => {
+    await open("/missing");
+    const answers: ((_: MissingLoad) => void)[] = [];
+    reading = () => new Promise((resolve) => answers.push(resolve));
+    look("uji");
+    await screen.findByRole("button", { name: "Memuat..." });
+    box().focus();
+    fireEvent.change(box(), { target: { value: "dua" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Cari desa" }));
+    await screen.findByRole("button", { name: "Memuat..." });
+    await act(async () => answers.at(-1)?.(read(new URL("http://x/missing?q=dua"))));
+    expect(await screen.findByLabelText("Uji 3, Baktiya, Aceh Utara")).toBeTruthy();
+    expect([box().value, reads.at(-1)]).toEqual(["dua", "?q=dua"]);
+  });
+
   test("that finds nothing moves to its line, the field ready, and leaves the form as it was filled", async () => {
     await open("/missing?q=uji");
     fill();
@@ -202,21 +217,6 @@ describe("the village search", () => {
 });
 
 describe("a report sent", () => {
-  test("says it is on its way, and a second press sends nothing", async () => {
-    await open("/missing?q=dua");
-    fill();
-    send();
-    send();
-    const busy = await screen.findByRole("button", { name: "Mengirim..." });
-    fireEvent.click(busy);
-    fireEvent.submit(person().form as HTMLFormElement);
-    await act(async () => undefined);
-    expect(posts).toBe(1);
-  });
-
-  test("that does not get through keeps the whole form, the photo too, and says so by the button", async () => {
-    await open("/missing?q=dua");
-    fill();
   test("carries the photo drawn smaller, or as it is where this phone cannot draw it", async () => {
     await open("/missing?q=dua");
     fill();
@@ -246,6 +246,21 @@ describe("a report sent", () => {
     ]);
   });
 
+  test("says it is on its way, and a second press sends nothing", async () => {
+    await open("/missing?q=dua");
+    fill();
+    send();
+    send();
+    const busy = await screen.findByRole("button", { name: "Mengirim..." });
+    fireEvent.click(busy);
+    fireEvent.submit(person().form as HTMLFormElement);
+    await act(async () => undefined);
+    expect(posts).toBe(1);
+  });
+
+  test("that does not get through keeps the whole form, the photo too, and says so by the button", async () => {
+    await open("/missing?q=dua");
+    fill();
     sending = lostRead;
     // Nothing else could be read either.
     reading = lostRead;

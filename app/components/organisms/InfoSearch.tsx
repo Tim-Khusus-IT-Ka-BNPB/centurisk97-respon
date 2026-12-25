@@ -1,8 +1,8 @@
 import { Button, Icon, Notice } from "@centurisk97/platform/kit";
-import { type ComponentProps, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { Form, useLocation, useNavigation } from "react-router";
+import { type ComponentProps, type FormEvent, type ReactNode, useState } from "react";
+import { Form, useLocation } from "react-router";
 import { cn } from "../../lib/cn";
-import { useFocusOnChange } from "../../lib/hooks";
+import { useFocusOnChange, useSearchField } from "../../lib/hooks";
 import { useText } from "../../lib/text";
 
 // A notice on the navy, in the page's own ink: it would take the stage's white. The page leads the reader to it.
@@ -38,8 +38,8 @@ export function InfoSearch({
   readonly children?: ReactNode;
 }) {
   const t = useText();
-  const waiting = useNavigation().formMethod === "GET" ? t("common.loading") : null;
-  const field = useRef<HTMLInputElement>(null);
+  const { looking, onTyped } = useSearchField("info-q", query);
+  const waiting = looking ? t("common.loading") : null;
   // Refused with nothing sent, on this page alone: it stands until the answer of the next one. Null once what the
   // page said is put right.
   const { key } = useLocation();
@@ -48,20 +48,13 @@ export function InfoSearch({
   // At every press: the same words may be there from the one before.
   useFocusOnChange(told === "unreachable" ? "info-told" : null, own);
   const submit = (event: FormEvent<HTMLFormElement>) => {
-    const box = field.current as HTMLInputElement;
+    const box = event.currentTarget.elements.namedItem("q") as HTMLInputElement;
     const why = box.value.trim().length < 3 ? "short" : navigator.onLine ? null : "unreachable";
     if (why === null) return;
     event.preventDefault();
     setOwn({ key, refusal: why });
     if (why === "short") box.focus();
   };
-  // The word of a search that history brings back shows in the field, unless another is being typed there.
-  const last = useRef(query);
-  useEffect(() => {
-    const box = field.current as HTMLInputElement;
-    if (last.current !== query && document.activeElement !== box) box.value = query;
-    last.current = query;
-  }, [query]);
   return (
     <>
       <div className="flex flex-col gap-3">
@@ -77,7 +70,6 @@ export function InfoSearch({
                 className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-muted"
               />
               <input
-                ref={field}
                 id="info-q"
                 name="q"
                 type="search"
@@ -85,6 +77,7 @@ export function InfoSearch({
                 placeholder={change ? t("info.outlook.change") : undefined}
                 aria-describedby={told === "short" ? "info-told" : undefined}
                 onChange={(event) => {
+                  onTyped(event);
                   if (told === "short" && event.target.value.trim().length >= 3) setOwn({ key, refusal: null });
                 }}
                 maxLength={60}

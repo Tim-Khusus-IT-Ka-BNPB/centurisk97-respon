@@ -50,8 +50,13 @@ test("the place search is a plain form to Info daerah, named by its own label", 
   // The browser sends it, never the router: from the kept home with no signal the service worker can answer.
   fireEvent.change(field, { target: { value: "bogor" } });
   expect(fireEvent.submit(field.form as HTMLFormElement)).toBe(true);
-  // Until its page comes the button says so, and takes no second press.
-  expect(within(field.form as HTMLElement).getByRole("button", { name: "Memuat..." }).ariaDisabled).toBe("true");
+  // Until its page comes the button says so, and takes no second press; put right meanwhile, the word goes anew.
+  const waiting = () => within(field.form as HTMLElement).queryByRole("button", { name: "Memuat..." })?.ariaDisabled;
+  expect(waiting()).toBe("true");
+  fireEvent.change(field, { target: { value: "bogor kota" } });
+  expect(waiting()).toBeUndefined();
+  fireEvent.submit(field.form as HTMLFormElement);
+  expect(waiting()).toBe("true");
 });
 
 test("a word too short, or one asked for with no signal, is told about under its field, which keeps it", async () => {

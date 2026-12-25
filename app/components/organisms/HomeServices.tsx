@@ -92,6 +92,8 @@ const LEVEL_WORD = { 2: "text-map-siaga", 3: "text-map-awas-ink" } as const;
 function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
   const t = useText();
   const [away, leave] = useAway();
+  // Put right while the page is on its way, the word is asked for anew.
+  const [corrected, setCorrected] = useState(false);
   // One for each press, so that each is answered.
   const [refused, setRefused] = useState<{ readonly why: "short" | "unreachable" } | null>(null);
   const told = useRef<HTMLDivElement>(null);
@@ -102,6 +104,7 @@ function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
     const field = event.currentTarget.elements.namedItem("q") as HTMLInputElement;
     const why = field.value.trim().length < 3 ? "short" : navigator.onLine ? null : "unreachable";
     setRefused(why === null ? null : { why });
+    setCorrected(false);
     if (why === null) return leave();
     event.preventDefault();
     if (why === "short") field.focus();
@@ -125,12 +128,13 @@ function InfoTile({ regency }: { readonly regency?: Nation["also"] }) {
             type="search"
             aria-describedby={refused === null ? undefined : "home-q-told"}
             onChange={(event) => {
+              setCorrected(true);
               if (refused?.why === "short" && event.target.value.trim().length >= 3) setRefused(null);
             }}
             maxLength={60}
             className="min-h-target-min w-full min-w-0 flex-1 rounded-md bg-transparent px-1.5 outline-none"
           />
-          <Button variant="primary" className="shrink-0" busyLabel={away ? t("common.loading") : null}>
+          <Button variant="primary" className="shrink-0" busyLabel={away && !corrected ? t("common.loading") : null}>
             {t("info.search.submit")}
           </Button>
         </span>
