@@ -300,23 +300,23 @@ describe("the run every 15 minutes", () => {
   test("each minute the estimates are asked for on their own: neither they nor the backing stops the other", async () => {
     const data = { DATA_URL: "http://localhost:1", DATA_SECRET: "test-sample-data-secret-at-least-32-bytes" };
     const real = testDatabase();
-    // Everything reads as usual but one table.
-    const without = (table: string): Database => ({
+    // Everything reads as usual but what asks for this.
+    const without = (asked: string): Database => ({
       query: async (text, values) => {
-        if (text.includes(table)) throw Object.assign(new Error(`no ${table} near sukamaju`), { code: "42P01" });
+        if (text.includes(asked)) throw Object.assign(new Error(`no ${asked} near sukamaju`), { code: "42P01" });
         return real.query(text, values);
       },
       batch: (queries) => real.batch(queries),
     });
     const failed = (step: string) => ({ event: `${step}.failed`, errorCode: `${step}.failed`, sqlState: "42P01" });
-    const minute = async (table: string) => {
-      const { running, lines } = app({ ...SETTINGS, ...data }, without(table));
+    const minute = async (asked: string) => {
+      const { running, lines } = app({ ...SETTINGS, ...data }, without(asked));
       await running.minutely();
       return lines.filter((line) => line.event !== "signals.failed");
     };
     expect(await minute("report_estimate")).toEqual([failed("estimates")]);
-    // The table of readings is the backing's alone.
-    expect(await minute("report_reading")).toEqual([failed("backing")]);
+    // When a report was last looked at is asked by the backing alone.
+    expect(await minute("b.checked_at")).toEqual([failed("backing")]);
     expect(await minute("report_version")).toEqual([failed("backing"), failed("estimates")]);
   });
 

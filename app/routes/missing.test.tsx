@@ -214,6 +214,8 @@ describe("the village search", () => {
     look("dua");
     await screen.findByLabelText("Uji 3, Baktiya, Aceh Utara");
     expect(box().value).toBe("dua");
+    // The answer is brought on screen a moment after it is drawn.
+    await waitFor(() => expect(scrolled).toHaveLength(1));
     scrolled.length = 0;
     await act(async () => go(-1));
     expect(await screen.findByLabelText("Uji 1, Baktiya, Aceh Utara")).toBeTruthy();
