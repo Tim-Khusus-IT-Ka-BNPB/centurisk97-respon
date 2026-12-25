@@ -224,8 +224,8 @@ test("files not read, a limit, or the service down: each said", async () => {
     kind: "unavailable",
     envelope: apiEnvelope("limit.address.feed", { params: { limit: 600 } }),
   });
-  expect(await screen.findByText(/600/)).toBeTruthy();
+  expect((await screen.findByRole("alert")).textContent).toMatch(/600/);
   limited.unmount();
   draw({ kind: "unavailable", envelope: null });
-  expect(await screen.findByText("Peringatan belum bisa dimuat. Coba lagi sebentar lagi.")).toBeTruthy();
+  expect((await screen.findByRole("alert")).textContent).toBe("Peringatan belum bisa dimuat. Coba lagi sebentar lagi.");
 });

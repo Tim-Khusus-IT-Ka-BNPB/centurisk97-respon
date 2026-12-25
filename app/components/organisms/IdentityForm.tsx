@@ -11,7 +11,7 @@ import {
   TileCheck,
 } from "@centurisk97/platform/kit";
 import { type ComponentProps, useEffect, useState } from "react";
-import { Form, useSearchParams } from "react-router";
+import { Form, useLocation, useSearchParams } from "react-router";
 import type { ErrorEnvelope } from "../../../src/contract/errors";
 import { typedWhole } from "../../../src/domain/phoneNumber";
 import { cn } from "../../lib/cn";
@@ -82,11 +82,13 @@ export function useStartPose(pose: SigapPose): SigapPose {
 // What kept the last step from going, when no field of the form says it.
 export function Refusal({ envelope }: { readonly envelope: ErrorEnvelope | null }) {
   const t = useText();
+  // Each try brings a key of its own, so the same words are told again.
+  const { key } = useLocation();
   const problem = cardProblem(envelope);
   if (envelope === null || (problem === null && !isLimit(envelope))) return null;
   return (
     <Notice kind={problem ? "error" : "limit"}>
-      <ToldLine answer={envelope}>
+      <ToldLine key={key} answer={envelope} role={problem ? undefined : "alert"}>
         {problem ? t(problem.copyKey, problem.params) : limitText(t, envelope, Date.now())}
       </ToldLine>
     </Notice>

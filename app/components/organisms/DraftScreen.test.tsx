@@ -221,7 +221,11 @@ describe("the draft page", () => {
     const box = (await screen.findByRole("textbox", { name: "Pesan" })) as HTMLTextAreaElement;
     fireEvent.input(box, { target: { value: "kembali" } });
     fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
-    await screen.findByText("Belum ada jawaban yang bisa dibatalkan.");
+    const told = await screen.findByText("Belum ada jawaban yang bisa dibatalkan.");
+    // Typed again, it is told again.
+    fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
+    await waitFor(() => expect(told.isConnected).toBe(false));
+    expect(screen.getByRole("alert").textContent).toBe("Belum ada jawaban yang bisa dibatalkan.");
     fireEvent.click(screen.getByRole("button", { name: "Tidak ada semua" }));
     await waitFor(() => expect(box.isConnected).toBe(false));
     expect((screen.getByRole("textbox", { name: "Pesan" }) as HTMLTextAreaElement).value).toBe("");

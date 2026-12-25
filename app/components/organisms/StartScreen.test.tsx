@@ -465,11 +465,11 @@ describe("identity and consent", () => {
       draft: null,
     };
     draw(page({ view: "form" }), acted({ envelope: deviceLimit }));
-    expect(
-      await screen.findByText(
-        "Perangkat ini sudah dipakai untuk terlalu banyak nomor. Gunakan perangkat Anda sendiri.",
-      ),
-    ).toBeTruthy();
+    const limited = await screen.findByText(
+      "Perangkat ini sudah dipakai untuk terlalu banyak nomor. Gunakan perangkat Anda sendiri.",
+    );
+    // A limit is no error, so its line speaks for itself; an error's notice does.
+    expect(screen.getAllByRole("alert").filter((one) => one.closest("p") !== null)).toEqual([limited]);
   });
 
   test("a session asks no number and consents directly", async () => {

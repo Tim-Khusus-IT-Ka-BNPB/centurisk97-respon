@@ -177,6 +177,8 @@ export function CardShell({
   const { draft, envelope, networkLost, searchLost = false, lifeLine, unsent } = useDraftView();
   // While an answer is on its way the card says so, and a second tap sends nothing.
   const navigation = useNavigation();
+  // Each try brings a key of its own, so the same words are told again.
+  const { key } = useLocation();
   // From the tap until the page read after the answer lands, as the send button's own spinner.
   const sending = busy || (navigation.state !== "idle" && navigation.formMethod === "POST");
   const problem = ownProblem ? null : cardProblem(envelope);
@@ -205,7 +207,9 @@ export function CardShell({
         <>
           {problem ? (
             <Notice kind={refusal ? "refusal" : "error"}>
-              <ToldLine answer={envelope}>{t(problem.copyKey, problem.params)}</ToldLine>
+              <ToldLine key={key} answer={envelope} role={refusal ? "alert" : undefined}>
+                {t(problem.copyKey, problem.params)}
+              </ToldLine>
             </Notice>
           ) : null}
           {networkLost || searchLost ? (

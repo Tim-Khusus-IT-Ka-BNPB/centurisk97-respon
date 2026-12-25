@@ -153,8 +153,10 @@ describe("notices the page read carries", () => {
       draft: null,
     };
     renderDraft(<CardView card={SAMPLE_DRAFTS.placeSearch.card} />, SAMPLE_DRAFTS.placeSearch, { envelope: nothing });
-    await screen.findByText("Belum ada jawaban yang bisa dibatalkan.");
-    expect(screen.queryByRole("alert")).toBeNull();
+    const told = await screen.findByText("Belum ada jawaban yang bisa dibatalkan.");
+    expect(told.closest(".bg-danger-tint")).toBeNull();
+    // Read out all the same: the focus stays in the message box it was typed in.
+    expect(screen.getByRole("alert")).toBe(told);
   });
 });
 

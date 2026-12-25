@@ -316,7 +316,11 @@ describe("tracking page", () => {
     await screen.findByRole("heading", { level: 1, name: "LA-231126-01" });
     answer(429, { error: { params: { limit: 300 } }, retryAt: null });
     await vi.advanceTimersByTimeAsync(30_000);
-    expect(await screen.findByText(/Buka lagi dalam 1 menit/)).toBeTruthy();
+    const told = await screen.findByRole("alert");
+    expect(told.textContent).toMatch(/Buka lagi dalam 1 menit/);
+    // Told once: its minutes go down with each read.
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
+    expect([told.isConnected, screen.queryByRole("alert")]).toEqual([true, null]);
     expect(screen.getByRole("region", { name: "Status laporan" })).toBeTruthy();
     expect(screen.queryByText(/layanan sedang terganggu/)).toBeNull();
   });

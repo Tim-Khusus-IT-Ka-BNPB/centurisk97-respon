@@ -410,7 +410,7 @@ export function WatchScreen({
       )}
       {load.kind === "unavailable" ? (
         <Notice kind={isLimit(load.envelope) ? "limit" : "error"}>
-          <p>
+          <p role={isLimit(load.envelope) ? "alert" : undefined}>
             {isLimit(load.envelope) ? limitText(t, load.envelope as ErrorEnvelope, Date.now()) : t("watch.unavailable")}
           </p>
         </Notice>

@@ -194,6 +194,21 @@ function NotFound() {
   );
 }
 
+// Too many reads from this network. Told aloud as it comes, and not again as its minutes go down with each read.
+function Limited({ limit, minutes }: { readonly limit: number; readonly minutes: number }) {
+  const t = useText();
+  const [told, setTold] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setTold(true), 1000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <Notice kind="limit">
+      <p role={told ? undefined : "alert"}>{t("tracking.limit", { limit, minutes })}</p>
+    </Notice>
+  );
+}
+
 // The note that the report cannot be reached goes once it is: the keyboard, if it stood on the note's button, goes on to
 // what the page now holds.
 const PAGE = "tracking-page";
@@ -246,9 +261,7 @@ export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
             </a>
           </Notice>
         </noscript>
-        {unread?.kind === "limit" ? (
-          <Notice kind="limit">{t("tracking.limit", { limit: unread.limit, minutes: unread.minutes })}</Notice>
-        ) : null}
+        {unread?.kind === "limit" ? <Limited limit={unread.limit} minutes={unread.minutes} /> : null}
         {unreachable ? (
           <Notice kind="danger">
             <p>{t("tracking.unavailable")}</p>
