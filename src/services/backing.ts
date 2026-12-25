@@ -122,8 +122,9 @@ async function backReport(
   const evidenceWith = (data: BackingState | null) =>
     evidenceOf(report.triage.reasons, report.states, settle(first, second, report.wrote), { ...found, data });
   if (answer === null) {
-    const level = leveled(evidenceWith(before?.state ?? null));
-    await saveAll(bindings.db, [keepPeople(report.reportId, people), keepLevel(report.reportId, level)]);
+    const evidence = evidenceWith(before?.state ?? null);
+    await saveAll(bindings.db, [keepPeople(report.reportId, people), keepLevel(report.reportId, leveled(evidence))]);
+    if (report.inFolder && backed(evidence)) await bringBack(bindings.db, report.ticketNumber, now);
     return null;
   }
   const { state } = answer.backing;
@@ -187,17 +188,12 @@ const MISSES = 3;
 const unanswered = new Map<string, { readonly atMs: number; readonly times: number }>();
 let lastSilent: Pick<BackedReport, "sentMs" | "ticketNumber"> = { sentMs: 0, ticketNumber: "" };
 
-// Each minute: every report that is due. Once data-processor does not answer, the rest go by what respon judges
-// itself. Such a look counts as no check, so they take turns by when they were sent: each look goes on after the last
-// one of the look before, and from the start again past the newest.
+// Each minute: every report that is due. The ones data-processor gives no answer for, all the rest too while it is
+// away, go by what respon judges itself. Such a look counts as no check, so they take turns by when they were sent:
+// each look goes on after the last one of the look before, and from the start again past the newest.
 export async function runBacking(bindings: Runs): Promise<void> {
   const now = bindings.clock.now();
   const takes = await folderTakes(bindings, new Date(now));
-  const unsettled = await readOnce(bindings.db, {
-    toldAfter: new Date(now - READ_AGAIN_FOR_MS),
-    failedAfter: new Date(now - AGAIN_MS),
-    tries: READ_TRIES,
-    limit: READ_AGAIN_PER_RUN,
   for (const [ticketNumber, { atMs }] of unanswered) if (atMs <= now - AGAIN_MS) unanswered.delete(ticketNumber);
   const missed = new Set<string>();
   const ask = async (reports: readonly BackedReport[], look: (report: BackedReport) => Promise<boolean>) => {
@@ -213,13 +209,14 @@ export async function runBacking(bindings: Runs): Promise<void> {
       }
     }
   };
+  const unsettled = await readOnce(bindings.db, {
+    toldAfter: new Date(now - READ_AGAIN_FOR_MS),
+    failedAfter: new Date(now - AGAIN_MS),
+    tries: READ_TRIES,
+    limit: READ_AGAIN_PER_RUN,
     unasked: false,
   });
-  let asks = true;
-  for (const report of unsettled) {
-    asks = await readAgain(bindings, report, takes).catch(leftForLater);
-    if (!asks) break;
-  }
+  await ask(unsettled, (report) => readAgain(bindings, report, takes));
   const due = {
     sentAfter: new Date(now - CHECKED_FOR_MS),
     checkedBefore: new Date(now - AGAIN_MS),

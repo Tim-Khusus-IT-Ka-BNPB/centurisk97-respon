@@ -9,10 +9,12 @@ import { atomically, inTurn, sql } from "../../platform/database";
 import { losesOnce, query, testDatabase } from "../../testing/api";
 import {
   addNews,
+  CLEAR,
   clock,
   data,
   decide,
   desk,
+  districtOf,
   doubt,
   emptyFolder,
   history,
@@ -23,6 +25,7 @@ import {
   type Phone,
   pictured,
   province,
+  QUARTER_MS,
   read,
   regency,
   reportFrom,
@@ -221,8 +224,7 @@ describe("an officer's decision", () => {
 });
 
 describe("what comes to a report in the folder", () => {
-  test("the sender's own word never moves it: only a photo taken at its place is data baru", async () => {
-    const waiting = await inFolder();
+  test("the sender's own word never moves it: only a photo taken at its place does, at once", async () => {
     const { ticket, phone } = await inFolder();
     await addNews(phone, ticket, said(phone, "ada 12 keluarga terdampak"));
     expect((await doubt(ticket))?.fresh_kinds).toEqual([]);
@@ -234,22 +236,43 @@ describe("what comes to a report in the folder", () => {
       select s.centre_lat as lat, s.centre_lon as lon from place_village_shape s
       join place_snapshot p on p.id = s.snapshot_id and p.active where s.code = ${VILLAGE}`;
     await addNews(phone, ticket, pictured(phone, here as { lat: number; lon: number }));
-    expect((await doubt(ticket))?.fresh_kinds).toEqual(["photo"]);
-    expect(await stored(ticket)).toMatchObject({ status: "new", doubted: true });
-    const list = await tickets(desk(), "?has=doubted");
-    expect(list.indexOf(ticket)).toBeLessThan(list.indexOf(waiting.ticket));
+    expect(await doubt(ticket)).toMatchObject({ state: "left", fresh_kinds: ["photo"] });
+    expect(await stored(ticket)).toMatchObject({ status: "new", doubted: false });
     const gallery = deskGallerySchema.parse((await desk().call("GET", "/desk/photos")).json);
-    expect(gallery.photos.map((one) => one.ticketNumber)).not.toContain(ticket);
+    expect(gallery.photos.map((one) => one.ticketNumber)).toContain(ticket);
   });
 
   test("another phone telling of the same there is data baru", async () => {
+    const waiting = await inFolder();
     const { ticket } = await inFolder();
     const district = VILLAGE.slice(0, 8);
     await query`update report set district_code = ${district} where ticket_number = ${ticket}`;
     const { ticket: other } = await reportFrom();
     expect((await doubt(ticket))?.fresh_kinds).toEqual(["otherPhone"]);
     expect((await stored(ticket))?.doubted).toBe(true);
-    expect(other).not.toBe(ticket);
+    const list = await tickets(desk(), "?has=doubted");
+    expect(list.indexOf(ticket)).toBeLessThan(list.indexOf(waiting.ticket));
+    expect(list).not.toContain(other);
+  });
+
+  test("another phone telling of the same brings it back while data-processor is silent too, and the same number does not", async () => {
+    const { ticket } = await inFolder();
+    const [{ key }] = (await query`select number_key as key from report where ticket_number = ${ticket}`) as [
+      { key: string },
+    ];
+    data.says.readings = [CLEAR];
+    const { ticket: other } = await reportFrom();
+    await query`update report set district_code = ${districtOf(ticket)} where ticket_number = ${other}`;
+    await query`update report set number_key = ${key} where ticket_number = ${other}`;
+    data.says.away = true;
+    clock.advance(QUARTER_MS);
+    await run();
+    expect((await stored(ticket))?.doubted).toBe(true);
+    await query`update report set number_key = 'another' where ticket_number = ${other}`;
+    await run();
+    expect(await stored(ticket)).toMatchObject({ doubted: false, status: "new" });
+    expect((await doubt(ticket))?.state).toBe("left");
+    data.says.away = false;
   });
 
   test("phones telling of the same in one moment take the folder's reports in one order, each told once", async () => {
