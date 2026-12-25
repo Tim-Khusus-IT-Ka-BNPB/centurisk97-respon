@@ -168,6 +168,15 @@ describe("news for a sent report", () => {
     expect(await versions(ticket)).toHaveLength(2);
   });
 
+  test("a group of BPBD's their own words told is listed, to put right before it is sent", async () => {
+    const { phone, ticket } = await sentReport();
+    let draft = await say(phone, await opened(phone, ticket), "ada 40 orang mengungsi");
+    const listed = draft.card.kind === "summary" ? draft.card.groups.map((group) => group.groupId) : [];
+    expect(listed).toEqual(["event", "victims", "rescue", "displacement", "needs"]);
+    draft = await taken(phone, draft, { kind: "editGroup", groupId: "displacement" });
+    expect(draft.card).toMatchObject({ kind: "numberForm" });
+  });
+
   test("a group picked asks only what may change, never the hazard, the place or the time", async () => {
     const { phone, ticket } = await sentReport();
     let draft = await opened(phone, ticket);

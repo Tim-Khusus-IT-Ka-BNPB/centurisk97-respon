@@ -285,7 +285,7 @@ function followUpCard(base: CardBase, content: DraftContent, followUp: FollowUpO
     params: { ticketNumber: followUp.ticketNumber },
     reporter: context.reporter,
     // What news may change: what the report is about stays, so it is not listed.
-    groups: allGroups(content.states).map((group) => ({
+    groups: allGroups(content.states, news).map((group) => ({
       ...group,
       rows: group.rows.filter((row) => !isLocked(followUp.base, row.fieldId as FieldId)),
     })),

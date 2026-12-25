@@ -107,12 +107,14 @@ export const changeRows = (before: FieldStates, after: FieldStates) =>
     to: summaryRow(after, fieldById(fieldId)),
   }));
 
-// Every group with a field the reporter is asked, answered or not: what news for a sent report may change.
-export function allGroups(states: FieldStates): SummaryGroup[] {
+// Every group with a field the reporter is asked, answered or not, and those the news itself told: what news for a sent
+// report may change.
+export function allGroups(states: FieldStates, news: FieldStates): SummaryGroup[] {
   const told = summaryGroups(states);
-  const ids = new Set(reporterFields(states).map((field) => field.group));
-  return GROUP_IDS.filter((groupId) => ids.has(groupId)).map(
-    (groupId) => told.find((group) => group.groupId === groupId) ?? { groupId, rows: [] },
+  const own = Object.keys(news).map((fieldId) => fieldById(fieldId as FieldId));
+  const ids = new Set([...reporterFields(states), ...own].map((field) => field.group));
+  return GROUP_IDS.flatMap((groupId) =>
+    ids.has(groupId) ? (told.find((group) => group.groupId === groupId) ?? { groupId, rows: [] }) : [],
   );
 }
 
