@@ -8,7 +8,7 @@ const posts: { path: string; body: string; init: RequestInit; answer: (with_: un
 beforeEach(async () => {
   vi.resetModules();
   posts.length = 0;
-  vi.stubGlobal("fetch", (path: string, init: RequestInit) => {
+  vi.stubGlobal("fetch", (path: string, init: RequestInit = {}) => {
     const { promise, resolve, reject } = Promise.withResolvers<unknown>();
     init.signal?.addEventListener("abort", () => reject(new DOMException("stopped", "AbortError")));
     posts.push({ path, body: String(init.body), init, answer: resolve });
@@ -88,19 +88,23 @@ test("two quick presses go one after the other, and the last one is what stands"
   expect(result.current.theme).toBe("light");
 });
 
-test("a language shows only once it is kept, beside the theme picked before", async () => {
+test("a language shows only once it is kept and the page comes in it, beside the theme picked before", async () => {
   const { result, unmount } = shown();
   const theme = picks.pickTheme("dark");
   await settle();
   posts[0]?.answer(LED_BACK);
   await theme;
-  const lost = picks.pickLanguage("jv");
+  const lost = picks.pickLanguage("jv", "/help");
   posts[1]?.answer(REFUSED);
   expect(await lost).toBe(false);
-  const kept = picks.pickLanguage("jv");
+  const kept = picks.pickLanguage("jv", "/help");
   await settle();
   expect(result.current).toEqual({ theme: "dark" });
   posts[2]?.answer(LED_BACK);
+  await settle();
+  // The page still stands in the words of the language before.
+  expect([posts[3]?.path, result.current]).toEqual(["/help.data", { theme: "dark" }]);
+  posts[3]?.answer({ status: 200, headers: new Headers({ "X-Remix-Response": "yes" }) });
   expect(await kept).toBe(true);
   await settle();
   expect(result.current).toEqual({ theme: "dark", language: "jv" });

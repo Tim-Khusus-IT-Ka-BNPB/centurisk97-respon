@@ -1,10 +1,10 @@
 import { Icon } from "@centurisk97/platform/kit";
-import { type FormEvent, type MouseEvent, type ReactNode, useId, useRef, useState } from "react";
+import { type FormEvent, type MouseEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { matchPath, useLocation, useNavigate, useRevalidator } from "react-router";
 import { LANGUAGE_GROUPS, type LanguageId, OFFERED } from "../../../src/copy/languages";
 import { cn } from "../../lib/cn";
 import { backHere } from "../../lib/help";
-import { pickLanguage, readAnew } from "../../lib/picked";
+import { pickLanguage } from "../../lib/picked";
 import { STRAY_MS } from "../../lib/strayPress";
 import { useText } from "../../lib/text";
 import { NotKept } from "./NotKept";
@@ -37,18 +37,24 @@ function Languages({
   const { revalidate } = useRevalidator();
   const [asked, setAsked] = useState<LanguageId | null>(null);
   const [failed, setFailed] = useState(false);
+  const name = useRef<HTMLButtonElement>(null);
+  // Clear of the line that comes at the foot, to be pressed again.
+  useEffect(() => {
+    if (failed) name.current?.scrollIntoView({ block: "nearest" });
+  }, [failed]);
   const pick = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (asked !== null) return;
     const dialog = event.currentTarget.closest("dialog");
-    const language = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement).value as LanguageId;
+    name.current = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement;
+    const language = name.current.value as LanguageId;
     setAsked(language);
     setFailed(false);
     onLost?.(false);
     // The second of two quick presses still lands on the list, never on what stands behind it.
     const pressed = new Promise((resolve) => setTimeout(resolve, STRAY_MS));
     // Words that cannot be read now are not asked of the router: it would put the page that says so in this one's place.
-    const come = (await pickLanguage(language)) && (await readAnew(back));
+    const come = await pickLanguage(language, back);
     if (come) {
       await Promise.all([pressed, page ? null : revalidate()]);
       if (page) await navigate(back);
@@ -94,7 +100,7 @@ function Languages({
                 aria-busy={id === asked ? "true" : undefined}
                 className={cn(
                   "group/name flex min-h-12 items-center gap-2 rounded-control px-3 text-start font-semibold text-primary transition-colors duration-100 hover:bg-selected aria-busy:bg-selected aria-[current=true]:bg-primary aria-[current=true]:text-on-primary motion-reduce:transition-none sm:text-card",
-                  // A name the keyboard comes to stands clear of the line at the foot.
+                  // The name pressed, or one the keyboard comes to, stands clear of the line at the foot.
                   failed && "scroll-mb-[8rem]",
                 )}
               >

@@ -58,8 +58,9 @@ export async function pickTheme(theme: Theme): Promise<boolean> {
   return kept;
 }
 
-export async function pickLanguage(language: LanguageId): Promise<boolean> {
-  const kept = await keep("language", language);
-  if (kept) show({ language });
-  return kept;
+// Shown only once the page's words can be read in it: until then the page is in the language it names.
+export async function pickLanguage(language: LanguageId, page: string): Promise<boolean> {
+  const come = (await keep("language", language)) && (await readAnew(page));
+  if (come) show({ language });
+  return come;
 }
