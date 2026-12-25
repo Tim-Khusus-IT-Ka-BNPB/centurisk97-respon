@@ -1,9 +1,12 @@
 import { Button, Icon } from "@centurisk97/platform/kit";
 import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
 import type { ErrorEnvelope } from "../../../../src/contract/errors";
+import type { Text } from "../../../../src/copy/text";
 import { deleteJson, getJson, postJson, putBytes } from "../../../lib/clientApi";
+import { isLimit } from "../../../lib/envelope";
 import { useKeptFocus } from "../../../lib/keptFocus";
 import { isLost, withinTimeout } from "../../../lib/network";
+import { limitText } from "../../../lib/status";
 import { useText } from "../../../lib/text";
 import { inMemory } from "../../../lib/uploads";
 import { dropUpload, keepUpload, type OpenUpload, openUpload, sameFile } from "../../../lib/videoResume";
@@ -22,7 +25,7 @@ type Sending =
   | { readonly kind: "sending"; readonly done: number; readonly parts: number }
   // The line broke: what has landed stays, and Lanjutkan sends the rest.
   | { readonly kind: "broken"; readonly file: File; readonly upload: Progress }
-  | { readonly kind: "refused"; readonly copyKey: string };
+  | { readonly kind: "refused"; readonly text: string };
 
 // The line that says a video is on its way, for a press that has to wait for it.
 export const VIDEO_SENDING = "video-sending";
@@ -47,7 +50,8 @@ export function browserSeconds(file: File): Promise<number | null> {
   });
 }
 
-const refusalOf = (envelope: ErrorEnvelope) => envelope.fields[0]?.copyKey ?? envelope.error.copyKey;
+const refusalOf = (t: Text, envelope: ErrorEnvelope): string =>
+  isLimit(envelope) ? limitText(t, envelope, Date.now()) : t(envelope.fields[0]?.copyKey ?? envelope.error.copyKey);
 
 // A video kept, with the way to take it back; what kept it from going stands under it.
 function KeptVideo({
@@ -184,7 +188,7 @@ export function VideoUpload({
         const answer = await putBytes<Progress>(`${base}/${upload.id}/parts/${n}`, part, stop);
         if (stop.aborted) return;
         if (answer.kind === "refused" && answer.status !== 429 && answer.status < 500)
-          return settle({ kind: "refused", copyKey: refusalOf(answer.envelope) });
+          return settle({ kind: "refused", text: refusalOf(t, answer.envelope) });
         landed = answer.kind === "ok";
       }
       if (!landed) {
@@ -200,7 +204,7 @@ export function VideoUpload({
       holds(whole.body);
       settle({ kind: "idle" });
     } else if (whole.kind === "unreachable") setSending({ kind: "broken", file, upload: { ...upload, received: [] } });
-    else settle({ kind: "refused", copyKey: refusalOf(whole.envelope) });
+    else settle({ kind: "refused", text: refusalOf(t, whole.envelope) });
   };
 
   const picked = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -224,7 +228,7 @@ export function VideoUpload({
     }
     settle({
       kind: "refused",
-      copyKey: started.kind === "refused" ? refusalOf(started.envelope) : "card.video.failed",
+      text: started.kind === "refused" ? refusalOf(t, started.envelope) : t("card.video.failed"),
     });
   };
 
@@ -237,7 +241,7 @@ export function VideoUpload({
     settle(
       now.kind === "unreachable"
         ? { kind: "broken", file, upload }
-        : { kind: "refused", copyKey: refusalOf(now.envelope) },
+        : { kind: "refused", text: refusalOf(t, now.envelope) },
     );
   };
 
@@ -290,7 +294,7 @@ export function VideoUpload({
         ) : null}
         {sending.kind === "refused" ? (
           <div className="text-danger">
-            <ToldLine answer={sending}>{t(sending.copyKey)}</ToldLine>
+            <ToldLine answer={sending}>{sending.text}</ToldLine>
           </div>
         ) : null}
         {sending.kind === "idle" && cutOff !== null ? <p>{t("card.video.cutOff")}</p> : null}

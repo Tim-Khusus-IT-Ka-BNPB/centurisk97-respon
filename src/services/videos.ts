@@ -24,7 +24,7 @@ import type { Principal, StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
 import { admitted } from "./desk";
 import type { LimitRefusal } from "./limits";
-import { ownedDraft } from "./turn";
+import { checkMessageLimits, ownedDraft } from "./turn";
 
 // How each container is served to the desk.
 const CONTENT_TYPE: Readonly<Record<string, string>> = {
@@ -45,7 +45,8 @@ export type VideoAnswer<T> =
   | { readonly kind: "notFound" }
   | { readonly kind: "expired" }
   // Why the video is refused, as a rule on the video field.
-  | { readonly kind: "refused"; readonly rule: string };
+  | { readonly kind: "refused"; readonly rule: string }
+  | { readonly kind: "limit"; readonly refusal: LimitRefusal };
 
 const progressOf = (upload: UploadRow): Progress => ({
   id: upload.id,
@@ -74,10 +75,11 @@ async function giveUp(
 }
 
 // A video announced by its size: an upload opens, and the parts it wants are named.
-// Bounded by the draft: two open at once and three kept, so no message limit counts it.
+// Bounded by the draft, two open at once and three kept, and counted with the messages, as a photo is.
 export async function startVideo(
   bindings: ServiceBindings,
   principal: Principal,
+  address: string,
   draftId: string,
   video: { readonly bytes: number; readonly seconds: number | null },
 ): Promise<VideoAnswer<Progress>> {
@@ -86,9 +88,8 @@ export async function startVideo(
   if (video.bytes < VIDEO.minBytes || video.bytes > VIDEO.maxBytes) return { kind: "refused", rule: "video.tooBig" };
   if (video.seconds !== null && video.seconds > VIDEO.maxSeconds + 1) return { kind: "refused", rule: "video.tooLong" };
   if ((await videosSoFar(bindings.db, draftId)) >= VIDEO.perReport) return { kind: "refused", rule: "video.tooMany" };
-  // A phone sends one at a time, so one of two still open is left from a start whose answer never came: it is given up.
-  for (const left of (await openUploads(bindings.db, draftId)).slice(VIDEO.openUploads - 1))
-    await giveUp(bindings, left);
+  const refusal = await checkMessageLimits(bindings, principal, address, step.draft);
+  if (refusal) return { kind: "limit", refusal };
   const id = crypto.randomUUID();
   const storeKey = `videos/${draftId}/${id}`;
   const uploadId = await bindings.photos.startUpload(storeKey, "application/octet-stream");
@@ -101,6 +102,9 @@ export async function startVideo(
     browser_seconds: video.seconds,
   };
   await openUpload(bindings.db, { ...upload, at: new Date(bindings.clock.now()) });
+  // A phone sends one at a time, so one of two others still open is left from a start whose answer never came: it is
+  // given up. Counted once this one is open, so that starts sent together leave no more than two either.
+  for (const left of (await openUploads(bindings.db, draftId)).slice(VIDEO.openUploads)) await giveUp(bindings, left);
   return { kind: "ok", body: progressOf({ ...upload, parts: {} }) };
 }
 

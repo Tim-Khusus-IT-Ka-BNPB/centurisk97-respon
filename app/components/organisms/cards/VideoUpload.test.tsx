@@ -372,10 +372,23 @@ describe("a video of the scene", () => {
     expect(await screen.findByText("Berkas ini bukan video MP4, MOV, atau WebM.")).toBeTruthy();
     third.unmount();
     answer({ [`GET ${BASE}`]: "drop", [`POST ${BASE}`]: "drop" });
-    draw();
+    const fourth = draw();
     await screen.findByLabelText("Rekam video");
     await pick();
     expect(await screen.findByText(/^Video belum terkirim/)).toBeTruthy();
+    fourth.unmount();
+    // Past the messages of an hour it says how many, and from when again.
+    const limit = invalid("");
+    const error = { code: "limit.message.hour", copyKey: "limit.message.hour", params: { limit: 150 } };
+    const retryAt = { utc: new Date(Date.now() + 1_200_000).toISOString(), zone: "WIB" };
+    answer({
+      [`GET ${BASE}`]: { status: 200, body: [] },
+      [`POST ${BASE}`]: { status: 429, body: { ...limit.body, error, fields: [], retryAt } },
+    });
+    draw();
+    await waitFor(() => expect(calls).toContain(`GET ${BASE}`));
+    await pick();
+    expect(await screen.findByText(/paling banyak 150 pesan per jam.*WIB/)).toBeTruthy();
   });
 
   test("after a reload, the same file picked again goes on from the parts that landed; another starts over", async () => {

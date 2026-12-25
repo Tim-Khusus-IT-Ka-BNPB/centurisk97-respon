@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
-import { windowStart } from "../../domain/limits";
+import { LIMITS, windowStart } from "../../domain/limits";
 import { PRIVACY } from "../../domain/privacy";
 import { VIDEO } from "../../domain/video";
 import { hmacKey } from "../../platform/keys";
@@ -228,6 +228,20 @@ describe("a video of the scene", () => {
     expect(back.json).toEqual([]);
     expect(await query`select 1 from video_upload where id = ${id}`).toEqual([]);
     expect((await phone.call("GET", `${base}/${id}`)).status).toBe(404);
+    expect((await start()).status).toBe(200);
+  });
+
+  test("starts sent all at once leave two open as well, and starts count with the messages", async () => {
+    const { phone, draft } = await atPhotos();
+    const start = () => phone.call("POST", `/drafts/${draft.draftId}/videos`, { bytes: 5000, seconds: null });
+    const answers = await Promise.all(Array.from({ length: 6 }, start));
+    expect(answers.map((answer) => answer.status)).toEqual(Array(6).fill(200));
+    expect(await query`select 1 from video_upload where draft_id = ${draft.draftId}`).toHaveLength(VIDEO.openUploads);
+    const more = [];
+    for (let n = 0; n < LIMITS["message.minute"].max; n += 1) more.push((await start()).status);
+    expect(more.at(-1)).toBe(429);
+    tick();
+    clock.advance(60_000);
     expect((await start()).status).toBe(200);
   });
 
