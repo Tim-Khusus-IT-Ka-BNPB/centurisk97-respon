@@ -68,10 +68,11 @@ export function ContactBlock({ contact }: { readonly contact: Tracking["contact"
               className={buttonStyles({
                 variant: bpbd.messagesOnly ? "primary" : "secondary",
                 size: "main",
-                className: "w-full @tiles:px-6",
+                className: "w-full px-2 @tiles:px-6",
               })}
             >
-              <Icon name="messageSquare" />
+              {/* On the narrowest phone its room goes to the number, which then stays on one line. */}
+              <Icon name="messageSquare" className="@max-[17rem]:hidden" />
               {t("card.sent.contact.whatsapp", { phone: bpbd.whatsapp })}
             </a>
           ) : null}

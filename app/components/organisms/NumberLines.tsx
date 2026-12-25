@@ -72,7 +72,7 @@ export function NumberLines({
                 "min-w-[2.2em] font-semibold decoration-3 underline-offset-6 group-hover:underline",
                 SIZE[size],
                 size === "small" && number.length > LONG && "text-[min(8.4vw,2rem)] leading-none",
-                chat && "text-[min(6vw,1.5rem)] leading-tight tracking-normal",
+                chat && "text-[min(5.2vw,1.5rem)] leading-tight tracking-normal",
                 number === "112" && "text-signal-ink",
               )}
             >
