@@ -66,7 +66,7 @@ export function MoreSheet() {
         <li ref={theme}>
           <ThemeSwitch
             {...themeSwitch}
-            className="[&_button]:w-full [&_button]:min-h-target-main [&_button]:justify-start"
+            className="[&_button]:w-full [&_button]:min-h-target-main [&_button]:justify-start [&_button]:gap-3"
           />
           <NotKept failed={failed} className="px-3 pb-2" />
         </li>
