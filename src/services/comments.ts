@@ -114,8 +114,13 @@ export async function postComment(
     };
   if ((await cardById(bindings, cardId)) === null) return { kind: "notShown" };
   const comment = { cardId, authorKey: profile.number_key, text: cleaned.text };
-  const kept = await sameComment(bindings.db, comment, new Date(bindings.clock.now() - AGAIN_MS));
-  if (kept !== null) return { kind: "ok", comment: { id: kept.id, text: cleaned.text, at: minuteOf(kept.created_at) } };
+  const after = new Date(bindings.clock.now() - AGAIN_MS);
+  const again = async (): Promise<PostAnswer | null> => {
+    const kept = await sameComment(bindings.db, comment, after);
+    return kept && { kind: "ok", comment: { id: kept.id, text: cleaned.text, at: minuteOf(kept.created_at) } };
+  };
+  const before = await again();
+  if (before !== null) return before;
   const byNumber = await checkLimits(bindings, [
     ["comment.hour", { kind: "numberSlot", numberKey: profile.number_key, ownerSlot: profile.owner_slot }],
   ]);
@@ -123,7 +128,8 @@ export async function postComment(
   const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
   const now = new Date(bindings.clock.now());
   const figures = await modelFigures(bindings, cleaned.text);
-  await addComment(bindings.db, { ...comment, id, figures }, now);
+  // Pressed twice, the other may have been kept while the figures were read.
+  if (!(await addComment(bindings.db, { ...comment, id, figures }, now, after))) return (await again()) as PostAnswer;
   return { kind: "ok", comment: { id, text: cleaned.text, at: minuteOf(now.toISOString()) } };
 }
 

@@ -155,6 +155,17 @@ describe("a comment on a card", () => {
     expect(await shown(card)).toHaveLength(2);
   });
 
+  test("sent twice at once, while its figures are read, is kept once and answered the same", async () => {
+    const { card, author } = await handled();
+    const [first, second] = await Promise.all([
+      comment(author, card, "tiga rumah hanyut"),
+      comment(author, card, "tiga rumah hanyut"),
+    ]);
+    expect([first.status, second.status]).toEqual([201, 201]);
+    expect(second.json).toEqual(first.json);
+    expect(await shown(card)).toHaveLength(1);
+  });
+
   test("on a crowded card the desk reads all that everyone does, and the newest taken off it", async () => {
     const { ticket, card } = await handled();
     await query`insert into feed_comment (id, card_id, author_key, text, status, created_at)

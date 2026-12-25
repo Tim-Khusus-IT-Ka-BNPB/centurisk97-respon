@@ -1,11 +1,24 @@
 import { REPORTS_TO_HIDE } from "../../domain/comments";
 import type { Change } from "../../domain/fieldCheck";
 import type { FieldStates } from "../../domain/fieldState";
-import { atomically, changedOne, type Database, type Query, row, rows, sql } from "../../platform/database";
+import {
+  atomically,
+  changedOne,
+  type Database,
+  holds,
+  inTurn,
+  type Query,
+  row,
+  rows,
+  sql,
+} from "../../platform/database";
 import type { StaffPrincipal } from "../../ports/identity";
 import { historyNotice } from "./news";
 
 export type ShownComment = { readonly id: string; readonly text: string; readonly createdAt: string };
+
+// How many of a card's comments are read at once.
+const SHOWN = 200;
 
 // A card's comments everyone may read, newest first.
 export async function shownComments(db: Database, cardId: string): Promise<ShownComment[]> {
@@ -17,9 +30,6 @@ export async function shownComments(db: Database, cardId: string): Promise<Shown
   return found.map((one) => ({ id: one.id, text: one.text, createdAt: one.created_at }));
 }
 
-// How many of a card's comments are read at once.
-const SHOWN = 200;
-
 export type NewComment = {
   readonly id: string;
   readonly cardId: string;
@@ -28,9 +38,18 @@ export type NewComment = {
   readonly figures: readonly { readonly figure: string; readonly value: number; readonly quote: string }[];
 };
 
-// The comment with the figures read from it, together.
-export async function addComment(db: Database, comment: NewComment, at: Date): Promise<void> {
-  await atomically(db, [
+type Said = Pick<NewComment, "cardId" | "authorKey" | "text">;
+// The same words of the same person on this card, shown and kept after the given time.
+const same = (said: Said, after: Date) => sql`select id, created_at from feed_comment where card_id = ${said.cardId}
+  and author_key = ${said.authorKey} and text = ${said.text} and status = 'shown' and created_at > ${after} limit 1`;
+export const sameComment = (db: Database, said: Said, after: Date) =>
+  row<{ id: string; created_at: string }>(db, same(said, after));
+
+// The comment with the figures read from it, together. False when the same words were kept after the given time.
+export async function addComment(db: Database, comment: NewComment, at: Date, after: Date): Promise<boolean> {
+  const done = await atomically(db, [
+    inTurn(comment.authorKey),
+    holds(sql`not exists (${same(comment, after)})`),
     sql`insert into feed_comment (id, card_id, author_key, text, created_at)
       values (${comment.id}, ${comment.cardId}, ${comment.authorKey}, ${comment.text}, ${at})`,
     ...comment.figures.map(
@@ -38,16 +57,8 @@ export async function addComment(db: Database, comment: NewComment, at: Date): P
         values (${comment.id}, ${one.figure}, ${one.value}, ${one.quote})`,
     ),
   ]);
+  return done !== null;
 }
-
-// The same words of the same person on this card, shown and kept after the given time.
-export const sameComment = (db: Database, comment: Pick<NewComment, "cardId" | "authorKey" | "text">, after: Date) =>
-  row<{ id: string; created_at: string }>(
-    db,
-    sql`select id, created_at from feed_comment where card_id = ${comment.cardId}
-      and author_key = ${comment.authorKey} and text = ${comment.text} and status = 'shown'
-      and created_at > ${after} limit 1`,
-  );
 
 export const commentById = (db: Database, id: string) =>
   row<{ id: string; card_id: string; author_key: string; status: string }>(
