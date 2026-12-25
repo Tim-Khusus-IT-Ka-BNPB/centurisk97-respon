@@ -15,12 +15,6 @@ const dayMonthYear = new Intl.DateTimeFormat("id-ID", {
   timeZone: "UTC",
 });
 const monthYear = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
-const shortDayMonthYear = new Intl.DateTimeFormat("id-ID", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 const shifted = ({ utc, zone }: Instant) => new Date(Date.parse(utc) + OFFSET_HOURS[zone] * HOUR_MS);
 const two = (value: number) => String(value).padStart(2, "0");
@@ -53,11 +47,16 @@ export function weekdayText(t: Text, localDate: string): string {
   return `${t(`common.weekday.${new Date(`${localDate}T00:00:00Z`).getUTCDay()}`)}, ${dateText(t, localDate).replace(year, "")}`;
 }
 
-// "23 Nov 2026" in the instant's zone, for dense lists.
-export const shortDate = (instant: Instant) => shortDayMonthYear.format(shifted(instant));
+// "23 Nov 2026" for a local date string such as "2026-11-23", in the page's language: three letters tell the months
+// apart in every one of them.
+export function localShortDate(t: Text, localDate: string): string {
+  const [year, month, day] = localDate.split("-");
+  const short = t(`common.month.${Number(month)}`).slice(0, 3);
+  return t("common.date", { day: String(Number(day)), month: short, year: year as string });
+}
 
-// "23 Nov 2026" for a local date string such as "2026-11-23".
-export const localShortDate = (localDate: string) => shortDayMonthYear.format(new Date(`${localDate}T00:00:00Z`));
+// The same for an instant, in its zone, for dense lists.
+export const shortDate = (t: Text, instant: Instant) => localShortDate(t, localDateOf(instant));
 
 // "23 November 2026" for a local date string such as "2026-11-23".
 export const localDateText = (localDate: string) => dayMonthYear.format(new Date(`${localDate}T00:00:00Z`));

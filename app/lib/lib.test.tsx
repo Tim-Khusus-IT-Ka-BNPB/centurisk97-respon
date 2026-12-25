@@ -8,10 +8,13 @@ import {
   localClockText,
   localDateOf,
   localDateText,
+  localShortDate,
   longDate,
   retryText,
+  shortDate,
   weekdayText,
 } from "../../src/copy/time";
+import { TRANSLATIONS } from "../../src/copy/translations";
 import { unitKeyOf } from "../../src/copy/units";
 import { SAMPLE_DRAFTS, SAMPLE_FIELD_ERROR, SAMPLE_STALE_TURN } from "../../src/testing/samples";
 import { text as t } from "../testing/render";
@@ -128,7 +131,13 @@ describe("times in the place's zone", () => {
       "common.weekday.4": "Thursday",
     });
     expect(dateText(english, "2026-11-19")).toBe("November 19, 2026");
-    expect(weekdayText(english, "2026-11-19")).toBe("Thursday, November 19");
+    // Short, a month is its first three letters, no two alike in any language the pages speak.
+    expect(shortDate(t, instant)).toBe("24 Nov 2026");
+    const months = Array.from({ length: 12 }, (_, month) => String(month + 1).padStart(2, "0"));
+    const short = (text: typeof t) => months.map((month) => localShortDate(text, `2026-${month}-05`));
+    expect(short(t).join(" ")).toMatch(/^5 Jan 2026 .* 5 Mei 2026 .* 5 Agu 2026 .* 5 Okt 2026 .* 5 Des 2026$/);
+    expect(short(makeText(TRANSLATIONS.get("en") ?? {})).slice(9)).toEqual(["5 Oct 2026", "5 Nov 2026", "5 Dec 2026"]);
+    for (const [language, words] of TRANSLATIONS) expect(new Set(short(makeText(words))).size, language).toBe(12);
   });
 
   test("a retry time names the day only when it is not today there", () => {

@@ -24,12 +24,12 @@ export const when = (t: Text, key: string, instant: Instant) =>
 
 // The same in a dense list: "25 Nov 2026, 06.29 WIB".
 export const whenShort = (t: Text, instant: Instant) =>
-  t("desk.row.sentShort", { date: shortDate(instant), time: clockTime(instant), zone: instant.zone });
+  t("desk.row.sentShort", { date: shortDate(t, instant), time: clockTime(instant), zone: instant.zone });
 
 // The event's time as the reporter gave it, short: with its hour when known.
 export function eventShort(t: Text, time: Item["eventTime"]): string {
   if (time.kind === "olderThan30Days") return t("value.eventTime.olderThan30Days");
-  const date = localShortDate(time.localDate);
+  const date = localShortDate(t, time.localDate);
   return time.kind === "dateOnly"
     ? date
     : t("desk.row.eventAt", { date, time: localClockText(time.localTime), zone: time.zone });

@@ -48,9 +48,9 @@ function Person({ one }: { readonly one: DeskMissingOne }) {
         <ul className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
           <li>
             {one.lastSeen.time === null
-              ? t("missing.desk.lastSeen", { date: localShortDate(one.lastSeen.date), ...place })
+              ? t("missing.desk.lastSeen", { date: localShortDate(t, one.lastSeen.date), ...place })
               : t("missing.desk.lastSeenAt", {
-                  date: localShortDate(one.lastSeen.date),
+                  date: localShortDate(t, one.lastSeen.date),
                   time: localClockText(one.lastSeen.time),
                   zone: one.lastSeen.zone,
                   ...place,
