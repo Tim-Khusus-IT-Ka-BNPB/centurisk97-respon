@@ -1,6 +1,6 @@
 import { ActionRow, buttonStyles, FieldError, Icon, useHydrated, useMountFocus } from "@centurisk97/platform/kit";
 import { useState } from "react";
-import { Form, Link, useNavigationType, useSearchParams } from "react-router";
+import { Form, Link, useNavigation, useNavigationType, useSearchParams } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { Tracking } from "../../../../src/contract/tracking";
 import { qrModules, qrPath } from "../../../../src/domain/qr";
@@ -248,9 +248,10 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
 function RateButton({ n }: { readonly n: number }) {
   const t = useText();
   const busy = useBusy(String(n), "rating");
+  const sending = useNavigation().state !== "idle";
   const unsent = usePostedValue("rating", null) === String(n);
-  // The one pressed stands out from the press on, and still does when it did not go.
-  const picked = busy || unsent;
+  // The one pressed stands out from the press on, and still does when it did not go, until another is pressed.
+  const picked = busy || (unsent && !sending);
   return (
     <button
       type="submit"

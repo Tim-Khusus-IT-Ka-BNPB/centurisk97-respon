@@ -235,12 +235,15 @@ describe("ticket card", () => {
     expect(within(await overlay()).getByRole("alert").textContent).toMatch(/2099|1 Januari/);
     busy.unmount();
     const posted = { rating: ["4"] };
-    const lost = draw(SAMPLE_DRAFTS.sent, { entry: "/report/d?rate", networkLost: true, posted });
+    const lost = draw(SAMPLE_DRAFTS.sent, { entry: "/report/d?rate", networkLost: true, posted, action: never });
     expect(within(await overlay()).getByRole("alert").textContent).toBe(
       "Nilai belum terkirim. Coba sekali lagi, atau lewati.",
     );
-    const looks = screen.getAllByRole("button", { name: /^Nilai/ }).map((one) => one.className.includes("text-hero"));
-    expect(looks).toEqual([false, false, false, true, false]);
+    const looks = () =>
+      screen.getAllByRole("button", { name: /^Nilai/ }).map((one) => one.className.includes("text-hero"));
+    expect(looks()).toEqual([false, false, false, true, false]);
+    fireEvent.click(screen.getByRole("button", { name: /^Nilai 3/ }));
+    await waitFor(() => expect(looks()).toEqual([false, false, true, false, false]));
     lost.unmount();
     const failed = {
       ...limited,
