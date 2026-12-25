@@ -105,7 +105,7 @@ const NUMERIC_DATE = /(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/;
 // A day and a month with no year, which is never the "4/2" of a longer number.
 const WRITTEN_DAY = /(\d{1,2}) ([a-z]{3,9})\b/g;
 const NUMERIC_DAY = /(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/;
-const AGO = /\b(\d{1,2} ?|setengah |se)(menit|jam|hari) (?:yang )?lalu\b/;
+const AGO = /\b(\d{1,2} |setengah |se)(menit|jam|hari) (?:yang )?lalu\b/;
 const AGO_MS = { menit: MINUTE_MS, jam: HOUR_MS, hari: DAY_MS } as const;
 const NIGHT_WORDS =
   /semalam|tadi malam|(?<!tengah )malam tadi|(?:kemarin(?: lusa)?|tanggal) malam|malam (?:kemarin|tanggal)/;
@@ -208,7 +208,7 @@ const isPastToday = (said: string) => PAST_WORDS.test(said) && !SAID_FOR.test(sa
 // The date of the day words tell or have written in them, with the hour told of it. A night goes on past midnight:
 // "tadi malam jam 2" said at 8 is this morning, "jam 22" the evening before. "Kemarin jam 12 malam" is the midnight
 // yesterday ended with.
-function dateTold(said: string, writtenMs: number | null, time: string | null, localNowMs: number, midnight = false) {
+function dateTold(said: string, writtenMs: number | null, time: string | null, localNowMs: number, midnight?: boolean) {
   const dayMs = writtenMs ?? (relativeDay(said, localNowMs) as number);
   const todayMs = dayOf(localNowMs);
   if (time !== null && (midnight || NIGHT_WORDS.test(said))) {
@@ -270,17 +270,18 @@ function hourIn(run: string): HourTold | null {
     run,
     hour: Number(found[1] ?? found[3]),
     minute: found[2] ?? "00",
-    whole: /^0\d/.test(found[1] ?? ""),
-    part: after ?? partsOf(run.slice(0, found.index)).at(-1),
+    whole: found[1]?.[0] === "0",
+    part: after ?? partsOf(run).at(-1),
   };
 }
 
 // "Jam 5 sore" is 17.00, "jam 12 malam" 00.00.
 function inPart(hour: number, part: Part | undefined): number {
+  if (hour > 12) return hour;
   const afternoon = part === "siang" || part === "sore" || part === "petang";
   if (hour === 12) return part === undefined || afternoon ? 12 : 0;
   const later = part === "siang" ? hour < 6 : part === "malam" ? hour >= 6 : afternoon;
-  return later && hour < 12 ? hour + 12 : hour;
+  return later ? hour + 12 : hour;
 }
 
 type TimeTold = { readonly date: string; readonly time: string | null };
@@ -305,7 +306,7 @@ function dayAlone(runs: readonly string[], writtenMs: number | null, localNowMs:
 function timeTold(words: string, writtenMs: number | null, localNowMs: number): TimeTold | null {
   const written = writtenMs !== null;
   const dated = (run: string) => !written && relativeDay(run, localNowMs) !== null;
-  const all: readonly string[] = words.match(ONE_BREATH) ?? [];
+  const all = Array.from(words.matchAll(ONE_BREATH), ([run]) => run);
   const begun = all.filter((run) => !UNTIL_NOW.test(run));
   const runs = written || begun.some(dated) ? begun : all;
   const [first, ...later] = runs.flatMap((run) => hourIn(run) ?? []);

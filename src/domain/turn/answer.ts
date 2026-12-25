@@ -43,11 +43,12 @@ function atPlace(content: DraftContent, value: PlaceValue): DraftContent {
   const placed = withStates(content, { place: { state: "value", value, origin: "tappedOption" } });
   const { eventTime, ...states } = placed.states;
   const zone = provinceZone(value.villageCode.slice(0, 2));
-  const read = content.timeRead ? parseEventTimeText(content.timeRead.words, content.timeRead.atMs, zone) : null;
+  const { timeRead } = content;
+  const read = timeRead ? parseEventTimeText(timeRead.words, timeRead.atMs, zone) : null;
   const told = read !== null && "value" in read ? read.value : null;
-  if (eventTime === undefined && told !== null && content.timeRead?.quote)
+  if (eventTime === undefined && timeRead?.quote && told !== null)
     return withStates(placed, {
-      eventTime: { state: "value", value: told, origin: "quote", quote: content.timeRead.quote },
+      eventTime: { state: "value", value: told, origin: "quote", quote: timeRead.quote },
     });
   if (eventTime?.state !== "value" || eventTime.origin !== "quote") return placed;
   if ((eventTime.value as { readonly zone: Zone }).zone === zone) return placed;

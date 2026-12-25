@@ -165,6 +165,9 @@ describe("event time from typed words", () => {
       expect(value(night), night).toEqual({
         value: { kind: "dateTime", localDate: "2026-11-18", localTime: "23:00", zone: "WIB" },
       });
+    expect(value("tadi jam 2 dinihari")).toEqual({
+      value: { kind: "dateTime", localDate: "2026-11-19", localTime: "02:00", zone: "WIB" },
+    });
     // Only the whole short word: "tdk" and "atd" are not "tadi".
     expect(value("tdk tahu")).toEqual({ error: "dateRequired" });
     expect(namesATime("td pagi")).toBe(true);
@@ -179,6 +182,7 @@ describe("event time from typed words", () => {
     };
     expect(at("tadi malam jam 2", 8)).toBe("2026-11-19 02:00");
     expect(at("semalam jam 1", 8)).toBe("2026-11-19 01:00");
+    expect(at("kemarin malam jam 2", 8)).toBe("2026-11-19 02:00");
     expect(at("tadi malam jam 22.00", 8)).toBe("2026-11-18 22:00");
     expect(at("tadi malam jam 10", 8)).toBe("2026-11-18 22:00");
     expect(at("jam 12 malam tadi", 8)).toBe("2026-11-19 00:00");
@@ -191,6 +195,18 @@ describe("event time from typed words", () => {
     expect(at("tadi malam jam 2", 1, 49)).toBe("2026-11-18 02:00");
     expect(at("tadi malam jam 2.30", 2, 20)).toBe("2026-11-19 02:30");
     expect(at("tadi malam jam 2.30", 2, 19)).toBe("2026-11-18 02:30");
+  });
+
+  test("the first hour told stands beside another of the same part of the day", () => {
+    const evening = Date.UTC(2026, 10, 19, 12);
+    expect(value("tadi jam 3 sore hujan, jam 5 sore banjir", "WIB", evening)).toMatchObject({
+      value: { localDate: "2026-11-19", localTime: "15:00" },
+    });
+    // Past midnight the afternoon told is of the day before, whatever follows it.
+    const pastMidnight = Date.UTC(2026, 10, 18, 17, 20);
+    expect(value("hujan sore tadi, malamnya banjir", "WIB", pastMidnight)).toMatchObject({
+      value: { kind: "dateOnly", localDate: "2026-11-18" },
+    });
   });
 
   test("a bare hour said today is the last such hour up to now", () => {

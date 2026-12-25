@@ -334,6 +334,10 @@ describe("a story applied", () => {
       expect(corrected.states.eventTime).toMatchObject({ value: { localDate: "2026-11-18", localTime: "21:00" } });
       expect(place(corrected, PAPUA)).toBeUndefined();
       expect(place(corrected, JAVA)).toEqual(corrected.states.eventTime);
+      // The hour told before and the day put right: neither message tells both.
+      const moved = tell("ralat, kejadiannya kemarin lusa", "2026-11-19T09:01+07:00", null, told);
+      expect(moved.states.eventTime).toMatchObject({ value: { localDate: "2026-11-17", localTime: "22:00" } });
+      expect(place(moved, PAPUA)).toBeUndefined();
       const { timeRead: _moment, ...old } = told;
       expect(place(old, PAPUA)).toBeUndefined();
       expect(place(old, JAVA)).toEqual(told.states.eventTime);
@@ -351,6 +355,10 @@ describe("a story applied", () => {
           quote: "gempa tadi jam 7 pagi",
         });
       expect(place(told, JAVA)).toBeUndefined();
+      // An hour that has come in Papua alone.
+      const later = tell("gempa tadi jam 7.30 pagi", "2026-11-19T08:00+09:00");
+      expect(place(later, PAPUA)).toMatchObject({ value: { localTime: "07:30" } });
+      expect(place(later, BALI)).toBeUndefined();
       // 07.00 in Bali: an hour that has just come there.
       expect(place(told, BALI)).toMatchObject({ value: { localTime: "07:00", zone: "WITA" } });
       // The first such words stay, a time told since stands, and in another language the message is what is quoted.

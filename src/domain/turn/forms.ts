@@ -132,7 +132,7 @@ function shownAt({ nowMs, drawnMs = nowMs }: AnswerContext): number {
 // An hour that has come since midnight is of the new day: 00.20, told at 00.31 on a card drawn before midnight.
 function dayOfToday(hour: string | null | "invalid", context: AnswerContext): string {
   const { nowMs, zone } = context;
-  return localDate(hour !== null && hour <= localClock(nowMs, zone) ? nowMs : shownAt(context), zone);
+  return localDate((hour ?? "24:00") <= localClock(nowMs, zone) ? nowMs : shownAt(context), zone);
 }
 
 // The event time card. The date is required, the hour optional and never guessed. Values of

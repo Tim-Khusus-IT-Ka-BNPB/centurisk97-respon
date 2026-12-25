@@ -206,6 +206,10 @@ describe("masking before the model and before storage", () => {
   test("ported pattern rules: a NIK in up to four groups", () => {
     expect(maskText("nik 3201010101010001", nobody)).toBe("nik [NIK]");
     expect(maskText("nik 3201 0101 0101 0001", nobody)).toBe("nik [NIK]");
+    for (const after of [" warga", " 5 orang", ", alamat"])
+      expect(maskText(`nik 3201 0101 0101 0001${after}`, nobody)).toBe(`nik [NIK]${after}`);
+    // The 16 digits of a phone number and a count are none.
+    expect(maskText("62 81234567890 100 orang mengungsi", nobody)).toBe("[nomor HP] 100 orang mengungsi");
     expect(maskText("nik 320101-01-01-010001", nobody)).toBe("nik [NIK]");
     expect(maskText("nik 320101.010101.0001", nobody)).toBe("nik [NIK]");
   });
