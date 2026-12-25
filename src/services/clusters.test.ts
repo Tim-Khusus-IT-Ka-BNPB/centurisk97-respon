@@ -3,7 +3,7 @@ import { edgeCache } from "../adapters/cache/edgeCache";
 import { DAY_MS, HOUR_MS } from "../domain/time";
 import { run, sql } from "../platform/database";
 import { manualClock, testBindings, testDatabase } from "../testing/api";
-import { clusterMap } from "./clusters";
+import { clusterMap, eventMap } from "./clusters";
 
 const NOW = Date.parse("2026-12-01T03:00:00.000Z");
 const clock = manualClock(NOW);
@@ -154,5 +154,51 @@ describe("the clusters kept in the process", () => {
     const d = await sent({ sentAt: sentAt + 180_000, versions: [byName], village });
     expect((await clusterMap(kept, regency)).get(a)?.tickets).toEqual([a, b, c]);
     expect((await clusterMap(kept, { level: "province", code: "11" })).get(a)?.tickets).toEqual([a, b, c, d]);
+  });
+});
+
+describe("the public's events kept in the process", () => {
+  const village = "11.08.01.2010";
+  const minute = 60_000;
+
+  test("one of this month is as it is now, whichever of its reports is put aside", async () => {
+    const own = manualClock(NOW);
+    const kept = testBindings({}, { clock: own, edge: edgeCache(own) }).bindings;
+    const sentAt = NOW - DAY_MS;
+    const a = await sent({ sentAt, versions: [byName], village });
+    const b = await sent({ sentAt: sentAt + minute, versions: [byName], village });
+    const c = await sent({ sentAt: sentAt + 2 * minute, versions: [byName], village });
+    expect((await eventMap(kept)).get(b)?.tickets).toEqual([a, b, c]);
+    await run(testDatabase(), sql`update ticket set doubted = true where ticket_number = ${a}`);
+    const d = await sent({ sentAt: sentAt + 3 * minute, versions: [byName], village });
+    own.advance(9999);
+    expect((await eventMap(kept)).get(b)?.tickets).toEqual([a, b, c]);
+    own.advance(1);
+    const events = await eventMap(kept);
+    expect([b, c, d].map((ticket) => events.get(ticket)?.tickets)).toEqual(Array(3).fill([b, c, d]));
+    expect(events.has(a)).toBe(false);
+  });
+
+  test("one that lies across the 30 days is whole with what comes now, one before them stays an hour", async () => {
+    const own = manualClock(NOW);
+    const kept = testBindings({}, { clock: own, edge: edgeCache(own) }).bindings;
+    const line = NOW - 30 * DAY_MS;
+    const across = { versions: [byName], village: "11.08.01.2011" };
+    const before = { versions: [byName], village: "11.08.01.2012" };
+    const a = await sent({ sentAt: line - minute, ...across });
+    const b = await sent({ sentAt: line, ...across });
+    const old = [await sent({ sentAt: line - 45 * DAY_MS, ...before })];
+    old.push(await sent({ sentAt: line - 45 * DAY_MS + minute, ...before }));
+    const events = await eventMap(kept);
+    expect(events.get(a)?.tickets).toEqual([a, b]);
+    expect(events.get(old[0] as string)?.tickets).toEqual(old);
+    const c = await sent({ sentAt: line + 5 * minute, ...across });
+    const late = await sent({ sentAt: line - 45 * DAY_MS + 2 * minute, ...before });
+    own.advance(10_000);
+    const next = await eventMap(kept);
+    expect(next.get(a)?.tickets).toEqual([a, b, c]);
+    expect(next.has(late)).toBe(false);
+    own.advance(HOUR_MS);
+    expect((await eventMap(kept)).get(late)?.tickets).toEqual([...old, late]);
   });
 });
