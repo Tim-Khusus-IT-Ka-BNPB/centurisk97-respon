@@ -518,6 +518,22 @@
   }
 }
 
+/* The kit's console bar on a phone: the desk's name and the menu's word grow with the reader's text only while the menu's
+   button still has its place on the screen. */
+@media (width < 64rem) {
+  header > div > a[href="/desk"] > span > span {
+    font-size: min(1rem, 5vw);
+
+    &:last-child {
+      font-size: min(var(--text-meta), 3.6vw);
+    }
+  }
+
+  header > div > a[href="/desk"] + div > details > summary > span {
+    font-size: min(1rem, 4.2vw);
+  }
+}
+
 /* In the iOS app (whose shell marks <html data-shell="ios"> before the page draws) the phone's own tab bar
    stands in for the site's: it reads the site's bar for its labels and the open page, and presses its links.
    The site's bar stays in the page, unseen and taking no room; only its Lainnya sheet still shows when opened. */
