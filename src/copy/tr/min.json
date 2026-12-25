@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Indak ado ancaman nan diperkirakan.",
   "info.locate.none": "Lokasi Anda alun cocok jo desa mano pun di data wilayah. Cari namo kabupaten, kota, kecamatan, atau desa di bawah.",
   "info.search.unreachable": "Pancarian wilayah alun bisa dijangkau kini. Periksa sinyal, lalu cubo lai.",
+  "info.search.limit": "Jaringan internet nan sanak pakai sadang dipakai banyak pelapor, jadi pancarian tempat dari jaringan ko dibatasi {limit} per jam. Lanjuikan mulai {retryTime}, atau pakai jaringan lain.",
   "info.search.retry": "Cubo lai",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",

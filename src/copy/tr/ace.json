@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Hana ancaman nyang diperkirakan.",
   "info.locate.none": "Lokasi droeneuh mantong hana cocok ngon gampong nyang manapun bak data wilayah. Cok nan kabupaten, kota, kecamatan, atawa gampong bak yup.",
   "info.search.unreachable": "Pancarian wilayah mantöng hana jeuet geujangkoë jinoë. Periksa sinyal, laju cuba lom.",
+  "info.search.limit": "Jaringan internet nyang droneuh pakek na geupakek le ureuëng pelapor, jadi pancari tempat nibak jaringan nyoe geuhad {limit} tiep jeum. Lanjut mulai {retryTime}, atawa pakek jaringan laén.",
   "info.search.retry": "Cuba lom",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanoh longsor",

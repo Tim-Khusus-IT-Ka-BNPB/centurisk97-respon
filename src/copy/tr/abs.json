@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Seng ada ancaman yang dipirakan.",
   "info.locate.none": "Lokasi Anda balum cocok deng desa mana saja di data wilayah. Cari nama kabupaten, kota, kecamatan, atau desa di bawah.",
   "info.search.unreachable": "Pencarian wilayah belum bisa dijangkau sakarang. Periksa sinyal, lalu coba lagi.",
+  "info.search.limit": "Jaringan internet yang Ibu/Bapa pake lagi dipake banyak pelapor, jadi pencarian tempat dari jaringan ini dibatasi {limit} par jam. Lanjut mulai {retryTime}, atau pake jaringan lain.",
   "info.search.retry": "Coba lagi",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",

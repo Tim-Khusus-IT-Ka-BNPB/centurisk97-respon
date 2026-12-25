@@ -132,7 +132,8 @@ function useLocate() {
 // What the search came to, when it is not a list of places.
 function Told({ load }: { readonly load: Exclude<InfoLoad, { readonly kind: "outlook" }> }) {
   const t = useText();
-  if (load.kind === "limit") return <Said kind="limit">{limitText(t, load.envelope, Date.now())}</Said>;
+  if (load.kind === "limit")
+    return <Said kind="limit">{limitText(t, load.envelope, Date.now(), "info.search.limit")}</Said>;
   if (load.kind === "unavailable") return <Said kind="error">{t("info.unavailable")}</Said>;
   if (load.kind === "none") return <Said kind="info">{t("info.none")}</Said>;
   if (load.kind === "results" && load.regencies.length === 0)

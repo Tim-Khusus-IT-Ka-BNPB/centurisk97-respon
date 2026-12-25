@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Tidak ado ancaman yang diperkirakan.",
   "info.locate.none": "Lokasi Anda belum sepadan dengan desa mana pun dalam data wilayah. Cari nama kabupaten, kota, kecamatan, atau desa di bawah.",
   "info.search.unreachable": "Pencarian wilayah belum dapat dicapai sekarang. Periksa isyarat, lalu cuba lagi.",
+  "info.search.limit": "Jaringan internet yang Anda pakai sedang dipakai ramai pelapor, jadi pencarian tempat dari jaringan ini dibatasi {limit} per jam. Sambung mulai {retryTime}, atau pakai jaringan lain.",
   "info.search.retry": "Cuba lagi",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",

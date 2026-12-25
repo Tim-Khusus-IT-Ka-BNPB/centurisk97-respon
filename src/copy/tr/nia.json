@@ -2028,6 +2028,7 @@
   "info.analysis.calm": "Lö so ancaman si tefaigi.",
   "info.locate.none": "Lokasi ndra'ugö lö lau fao ba desa moroi ba data wilayah. Ala'ö töi kabupaten, kota, kecamatan, ma desa ba zi simanö.",
   "info.search.unreachable": "Wamalui wilayah lö tola ba zisi. Ila sinyal, ba fa'ohe'ö dania.",
+  "info.search.limit": "Jaringan internet si tefake ya'ugö no tefake ba pelapor si tebai, ena'ö pencarian tempat börö ba jaringan andrö ni-batasi {limit} ba tiap jam. Lanjutkan börö {retryTime}, ma fake jaringan lain.",
   "info.search.retry": "Fa'ohe'ö dania",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanö longsor",

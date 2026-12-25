@@ -2033,6 +2033,7 @@
   "info.analysis.calm": "Ndek araq ancaman sik te-perkirakan.",
   "info.locate.none": "Lokasi side during cocok dengan desa apapun te data wilayah. Cari areq kabupaten, kota, kecamatan, atawa desa te bawah.",
   "info.search.unreachable": "Pencarian wilayah ndekman bise dijangkau mensak ini. Periksa sinyal, terus cobe malik.",
+  "info.search.limit": "Jaringan internet sak side pakai sedeng tepake akeh pelapor, jari pencarian tempat lekan jaringan ni tebatasi {limit} per jam. Lanjutang mulai {retryTime}, atau pakai jaringan len.",
   "info.search.retry": "Cobe malik",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",

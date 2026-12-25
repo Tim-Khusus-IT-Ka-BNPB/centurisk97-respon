@@ -2031,6 +2031,7 @@
   "info.analysis.calm": "De' gaga ancaman iya ripakkira-kira.",
   "info.locate.none": "Lokasi idi' dé'pa cocok sibawa désa nigi pi ri data wilayah. Cari aseng kabupaten, kota, kecamatan, yaré'ga désa ri awa.",
   "info.search.unreachable": "Pencarian wilayah de'pa weddingngi ricapai makkokkoe. Periksai sinyal, nainappa cobai paimeng.",
+  "info.search.limit": "Jaringan internet iya ripakeki' engka ripake pallapo' maega, jadi pappaccarii onrong polé ri jaringan iyé ribatasi {limit} ri se'di jam. Lanjutkanni polé ri {retryTime}, iyaré pake jaringan laing.",
   "info.search.retry": "Cobai paimeng",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tana longsor",

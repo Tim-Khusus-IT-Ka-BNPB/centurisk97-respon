@@ -101,7 +101,7 @@ function DistrictSearch({
     const answer = await inTime(getJson<PlaceResults>(`/places/search?q=${encodeURIComponent(word)}`));
     if (latest.current !== asked) return;
     if (answer.kind === "refused" && answer.status === 429)
-      return settle({ kind: "said", words: limitText(t, answer.envelope, Date.now()) });
+      return settle({ kind: "said", words: limitText(t, answer.envelope, Date.now(), "info.search.limit") });
     if (answer.kind !== "ok") return settle({ kind: "said", words: t("info.search.unreachable") });
     const districts = districtsOf(answer.body.items);
     settle(districts.length === 0 ? { kind: "said", words: t("info.warn.search.none") } : { kind: "found", districts });

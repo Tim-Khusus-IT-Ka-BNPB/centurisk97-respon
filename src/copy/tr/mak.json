@@ -2032,6 +2032,7 @@
   "info.analysis.calm": "Tena ancaman nikira-kira.",
   "info.locate.none": "Lokasi ikatte tenapa cocok siagang desa mamaika ri data wilayah. Cari areng kabupaten, kota, kecamatan, atau desa ri yawa.",
   "info.search.unreachable": "Pa'kaluru wilayah tenapa kulle nijangkau kamma-kammaya. Periksai sinyal, nampa cobai ulang.",
+  "info.search.limit": "Jaringang internet nipaketa nipake ero pelapor lompo, jari pencarian tempat battu ri jaringang anne nibatasi {limit} tiap jam. Ammuko pole battu ri {retryTime}, yareka pakei jaringang lain.",
   "info.search.retry": "Cobai ulang",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tana longsor",

@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Ora ana ancaman sing dikira-kira.",
   "info.locate.none": "Lokasi panjenengan dereng cocog kaliyan desa menapa kémawon ing data wilayah. Golèkana nama kabupaten, kota, kecamatan, utawi desa ing ngandhap.",
   "info.search.unreachable": "Panelusuran wilayah durung bisa kajangkau saiki. Priksa sinyal, banjur cobanen maneh.",
+  "info.search.limit": "Jaringan internet sing Panjenengan anggo lagi kanggo akeh pelapor, dadi panelusuran panggonan saka jaringan iki diwatesi {limit} saben jam. Lajengna wiwit {retryTime}, utawa nganggo jaringan liya.",
   "info.search.retry": "Cobanen maneh",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Lemah longsor",

@@ -2039,6 +2039,7 @@
   "info.analysis.calm": "No threats are expected.",
   "info.locate.none": "Your location does not match any village in the area data. Search for the name of a regency, city, sub-district, or village below.",
   "info.search.unreachable": "Area search cannot be reached right now. Check your signal, then try again.",
+  "info.search.limit": "The internet network you are using is being used by many reporters, so place searches from this network are limited to {limit} per hour. Continue from {retryTime}, or use another network.",
   "info.search.retry": "Try again",
   "info.threat.BNJ": "Flood",
   "info.threat.LSR": "Landslide",

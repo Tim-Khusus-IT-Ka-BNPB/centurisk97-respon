@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Kada ada ancaman nang diperkirakan.",
   "info.locate.none": "Lokasi pian balum cocok lawan desa mana pun di data wilayah. Cari ngaran kabupaten, kota, kecamatan, atawa desa di bawah.",
   "info.search.unreachable": "Pancarian wilayah balum kawa dijangkau wayah ini. Periksa sinyal, lalu coba pulang.",
+  "info.search.limit": "Jaringan internet nang pian pakai sadang dipakai banyak pelapor, jadi pancarian tampat dari jaringan ini dibatasi {limit} sajam. Sambung mulai {retryTime}, atau pakai jaringan nang lain.",
   "info.search.retry": "Coba pulang",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",

@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Nenten wénten ancaman sane kaprakirayang.",
   "info.locate.none": "Lokasi Jero durung cocok sareng desa napi pun ring data wewidangan. Ruruh parab kabupaten, kota, kecamatan, utawi desa ring sor.",
   "info.search.unreachable": "Pangrerehan wewengkon durung prasida kaambil mangkin. Parikosa sinyal, raris cobi malih.",
+  "info.search.limit": "Jaringan internet sane Ida dane anggen sedeng kaanggen olih akeh pelapor, dados pamilarsa genah saking jaringan puniki kawatesin {limit} per jam. Nglanturang saking {retryTime}, utawi anggen jaringan sane lianan.",
   "info.search.retry": "Cobi malih",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",

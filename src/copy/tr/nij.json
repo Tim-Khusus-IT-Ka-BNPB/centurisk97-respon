@@ -2033,6 +2033,7 @@
   "info.analysis.calm": "Dia tege ancaman je diperkirakan.",
   "info.locate.none": "Lokasi pean dia kea cocok hapan desa apa pe hung data wilayah. Karandang aran kabupaten, kota, kecamatan, atawa desa hung kanih.",
   "info.search.unreachable": "Pencarian wilayah hindai bisa dijangkau sekarang. Periksa sinyal, tuntang coba pulih.",
+  "info.search.limit": "Jaringan internet je Kam pakai tege dipakai banyak pelapor, jadi pencarian tempat bara jaringan tuh kana batasi {limit} tiap jam. Lanjutkan bara {retryTime}, atawa pakai jaringan beken.",
   "info.search.retry": "Coba pulih",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",

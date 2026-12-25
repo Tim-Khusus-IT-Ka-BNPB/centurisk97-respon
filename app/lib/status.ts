@@ -6,10 +6,16 @@ import { isLimit } from "./envelope";
 import { searchStatus } from "./place";
 
 // A limit's words with its retry time filled in.
-export function limitText(t: Text, envelope: ErrorEnvelope, nowMs: number): string {
+export function limitText(
+  t: Text,
+  envelope: ErrorEnvelope,
+  nowMs: number,
+  // Where the service's own words speak of a report that is not being written.
+  key: Parameters<Text>[0] = envelope.error.copyKey,
+): string {
   const retry = envelope.retryAt ? retryText(t, envelope.retryAt, nowMs) : null;
   const retryTime = retry ? t(retry.key, retry.params) : "";
-  return t(envelope.error.copyKey, { ...envelope.error.params, retryTime });
+  return t(key, { ...envelope.error.params, retryTime });
 }
 
 // The refusal answering a typed message, with its params: the assistant line just before the new question.

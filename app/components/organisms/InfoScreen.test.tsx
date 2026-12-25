@@ -272,7 +272,7 @@ describe("the regional outlook", () => {
           draft: null,
         },
       },
-      "pencarian tempat dari jaringan ini dibatasi 60 per jam",
+      "pencarian tempat dari jaringan ini dibatasi 60 per jam. Lanjutkan mulai",
     ],
   ] as const)("%o says so", async (load, words) => {
     draw(load as InfoLoad);

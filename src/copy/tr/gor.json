@@ -2032,6 +2032,7 @@
   "info.analysis.calm": "Dila lo ancaman u tiperkirakan.",
   "info.locate.none": "Lokasi lo ito dila cocok wolo desa mana pun ode data wilayah. Cari ngala kabupaten, kota, kecamatan, atau desa ode bawah.",
   "info.search.unreachable": "Pencarian wilayah belum bisa lo jangkau sekarang. Periksa sinyal, wawu coba lagi.",
+  "info.search.limit": "Jaringan internet ta Anda pakai sementara dipakai lo banyak pelapor, jadi pencarian tempat wolo jaringan ode dibatasi {limit} per jam. Lanjutkan mulai {retryTime}, atau pakai jaringan lain.",
   "info.search.retry": "Coba lagi",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",

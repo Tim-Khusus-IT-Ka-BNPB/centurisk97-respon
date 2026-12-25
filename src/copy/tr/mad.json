@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Tadhâ' ancaman se èkiraaghi.",
   "info.locate.none": "Lokasi sampeyan ghi' ta' cocok bân desa mana pon è data wilayah. Nyare nama kabupaten, kota, kecamatan, otabâ desa è baba.",
   "info.search.unreachable": "Pencarian wilayah ghi' ta' bisa èjhângkau sateya. Pareksa sinyal, pas cobâ pole.",
+  "info.search.limit": "Jaringan internet sè dhika angghuy sateya eangghuy bennyak pelapor, dhâddi pencarian tempat dâri jaringan rèya ebâtesè {limit} sajam. Lanjut mulai {retryTime}, otabâ angghuy jaringan laèn.",
   "info.search.retry": "Cobâ pole",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tana' longsor",

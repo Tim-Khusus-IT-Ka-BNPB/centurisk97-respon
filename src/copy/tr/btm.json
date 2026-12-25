@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Ndada adong ancaman na dipakiraon.",
   "info.locate.none": "Lokasi ni hamu nada dope cocok dohot desa na dia pe di data wilayah. Alului ngaran kabupaten, kota, kecamatan, manang desa di toru.",
   "info.search.unreachable": "Pencarian wilayah dang dope boi dijangkau saonari. Cek sinyal, laing cobo muse.",
+  "info.search.limit": "Jaringan internet na dipakke ni hamu nuaeng dipakke godang pangalapor, jadi pancarian tempat sian jaringan on dibatasi {limit} per jam. Lanjutkon sian {retryTime}, atau pakke jaringan na asing.",
   "info.search.retry": "Cobo muse",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tano longsor",

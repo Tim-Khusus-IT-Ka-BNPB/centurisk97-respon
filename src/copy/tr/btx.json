@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "La lit ancaman si iperkirakan.",
   "info.locate.none": "Lokasi kam lenga cocok ras kuta ntah kai pe i data wilayah. Cari goran kabupaten, kota, kecamatan, ntah desa i teruh.",
   "info.search.unreachable": "Pencarien wilayah belum banci iseh genduari. Periksa sinyal, janah cubaken kari.",
+  "info.search.limit": "Jaringan internet si ipakei kam lagi ipakei jelma si mbue ngelapor, ngkai e pencarian tempat i jaringan enda ibatasi {limit} tiap jam. Sambung mulai {retryTime}, atau pakei jaringan si deba.",
   "info.search.retry": "Cubaken kari",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",

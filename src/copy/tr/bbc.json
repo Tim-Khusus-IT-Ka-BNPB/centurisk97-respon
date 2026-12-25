@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Dang adong ancaman na pinakirahon.",
   "info.locate.none": "Lokasi muna ndang dope cocok dohot desa na tung dia pe di data wilayah. Rimpu goar ni kabupaten, kota, kecamatan, manang desa i toru.",
   "info.search.unreachable": "Pangaluluan wilayah dang boi saonari. Parhatiihon sinyal, laos cobai muse.",
+  "info.search.limit": "Jaringan internet na dipakke hamu dipakke ni torop pelapor, gabe pandapotan tempat sian jaringan on dibatasi {limit} sajam. Lanjuthon sian {retryTime}, manang pakke jaringan na asing.",
   "info.search.retry": "Cobai muse",
   "info.threat.BNJ": "Bah",
   "info.threat.LSR": "Tano rubuh",

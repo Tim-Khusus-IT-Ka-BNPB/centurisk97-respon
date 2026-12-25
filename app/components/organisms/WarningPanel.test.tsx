@@ -363,7 +363,9 @@ describe("warnings to this phone", () => {
     };
     answer({ ...KEYED, "GET /api/places/search": { status: 429, body: limit } });
     look("baktiya");
-    expect(await screen.findByText(/pencarian tempat dari jaringan ini dibatasi 60 per jam/)).toBeTruthy();
+    const limited = await screen.findByText(/pencarian tempat dari jaringan ini dibatasi 60 per jam/);
+    // Nobody writes a report here.
+    expect(limited.textContent).not.toContain("Laporan");
   });
 
   test("while it searches the button says so and the list before is gone; only the last word's answer shows", async () => {

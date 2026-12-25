@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Mak ada ancaman sai diperkirakan.",
   "info.locate.none": "Lokasi kuti belum cocok jama desa mana pun di data wilayah. Cari nama kabupaten, kota, kecamatan, atau desa di bawah.",
   "info.search.unreachable": "Pencarian wilayah belum bisa dijangkau sekarang. Periksa sinyal, kuwasa cuba lagi.",
+  "info.search.limit": "Jaringan internet sai ikam pakai lagi dipakai banyak pelapor, jadi pencarian tempat jak jaringan ani dibatasi {limit} per jam. Lanjutkan mulai {retryTime}, atau pakai jaringan lain.",
   "info.search.retry": "Cuba lagi",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanoh longsor",

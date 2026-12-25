@@ -2034,6 +2034,7 @@
   "info.analysis.calm": "Tidak ada ancaman yang diperkirakan.",
   "info.locate.none": "Lokasi Bapa/Ibu belum cocok dengan desa mana pun di data wilayah. Cari nama kabupaten, kota, kecamatan, atau desa di bawah.",
   "info.search.unreachable": "Pencarian wilayah belum bisa dijangkau sekarang. Periksa sinyal, lalu coba lagi.",
+  "info.search.limit": "Jaringan internet yang ko pakai lagi dipakai banyak pelapor, jadi pencarian tempat dari jaringan ini dibatasi {limit} per jam. Lanjut mulai {retryTime}, atau pakai jaringan lain.",
   "info.search.retry": "Coba lagi",
   "info.threat.BNJ": "Banjir",
   "info.threat.LSR": "Tanah longsor",
