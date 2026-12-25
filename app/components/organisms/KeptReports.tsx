@@ -163,38 +163,49 @@ function KeptReport({
   );
 }
 
+// What became of one: the desk's answer, or that its reporter took it off this phone.
+type Told = DeskAnswer | { readonly clientId: string; readonly removed: true };
+const withLast = (told: readonly Told[], one: Told): readonly Told[] => [
+  ...told.filter(({ clientId }) => clientId !== one.clientId),
+  one,
+];
+
 // Emergency reports that wait on this phone, which only the phone knows of: they are drawn once the page runs, before
-// it is painted again. What becomes of one is told in their place.
-export function KeptReports() {
+// it is painted again. What becomes of one is told in their place. The one-tap page tells of its own report itself.
+export function KeptReports({ except = null }: { readonly except?: string | null }) {
   const t = useText();
-  const [kept, setKept] = useState<readonly OfflineReport[]>([]);
-  const [told, setTold] = useState<DeskAnswer | "removed" | null>(null);
+  const [waiting, setWaiting] = useState<readonly OfflineReport[]>([]);
+  const [became, setBecame] = useState<readonly Told[]>([]);
+  const others = (one: { readonly clientId: string }) => one.clientId !== except;
+  const [kept, told] = [waiting.filter(others), became.filter(others)];
   const [pressed, setPressed] = useState(0);
   useLayoutEffect(() => {
     const read = (answer?: DeskAnswer) => {
-      setKept(waitingReports());
-      if (answer) setTold(answer);
+      setWaiting(waitingReports());
+      if (answer) setBecame((last) => withLast(last, answer));
     };
     read();
     return watchKept(read);
   }, []);
   // The button pressed went with its report. One that went by itself moves nobody.
   useFocusOnChange("kept-told", pressed);
-  if (kept.length === 0 && told === null) return null;
+  if (kept.length === 0 && told.length === 0) return null;
   return (
     <div className="flex flex-col gap-3">
-      {told === null ? null : (
-        <div id="kept-told" tabIndex={-1}>
-          {told !== "removed" && "refused" in told ? (
-            <TurnedDown envelope={told.refused} />
-          ) : (
-            <Notice kind="success">
-              <p>
-                {told === "removed"
-                  ? t("emergency.kept.removed")
-                  : t("emergency.sent", { ticketNumber: told.sent.ticketNumber })}
-              </p>
-            </Notice>
+      {told.length === 0 ? null : (
+        <div id="kept-told" tabIndex={-1} className="flex flex-col gap-3">
+          {told.map((one) =>
+            "refused" in one ? (
+              <TurnedDown key={one.clientId} envelope={one.refused} />
+            ) : (
+              <Notice key={one.clientId} kind="success">
+                <p>
+                  {"removed" in one
+                    ? t("emergency.kept.removed")
+                    : t("emergency.sent", { ticketNumber: one.sent.ticketNumber })}
+                </p>
+              </Notice>
+            ),
           )}
         </div>
       )}
@@ -203,7 +214,7 @@ export function KeptReports() {
           key={report.clientId}
           report={report}
           onGone={(removed) => {
-            if (removed) setTold("removed");
+            if (removed) setBecame((last) => withLast(last, { clientId: report.clientId, removed }));
             setPressed((count) => count + 1);
           }}
         />

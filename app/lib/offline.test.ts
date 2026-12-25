@@ -333,7 +333,12 @@ describe("a kept report taken off the phone by its reporter", () => {
       await sendKept(post, async () => ({ kind: "unreachable" }));
       expect(await removing, id).toBe(gone);
       expect(told.mock.calls[0], id).toEqual([
-        [{ sent: SENT }, { refused: envelope("request.refused") }, undefined, { sent: SENT }][at],
+        [
+          { clientId: id, sent: SENT },
+          { clientId: id, refused: envelope("request.refused") },
+          undefined,
+          { clientId: id, sent: SENT },
+        ][at],
       ]);
       expect(ids()).toEqual([]);
       leave();
@@ -356,7 +361,7 @@ describe("a kept report taken off the phone by its reporter", () => {
     };
     await sendKept(post, postPhoto);
     await sendKept(post, postPhoto);
-    expect(told.mock.calls).toEqual([[{ sent: SENT }]]);
+    expect(told.mock.calls).toEqual([[{ clientId: "seen", sent: SENT }]]);
     expect(ids()).toEqual([]);
     leave();
   });

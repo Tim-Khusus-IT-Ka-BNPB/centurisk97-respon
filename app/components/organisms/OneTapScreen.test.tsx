@@ -1,10 +1,12 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { createRoutesStub } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { envelope } from "../../../src/api/envelope";
+import { makeText } from "../../../src/copy/text";
 import type { PositionResult } from "../../lib/device";
 import { TextContext } from "../../lib/text";
+import { PAGE_TEXTS, pickTexts } from "../../lib/texts.server";
 import { renderPage, text } from "../../testing/render";
 
 const device = vi.hoisted(() => ({
@@ -43,6 +45,8 @@ const answer = (response: () => Response) =>
   );
 const draw = (entry = "/emergency", start: Parameters<typeof OneTapScreen>[0]["start"] = START) =>
   renderPage(<OneTapScreen start={start} />, { path: "/emergency", entry });
+// What the page says of its own report; the others that wait here have their cards below.
+const point = () => within(document.querySelector('[aria-labelledby="point"]') as HTMLElement);
 const phones = () =>
   screen
     .getAllByRole("link")
@@ -344,7 +348,7 @@ describe("with no signal", () => {
     expect(screen.getByText(WAITING)).toBeTruthy();
     signal = true;
     await act(async () => void dispatchEvent(new Event("online")));
-    expect(await screen.findByText(/Titik ini di luar Indonesia/)).toBeTruthy();
+    expect(point().getByText(/Titik ini di luar Indonesia/)).toBeTruthy();
     expect(screen.queryByText(WAITING)).toBeNull();
   });
 
@@ -392,8 +396,10 @@ describe("with no signal", () => {
     draw("/emergency?ketuk=1");
     await screen.findByRole("button", { name: "Coba lagi" });
     await act(async () => older(Response.json(SENT, { status: 201 })));
-    expect(screen.queryByText(/^Terkirim ke meja BNPB/)).toBeNull();
+    expect(point().queryByText(/^Terkirim ke meja BNPB/)).toBeNull();
     expect(screen.getByRole("button", { name: "Coba lagi" })).toBeTruthy();
+    // It is told below, as the others are.
+    expect(screen.getByText(/^Terkirim ke meja BNPB/)).toBeTruthy();
   });
 
   test("one kept before the page was left is told again on coming back, and Kirim sekarang sends it", async () => {
@@ -419,6 +425,40 @@ describe("with no signal", () => {
     expect(calls.at(-1)?.body).toMatchObject({ clientId: own.clientId });
   });
 
+  test("one made over 2 hours ago has its card with its date below, and never takes the button of an emergency now", async () => {
+    const older = { lat: 5, lon: 97, accuracyM: 9 };
+    const at = (hours: number) => Date.now() - hours * 3_600_000;
+    const kept = [
+      { ...older, clientId: "goes", takenAtMs: at(26) },
+      { ...older, clientId: "waits", takenAtMs: at(3) },
+    ];
+    localStorage.setItem("respon-offline-reports", JSON.stringify(kept));
+    answer(() =>
+      JSON.stringify(calls.at(-1)?.body).includes("waits")
+        ? Response.json(envelope("limit.oneTap.device"), { status: 429 })
+        : Response.json(SENT, { status: 201 }),
+    );
+    renderPage(
+      <TextContext.Provider value={makeText(pickTexts(PAGE_TEXTS.emergency))}>
+        <OneTapScreen start={START} />
+      </TextContext.Provider>,
+      { path: "/emergency" },
+    );
+    // The first goes by itself: it is told below, and the page stays ready for the point now.
+    const told = await screen.findByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.");
+    expect(told.id).not.toBe("point-sent");
+    const card = within(await screen.findByRole("region", { name: "Laporan darurat belum terkirim" }));
+    expect(card.getByText(/^Disimpan di ponsel ini pada/)).toBeTruthy();
+    const now = screen.getByRole("button", { name: "Kirim titik lokasi sekarang" });
+    expect(now.compareDocumentPosition(told)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    fireEvent.click(now);
+    await waitFor(() => expect(document.getElementById("point-sent")).toBeTruthy());
+    expect(calls.at(-1)?.body).toMatchObject({ lat: 5.1 });
+    // Its own report is told once, by the page.
+    expect(screen.getAllByText("Terkirim ke meja BNPB dengan nomor LA-241126-01.")).toHaveLength(2);
+    expect(screen.getAllByRole("region", { name: "Laporan darurat belum terkirim" })).toHaveLength(1);
+  });
+
   test("Kirim sekarang sends the one shown, before any that waited longer", async () => {
     const one = (clientId: string) => ({ clientId, lat: 5, lon: 97, accuracyM: 9, takenAtMs: SAVED_AT });
     localStorage.setItem("respon-offline-reports", JSON.stringify([one("older"), one("shown")]));
@@ -428,7 +468,7 @@ describe("with no signal", () => {
     draw();
     await screen.findByText(WAITING);
     await waitFor(() => expect(calls).toHaveLength(1));
-    fireEvent.click(screen.getByRole("button", { name: "Kirim sekarang" }));
+    fireEvent.click(document.getElementById("send-point") as HTMLElement);
     await screen.findByRole("alert");
     expect(calls.map(({ body }) => (body as { clientId: string }).clientId)).toEqual(["older", "shown"]);
   });

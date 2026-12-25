@@ -1,6 +1,6 @@
 import type { OneTapSent } from "../../src/contract/emergency";
 import type { ErrorEnvelope } from "../../src/contract/errors";
-import { keptTooLong } from "../../src/domain/offline";
+import { keptTooLong, LATE_MS } from "../../src/domain/offline";
 import { type Answer, postForm, postJson } from "./clientApi";
 import type { Position } from "./device";
 import { isLost, withinTimeout } from "./network";
@@ -44,6 +44,9 @@ const measuredAge = (clientId: string): number | undefined => {
 // How long ago it was made: one an earlier page made, only the phone's clock can say.
 const ageOf = (one: OfflineReport): number => measuredAge(one.clientId) ?? Date.now() - one.takenAtMs;
 
+// Whether it still tells of an emergency now: later than that it rings at no desk.
+export const isFresh = (one: OfflineReport): boolean => ageOf(one) <= LATE_MS;
+
 // Those a phone would not store (a private window, or no room left), and the photos of stored ones that gave their
 // room to a report: kept for as long as this page is open.
 let unstored: readonly OfflineReport[] = [];
@@ -79,7 +82,10 @@ export const waitingReports = (): OfflineReport[] =>
 const removed = new Set<string>();
 
 // Told when what waits here changes, with what the desk said when it answered for one.
-export type DeskAnswer = { readonly sent: OneTapSent } | { readonly refused: ErrorEnvelope };
+export type DeskAnswer = { readonly clientId: string } & (
+  | { readonly sent: OneTapSent }
+  | { readonly refused: ErrorEnvelope }
+);
 type Watcher = (answer?: DeskAnswer) => void;
 const watchers = new Set<Watcher>();
 const tell: Watcher = (answer) => {
@@ -249,14 +255,14 @@ async function sendAll(post: Post, postPhoto: PostPhoto, onArrived: OnArrived): 
         const now = keptReports().find((one) => one.clientId === report.clientId);
         keepReport({ ...report, ...now, arrived: true });
         onArrived(report.clientId, answer.body);
-        tell({ sent: answer.body });
+        tell({ clientId: report.clientId, sent: answer.body });
       }
       const photos = await sendPhotos(report.clientId, postPhoto);
       if (photos === null) continue;
       photosRefused += photos;
     } else if (answer.kind === "refused" && !waits(answer)) {
       refused.push({ clientId: report.clientId, envelope: answer.envelope });
-      tell({ refused: answer.envelope });
+      tell({ clientId: report.clientId, refused: answer.envelope });
     } else {
       if (answer.kind === "unreachable" || keepsTap(answer)) break;
       reasons.set(report.clientId, answer.envelope);
