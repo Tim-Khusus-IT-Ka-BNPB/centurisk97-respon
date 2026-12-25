@@ -144,6 +144,126 @@ describe("reading a message with no model", () => {
     expect(counts(text)).toEqual(told);
   });
 
+  // The number of an earthquake, a date, a place or a list is no count, nor is what the list says of those who are safe.
+  test.each([
+    ["gempa m 6.2 meninggal 2 luka 5", { dead: 2, injured: 5 }],
+    ["gempa 6.2 meninggal 2 orang", { dead: 2 }],
+    ["gempa M6.2 meninggal 2", { dead: 2 }],
+    ["gempa 6,2 meninggal 2 orang", { dead: 2 }],
+    ["gempa berkekuatan 6.2 meninggal 2", { dead: 2 }],
+    ["gempa skala 6.2 hilang 2 orang", { missing: 2 }],
+    ["-6.2088 106.8456 meninggal 2 orang", { dead: 2 }],
+    ["-6.208 106.845 meninggal 2 orang", { dead: 2 }],
+    ["08.45 meninggal 2 orang", { dead: 2 }],
+    ["12:30 meninggal 2 orang", { dead: 2 }],
+    ["gempa 6.2 meninggal", {}],
+    ["banjir selamat 10 orang meninggal 2 orang hilang 1 orang", { dead: 2, missing: 1 }],
+    ["Selamat 10\nMeninggal 2\nHilang 1", { dead: 2, missing: 1 }],
+    ["dirawat 10 meninggal 2", { dead: 2 }],
+    ["gempa 25-12-2026 meninggal 2 orang", { dead: 2 }],
+    ["gempa 25/12/2026 meninggal 2 orang", { dead: 2 }],
+    ["gempa\n1. meninggal 3\n2. luka 5\n3. hilang 2", { dead: 3, injured: 5, missing: 2 }],
+    ["banjir rumah 50 rusak berat 10 rusak ringan 40", { housesHeavy: 10, housesLight: 40 }],
+    ["hari ke 3 hilang 5 orang", { missing: 5 }],
+    ["hari ke-3 hilang 5 orang", { missing: 5 }],
+    ["jalan merdeka 45 hilang 2 orang", { missing: 2 }],
+    ["dievakuasi 10 meninggal 2", { dead: 2 }],
+    ["sakit 10 meninggal 2", { dead: 2 }],
+    ["penumpang 10 meninggal 2", { dead: 2 }],
+    ["kritis 10 meninggal 2", { dead: 2 }],
+    ["ditemukan 10 hilang 2 orang", { missing: 2 }],
+    ["ketemu 10 hilang 2 orang", { missing: 2 }],
+    ["kk 10 mengungsi 200 jiwa", { displacedPeople: 200 }],
+    ["dusun 3 mengungsi 200 jiwa", { displacedPeople: 200 }],
+    ["posko 3 mengungsi 200 orang", { displacedPeople: 200 }],
+    ["sektor 3 meninggal 2", { dead: 2 }],
+    ["kode pos 23351 meninggal 2", { dead: 2 }],
+    ["perahu terbalik penumpang 10 orang selamat 8 orang hilang 2 orang", { missing: 2 }],
+    ["kapal isi 10 orang meninggal 2 orang", { dead: 2 }],
+    ["2 orang meninggal 3 rumah kebanjiran", { dead: 2 }],
+    ["2 orang meninggal 5 orang selamat", { dead: 2 }],
+    ["2 orang meninggal 5 orang masih dirawat", { dead: 2 }],
+    ["2 orang meninggal 1 anak hilang", { dead: 2 }],
+    ["2 orang meninggal 5 di rumah sakit", { dead: 2 }],
+    ["2 meninggal 3 dirawat di rs", { dead: 2 }],
+    ["2 meninggal 5 selamat", { dead: 2 }],
+    ["3 meninggal 5 luka 2 hilang 10 selamat", { dead: 3, injured: 5, missing: 2 }],
+    ["3 orang luka 2 rumah hanyut", { injured: 3 }],
+    ["50 rumah terendam 200 orang diungsikan", { housesFlooded: 50 }],
+    ["50 rumah terendam 2 meter", { housesFlooded: 50 }],
+    ["korban meninggal 2 selamat semua", { dead: 2 }],
+    ["korban meninggal 2 selamat 8", { dead: 2 }],
+    ["meninggal 2 orang selamat 8 orang", { dead: 2 }],
+    ["meninggal 2 orang luka 5 orang dirawat di rs", { dead: 2, injured: 5 }],
+    ["selamat 10 meninggal 2 di desa sukamaju", { dead: 2 }],
+    ["selamat 10 meninggal 2 karena tertimbun", { dead: 2 }],
+    ["banjir warga setempat mengungsi 200 orang", { displacedPeople: 200 }],
+    ["gempa warga setempat meninggal 1 orang", { dead: 1 }],
+    ["banjir warga tidak sempat mengungsi", {}],
+    ["warga setempat meninggal", {}],
+    ["kakek sempat hilang", {}],
+    ["rumah setempat terendam", {}],
+    ["tempat mengungsi penuh", {}],
+    ["korban kedua meninggal", {}],
+    ["1.200 orang mengungsi", { displacedPeople: 1200 }],
+    ["12.500 jiwa mengungsi", { displacedPeople: 12500 }],
+    ["1500 orang mengungsi", { displacedPeople: 1500 }],
+    ["5-6 orang meninggal", { dead: 6 }],
+    ["ada 4 orang meninggal 2 di antaranya anak", { dead: 4 }],
+    ["ada 4 meninggal 2 anak", { dead: 4 }],
+    ["kedalaman 10 km 5 rumah rusak berat", { housesHeavy: 5 }],
+    ["100 rumah terendam 50 kk mengungsi 200 jiwa", { housesFlooded: 100, displacedFamilies: 50 }],
+    ["100 unit terendam 50 keluarga mengungsi 200 jiwa", { housesFlooded: 100, displacedFamilies: 50 }],
+    ["10 rumah terendam 200 orang mengungsi 50 kk", { housesFlooded: 10, displacedPeople: 200 }],
+    ["50 kk mengungsi 200 jiwa", { displacedFamilies: 50 }],
+    ["50 keluarga mengungsi 200 orang", { displacedFamilies: 50 }],
+    ["3 korban luka 2 orang", { injured: 2 }],
+    ["50 rumah rusak berat 10 rusak ringan 40", { housesHeavy: 10, housesLight: 40 }],
+    ["rumah 50 rusak sedang 10 unit", { housesModerate: 10 }],
+    ["rumah 50 rusak ringan 10 unit", { housesLight: 10 }],
+    ["rumah 50 terendam 10 unit", { housesFlooded: 10 }],
+    ["2 meninggal 3 rumah", { dead: 2 }],
+    ["2 orang meninggal 3 rumah", { dead: 2 }],
+    ["masjid 2 rusak berat 5", { worshipPlaces: 2, housesHeavy: 5 }],
+    ["tidak ada yang meninggal 3 luka 2 anak hilang", { dead: 0, injured: 3 }],
+    ["jalan merdeka 45 hilang 2 orang dan kami di atap", { missing: 2 }],
+    ["jalan merdeka 45 hilang 2 orang kami di atap", { missing: 45 }],
+  ])("in a list with other figures each word still takes its own: %s", (text, told) => {
+    expect(counts(text)).toEqual(told);
+  });
+
+  test("how people are who have no field takes its own figure, on either side", () => {
+    for (const state of "selamat dievakuasi diselamatkan ditemukan ketemu sakit kritis dirawat penumpang isi berisi".split(
+      " ",
+    )) {
+      expect(counts(`${state} 10 meninggal 2`), state).toEqual({ dead: 2 });
+      expect(counts(`2 orang meninggal 5 orang ${state}`), state).toEqual({ dead: 2 });
+      expect(counts(`2 orang meninggal 5 yang ${state}`), state).toEqual({ dead: 2 });
+      expect(counts(`meninggal 3 ${state}`), state).toEqual({ dead: 3 });
+      expect(counts(`meninggal dua ${state}`), state).toEqual({ dead: 2 });
+    }
+    for (const rest of ["belum ada bantuan", "belum pasti", "masih hujan", "air masih tinggi", "orang belum makan"])
+      expect(counts(`selamat 10 meninggal 2 ${rest}`), rest).toEqual({ dead: 2 });
+    // One more of them who is not found is not the count of the dead.
+    for (const rest of ["lagi", "di antaranya anak", "masih dicari", "msh hilang", "belum", "blm.", "belum ketemu"])
+      for (const unit of ["", "orang ", "org "])
+        expect(counts(`ditemukan 2 meninggal 1 ${unit}${rest}`), unit + rest).toMatchObject({ dead: 2 });
+    expect(counts("meninggal 2 luka 1 belum")).toEqual({ dead: 2, injured: 1 });
+  });
+
+  test("where and when it was may follow the last figure of a list", () => {
+    const words = "di dari dr karena krn akibat kena sejak tadi kemarin semalam desa dusun kecamatan pak bu tolong";
+    for (const word of words.split(" ")) {
+      expect(counts(`selamat 10 meninggal 2 ${word} x`), word).toEqual({ dead: 2 });
+      expect(counts(`jalan merdeka 45 hilang 2 orang ${word} x`), word).toEqual({ missing: 2 });
+      expect(counts(`4 orang meninggal 2 orang ${word} x`), word).toEqual({ dead: 4 });
+      expect(counts(`4 meninggal 2 ${word} x`), word).toEqual({ dead: 4 });
+    }
+    expect(counts("selamat 10 meninggal 2 jam 5")).toEqual({ dead: 2 });
+    for (const end of [",", ".", ";", ":", "!", "?", "", " dan"])
+      expect(counts(`rumah 50 rusak berat 10 unit${end}`), end).toEqual({ housesHeavy: 10 });
+  });
+
   test("a figure before houses that fell is of the houses, one before people is of who they are", () => {
     const damage = "rusak roboh rubuh ambruk hancur retak putus jebol hanyut terbakar tertimbun tertimpa terjebak";
     for (const word of damage.split(" ")) {
@@ -297,7 +417,21 @@ describe("reading a message with no model", () => {
   });
 
   test("nor is one after any word that names it", () => {
-    for (const word of ["pukul", "pkl", "tanggal", "tgl", "rw", "blok", "gang"])
+    for (const word of [
+      "pukul",
+      "pkl",
+      "tanggal",
+      "tgl",
+      "rw",
+      "blok",
+      "gang",
+      "ke",
+      "ke-",
+      "dusun",
+      "sektor",
+      "pos",
+      "posko",
+    ])
       expect(counts(`${word} 3 rumah terendam`), word).toEqual({});
   });
 
@@ -364,6 +498,11 @@ describe("reading a message with no model", () => {
     // The dead with a figure are told by it, which rings only for more of them.
     expect(read("2 orang meninggal")).toMatchObject({ lifeAtRisk: false, fields: { dead: { count: 2 }, victims: {} } });
     expect(read("2 orang meninggal, 3 orang hilang")).toMatchObject({ lifeAtRisk: true });
+    // A figure that cannot be one of people leaves the alarm to the word.
+    for (const text of ["gempa 6.2 meninggal", "100.001 orang meninggal", "0 orang meninggal, ayah meninggal"])
+      expect(read(text), text).toMatchObject({ lifeAtRisk: true });
+    expect(read("100.000 orang meninggal")).toMatchObject({ lifeAtRisk: false });
+    expect(read("ayah meninggal, 3 orang luka")).toMatchObject({ lifeAtRisk: true, fields: { injured: { count: 3 } } });
     expect(read("motor saya hanyut")).toMatchObject({ lifeAtRisk: false, fields: {} });
     expect(read("tidak ada yang terjebak")).toMatchObject({ lifeAtRisk: false, fields: {} });
     // People hurt, or victims with no more said of them, are victims, and no life at risk.

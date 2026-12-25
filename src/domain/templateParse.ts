@@ -1,5 +1,5 @@
 import { UNIT as MEASURE, MONTH } from "./eventTime";
-import type { FieldId } from "./fields/catalogue";
+import { type FieldId, fieldById } from "./fields/catalogue";
 import type { HazardTypeId } from "./hazards";
 import { type LifeWords, lifeWords, saidNow, victimWords } from "./lifeWords";
 import { type MaskedText, withoutTokens } from "./masking";
@@ -44,7 +44,9 @@ const HAZARD_WORDS: readonly (readonly [HazardTypeId, RegExp])[] = [
 
 const WORD =
   "(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|belas|puluh|ratus|ribu)";
-const NUMBER = `((?<!\\d|\\d\\.)\\d[\\d.]*|(?<!${WORD} )${WORD}(?: ${WORD})*)`;
+// Whole ones only, with a dot before thousands: not "6.2", an hour, the year of a date or the "empat" of "setempat".
+const DIGITS = "(?:\\d{1,3}(?:\\.\\d{3})+|\\d+)(?!\\.?\\d)";
+const NUMBER = `((?<!\\d|\\d[.:/]|\\d-\\d\\d?-)${DIGITS}|(?<!${WORD} |[a-z])${WORD}(?: ${WORD})*)`;
 const UNITS = "orang|jiwa|kk|keluarga|rumah|unit|titik|buah";
 const PEOPLE = "warga|wrg|org";
 
@@ -54,11 +56,11 @@ const NO_COUNT =
   `(?:,\\d+)?(?:${MEASURE}|[/:]\\d|-\\d+-| ?(?:jam(?! ?\\d)|menit|hari(?! ini)|minggu|bulan|tahun|kali|lantai` +
   `|ribu|rb|ratus|puluh|${MONTH})\\b)`;
 // Nor does one that only names a place, a year or an hour: "jam 5 sekolah terendam", "di rt 3 rumah terendam".
-const NAMES = "jam|pukul|pkl|tanggal|tgl|rt|rw|km|lantai|nomor|no|blok|gang|tahun(?= (?:19|20)\\d\\d\\b)";
-// Or a school, an age, a price or a magnitude, unless people are counted by it: "kakek umur 70 meninggal", "sdn 2 rusak
-// berat", but "anak kelas 5 sd 2 orang meninggal".
+const NAMES = "jam|pukul|pkl|tanggal|tgl|rt|rw|(?<!\\d )km|lantai|nomor|no|blok|gang|tahun(?= (?:19|20)\\d\\d\\b)";
+// Or a school, an age, a price, a magnitude or a post, unless people are counted by it: "kakek umur 70 meninggal", "sdn
+// 2 rusak berat", but "anak kelas 5 sd 2 orang meninggal".
 const NAMES_NOBODY =
-  "kelas|sdn?|sm[pak]n?|mtsn?|negeri|rp|magnitudo|(?:ber)?(?:umur|usia)(?:nya)?(?: (?:sekitar|kira-kira))?";
+  "ke-?|dusun|sektor|pos(?:ko)?|kelas|sdn?|sm[pak]n?|mtsn?|negeri|rp|magnitudo|(?:ber)?(?:umur|usia)(?:nya)?(?: (?:sekitar|kira-kira))?";
 const NAMED_BY =
   `(?=[\\da-z])(?<!\\d[.:/]?|\\b(?:${NAMES})[ .:]*)` +
   `(?:(?<!\\b(?:${NAMES_NOBODY})[ .:]*)|(?=[\\d.]+ (?:orang|jiwa|${PEOPLE}|korban|kk|keluarga)\\b))`;
@@ -112,18 +114,34 @@ export function refusedFields(message: string): readonly FieldId[] {
 // them only as houses: "meninggal 3 tertimbun" tells of three dead.
 const WORDS_COUNTED = COUNT_WORDS.map(([, words]) => words).join("|");
 const NO_FIELD = "korban|rusak|roboh|rubuh|ambruk|hancur|retak|putus|jebol|hanyut|terbakar|tertimbun|tertimpa|terjebak";
+// How people are who have no field of their own either: "selamat 10 meninggal 2", "2 meninggal 5 orang selamat".
+const STATE = "selamat|dievakuasi|diselamatkan|ditemukan|ketemu|sakit|kritis|dirawat|penumpang|(?:ber)?isi";
+const OF_PEOPLE_UNIT = `orang|jiwa|kk|keluarga|korban|${PEOPLE}`;
 const COUNTED = new RegExp(
-  `(?:(?:(?<none>tidak ada (?:yang )?)|${NAMED_BY}(?<before>${NUMBER}) (?:(?:${UNITS}|${PEOPLE}|korban) ?)?(?:(?:yang|yg) )?)?` +
+  `(?:(?:(?<none>tidak ada (?:yang )?)|${NAMED_BY}(?<before>${NUMBER}) (?<unit>(?:${UNITS}|${PEOPLE}|korban) ?)?(?:(?:yang|yg) )?)?` +
     `(?<![a-z])(?:${COUNT_WORDS.map(([fieldId, words]) => `(?<${fieldId}>${words})`).join("|")})` +
+    `|(?:${NUMBER} (?:(?:${OF_PEOPLE_UNIT}) )?(?:(?:yang|yg) )?)?(?<![a-z])(?<state>${STATE})(?![a-z])` +
     `|(?:${NAMED_BY}${NUMBER} rumah )?(?<![a-z])(?:${NO_FIELD}))` +
-    `(?:(?=(?<gap>(?: ?[:=] ?| )(?:sebanyak |berjumlah |ada |jadi )?)(?<after>\\d[\\d.]*(?!\\.?\\d|${NO_COUNT})` +
-    `|${WORD}(?: ${WORD})*(?= ?(?:[,.;:!?]|$)| (?:${UNITS}|${PEOPLE}|dan|${WORDS_COUNTED}|${NO_FIELD})\\b)))|)`,
+    `(?:(?=(?<gap>(?: ?[:=] ?| )(?:sebanyak |berjumlah |ada |jadi )?)(?<after>${DIGITS}(?!${NO_COUNT})` +
+    `|${WORD}(?: ${WORD})*(?= ?(?:[,.;:!?]|$)| (?:${UNITS}|${PEOPLE}|dan|${WORDS_COUNTED}|${NO_FIELD}|${STATE})\\b)))|)`,
   "g",
 );
 // "Jembatan 2 rusak berat" counts bridges, and "mengungsi ke masjid 50 orang" no mosques.
 const BUILT: readonly (string | undefined)[] = ["schools", "worshipPlaces", "healthFacilities", "roads"];
+const HOUSES: readonly (string | undefined)[] = ["housesHeavy", "housesModerate", "housesLight", "housesFlooded"];
 const DAMAGED = /^ (?:rusak|terendam)/;
 const OF_PEOPLE = new RegExp(`^ (?:orang|jiwa|kk|keluarga|${PEOPLE})\\b`);
+// What may follow the last figure of a list that is of the word before it: nothing more, or where and when it was. And
+// what tells that it is not: "ditemukan 2 meninggal 1 belum".
+const LIST_ENDS = /^ ?(?:[,.;:!?]|$|dan\b)/;
+const WHERE_AND_WHEN =
+  /^ (?:di(?! antara)|dari|dr|karena|krn|akibat|kena|sejak|tadi|kemarin|semalam|jam|desa|dusun|kecamatan|pak|bu|tolong)\b/;
+
+// Families are counted by the first of their words: "50 kk mengungsi".
+const FAMILIES = /kk|keluarga/;
+const kindOf = (unit: string) => [/rumah|unit|titik|buah/, FAMILIES].findIndex((kind) => kind.test(unit));
+const STILL_SOUGHT =
+  /^(?: or(?:an)?g)? (?:lagi|di antara|(?:masih|msh) (?:hilang|di ?cari)|(?:belum|blm)(?: (?:di ?temukan|ketemu)| ?(?:[,.;:!?]|$)))/;
 
 type Counted = {
   readonly fieldId: string | undefined;
@@ -134,41 +152,81 @@ type Counted = {
   readonly quote: string;
 };
 
-// The counts told, each word with its own figure: the one right before it, unless that is of the word before. In a list
-// with no commas that is so where the list goes on so to its end: "meninggal 3 luka 5", but "1 orang meninggal 12 luka".
+// A word that counts, with the figure before it and the one after it.
+type Told = Omit<Counted, "figure"> & {
+  readonly start: number;
+  readonly isState: boolean;
+  readonly before: { readonly figure: string; readonly unit: string | undefined } | undefined;
+  // Where that stands, and whether it is of this word whatever word follows: "jembatan 2 rusak berat".
+  readonly after:
+    | { readonly figure: string; readonly figureAt: number; readonly isOwn: boolean; readonly quote: string }
+    | undefined;
+  readonly rest: string;
+};
+
+function toldBy(text: string, match: RegExpExecArray): Told {
+  const { none, before, unit, gap, after, state, ...words } = match.groups as Record<string, string | undefined>;
+  const counted = Object.entries(words).find(([, word]) => word !== undefined);
+  const fieldId = counted?.[0];
+  const word = String(counted?.[1]);
+  const end = match.index + match[0].length;
+  const at = end - word.length;
+  const figureAt = end + String(gap).length;
+  const figureEnd = figureAt + String(after).length;
+  const rest = text.slice(figureEnd);
+  const isBuilt = BUILT.includes(fieldId);
+  return {
+    fieldId,
+    at,
+    none: none !== undefined,
+    quote: match[0],
+    start: match.index,
+    isState: state !== undefined,
+    before: before === undefined ? undefined : { figure: before, unit: unit?.trim() ?? FAMILIES.exec(word)?.[0] },
+    after:
+      after === undefined || none !== undefined || (isBuilt && OF_PEOPLE.test(rest))
+        ? undefined
+        : { figure: after, figureAt, isOwn: isBuilt && DAMAGED.test(rest), quote: text.slice(at, figureEnd) },
+    rest,
+  };
+}
+
+// Whether each word of a list with no commas takes the figure after it: "meninggal 3 luka 5", but "1 orang meninggal 12
+// luka". With a figure at both ends one is of something else: "rumah 50 rusak berat 10", "2 orang meninggal 5 anak
+// hilang".
+function takesAfter(list: readonly Told[]): boolean {
+  const [first, last] = [list[0], list.at(-1)] as [Told, Told];
+  if (last.after === undefined) return last.isState && first.before === undefined;
+  if (first.before === undefined) return !(first.isState && STILL_SOUGHT.test(last.rest));
+  // "100 rumah terendam 50 kk mengungsi 200 jiwa": the next figure counts something else.
+  const nextUnit = new RegExp(`^ (${UNITS})\\b`).exec(first.rest)?.[1];
+  if (first.before.unit !== undefined && nextUnit !== undefined && kindOf(nextUnit) !== kindOf(first.before.unit))
+    return false;
+  const isHouses = HOUSES.includes(last.fieldId) || BUILT.includes(last.fieldId);
+  const { 0: counted, 1: unit } = new RegExp(`^(?: (${isHouses ? UNITS : OF_PEOPLE_UNIT})\\b)?`).exec(
+    last.rest,
+  ) as RegExpExecArray;
+  const rest = last.rest.slice(counted.length);
+  if (LIST_ENDS.test(rest)) return true;
+  return WHERE_AND_WHEN.test(rest) && unit !== undefined && first.before.unit === undefined;
+}
+
+// The counts told, each word with its own figure.
 function countsTold(text: string): readonly Counted[] {
-  // From the last word back, whether the figure after each is its own.
-  let own: boolean | undefined;
-  let next: number | undefined;
-  const found = [...text.matchAll(COUNTED)].reverse().map((match) => {
-    const { none, before, gap, after, ...words } = match.groups as Record<string, string | undefined>;
-    const said = Object.entries(words).find(([, word]) => word !== undefined);
-    const end = match.index + match[0].length;
-    const figureAt = end + String(gap).length;
-    const figureEnd = figureAt + String(after).length;
-    const isBuilt = BUILT.includes(said?.[0]);
-    const rest = text.slice(figureEnd);
-    const isShared = figureAt === next && !(isBuilt && DAMAGED.test(rest));
-    own = after !== undefined && !(isBuilt && OF_PEOPLE.test(rest)) && (!isShared || own);
-    next = match.index;
-    return {
-      match,
-      none,
-      before,
-      after: own ? after : undefined,
-      said,
-      at: end - String(said?.[1]).length,
-      figureAt,
-      figureEnd,
-    };
-  });
-  let taken: number | undefined;
-  return found.reverse().map(({ match, none, before, after, said, at, figureAt, figureEnd }) => {
-    const word = { fieldId: said?.[0], at, none: none !== undefined };
-    if (none !== undefined) return { ...word, figure: "0", quote: match[0] };
-    if (before !== undefined && match.index !== taken) return { ...word, figure: before, quote: match[0] };
-    if (after !== undefined) taken = figureAt;
-    return { ...word, figure: after, quote: text.slice(at, figureEnd) };
+  const lists: Told[][] = [];
+  for (const match of text.matchAll(COUNTED)) {
+    const told = toldBy(text, match);
+    const previous = lists.at(-1)?.at(-1);
+    if (previous?.after?.figureAt !== told.start) lists.push([told]);
+    else if (previous.after.isOwn) lists.push([{ ...told, before: undefined }]);
+    else (lists.at(-1) as Told[]).push(told);
+  }
+  return lists.flatMap((list) => {
+    const isAfter = takesAfter(list);
+    return list.map(({ fieldId, at, none, quote, before, after }) => {
+      if (none) return { fieldId, at, none, figure: "0", quote };
+      return { fieldId, at, none, figure: before?.figure, quote, ...(isAfter && after) };
+    });
   });
 }
 
@@ -250,7 +308,8 @@ export function templateParse(message: MaskedText): unknown {
     confidence: 1,
   }));
   // The dead told with a figure bring 112 and the alarm by that figure, for more of them than were told before.
-  const counted = fields.some(({ field, value }) => field === "dead" && value !== "0");
+  const { max } = fieldById("dead") as { readonly max: number };
+  const counted = fields.some(({ field, value }) => field === "dead" && value !== "0" && Number(value) <= max);
   const lifeAtRisk = risks.some(({ dead }) => !(dead && counted));
   return { fields, hazardGuesses, lifeAtRisk, reply: null, topic: "disaster" };
 }
