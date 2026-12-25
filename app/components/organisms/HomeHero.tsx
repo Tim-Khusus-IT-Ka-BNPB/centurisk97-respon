@@ -99,7 +99,7 @@ function Actions({ closed }: { readonly closed: boolean }) {
   );
 }
 
-// A question this long takes three lines and more on a phone, so all but the tallest set it smaller.
+// A question this long takes three lines and more, so a wide screen and all but the tallest phones set it smaller.
 const LONG = 28;
 
 // The opening is one column of rows: the question, the country, its counts, the report, the calls, what of them takes
@@ -143,13 +143,20 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
   const long = ask.length > LONG;
   return (
     <section aria-labelledby="home-heading" className={cn("navy", COLUMN, !long && TALLEST)}>
-      <div className="contents lg:order-2 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_min(26rem,38%)] lg:items-end lg:gap-x-8 lg:px-6 lg:pb-7 low:items-start">
+      <div
+        className={cn(
+          "contents lg:order-2 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_min(26rem,38%)] lg:items-end lg:gap-x-8 lg:px-6 lg:pb-7 low:items-start",
+          // Where the panel beside it may end below the screen, a question this long does not wait for its foot.
+          long && "[@media(min-width:60rem)_and_(max-height:58rem)]:items-start",
+        )}
+      >
         <div className="col-1 row-1 px-4 pt-4.5 short:pt-3.5 short:pb-3 md:px-6 md:pt-8 side:pt-3.5 lg:p-0">
           <h1
             id="home-heading"
             className={cn(
               "text-headline text-balance low:pt-7 low:text-[min(3rem,4.2vw)] side:text-[2rem]!",
-              long && "[@media(max-width:59.99rem)_and_(max-height:55.99rem)]:text-[min(2.5rem,10vw)]",
+              long &&
+                "lg:text-[min(4.25rem,4.4vw)] [@media(max-width:59.99rem)_and_(max-height:55.99rem)]:text-[min(2.5rem,10vw)]",
             )}
           >
             {ask}
