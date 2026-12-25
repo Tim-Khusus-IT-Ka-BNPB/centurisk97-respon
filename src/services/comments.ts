@@ -6,6 +6,7 @@ import {
   figureById,
   rejectFigure,
   reportComment,
+  sameComment,
   setCommentShown,
   shownComments,
 } from "../adapters/postgres/comments";
@@ -38,6 +39,8 @@ import { cardById, cardOfReport } from "./publicFeed";
 type Reporter = Extract<Principal, { kind: "device" | "session" }>;
 
 const MINUTE_MS = 60_000;
+// The same words within this time are one comment sent again, for its answer was lost on the way.
+const AGAIN_MS = 10 * MINUTE_MS;
 
 // Shown to everyone to the minute only, in WIB.
 const minuteOf = (iso: string) => at(Math.floor(Date.parse(iso) / MINUTE_MS) * MINUTE_MS, "WIB");
@@ -110,6 +113,9 @@ export async function postComment(
           : { fieldId: "text", rule: `comment.${cleaned.rule}`, params: {} },
     };
   if ((await cardById(bindings, cardId)) === null) return { kind: "notShown" };
+  const comment = { cardId, authorKey: profile.number_key, text: cleaned.text };
+  const kept = await sameComment(bindings.db, comment, new Date(bindings.clock.now() - AGAIN_MS));
+  if (kept !== null) return { kind: "ok", comment: { id: kept.id, text: cleaned.text, at: minuteOf(kept.created_at) } };
   const byNumber = await checkLimits(bindings, [
     ["comment.hour", { kind: "numberSlot", numberKey: profile.number_key, ownerSlot: profile.owner_slot }],
   ]);
@@ -117,7 +123,7 @@ export async function postComment(
   const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
   const now = new Date(bindings.clock.now());
   const figures = await modelFigures(bindings, cleaned.text);
-  await addComment(bindings.db, { id, cardId, authorKey: profile.number_key, text: cleaned.text, figures }, now);
+  await addComment(bindings.db, { ...comment, id, figures }, now);
   return { kind: "ok", comment: { id, text: cleaned.text, at: minuteOf(now.toISOString()) } };
 }
 

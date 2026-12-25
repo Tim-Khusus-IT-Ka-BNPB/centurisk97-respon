@@ -143,6 +143,18 @@ describe("a comment on a card", () => {
     expect((await read(ticket)).comments?.items.map((one) => one.text)).toEqual(["air naik", "air tetap", "air surut"]);
   });
 
+  test("sent again after its answer was lost is the one kept already; said again later it is news", async () => {
+    const { card, author } = await handled();
+    const first = await comment(author, card, "air naik lagi");
+    clock.advance(9 * 60_000);
+    const again = await comment(author, card, "  air naik  lagi ");
+    expect([again.status, again.json]).toEqual([201, first.json]);
+    expect(await shown(card)).toHaveLength(1);
+    clock.advance(2 * 60_000);
+    expect((await comment(author, card, "air naik lagi")).status).toBe(201);
+    expect(await shown(card)).toHaveLength(2);
+  });
+
   test("is refused to a stranger, on a card not shown, and when empty, short or rude", async () => {
     const { card, author } = await handled();
     expect((await comment(browser(fetchApi), card, "halo")).status).toBe(401);

@@ -37,6 +37,15 @@ export async function addComment(db: Database, comment: NewComment, at: Date): P
   ]);
 }
 
+// The same words of the same person on this card, shown and kept after the given time.
+export const sameComment = (db: Database, comment: Pick<NewComment, "cardId" | "authorKey" | "text">, after: Date) =>
+  row<{ id: string; created_at: string }>(
+    db,
+    sql`select id, created_at from feed_comment where card_id = ${comment.cardId}
+      and author_key = ${comment.authorKey} and text = ${comment.text} and status = 'shown'
+      and created_at > ${after} limit 1`,
+  );
+
 export const commentById = (db: Database, id: string) =>
   row<{ id: string; card_id: string; author_key: string; status: string }>(
     db,
