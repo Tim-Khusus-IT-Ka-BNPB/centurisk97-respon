@@ -77,6 +77,12 @@ describe("a story applied", () => {
     expect(onSummary("maaf, rumah roboh")).toBe("Air naik. maaf, rumah roboh.");
     expect(onSummary("salah tulis, jalan putus")).toBe("Air naik. salah tulis, jalan putus.");
     expect(onSummary("dua rumah roboh, jembatan putus", roofs)).toBe("Air naik. dua rumah roboh, jembatan putus.");
+    // The words of a correction are left out only beside the answer they put right.
+    for (const text of ["ini bukan banjir biasa", "koreksi, longsor"])
+      expect(onSummary(text), text).toBe(`Air naik. ${text}.`);
+    expect(onSummary("dua rumah roboh, tadi laporan kami", roofs)).toBe(
+      "Air naik. dua rumah roboh, tadi laporan kami.",
+    );
     // The answer says it already, and a word or two to Sigap tells nothing.
     for (const text of ["dua rumah roboh", "koreksi, dua rumah roboh bukan tiga"])
       expect(onSummary(text, roofs), text).toBe("Air naik.");
@@ -696,6 +702,34 @@ describe("a story applied", () => {
       expect(apply(settled, "koreksi, 2 luka", { injured: count(2, "2 luka") }, {}, at)).toMatchObject({
         content: { states: { injured: { value: 2 }, chronology: { value: { note: "Air naik. koreksi, 2 luka." } } } },
       });
+      // What it tells beside the answer joins it; what says that it is a correction, and what is not so, does not.
+      const noteAt = (card: Parameters<typeof applyStory>[0], text: string, quote: string) => {
+        const { chronology } = settled;
+        const states = {
+          ...settled,
+          chronology: { ...chronology, value: { ...value, note: "Air naik." } },
+        } as FieldStates;
+        const told = apply(states, text, { dead: count(5, quote) }, {}, card);
+        return told.kind === "applied" && told.content.states.chronology?.state === "value"
+          ? (told.content.states.chronology.value as { note: string | null }).note
+          : null;
+      };
+      for (const card of [at, { kind: "summary" }] as const) {
+        for (const text of [
+          "koreksi: ada 5 meninggal, dan kakek saya terjebak di rumah belakang masjid",
+          "maksud saya 5 meninggal, satu anak kecil baju merah di jembatan lama",
+          "5 meninggal, bukan 3, semuanya warga pasar",
+        ])
+          expect(noteAt(card, text, "5 meninggal"), text).toBe(`Air naik. ${text}.`);
+        for (const text of [
+          "maaf, yang tadi salah ketik, seharusnya 5 meninggal",
+          "koreksinya, jumlah korban sebenarnya 5 meninggal",
+          "5 meninggal, bukan tiga orang seperti tadi",
+          "bukan tiga orang meninggal seperti tadi tapi 5 meninggal",
+          "ralatnya: 5 meninggal ternyata",
+        ])
+          expect(noteAt(card, text, "5 meninggal"), text).toBe("Air naik.");
+      }
     });
 
     // "Ada korban 2 orang meninggal", then "salah, yang meninggal 1 orang": the chronology tells both, in that order.

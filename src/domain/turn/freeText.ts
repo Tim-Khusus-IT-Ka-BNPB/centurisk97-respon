@@ -230,11 +230,21 @@ export function answeredFor(content: DraftContent, message: string): FieldStates
   return { hazardType };
 }
 
-// Whether a message holds words of its own beside the ones its answers quote; one alone is mostly "di" or "pak".
-function tellsMore(message: MaskedText, answers: readonly { readonly quote: string }[]): boolean {
+// The words of a correction that only say it is one: "maaf, yang tadi salah ketik, maksud saya".
+const CORRECTING = new RegExp(
+  `^(?:${[
+    "(?:koreksi|ralat|maksud|harus|seharus|benar|bener|sebenar|sebener|jumlah|data|laporan|korban|tulisan)(?:nya|ku)?",
+    "maaf|sorry|yang|tadi|saya|kami|salah|keliru|betul|tapi|tetapi|melainkan|ternyata|cuma|hanya|jadi|tulis|ketik|sebut|hitung",
+  ].join("|")})$`,
+);
+
+// Whether a message holds words of its own beside the ones its answers quote; one alone is mostly "di" or "pak". Those
+// of a correction, and what it says is not so, are none.
+function tellsMore(message: MaskedText, answers: readonly { readonly quote: string }[], correction: boolean): boolean {
   let rest = folded(message);
   for (const { quote } of answers) rest = rest.replace(folded(quote), "");
-  return wordsOf(rest).filter((word) => word.length > 3).length > 1;
+  if (correction) rest = rest.replace(NOT_SO, "");
+  return wordsOf(rest).filter((word) => word.length > 3 && !(correction && CORRECTING.test(word))).length > 1;
 }
 
 // Whether an answer now says something else than the words of it the chronology tells: the words that changed it
@@ -300,12 +310,12 @@ export function applyStory(
     Object.entries(offered).filter(([id]) => applicable.has(id) && !(base && isLocked(base, id as FieldId))),
   ) as Partial<Record<FieldId, FieldState>>;
   const after = { ...content.states, ...states };
-  // Each was read from these words, and quotes them. Words that put one of them right hold more words by themselves.
+  // Each was read from these words, and quotes them.
   // A Ya to victims or to someone trapped says nothing of who or where: those words are still to be told.
   const answers = (Object.entries(states) as [FieldId, FieldState][])
     .filter(([id, state]) => !(id === "victims" && state.state === "value") && !needsRescue(id, state))
     .map(([, state]) => state as { readonly quote: string });
-  const tells = (!correction || answers.length === 0) && tellsMore(message, answers);
+  const tells = tellsMore(message, answers, correction && answers.length > 0);
   // More of the story after the chronology is settled joins it. Words that correct answers join it where they tell
   // more than those. In news, words of a danger join it always, and so do words that change nothing else: they could
   // not be sent otherwise. Said again in the same words, it is there already.
