@@ -174,7 +174,7 @@ test("one tap shows who to call before the phone is read, and is for a reporter 
   await expect(page.getByRole("link", { name: /BPBD Aceh Utara$/ })).toBeVisible();
   await noSidewaysScroll(page);
   await page.screenshot({ path: info.outputPath("one-tap.png"), fullPage: true });
-  const ticket = /LA-\d{6}-\d{2,}/.exec((await page.getByRole("status").textContent()) ?? "")?.[0] as string;
+  const ticket = /LA-\d{6}-\d{2,}/.exec((await page.locator("#point-sent").textContent()) ?? "")?.[0] as string;
 
   // A second tap is refused with the time it opens again.
   await page.goto("/emergency?ketuk=1");
@@ -219,7 +219,7 @@ test("with no signal one tap is kept on the phone with a camera photo, and both 
   // It may have gone on its own meanwhile, taking the button with it.
   if (await sendNow.isVisible()) await sendNow.click({ timeout: 2000 }).catch(() => undefined);
   await expect(page.getByText(/Terkirim ke meja BNPB dengan nomor LA-/)).toBeVisible({ timeout: 40_000 });
-  const ticket = /LA-\d{6}-\d{2,}/.exec((await page.getByRole("status").textContent()) ?? "")?.[0] as string;
+  const ticket = /LA-\d{6}-\d{2,}/.exec((await page.locator("#point-sent").textContent()) ?? "")?.[0] as string;
   const desk = await deskPage(browser, DESK_CODE, baseURL as string);
   await desk.goto(`/desk/${ticket}`);
   const photos = desk.getByRole("region", { name: "Foto pelapor" });
@@ -275,7 +275,7 @@ test("with no signal the emergency door opens the kept one-tap page, and a kept 
     .toBeNull();
 });
 
-test("a kept report whose id another reporter's report holds is dropped for good, and the next kept report goes", async ({
+test("a kept report whose id another reporter's report holds stays with why and is not sent again, and the next goes", async ({
   page,
   browser,
   baseURL,
@@ -312,9 +312,21 @@ test("a kept report whose id another reporter's report holds is dropped for good
     (reports) => localStorage.setItem("respon-offline-reports", JSON.stringify(reports)),
     [kept(clientId), kept(crypto.randomUUID())],
   );
-  // On the home with signal: that one is refused for good and dropped, and this phone's own goes after it.
+  // On the home with signal: that one is refused for good, and this phone's own goes after it.
   await page.goto("/");
-  await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("respon-offline-reports")), { timeout: 40_000 })
-    .toBeNull();
+  const left = () =>
+    page.evaluate(() =>
+      (
+        JSON.parse(localStorage.getItem("respon-offline-reports") ?? "[]") as { clientId: string; refused?: object }[]
+      ).map((one) => [one.clientId, one.refused !== undefined]),
+    );
+  await expect.poll(left, { timeout: 40_000 }).toEqual([[clientId, true]]);
+  // It is told on the next page too, until its reporter takes it off.
+  await page.reload();
+  const card = page.getByRole("region", { name: "Laporan darurat belum terkirim" });
+  await expect(card.getByRole("button", { name: "Kirim sekarang" })).toHaveCount(0);
+  await card.getByRole("button", { name: "Hapus laporan ini" }).click();
+  await card.getByRole("button", { name: "Ya, hapus" }).click();
+  await expect(page.getByText("Laporan dihapus dari ponsel ini.")).toBeVisible();
+  expect(await left()).toEqual([]);
 });
