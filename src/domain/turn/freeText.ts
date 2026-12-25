@@ -29,7 +29,7 @@ export type FreeTextKind =
   | { readonly kind: "refused"; readonly topic: TopicVerdict }
   // "cek status": the reporter's sent reports are listed, nothing in the draft changes.
   | { readonly kind: "status" }
-  // "tambah foto": the photo card opens again from the review.
+  // "tambah foto" and nothing else: the photo card opens again from the review.
   | { readonly kind: "photos" }
   | { readonly kind: "story" };
 
@@ -37,9 +37,29 @@ const BACK_WORDS = /^(?:kembali|balik|salah pilih|undo)$/i;
 const CANCEL_WORDS = /^(?:batal|batalkan|batalkan laporan)$/i;
 // Matched after tidy(), which leaves one space between words.
 const STATUS_WORDS = /^(?:cek )?status(?: laporan(?: saya)?)?$/i;
-// A wish to add a photo or video, in a short line: "mau foto", "tambahkan foto kejadian", "saya mau foto kok gabisa?".
-const PHOTO_WORDS = /\b(?:foto|gambar|video)\b/i;
-const PHOTO_WISH = /\b(?:mau|ingin|pengen|pingin|tambah(?:kan)?|kirim|upload|unggah|lampirkan|coba|bisa|ada)\b/i;
+// A wish to add a photo or video: "mau foto", "tambahkan foto kejadian", "2 orang luka, saya kirim fotonya".
+const PHOTO_WORDS = /\b(?:foto|gambar|video)(?:nya)?\b/i;
+// "Kirim", "mengirimkan", "ngirim", "nambahin", "lampirkan".
+const SEND = "(?:me|men|meng|n|ng)?(?:kirim|irim|tambah|ambah|unggah|lampir)(?:kan|in)?";
+const PHOTO_WISH = new RegExp(`\\b(?:mau|ingin|pengen|pingin|${SEND}|upload|coba|bisa|ada)\\b`, "i");
+export const wishesPhoto = (text: string): boolean => PHOTO_WORDS.test(text) && PHOTO_WISH.test(text);
+// The words of a wish and nothing else: how it is asked, who asks it, and that it is of what happened. Any other word
+// tells the officers something ("ada foto jenazah"), so the line is read as the story.
+const ONLY_WISH = new RegExp(
+  `^(?:${[
+    "(?:foto|gambar|video)(?:nya)?",
+    "mau|ingin|pengen|pingin|coba|bisa(?:kah)?|ada|minta|mohon|tolong|boleh(?:kah)?|izin|ijin",
+    `${SEND}|upload`,
+    "saya|aku|gue|gw|kami|kita|pak|bu|kak|mas|mbak|min|admin|sigap",
+    "ya|yah|dong|deh|nih|sih|kok|kan|lah|dulu|lagi|juga|dan|atau|untuk|buat|dari|di|yang|sini|ini|itu|sekarang|beberapa",
+    "gimana|bagaimana|cara(?:nya)?|kenapa|apa(?:kah)?|tidak|gak?|gk|nggak?|enggak|tdk|tak|gabisa|belum",
+    "halo|hai|maaf|permisi|oke|ok|makasih|terima|kasih|kejadian(?:nya)?|lokasi(?:nya)?|bencana|lapor(?:an)?",
+  ].join("|")})$`,
+);
+// "Tolong kami, ada fotonya" calls for help.
+const PLEA = /\btolong (?:saya|aku|kami|kita)\b/i;
+const onlyWishesPhoto = (text: string): boolean =>
+  wishesPhoto(text) && !PLEA.test(text) && wordsOf(text).every((word) => ONLY_WISH.test(word));
 
 // What a typed message is, before anything reaches the model: a command, too long, off topic, or a story.
 export function classifyFreeText(text: string): FreeTextKind {
@@ -47,7 +67,7 @@ export function classifyFreeText(text: string): FreeTextKind {
   if (BACK_WORDS.test(words)) return { kind: "back" };
   if (CANCEL_WORDS.test(words)) return { kind: "cancel" };
   if (STATUS_WORDS.test(words)) return { kind: "status" };
-  if (words.length <= 60 && PHOTO_WORDS.test(words) && PHOTO_WISH.test(words)) return { kind: "photos" };
+  if (onlyWishesPhoto(words)) return { kind: "photos" };
   if (text.length > LENGTHS.message.max) return { kind: "tooLong", length: text.length };
   const topic = topicGate(text);
   return topic ? { kind: "refused", topic } : { kind: "story" };

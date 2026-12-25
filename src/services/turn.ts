@@ -53,7 +53,7 @@ import {
   type TurnInput,
   type TurnOutcome,
 } from "../domain/turn/engine";
-import { classifyFreeText } from "../domain/turn/freeText";
+import { classifyFreeText, wishesPhoto } from "../domain/turn/freeText";
 import { nextQuestion } from "../domain/turn/next";
 import { atomically, changedOne, inTurn, type Query, sql } from "../platform/database";
 import type { Principal } from "../ports/identity";
@@ -334,7 +334,7 @@ async function prepare(
         input: { kind: "refused", topic: kind.topic },
         messages: [{ speaker: "reporter", textMasked: maskText(visible(request.text), reporter) }],
       };
-    // At the review a photo wish opens the photo card; anywhere else it is read as the story.
+    // At the review a photo wish alone opens the photo card; anywhere else, and with more in it, it is read as the story.
     if (kind.kind === "photos" && question.kind === "summary")
       return {
         input: { kind: "editGroup", groupId: "photos" },
@@ -359,7 +359,7 @@ async function prepare(
     ];
     if (extraction.reply && extraction.reply !== "none" && extraction.topic === "disaster")
       messages.push({ speaker: "assistant", copyKey: `reply.${extraction.reply}`, params: {}, cardKind: null });
-    return { input: { kind: "story", message, extraction }, messages };
+    return { input: { kind: "story", message, extraction, wishesPhoto: wishesPhoto(message) }, messages };
   }
   if (request.kind === "locate") {
     const reading = readingOf(request.values);

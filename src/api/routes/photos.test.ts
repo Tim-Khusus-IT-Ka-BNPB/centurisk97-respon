@@ -233,6 +233,20 @@ describe("photos", () => {
       speaker: "reporter",
       textMasked: "Saya mau foto kok gabisa?",
     });
+    // A line that tells more is read first: the figure is in the report when the photos open.
+    clock.advance(60_000);
+    const skip = { optionIds: ["cannotSend"] };
+    const again = await phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(reopened.draft, skip));
+    let told = await typed(again.draft, "Ada 2 orang luka, saya mau kirim foto");
+    expect(told.draft.transcript).toContainEqual(expect.objectContaining({ copyKey: "reply.noted" }));
+    // Someone hurt is asked about first.
+    while (told.draft.card.kind === "choice")
+      told = await phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(told.draft, { optionIds: ["unknown"] }));
+    expect(told.draft.card.kind).toBe("photos");
+    const review = await phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(told.draft, skip));
+    expect(JSON.stringify(review.draft.card)).toMatch(
+      /"fieldId":"injured","state":"value","value":{"kind":"count","count":2}/,
+    );
   });
 
   test("a stored file opens for its own device only, and carries none of the photo's metadata", async () => {

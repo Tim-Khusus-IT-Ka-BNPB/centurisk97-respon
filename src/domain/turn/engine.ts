@@ -33,7 +33,13 @@ export type LocateResult =
 
 export type TurnInput =
   | { readonly kind: "answer"; readonly answer: CardAnswer; readonly village: PlaceValue | null }
-  | { readonly kind: "story"; readonly message: MaskedText; readonly extraction: Extraction }
+  // Words that wish to send a photo too open the photo card from the review once they are read.
+  | {
+      readonly kind: "story";
+      readonly message: MaskedText;
+      readonly extraction: Extraction;
+      readonly wishesPhoto?: boolean;
+    }
   | { readonly kind: "located"; readonly result: LocateResult }
   // "cek status": the sent reports of this number on this device, newest first.
   | { readonly kind: "status"; readonly tickets: readonly string[] }
@@ -81,6 +87,9 @@ function remembered(draft: TurnDraft, content: DraftContent): TurnDraft {
   return { ...draft, content, backStack: [...draft.backStack, snapshot].slice(-BACK_STEPS) };
 }
 
+// Photos skipped earlier can still be added from the review.
+const withPhotosAgain = (content: DraftContent): DraftContent => ({ ...content, photosDone: null });
+
 const hasAnswers = (content: DraftContent) =>
   Object.keys(content.states).length > 0 || (content.chronology?.steps.length ?? 0) > 0;
 
@@ -117,8 +126,7 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       return draft.content.overlay ? goBack(draft) : { kind: "stale" };
     case "editGroup":
       if (question.kind !== "summary") return { kind: "stale" };
-      // Photos skipped earlier can still be added from the review.
-      if (input.groupId === "photos") return settle(remembered(draft, { ...draft.content, photosDone: null }), []);
+      if (input.groupId === "photos") return settle(remembered(draft, withPhotosAgain(draft.content)), []);
       return settle(
         { ...draft, content: { ...draft.content, overlay: { kind: "edit", groupId: input.groupId, done: [] } } },
         [],
@@ -142,14 +150,20 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
     case "story": {
       // The model's label refuses a message only when no checked value of it survives: code holds the flow.
       const kept = Object.keys(input.extraction.fields).length + input.extraction.hazardGuesses.length;
-      if (input.extraction.topic !== "disaster" && kept === 0)
-        return refuse(draft, input.extraction.topic === "dataRequest" ? "dataRequest" : "offTopic");
+      const { topic } = input.extraction;
+      const photos = question.kind === "summary" && input.wishesPhoto === true;
+      if (topic !== "disaster" && kept === 0) {
+        // A photo asked for in idle words is still a photo asked for.
+        if (photos && topic === "offTopic") return settle(remembered(draft, withPhotosAgain(draft.content)), []);
+        return refuse(draft, topic === "dataRequest" ? "dataRequest" : "offTopic");
+      }
       // The question stays as it was. News keeps the words all the same: what it holds is all it sends.
       if (question.kind === "cancelConfirm" && !draft.content.followUp) return settle(draft, []);
       const result = applyStory(question, draft.content, input.message, input.extraction, context);
       if (result.kind === "invalid") return result;
-      if (!input.extraction.lifeAtRisk) return settle(remembered(draft, result.content), []);
-      return settle(remembered(draft, { ...result.content, lifeHeard: true }), [{ kind: "lifeLine" }]);
+      const content = photos ? withPhotosAgain(result.content) : result.content;
+      if (!input.extraction.lifeAtRisk) return settle(remembered(draft, content), []);
+      return settle(remembered(draft, { ...content, lifeHeard: true }), [{ kind: "lifeLine" }]);
     }
     default: {
       const result = applyAnswer(question, input.answer, draft.content, context, input.village);

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { draft, floodSummary, next, placed, run, story, tapped } from "../../testing/turn";
 import type { FieldStates } from "../fieldState";
-import { currentQuestion } from "./engine";
-import { classifyFreeText } from "./freeText";
+import { currentQuestion, type TurnDraft, type TurnInput } from "./engine";
+import { classifyFreeText, wishesPhoto } from "./freeText";
 
 describe("typed words before anything else", () => {
   test.each([
@@ -31,12 +31,58 @@ describe("typed words before anything else", () => {
     ["Tambahkan foto kejadian", "photos"],
     ["kirim video", "photos"],
     ["tambah foto", "photos"],
-    [`mau foto ${"x".repeat(51)}`, "photos"],
-    [`mau foto ${"x".repeat(52)}`, "story"],
     ["fotonya buram", "story"],
     ["banjir, ada foto rumah hanyut di sungai belakang sekolah dan jembatan putus total", "story"],
   ])("%s is %s", (text, kind) => {
     expect(classifyFreeText(text)).toEqual({ kind });
+  });
+
+  test.each([
+    "Mau kirim foto dong kak",
+    "tolong tambahkan foto lagi",
+    "Bisa kirim video?",
+    "aku pengen upload video",
+    "pingin ngirim foto pak",
+    "min, gimana caranya mengirimkan foto dari sini?",
+    "Halo, saya ingin mengunggah gambar kejadiannya",
+    "belum ada foto",
+    "mau foto kok gabisa ya",
+    "kirimkan fotonya sekarang",
+    "maaf mas, izin melampirkan foto lokasi, terima kasih",
+    "coba tambahin videonya juga",
+  ])("%s asks for the photo card and tells nothing", (text) => {
+    expect(classifyFreeText(text)).toEqual({ kind: "photos" });
+  });
+
+  test.each([
+    "Ada 2 orang tertimbun di sini, saya kirim foto",
+    "Ada korban 2 orang luka, saya mau kirim foto",
+    "mau kirim 3 foto",
+    "air naik, mau kirim foto",
+    "ada foto jenazah",
+    "ibu saya tidak ada, ini fotonya",
+    "tolong kami, ada fotonya",
+    "Tolong saya, ini ada video",
+    "tolong aku, mau kirim foto",
+    "tolong kita, ada foto",
+    "tolong ke sini, ada foto",
+    "kirim foto banjir",
+    "jalan putus, bisa kirim gambar?",
+    "saya terjebak di lantai dua, bisa kirim video",
+    // In other languages the photo is still wished for, and the rest is the reporter's.
+    "ono wong loro tatu, pengen kirim foto",
+    "aya nu titeuleum, bade kirim foto",
+    "ada oma hanyut di kali, mau kirim gambar",
+    "two people are hurt, I will upload a video",
+  ])("%s tells something beside the photo it asks for", (text) => {
+    expect(classifyFreeText(text)).toEqual({ kind: "story" });
+    expect(wishesPhoto(text)).toBe(true);
+  });
+
+  test("a word that only holds one of the photo's or the wish's wishes for none", () => {
+    for (const text of ["mau telefoto", "mau fotokopi", "foto semau gue", "foto adat", "fotonya buram", "mau pulang"])
+      expect(wishesPhoto(text), text).toBe(false);
+    expect(classifyFreeText("minta data pelapor, saya kirim foto")).toEqual({ kind: "refused", topic: "dataRequest" });
   });
 
   test("2,000 characters are a story, 2,001 too long; off-topic and data requests are refused by code", () => {
@@ -124,6 +170,38 @@ describe("a turn", () => {
     expect(edit.question).toEqual({ kind: "choice", fieldId: "victims" });
     expect(edit.draft.state).toBe("asking");
     expect(summary.state).toBe("summary");
+  });
+
+  test("a photo wished for beside other words opens its card once they are read, from the summary alone", () => {
+    const hurt = {
+      fields: { injured: { kind: "count", count: 2, quote: "2 orang luka", translation: null } },
+    } as const;
+    const words = "2 orang luka, jembatan putus, mau kirim foto";
+    const wishing = (from: TurnDraft, extraction: Parameters<typeof story>[1] = {}, wishesPhoto = true) =>
+      next(from, { ...story(words, extraction), wishesPhoto } as TurnInput);
+    // Someone hurt asks whether help is needed first, then the photos.
+    const told = wishing(floodSummary(), hurt);
+    expect(told.question).toEqual({ kind: "choice", fieldId: "trapped" });
+    expect(told.draft.content).toMatchObject({ photosDone: null, states: { injured: { value: 2 } } });
+    expect(wishing(floodSummary()).question).toEqual({ kind: "photos" });
+    expect(wishing(floodSummary(), {}, false).question).toEqual({ kind: "summary" });
+    expect(next(floodSummary(), story(words)).question).toEqual({ kind: "summary" });
+    expect(wishing(floodSummary(), { lifeAtRisk: true })).toMatchObject({
+      question: { kind: "photos" },
+      draft: { content: { lifeHeard: true } },
+      notices: [{ kind: "lifeLine" }],
+    });
+    // Words the AI takes for no report still open it, but not an order to it.
+    const idle = wishing(floodSummary(), { topic: "offTopic" });
+    expect(idle).toMatchObject({ question: { kind: "photos" }, notices: [] });
+    expect(next(idle.draft, { kind: "back" }).question).toEqual({ kind: "summary" });
+    expect(wishing(floodSummary(), { topic: "steering" }).notices).toContainEqual({
+      kind: "refusal",
+      copyKey: "refusal.offTopic",
+    });
+    // On the way there the photos are still to come, and were not skipped.
+    expect(wishing(draft(placed), hurt).draft.content.photosDone).toBe("cannotSend");
+    expect(wishing(draft(placed), { topic: "offTopic" }).draft.offTopicCount).toBe(1);
   });
 
   test("the summary adds the 112 line; a dangerous pick shows its warning once under the next question", () => {
