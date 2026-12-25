@@ -214,4 +214,28 @@ describe("public pages read on the server", () => {
     expect(screen.getByText(/600/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Muat ulang" }).getAttribute("href")).toBe(`/feed/${card}`);
   });
+
+  test("a post on a card that does not get through keeps the page and what was typed, and reads nothing again", async () => {
+    const acting = (serverAction: () => Promise<unknown>, entries: [string, string][]) =>
+      feedCard.clientAction({ request: post("http://localhost/feed/x", entries), serverAction } as Args);
+    const dropped = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    const written: [string, string][] = [
+      ["intent", "comment"],
+      ["text", "Air surut"],
+    ];
+    const lost = await acting(dropped, written);
+    expect(lost).toEqual({ commentId: null, typed: "Air surut", envelope: null, networkLost: true });
+    const reported = await acting(dropped, [
+      ["intent", "report"],
+      ["commentId", "0123456789abcdef"],
+    ]);
+    expect(reported).toMatchObject({ commentId: "0123456789abcdef", typed: "", envelope: null });
+    const answer = { commentId: null, typed: "Air surut", envelope: SAMPLE_FIELD_ERROR };
+    expect(await acting(async () => answer, written)).toBe(answer);
+    const again = (actionResult: unknown) =>
+      feedCard.shouldRevalidate({ actionResult, defaultShouldRevalidate: true } as Args);
+    expect([again(lost), again(answer), again(undefined)]).toEqual([false, true, true]);
+  });
 });

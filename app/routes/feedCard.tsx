@@ -1,5 +1,5 @@
 import { buttonStyles, Icon } from "@centurisk97/platform/kit";
-import { data, Link, redirect } from "react-router";
+import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Comments } from "../../src/contract/comments";
 import type { MeResponse } from "../../src/contract/draft";
 import type { ErrorEnvelope } from "../../src/contract/errors";
@@ -9,6 +9,7 @@ import { CardComments } from "../components/organisms/CardComments";
 import { EntriesMap, FeedCard, Unavailable } from "../components/organisms/FeedScreen";
 import { Page } from "../components/organisms/Page";
 import { pageMeta } from "../lib/meta";
+import { isLost, LOST, withinTimeout } from "../lib/network";
 import { useText } from "../lib/text";
 import { languageOf, PAGE_TEXTS, pickTexts } from "../lib/texts.server";
 import type { Route } from "./+types/feedCard";
@@ -63,6 +64,18 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   if (response.ok) return redirect(`/feed/${card}?${posted.commentId === null ? "sent" : "reported"}=1#news`, 303);
   const envelope = (await response.json().catch(() => null)) as ErrorEnvelope | null;
   return data({ ...posted, envelope }, { status: response.status });
+}
+
+// With script a post that takes over 15 s, or whose connection drops, keeps the page and the typed words.
+export async function clientAction({ request, serverAction }: Route.ClientActionArgs) {
+  const posted = postOf(await request.clone().formData());
+  const answer = await withinTimeout(serverAction());
+  return isLost(answer) ? { ...posted, envelope: null, ...LOST } : answer;
+}
+
+// A lost post reads nothing again: that read would be lost too, and the page with it.
+export function shouldRevalidate({ actionResult, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  return isLost(actionResult) ? false : defaultShouldRevalidate;
 }
 
 function Gone() {
