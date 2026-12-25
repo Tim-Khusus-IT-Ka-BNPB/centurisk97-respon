@@ -707,14 +707,17 @@ function withHistoryMarks(
   next: TurnDraft,
 ): { readonly draft: TurnDraft; readonly undoneAfter: number | null } {
   // "Lanjutkan mengisi": the question whether to cancel goes with its card, or it would stand there as if it were done.
-  const asked = (before.content as DraftContent).overlay?.kind === "cancelConfirm" && next.content.overlay === null;
-  if (asked && history.at(-1)?.card_kind === "confirm") return { draft: next, undoneAfter: history.length - 1 };
+  const asked =
+    (before.content as DraftContent).overlay?.kind === "cancelConfirm" && history.at(-1)?.card_kind === "confirm";
+  // Where the history stood under it, which words typed at it go back to as well.
+  const stood = history.length - (asked ? 1 : 0);
+  if (asked && next.content.overlay === null) return { draft: next, undoneAfter: stood };
   const previous = before.backStack.at(-1);
   if (next.backStack.length < before.backStack.length)
     // A step stored before the history was marked keeps its lines.
     return { draft: next, undoneAfter: (previous as DraftSnapshot).transcriptSeq ?? null };
   const pushed = next.backStack.at(-1);
   if (pushed === undefined || pushed === previous) return { draft: next, undoneAfter: null };
-  const marked = { ...pushed, transcriptSeq: history.length };
+  const marked = { ...pushed, transcriptSeq: stood };
   return { draft: { ...next, backStack: [...next.backStack.slice(0, -1), marked] }, undoneAfter: null };
 }

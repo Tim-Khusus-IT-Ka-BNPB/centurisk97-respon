@@ -82,8 +82,11 @@ function settle(draft: TurnDraft, notices: TurnNotice[]): TurnOutcome {
   return { kind: "next", draft: { ...draft, state, content: { ...draft.content, danger: null } }, question, notices };
 }
 
+// A step back never asks again whether to cancel: words typed at that question are undone at the one under it.
 function remembered(draft: TurnDraft, content: DraftContent): TurnDraft {
-  const snapshot: DraftSnapshot = { state: draft.state, content: draft.content, asked: draft.asked };
+  const { overlay } = draft.content;
+  const before = overlay?.kind === "cancelConfirm" ? { ...draft.content, overlay: null } : draft.content;
+  const snapshot: DraftSnapshot = { state: draft.state, content: before, asked: draft.asked };
   return { ...draft, content, backStack: [...draft.backStack, snapshot].slice(-BACK_STEPS) };
 }
 
@@ -160,8 +163,6 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
         if (photos && topic === "offTopic") return settle(remembered(draft, withPhotosAgain(draft.content)), []);
         return refuse(draft, topic === "dataRequest" ? "dataRequest" : "offTopic");
       }
-      // The question stays as it was. News keeps the words all the same: what it holds is all it sends.
-      if (question.kind === "cancelConfirm" && !draft.content.followUp) return settle(draft, []);
       const result = applyStory(question, draft.content, input.message, input.extraction, context);
       if (result.kind === "invalid") return result;
       const content = photos ? withPhotosAgain(result.content) : result.content;

@@ -208,6 +208,24 @@ describe("Batal", () => {
     expect(await storedFields(draft.draftId)).toEqual(before);
   });
 
+  test("words typed at its confirm are in the report, and a step back takes them out of the conversation too", async () => {
+    const { phone, draft } = await start();
+    const { draft: summary } = await walkTo(phone, draft, village, { tick });
+    const before = await storedFields(draft.draftId);
+    const confirm = await post(phone, summary, { kind: "cancel" });
+    const words = "Jembatan putus dan listrik padam";
+    const told = await post(phone, confirm.draft, { kind: "freeText", text: words });
+    expect(told.draft.card.kind).toBe("confirm");
+    const closed = await post(phone, told.draft, { kind: "dismiss" });
+    const chronology = _row(closed.draft.card, "chronology")?.value;
+    expect(chronology).toMatchObject({ kind: "chronology", text: expect.stringContaining(`${words}.`) });
+    tick();
+    const undone = await post(phone, closed.draft, { kind: "back" });
+    expect(undone.draft.card.kind).toBe("summary");
+    expect(undone.draft.transcript).toEqual(summary.transcript);
+    expect(await storedFields(draft.draftId)).toEqual(before);
+  });
+
   test("confirmed, it ends the draft and no row holds its answers or transcript", async () => {
     const { phone, draft } = await start();
     const { draft: summary } = await walkTo(phone, draft, village, { tick });

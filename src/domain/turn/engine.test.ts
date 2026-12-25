@@ -137,7 +137,7 @@ describe("a turn", () => {
     });
   });
 
-  test("Batal opens the confirm; kembali, dismiss or a story leave it open or close it with nothing changed; confirm cancels", () => {
+  test("Batal opens the confirm; kembali or dismiss close it with nothing changed, a story is kept and leaves it open; confirm cancels", () => {
     const from = draft(placed, {}, { danger: "x" });
     const asked = next(from, { kind: "cancel" });
     expect(asked.question).toEqual({ kind: "cancelConfirm" });
@@ -149,7 +149,13 @@ describe("a turn", () => {
       }),
     );
     expect(atConfirm).toMatchObject({ question: { kind: "cancelConfirm" }, notices: [] });
-    expect(atConfirm.draft.content.states).toEqual(placed);
+    expect(atConfirm.draft.content).toMatchObject({ states: { dead: { value: 2 } }, told: ["dua meninggal"] });
+    // Undone at the question under it, which a step back opens first.
+    const under = next(atConfirm.draft, { kind: "back" });
+    expect(under.question).toEqual({ kind: "choice", fieldId: "hazardType" });
+    const undone = next(under.draft, { kind: "back" });
+    expect(undone.question).toEqual({ kind: "choice", fieldId: "hazardType" });
+    expect(undone.draft.content.states).toEqual(placed);
     const closed = next(asked.draft, { kind: "back" });
     expect(closed.notices).toEqual([]);
     expect(closed.question).toEqual({ kind: "choice", fieldId: "hazardType" });
