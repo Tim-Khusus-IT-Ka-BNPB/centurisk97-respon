@@ -476,6 +476,17 @@ describe("one tap", () => {
     expect((await tap(phone)).status).toBe(201);
   });
 
+  test("one kept for days by a clock some minutes ahead does not ring, and holds back no tap now", async () => {
+    clock.advance(31 * 60_000);
+    const phone = await boundPhone();
+    const sentAtMs = clock.now() + 6 * 60_000;
+    const kept = { takenAtMs: sentAtMs - 3 * 86_400_000, sentAtMs, clientId: crypto.randomUUID() };
+    const sent = await tap(phone, { ...HERE, ...kept });
+    const { ticketNumber } = sent.json as { ticketNumber: string };
+    expect((await emergencies()).some((one) => one.ticketNumber === ticketNumber)).toBe(false);
+    expect((await tap(phone, { ...HERE, clientId: crypto.randomUUID() })).status).toBe(201);
+  });
+
   test("one kept on the phone for over 14 days reaches the desk and does not ring", async () => {
     clock.advance(31 * 60_000);
     const kept = { takenAtMs: clock.now() - 15 * 86_400_000, sentAtMs: clock.now(), clientId: crypto.randomUUID() };
