@@ -283,6 +283,60 @@ describe("with no signal", () => {
     expect(calls[0]?.body).toMatchObject({ takenAtMs: 1, sentAtMs: expect.any(Number) });
   });
 
+  test("a photo read slowly takes no second one meanwhile, and undoes nothing picked while it is read", async () => {
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Kirim titik lokasi sekarang" }));
+    await screen.findByText(/^Tidak ada sinyal/);
+    let read: (fix: null) => void = () => {};
+    device.fix = new Promise<null>((resolve) => (read = resolve));
+    const input = screen.getByLabelText("Ambil foto");
+    expect(fireEvent.click(input)).toBe(true);
+    fireEvent.change(input, { target: { files: [new File([new Uint8Array(4)], "a.jpg", { type: "image/jpeg" })] } });
+    expect(await screen.findByLabelText("Tunggu sebentar...")).toBe(input);
+    expect(fireEvent.click(input)).toBe(false);
+    fireEvent.change(screen.getByLabelText("Kejadian apa? Boleh dilewati"), { target: { value: "flood" } });
+    await act(async () => read(null));
+    const remove = await screen.findByRole("button", { name: "Hapus foto 1" });
+    const kept = () => JSON.parse(localStorage.getItem("respon-offline-reports") as string)[0];
+    expect(kept()).toMatchObject({ hazardType: "flood", photos: [{ fix: null }] });
+    // The photo taken off takes its button along: focus goes to the way to take another.
+    remove.focus();
+    fireEvent.click(remove);
+    expect(kept().photos).toEqual([]);
+    expect(document.activeElement).toBe(screen.getByLabelText("Ambil foto"));
+  });
+
+  test("a photo read only after its report went follows it, and the page goes on saying it is sent", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    draw();
+    fireEvent.click(await vi.waitFor(() => screen.getByRole("button", { name: "Kirim titik lokasi sekarang" })));
+    await vi.waitFor(() => screen.getByText(/^Tidak ada sinyal/));
+    let read: (fix: null) => void = () => {};
+    device.fix = new Promise<null>((resolve) => (read = resolve));
+    fireEvent.change(screen.getByLabelText("Ambil foto"), {
+      target: { files: [new File([new Uint8Array(4)], "a.jpg", { type: "image/jpeg" })] },
+    });
+    vi.stubGlobal("navigator", { ...navigator, onLine: true });
+    answer(() => Response.json(SENT, { status: 201 }));
+    await act(async () => void dispatchEvent(new Event("online")));
+    const sent = "Terkirim ke meja BNPB dengan nomor LA-241126-01.";
+    await vi.waitFor(() => screen.getByText(sent));
+    await act(async () => read(null));
+    expect(screen.getByText(sent)).toBeTruthy();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(30_000)));
+    const [{ clientId }] = calls.map((one) => one.body) as [{ clientId: string }];
+    expect(calls.map((one) => one.url)).toEqual([
+      "/api/emergencies",
+      "/api/emergencies",
+      `/api/emergencies/${clientId}/photos`,
+    ]);
+    expect(calls[1]?.body).toMatchObject({ clientId });
+    expect(localStorage.getItem("respon-offline-reports")).toBeNull();
+  });
+
   test("camera photos are kept with it, up to 3, and go after it; one refused is said", async () => {
     vi.stubGlobal("navigator", { ...navigator, onLine: false });
     draw();
@@ -325,6 +379,8 @@ describe("with no signal", () => {
     await take();
     await take();
     expect(screen.queryByLabelText("Ambil foto")).toBeNull();
+    // The button to take one is gone with the last there is room for.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Hapus foto 3" }));
     const kept = JSON.parse(localStorage.getItem("respon-offline-reports") as string);
     expect(kept[0].photos).toHaveLength(3);
     expect(kept[0].photos[0]).toEqual({ jpeg: "/9gB", fix: { lat: 5.1, lon: 97, accuracy: 9, readAt: 5 } });

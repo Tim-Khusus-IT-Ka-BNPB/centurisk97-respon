@@ -11,6 +11,7 @@ import { useFocusOnChange, useOnline } from "../../lib/hooks";
 import {
   keepReport,
   keepsTap,
+  keptReports,
   type OfflineReport,
   photoText,
   postKept,
@@ -55,24 +56,27 @@ async function sendPoint(onSending: () => void): Promise<Step> {
 // A press of "Kirim sekarang" shows for at least this long: with no way out it fails before anyone could see it.
 const PRESS_MS = 600;
 
+// What a kept report tells now, from what it told before: a photo is read while the rest is filled in.
+type Change = (change: (now: OfflineReport) => OfflineReport) => boolean;
+
 // Up to 3 photos straight from the camera, kept with the report and sent after it (LR-06). A file
 // that is not a new one, or one the phone cannot read or keep, is named and left out.
-function KeptPhotos({
-  report,
-  onChange,
-}: {
-  readonly report: OfflineReport;
-  readonly onChange: (next: OfflineReport) => boolean;
-}) {
+function KeptPhotos({ report, onChange }: { readonly report: OfflineReport; readonly onChange: Change }) {
   const t = useText();
   const [note, setNote] = useState<string | null>(null);
+  const [taking, setTaking] = useState(false);
   const photos = report.photos ?? [];
+  const room = photos.length < OFFLINE_PHOTOS;
+  // The button pressed goes with its photo, or with the last one there is room for.
+  useFocusOnChange(room ? "take-photo" : `kept-photo-${photos.length}`, photos.length);
   const take = async (file: File | undefined) => {
     if (file === undefined) return;
     if (!isRecentFile(file, Date.now())) return setNote("emergency.offline.photoOld");
+    setTaking(true);
     const [bytes, fix] = await Promise.all([preparePhoto(file), photoFix()]);
+    setTaking(false);
     if (bytes === null) return setNote("emergency.offline.photoBroken");
-    const kept = onChange({ ...report, photos: [...photos, { jpeg: photoText(bytes), fix }] });
+    const kept = onChange((now) => ({ ...now, photos: [...(now.photos ?? []), { jpeg: photoText(bytes), fix }] }));
     setNote(kept ? null : "emergency.offline.photoFull");
   };
   return (
@@ -85,8 +89,9 @@ function KeptPhotos({
             <li key={photo.jpeg.slice(-24)}>
               <button
                 type="button"
+                id={`kept-photo-${index + 1}`}
                 aria-label={t("emergency.offline.removePhoto", { number: index + 1 })}
-                onClick={() => onChange({ ...report, photos: photos.filter((_, at) => at !== index) })}
+                onClick={() => onChange((now) => ({ ...now, photos: photos.filter((_, at) => at !== index) }))}
                 className="relative block aspect-square w-full overflow-hidden rounded-control bg-sunken"
               >
                 <img src={`data:image/jpeg;base64,${photo.jpeg}`} alt="" className="size-full object-cover" />
@@ -98,15 +103,18 @@ function KeptPhotos({
           ))}
         </ul>
       ) : null}
-      {photos.length < OFFLINE_PHOTOS ? (
+      {room ? (
         <label className={buttonStyles({ variant: "secondary", size: "main", className: "cursor-pointer" })}>
           <Icon name="camera" className="size-5" />
-          {t("emergency.offline.takePhoto")}
+          {t(taking ? "emergency.busy" : "emergency.offline.takePhoto")}
           <input
+            id="take-photo"
             type="file"
             accept="image/jpeg"
             capture="environment"
             className="sr-only"
+            aria-disabled={taking ? true : undefined}
+            onClick={(event) => taking && event.preventDefault()}
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = "";
@@ -125,13 +133,7 @@ function KeptPhotos({
 }
 
 // What a kept report may still tell before it goes: its kind, whether anyone is hurt, its photos.
-function KeptDetails({
-  report,
-  onChange,
-}: {
-  readonly report: OfflineReport;
-  readonly onChange: (next: OfflineReport) => boolean;
-}) {
+function KeptDetails({ report, onChange }: { readonly report: OfflineReport; readonly onChange: Change }) {
   const t = useText();
   return (
     <div className="flex flex-col gap-4">
@@ -139,7 +141,7 @@ function KeptDetails({
         <span className="font-semibold">{t("emergency.offline.hazard")}</span>
         <select
           value={report.hazardType ?? ""}
-          onChange={(event) => onChange({ ...report, hazardType: event.target.value || undefined })}
+          onChange={({ target }) => onChange((now) => ({ ...now, hazardType: target.value || undefined }))}
           className="min-h-target rounded-control border border-control bg-surface px-3 text-ink"
         >
           <option value="">{t("emergency.offline.hazardUnknown")}</option>
@@ -159,7 +161,7 @@ function KeptDetails({
               name="victims"
               value={id}
               checked={(report.victims ?? "unknown") === id}
-              onChange={() => onChange({ ...report, victims: id })}
+              onChange={() => onChange((now) => ({ ...now, victims: id }))}
               className="size-5"
             />
             {t(`card.emergency.victims.${id}`)}
@@ -205,12 +207,16 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
     setTrying(false);
     setTries((count) => count + 1);
   };
-  // What the phone could not keep is not shown as kept.
-  const details = (report: OfflineReport) => {
-    const kept = keepReport(report);
-    if (kept) setStep({ kind: "kept", report });
-    return kept;
-  };
+  // What the phone could not keep is not shown as kept. A photo read only after its report went is kept with it
+  // and goes after it, on the same ticket, and the report stays told as sent.
+  const details =
+    (shown: OfflineReport): Change =>
+    (change) => {
+      const report = change(keptReports().find((one) => one.clientId === shown.clientId) ?? shown);
+      const kept = keepReport(report);
+      if (kept) setStep((now) => (now.kind === "sent" ? now : { kind: "kept", report }));
+      return kept;
+    };
   // The tap was on the home: it is taken once, and a page opened again does not send.
   useEffect(() => {
     if (!tapped || started.current) return;
@@ -273,7 +279,7 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
             <p>{t(`emergency.position.${step.reason}`)}</p>
           </Notice>
         ) : null}
-        {step.kind === "kept" ? <KeptDetails report={step.report} onChange={details} /> : null}
+        {step.kind === "kept" ? <KeptDetails report={step.report} onChange={details(step.report)} /> : null}
         {problem === null ? null : (
           <Notice kind={problem.fields.length > 0 ? "error" : "limit"}>
             <p>
