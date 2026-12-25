@@ -95,7 +95,8 @@ function VillageChoice({
         id="missing-villages"
         tabIndex={-1}
         autoFocus={envelope === null}
-        className="mb-2 scroll-mt-40 font-semibold lg:scroll-mt-24"
+        // With the first villages under it.
+        className="mb-2 scroll-mt-40 scroll-mb-48 font-semibold lg:scroll-mt-24"
       >
         {t("missing.place.pick")}
       </legend>
