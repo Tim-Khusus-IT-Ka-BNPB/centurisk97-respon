@@ -14,12 +14,13 @@ const type = (field: HTMLInputElement, value: string) => fireEvent.change(field,
 const send = (field: HTMLInputElement) => act(async () => void fireEvent.submit(field.form as HTMLFormElement));
 
 // Every search sent from the page, in the order they went; the page under it stays as it is.
-function searched(ui: React.ReactNode) {
+function searched(ui: React.ReactNode, hold: () => Promise<unknown> = async () => {}) {
   const words: (string | null)[] = [];
   renderPage(ui, {
     path: "/info",
-    loader: ({ request }) => {
+    loader: async ({ request }) => {
       words.push(new URL(request.url).searchParams.get("q"));
+      await hold();
       return null;
     },
   });
@@ -62,14 +63,28 @@ test.each(["", "   ", " ab "])(
     expect(document.activeElement).toBe(field);
     expect(document.getElementById(field.getAttribute("aria-describedby") as string)?.textContent).toBe(SHORT);
     expect([field.value, words]).toEqual([q, [null]]);
+    // Said until it is no longer so.
+    type(field, "ab");
+    expect(screen.getByRole("alert").textContent).toBe(SHORT);
+    type(field, "abc");
+    expect(screen.queryByRole("alert")).toBeNull();
   },
 );
 
+test("too few letters, as the server says it, is said until there are enough", async () => {
+  searched(<InfoSearch query="ab" refusal="short" />);
+  expect((await screen.findByRole("alert")).textContent).toBe(SHORT);
+  type(await box(), "aba");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test("searched with no signal, nothing is asked and the page says so in place of what it found before", async () => {
+  let held: Promise<unknown> = Promise.resolve();
   const words = searched(
     <InfoSearch query="bogor">
       <p>Kota Bogor</p>
     </InfoSearch>,
+    () => held,
   );
   const field = (await screen.findByRole("searchbox", {
     name: "Kabupaten, kota, kecamatan, atau desa",
@@ -88,7 +103,15 @@ test("searched with no signal, nothing is asked and the page says so in place of
   expect(document.activeElement).toBe(screen.getByText(UNREACHABLE).closest("[tabindex]"));
   // With signal again the same word goes, and its answer takes the notice's place.
   online.mockReturnValue(true);
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Coba lagi" })));
+  let give = () => {};
+  held = new Promise<void>((resolve) => {
+    give = resolve;
+  });
+  retry.focus();
+  await act(async () => fireEvent.click(retry));
+  // Until then the button pressed stays, and says that it asks.
+  expect([retry.textContent, document.activeElement]).toEqual(["Memuat...", retry]);
+  await act(async () => give());
   expect(words).toEqual([null, "aceh"]);
   expect(screen.queryByText(UNREACHABLE)).toBeNull();
   expect(screen.getByText("Kota Bogor")).toBeTruthy();

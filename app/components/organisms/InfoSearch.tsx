@@ -40,18 +40,19 @@ export function InfoSearch({
   const t = useText();
   const waiting = useNavigation().formMethod === "GET" ? t("common.loading") : null;
   const field = useRef<HTMLInputElement>(null);
-  // Refused with nothing sent, on this page alone: the next one brings its own answer.
+  // Refused with nothing sent, on this page alone: it stands until the answer of the next one. Null once what the
+  // page said is put right.
   const { key } = useLocation();
-  const [own, setOwn] = useState<{ readonly key: string; readonly refusal: Refusal } | null>(null);
-  const refused = own?.key === key ? own.refusal : null;
-  const told = refused ?? refusal;
+  const [own, setOwn] = useState<{ readonly key: string; readonly refusal: Refusal | null } | null>(null);
+  const told = own?.key === key ? own.refusal : refusal;
   // At every press: the same words may be there from the one before.
-  useFocusOnChange(refused === "unreachable" ? "info-told" : null, own);
+  useFocusOnChange(told === "unreachable" ? "info-told" : null, own);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     const box = field.current as HTMLInputElement;
     const why = box.value.trim().length < 3 ? "short" : navigator.onLine ? null : "unreachable";
-    setOwn(why === null ? null : { key, refusal: why });
-    if (why !== null) event.preventDefault();
+    if (why === null) return;
+    event.preventDefault();
+    setOwn({ key, refusal: why });
     if (why === "short") box.focus();
   };
   // The word of a search that history brings back shows in the field, unless another is being typed there.
@@ -83,6 +84,9 @@ export function InfoSearch({
                 defaultValue={query}
                 placeholder={change ? t("info.outlook.change") : undefined}
                 aria-describedby={told === "short" ? "info-told" : undefined}
+                onChange={(event) => {
+                  if (told === "short" && event.target.value.trim().length >= 3) setOwn({ key, refusal: null });
+                }}
                 maxLength={60}
                 className="min-h-target w-full bg-transparent ps-10 text-ink outline-none placeholder:text-muted placeholder:opacity-100"
               />
