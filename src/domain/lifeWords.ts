@@ -225,9 +225,30 @@ function around(text: string, match: RegExpExecArray) {
   return { said, before: said.split(",").at(-1) as string, after, next: after.split(CLAUSE)[0] as string };
 }
 
+// A clause of last year or of long ago tells of nobody now: "tahun lalu ada yang meninggal", "dulu pernah ada yang
+// hanyut". Not "lebih parah dari tahun lalu", "anak 5 tahun lalu hanyut" or "tolong dulu".
+const SPOKEN_CLAUSE = /(?:[^,.;:!?]|[,.:](?=\d))+/g;
+const YEARS = `(?:(?:${NUMBER}|beberapa) |se)tahun`;
+const PAST = new RegExp(
+  `(?<!\\b(?:dari|daripada|dr|dibanding|dibandingkan|seperti|kayak|sejak|${NUMBER}|beberapa) )\\btahun (?:lalu|kemarin|kemaren|silam)\\b` +
+    `|\\b${YEARS} (?:yang |yg )(?:lalu|silam)\\b|^ *${YEARS} (?:lalu|silam)\\b|\\b(?:dulu pernah|pernah dulu)\\b|^ *(?:dulu|dahulu)\\b`,
+);
+const NOW =
+  /\b(?:sekarang|skrg|skr|kini|tadi|barusan|baru saja|(?:hari|pagi|siang|sore|malam) ini|semalam|lagi|masih|msh|tolong)\b/;
+// The message for the word rules, with commas in place of what they are not to read, so that all else stays where it is.
+export const saidNow = (message: string): string =>
+  withoutTokens(folded(message)).replace(SPOKEN_CLAUSE, (clause) =>
+    PAST.test(clause) && !NOW.test(clause) ? ",".repeat(clause.length) : clause,
+  );
+
+// Fear alone tells of nothing that happened: "takut ada yang hanyut". Of someone caught or buried it may well be so.
+const FEARED =
+  /\b(?:takut|khawatir|kuatir|cemas)(?:nya)? (?:(?:nanti|nantinya|bakal|bakalan|akan) )*ada (?:(?:yang|yg|korban|orang|warga) )*$/;
+const isFeared = (told: string, next: string): boolean => FEARED.test(told) && !/\blagi\b/.test(next);
+
 // Each word of the message that tells of a life at risk.
 export function lifeWords(message: string): readonly LifeWords[] {
-  const text = withoutTokens(folded(message));
+  const text = saidNow(message);
   return [...text.matchAll(RISK)].flatMap((match) => {
     const { dead, caught, buried, inside, holding, away, lost, dies } = match.groups as Record<
       string,
@@ -240,6 +261,7 @@ export function lifeWords(message: string): readonly LifeWords[] {
     };
     const { said, before, after, next } = around(text, match);
     if (denied(said, after) || FIGURE_OF_SPEECH.test(after)) return [];
+    if (!word.held && isFeared(before, next)) return [];
     if (dead === undefined) {
       const following = holding === undefined && thingAfter(wordsOf(next), word);
       const thing = following === false ? following : (thingBefore(wordsOf(before), word) ?? following);
@@ -268,10 +290,11 @@ const VICTIMS = new RegExp(
 
 // The clause that first tells of people hurt or of victims, whether or not anyone's life is at risk.
 export function victimWords(message: string): string | null {
-  const text = withoutTokens(folded(message));
+  const text = saidNow(message);
   for (const match of text.matchAll(VICTIMS)) {
     const { said, before, after, next } = around(text, match);
     if (denied(said, after) || after.startsWith(`${next}?`)) continue;
+    if (isFeared(before, next) || isFeared(`${before}${match[0]} `, next)) continue;
     const word = { held: false, caught: false, fades: false };
     if (match.groups?.hurt && (thingBefore(wordsOf(before), word) ?? thingAfter(wordsOf(next), word))) continue;
     return `${before}${match[0]}${next}`.trim();

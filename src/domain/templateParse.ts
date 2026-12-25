@@ -1,7 +1,7 @@
 import { UNIT as MEASURE, MONTH } from "./eventTime";
 import type { FieldId } from "./fields/catalogue";
 import type { HazardTypeId } from "./hazards";
-import { type LifeWords, lifeWords, victimWords } from "./lifeWords";
+import { type LifeWords, lifeWords, saidNow, victimWords } from "./lifeWords";
 import { type MaskedText, withoutTokens } from "./masking";
 import { findNumbers } from "./numbers";
 import { folded } from "./text";
@@ -153,7 +153,7 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
 // Reads counts, hazard types and a life at risk from a message without the model, in the model's answer shape,
 // so the same checks keep a value only when its quote holds it.
 export function templateParse(message: MaskedText): unknown {
-  const text = withoutTokens(folded(message));
+  const text = saidNow(message);
   const risks = lifeWords(message);
   const left = withoutRefused(text);
   const counts = COUNT_WORDS.flatMap(([fieldId, words]) => proposed(left, fieldId, words, risks));
@@ -164,7 +164,7 @@ export function templateParse(message: MaskedText): unknown {
     ...(victims === null ? [] : [{ field: "victims", value: "yes", quote: victims }]),
     ...(held ? [{ field: "trapped", value: held.trapped, quote: held.quote }] : []),
   ];
-  const hazardGuesses = HAZARD_WORDS.filter(([, pattern]) => pattern.test(text)).map(([hazardType]) => ({
+  const hazardGuesses = HAZARD_WORDS.filter(([, pattern]) => pattern.test(folded(message))).map(([hazardType]) => ({
     hazardType,
     confidence: 1,
   }));

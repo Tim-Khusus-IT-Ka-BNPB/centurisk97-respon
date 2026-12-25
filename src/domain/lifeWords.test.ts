@@ -186,6 +186,20 @@ describe("words of a life at risk, read by code", () => {
     "keluarga saya di dalam",
     "sekolah roboh banyak murid yang ada di dalam",
     "di dalam masih ada orang",
+    // Fear for oneself, of someone caught, or of more of them.
+    "kami takut hanyut",
+    "khawatir ada yang tertimbun",
+    "takut ada yang hanyut lagi",
+    "takut air naik dan ada yang hanyut",
+    "sudah 2 orang hanyut, takut ada yang meninggal",
+    // Past only in part, or a comparison, an age, a plea.
+    "banjir lebih besar dari tahun lalu ada yang hanyut",
+    "sejak tahun lalu kakek hilang",
+    "anak 5 tahun lalu hanyut",
+    "tahun lalu aman sekarang ada yang hanyut",
+    "tahun lalu tidak begini, ibu saya terjebak",
+    "tolong dulu ada yang terjebak",
+    "dulu aman tapi masih ada yang terjebak",
     "rumah terbakar di dalamnya ada anak",
     "di dalam rumah msh ada bapak saya",
     "tidak dapat sinyal ibu saya hilang",
@@ -370,6 +384,18 @@ describe("words of a life at risk, read by code", () => {
     "gak ada yang di dalam",
     "tidak ada warga di bawah reruntuhan",
     "3 orang di dalam sudah dievakuasi semua",
+    "takut ada yang hanyut",
+    "banjir, kami khawatir nanti ada warga yang hanyut",
+    "takutnya bakal ada korban jiwa",
+    "tahun lalu ada yang meninggal di sini",
+    "di sini tahun kemarin ada yang terjebak",
+    "tahun lalu 1.200 orang hanyut",
+    "5 tahun lalu ada yang hanyut",
+    "banjir. setahun lalu ada yang hanyut",
+    "banjir, 5 tahun yang lalu warga hanyut",
+    "warga di sini 5 tahun yang lalu hanyut",
+    "di jembatan ini dulu pernah ada yang hanyut",
+    "banjir. Dulu ada yang hanyut",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });
@@ -379,6 +405,8 @@ describe("words of a life at risk, read by code", () => {
       { quote: "ibu saya terjebak di atap", at: 27, trapped: "seen", dead: false },
       { quote: "adik hanyut", at: 50, trapped: null, dead: false },
     ]);
+    // What is not read keeps its place.
+    expect(lifeWords("tahun lalu ada yang hanyut. adik hanyut")).toMatchObject([{ quote: "adik hanyut", at: 33 }]);
     expect(lifeWords("ayah saya meninggal")).toEqual([
       { quote: "ayah saya meninggal", at: 10, trapped: null, dead: true },
     ]);
@@ -420,6 +448,8 @@ describe("words of people hurt or of victims, with no life at risk", () => {
     ["tidak ada korban luka, ada korban hilang", "ada korban hilang"],
     ["ada korban? ya ada yang luka", "ya ada yang luka"],
     ["bukan sapi, luka 2 orang", "luka 2 orang"],
+    ["takut ada korban lagi", "takut ada korban lagi"],
+    ["takut ada yang luka lagi", "takut ada yang luka lagi"],
   ])("%s tells of them", (line, quote) => {
     expect(victimWords(line)).toBe(quote);
   });
@@ -445,6 +475,9 @@ describe("words of people hurt or of victims, with no life at risk", () => {
     "ada korbanan",
     "berada korban",
     "terlukalah",
+    "takut ada korban",
+    "takut ada yang luka",
+    "tahun lalu ada korban",
     "banjir",
   ])("%s tells of none", (line) => {
     expect(victimWords(line)).toBeNull();

@@ -133,6 +133,8 @@ describe("reading a message with no model", () => {
 
   test.each([
     ["banjir, rumah kami terendam 50 cm", {}],
+    ["tahun lalu 1.200 orang mengungsi", {}],
+    ["tahun lalu 2 orang meninggal, sekarang 3 orang meninggal", { dead: 3 }],
     ["rumah terendam 1 meter", {}],
     ["rumah terendam 1,5 meter", {}],
     ["rumah terendam 1.5 m", {}],
@@ -205,6 +207,13 @@ describe("reading a message with no model", () => {
     expect(counts("2 rumah hilang, kakek terjebak")).toEqual({});
     expect(counts("hilang 0")).toEqual({ missing: 0 });
     expect(counts("3 rumah terendam")).toEqual({ housesFlooded: 3 });
+  });
+
+  test("a hazard of long ago is still a guess of what is told, and its figures are not", () => {
+    expect(read("tahun lalu banjir 50 rumah terendam")).toMatchObject({
+      fields: {},
+      hazardGuesses: [{ hazardType: "flood" }],
+    });
   });
 
   test("words of a life at risk answer the victims, and who is trapped, as the model's answer does", () => {
