@@ -100,14 +100,14 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
             className="dim-when-hour-unknown flex min-w-0 flex-col gap-1.5 transition-opacity duration-150 motion-reduce:transition-none"
           >
             {(control) => (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* The browser's own time box: digits only, 2131 reads as 21:31, a picker on a phone. */}
                 <Input
                   {...control}
                   type="time"
                   autoComplete="off"
                   defaultValue={hourValue}
-                  className="w-auto min-w-[8.5rem] tabular-nums"
+                  className="w-auto min-w-[min(8.5rem,100%)] tabular-nums"
                 />
                 <span className="text-body text-muted">{card.zone}</span>
               </div>

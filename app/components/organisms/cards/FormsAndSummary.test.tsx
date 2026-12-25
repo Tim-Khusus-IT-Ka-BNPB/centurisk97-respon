@@ -109,6 +109,8 @@ describe("the time card", () => {
     const date = screen.getByLabelText("Tanggal") as HTMLInputElement;
     expect([date.min, date.max]).toEqual(["2026-10-24", "2026-11-23"]);
     expect(screen.getByLabelText("Tidak tahu jamnya").getAttribute("value")).toBe("hourUnknown");
+    // Large letters take the zone to a line of its own, so the page never slides sideways.
+    expect(screen.getByText("WIT").parentElement?.className).toContain("flex-wrap");
   });
 
   test("a refused date focuses the picked day, or the date box when Tanggal lain is picked", async () => {

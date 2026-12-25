@@ -310,7 +310,10 @@ describe("ticket card", () => {
     // Drawn behind the thanks, the card is read from its heading once they are gone.
     const heading = screen.getByRole("heading", { name: "Terima kasih, laporan Anda sudah kami terima" });
     expect(document.activeElement).toBe(heading);
-    expect(screen.getByTestId("ticket-number").textContent).toBe("LA-231126-01");
+    const number = screen.getByTestId("ticket-number");
+    expect(number.textContent).toBe("LA-231126-01");
+    // Whole at any size of letters: it breaks before it is cut.
+    expect(number.className).toContain("wrap-anywhere");
   });
 });
 

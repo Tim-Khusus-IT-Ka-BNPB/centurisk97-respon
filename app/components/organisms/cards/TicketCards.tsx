@@ -269,7 +269,7 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
           </h2>
           <span className="my-1 flex flex-col gap-1">
             <span className="text-on-hero-muted">{t("card.sent.thanks.ticket")}</span>
-            <span className="text-ticket font-bold tabular-nums">{card.ticketNumber}</span>
+            <span className="text-ticket font-bold tabular-nums wrap-anywhere">{card.ticketNumber}</span>
           </span>
           <span className="max-w-[34ch] text-balance text-on-hero-muted">{t("card.sent.contactPromise")}</span>
           <span
@@ -368,7 +368,12 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
             <div className="flex flex-col gap-1">
               <span className="text-meta text-muted">{t("card.sent.number")}</span>
               <p className="flex flex-wrap items-center gap-3">
-                <span id="ticket-number" data-testid="ticket-number" className="text-ticket font-bold tabular-nums">
+                {/* The largest letters break it anywhere: its hyphens alone leave a part wider than a small phone. */}
+                <span
+                  id="ticket-number"
+                  data-testid="ticket-number"
+                  className="min-w-0 text-ticket font-bold tabular-nums wrap-anywhere"
+                >
                   {card.ticketNumber}
                 </span>
                 <CopyButton
