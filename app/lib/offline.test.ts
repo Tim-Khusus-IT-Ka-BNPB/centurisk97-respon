@@ -815,11 +815,12 @@ describe("a wait the service asked for", () => {
 describe("a phone whose clock is wrong", () => {
   const [HOUR, DAY] = [3_600_000, 86_400_000];
   const at = { lat: 5.1, lon: 97, accuracy: 12, readAt: 1 };
-  // A page opened anew knows only what the phone stored, and when the service drew it.
-  const open = async (drawnAtMs: number) => {
+  // A page opened anew knows only what the phone stored, and when the service drew it: just now, or before, as a copy
+  // the worker kept.
+  const open = async (drawnAtMs: number, kept = false) => {
     vi.resetModules();
     const page = await import("./offline");
-    page.noteServiceTime(drawnAtMs);
+    page.noteServiceTime(drawnAtMs, kept);
     return page;
   };
   const told = async (send: () => Promise<unknown>) => {
@@ -836,7 +837,7 @@ describe("a phone whose clock is wrong", () => {
     await open(now);
     // The battery ran flat; the page opened with no signal was kept before the last one.
     vi.setSystemTime(now - 30 * DAY);
-    const offline = await open(now - HOUR);
+    const offline = await open(now - HOUR, true);
     const made = offline.newReport(at, "sender-1");
     expect(made.clockBehind).toBe(true);
     offline.keepReport(made);
@@ -869,7 +870,7 @@ describe("a phone whose clock is wrong", () => {
     const kept = { ...report("a", now - 3 * DAY), clockBehind: true };
     const page = async (waitedMs: number, servedMs = now + waitedMs) => {
       vi.setSystemTime(kept.takenAtMs + waitedMs);
-      return open(servedMs);
+      return open(servedMs, servedMs === now);
     };
     expect((await page(2 * HOUR)).isFresh(kept)).toBe(true);
     expect((await page(2 * HOUR + 1)).isFresh(kept)).toBe(false);
@@ -892,6 +893,28 @@ describe("a phone whose clock is wrong", () => {
     expect(page.newReport(at, "sender-1").clockBehind).toBe(true);
     localStorage.clear();
     expect((await open(0)).newReport(at, "sender-1").clockBehind).toBeUndefined();
+  });
+
+  test("one page drawn by a service whose own clock ran ahead is put right by the next, and by no kept copy", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    const isBehind = (page: { newReport: typeof newReport }) => page.newReport(at, "sender-1").clockBehind === true;
+    expect(isBehind(await open(now + 365 * DAY))).toBe(true);
+    expect(isBehind(await open(now - DAY, true))).toBe(true);
+    expect(isBehind(await open(now))).toBe(false);
+    expect(localStorage.getItem("respon-service-time")).toBe(String(now));
+    // A kept copy is of an earlier time: it raises what is stored, and never lowers it.
+    await open(now + 1, true);
+    await open(now - DAY, true);
+    expect(localStorage.getItem("respon-service-time")).toBe(String(now + 1));
+  });
+
+  test.each(["no time", "Infinity", "1e400", "-5", '{"a":1}'])("a stored time of %s is none", async (stored) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    localStorage.setItem("respon-service-time", stored);
+    expect((await open(now, true)).newReport(at, "sender-1").clockBehind).toBeUndefined();
+    expect(localStorage.getItem("respon-service-time")).toBe(String(now));
   });
 
   test("a phone that stores nothing knows the time for as long as the page is open", async () => {

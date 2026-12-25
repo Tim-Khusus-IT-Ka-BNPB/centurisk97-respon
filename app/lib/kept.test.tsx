@@ -13,10 +13,11 @@ const marks = () => document.head.querySelectorAll('meta[name="respon-kept"]').l
 
 // Each test is a page load of its own: the module, and so the mark, is read anew.
 let useKept: () => boolean = () => false;
+let openedKept: () => boolean = () => false;
 let go: (to: string | number) => void = () => undefined;
 beforeEach(async () => {
   vi.resetModules();
-  ({ useKept } = await import("./kept"));
+  ({ useKept, openedKept } = await import("./kept"));
 });
 afterEach(() => {
   cleanup();
@@ -55,6 +56,8 @@ test("a kept page says so, its mark leaves the head, and the next page reached i
   expect(marks()).toBe(0);
   await to("/info");
   expect(screen.getByText("info fresh")).toBeTruthy();
+  // The document itself is still the kept copy, though its mark is out and another page is in view.
+  expect(openedKept()).toBe(true);
   // Back on the page it opened at, it was asked for again: still fresh.
   await to(-1);
   expect(screen.getByText("feed fresh")).toBeTruthy();
@@ -66,6 +69,14 @@ test("a page the server drew fresh is never kept, even when a mark appears later
   keptMark();
   await to("/info");
   expect(screen.getByText("info fresh")).toBeTruthy();
+  expect(openedKept()).toBe(false);
+});
+
+test("the document is known for a kept copy before its mark is read out", () => {
+  keptMark();
+  expect([openedKept(), marks()]).toEqual([true, 1]);
+  app();
+  expect(screen.getByText("feed kept")).toBeTruthy();
 });
 
 test("the mark is read on the first page even when that page shows no notice", async () => {

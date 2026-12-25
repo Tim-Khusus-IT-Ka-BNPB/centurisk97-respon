@@ -5,12 +5,18 @@ import { useLocation } from "react-router";
 // head nodes it does not know across client navigations, so the mark is read once, when the page is
 // first drawn here, and taken out; the page it opened at is remembered, and the first navigation after
 // it ends it for good: every page reached from there was asked for fresh.
+const mark = () => document.querySelector('meta[name="respon-kept"]');
+let opened: boolean | undefined;
+// Whether this document is the worker's kept copy, whatever page it went on to.
+export const openedKept = (): boolean => {
+  opened ??= mark() !== null;
+  return opened;
+};
 let keptAt: string | null | undefined;
 const read = (key: string) => {
   if (keptAt === undefined) {
-    const mark = document.querySelector('meta[name="respon-kept"]');
-    keptAt = mark === null ? null : key;
-    mark?.remove();
+    keptAt = openedKept() ? key : null;
+    mark()?.remove();
   }
   if (keptAt !== key) keptAt = null;
   return keptAt !== null;

@@ -39,14 +39,16 @@ export type OfflineReport = {
 
 const KEY = "respon-offline-reports";
 
-// The latest time the service gave this phone, with a page it drew, the one that is open or one before it. None was
-// ever later than now, whatever the phone's own clock says.
+// The latest time the service gave this phone, with a page it drew, the one that is open or one before it. It is no
+// later than now, whatever the phone's own clock says. A page that came fresh sets it, so one drawn while the service's
+// own clock was wrong is put right by the next; the worker's kept copy is of an earlier time, and only raises it.
 const SERVED_KEY = "respon-service-time";
 let servedMs = 0;
-export function noteServiceTime(ms: number): void {
-  servedMs = Math.max(servedMs, ms);
+export function noteServiceTime(ms: number, kept: boolean): void {
+  servedMs = ms;
   try {
-    servedMs = Math.max(servedMs, Number(localStorage.getItem(SERVED_KEY)) || 0);
+    const before = Number(localStorage.getItem(SERVED_KEY));
+    if (kept && Number.isFinite(before)) servedMs = Math.max(ms, before);
     localStorage.setItem(SERVED_KEY, String(servedMs));
   } catch {
     // A phone that stores nothing knows it for as long as this page is open.

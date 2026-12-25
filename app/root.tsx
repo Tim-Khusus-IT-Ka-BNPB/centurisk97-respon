@@ -19,7 +19,7 @@ import styles from "./app.css?url";
 import { FailedScreen } from "./components/organisms/FailedScreen";
 import { NavProgress } from "./components/organisms/NavProgress";
 import { FAILED_TEXTS } from "./lib/failedTexts";
-import { useKept } from "./lib/kept";
+import { openedKept, useKept } from "./lib/kept";
 import { noteServiceTime, postKept, postKeptPhoto, sendKept, sendWhileOpen } from "./lib/offline";
 import { followLinksOffline } from "./lib/offlineLinks";
 import { openTappedWarnings } from "./lib/push";
@@ -137,7 +137,7 @@ function useKeptReportsSent() {
 
 export default function App({ loaderData: { drawnAtMs } }: Route.ComponentProps) {
   // Before any part of the page looks at what waits here.
-  useInsertionEffect(() => noteServiceTime(drawnAtMs), [drawnAtMs]);
+  useInsertionEffect(() => noteServiceTime(drawnAtMs, openedKept()), [drawnAtMs]);
   useOfflinePages();
   useEffect(() => followLinksOffline(document), []);
   useEffect(() => openTappedWarnings(), []);
