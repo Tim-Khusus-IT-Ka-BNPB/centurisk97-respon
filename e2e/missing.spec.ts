@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { closeOthers, noSidewaysScroll, ownAddress, speak, syntheticNumber, test } from "./support.ts";
+import { closeOthers, noSidewaysScroll, ownAddress, readFirst, speak, syntheticNumber, test } from "./support.ts";
 
 const DESK_CODE = "seeded-session-desk-officer-local-only";
 
@@ -20,6 +20,7 @@ test("a missing person is reported from the home's door, the desk of the region 
   await expect(page.getByRole("heading", { level: 1, name: "Lapor orang hilang" })).toBeVisible();
 
   // Who reports comes first, then the page again.
+  await readFirst(page);
   await page.getByRole("link", { name: "Isi data pelapor" }).click();
   await expect(page.getByRole("heading", { name: "Data pelapor" })).toBeVisible();
   await page.getByLabel("Warga").check();
@@ -41,7 +42,9 @@ test("a missing person is reported from the home's door, the desk of the region 
   const send = form.getByRole("button", { name: "Kirim laporan orang hilang" });
   await send.click();
   await expect(form.getByLabel("Nama lengkap")).toBeFocused();
-  await expect(form.getByLabel("Nama lengkap")).toBeInViewport({ ratio: 1 });
+  // Its name stands over it, in sight; half a pixel may lie past the edge.
+  for (const part of [form.locator('label[for="name"]'), form.getByLabel("Nama lengkap")])
+    await expect(part).toBeInViewport({ ratio: 0.9 });
   await form.getByLabel("Nama lengkap").fill(name);
   await form.getByLabel("Anak").check();
   await form.getByLabel("Pria").check();

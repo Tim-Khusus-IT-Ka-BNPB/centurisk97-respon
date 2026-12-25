@@ -58,9 +58,14 @@ test("cut off from the service a page stays and says a theme was not kept; one t
   await pressTheme(page, "Pakai tema gelap");
   await (await refreshed).finished();
   await drawn(page, "dark");
-  // Reached with signal, the page is kept by the worker.
+  // Reached with signal, the page is kept by the worker, and anew in the theme picked.
   await expect
-    .poll(() => page.evaluate(async () => Boolean(await caches.match("/help"))), { timeout: 20_000 })
+    .poll(
+      () => page.evaluate(async () => (await (await caches.match("/help"))?.text())?.includes('data-theme="dark"')),
+      {
+        timeout: 20_000,
+      },
+    )
     .toBe(true);
 
   await quiet();
@@ -106,14 +111,16 @@ test.describe("with no service worker", () => {
   // WebKit does not let a test cut off what passes through the service worker.
   test.use({ serviceWorkers: "block" });
 
-  test("a refresh lost after what was done keeps the theme just picked", async ({ page }) => {
+  test("a theme picked stays, and the page with it, when the page cannot be read anew after", async ({ page }) => {
     await page.goto("/help", { waitUntil: "networkidle" });
     await page.route(/\.data/, (route) => (route.request().method() === "GET" ? route.abort() : route.continue()));
+    const lost = page.waitForEvent("requestfailed", (request) => /\.data/.test(request.url()));
     await pressTheme(page, "Pakai tema gelap");
-    await expect(heading(page)).toHaveText("Halaman belum bisa dibuka");
+    await lost;
+    await expect(heading(page)).toHaveText("Bantuan");
     await drawn(page, "dark");
     await page.unroute(/\.data/);
-    await page.getByRole("link", { name: "Muat ulang" }).click();
+    await page.reload();
     await expect(heading(page)).toHaveText("Bantuan");
     await drawn(page, "dark");
   });

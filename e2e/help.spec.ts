@@ -140,16 +140,20 @@ test.describe("with no service worker", () => {
   // WebKit does not let a test cut off what passes through the service worker.
   test.use({ serviceWorkers: "block" });
 
-  test("Muat ulang after a refresh lost mid-search asks again without the term", async ({ page, context }, info) => {
+  test("a theme switched mid-search with the refresh after it lost keeps the search, and sends no term", async ({
+    page,
+    context,
+  }, info) => {
     test.skip(noScript(info), "the search is typed into with script");
     const carried = carrying(context);
     const typedAt = await typeSearch(page);
     await page.route(/\.data/, (route) => (route.request().method() === "GET" ? route.abort() : route.continue()));
+    const lost = page.waitForEvent("requestfailed", (request) => /\.data/.test(request.url()));
     await inMenu(page, "button", "Pakai tema gelap");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Halaman belum bisa dibuka");
-    await page.unroute(/\.data/);
-    await page.getByRole("link", { name: "Muat ulang" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bantuan");
+    await lost;
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(noneFor(page)).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Cari pertanyaan" })).toHaveValue(TERM);
     expect(await carried()).toEqual([]);
     expect(typedAt).not.toContain(TERM);
   });

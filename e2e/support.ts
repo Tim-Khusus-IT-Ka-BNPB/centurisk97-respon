@@ -130,6 +130,10 @@ export async function noSidewaysScroll(page: Page): Promise<void> {
   expect(width, wide.join(" | ")).toBeLessThanOrEqual(screen);
 }
 
+// A person reads a page that just came before pressing on it. The second of two quick presses at one spot is held back
+// (app/lib/strayPress.ts), so a press that may land where the last one did waits that out.
+export const readFirst = (page: Page) => page.waitForTimeout(700);
+
 // Fills the identity and consent form and stores it through the read-back.
 export async function startReport(page: Page, name: string, number: string): Promise<void> {
   await page.goto("/");
@@ -143,6 +147,7 @@ export async function startReport(page: Page, name: string, number: string): Pro
   await expect(page.getByRole("heading", { name: "Periksa nomor Anda" })).toBeVisible();
   await page.getByRole("button", { name: "Ya", exact: true }).click();
   await expect(liveCard(page)).toHaveAttribute("data-card-kind", "placeSearch");
+  await readFirst(page);
 }
 
 // A place searched for once the page has settled: typed while the number's read-back was still

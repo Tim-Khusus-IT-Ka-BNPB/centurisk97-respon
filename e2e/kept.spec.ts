@@ -137,8 +137,9 @@ test("the home's place search with no signal says so and keeps the word, and wit
   await context.setOffline(false);
   await field.fill("bogor");
   await search();
-  await expect(page).toHaveURL(/\/info\?q=bogor$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Info daerah" })).toBeVisible();
+  // The one regency of that name opens at once.
+  await expect(page).toHaveURL(/\/info\?regency=32\.01$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Kab. Bogor" })).toBeVisible();
 });
 
 // "Hapus dari perangkat ini" leaves nothing on the phone that names the reporter: the kept Laporan saya, the

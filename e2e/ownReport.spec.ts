@@ -1,7 +1,16 @@
 import { readFileSync } from "node:fs";
 import { type Browser, type Download, expect, type Page } from "@playwright/test";
 import { PRIVACY } from "../src/domain/privacy.ts";
-import { closeOthers, liveCard, noSidewaysScroll, ownAddress, paced, syntheticNumber, test } from "./support.ts";
+import {
+  closeOthers,
+  liveCard,
+  noSidewaysScroll,
+  ownAddress,
+  paced,
+  readFirst,
+  syntheticNumber,
+  test,
+} from "./support.ts";
 
 const DESK_CODE = "seeded-session-desk-officer-local-only";
 
@@ -137,7 +146,8 @@ test("a sent report is downloaded, added to, and answered by staff, each on its 
   await actions.locator("summary", { hasText: "Balas pelapor" }).click();
   await actions.getByLabel("Balasan", { exact: true }).fill("Terima kasih, tim kami berangkat.");
   await actions.getByRole("button", { name: "Kirim balasan" }).click();
-  await expect(desk.getByRole("status")).toContainText("Balasan tersimpan.");
+  // Beside it, the desk's alarm may say it is on for another report.
+  await expect(desk.getByRole("status").filter({ hasText: "Balasan tersimpan." })).toBeVisible();
   await expect(desk.getByRole("region", { name: "Kabar baru dari pelapor, versi 2" })).toHaveCount(0);
 
   // The reporter sees that there is news, reads it, and stops it.
@@ -148,6 +158,7 @@ test("a sent report is downloaded, added to, and answered by staff, each on its 
   await expect(card).toContainText("3 kabar baru");
   await open.click();
   await expect(page.getByRole("link", { name: "3 kabar baru" })).toBeInViewport();
+  await readFirst(page);
   await page.getByRole("link", { name: "3 kabar baru" }).click();
   const own = page.getByRole("region", { name: /^Kabar petugas/ });
   await expect(own.getByRole("heading", { level: 2 })).toBeInViewport();

@@ -19,14 +19,14 @@ test("a resident finds their regency and reads its three days and the numbers to
   await expect(page.getByRole("main").locator('a[href^="tel:"]')).toHaveCount(3);
   await noSidewaysScroll(page);
   // Another place is searched for from the same page.
-  await page.getByPlaceholder("Ganti wilayah").fill("Aceh");
+  await page.getByPlaceholder("Ganti wilayah").fill("Bandung");
   await page.getByRole("button", { name: "Cari", exact: true }).click();
-  await expect(page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" })).toHaveValue("Aceh");
-  // More of them are listed right under the search, on the screen without scrolling.
+  await expect(page.getByRole("searchbox", { name: "Kabupaten, kota, kecamatan, atau desa" })).toHaveValue("Bandung");
+  // The regency and the city of that name are listed right under the search, on the screen without scrolling.
   const second = page.getByRole("region", { name: "Pilih kabupaten atau kota" }).getByRole("link").nth(1);
   await expect(second).toBeInViewport({ ratio: 1 });
   await second.click();
-  await expect(page).toHaveURL(/\/info\?regency=11\.\d\d$/);
+  await expect(page).toHaveURL(/\/info\?regency=32\.\d\d$/);
 });
 
 // On a short phone the search field and its button are both on the first screen, above the bottom bar,
@@ -53,8 +53,11 @@ for (const [width, height] of [
 }
 
 test("the page of a typed place search is stored by no browser", async ({ page }) => {
-  const answer = await page.goto("/info?q=aceh");
+  const answer = await page.goto("/info?q=bandung");
   expect(answer?.headers()["cache-control"]).toBe("private, no-store");
+  // Nor is the way to the one regency found.
+  const led = await page.request.get("/info?q=aceh", { maxRedirects: 0 });
+  expect([led.status(), led.headers()["cache-control"]]).toEqual([303, "private, no-store"]);
   // A regency's page may be kept by this browser: no rule of no-store on it.
   expect((await page.goto("/info?regency=11.08"))?.headers()["cache-control"] ?? "").not.toContain("no-store");
 });
@@ -106,7 +109,7 @@ test("a typed search is never kept and at most five views of a page are, the new
     string,
     string,
   ];
-  await page.goto("/info?q=aceh");
+  await page.goto("/info?q=bandung");
   for (const view of [a, b, c, d, e]) {
     await page.goto(view);
     await expect.poll(kept).toContain(view);
