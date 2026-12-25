@@ -1,10 +1,23 @@
 import { describe, expect, test } from "vitest";
-import { keptTooLong, LATE_MS, OFFLINE_PHOTOS, offlineMark, offlinePhotoClock, runsBehind, sameClock } from "./offline";
+import {
+  believable,
+  keptTooLong,
+  LATE_MS,
+  OFFLINE_PHOTOS,
+  offlineMark,
+  offlinePhotoClock,
+  runsBehind,
+  sameClock,
+} from "./offline";
 import { DAY_MS, MINUTE_MS } from "./time";
 
 const NOW = Date.UTC(2026, 10, 26, 3);
 
 describe("a report kept on a phone with no signal", () => {
+  test("a time not told is none to believe", () => {
+    expect([believable(undefined, NOW), believable(NOW, NOW)]).toEqual([false, true]);
+  });
+
   test("by a clock that is right, late once it waited more than 2 hours", () => {
     for (const sent of [NOW, NOW + 5 * MINUTE_MS, NOW - LATE_MS / 2]) {
       const saved = sent - LATE_MS;

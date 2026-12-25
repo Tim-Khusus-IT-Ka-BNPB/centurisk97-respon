@@ -156,6 +156,13 @@ describe("the village search", () => {
     expect(document.activeElement).toBe(heading);
   });
 
+  test("says it is looking for the word the page was opened with too, with nothing typed", async () => {
+    await open("/missing?q=uji");
+    reading = never;
+    fireEvent.click(screen.getByRole("button", { name: "Cari desa" }));
+    expect(await screen.findByRole("button", { name: "Memuat..." })).toBeTruthy();
+  });
+
   test("put right while the first is looked for is asked for at once, and what is typed stays", async () => {
     await open("/missing");
     const answers: ((_: MissingLoad) => void)[] = [];

@@ -243,6 +243,9 @@ describe("the one polite status", () => {
       ],
     };
     expect(statusText(t, refused, null, now)).toBe(t("refusal.offTopic"));
+    // Any other line of his is no answer.
+    const other = refused.transcript.map((line) => ({ ...line, copyKey: "group.victims.label", cardKind: null }));
+    expect(statusText(t, { ...refused, transcript: other }, null, now)).toBe("");
     // A warning carries its count: the page says it, never fails on it.
     const warned = {
       ...refused,

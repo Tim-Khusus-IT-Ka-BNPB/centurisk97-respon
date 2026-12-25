@@ -3,6 +3,7 @@ import type { Card } from "../contract/card";
 import { copy } from "../copy";
 import { TRANSLATIONS } from "../copy/translations";
 import { type DraftContent, EMPTY_CONTENT, type Question } from "../domain/turn/content";
+import { SAMPLE_DRAFTS } from "../testing/samples";
 import { type CardContext, cardFor } from "./cards";
 import { decidedInWords, pressedInWords, reopenedInWords } from "./pressed";
 
@@ -36,6 +37,22 @@ describe("words that are a button of the card", () => {
   test("in the reporter's own language too", () => {
     for (const words of TRANSLATIONS.values())
       expect(optionsOf(depth, words["option.waterDepth.knee.label"] as string)).toEqual(["knee"]);
+  });
+
+  test("a button one language has no words for is known by the others", () => {
+    const words = TRANSLATIONS.get("jv") as Record<string, string>;
+    const key = "option.waterDepth.knee.label";
+    const label = words[key] as string;
+    delete words[key];
+    expect(optionsOf(depth, "semata kaki sampai lutut")).toBeNull();
+    expect(optionsOf(depth, "selutut")).toEqual(["knee"]);
+    words[key] = label;
+  });
+
+  test("a place pointed at is confirmed by its button's words", () => {
+    const { card } = SAMPLE_DRAFTS.placeConfirm;
+    expect(optionsOf(card, copy.text("card.placeConfirm.confirm"))).toEqual(["confirm"]);
+    expect(optionsOf(card, "di dekat pasar")).toBeNull();
   });
 
   test("a short yes or no answers a question asked so", () => {

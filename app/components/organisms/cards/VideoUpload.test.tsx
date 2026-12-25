@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { keepUpload, openUpload } from "../../../lib/videoResume";
-import { renderPage } from "../../../testing/render";
+import { renderPage, text } from "../../../testing/render";
 import { browserSeconds, VideoUpload } from "./VideoUpload";
 
 const DRAFT = "11111111-1111-4111-8111-111111111111";
@@ -381,6 +381,17 @@ describe("a video of the scene", () => {
     await pick();
     expect(await screen.findByText(/^Video belum terkirim/)).toBeTruthy();
     fourth.unmount();
+    // One that names no part of it is told in its own words.
+    const whole = invalid("");
+    answer({
+      [`GET ${BASE}`]: { status: 200, body: [] },
+      [`POST ${BASE}`]: { ...whole, body: { ...whole.body, fields: [] } },
+    });
+    const fifth = draw();
+    await waitFor(() => expect(calls).toContain(`GET ${BASE}`));
+    await pick();
+    expect(await screen.findByText(text("error.request.invalidFields"))).toBeTruthy();
+    fifth.unmount();
     // Past the messages of an hour it says how many, and from when again.
     const limit = invalid("");
     const error = { code: "limit.message.hour", copyKey: "limit.message.hour", params: { limit: 150 } };

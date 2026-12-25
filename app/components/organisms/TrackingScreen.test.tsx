@@ -335,6 +335,12 @@ describe("tracking page", () => {
     ).toBeTruthy();
   });
 
+  test("a fault the service names is told as out of reach, never as a report not found", async () => {
+    answer(500, envelope("request.refused"));
+    draw();
+    expect(await screen.findByText(text("tracking.unavailable"))).toBeTruthy();
+  });
+
   test("past the hourly limit it says how many minutes until it opens again", async () => {
     const retry = new Date(Date.now() + 25 * 60_000 - 1000).toISOString();
     answer(429, envelope("limit.address.tracking", { params: { limit: 300 }, retryAt: { utc: retry, zone: "WIB" } }));
