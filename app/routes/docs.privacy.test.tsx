@@ -29,7 +29,7 @@ describe("the privacy page", () => {
     expect(screen.queryByText(/draf uji coba/i)).toBeNull();
     // The change note names this version and what it says anew (its words are Maya's).
     expect(loaderData.texts["privacy.changed.body"]).toMatch(
-      new RegExp(`^Versi ${PRIVACY.version} .*tidak menambah pemakaian data`),
+      new RegExp(`^Versi ${PRIVACY.version} .*menambah satu pemakaian data: jaringan internet`),
     );
     // What the SI estimates, who reads it, and what is sent for it.
     expect(
