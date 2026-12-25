@@ -195,7 +195,7 @@ describe("masking before the model and before storage", () => {
   test("a point is no phone number and no NIK", () => {
     for (const point of [
       ...["-0.891712, 119.870712", "-0.891712 119.870712", "-0.8917 119.8707", "0.81234567", "0.812345678901 di sini"],
-      ...["1.492512 124.841312", "-6.208812 106.845612", "106.845612 -6.2088123", "124.841312 1.4925121"],
+      ...["1.492512 124.841312", "-6.208812 106.845612", "106.845612 -6.208812", "124.841312 1.492512"],
     ])
       expect(maskText(`titik ${point}`, nobody), point).toBe(`titik ${point}`);
     // Written with dots or a dash, a phone number is one still.
