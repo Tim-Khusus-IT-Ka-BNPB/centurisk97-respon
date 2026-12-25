@@ -209,9 +209,10 @@ describe("the draft page", () => {
     renderPage(<LivePage />, {
       loader: () => page({ ...SAMPLE_DRAFTS.numberForm, revision }),
       action: async ({ request }) => {
-        const posted = Object.fromEntries([...(await request.formData())].map(([name, value]) => [name, [`${value}`]]));
+        const unsent = await request.formData();
+        const posted = Object.fromEntries([...unsent].map(([name, value]) => [name, [`${value}`]]));
         await hold;
-        if (lost) return { envelope: null, posted, networkLost: true } satisfies DraftActionData;
+        if (lost) return { envelope: null, posted, unsent, networkLost: true } satisfies DraftAnswer;
         revision += 1;
         return null;
       },
