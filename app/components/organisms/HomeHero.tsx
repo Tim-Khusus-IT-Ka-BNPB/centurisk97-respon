@@ -25,7 +25,7 @@ function Actions({ closed }: { readonly closed: boolean }) {
       <div
         className={cn(
           PART,
-          "row-4 pt-4 pb-2 max-lg:rounded-t-dock max-lg:in-data-[theme=dark]:ring-1 max-lg:in-data-[theme=dark]:ring-line max-lg:md:pt-6 side:pt-4 lg:pt-0",
+          "row-4 pt-4 pb-2 max-lg:rounded-t-dock max-lg:in-data-[theme=dark]:ring-1 max-lg:in-data-[theme=dark]:ring-line max-lg:md:pt-6 abreast:col-span-full side:pt-4 abreast:pe-[calc(40%+0.25rem)] lg:pt-0",
         )}
       >
         <Link
@@ -53,7 +53,13 @@ function Actions({ closed }: { readonly closed: boolean }) {
       </div>
       {/* The calls first, for eye and ear; the emergency report beside them where all three fit on one line. A second
             line is a row of its own, which the first screen does without. */}
-      <section aria-labelledby="emergency-heading" className={cn(PART, "row-[5/7] flex flex-wrap content-start gap-2")}>
+      <section
+        aria-labelledby="emergency-heading"
+        className={cn(
+          PART,
+          "row-[5/7] flex flex-wrap content-start gap-2 abreast:col-2 abreast:row-4 abreast:bg-transparent abreast:ps-1 abreast:pt-4",
+        )}
+      >
         <a
           href={`tel:${t("about.emergency.112")}`}
           aria-label={`${t("about.emergency.112")} ${t("about.emergency.112Label")}`}
@@ -82,7 +88,7 @@ function Actions({ closed }: { readonly closed: boolean }) {
           </span>
         </Link>
       </section>
-      <div className={cn(PART, "row-7 pt-1.5 max-lg:pb-1", closed && "short:rounded-b-dock")}>
+      <div className={cn(PART, "row-7 pt-1.5 abreast:col-span-full max-lg:pb-1", closed && "short:rounded-b-dock")}>
         <Link
           to="/missing"
           aria-labelledby="door-missing"
@@ -111,6 +117,8 @@ const COLUMN = cn(
   "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto_var(--spacing-target-main)]",
   // An older browser knows only the tallest its screen gets.
   "[--screen:100vh] supports-[height:1svh]:[--screen:100svh]",
+  // On its side a phone has the calls beside the report, in one row of the two.
+  "abreast:grid-cols-[3fr_2fr] abreast:grid-rows-[auto_minmax(0,1fr)_auto_auto] abreast:before:[grid-area:1/1/5/3]",
   "before:[grid-area:1/1/6/2] before:h-[calc(var(--screen)-61px-var(--spacing-dock)-env(safe-area-inset-top)-0.25rem)]",
   "lg:flex lg:min-h-[calc(100svh-118px)] lg:flex-col lg:before:hidden",
 );
@@ -118,7 +126,7 @@ const TALLEST = "[@media(min-height:56rem)]:before:[grid-row-end:8]";
 // The country fills its row, never more than its width asks. A short phone draws it in what the words leave it, or not
 // at all: under 3rem it goes to a column of its own beside the empty first one, out of sight.
 const COUNTRY_ROW = cn(
-  "col-1 row-2 max-lg:my-3 max-lg:flex max-lg:flex-col max-lg:justify-center",
+  "col-1 row-2 abreast:col-span-full max-lg:my-3 max-lg:flex max-lg:flex-col max-lg:justify-center",
   "short:my-0 short:h-0 short:min-h-full short:flex-wrap short:overflow-hidden short:before:w-full short:*:mb-2.5",
 );
 // It names a regency at the end of a line, which needs a map of its full size: only where the row, as the words leave
@@ -150,13 +158,13 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
           long && "[@media(min-width:60rem)_and_(max-height:58rem)]:items-start",
         )}
       >
-        <div className="col-1 row-1 px-4 pt-4.5 short:pt-3.5 short:pb-3 md:px-6 md:pt-8 side:pt-3.5 lg:p-0">
+        <div className="col-1 row-1 abreast:col-span-full px-4 pt-4.5 short:pt-3.5 short:pb-3 md:px-6 md:pt-8 side:pt-3.5 lg:p-0">
           <h1
             id="home-heading"
             className={cn(
               "text-headline text-balance low:pt-7 low:text-[min(3rem,4.2vw)] side:text-[2rem]!",
               long &&
-                "lg:text-[min(4.25rem,4.4vw)] [@media(max-width:59.99rem)_and_(max-height:55.99rem)]:text-[min(2.5rem,10vw)]",
+                "lg:text-[min(4.25rem,4.4vw)] [@media(max-width:59.99rem)_and_(max-height:55.99rem)]:text-[min(2.5rem,10vw)] abreast:text-[min(2rem,4.4vw)]!",
             )}
           >
             {ask}
@@ -174,7 +182,7 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
           <Link
             to="/feed?mode=peringatan"
             // Over the map from lg, in the open sea at its top, inside the page's column however much wider the map is.
-            className="group/counts col-1 row-3 mt-1 block rounded-control px-4 pb-3 text-map-text no-underline short:row-8 short:mt-0 short:py-5 md:flex md:items-end md:gap-8 md:px-6 lg:absolute lg:top-2 lg:right-[calc((100%-min(69rem,100vw-3rem))/2)] lg:mt-0 lg:items-start lg:gap-7 lg:p-0"
+            className="group/counts col-1 row-3 abreast:col-span-full mt-1 block rounded-control px-4 pb-3 text-map-text no-underline short:row-8 short:mt-0 short:py-5 md:flex md:items-end md:gap-8 md:px-6 lg:absolute lg:top-2 lg:right-[calc((100%-min(69rem,100vw-3rem))/2)] lg:mt-0 lg:items-start lg:gap-7 lg:p-0"
           >
             <div className="shrink-0">
               <b className="flex items-center gap-1 text-meta text-white underline-offset-4 group-hover/counts:underline">

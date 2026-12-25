@@ -283,6 +283,13 @@
   }
 }
 
+/* On its side and wide enough for the letters: the calls stand beside the report button, both above the bar. */
+@custom-variant abreast {
+  @media (min-width: 35rem) and (max-width: 59.99rem) and (max-height: 30rem) {
+    @slot;
+  }
+}
+
 /* A band from one edge of the screen to the other, inside the column whose width its words keep. */
 @utility bleed {
   margin-inline: calc(50% - 50vw);

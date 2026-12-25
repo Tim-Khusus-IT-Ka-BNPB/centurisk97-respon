@@ -14,14 +14,17 @@ test("the home offers one way to report and BNPB's contacts", async ({ page }) =
   await noSidewaysScroll(page);
 });
 
-// What the home is for is on its first screen, on small phones, a low laptop window and a tablet on its side: the
-// whole question, and the report button clear of a phone's bar. On the small phones also where the question is longest.
+// What the home is for is on its first screen, on small phones, upright and on their side, a low laptop window and a
+// tablet on its side: the whole question, and the report button clear of a phone's bar. On the small phones also where
+// the question is longest.
 test("the home's question and its report button are wholly on the first screen", async ({ page, context }) => {
   const small = [
     [320, 568],
     [360, 640],
     [375, 553],
     [390, 664],
+    [568, 320],
+    [667, 375],
   ] as const;
   const others = [
     [390, 844],
