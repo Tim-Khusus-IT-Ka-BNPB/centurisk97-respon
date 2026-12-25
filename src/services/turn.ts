@@ -55,7 +55,7 @@ import {
   type TurnInput,
   type TurnOutcome,
 } from "../domain/turn/engine";
-import { classifyFreeText, wishesPhoto } from "../domain/turn/freeText";
+import { classifyFreeText, isChatter, wishesPhoto } from "../domain/turn/freeText";
 import { nextQuestion } from "../domain/turn/next";
 import { atomically, changedOne, inTurn, type Query, run, sql } from "../platform/database";
 import type { Principal } from "../ports/identity";
@@ -384,6 +384,8 @@ async function prepare(
       };
     }
     const message = maskText(visible(request.text), reporter);
+    if (isChatter(question, message))
+      return { input: { kind: "chatter" }, messages: [{ speaker: "reporter", textMasked: message }] };
     const extraction = await extractFrom(bindings, draft, content, message, draft.templatesOnly, budget);
     const messages: NewMessage[] = [
       {
@@ -611,7 +613,8 @@ async function namedPlace(
 
 // What Sigap says back before the next question: what it read from the reporter's words, the place
 // they named, and the safety line of a hazard type chosen this turn; for words that changed nothing,
-// that they go to the desk with the report; and for words that answered something else, that the question stays.
+// that they go to the desk with the report; and for words that answered something else, or nothing, that the
+// question stays.
 function acknowledgement(
   before: TurnDraft,
   { draft: after, notices, question }: Pick<Extract<TurnOutcome, { kind: "next" }>, "draft" | "notices" | "question">,
@@ -640,7 +643,10 @@ function acknowledgement(
   )
     lines.push({ speaker: "assistant", copyKey: "reply.kept", params: {}, cardKind: null });
   const asked = { question: nextQuestion(before.content), states: before.content.states };
-  if (facts.length > 0 && leftOpen(asked, { question, states: after.content.states }))
+  if (
+    (facts.length > 0 && leftOpen(asked, { question, states: after.content.states })) ||
+    (input.kind === "chatter" && question.kind !== "summary")
+  )
     lines.push({ speaker: "assistant", copyKey: "reply.stillOpen", params: {}, cardKind: null });
   return lines;
 }

@@ -44,7 +44,8 @@ function neighbourhoodSaid(words: string): Press | null {
 }
 
 const NOTHING_MORE = /^(?:tidak(?: ada)?|lanjut|cukup|selesai|sudah)$/;
-const NO_PHOTO = /^(?:tidak(?: ada| punya| bisa)?(?: kirim| mengirim)?(?: foto(?:nya)?)?|lanjut|lewati|selesai)$/;
+const NO_PHOTO =
+  /^(?:(?:(?:maaf|saya|kami|aku|gue) )*tidak(?: ada| punya| bisa)?(?: kirim| mengirim)?(?: foto(?:nya)?)?|lanjut|lewati|skip|selesai)$/;
 
 // "Ya, batalkan saja", and "gak jadi pak, salah pencet". A "batal" alone asks again: it is what opened the question.
 const LEFT_OUT = "ya|iya|saja|aja|dulu|deh|laporan|laporannya|kabar|kabarnya|ini|pak|bu|min|kak|maaf";
@@ -74,7 +75,7 @@ export function pressedInWords(card: Card, text: string): Press | null {
     case "chronologyReview":
       return NOTHING_MORE.test(words) ? press(["done"]) : null;
     case "photos":
-      return NO_PHOTO.test(words) ? press(card.options.map((option) => option.id)) : null;
+      return NO_PHOTO.test(words.replace(/,/g, "")) ? press(card.options.map((option) => option.id)) : null;
     case "choice": {
       // "Ya" to the one type the story named.
       const guess = card.confirm && YES.includes(words) ? card.options.find((option) => option.guess) : undefined;

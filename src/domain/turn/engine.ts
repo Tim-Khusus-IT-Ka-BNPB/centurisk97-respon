@@ -40,6 +40,8 @@ export type TurnInput =
       readonly extraction: Extraction;
       readonly wishesPhoto?: boolean;
     }
+  // Words to Sigap himself, which tell the officers nothing.
+  | { readonly kind: "chatter" }
   | { readonly kind: "located"; readonly result: LocateResult }
   // "cek status": the sent reports of this number on this device, newest first.
   | { readonly kind: "status"; readonly tickets: readonly string[] }
@@ -139,6 +141,8 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       );
     case "refused":
       return refuse(draft, input.topic);
+    case "chatter":
+      return settle(draft, []);
     case "status": {
       // Answered in the chat; the question on screen stays as it was.
       const copyKey = input.tickets.length > 0 ? "reply.status.list" : "reply.status.none";

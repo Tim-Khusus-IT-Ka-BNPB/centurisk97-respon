@@ -102,6 +102,9 @@ describe("cards with buttons of their own", () => {
   test("no photo, or no more of them, goes on", () => {
     expect(optionsOf(cardOf({ kind: "photos" }), "tidak ada foto")).toEqual(["cannotSend"]);
     expect(optionsOf(cardOf({ kind: "photos" }), "Tidak bisa mengirim foto")).toEqual(["cannotSend"]);
+    for (const text of ["saya tidak punya foto", "maaf, saya gak punya foto", "skip"])
+      expect(optionsOf(cardOf({ kind: "photos" }), text), text).toEqual(["cannotSend"]);
+    expect(optionsOf(cardOf({ kind: "photos" }), "saya lihat longsor")).toBeNull();
     expect(optionsOf(cardOf({ kind: "photos" }, {}, 1), "lanjut")).toEqual(["continue"]);
     expect(optionsOf(cardOf({ kind: "photos" }), "fotonya menyusul")).toBeNull();
   });

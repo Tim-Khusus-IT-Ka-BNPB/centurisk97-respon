@@ -4,7 +4,60 @@ import { type Extraction, validateExtraction } from "../extraction";
 import type { FieldStates, PlaceValue } from "../fieldState";
 import { applyAnswer } from "./answer";
 import { type DraftContent, EMPTY_CONTENT } from "./content";
-import { applyStory, isCorrection } from "./freeText";
+import { applyStory, isChatter, isCorrection } from "./freeText";
+
+describe("words to Sigap himself", () => {
+  const summary = { kind: "summary" } as const;
+  test.each([
+    "sudah benar",
+    "ubah lokasi",
+    "sudah benar semua, kirim",
+    "Lokasinya salah!",
+    "terima kasih banyak",
+    "tunggu sebentar",
+    "tolong hapus laporan ini",
+    "tolong dikirim sekarang",
+    "send it now please",
+    "kirim laporan ini",
+    "kirim",
+    "ok",
+    "Oke pak, sudah saya kirim ya",
+    "skip",
+    "saya tidak punya foto",
+    "thank you very much",
+  ])("%s tells the officers nothing", (text) => {
+    expect(isChatter(summary, text)).toBe(true);
+  });
+
+  test.each([
+    "tolong",
+    "tolong saya",
+    "tolong kirim bantuan",
+    "please",
+    "laporan ini",
+    "sekarang",
+    "tidak ada",
+    "sudah surut",
+    "benar, kakek saya hanyut",
+    "lokasinya di belakang masjid",
+    "kami tunggu",
+    "👍",
+  ])("%s is the story's", (text) => {
+    expect(isChatter(summary, text)).toBe(false);
+  });
+
+  test("are none where they answer the card", () => {
+    const figures = { kind: "numberForm", groupId: "victims", fieldIds: ["dead"] } as const;
+    const time = { kind: "eventTime" } as const;
+    expect(isChatter({ kind: "textQuestion", fieldId: "schoolNames" }, "ok")).toBe(false);
+    expect(isChatter(figures, "gak")).toBe(false);
+    expect(isChatter(figures, "ok")).toBe(true);
+    expect(isChatter(time, "ya sekarang")).toBe(false);
+    expect(isChatter(time, "ok")).toBe(true);
+    expect(isChatter(summary, "ya sekarang")).toBe(true);
+    expect(isChatter(summary, "tidak")).toBe(true);
+  });
+});
 
 describe("a story applied", () => {
   const question = { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "missing"] } as const;

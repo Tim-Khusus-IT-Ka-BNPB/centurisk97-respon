@@ -184,6 +184,33 @@ describe("kembali", () => {
   });
 });
 
+describe("words to Sigap himself", () => {
+  test("are answered on the review and at the photos, and never told to the officers", async () => {
+    const { phone, draft } = await start();
+    const { draft: photos } = await walkTo(phone, draft, village, { tick, stopAt: isCard("photos") });
+    const before = await storedFields(draft.draftId);
+    const nodded = await post(phone, photos, { kind: "freeText", text: "ok" });
+    expect(nodded.draft.card.kind).toBe("photos");
+    expect(nodded.draft.transcript.slice(-3)).toMatchObject([
+      { speaker: "reporter", textMasked: "ok" },
+      { copyKey: "reply.stillOpen" },
+      { cardKind: "photos" },
+    ]);
+    const none = await post(phone, nodded.draft, { kind: "freeText", text: "saya tidak punya foto" });
+    expect(none.draft.card.kind).toBe("summary");
+    tick();
+    const lines = ["sudah benar", "ubah lokasi", "kirim laporan ini", "Terima kasih banyak", "kirim"];
+    let current = none.draft;
+    for (const text of lines) {
+      tick();
+      current = (await post(phone, current, { kind: "freeText", text })).draft;
+      expect(current.card.kind).toBe("summary");
+    }
+    expect(await storedFields(draft.draftId)).toEqual(before);
+    expect(JSON.stringify(current.transcript)).not.toContain("reply.kept");
+  });
+});
+
 describe("Batal", () => {
   test("asks a confirm; its way back, or typed kembali, closes it with every answer unchanged", async () => {
     const { phone, draft } = await start();

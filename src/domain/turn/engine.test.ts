@@ -18,7 +18,9 @@ describe("typed words before anything else", () => {
     ["saya kembali", "story"],
     ["kembali lagi", "story"],
     ["jangan batal", "story"],
-    ["batalkan saja", "story"],
+    ["batalkan saja", "cancel"],
+    ["hapus laporan ini", "cancel"],
+    ["batalkan laporan tadi", "story"],
     ["status", "status"],
     ["Cek status.", "status"],
     ["cek   status laporan", "status"],
@@ -291,6 +293,15 @@ describe("a turn", () => {
     const told = next(asked.draft, missing);
     expect(told.question).toEqual({ kind: "cancelConfirm" });
     expect(next(told.draft, { kind: "back" }).question).toEqual({ kind: "choice", fieldId: "trapped" });
+  });
+
+  test("words to Sigap himself leave the draft as it was, with nothing to undo", () => {
+    for (const from of [floodSummary(), draft(placed)]) {
+      const said = next(from, { kind: "chatter" });
+      expect(said.draft).toEqual(from);
+      expect(said.question).toEqual(currentQuestion(from));
+    }
+    expect(next(draft(placed), { kind: "chatter" }).notices).toEqual([]);
   });
 
   test("a refused message counts; the third turns the draft to templates once, with its own line", () => {

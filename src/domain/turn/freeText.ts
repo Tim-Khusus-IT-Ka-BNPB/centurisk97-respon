@@ -36,7 +36,7 @@ export type FreeTextKind =
   | { readonly kind: "story" };
 
 const BACK_WORDS = /^(?:kembali|balik|salah pilih|undo)$/i;
-const CANCEL_WORDS = /^(?:batal|batalkan|batalkan laporan)$/i;
+const CANCEL_WORDS = /^(?:batal|batalkan(?: saja| aja)?|(?:batalkan|hapus) laporan(?: ini)?)$/i;
 // Matched after tidy(), which leaves one space between words.
 const STATUS_WORDS = /^(?:cek )?status(?: laporan(?: saya)?)?$/i;
 // A wish to add a photo or video: "mau foto", "tambahkan foto kejadian", "2 orang luka, saya kirim fotonya".
@@ -73,6 +73,39 @@ export function classifyFreeText(text: string): FreeTextKind {
   if (text.length > LENGTHS.message.max) return { kind: "tooLong", length: text.length };
   const topic = topicGate(text);
   return topic ? { kind: "refused", topic } : { kind: "story" };
+}
+
+// Words to Sigap himself: a command, a yes or a no to what is on screen, a courtesy.
+const TO_SIGAP = new RegExp(
+  `^(?:${[
+    "(?:di)?(?:kirim|ubah|ganti|edit|hapus|batal|lanjut)(?:kan)?|lewati|tunggu|sebentar|foto(?:nya)?",
+    "send|submit|change|delete|cancel|next|skip|wait",
+    "ya|iya|ok|oke|okay|okey|sip|siap|baik|benar|bener|betul|sudah|udah|cukup|selesai|belum|salah|bukan|jangan",
+    "tidak|gak?|gk|e?ngg?ak?|tdk|tak|yes|no|correct|wrong|done",
+    "terima|kasih|makasih|thanks|thank",
+  ].join("|")})$`,
+);
+// And what goes with them.
+const BESIDE_THEM = new RegExp(
+  `^(?:${[
+    "(?:laporan|lokasi|alamat|data|jawaban|kabar)(?:nya)?|semua(?:nya)?|yang|ini|itu|saya|aku|mau|ingin|punya|mohon",
+    "saja|aja|dulu|sekarang|lagi|banyak|dong|deh|nih|pak|bu|min|kak|mas|mbak|sigap",
+    "it|this|the|my|all|you|now|please|so|much|very|report|location|is",
+  ].join("|")})$`,
+);
+// "Tolong" goes with a command alone: anywhere else it may call for help.
+const PLEASE_DO = /\btolong (?=(?:di)?(?:kirim|ubah|ganti|edit|hapus|batal|tunggu))/g;
+
+// A line of those words alone tells the officers nothing, so it is never the story: "sudah benar semua", "ubah lokasi".
+// Any other word in it makes it one, and so does a card it answers.
+export function isChatter(question: Question, text: string): boolean {
+  if (question.kind === "textQuestion") return false;
+  if (question.kind === "numberForm" && NONE_WORDS.test(spoken(text))) return false;
+  if (question.kind === "eventTime" && namesATime(text)) return false;
+  const words = wordsOf(folded(text).replace(PLEASE_DO, ""));
+  return (
+    words.some((word) => TO_SIGAP.test(word)) && words.every((word) => TO_SIGAP.test(word) || BESIDE_THEM.test(word))
+  );
 }
 
 export type StoryResult =
