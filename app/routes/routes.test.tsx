@@ -107,14 +107,10 @@ describe("route modules", () => {
     const script = document.querySelector("script[nonce]") as HTMLScriptElement;
     expect(script.nonce).toBe("n");
     const reload = vi.fn();
-    new Function("location", script.textContent as string)({ reload });
+    // When it does so by itself: offline.test.tsx.
+    new Function("location", script.textContent as string)({ reload, pathname: "/offline" });
     expect(fireEvent.click(again)).toBe(false);
     expect(reload).toHaveBeenCalledOnce();
-    // Nothing else asks for it but the signal that comes back.
-    dispatchEvent(new Event("offline"));
-    expect(reload).toHaveBeenCalledOnce();
-    dispatchEvent(new Event("online"));
-    expect(reload).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("link", { name: "Ke halaman awal" }).getAttribute("href")).toBe("/");
   });
 
