@@ -170,6 +170,8 @@ describe("place from GPS", () => {
     expect(photos).toContain('capture="environment"');
     const sent = serverHtml({ ...SAMPLE_DRAFTS.sent, card: { ...SAMPLE_DRAFTS.sent.card, rating: 3 } as Card });
     expect(sent).toContain("Lacak laporan");
-    expect(sent).not.toContain("Salin");
+    // Copying needs script: its button is drawn only to keep its room for a page that will run.
+    for (const button of sent.match(/<button[^>]*>(?:(?!<\/button>).)*Salin/g) ?? [])
+      expect(button).toMatch(/class="[^"]*\binvisible noscript:hidden\b/);
   });
 });

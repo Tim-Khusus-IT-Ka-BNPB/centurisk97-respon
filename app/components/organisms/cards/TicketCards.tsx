@@ -1,5 +1,5 @@
 import { ActionRow, buttonStyles, FieldError, Icon, useHydrated, useMountFocus } from "@centurisk97/platform/kit";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Form, Link, useNavigation, useNavigationType, useSearchParams } from "react-router";
 import type { Card } from "../../../../src/contract/card";
 import type { Tracking } from "../../../../src/contract/tracking";
@@ -97,12 +97,16 @@ export function CopyButton({
 }) {
   const hydrated = useHydrated();
   const [copied, setCopied] = useState(false);
-  if (!hydrated) return null;
   return (
     <button
       type="button"
       aria-label={copied ? done : label}
-      className={buttonStyles({ variant: "secondary", size: "min" })}
+      // Its room is there from the first, so what stands under it stays where a way back leads to.
+      className={buttonStyles({
+        variant: "secondary",
+        size: "min",
+        className: hydrated ? undefined : "invisible noscript:hidden",
+      })}
       onClick={async () => {
         const words = document.getElementById(from) as HTMLElement;
         try {
@@ -156,12 +160,13 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
   const onward = useMountFocus<HTMLAnchorElement>(!rating);
   const question = useMountFocus<HTMLHeadingElement>(rating);
   const problem = problemOf(envelope, "rating");
+  const sending = useNavigation().state !== "idle";
   return (
     <div
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="thanks-title"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto navy p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-on-hero"
+      className="fixed inset-0 z-50 flex items-center-safe justify-center overflow-y-auto navy p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-on-hero"
     >
       <NationMap className="pointer-events-none absolute inset-x-0 bottom-[6%] opacity-50 md:opacity-20" />
       {rating ? (
@@ -188,7 +193,8 @@ function ThankYou({ card }: { readonly card: SentCardData }) {
           </p>
           <FieldError id="rating" error={problemText(t, problem)} />
           {networkLost || (envelope !== null && problem === null) ? (
-            <p role="alert">
+            // Not said of a number on its way; its room stays.
+            <p role="alert" className={sending ? "invisible" : undefined}>
               {envelope !== null && isLimit(envelope) ? limitText(t, envelope, Date.now()) : t("card.sent.rate.failed")}
             </p>
           ) : null}
@@ -282,6 +288,10 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
   // Back from the report or its tracking page leads to where the card was left, not to its heading.
   const drawn = useHydrated();
   const [back] = useState(useNavigationType() === "POP" && drawn && !thanking);
+  const headingId = headingIdOf(card);
+  useEffect(() => {
+    if (back) document.getElementById(headingId)?.focus({ preventScroll: true });
+  }, [back, headingId]);
   const files = useReportFiles();
   const link = trackingPath(card.trackingToken);
   const url = `${origin}${link}`;
@@ -300,7 +310,7 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
       <AskCard
         // Drawn behind the thanks, it arrives once they are gone, and is then read from its heading.
         key={String(thanking)}
-        headingId={headingIdOf(card)}
+        headingId={headingId}
         title={t("card.sent.heading")}
         lead={t("card.sent.contactPromise")}
         pose={sigapPose(draft)}
@@ -309,6 +319,12 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
         data-card-kind={card.kind}
         data-card-id={card.cardId}
       >
+        {card.rating === null ? null : (
+          <p className="flex items-center gap-2 text-meta text-muted">
+            <Icon name="circleCheck" className="size-5 shrink-0 text-primary" />
+            {t("card.sent.rate.choice", { n: card.rating })}
+          </p>
+        )}
         {/* Wide: the ticket and its link on the left, the QR on the right. */}
         <div className="grid gap-5 @split:grid-cols-[minmax(0,1fr)_14rem] @split:gap-8">
           <div className="flex min-w-0 flex-col gap-4">
@@ -357,7 +373,11 @@ export function TicketCard({ card }: { readonly card: SentCardData }) {
         <ActionRow>
           <Link
             to={`/reports/${card.ticketNumber}`}
-            className={buttonStyles({ variant: "accent", size: "main", className: "@actions:flex-1" })}
+            className={buttonStyles({
+              variant: "accent",
+              size: "main",
+              className: "@actions:min-w-[12rem] @actions:flex-1",
+            })}
           >
             {t("card.sent.open")}
           </Link>

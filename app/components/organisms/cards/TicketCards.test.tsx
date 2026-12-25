@@ -38,9 +38,14 @@ function autofocused(draft: DraftBody, entry = "/report/d"): (string | null)[] {
 describe("ticket card", () => {
   test("once rated: the number, the QR of the tracking link, the first stage done, tracking and the BPBD to call", async () => {
     draw(withCard({ rating: 4 }));
-    // Drawn by a way back, the card leaves the page where it was left.
+    // Drawn by a way back, the card takes the focus and leaves the page where it was left.
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
     const heading = await screen.findByRole("heading", { name: "Terima kasih, laporan Anda sudah kami terima" });
-    expect(document.activeElement).not.toBe(heading);
+    expect(document.activeElement).toBe(heading);
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    focus.mockRestore();
+    // The rating given is told as kept.
+    expect(screen.getByText("Nilai 4 dari 5")).toBeTruthy();
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.getByTestId("ticket-number").textContent).toBe("LA-231126-01");
     expect(screen.getByRole("img", { name: "Kode QR lacak laporan LA-231126-01" })).toBeTruthy();
