@@ -363,14 +363,21 @@ export async function sendKept(post: Post, postPhoto: PostPhoto, pressedId?: str
   return missed ? sendKept(post, postPhoto, pressedId) : run;
 }
 
-// Until then the service asked this phone to wait with its reports, or with this one alone (Retry-After). Only a press
-// of the button sends sooner. Photos have a wait of their own, so one refused never keeps an emergency here.
-let quietUntilMs = 0;
-const quiet = new Map<string, number>();
-let photosQuietUntilMs = 0;
+// A wait the service asked for (Retry-After) is over once either clock says so: the phone's may be put back meanwhile,
+// and this page's measure may stand still while the phone sleeps.
+type Wait = { readonly clockMs: number; readonly pageMs: number };
+const waitOf = (ms: number): Wait => ({ clockMs: Date.now() + ms, pageMs: performance.now() + ms });
+const isOver = (wait: Wait | undefined): boolean =>
+  wait === undefined || Date.now() >= wait.clockMs || performance.now() >= wait.pageMs;
+
+// What the service asked this phone to wait with: its reports, or one alone. Only a press of the button sends sooner.
+// Photos have a wait of their own, so one refused never keeps an emergency here.
+let allWait: Wait | undefined;
+const oneWaits = new Map<string, Wait>();
+let photosWait: Wait | undefined;
 
 const goesNow = (one: OfflineReport) =>
-  goesByItself(one) && !live.has(one.clientId) && (quiet.get(one.clientId) ?? 0) <= Date.now();
+  goesByItself(one) && !live.has(one.clientId) && isOver(oneWaits.get(one.clientId));
 
 // How long a send may take before the phone keeps what it sent and tries again later: a photo is far larger than a
 // point, and one that did arrive is kept once.
@@ -387,9 +394,9 @@ async function postEmergency(body: {
 }): Promise<Answer<OneTapSent>> {
   const answer = await answered(postJson<OneTapSent>("/emergencies", body));
   if (answer.kind === "refused") {
-    const until = Date.now() + answer.retryAfterMs;
-    if (keepsTap(answer)) quietUntilMs = until;
-    else quiet.set(body.clientId, until);
+    const wait = waitOf(answer.retryAfterMs);
+    if (keepsTap(answer)) allWait = wait;
+    else oneWaits.set(body.clientId, wait);
   }
   return answer;
 }
@@ -433,7 +440,7 @@ export const turnsDownTap = (answer: Answer<unknown>): answer is Refusal =>
 export const postKept = ({ photos: _photos, arrived: _arrived, refused: _refused, ...report }: OfflineReport) =>
   postEmergency({ ...report, sentAtMs: Date.now(), ageMs: measuredAge(report.clientId) });
 export const postKeptPhoto: PostPhoto = async (clientId, index, photo, savedAtMs) => {
-  if (Date.now() < photosQuietUntilMs) return { kind: "unreachable" };
+  if (!isOver(photosWait)) return { kind: "unreachable" };
   const answer = await answered(
     postForm(
       `/emergencies/${clientId}/photos`,
@@ -441,7 +448,7 @@ export const postKeptPhoto: PostPhoto = async (clientId, index, photo, savedAtMs
     ),
     PHOTO_TIMEOUT_MS,
   );
-  if (answer.kind === "refused") photosQuietUntilMs = Date.now() + answer.retryAfterMs;
+  if (answer.kind === "refused") photosWait = waitOf(answer.retryAfterMs);
   return answer;
 };
 
@@ -452,7 +459,7 @@ const RETRY_MS = 30_000;
 export function sendWhileOpen(send: () => Promise<void>): () => void {
   let timer: ReturnType<typeof setTimeout>;
   const attempt = () => {
-    if (keptReports().some(goesNow) && Date.now() >= quietUntilMs) void send();
+    if (keptReports().some(goesNow) && isOver(allWait)) void send();
   };
   const next = () => {
     timer = setTimeout(

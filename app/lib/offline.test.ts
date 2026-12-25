@@ -755,6 +755,51 @@ describe("a photo the service asks to wait with", () => {
   });
 });
 
+describe("a wait the service asked for", () => {
+  // The clock is put 30 days back, or goes on while this page's own measure slept: the other of the two ends the wait.
+  test.each([
+    ["the phone's clock is put back", () => vi.setSystemTime(Date.now() - 30 * 86_400_000), 600_000],
+    ["the phone sleeps through it", () => vi.setSystemTime(Date.now() + 600_000), 0],
+  ])("ends for every report, for one alone and for photos when %s", async (_when, turn, leftMs) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + 86_400_000);
+    // Nothing a test before this one was asked for still holds.
+    vi.stubGlobal("fetch", async () => Response.json(envelope("request.unavailable"), { status: 503 }));
+    await postKept(report("before"));
+    const asked = (code: Parameters<typeof envelope>[0]) => async () =>
+      Response.json(envelope(code), { status: 429, headers: { "retry-after": "600" } });
+    const photo = () => postKeptPhoto("a", 0, { jpeg: "AQ==", fix: null }, 1);
+    vi.stubGlobal("fetch", asked("limit.message.hour"));
+    await photo();
+    const send = vi.fn(async () => undefined);
+    const tried = () => {
+      send.mockClear();
+      sendWhileOpen(send)();
+      return send.mock.calls.length;
+    };
+    // Only the last one asked for all to wait.
+    for (const code of ["limit.oneTap.device", "limit.address.oneTap"] as const) {
+      const one = report(code);
+      keepReport(one);
+      vi.stubGlobal("fetch", asked(code));
+      await postKept(one);
+      if (code === "limit.address.oneTap") dropReport("limit.oneTap.device");
+      expect(tried(), code).toBe(0);
+      turn();
+      // Kept by the clock as it is now, it is not too old to go.
+      keepReport({ ...one, takenAtMs: Date.now() });
+      if (leftMs > 0) {
+        vi.advanceTimersByTime(leftMs - 1);
+        expect(tried(), code).toBe(0);
+        vi.advanceTimersByTime(1);
+      }
+      expect(tried(), code).toBe(1);
+    }
+    vi.stubGlobal("fetch", async () => Response.json({ photos: 1 }));
+    expect((await photo()).kind).toBe("ok");
+  });
+});
+
 describe("a photo kept on the phone", () => {
   test("is kept as text and goes as a JPEG with its place, the phone's offset and its fix", async () => {
     const bytes = Uint8Array.from({ length: 70_000 }, (_, n) => n % 256);
