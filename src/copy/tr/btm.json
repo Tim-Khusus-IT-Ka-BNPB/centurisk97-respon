@@ -2779,6 +2779,7 @@
   "tracking.notFoundHint": "Buka tautan lengkap na dijalo hamu i tingki paboa. Laporan sian ponsel on adong di Laporanku.",
   "tracking.limit": "Halaman lacak naung dibuka {limit} kali i bagasan sajam sian jaringan on. Buka muse dung {minutes} menit.",
   "tracking.unavailable": "Laporan dung so tarjangkau saonari. Sinyal manang layanan targanggu, ndada marmaksud laporan hilang. Halaman on mancoba muse sandiri.",
+  "tracking.still": "Tong so tarjangkau. Periksa sambungan internet, laju muat ulang muse.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Dope tarbaca songon laporan bencana",
   "tracking.waiting.text": "Sistem otomatis ndada mandapot carito bencana i tulisan ni hamu, jadi laporan on dope masuk tu daftar ni petugas.",

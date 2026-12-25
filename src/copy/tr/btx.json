@@ -2779,6 +2779,7 @@
   "tracking.notFoundHint": "Buka tautan si lengkap si kam tima galang erlapor. Laporen i ponsel enda lit i Laporan saya.",
   "tracking.limit": "Halaman lacak enggo ibukai {limit} kali bas sada jam i jaringan enda. Bukaken ka bas {minutes} menit.",
   "tracking.unavailable": "Laporen belum banci idatangi genduari. Sinyal atawa layanan lagi terganggu, la arti na laporen ilang. Kerangen enda ngeco nari ia sendiri.",
+  "tracking.still": "Lenga banci idatangi. Periksa sambungan internet, jenari muat ulang nari.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Lenga ibaca bagi laporen bencana",
   "tracking.waiting.text": "Sistem otomatis la ndatken cerita bencana i tulisen kam, emaka laporen enda lenga masuk i daftar petugas.",

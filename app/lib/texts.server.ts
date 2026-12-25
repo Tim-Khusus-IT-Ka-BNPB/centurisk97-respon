@@ -236,9 +236,7 @@ export const PAGE_TEXTS = {
     "hazardSubtype.",
     "value.eventTime.",
     "card.sent.contact.",
-    // The way to try again, and that it did not reach the report either.
     "failed.reload",
-    "failed.still",
     "error.network.lost",
   ],
   ownReport: [

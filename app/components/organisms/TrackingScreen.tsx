@@ -253,7 +253,7 @@ export function TrackingScreen({ savedAt }: { readonly savedAt: Instant }) {
           <Notice kind="danger">
             <p>{t("tracking.unavailable")}</p>
             <div ref={handOn} className="flex flex-col items-start gap-2">
-              {retried === "failed" ? <p role="alert">{t("failed.still")}</p> : null}
+              {retried === "failed" ? <p role="alert">{t("tracking.still")}</p> : null}
               <Button type="button" onClick={retry} busyLabel={retried === "reading" ? t("tracking.loading") : null}>
                 <Icon name="rotateCw" className="size-5" />
                 {t("failed.reload")}

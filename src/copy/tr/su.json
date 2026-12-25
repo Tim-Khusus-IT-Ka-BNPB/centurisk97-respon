@@ -2780,6 +2780,7 @@
   "tracking.notFoundHint": "Buka tautan lengkep anu Anjeun tampi nalika ngalapor. Laporan tina ponsel ieu aya di Laporan abdi.",
   "tracking.limit": "Kaca lacak parantos dibuka {limit} kali dina sajam ti jaringan ieu. Mangga buka deui dina {minutes} menit.",
   "tracking.unavailable": "Laporan can tiasa dijangkau ayeuna. Sinyal atanapi layanan keur kaganggu, lain hartosna laporan leungit. Kaca ieu nyobian deui nyalira.",
+  "tracking.still": "Tetep acan tiasa dijangkau. Pariksa sambungan internét, teras muat deui.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Dèrèng kabaca minangka laporan bencana",
   "tracking.waiting.text": "Sistem otomatis teu mendak carita bencana dina tulisan Anjeun, janten laporan ieu dèrèng lebet kana daptar petugas.",

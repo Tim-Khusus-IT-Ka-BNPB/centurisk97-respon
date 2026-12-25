@@ -2783,6 +2783,7 @@
   "tracking.notFoundHint": "Open the full link you received when you reported. Reports from this phone are in My reports.",
   "tracking.limit": "The tracking page has been opened {limit} times in one hour from this network. Open it again in {minutes} minutes.",
   "tracking.unavailable": "The report cannot be reached right now. The signal or the service is disrupted, which does not mean the report is lost. This page will try again by itself.",
+  "tracking.still": "It still cannot be reached. Check your internet connection, then reload again.",
   "tracking.status": "Report status",
   "tracking.waiting.title": "Not yet read as a disaster report",
   "tracking.waiting.text": "The automated system did not find an account of a disaster in your text, so this report is not yet on the officers' list.",

@@ -2780,6 +2780,7 @@
   "tracking.notFoundHint": "Bukak tautan langkap nan Sanak tarimo wakatu malapor. Laporan dari ponsel ko ado di Laporan ambo.",
   "tracking.limit": "Halaman lacak alah dibuka {limit} kali dalam satu jam dari jaringan ko. Buka lai dalam {minutes} menit.",
   "tracking.unavailable": "Laporan alun bisa dijangkau kini. Sinyal atau layanan sedang tagangu, bukan berarti laporan hilang. Laman ko mancubo baliak surang.",
+  "tracking.still": "Masih alun bisa dijangkau. Pariso sambungan internet, lalu muek ulang lai.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Alun tabaco sabagai laporan bencana",
   "tracking.waiting.text": "Sistem otomatis indak manamukan carito bencana di tulisan Anda, jadi laporan ko alun masuak daftar patugas.",

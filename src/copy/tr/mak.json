@@ -2779,6 +2779,7 @@
   "tracking.notFoundHint": "Buka'i tautang lengkap nitarimamu ri wattu alapor. Laporan battu ri ponsel anne nia' ri Laporangku.",
   "tracking.limit": "Halaman lacak nibukami {limit} kali ri sijam battu ri jaringan anne. Buka pole ri {minutes} menit.",
   "tracking.unavailable": "Laporan tenapa akkulle nijangkau ri wattu anne. Sinyal atau layanan la'bi' gangguang, tena kana laporan ilang. Halaman anne cobai ulang kamma-kammaya.",
+  "tracking.still": "Tenapa akkulle nijangkau. Pariksai sambungan internet, nampa muat ulang sikali tong.",
   "tracking.status": "Status laporang",
   "tracking.waiting.title": "Tenapa nibaca sebagai laporan bencana",
   "tracking.waiting.text": "Sistem otomatis tena naranggaki carita bencana ri tulisanta, jari laporan ini tenapa tama ri daftar petugas.",

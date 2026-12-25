@@ -2779,6 +2779,7 @@
   "tracking.notFoundHint": "Buka tautan lengkap nang pian tarima wayah malapor. Laporan matan ponsel ini ada di Laporan ulun.",
   "tracking.limit": "Halaman palacak sudah dibuka {limit} kali dalam satu jam dari jaringan ini. Buka pulang dalam {minutes} minit.",
   "tracking.unavailable": "Laporan balum bisa dijangkau wayahini. Sinyal atawa layanan lagi taganggu, bukan artinya laporan hilang. Halaman ini mencoba pulang surang.",
+  "tracking.still": "Masih balum bisa dijangkau. Periksa sambungan internet, lalu muat pulang pulang.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Balum tabaca sabagai laporan bencana",
   "tracking.waiting.text": "Sistem otomatis kada manamui carita bencana di tulisan pian, jadi laporan ini balum masuk daptar patugas.",

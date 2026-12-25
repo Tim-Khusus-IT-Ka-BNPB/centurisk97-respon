@@ -2779,6 +2779,7 @@
   "tracking.notFoundHint": "Buka tautan lengkap sak side terima waktu lapor. Laporan ari ponsel ne arak lek Laporan aku.",
   "tracking.limit": "Halaman lacak wah tebuka {limit} kali dalam siji jam lek jaringan ni. Buka malik dalam {minutes} menit.",
   "tracking.unavailable": "Laporan ndeq kance dijangkau mangkin. Sinyal atau layanan lagiq terganggu, bukan berarti laporan ilang. Halaman ne cobaq malik surut ne.",
+  "tracking.still": "Masih ndekman bae dijangkau. Periksa sambungan internet, terus muat ulang malik.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Ndekman te baca selaku laporan bencana",
   "tracking.waiting.text": "Sistem otomatis ndek temu carite bencana dalem tulisan side, jari laporan ene ndekman masuk daftar petugas.",

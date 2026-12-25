@@ -2779,6 +2779,7 @@
   "tracking.notFoundHint": "Buka tautan si lö faduhu ni'abe ndraugö me wanguma'ö laporan. Laporan moroi ba ponsel da'a so ba Laporan saya.",
   "tracking.limit": "Halaman lacak no ni buka {limit} kali ba jam sambua moroi ba jaringan da'e. Buka lagi ba {minutes} menit.",
   "tracking.unavailable": "Laporan lö tola tejangkau ba ngawalö. Sinyal ma layanan so wa'oya'ö'ö, tenga ba laporan hilang. Halaman da'a mamaigi gasa.",
+  "tracking.still": "Tola lö tejangkau. Maigi sambungan internet, ba muat fakhe.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Lö tö tebaca laporan bencana",
   "tracking.waiting.text": "Sistem otomatis lö ifalua tögi bencana ba sura ndraugö, ena'ö laporan da'e lö tö so ba daftar petugas.",

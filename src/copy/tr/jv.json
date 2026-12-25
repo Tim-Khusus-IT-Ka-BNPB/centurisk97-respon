@@ -2779,6 +2779,7 @@
   "tracking.notFoundHint": "Bikak tautan lengkap ingkang panjenengan tampi nalika nglapor. Laporan saking ponsel menika wonten ing Laporan kula.",
   "tracking.limit": "Kaca nglacak sampun dibikak {limit} kali sajroning setunggal jam saking jaringan menika. Bikak malih sajroning {minutes} menit.",
   "tracking.unavailable": "Laporan dereng saged kajangkau samenika. Sinyal utawi layanan sedang kaganggu, boten ateges laporan ical. Kaca menika nyoba malih piyambak.",
+  "tracking.still": "Taksih dereng saged kajangkau. Mangga dipunpriksa sambungan internet, lajeng muat malih.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Dereng kawaca minangka laporan bencana",
   "tracking.waiting.text": "Sistem otomatis boten manggihaken cariyos bencana ing tulisan Panjenengan, dados laporan punika dereng mlebet daftar petugas.",

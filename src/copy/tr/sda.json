@@ -2779,6 +2779,7 @@
   "tracking.notFoundHint": "Buka tautan kamaya tirampanmi komi tonna ma'lapor. Laporan dio ponsel iate den lan Laporan saya.",
   "tracking.limit": "Halaman lacak mangka dibuka {limit} kali lan misa' jam polo jaringan iate. Bukai pole lan {minutes} menit.",
   "tracking.unavailable": "Laporan tae' mane ma'kullei ditarima attu iate. Sinyal manassa layanan den terganggu, tae' kumua laporan mellala'. Halaman iate ma'cobai pole mesa'na.",
+  "tracking.still": "Tae' pa'ba'tu bisa dijangkau. Periksa sambungan internet, nasangmo muat ulang pole.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Tae'pa' nabaca anna laporan bencana",
   "tracking.waiting.text": "Sistem otomatis tae' mekutana kada-kada bencana lan tulisan kita', jadi laporan iate' tae'pa' tama lan daftar petugas.",

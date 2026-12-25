@@ -2779,6 +2779,7 @@
   "tracking.notFoundHint": "Buka tautan lengkap yang ko terima waktu melapor. Laporan dari hp ini ada di Laporan saya.",
   "tracking.limit": "Halaman lacak su dibuka {limit} kali dalam satu jam dari jaringan ini. Buka lagi dalam {minutes} menit.",
   "tracking.unavailable": "Laporan belum bisa dijangkau sekarang. Sinyal atau layanan sedang terganggu, bukan berarti laporan hilang. Halaman ini coba lagi sendiri.",
+  "tracking.still": "Masih belum bisa dijangkau. Periksa sambungan internet, lalu muat ulang lagi.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Belum terbaca sebagai laporan bencana",
   "tracking.waiting.text": "Sistem otomatis tra temukan cerita bencana di tulisan Anda, jadi laporan ini belum masuk di daftar petugas.",

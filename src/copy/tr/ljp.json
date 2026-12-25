@@ -2779,6 +2779,7 @@
   "tracking.notFoundHint": "Bukak tautan lengkap sai niku terima wattu lapor. Laporan jak ponsel ani wat di Laporan saya.",
   "tracking.limit": "Halaman lacak radu dibuka {limit} kali di dalom sai jam jak jaringan ti. Buka baguk dalom {minutes} menit.",
   "tracking.unavailable": "Laporan lom bisa dijangkau kini. Sinyal atawa layanan lagi terganggu, dang berarti laporan ilang. Halaman ani cuba lagi surang.",
+  "tracking.still": "Masih belum bisa dijangkau. Periksa sambungan internet, terus muat ulang lagi.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Lagi mak terbaca jadi laporan bencana",
   "tracking.waiting.text": "Sistem otomatis mak mendapok cerita bencana di tulisan niku, jadi laporan ani lagi mak masuk daftar petugas.",

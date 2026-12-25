@@ -370,7 +370,7 @@ describe("tracking page", () => {
     answer(503, {});
     await vi.advanceTimersByTimeAsync(30_000);
     const button = await screen.findByRole("button", { name: "Muat ulang" });
-    expect(screen.queryByText(/^Masih belum bisa dibuka/)).toBeNull();
+    expect(screen.queryByText(/^Masih belum bisa dijangkau/)).toBeNull();
     let fail: () => void = () => {};
     vi.stubGlobal("fetch", () => new Promise((_, reject) => (fail = () => reject(new TypeError("offline")))));
     button.focus();
@@ -378,7 +378,7 @@ describe("tracking page", () => {
     expect(button.textContent).toBe("Memuat laporan...");
     expect(screen.getByRole("heading", { level: 1, name: "LA-231126-01" })).toBeTruthy();
     await act(async () => fail());
-    expect(screen.getByRole("alert").textContent).toMatch(/^Masih belum bisa dibuka\./);
+    expect(screen.getByRole("alert").textContent).toMatch(/^Masih belum bisa dijangkau\./);
     expect(button.textContent).toBe("Muat ulang");
     expect(document.activeElement).toBe(button);
     // Read at last: the note goes, and the keyboard goes on to the page, not back to its start.

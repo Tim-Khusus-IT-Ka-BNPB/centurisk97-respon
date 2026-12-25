@@ -2779,6 +2779,7 @@
   "tracking.notFoundHint": "Buka tautan lengkap iya naterimata wettu mappaisseng. Laporan polé ri ponsel iyyaé engka ri Laporangku.",
   "tracking.limit": "Halaman lacak pura ribukka {limit} kali ri laleng sijama polé ri jaringan iyyé. Bukka muto ri laleng {minutes} menit.",
   "tracking.unavailable": "Laporan dé'pa wedding ricapai makkokkoé. Sinyal iyarè layanan engka gangguanna, dé' naiyya sitongenna laporan hilang. Halaman iyyaé mappoba pale ri aléna.",
+  "tracking.still": "Dé' nappa naulle ricapai. Periksai sambungang internet, nainappa muat ulang.",
   "tracking.status": "Status laporan",
   "tracking.waiting.title": "Dé'pa ribaca mancaji laporan bencana",
   "tracking.waiting.text": "Sistem otomatis dé' naruntu' carita bencana ri tulisanta', jaji laporan iyé dé'pa mattama ri daftar petugas.",
