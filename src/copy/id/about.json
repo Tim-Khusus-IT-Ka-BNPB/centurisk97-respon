@@ -26,7 +26,7 @@
   "about.flow.receive.title": "Diterima",
   "about.flow.receive.body": "BPBD kabupaten atau kota tempat kejadian menerima laporan di antreannya. Pusdalops BNPB ikut memantau.",
   "about.flow.check.title": "Ditelaah",
-  "about.flow.check.body": "Petugas membaca dan menelaah isinya. Laporan yang perlu dicek ditelaah Pusdalops dulu, dan laporan dengan nyawa terancam selalu langsung diteruskan.",
+  "about.flow.check.body": "Laporan langsung masuk ke BPBD tempat kejadian, dan Pusdalops BNPB ikut memantau. Petugas membaca dan menelaah isinya. Hanya laporan yang meragukan diperiksa Pusdalops dulu, dan laporan dengan nyawa terancam selalu langsung diteruskan.",
   "about.flow.act.title": "Ditindaklanjuti",
   "about.flow.act.body": "Petugas menangani dan mengabari Anda di halaman lacak. Sesudah ditangani, laporan bisa tampil di Situasi terkini tanpa nama, nomor, dan titik lokasi Anda.",
   "about.trust.title": "Dasar kepercayaan",
