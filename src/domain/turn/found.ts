@@ -24,7 +24,16 @@ const BESIDE =
 const TELLS_ON = new RegExp(`^(?:(?:tapi|tetapi|tp|namun|cuma)\\b|${DONE} tidak ada$)`);
 // Or the search goes on: "sudah pulang semua, pencarian lanjut besok".
 const SOME_LEFT =
-  /\b(?:be?l[uo][mn]|blm|lom|lagi|pencarian(?:nya)?(?! (?:(?:sudah|udah|telah|resmi) )*(?:dihentikan|ditutup|diakhiri|selesai|berakhir|berhenti|usai|stop)\b)|(?:di)?lanjut(?:kan|in)?(?! (?:bersih|beres))|besok|bsk|tinggal|sisa(?:nya)?|kecuali|(?:di|men)?cari|nyari|baru|sebagian|separ(?:uh|oh?))\b/;
+  /\b(?:be?l[uo][mn]|blm|lom|lagi|pencarian(?:nya)?|(?:di)?lanjut(?:kan|in)?|besok|bsk|tinggal|sisa(?:nya)?|kecuali|(?:di|men)?cari|nyari|baru|sebagian|separ(?:uh|oh?))\b/;
+// But not where the message begins or ends with the search over: "udah ketemu semua, pencarian dihentikan". "Dihentikan
+// sementara" is no end.
+const OVER =
+  "pencarian(?:nya)? (?:(?:sudah|udah|telah|resmi) )*(?:dihentikan|ditutup|diakhiri|selesai|berakhir|berhenti|usai|stop)";
+const CLEANS =
+  "(?:di)?lanjut(?:kan|in)? (?:bersih|beres)\\p{L}*(?:[ -](?:(?:bersih|beres)\\p{L}*|lumpur|rumah|puing|jalan|sampah))*";
+const WITH_OVER =
+  "(?: (?:pak|bu|min|kak|mas|mbak|ya|terima|kasih|makasih|alhamdulillah|tadi|pagi|siang|sore|malam|kemarin|hari|ini))*";
+const SEARCH_OVER = new RegExp(`^${OVER}${WITH_OVER} ?[,.;!]|\\b(?:${OVER}|${CLEANS})${WITH_OVER}[ .!]*$`, "gu");
 // "Dua-duanya", "ketiganya" and "1nya" are figures too.
 const OF_THEM = /\b(?:ke|(?:dua|tiga|empat)[ -])?(\d+|dua|tiga|empat)nya\b/g;
 
@@ -60,5 +69,10 @@ export function foundOf(
   const some = found.find(({ figures }) => [...figures].some((one) => one > 0 && one < missing));
   if (some) return { some: some.figures };
   const all = found.find(({ figures }) => [...figures].every((one) => one === missing));
-  return all === undefined || SOME_LEFT.test(folded(words)) ? null : { all: all.clause };
+  return all === undefined ||
+    folded(words)
+      .split(SEARCH_OVER)
+      .some((part) => SOME_LEFT.test(part))
+    ? null
+    : { all: all.clause };
 }
