@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { context, draft, floodSummary, next, placed, run, story, tapped, unknown } from "../../testing/turn";
-import type { FieldStates } from "../fieldState";
+import type { Extraction } from "../extraction";
+import type { FieldState, FieldStates } from "../fieldState";
+import type { DraftContent } from "./content";
 import { currentQuestion, runTurn, type TurnDraft, type TurnInput } from "./engine";
 import { classifyFreeText, wishesPhoto } from "./freeText";
 
@@ -378,6 +380,33 @@ describe("a turn", () => {
     const more = next(from, story("tambah 2 orang meninggal lagi", { fields }));
     expect(more.notices).toContainEqual({ kind: "lifeLine" });
     expect(more.draft.content).toMatchObject({ lifeHeard: true, states: { dead } });
+  });
+
+  test("nobody hurt, told before a danger that is heard since, is asked once more; said beside it, it stands", () => {
+    const words = { state: "none", origin: "quote", quote: "belum ada korban" } as const;
+    const untold = { state: "none", origin: "tappedOption" } as const;
+    const told = floodSummary();
+    const from = (victims: FieldState, extra: Partial<DraftContent> = {}) =>
+      draft({ ...told.content.states, victims }, { state: "summary" }, extra);
+    const heard = (content: TurnDraft, extraction: Partial<Extraction> = {}) =>
+      next(content, story("tolong air makin tinggi", { lifeAtRisk: true, ...extraction }));
+    const asked = heard(from(words));
+    expect(asked.question).toEqual({ kind: "choice", fieldId: "victims" });
+    expect(asked.draft.content.states).not.toHaveProperty("victims");
+    expect(asked.draft.content.lifeHeard).toBe(true);
+    // One tapped says it of that moment, and keeps no danger quiet.
+    expect(heard(from(untold)).draft.content.states.victims).toEqual(untold);
+    expect(next(from(words), story("air makin tinggi")).draft.content.states.victims).toEqual(words);
+    const again = { kind: "options", optionIds: ["noVictims"], quote: "belum ada korban", translation: null } as const;
+    expect(heard(from(words), { fields: { victims: again } }).draft.content.states.victims).toEqual(words);
+    const followUp = { ticketNumber: "LA-1", base: from(words).content.states, photosLeft: 3 };
+    expect(heard(from(words, { followUp })).draft.content.states.victims).toEqual(words);
+    // More people dead than told before are such a danger too.
+    const dead = { state: "value", value: 3, origin: "quote", quote: "3 orang meninggal" } as const;
+    const more = { dead: { kind: "count", count: 2, quote: "2 orang meninggal", translation: null } } as const;
+    const both = draft({ ...told.content.states, dead, victims: words }, { state: "summary" });
+    const lost = next(both, story("tambah 2 orang meninggal lagi", { fields: more }));
+    expect(lost.draft.content.states).not.toHaveProperty("victims");
   });
 
   test("words to Sigap himself leave the draft as it was, with nothing to undo", () => {

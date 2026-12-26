@@ -20,7 +20,7 @@ import { type MaskedText, withoutTokens } from "../masking";
 import { isCorrecting, refusedFields, tellsMoreOf, withoutRefused } from "../templateParse";
 import { folded, spoken, tidy, wordsOf } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
-import { RISK_COUNTS } from "../triage";
+import { RISK_COUNTS, toldUnhurt } from "../triage";
 import { versionChanges } from "../versions";
 import { type DraftContent, type Question, questionFields } from "./content";
 import { type AnswerContext, chronologyWithWords, noteOf } from "./forms";
@@ -428,6 +428,11 @@ export function applyStory(
   const own = questionFields(question);
   if (overlay?.kind === "edit" && changed.some((fieldId) => own.includes(fieldId)))
     overlay = { ...overlay, done: [...overlay.done, ...own] };
+  const now: Partial<Record<FieldId, FieldState>> = { ...content.states, ...states };
+  // "Belum ada korban" says nothing of a danger told of later: whether anyone is hurt is asked once more. A sent
+  // report keeps it, as its news rings by itself.
+  const isHeard = extraction.lifeAtRisk || moreAtRisk;
+  if (isHeard && !base && !extraction.fields.victims && toldUnhurt(now)) delete now.victims;
   let kept: Pick<DraftContent, "timeRead"> = {};
   const typed = { atMs: context.nowMs, quote: message };
   if (told !== undefined) kept = { timeRead: alone ? { words: timeWords, atMs: context.nowMs } : null };
@@ -441,7 +446,7 @@ export function applyStory(
     kind: "applied",
     content: {
       ...content,
-      states: { ...content.states, ...states },
+      states: now,
       guesses,
       overlay,
       ...(victims && content.emergency ? { emergency: { victims: "yes" } } : {}),
