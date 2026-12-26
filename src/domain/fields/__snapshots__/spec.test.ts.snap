@@ -89,7 +89,6 @@ exports[`field spec ids > fields, groups and options, in asking order 1`] = `
   {
     "exceptFor": [
       "drought",
-      "tidalWaveAbrasion",
     ],
     "group": "rescue",
     "id": "trapped",

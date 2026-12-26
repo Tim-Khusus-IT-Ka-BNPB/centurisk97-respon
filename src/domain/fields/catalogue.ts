@@ -100,7 +100,7 @@ export const FIELDS = [
     options: TRAPPED,
     parent: "victims",
     keptOnceAnswered: true,
-    exceptFor: ["drought", "tidalWaveAbrasion"],
+    exceptFor: NOT_FOR_DROUGHT,
   },
   {
     id: "medicalHelp",

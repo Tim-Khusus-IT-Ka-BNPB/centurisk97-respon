@@ -1526,6 +1526,7 @@
   "field.trapped.question.earthquake": "Are there still people trapped under rubble who need to be rescued now?",
   "field.trapped.question.flood": "Are there still people trapped or swept away by water who need to be rescued now?",
   "field.trapped.question.tsunami": "Are there still people trapped or swept away by water who need to be rescued now?",
+  "field.trapped.question.tidalWaveAbrasion": "Are there still people trapped or swept away by water who need to be rescued now?",
   "field.trapped.question.buildingFire": "Are there still people trapped inside the building?",
   "field.trapped.question.volcanicEruption": "Are there still people trapped near the mountain who need to be rescued now?",
   "field.trapped.question.forestFire": "Are there people surrounded by fire who need to be rescued now?",

@@ -1523,6 +1523,7 @@
   "field.trapped.question.earthquake": "Adakah masih ada orang yang tertimpa runtuhan dan perlu diselamatkan sekarang?",
   "field.trapped.question.flood": "Adakah masih ada orang yang terperangkap atau terhanyut air dan perlu diselamatkan sekarang?",
   "field.trapped.question.tsunami": "Adakah masih ada orang yang terperangkap atau terhanyut air dan perlu diselamatkan sekarang?",
+  "field.trapped.question.tidalWaveAbrasion": "Adakah masih ada orang yang terperangkap atau terhanyut air dan perlu diselamatkan sekarang?",
   "field.trapped.question.buildingFire": "Adakah masih ada orang yang terperangkap di dalam bangunan?",
   "field.trapped.question.volcanicEruption": "Adakah masih ada orang yang terperangkap di dekat gunung dan perlu diselamatkan sekarang?",
   "field.trapped.question.forestFire": "Adakah ada orang yang dikepung api dan perlu diselamatkan sekarang?",

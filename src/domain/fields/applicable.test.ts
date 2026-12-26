@@ -123,6 +123,8 @@ describe("completeness", () => {
       has({ ...landslide, medicalHelp: { state: "confirmedUnknown", origin: "tappedOption" } }, "medicalHelp"),
     ).toBe(true);
     expect(has({ hazardType: tapped("drought"), victims: tapped("yes") }, "trapped")).toBe(false);
+    // Waves strand people as a flood does.
+    expect(has({ hazardType: tapped("tidalWaveAbrasion"), trapped: tapped("seen") }, "trapped")).toBe(true);
   });
 
   test("a parent above 0 adds its follow-up to the count", () => {
