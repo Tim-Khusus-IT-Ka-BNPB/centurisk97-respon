@@ -1,6 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
-import { type DeskReport, deskEmergenciesSchema, deskReportSchema, deskSummarySchema } from "../../contract/desk";
+import {
+  type DeskReport,
+  deskEmergenciesSchema,
+  deskQueueSchema,
+  deskReportSchema,
+  deskSummarySchema,
+} from "../../contract/desk";
 import type { DraftBody } from "../../contract/draft";
 import type { Database } from "../../platform/database";
 import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
@@ -128,6 +134,22 @@ describe("news of a life at risk rings", () => {
       status: "under_review",
       triage: { tier: "darurat" },
     });
+  });
+
+  test("on a one-tap emergency its victims are known from then on; a report of its own has none to put right", async () => {
+    const { phone, ticket } = await calm();
+    const tapped = await phone.call("POST", "/emergencies", { lat: 5.14705, lon: 97.0482, accuracyM: 12 });
+    const { ticketNumber } = tapped.json as { ticketNumber: string };
+    const queued = async (one: string) =>
+      deskQueueSchema
+        .parse((await desk().call("GET", "/desk/reports")).json)
+        .items.find((item) => item.ticketNumber === one)?.emergency;
+    await news(phone, ticketNumber, "jalan utama putus");
+    expect(await queued(ticketNumber)).toEqual({ kind: "oneTap", victims: "unknown" });
+    await news(phone, ticketNumber, "dua orang meninggal");
+    expect(await queued(ticketNumber)).toEqual({ kind: "oneTap", victims: "yes" });
+    await news(phone, ticket, "dua orang meninggal");
+    expect(await queued(ticket)).toBeNull();
   });
 
   test("again for one more, but not for what the report told before, and not for other news", async () => {

@@ -130,7 +130,10 @@ export async function sendFollowUpDraft(db: Database, news: News, at: Date): Pro
         officer_regency, officer_position, privacy_version, consent_agreed_at, ${news.completePercent}, ${at}
       from report_version where report_id = ${report.reportId} and version = ${report.versions}`,
     changedOne,
+    // The desk's queue and header read an emergency's victims here.
     sql`update report set hazard_type = ${news.hazardType},
+        emergency_victims = case when emergency is not null and ${news.states.victims?.state === "value"} then 'yes'
+          else emergency_victims end,
         news_alarm_at = case when ${news.rings} then ${at} else news_alarm_at end
       where id = ${report.reportId}`,
     sql`insert into ticket_history (ticket_number, from_status, to_status, actor, at, event, detail)
