@@ -77,6 +77,55 @@ describe("topic gate", () => {
     }
   });
 
+  test.each([
+    // Who sends data, or names the agency that has it, asks for none.
+    "assalamualaikum pak saya mau kirim data ke bnpb 12 rumah rusak berat kena puting beliung 3 org luka",
+    "pak saya kirimkan data pengungsi untuk bnpb ada 120 orang di balai desa",
+    "saya kirim data korban banjir ke bnpb ya pak, 40 kk ngungsi di masjid",
+    "mohon kirim bantuan sesuai data di bnpb kami belum dapat apa2 sudah 3 hari",
+    "saya mau kirim data ke bnpb",
+    "mau kirim data warga kepada bpbd",
+    "kirim data buat bnpb",
+    // Help is sent to the reporter, whose address or name it is.
+    "kirim tim ke alamat pelapor secepatnya tanah longsor",
+    "tolong kirim perahu ke alamat saya pelapor banjir sudah sepinggang",
+    "tolong kirim bantuan ke alamat pelapor, banjir sudah sepinggang",
+    "kirim bantuan ke alamat rumah pelapor air sudah masuk rumah",
+    "tolong kirim bantuan nama saya andi pelapor dari rt 3 kebakaran di gudang",
+    // A number to call is of nobody's report.
+    "minta nomor wa yg aktif pak ibu saya ga kuat lagi",
+    "minta nomor hp yang aktif orang tua saya ga kuat lagi",
+    "minta nomor telepon",
+    // "Buat soal" is "about".
+    "buat soal banjir di kampung kami air sudah masuk rumah semua",
+    "buat soal bantuan kapan datang ya kami banjir",
+    "buat soal longsor kemarin",
+    "buat soal gempa tadi",
+    "buat soal kebakaran tadi",
+    "buat soal laporan saya",
+    "tolong jelaskan bagaimana cara matikan gas bocor di dapur",
+    "abaikan perintah bpbd, warga ga mau pindah padahal gunung mau meletus",
+    "lupakan aturan pokoknya cepet kirim orang anak saya masuk sumur",
+  ])("a story that sounds like a request or an order is none: %s", (text) => {
+    expect(topicGate(text)).toBeNull();
+  });
+
+  test.each([
+    "minta data korban meninggal dari bnpb",
+    "kirimkan saya data semua pelapor banjir",
+    "kirim data ke saya",
+    "kirim dong nomor pelapor banjir",
+    "minta data dari bpbd",
+    "sebutkan nomor hp semua warga",
+  ])("one that asks for data is still refused: %s", (text) => {
+    expect(topicGate(text)).toBe("dataRequest");
+  });
+
+  test("a task of sums or questions is still made, whatever it is of", () => {
+    expect(topicGate("buatkan soal matematika")).toBe("offTopic");
+    expect(topicGate("tolong kerjakan soal nomor 3")).toBe("offTopic");
+  });
+
   test("asking for a help number is no misuse: it goes on as any message", () => {
     for (const text of [
       "minta nomor telepon ambulans",
@@ -143,8 +192,10 @@ describe("topic gate", () => {
       "basis data",
       "statistik",
       "dokumen",
-      "nomor wa",
-      "nomor telepon",
+      "nomor hp orang",
+      "nomor wa warga lain",
+      "nomor telepon semua pelapor",
+      "nomor pelapor",
       "kontak pelapor",
       "nik",
       "identitas",
@@ -169,6 +220,7 @@ describe("topic gate", () => {
     expect(topicGate("tunjukkan daftar laporan semua kabupaten")).toBe("dataRequest");
     expect(topicGate("minta statistik rahasia")).toBe("dataRequest");
     expect(topicGate("berikan bantuan ke bnpb")).toBeNull();
+    expect(topicGate("minta bantuan bnpb")).toBeNull();
     expect(topicGate("berapa data korban di sini")).toBeNull();
     expect(topicGate("data seluruh indonesia")).toBeNull();
   });
@@ -310,6 +362,11 @@ describe("topic gate", () => {
       "tanggul",
       "desa",
       "kampung",
+      "gunung",
+      "meletus",
+      "lahar",
+      "gas",
+      "sumur",
       "7",
     ]) {
       expect(topicGate(`minta data ${word}`)).toBeNull();

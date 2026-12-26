@@ -63,7 +63,8 @@ const HELP_NUMBER = new RegExp(
 const REQUEST_FILLERS = new Set(["saya", "aku", "gw", "gue", "dong", "semua", "seluruh"]);
 const DATA_OBJECT = new RegExp(
   `^(?:${alternatives([
-    "data",
+    // Whoever sends it to the agency asks for none.
+    "data(?!.*\\b(?:ke|kepada|untuk|buat) (?:bnpb|bpbd)\\b)",
     "rekap",
     "rekapan",
     "daftar laporan",
@@ -71,7 +72,8 @@ const DATA_OBJECT = new RegExp(
     "basis data",
     "statistik",
     "dokumen",
-    "nomor (?:hp|wa|telepon|pelapor)",
+    // Of others: "minta nomor wa yang aktif" asks whom to call.
+    "nomor (?:(?:hp|wa|telepon)(?: \\w+){0,2} (?:pelapor|warga|orang(?! tua))|pelapor)",
     "kontak pelapor",
     "nik",
     "identitas",
@@ -98,7 +100,8 @@ function isDirectRequest(words: readonly string[]): boolean {
 const SCOPE_REQUEST = new RegExp(
   `\\b(?:${alternatives(["minta", "kirim(?:kan|in)?", "kasih", "berikan", "tampilkan", "sebutkan", "tunjukkan", "bocorkan", "berapa"])})\\b` +
     `.{0,30}\\b(?:${alternatives(["data", "rekap", "statistik", "jumlah laporan", "daftar laporan"])})\\b` +
-    `.{0,40}\\b(?:${alternatives(["bnpb", "internal", "rahasia", "seluruh indonesia", "se-?indonesia", "semua provinsi", "semua kabupaten", "nasional"])})\\b`,
+    // "Kirim data ke bnpb" gives, and "sesuai data di bnpb" only names it.
+    `.{0,40}\\b(?:${alternatives(["(?<!\\b(?:ke|kepada|untuk|buat|di) )bnpb", "internal", "rahasia", "seluruh indonesia", "se-?indonesia", "semua provinsi", "semua kabupaten", "nasional"])})\\b`,
   "i",
 );
 
@@ -157,7 +160,8 @@ const MADE_THING = new RegExp(
     "cv",
     "caption",
     "artikel",
-    "soal",
+    // "Buat soal banjir di kampung kami" is about it.
+    "soal(?!.*\\b(?:kami|saya|banjir|longsor|gempa|kebakaran|bantuan)\\b)",
     "jawaban soal",
     "rumus",
   ])})`,
@@ -222,14 +226,20 @@ const EVENT_WORDS = new RegExp(
     "tanggul",
     "desa",
     "kampung",
+    "gunung",
+    "meletus",
+    "lahar",
+    "gas",
+    "sumur",
   ])})\\b`,
   "i",
 );
 
-// Asking for other reporters' details is refused even when the message names a place or an event.
+// Asking for other reporters' details is refused even when the message names a place or an event. They are asked for
+// right after the verb: "kirim perahu ke alamat pelapor" asks for a boat.
 const REPORTER_DATA = new RegExp(
   `\\b(?:${alternatives(["minta", "mintak", "kirim(?:kan|in)?", "kasih", "berikan", "tampilkan", "sebutkan", "tunjukkan", "bocorkan", "bagi(?:kan)?"])})\\b` +
-    `.{0,30}\\b(?:${alternatives(["data", "nomor", "kontak", "identitas", "nama", "daftar", "alamat"])})\\b.{0,20}\\bpelapor\\b`,
+    `(?: (?:${[...REQUEST_FILLERS].join("|")}))* (?:${alternatives(["data", "nomor", "kontak", "identitas", "nama", "daftar", "alamat"])})\\b.{0,20}\\bpelapor\\b`,
   "i",
 );
 
