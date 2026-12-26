@@ -4,7 +4,17 @@ import type { Extraction, QuotedValue } from "../extraction";
 import type { FieldState, FieldStates } from "../fieldState";
 import { lifeAtRiskOf } from "../triage";
 import type { DraftContent } from "./content";
-import { foundOf, isOfDanger, isOfMissing, onlyMissing, saysAllSafe, saysFound } from "./found";
+import {
+  foundOf,
+  isOfDanger,
+  isOfMissing,
+  onlyMissing,
+  saysAllBack,
+  saysAllFound,
+  saysAllSafe,
+  saysFound,
+  saysNoneLost,
+} from "./found";
 
 const count = (figure: number, quote: string): QuotedValue => ({
   kind: "count",
@@ -29,10 +39,10 @@ describe("the missing who are found", () => {
     ["3 org yg ilang tadi udah balik ke rumah", "3 org yg ilang tadi udah balik ke rumah"],
     ["yang ilang tiga udah pulang", "yang ilang tiga udah pulang"],
     ["yg hilang udah kembali 3 org", "yg hilang udah kembali 3 org"],
-    ["yg hilang 3 selamat", "yg hilang 3 selamat"],
     ["yg hilang 3 udah muncul", "yg hilang 3 udah muncul"],
-    ["3 orang ditemukan selamat jam 2", "3 orang ditemukan selamat jam 2"],
-    ["air surut! 3 orang diketemukan", "3 orang diketemukan"],
+    ["3 orang yg ilang ditemukan selamat jam 2", "3 orang yg ilang ditemukan selamat jam 2"],
+    ["air surut! 3 yg hilang diketemukan tim sar", "3 yg hilang diketemukan tim sar"],
+    ["3 yg hilang ditemukan oleh relawan", "3 yg hilang ditemukan oleh relawan"],
   ])("%s: all of them", (words, all) => {
     expect(foundOf(words, 3)).toEqual({ all });
     expect(saysFound(words)).toBe(true);
@@ -68,6 +78,13 @@ describe("the missing who are found", () => {
     "udah ketemu 4 orang",
     "ketemu 3 sandal",
     "ditemukan 1 sepatu",
+    // Not said of the missing, or said of others beside them.
+    "3 orang ditemukan selamat",
+    "yg hilang 3 selamat",
+    "hilang 3 selamat 1",
+    "yg hilang 3 udah ketemu, 4 orang luka",
+    "3 yg hilang ketemu tim sar",
+    "3 yg hilang udah ketemu sandalnya",
   ])("%s: tells of neither", (words) => {
     expect(foundOf(words, 3)).toBeNull();
     expect(foundOf("ketemu 12 jam lalu", 20)).toBeNull();
@@ -75,7 +92,17 @@ describe("the missing who are found", () => {
 
   test("words that say so, with or without a figure", () => {
     expect(saysFound("banjir. alhamdulillah udah ketemu pak anaknya selamat")).toBe(true);
-    for (const words of ["anak saya belum ketemu", "warga pulang", "yang hilang 3", "ketemu jejak kaki"])
+    expect(saysFound("udah diketemukan tim sar")).toBe(true);
+    for (const words of [
+      "anak saya belum ketemu",
+      "warga pulang",
+      "yang hilang 3",
+      "yang hilang 3 selamat",
+      "ketemu jejak kaki",
+      "ketemu motornya",
+      "ketemu 1 petugas",
+      "yang lain udah ketemu",
+    ])
       expect(saysFound(words), words).toBe(false);
   });
 
@@ -91,7 +118,19 @@ describe("the missing who are found", () => {
       "nenek tenggelam",
     ])
       expect(onlyMissing(words), words).toBe(true);
-    for (const words of ["2 hilang, 3 luka", "2 orang hilang, kami di atap tolong", "air sepinggang", "warga pulang"])
+    for (const words of [
+      "2 hilang, 3 luka",
+      "2 orang hilang, kami di atap tolong",
+      "air sepinggang",
+      "warga pulang",
+      // Whoever is found, these still wait for help.
+      "anak saya hanyut, tolong",
+      "anak saya hanyut, jemput kami",
+      "2 hilang, kami minta dievakuasi",
+      "2 hilang, selamatkan kami",
+      "2 hilang, kami butuh perahu",
+      "2 hilang, kami butuh bantuan",
+    ])
       expect(onlyMissing(words), words).toBe(false);
     expect(isOfMissing(undefined)).toBe(false);
     expect(isOfMissing(tapped("yes"))).toBe(false);
@@ -112,23 +151,20 @@ describe("told in the chat", () => {
   const told = (from: ReturnType<typeof draft>, words: string, extraction: Partial<Extraction> = {}) =>
     next(from, story(words, extraction)).draft.content;
 
-  test("all of them, by the figure told before, are missing no more, on any card, and the SI is not believed over it", () => {
+  test("all of them, by the figure told before, are missing no more, on any card, unless the SI reads any still missing", () => {
     const words = "alhamdulillah yg hilang 3 udah ketemu selamat semua, air udah surut";
     const quote = "alhamdulillah yg hilang 3 udah ketemu selamat semua";
     const none = { state: "none", origin: "quote", quote };
     const fields = { missing: count(3, "yg hilang 3") };
     for (const from of [asking(MISSING), summary(MISSING)]) {
       expect(told(from, words).states.missing).toEqual(none);
-      expect(told(from, words, { fields }).states.missing).toEqual(none);
+      expect(told(from, words, { fields }).states.missing).toMatchObject({ state: "value", value: 3 });
     }
-    // One of one, though the SI reads one missing in it.
+    // One of one.
     const seorang = "seorang yang hilang sudah ketemu";
     const one = { missing: quoted(1, "seorang hilang") };
     for (const from of [asking(one), summary(one)])
-      expect(told(from, seorang, { fields: { missing: count(1, "seorang yang hilang") } }).states.missing).toEqual({
-        ...none,
-        quote: seorang,
-      });
+      expect(told(from, seorang).states.missing).toEqual({ ...none, quote: seorang });
     // In another language it quotes the reporter, with its Indonesian beside it.
     expect(
       told(asking(MISSING), "nu leungit tilu tos kapendak", { indonesian: "yang hilang tiga sudah ketemu" }),
@@ -169,7 +205,12 @@ describe("told in the chat", () => {
       const { states } = told(from, words, { fields: dead, lifeAtRisk: true });
       expect(states).not.toHaveProperty("missing");
       expect(states).toMatchObject({ victims: MISSING.victims, dead: { value: 1 } });
+      // The figure rang, and two are still missing.
+      expect(told(from, "1 nya udah ketemu")).toMatchObject({ lifeHeard: true, heardMissing: true });
     }
+    const beside = told(asking(MISSING, { lifeHeard: true }), "1 nya udah ketemu");
+    expect(beside).toMatchObject({ lifeHeard: true });
+    expect(beside).not.toHaveProperty("heardMissing");
     // A figure read from the words of those found is no figure of the missing; one told of the rest is.
     const wrong = { missing: count(1, "1 nya udah ketemu") };
     expect(told(summary(MISSING), words, { fields: wrong }).states).not.toHaveProperty("missing");
@@ -183,6 +224,10 @@ describe("told in the chat", () => {
     const unsure = { state: "confirmedUnknown", origin: "quote", quote: words };
     expect(told(news(MISSING), words).states).toMatchObject({ missing: unsure, victims: MISSING.victims });
     expect(told(news(MISSING), words, { fields: wrong }).states.missing).toEqual(unsure);
+    // The report rang when it was sent with them. Of more than those, the news rings itself.
+    expect(told(news(MISSING), "1 udah ketemu")).not.toHaveProperty("lifeHeard");
+    for (const fewer of [{ missing: quoted(2, "2 hilang") }, {}])
+      expect(told(news(fewer), "1 udah ketemu")).toMatchObject({ lifeHeard: true, heardMissing: true });
     expect(told(news(MISSING), "1 udah ketemu, 2 orang belum", { fields: rest }).states.missing).toMatchObject({
       value: 2,
     });
@@ -394,6 +439,9 @@ describe("everyone is safe", () => {
     ])
       for (const line of [word.repeat(4000), `sudah ${word.repeat(4000)}`, `tidak ada ${word.repeat(4000)}`]) {
         saysAllSafe(line);
+        saysAllBack(line);
+        saysNoneLost(line);
+        saysAllFound(line, 3);
       }
     expect(performance.now() - begun).toBeLessThan(500);
   });

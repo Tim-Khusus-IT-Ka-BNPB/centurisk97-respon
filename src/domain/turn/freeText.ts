@@ -25,7 +25,17 @@ import { versionChanges } from "../versions";
 import { type DraftContent, type Question, questionFields } from "./content";
 import { figurePutRight, tellsByNow, tellsOfDead, tellsOfDeadAlone } from "./figures";
 import { type AnswerContext, chronologyWithWords, noteOf } from "./forms";
-import { foundOf, isOfDanger, isOfMissing, onlyMissing, saysAllSafe, saysFound } from "./found";
+import {
+  foundOf,
+  isOfDanger,
+  isOfMissing,
+  onlyMissing,
+  saysAllBack,
+  saysAllFound,
+  saysAllSafe,
+  saysFound,
+  saysNoneLost,
+} from "./found";
 import { nextQuestion } from "./next";
 
 export type FreeTextKind =
@@ -422,6 +432,11 @@ export function applyStory(
   // Silence must be proven: with nobody in danger to the SI nor by the words, and these saying so of everyone.
   const isDanger = extraction.lifeAtRisk || lifeWords(words).length > 0;
   const allSafe = !isDanger && saysAllSafe(words);
+  // The missing are found, or were never gone, where the words say it of them and count nobody else.
+  const missing = countOf(content.states.missing) ?? 0;
+  const read = extraction.fields.missing as ({ readonly count: number } & QuotedValue) | undefined;
+  const isBack = !read?.count && saysAllFound(words, missing);
+  const isDenied = read !== undefined && saysNoneLost(read.translation ?? read.quote);
   const offered: Partial<Record<FieldId, FieldState>> = {};
   let moreAtRisk = false;
   for (const [id, value] of Object.entries(extraction.fields)) {
@@ -442,11 +457,13 @@ export function applyStory(
       if (correcting || !isSettled(content.states.dead)) offered.dead ??= state;
       continue;
     }
-    // Whoever was told to be trapped stays so until all are safe.
+    // Whoever was told to be trapped or missing stays so until the words say it of them.
     if (fieldId === "trapped" && needsRescue(fieldId, held) && !needsRescue(fieldId, state) && !allSafe) continue;
+    const isNone = fieldId === "missing" && state.state === "none";
+    if (isNone && missing > 0 && !isBack && !isDenied) continue;
     // Words of victims are taken on any card, against a "Tidak ada" too, and so is that the missing are found.
     const victims = fieldId === "victims" && state.state === "value";
-    const found = fieldId === "missing" && state.state === "none" && saysFound(words);
+    const found = isNone && isBack;
     // So is that there are more by now: "skrg yg meninggal udah 3".
     const isMore =
       RISK_COUNTS.includes(fieldId) && tellsByNow(words) && (countOf(state) as number) > (countOf(held) ?? 0);
@@ -454,9 +471,8 @@ export function applyStory(
     offered[fieldId] = state;
   }
   // "Yang hilang 2 udah ketemu", after 2 missing: none is any more. Where only some are, how many are left is not sure.
-  const missing = countOf(content.states.missing) ?? 0;
   const found = missing > 0 ? foundOf(words, missing) : null;
-  if (found && "all" in found)
+  if (found && "all" in found && isBack)
     offered.missing = {
       state: "none",
       ...(words === message ? quoted(found.all, null) : quoted(message, found.all)),
@@ -564,11 +580,15 @@ export function applyStory(
   }
   const now: Partial<Record<FieldId, FieldState>> = { ...content.states, ...states };
   // What a sent report holds is told to be unsure, or the desk would go on showing the old figure as if it stood.
+  let someLeft = false;
   if (found && "some" in found) {
     const offeredCount = countOf(offered.missing);
     if (offeredCount === null || found.some.has(offeredCount)) {
-      if (countOf(base?.missing)) now.missing = { state: "confirmedUnknown", ...inWords(message, words) };
+      const sent = countOf(base?.missing);
+      if (sent) now.missing = { state: "confirmedUnknown", ...inWords(message, words) };
       else delete now.missing;
+      // The figure rings no longer, and the rest are still missing. A report that was sent with it has rung.
+      someLeft = missing > (sent ?? 0);
     }
   }
   const { lifeHeard, heardMissing, ...rest } = content;
@@ -581,13 +601,17 @@ export function applyStory(
     now.trapped = { state: "none", ...inWords(message, words) };
   // The missing are found and no other danger is told: a Ya told of them alone is asked once more, and what was heard
   // of them alone rings no longer.
-  const areBack = !isHeard && now.missing?.state === "none" && (saysFound(words) || correction);
+  const areBack =
+    !isDanger &&
+    !moreAtRisk &&
+    (offered.missing?.state === "none" ? isBack || (correction && isDenied) : missing === 0 && saysAllBack(words));
   const isOver = (areBack || allSafe) && tellsVictims(now) === undefined;
   const ofNobodyHurt = allSafe ? isOfDanger(now.victims) : isOfMissing(now.victims);
   const asksAgain = isOver && now.victims?.state === "value" && ofNobodyHurt;
   if (asksAgain) delete now.victims;
   const isCalm = allSafe || (isOver && heardMissing === true && now.victims?.state !== "value");
-  const aboutMissing = isHeard ? onlyMissing(words) && (!lifeHeard || heardMissing === true) : heardMissing === true;
+  const ofThem = someLeft || (isHeard && onlyMissing(words));
+  const aboutMissing = heardMissing === true ? ofThem || !isHeard : ofThem && !lifeHeard;
   let kept: Pick<DraftContent, "timeRead"> = {};
   const typed = { atMs: context.nowMs, quote: clauseOf(message, words, context) };
   // One put together from two messages is kept as its day and hour.
@@ -602,7 +626,7 @@ export function applyStory(
     kind: "applied",
     content: {
       ...rest,
-      ...(isHeard || (lifeHeard && !isCalm) ? { lifeHeard: true } : {}),
+      ...(isHeard || someLeft || (lifeHeard && !isCalm) ? { lifeHeard: true } : {}),
       ...(aboutMissing && !isCalm ? { heardMissing: true } : {}),
       states: now,
       guesses,

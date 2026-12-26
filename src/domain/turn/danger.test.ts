@@ -1,12 +1,19 @@
 import { describe, expect, test } from "vitest";
 import { draft, floodSummary, next, placed, story, tapped } from "../../testing/turn";
 import type { Extraction, QuotedValue } from "../extraction";
+import { countOf } from "../fieldState";
 import { lifeAtRiskOf } from "../triage";
 import type { DraftContent } from "./content";
 import type { TurnDraft } from "./engine";
 
 // Silence must be proven, an alarm need not be: what is said after a danger, and whether it still rings.
 
+const count = (figure: number, quote: string): QuotedValue => ({
+  kind: "count",
+  count: figure,
+  quote,
+  translation: null,
+});
 const option = (id: string, quote: string): QuotedValue => ({
   kind: "options",
   optionIds: [id],
@@ -31,6 +38,8 @@ const roof: Told = [
 ];
 const boat: Told = ["kami 12 org di perahu mesinnya mati ombak gede bgt", { lifeAtRisk: true }];
 const plea: Told = ["tolong jemput kami pake perahu, air makin tinggi", { lifeAtRisk: true }];
+const GONE = "anak saya hanyut";
+const gone: Told = [GONE, { lifeAtRisk: true, fields: { victims: option("yes", GONE), missing: count(1, GONE) } }];
 // What an SI makes of it at its most hopeful: nobody hurt or trapped, and that the line puts it right.
 const hopeful = (words: string): Partial<Extraction> => ({
   correction: true,
@@ -120,6 +129,7 @@ describe("a danger told, and what is said after it", () => {
     "kabeh wis slamet",
     "sadayana geus salamet",
     "sudah tidak ada yang terjebak lagi, semua sudah aman",
+    "semua sudah ketemu, semua sudah selamat",
   ])("%s: it is over", (words) => {
     for (const danger of [roof, boat, plea])
       for (const read of [{}, { correction: true }, hopeful(words)]) {
@@ -130,5 +140,77 @@ describe("a danger told, and what is said after it", () => {
       }
     // Where the SI hears someone in them, it is not.
     expect(rings(chat(roof, [words, { lifeAtRisk: true }]))).toBe(true);
+  });
+});
+
+const none = (words: string): Partial<Extraction> => ({ fields: { missing: count(0, words) } });
+const isMissing = ({ states }: DraftContent) => countOf(states.missing);
+
+describe("someone missing, and what is said after it", () => {
+  test.each([
+    // Others who are found, or safe.
+    "korban hilang 1 selamat 4",
+    "1 hilang 4 selamat",
+    "update: 1 orang hilang 4 orang selamat",
+    "yang hilang 1 selamat 3",
+    "cuma ketemu 1 petugas di sini",
+    "tadi ketemu 1 relawan di posko",
+    "ketemu tim sar di posko",
+    "baru ketemu 1 sapi saya",
+    "sapi saya udah ketemu",
+    "yang lain sudah ketemu",
+    "sudah ketemu sandalnya",
+    "sudah ketemu 4 orang",
+    "warga sudah pulang",
+    "yang hilang selamat",
+    // Not yet, or not all.
+    "belum ketemu",
+    "yang hilang sudah ketemu, 1 lagi belum",
+    "yang hilang sudah ketemu tapi adiknya belum",
+    "semua sudah selamat, yang hilang belum",
+    // Of something else.
+    "eh salah, jam 7 bukan jam 6",
+    "air sudah surut, semua aman",
+    "semua sudah selamat",
+  ])("%s: still missing, and it still rings", (words) => {
+    for (const read of [{}, { correction: true }, none(words), { ...none(words), correction: true }])
+      for (const after of [chat(gone, [words, read]), told(summaryOf(chat(gone)), [words, read])]) {
+        expect(isMissing(after), words).toBe(1);
+        expect(rings(after), words).toBe(true);
+      }
+    const base = { ...answered, ...chat(gone).states };
+    const news = summaryOf(chat(gone), { followUp: { ticketNumber: "LA-1", base, photosLeft: 3 } });
+    expect(isMissing(told(news, [words, none(words)])), words).toBe(1);
+    // Heard, with no figure of them kept, it rings on too.
+    const uncounted: Told = [GONE, { lifeAtRisk: true }];
+    if (words !== "semua sudah selamat")
+      expect(rings(chat(uncounted, [words, { ...none(words), correction: true }])), words).toBe(true);
+  });
+
+  test.each([
+    "alhamdulillah anak saya sudah ketemu",
+    "udah ketemu pak anaknya, sehat",
+    "anak yang hilang sudah ketemu selamat",
+    "yang hilang sudah pulang",
+    "sudah ditemukan tim sar",
+    "sudah diketemukan oleh relawan",
+    "semua sudah ketemu",
+    "yang hilang sudah ketemu, air masih tinggi",
+    "dia sudah ketemu tadi jam 7 di rt 3",
+    "yang hilang 1 udah ketemu",
+    "yang hanyut tadi sudah ditemukan",
+  ])("%s: found, and it is over", (words) => {
+    for (const from of [start, summaryOf(chat())]) {
+      const over = told(from, gone, [words, none(words)]);
+      expect(over.states.missing, words).toMatchObject({ state: "none" });
+      expect(rings(over), words).toBe(false);
+      expect(over).not.toHaveProperty("heardMissing");
+      expect(rings(told(from, [GONE, { lifeAtRisk: true }], [words, none(words)])), words).toBe(words.includes("1 u"));
+    }
+    // Not where the message itself tells of one more, nor where they also asked for a boat.
+    const more = { fields: { missing: count(1, words) } };
+    expect(rings(chat(gone, [words, more]))).toBe(true);
+    const asked: Told = ["anak saya hanyut, tolong jemput kami pake perahu", { lifeAtRisk: true }];
+    expect(rings(chat(asked, [words, { ...none(words), correction: true }])), words).toBe(true);
   });
 });
