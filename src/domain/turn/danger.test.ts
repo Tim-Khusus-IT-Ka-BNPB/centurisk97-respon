@@ -264,6 +264,29 @@ test("the missing found, and what else the words tell of", () => {
   expect(rings(chat(uncounted, ["anaknya udah ketemu pak"]))).toBe(true);
 });
 
+test("a child swept away after nobody was missing rings on through a corrected hour and a cow that is found", () => {
+  const nobody = "banjir jam 6 tadi pagi, tidak ada yang hilang";
+  const child = "anak tetangga hanyut di kali";
+  const before: Told = [nobody, { fields: { missing: count(0, "tidak ada yang hilang") } }];
+  for (const fields of [{ missing: count(1, child) }, {}])
+    for (const [words, correction] of [
+      ["eh salah, jam 7 bukan jam 6", true],
+      ["sapi saya udah ketemu", false],
+    ] as const) {
+      const swept: Told = [child, { lifeAtRisk: true, fields: { victims: option("yes", child), ...fields } }];
+      const later = chat(before, swept, [words, { correction }]);
+      expect(rings(later), words).toBe(true);
+      expect(later).toMatchObject({ lifeHeard: true, states: { victims: { value: "yes" } } });
+    }
+});
+
+test("one of three found: a figure typed on the form goes, and the alarm stays", () => {
+  const typed = { victims: tapped("yes"), missing: { state: "value", value: 3, origin: "boxEntry" } } as const;
+  const later = told(draft({ ...placed, ...typed }), ["1 dari 3 yang hilang sudah ketemu"]);
+  expect(later.states).not.toHaveProperty("missing");
+  expect(later).toMatchObject({ lifeHeard: true, heardMissing: true });
+});
+
 describe("the dead and the missing told after nobody was", () => {
   const nobodyDead: Told = [
     "longsor tadi pagi, tidak ada korban jiwa",
