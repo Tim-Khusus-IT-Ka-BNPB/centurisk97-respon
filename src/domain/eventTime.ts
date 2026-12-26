@@ -1,4 +1,5 @@
 import type { EventTimeValue } from "./fieldState";
+import { findNumbers } from "./numbers";
 import { folded } from "./text";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "./time";
 
@@ -363,11 +364,39 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
 const BESIDE_A_PART = new RegExp(
   `(?<=\\b(?:tadi|sejak) )(?:(?:habis|abis|sehabis|setelah|sesudah|selepas|selesai|sebelum|menjelang|waktu|saat|ketika|pas|sekitar|hampir|pada|bakda|bada|ba da|sh?olat|salat) )+(?=(?:${PARTS})\\b)`,
 );
+// An hour in words, as people write it and as other languages are translated: "jam satu malam", "setengah tujuh",
+// "pukul dua belasan". "Setengah dua meter" is no hour.
+const UNIT_WORD = "(?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)";
+const IN_WORDS =
+  `(?:(${UNIT_WORD} puluh(?: ${UNIT_WORD})?)|` +
+  `(${UNIT_WORD} belas|sepuluh|sebelas|${UNIT_WORD}(?! (?:belas|puluh)))(?:an)?)\\b`;
+const COUNTS =
+  "(?! ?(?:orang|org|warga|jiwa|kk|anak|korban|rumah|rmh|kampung|desa|dusun|rt|meter|m|cm|km|jam|hari|minggu|bulan)\\b)";
+// "Jam tujuh", "jam setengah tujuh", and both figures of "jam tujuh lewat sepuluh".
+const HOUR_IN_WORDS = new RegExp(
+  `(?<=\\b(?:jam|pukul|pkl) (?:setengah |(?:\\S+ ){1,2}(?:lewat|lebih|kurang) )?)${IN_WORDS}`,
+  "g",
+);
+const HALF_IN_WORDS = new RegExp(`(?<=\\bsetengah )${IN_WORDS}${COUNTS}`, "g");
+const digits = (_: string, tens?: string, unit?: string) => String([...findNumbers(String(tens ?? unit))][0]);
+// "Jam 7 lewat 15", "jam 7 kurang seperempat". "Jam 7 lebih 20 orang hanyut" counts people.
+const BESIDE_HOUR = new RegExp(
+  `\\b(jam|pukul|pkl) (\\d{1,2}) (lewat|lebih|kurang) ([1-5]\\d|[1-9]|seperempat)\\b(?: menit\\b)?${COUNTS}`,
+);
+function minutesBeside(_: string, jam: string, hour: string, beside: string, minutes: string): string {
+  const past = minutes === "seperempat" ? 15 : Number(minutes);
+  // Twelve comes before one, on a clock of twelve hours.
+  const before = Number(hour) === 1 ? 12 : Number(hour) - 1;
+  return beside === "kurang" ? `${jam} ${before}.${60 - past}` : `${jam} ${hour}.${pad(past)}`;
+}
 // "Setengah 12" is half past eleven.
 const HALF_PAST = /\bsetengah (\d{1,2})\b/g;
 const dayWords = (text: string) =>
   SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text))
     .replace(BESIDE_A_PART, "")
+    .replace(HOUR_IN_WORDS, digits)
+    .replace(HALF_IN_WORDS, digits)
+    .replace(BESIDE_HOUR, minutesBeside)
     .replace(HALF_PAST, (_, hour) => `${(Number(hour) + 11) % 12 || 12}.30`);
 
 export function namesATime(text: string): boolean {

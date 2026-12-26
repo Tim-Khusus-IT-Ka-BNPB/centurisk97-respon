@@ -608,6 +608,59 @@ describe("event time from typed words", () => {
     }
   });
 
+  test("an hour told in words is read as one in digits, past midnight too", () => {
+    const read = typedAt("09:00");
+    for (const [words, told] of [
+      ["tadi malam jam satu longsor pak", `${TODAY} 01:00`],
+      ["semalam jam sebelas", `${DAY_BEFORE} 23:00`],
+      ["semalam jam sepuluhan", `${DAY_BEFORE} 22:00`],
+      ["semalam pukul delapan", `${DAY_BEFORE} 20:00`],
+      ["semalam jm sembilanan", `${DAY_BEFORE} 21:00`],
+      ["semalam jam dua belas malam", `${TODAY} 00:00`],
+      ["semalam jam dua belasan", `${TODAY} 00:00`],
+      ["kemarin pkl tiga belas", `${DAY_BEFORE} 13:00`],
+      ["kemarin jam dua puluh", `${DAY_BEFORE} 20:00`],
+      ["kemarin jam dua puluh satu", `${DAY_BEFORE} 21:00`],
+      ["tadi pagi setengah tujuh", `${TODAY} 06:30`],
+      ["tadi pagi jam setengah enam", `${TODAY} 05:30`],
+      ["tadi pagi jam setengah lima rumah roboh", `${TODAY} 04:30`],
+      ["kemarin sore jam empat, lima rumah roboh", `${DAY_BEFORE} 16:00`],
+    ] as const)
+      expect(read(words), words).toBe(told);
+    // No hour of their own: a depth, houses, and "dozens".
+    for (const words of ["kemarin air setengah dua meter", "kemarin setengah satu kampung terendam"])
+      expect(read(words), words).toBe(`${DAY_BEFORE} -`);
+    expect(read("semalam jam dua puluhan orang hanyut")).toBe(`${DAY_BEFORE} -`);
+    expect(namesATime("satu orang hilang")).toBe(false);
+    // Two that could both be meant are asked, as in digits.
+    for (const words of [
+      "tadi jam satu malam hujan, jam lima pagi longsor",
+      "tadi setengah satu malam hujan, setengah lima pagi longsor",
+    ])
+      expect(read(words), words).toBe("dateRequired");
+  });
+
+  test("minutes told beside the hour go with it, and people counted after it do not", () => {
+    const read = typedAt("09:00");
+    for (const [words, told] of [
+      ["tadi pagi jam 7 kurang 10", `${TODAY} 06:50`],
+      ["tadi pagi jam 6 lewat 15", `${TODAY} 06:15`],
+      ["kemarin jam 9 lewat 15 malam", `${DAY_BEFORE} 21:15`],
+      ["tadi pagi pukul 7 lebih 5 menit", `${TODAY} 07:05`],
+      ["tadi pagi pkl 7 lewat seperempat", `${TODAY} 07:15`],
+      ["kemarin siang jam 1 kurang seperempat", `${DAY_BEFORE} 12:45`],
+      ["tadi pagi jam tujuh kurang sepuluh menit", `${TODAY} 06:50`],
+      ["tadi pagi jam tujuh lewat lima belas", `${TODAY} 07:15`],
+      ["tadi pagi jam 7 lebih 0", `${TODAY} 07:00`],
+      ["tadi pagi jam 7 lebih 20 orang hanyut", `${TODAY} 07:00`],
+      ["tadi pagi jam 7 lebih lima rumah roboh", `${TODAY} 07:00`],
+      ["tadi pagi jam 7 lebih 200 mengungsi", `${TODAY} 07:00`],
+    ] as const)
+      expect(read(words), words).toBe(told);
+    expect(typedAt("14:00")("tadi jam 1 kurang 10")).toBe(`${TODAY} 12:50`);
+    expect(read("semalam jam dua belas lewat lima")).toBe(`${TODAY} 00:05`);
+  });
+
   test("a depth, an area, an amount and a coordinate are no hour", () => {
     const read = typedAt("14:00");
     for (const figure of [
