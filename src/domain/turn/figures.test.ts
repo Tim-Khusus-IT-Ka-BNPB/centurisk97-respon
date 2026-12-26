@@ -2,7 +2,8 @@ import { describe, expect, test } from "vitest";
 import { draft, floodSummary, next, placed, story, tapped, unknown } from "../../testing/turn";
 import type { Extraction, QuotedValue } from "../extraction";
 import type { FieldState, FieldStates } from "../fieldState";
-import { figurePutRight } from "./figures";
+import { figurePutRight, tellsByNow } from "./figures";
+import { answeredFor } from "./freeText";
 
 const count = (figure: number, quote: string, translation: string | null = null): QuotedValue => ({
   kind: "count",
@@ -11,6 +12,7 @@ const count = (figure: number, quote: string, translation: string | null = null)
   translation,
 });
 const held = (value: number, quote = "w"): FieldState => ({ state: "value", value, origin: "quote", quote });
+const none: FieldState = { state: "none", origin: "quote", quote: "tidak ada yang meninggal" };
 
 describe("a figure put right with nothing said of what it counts", () => {
   test.each([
@@ -87,6 +89,7 @@ describe("a figure put right with nothing said of what it counts", () => {
       const line = piece.repeat(20_000);
       figurePutRight(line, { missing: held(3) });
       figurePutRight(`bukan ${line}`, { missing: held(3) });
+      tellsByNow(line);
     }
     expect(performance.now() - start).toBeLessThan(3000);
   });
@@ -119,5 +122,63 @@ describe("a figure put right with nothing said of what it counts", () => {
     expect(told(states, words, { fields })).toMatchObject({ missing: { value: 3 }, injured: { value: 5 } });
     // "Kami bukan 3 ..." that corrects nothing is a story.
     expect(told(states, "3 tapi 5").missing).toMatchObject({ value: 3 });
+  });
+});
+
+describe("how many there are by now", () => {
+  const told = (states: FieldStates, words: string, fields: Extraction["fields"], indonesian: string | null = null) =>
+    next(draft({ ...placed, hazardType: tapped("flood"), ...states }), story(words, { fields, indonesian })).draft
+      .content.states;
+
+  test("a higher figure of the dead, the missing or the hurt takes the place of the one told before", () => {
+    const words = "skrg yg meninggal udah 3";
+    for (const id of ["dead", "missing", "injured"] as const)
+      for (const before of [held(1), none, unknown])
+        expect(told({ [id]: before }, words, { [id]: count(3, words) })[id]).toMatchObject({ value: 3, quote: words });
+    expect(told({ dead: held(1) }, "3 died", { dead: count(3, "3 died") }, "sekarang 3 meninggal").dead).toMatchObject({
+      value: 3,
+    });
+  });
+
+  test("and no lower one, no none, none without a word of now, none of houses, and no more of them", () => {
+    const one = { dead: held(3) };
+    for (const [figure, words] of [
+      [3, "sekarang 3 meninggal"],
+      [2, "sekarang 2 meninggal"],
+      [0, "sekarang tidak ada yang meninggal"],
+      [5, "5 meninggal"],
+      [5, "sekarang tambah 5 orang meninggal lagi"],
+    ] as const)
+      expect(told(one, words, { dead: count(figure, words) }).dead, words).toEqual(held(3));
+    expect(told({ dead: unknown }, "sudah nihil", { dead: count(0, "sudah nihil") }).dead).toEqual(unknown);
+    const houses = "sekarang 5 rumah roboh";
+    expect(told({ housesHeavy: held(3) }, houses, { housesHeavy: count(5, houses) }).housesHeavy).toEqual(held(3));
+  });
+
+  test.each([
+    "sekarang 3",
+    "skrg 3",
+    "skr 3",
+    "sudah 3",
+    "Udah 3",
+    "udh 3",
+    "sdh 3",
+    "jadi 3",
+    "menjadi 3",
+    "jd 3",
+    "total 3",
+    "totalnya 3",
+  ])("%s says so", (words) => {
+    expect(tellsByNow(words)).toBe(true);
+  });
+
+  test("the SI is asked for them again", () => {
+    const states = { hazardType: tapped("flood"), victims: tapped("yes"), dead: held(1), missing: none, injured: none };
+    const content = draft(states).content;
+    expect(answeredFor(content, "skrg yg meninggal udah 3")).toEqual({
+      hazardType: tapped("flood"),
+      victims: tapped("yes"),
+    });
+    expect(answeredFor(content, "yg meninggal 3")).toBe(states);
   });
 });

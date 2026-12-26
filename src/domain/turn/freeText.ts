@@ -23,7 +23,7 @@ import { type TopicVerdict, topicGate } from "../topicGate";
 import { RISK_COUNTS, toldUnhurt } from "../triage";
 import { versionChanges } from "../versions";
 import { type DraftContent, type Question, questionFields } from "./content";
-import { figurePutRight } from "./figures";
+import { figurePutRight, tellsByNow } from "./figures";
 import { type AnswerContext, chronologyWithWords, noteOf } from "./forms";
 import { foundOf, isOfMissing, onlyMissing, saysFound } from "./found";
 import { nextQuestion } from "./next";
@@ -334,9 +334,11 @@ const wordsCorrect = (question: Question, content: DraftContent): boolean =>
 
 // What the AI takes as answered and need not look for; where words correct answers, the kind of disaster alone.
 export function answeredFor(content: DraftContent, message: string): FieldStates {
-  if (!wordsCorrect(nextQuestion(content), content) && !isCorrection(message)) return content.states;
-  const { hazardType } = content.states;
-  return { hazardType };
+  const { hazardType, ...states } = content.states;
+  if (wordsCorrect(nextQuestion(content), content) || isCorrection(message)) return { hazardType };
+  if (!tellsByNow(message)) return content.states;
+  const { dead: _dead, missing: _missing, injured: _injured, ...others } = states;
+  return { hazardType, ...others };
 }
 
 // Whether a message holds words of its own beside the ones its answers quote. Those of a correction, and what it says is
@@ -390,7 +392,9 @@ export function applyStory(
     // Words of victims are taken on any card, against a "Tidak ada" too, and so is that the missing are found.
     const victims = fieldId === "victims" && state.state === "value";
     const found = fieldId === "missing" && state.state === "none" && saysFound(words);
-    if (!correcting && !victims && !found && isSettled(held)) continue;
+    // So is that there are more by now: "skrg yg meninggal udah 3".
+    const isMore = RISK_COUNTS.includes(fieldId) && tellsByNow(words) && (countOf(state) ?? 0) > (countOf(held) ?? 0);
+    if (!correcting && !victims && !found && !isMore && isSettled(held)) continue;
     offered[fieldId] = state;
   }
   // "Yang hilang 2 udah ketemu", after 2 missing: none is any more. Where only some are, how many are left is not sure.

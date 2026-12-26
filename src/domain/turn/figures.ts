@@ -44,3 +44,7 @@ export function figurePutRight(
   if (field === undefined || another || !(Number(right) <= field.max)) return null;
   return { fieldId: field.id, count: right as number };
 }
+
+// "Skrg yg meninggal udah 3": how many there are by now.
+const BY_NOW = /\b(?:sekarang|skrg|skrang|skr|sudah|udah|udh|sdh|(?:men)?jadi|jd|total(?:nya)?)\b/;
+export const tellsByNow = (text: string): boolean => BY_NOW.test(folded(text));
