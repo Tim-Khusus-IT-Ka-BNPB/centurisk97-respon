@@ -148,6 +148,17 @@ describe("a danger told, and what is said after it", () => {
     });
     expect(rings(turn(turn(form, boxed("2"), false), back, true).content)).toBe(true);
     expect(turn(form, boxed(""), false).backStack.at(-1)).toHaveProperty("tapped", true);
+    // Words that end what was tapped do not end the alarm, and a line is no tap.
+    const { medicalHelp: ______, ...unhelped } = answered;
+    const needy = turn(draft({ ...unhelped, victims: tapped("yes") }), press("both"), false);
+    expect(rings(needy.content)).toBe(true);
+    const words = "yang luka sudah ditangani dokter";
+    const ended = turn(needy, story(words, { fields: { medicalHelp: option("handled", words) } }), true);
+    expect(ended.content).toMatchObject({ lifeHeard: true, states: { medicalHelp: { state: "none" } } });
+    expect(ended.backStack.at(-1)).not.toHaveProperty("tapped");
+    // Under the question whether to cancel, with nothing before it, "kembali" only closes that.
+    const asked = turn({ ...asks, content: { ...asks.content, overlay: { kind: "cancelConfirm" } } }, back, true);
+    expect(currentQuestion(asked)).toEqual({ kind: "choice", fieldId: "trapped" });
     // The same button typed is a typed word, and so is a step stored before it was told which it was.
     const { tapped: __, ...unmarked } = wrong.backStack.at(-1) as DraftSnapshot;
     for (const from of [turn(asks, press("seen"), true), { ...wrong, backStack: [unmarked] }])
@@ -264,6 +275,10 @@ describe("one who is found, named, of some told missing with no figure", () => {
       expect(rings(after)).toBe(rings(from.content));
       if (from.state === "summary") expect(JSON.stringify(after.states.chronology)).toContain(line);
     }
+    // That nobody died there is of the dead.
+    const none = { fields: { dead: count(0, "udah ketemu ga ada yang meninggal") } };
+    const died = told(summaryOf(chat(gone)), ["pak udin udah ketemu ga ada yang meninggal", none]);
+    expect(died.states.dead).toMatchObject({ state: "none" });
     // And with only the danger heard, and no Ya.
     const heard = draft({ ...placed, hazardType: tapped("flood") }, {}, { lifeHeard: true });
     expect(told(heard, [line, read]).states).not.toHaveProperty("missing");

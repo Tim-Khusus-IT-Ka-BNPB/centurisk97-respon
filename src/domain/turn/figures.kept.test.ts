@@ -35,6 +35,15 @@ describe("fewer dead, missing or hurt than were told", () => {
     }
   });
 
+  test("the words are kept however short, and the same figure said again rings no more", () => {
+    const after = told(summaryOf(chat(both)), ["md 1", { fields: { dead: count(1, "md 1") } }]);
+    expect(after.states.chronology).toMatchObject({ value: { note: expect.stringContaining("md 1") } });
+    for (const from of [summaryOf(chat(both)), newsOf(chat(both))])
+      expect(
+        told(from, ["2 orang meninggal pak", { fields: { dead: count(2, "2 orang meninggal") } }]),
+      ).not.toHaveProperty("lifeHeard");
+  });
+
   test("those hurt too, and it rings only where the ones before did", () => {
     const hurt = "5 orang luka, 3 dirawat inap";
     const fields = { injured: count(5, "5 orang luka"), injuredInpatient: count(3, "3 dirawat inap") };
@@ -64,6 +73,7 @@ describe("fewer dead, missing or hurt than were told", () => {
     ["missing", "sisa 1 yang hilang", true],
     ["missing", "sisanya 1 yang hilang", true],
     ["missing", "Tinggal seorang yang hilang", true],
+    ["missing", "yang hilang tinggal sekitar 1 orang", true],
     ["missing", "1 hilang, tinggal 4 orang di rumah", false],
     ["missing", "hilang 1 yang tinggal di rt 1", false],
     ["missing", "hilang 1, tinggal bapak sama ibu di rt 1", false],
@@ -105,7 +115,11 @@ describe("a figure put right that has no field of its own", () => {
 
   test("a figure that is only called wrong is not told again", () => {
     const from = summaryOf(chat(both));
-    for (const words of ["bukan 3 yang hilang, tapi 2", "bukan dua puluh lima yang hilang, tapi 2"])
+    for (const words of [
+      "bukan 3 yang hilang, tapi 2",
+      "di rt 5 bukan 3 yang hilang, tapi 2",
+      "bukan dua puluh lima yang hilang, tapi 2",
+    ])
       expect(noteAfter(from, words, { missing: count(2, "tapi 2") }), words).toBe(
         JSON.stringify(from.content.states.chronology),
       );

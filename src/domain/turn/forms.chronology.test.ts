@@ -424,7 +424,7 @@ describe("how it is now, told anew", () => {
     const words = "tanahnya gerak lagi";
     const line = story(words, { fields: { currentState: option("growing", words) } });
     const pick = (id: string) => ({ optionIds: [id], quote: "x" });
-    const picks = [pick("heavyRain"), null, null, null, pick("stopped")];
+    const picks = [pick("heavyRain"), null, null, null, { optionIds: ["stopped", "unknown"], quote: "x" }];
     const from = draft(
       { ...states, currentState: tapped("over") },
       { state: "guided_chronology" },

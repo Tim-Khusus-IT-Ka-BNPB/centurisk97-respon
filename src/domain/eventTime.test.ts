@@ -645,6 +645,7 @@ describe("event time from typed words", () => {
     expect(namesATime("satu orang hilang")).toBe(false);
     // Two that could both be meant are asked, as in digits.
     for (const words of [
+      "tadi jamnya 1 malam hujan, jamnya 5 pagi longsor",
       "tadi jam satu malam hujan, jam lima pagi longsor",
       "tadi setengah satu malam hujan, setengah lima pagi longsor",
     ])
