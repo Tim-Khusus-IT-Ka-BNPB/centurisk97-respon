@@ -1,7 +1,7 @@
 import type { FieldState } from "../fieldState";
 import { lifeWords, victimWords } from "../lifeWords";
 import { findNumbers } from "../numbers";
-import { folded, spoken } from "../text";
+import { folded, spoken, wordsOf } from "../text";
 
 // The missing who are found again. All words here are Indonesian: those of another language as they were translated.
 
@@ -48,23 +48,31 @@ export const onlyMissing = (words: string): boolean =>
 export const isOfMissing = (victims: FieldState | undefined): boolean =>
   victims !== undefined && "quote" in victims && onlyMissing(victims.translation ?? victims.quote);
 
-const DONE = "sudah|udah|udh|sdh|telah|berhasil";
-const SAFE = `(?:selamat|aman|(?<=\\b(?:${DONE}) )(?:dievakuasi|diselamatkan|dikeluarkan|keluar|mengungsi|ngungsi|tertolong))`;
-const ALL_SAFE = new RegExp(
-  `\\bsemua(?:nya)? (?:(?:warga|orang|org|korban|penghuni|penduduk|${DONE}|dalam|keadaan|kondisi) )*${SAFE}\\b|\\b${SAFE} semua(?:nya)?\\b`,
+// Silence must be proven: that all are safe is taken only from a message that holds these words and no other. Another
+// person, a place, a thing, a figure or a "cuma", and the alarm goes on.
+const EVERYONE = "(?:semua(?:nya)?|seluruh(?:nya)?|kabeh|sadayana|sedoyo)(?: (?:warga|orang|org|penduduk|penghuni))?";
+const DONE = "(?:sudah|udah|udh|sdh|telah|wis|wes|geus|tos)";
+// On a roof they say "semua selamat pak, cuma kedinginan": alive, and still up there. A "sudah" says it is over.
+const isDone = (ways: string) =>
+  `${DONE} (?:(?:semua(?:nya)?|pada|berhasil|dalam|keadaan|kondisi) )*${ways}(?: (?:dan|dengan) ${ways})*`;
+const IS_SAFE = isDone(
+  "(?:selamat|slamet|salamet|aman|dievakuasi|diselamatkan|dikeluarkan|ditolong|tertolong|keluar|turun|mengungsi|ngungsi)",
 );
-// "Kami semua selamat" says nothing of the neighbours, and "rumah semua aman" is of no one.
-const NOT_EVERYONE =
-  /\b(?:kami|kita|saya|aku|(?:se)?keluarga|rumah|rmh|barang|harta|motor|mobil|ternak|sapi|kambing)(?:nya|ku)?\b/;
-// Someone left out, or no more than a hope or a plea: "semua selamat kecuali nenek", "semoga semua selamat".
-const NOT_SO_SAFE =
-  /\b(?:belum|blm|blom|tidak(?! ada korban)|(?<!\b(?:air|banjir|hujan)(?:nya)? )(?:masih|msh)|kecuali|selain|tinggal|sisa(?:nya)?|lain(?:nya)?|semoga|moga|biar|supaya|agar|harap|doa(?:kan)?|harus|mohon|tolong|minta|butuh|kalau|kalo|klo|jika|apa(?:kah)?|hampir)\b/;
+const HURT = "(?:korban(?: jiwa)?|(?:ter)?luka|cedera|meninggal|hilang|terjebak)";
+const NO_ONE = `(?:${DONE} )?tidak ada (?:(?:lagi|yang|warga|orang|org) )*${HURT}(?: (?:(?:dan|atau|maupun) )?${HURT})*(?: lagi)?`;
+const THANKS =
+  "alhamdulillah|syukur|puji tuhan|terima ?kasih|makasih|banyak|atas bantuannya|pak|bu|min|kak|mas|mbak|ya|kok|sekarang|skrg|akhirnya|dan";
+const ALLOWED = new RegExp(`\\b(?:${[EVERYONE, IS_SAFE, NO_ONE, THANKS].join("|")})\\b`, "g");
 
+const isAll = (proof: string) => {
+  const [everyone, proven] = [EVERYONE, proof].map((words) => new RegExp(`\\b${words}\\b`)) as [RegExp, RegExp];
+  return (words: string): boolean => {
+    const line = wordsOf(spoken(words)).join(" ");
+    return !words.includes("?") && everyone.test(line) && proven.test(line) && line.replace(ALLOWED, "").trim() === "";
+  };
+};
 // "Semua sudah selamat, sudah dievakuasi": nobody is in danger any more, whoever it was told of.
-export const saysAllSafe = (words: string): boolean =>
-  !words.includes("?") &&
-  !NOT_SO_SAFE.test(spoken(words)) &&
-  words.split(CLAUSE).some((clause) => ALL_SAFE.test(spoken(clause)) && !NOT_EVERYONE.test(spoken(clause)));
+export const saysAllSafe = isAll(IS_SAFE);
 
 // "Ada korban? Ya", told in words of a danger and of nobody hurt.
 export const isOfDanger = (victims: FieldState | undefined): boolean =>

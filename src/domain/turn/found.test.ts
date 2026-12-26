@@ -329,15 +329,14 @@ describe("told in the chat", () => {
 describe("everyone is safe", () => {
   test.each([
     "semua sudah selamat, sudah dievakuasi",
-    "alhamdulillah semuanya selamat pak",
+    "alhamdulillah semuanya sudah selamat pak",
     "semua warga udah dievakuasi",
     "semua org sdh ngungsi",
-    "semua dalam keadaan selamat",
-    "selamat semua",
+    "semua sudah dalam keadaan selamat",
+    "sudah selamat semua",
     "sudah diselamatkan semuanya",
-    "kami di posko. Semua aman",
-    "semua sudah dievakuasi, air masih tinggi",
-    "tidak ada korban, semua selamat",
+    "Semua sudah aman, terima kasih banyak.",
+    "tidak ada korban, semua sudah selamat dan aman",
   ])("%s", (words) => {
     expect(saysAllSafe(words)).toBe(true);
   });
@@ -364,14 +363,38 @@ describe("everyone is safe", () => {
     "apakah semua selamat",
     "semua sudah selamat?",
     "warga semuanya ga selamat",
+    "semua dalam keadaan selamat",
+    "selamat semua",
+    "kami di posko. Semua sudah aman",
+    "semua sudah dievakuasi, air masih tinggi",
+    "tidak ada korban, semua selamat",
+    "tidak ada korban",
+    "semua sudah ketemu",
+    "tidak ada lagi yang terjebak",
   ])("not in %s", (words) => {
     expect(saysAllSafe(words)).toBe(false);
   });
 
   test("a long line is read at once", () => {
     const begun = performance.now();
-    for (const word of ["semua ", "semua sudah ", "sudah ", "semua warga orang ", "selamat ", "masih "])
-      saysAllSafe(word.repeat(4000));
+    for (const word of [
+      "semua ",
+      "semua sudah ",
+      "sudah ",
+      "sudah semua ",
+      "sudah selamat dan ",
+      "semua warga orang ",
+      "selamat ",
+      "tidak ada ",
+      "tidak ada yang korban ",
+      "tidak ada korban dan hilang ",
+      "tidak hilang ",
+      "ditemukan oleh tim ",
+      "yang hilang 3 ketemu ",
+    ])
+      for (const line of [word.repeat(4000), `sudah ${word.repeat(4000)}`, `tidak ada ${word.repeat(4000)}`]) {
+        saysAllSafe(line);
+      }
     expect(performance.now() - begun).toBeLessThan(500);
   });
 
@@ -406,12 +429,18 @@ describe("a danger told, and whether it is over", () => {
     expect(rings(told({}, "banjir sepinggang, ga ada korban", none("ga ada korban")))).toBe(false);
   });
 
-  test("it is over once later words say that all are safe, or that nobody is hurt", () => {
+  test("it is over once later words say that all are safe, and not by nobody hurt", () => {
     expect(rings(begun)).toBe(true);
     // With the SI off too.
     expect(rings(told(begun, "semua sudah selamat, sudah dievakuasi"))).toBe(false);
-    expect(rings(told(begun, "aman pak, ga ada korban", none("ga ada korban")))).toBe(false);
-    expect(rings(told(begun, "nu cilaka euweuh", none("nu cilaka euweuh", "tidak ada yang celaka")))).toBe(false);
+    for (const [words, translation] of [
+      ["aman pak, ga ada korban", null],
+      ["nu cilaka euweuh", "tidak ada yang celaka"],
+    ] as const) {
+      const unhurt = told(begun, words, none(words, translation));
+      expect(unhurt.states.victims).toMatchObject({ state: "none" });
+      expect(rings(unhurt), words).toBe(true);
+    }
   });
 
   test("it still rings where they say less, or tell of another", () => {

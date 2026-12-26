@@ -231,13 +231,6 @@ const RESCUE_NEEDED: Readonly<Partial<Record<FieldId, readonly string[]>>> = {
 // The whole message as the quote, with its Indonesian where it is in another language.
 const inWords = (message: string, words: string) => quoted(message, words === message ? null : words);
 
-// "Tidak ada korban", and not "belum ada korban", which is so far, nor "tidak ada korban jiwa", which is of the dead alone.
-function saysUnhurt(victims: QuotedValue | undefined): boolean {
-  if (victims === undefined || storyState("victims", victims).state !== "none") return false;
-  const words = victims.translation ?? victims.quote;
-  return !/\b(?:belum|blm|blom)\b/.test(folded(words)) && !tellsOfDeadAlone(words);
-}
-
 const needsRescue = (id: FieldId, state: FieldState | undefined) =>
   state?.state === "value" && RESCUE_NEEDED[id]?.includes(state.value as string) === true;
 
@@ -426,6 +419,9 @@ export function applyStory(
   const correction = isCorrection(message) || extraction.correction;
   const onReview = wordsCorrect(question, content);
   const correcting = correction || onReview;
+  // Silence must be proven: with nobody in danger to the SI nor by the words, and these saying so of everyone.
+  const isDanger = extraction.lifeAtRisk || lifeWords(words).length > 0;
+  const allSafe = !isDanger && saysAllSafe(words);
   const offered: Partial<Record<FieldId, FieldState>> = {};
   let moreAtRisk = false;
   for (const [id, value] of Object.entries(extraction.fields)) {
@@ -446,6 +442,8 @@ export function applyStory(
       if (correcting || !isSettled(content.states.dead)) offered.dead ??= state;
       continue;
     }
+    // Whoever was told to be trapped stays so until all are safe.
+    if (fieldId === "trapped" && needsRescue(fieldId, held) && !needsRescue(fieldId, state) && !allSafe) continue;
     // Words of victims are taken on any card, against a "Tidak ada" too, and so is that the missing are found.
     const victims = fieldId === "victims" && state.state === "value";
     const found = fieldId === "missing" && state.state === "none" && saysFound(words);
@@ -579,11 +577,6 @@ export function applyStory(
   // report keeps it, as its news rings by itself.
   if (isHeard && !base && !extraction.fields.victims && now.victims?.state === "none" && "quote" in now.victims)
     delete now.victims;
-  // All are safe, or nobody is hurt and no Ya tells of anyone: with no danger in these words, the one told before is
-  // over. Beside a danger, or as nobody yet, it says nothing of that.
-  const isDanger = isHeard || lifeWords(words).length > 0;
-  const allSafe = !isDanger && saysAllSafe(words);
-  const unhurt = !isDanger && saysUnhurt(extraction.fields.victims) && content.states.victims?.state !== "value";
   if (allSafe && now.trapped?.state !== "none" && (lifeHeard || needsRescue("trapped", now.trapped)))
     now.trapped = { state: "none", ...inWords(message, words) };
   // The missing are found and no other danger is told: a Ya told of them alone is asked once more, and what was heard
@@ -593,7 +586,7 @@ export function applyStory(
   const ofNobodyHurt = allSafe ? isOfDanger(now.victims) : isOfMissing(now.victims);
   const asksAgain = isOver && now.victims?.state === "value" && ofNobodyHurt;
   if (asksAgain) delete now.victims;
-  const isCalm = allSafe || unhurt || (isOver && heardMissing === true && now.victims?.state !== "value");
+  const isCalm = allSafe || (isOver && heardMissing === true && now.victims?.state !== "value");
   const aboutMissing = isHeard ? onlyMissing(words) && (!lifeHeard || heardMissing === true) : heardMissing === true;
   let kept: Pick<DraftContent, "timeRead"> = {};
   const typed = { atMs: context.nowMs, quote: clauseOf(message, words, context) };
