@@ -599,7 +599,7 @@ export const CASES: readonly EvalCase[] = [
     expect: {
       hazard: "flood",
       fields: { housesFlooded: 30, waterDepth: "chest", injured: 0 },
-      indonesian: ["banjir", "tiga puluh"],
+      indonesian: ["banjir", "30"],
     },
   },
   {

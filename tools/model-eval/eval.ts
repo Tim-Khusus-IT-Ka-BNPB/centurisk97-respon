@@ -9,6 +9,7 @@ import { FIELDS } from "../../src/domain/fields/catalogue.ts";
 import { HAZARD_TYPE_IDS, subtypeChoices } from "../../src/domain/hazards.ts";
 import { maskText } from "../../src/domain/masking.ts";
 import { modelRequest } from "../../src/domain/modelRequest.ts";
+import { withWordGuesses } from "../../src/domain/templateParse.ts";
 import { CASES, type EvalCase } from "./cases.ts";
 import { COVERAGE } from "./coverage.ts";
 
@@ -99,7 +100,9 @@ async function run(one: EvalCase) {
   const request = modelRequest(message, states, (one.earlier ?? []).map(masked));
   const output = await model.extract(request, AbortSignal.timeout(20_000));
   const ms = Math.round(performance.now() - started);
-  const extraction = validateExtraction(output, message, one.hazardType) as ReturnType<typeof validateExtraction> & {
+  // With what code hears in the words, as the chat does.
+  const read = output ? withWordGuesses(output, message) : output;
+  const extraction = validateExtraction(read, message, one.hazardType) as ReturnType<typeof validateExtraction> & {
     readonly indonesian?: string | null;
   };
   const checks: Check[] = [];
@@ -186,4 +189,5 @@ for (const [kind, total] of totals) {
 }
 process.stdout.write(`score        ${ok}/${all} (${Math.round((ok / all) * 100)}%)\n`);
 const times = results.map(({ ms }) => ms).sort((a, b) => a - b);
-process.stdout.write(`time         median ${times[times.length >> 1]} ms, slowest ${times.at(-1)} ms\n`);
+const at = (part: number) => times[Math.min(times.length - 1, Math.floor(times.length * part))];
+process.stdout.write(`time         median ${at(0.5)} ms, 95th percentile ${at(0.95)} ms, slowest ${at(1)} ms\n`);
