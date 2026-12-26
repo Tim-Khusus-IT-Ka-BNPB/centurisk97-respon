@@ -108,16 +108,21 @@ function ownWords(value: string, message: string): boolean {
   return wordsOf(value).every((word) => word.length < MIN_CHECKED_WORD || said.has(word));
 }
 
-// The options a value names: the field's own, offered for the hazard, never "not known" or one that
+// The options a value names: the field's own, offered for one of the hazards, never "not known" or one that
 // needs words of its own. A none stands alone, and a single choice holds one.
 function quotedOptions(
   field: Extract<Fillable, { kind: "choice" | "multiChoice" }>,
   value: string,
-  hazardType: HazardTypeId | null,
+  hazards: readonly (HazardTypeId | null)[],
 ): readonly string[] | null {
   const named = new Set(value.split(",").map((id) => id.trim()));
-  const picked = applicableOptions(field.options, hazardType).filter(
-    (option) => named.has(option.id) && option.meaning !== "unknown" && option.freeTextMaxLength === undefined,
+  const offered = new Set(hazards.flatMap((hazardType) => applicableOptions(field.options, hazardType)));
+  const picked = field.options.filter(
+    (option) =>
+      offered.has(option) &&
+      named.has(option.id) &&
+      option.meaning !== "unknown" &&
+      option.freeTextMaxLength === undefined,
   );
   if (picked.length === 0) return null;
   if (picked.length > 1 && (field.kind === "choice" || picked.some((option) => option.meaning === "none"))) return null;
@@ -163,7 +168,7 @@ function extractedField(
   item: Item,
   message: string,
   allowed: ReadonlyMap<string, Fillable>,
-  hazardType: HazardTypeId | null,
+  hazards: readonly (HazardTypeId | null)[],
   correction: boolean,
 ): QuotedValue | null {
   const field = allowed.get(item?.field as string);
@@ -185,7 +190,7 @@ function extractedField(
     return { kind: "text", text, quote, translation };
   }
   const ranged = rangedOption(field, quote, translation);
-  const optionIds = ranged === null ? quotedOptions(field, rawValue, hazardType) : [ranged];
+  const optionIds = ranged === null ? quotedOptions(field, rawValue, hazards) : [ranged];
   if (optionIds === null) return null;
   const state = field.id === "currentState" ? STATE_WORDS[optionIds[0] as keyof typeof STATE_WORDS] : null;
   if (state && !state.test(`${quote} ${folded(translation ?? "")}`)) return null;
@@ -268,14 +273,15 @@ export function validateExtraction(output: unknown, message: MaskedText, hazardT
     if (field.kind === "count" || field.kind === "text" || field.kind === "choice" || field.kind === "multiChoice")
       allowed.set(field.id, field);
   }
-  // Options offered for one hazard only are read against the type chosen, or the likeliest one.
-  const optionsHazard = hazardType ?? hazardGuesses[0]?.hazardType ?? null;
+  // Options offered for one hazard only are read against the type chosen, or every one guessed: after a quake and the
+  // landslide it brought, a torch is asked for the landslide.
+  const hazards = hazardType === null ? [null, ...hazardGuesses.map((guess) => guess.hazardType)] : [hazardType];
   const correction = answer.correction === true;
   const fields: Partial<Record<FieldId, QuotedValue>> = {};
   if (Array.isArray(answer.fields)) {
     for (const item of answer.fields as Item[]) {
       const named = namedField(item, allowed);
-      const kept = extractedField(named, said, allowed, optionsHazard, correction);
+      const kept = extractedField(named, said, allowed, hazards, correction);
       const id = named?.field as FieldId;
       if (kept) fields[id] = joined(allowed.get(id) as Fillable, fields[id], kept);
     }

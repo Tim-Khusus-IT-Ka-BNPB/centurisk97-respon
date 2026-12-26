@@ -93,7 +93,7 @@ describe("choices read from the reporter's words", () => {
     });
   });
 
-  test("an option offered for one hazard only is read against the type chosen, or the likeliest", () => {
+  test("an option offered for one hazard only is read against the type chosen, or every one guessed", () => {
     const masks = (hazard: Parameters<typeof validateExtraction>[2], hazardGuesses: unknown[] = []) =>
       validateExtraction(
         { fields: [{ field: "urgentNeeds", value: "masks,drinkingWater", quote: "butuh masker" }], hazardGuesses },
@@ -104,6 +104,16 @@ describe("choices read from the reporter's words", () => {
     expect(masks("flood")).toEqual({ urgentNeeds: options(["drinkingWater"], "butuh masker") });
     expect(masks(null, [{ hazardType: "forestFire", confidence: 0.9 }])).toEqual({
       urgentNeeds: options(["drinkingWater", "masks"], "butuh masker"),
+    });
+    // "Gempa terus longsor": what either asks for is kept, in the catalogue's order.
+    expect(
+      masks(null, [
+        { hazardType: "earthquake", confidence: 0.9 },
+        { hazardType: "forestFire", confidence: 0.4 },
+      ]),
+    ).toEqual({ urgentNeeds: options(["drinkingWater", "masks"], "butuh masker") });
+    expect(masks(null, [{ hazardType: "earthquake", confidence: 0.9 }])).toEqual({
+      urgentNeeds: options(["drinkingWater"], "butuh masker"),
     });
     expect(masks(null)).toEqual({ urgentNeeds: options(["drinkingWater"], "butuh masker") });
     expect(masks("flood", [{ hazardType: "forestFire", confidence: 0.9 }])).toEqual({
