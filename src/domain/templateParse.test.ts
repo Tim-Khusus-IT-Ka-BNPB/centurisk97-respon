@@ -624,10 +624,16 @@ describe("reading a message with no model", () => {
     ).toEqual({});
     expect(counts("5 tahun lalu gempa 100 orang meninggal gempa pagi 5 orang luka")).toEqual({ injured: 5 });
     expect(counts("tahun lalu gempa 100 orang meninggal sekarang 3 orang luka")).toEqual({ injured: 3 });
-    expect(read("tahun lalu longsor 5 orang meninggal kemarin longsor lagi")).toMatchObject({
-      lifeAtRisk: true,
-      fields: {},
-    });
+    // Nor do they ring, while those of now do.
+    for (const [text, lifeAtRisk, fields] of [
+      ["tahun lalu longsor 5 orang meninggal kemarin longsor lagi", false, []],
+      ["tahun lalu 5 orang meninggal disini krn banjir skrg air udah masuk rumah lagi", false, []],
+      ["tahun lalu 5 orang meninggal skrg ada yang meninggal lagi", true, ["victims"]],
+      ["tahun lalu 5 orang meninggal skrg ibu saya terjebak", true, ["victims", "trapped"]],
+    ] as const) {
+      expect(read(text), text).toMatchObject({ lifeAtRisk });
+      expect(Object.keys(read(text).fields), text).toEqual(fields);
+    }
   });
 
   test("how people are who have no field takes its own figure, on either side", () => {

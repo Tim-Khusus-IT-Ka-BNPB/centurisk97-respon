@@ -593,6 +593,17 @@ function isFeared(told: string, after: string): boolean {
   return !CALLS.test(rest) && !wordsOf(rest).some((word) => isOther(word) && !isAddress(word));
 }
 
+// "Anak saya hampir hanyut, untung ketolong tetangga": nothing happened, as long as it is told how well it ended, not of
+// someone else ("nenek hampir tenggelam, kami selamat"), and nobody calls for help.
+const ALMOST = /\b(?:h?ampir|nyaris)2?(?: (?:saja|aja|ikut|kena|mau|jadi))* $/;
+const ENDED_WELL = new RegExp(
+  `(?<!(?<!\\p{L})(?:${NO}|${NOT_YET}|bukan|semoga|moga|biar|supaya|agar|lain(?:nya)?|(?:${SELF}|${OTHERS})${ENDING})(?: (?!h?ampir|nyaris)\\p{L}+){0,2} )` +
+    "\\b(?:untung|beruntung|selamat(?! (?:pagi|siang|sore|malam))|aman|(?:ke|ter|di)tolong|berhasil|lolos)(?:nya|lah)?\\b",
+  "u",
+);
+const isAlmost = (before: string, text: string): boolean =>
+  ALMOST.test(before) && ENDED_WELL.test(text) && !/\btolong\b/.test(text);
+
 // Someone on foot, and not the road: "nenek ga bisa jalan", "bapak saya jalan ke sawah".
 const WALKS = new RegExp(
   "(\\b(?:bisa|bs|kuat|susah|sulit|lagi|lg|sedang|sambil|habis|abis) )jalan\\b(?! (?:raya|desa))|\\bjalan( (?:kaki|pulang))\\b" +
@@ -605,6 +616,7 @@ const OUR_ROAD =
 // Each word of the message that tells of a life at risk.
 export function lifeWords(message: string): readonly LifeWords[] {
   const text = saidNow(message);
+  const current = countedNow(text);
   return [...text.matchAll(RISK)].flatMap((match) => {
     const { dead, caught, buried, inside, self, up, upstairs, home, water, cry, burnt, holding, ...others } =
       match.groups as Record<string, string | undefined>;
@@ -619,7 +631,9 @@ export function lifeWords(message: string): readonly LifeWords[] {
       found: (grave ?? lifeless ?? breathless) !== undefined,
     };
     const { said, before, after, next } = around(text, match);
-    if (denied(said, after) || FIGURE_OF_SPEECH.test(after)) return [];
+    if (denied(said, after) || FIGURE_OF_SPEECH.test(after) || isAlmost(before, text)) return [];
+    // The dead of last year are of then, as their figure is, whatever the clause goes on to tell of now.
+    if (dead && current[match.index] === ",") return [];
     const told = wordsOf(before.replace(WALKS, "$1$2$3").replace(OUR_ROAD, "$1"));
     const fled = FLED.test(before);
     if (inside && (fled || EVACUEES.test(before) || SHELTER.test(after)) && !FAILED.test(fled ? next : text)) return [];

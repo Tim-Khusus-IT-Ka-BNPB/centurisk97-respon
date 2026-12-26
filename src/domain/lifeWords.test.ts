@@ -932,6 +932,31 @@ describe("words of a life at risk, read by code", () => {
     "bapak saya belum balik2 dari kali",
     "2 nelayan belum kembali2",
     "adek saya blm ketemu2",
+    // Almost, and it is not told to have ended well, or only of someone else, or help is still called for.
+    "kami hampir tenggelam",
+    "kami hampir tenggelam tolong",
+    "kami hampir tenggelam, belum aman",
+    "kami hampir tenggelam, tidak ada yang selamat",
+    "kami hampir tenggelam bukan di tempat aman",
+    "kami hampir tenggelam, semoga selamat",
+    "kami hampir tenggelam, moga selamat",
+    "kami hampir tenggelam, doakan biar selamat",
+    "kami hampir tenggelam, doakan supaya selamat",
+    "kami hampir tenggelam, doakan agar selamat",
+    "kami hampir tenggelam, untung ada perahu, tolong",
+    "selamat pagi pak kami hampir tenggelam",
+    "selamat siang kami hampir tenggelam",
+    "selamat sore kami hampir tenggelam",
+    "selamat malam kami hampir tenggelam",
+    "anak saya hampir hanyut, yang lain sudah selamat",
+    "anak saya hampir hanyut, lainnya sudah selamat",
+    "nenek hampir tenggelam, kami semua selamat",
+    "nenek hampir tenggelam kami berhasil naik ke atap",
+    "nenek hampir tenggelam, ibunya selamat",
+    "anak saya hampir hanyut untung selamat, bapak saya hanyut",
+    "bapak hanyut hampir selamat",
+    "tahun lalu 5 orang meninggal skrg 2 orang meninggal lagi",
+    "rumah hampir roboh ibu saya terjebak, untung ada perahu",
   ])("%s tells of one", (line) => {
     expect(lifeWords(line)).not.toEqual([]);
   });
@@ -1470,6 +1495,20 @@ describe("words of a life at risk, read by code", () => {
     "istri saya mau melahirkan sudah dievakuasi, banjir",
     "kondisi warga belum balik2 normal",
     "warga kerja mati2an",
+    // Almost, and it ended well.
+    "anak saya hampir hanyut tadi untung ketolong tetangga skrg udah aman di posko",
+    "warga nyaris tertimbun longsor tapi berhasil lari semua",
+    "saya hampir ikut hanyut, untungnya selamat",
+    "saya ampir kebawa arus, untunglah lolos",
+    "saya hampir saja tenggelam, beruntung bisa naik",
+    "saya hampir aja tenggelam, tertolong warga",
+    "saya hampir mau hanyut, ditolong warga",
+    "saya hampir jadi hanyut, selamat",
+    "kami nyaris kena keruntuhan tembok, aman",
+    "saya hampir2 hanyut selamat",
+    "saya hampir hanyut selamat",
+    // Of last year, whatever else the clause tells.
+    "tahun lalu 5 orang meninggal disini krn banjir skrg air udah masuk rumah lagi",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });
