@@ -37,6 +37,7 @@ export const OTHERS = anyOf(
 );
 const isPerson = listed(SELF, OTHERS);
 const isSelf = listed(SELF);
+const isAddress = listed("pak|bu|bang|mas|mbak");
 const isOther = (word: string) => isPerson(word) && !isSelf(word);
 
 const HOLDERS = anyOf(
@@ -234,6 +235,8 @@ const isPlace = listed(
   "didalam|diatas|dibawah|dlm|dalem|didlm|didalem|dr|sampai|sampe|hingga|setinggi|selamatkan|menyelamatkan|masuk|memasuki|merendam|menimpa",
   "benerin|betulin|memperbaiki|perbaiki|nebang|menebang|bersihin|dorong|nolong|nolongin|menolong|nyelametin|nyelamatin|ngejar|mengejar|ngangkat|mindahin|tinggi|ketinggian|menimbun|menerjang|menghantam|merusak|melanda|menyapu",
 );
+// Whoever is named after what came down on them is meant: "tanah menimpa bapak saya hilang".
+const isStriking = listed("menimpa|menimbun|kena|menerjang|menghantam|menyapu");
 const joins = listed("dan|sama|beserta|serta|bareng|bersama|and");
 const isSome = listed("ada|banyak|beberapa|sebagian|aya|ana|ono|ado");
 const isWho = listed("yang|yg|nu|nan|nang|sing");
@@ -265,9 +268,10 @@ type Word = {
 };
 
 // Whether a word names a thing (true) or a person (false); null when it names neither.
-function namesThing(word: string | undefined, { held, fades }: Word): boolean | null {
+function namesThing(word: string | undefined, { held, fades, caught }: Word): boolean | null {
   if (isPerson(word)) return false;
-  const isGround = isVillage(word) || isShore(word) || isLand(word);
+  // Whoever lies still under the soil is no soil: "tanah menimpa ibu saya sudah tidak bergerak".
+  const isGround = isVillage(word) || isShore(word) || (isLand(word) && !caught);
   return isThing(word) || (isGround && !held) || (passes(word) && fades) || null;
 }
 
@@ -329,11 +333,33 @@ function thingBefore(words: readonly string[], word: Word): boolean | null {
       at -= 1;
     }
     const thing = namesThing(words[at], word);
+    if (thing === false && isStriking(words[at - 1])) return false;
     const joined = thing && joins(words[at - 1]);
     if (!joined && !isPlace(words[at - 1]) && !(thing && words[at - 2] === "lantai")) return thing;
     someone ||= words.slice(at, nearest + 1).some(isOther);
   }
   return null;
+}
+
+// "Hujan reda dan tanahnya sudah tidak bergerak lagi": what slid lies still, where its clause names nothing but it and
+// where it is, and nobody after it.
+const isSlid = listed("tanah|longsor|longsoran|tebing|lereng|retakan|material");
+const isBeforeIt = listed("dan|serta|tapi|karena|krn|sekarang|skrg|ini|kini|alhamdulillah|reda|berhenti|kondisi");
+const isBesideIt = listed(
+  "yang|yg|di|belakang|depan|samping|atas|bawah|dekat|sekitar|sudah|udah|udh|sdh|dah|juga|itu|ini|tadi|sekarang|skrg",
+);
+function isGroundStill(told: readonly string[], next: readonly string[]): boolean {
+  const from = told.findLastIndex((word, at) => isSlid(word) && (at === 0 || isBeforeIt(told[at - 1])));
+  const isOfIt = (word: string, at: number, words: readonly string[]) =>
+    isSlid(word) ||
+    isBesideIt(word) ||
+    isThing(word) ||
+    isVillage(word) ||
+    isClock(word) ||
+    (isCount(word) && isClock(words[at - 1])) ||
+    (isSelf(word) && isThing(words[at - 1])) ||
+    (isVillage(words[at - 1]) && !isPerson(word));
+  return from >= 0 && told.slice(from).every(isOfIt) && !next.some((word) => isOther(word) && !isAddress(word));
 }
 
 // The same for the words after: "hanyut motor saya", "hanyut 3 orang". What buries is named there too, uncounted:
@@ -644,7 +670,6 @@ const FEARED = new RegExp(
   `(?:(?:${SELF}|${OTHERS})${ENDING} ){0,6}\\b(?:takut|khawatir|kuatir|cemas)(?:nya)? ` +
     "(?:(?:nanti|nantinya|bakal|bakalan|akan) )*ada (?:(?:yang|yg|korban|orang|warga) )*$",
 );
-const isAddress = listed("pak|bu|bang|mas|mbak");
 const CALLS = new RegExp(
   `(?<![\\p{L}\\p{N}])(?:tolong|\\p{L}*(?:teriak|jerit)\\p{L}*|${CAUGHT}|${BURIED}` +
     "|ditemukan|bergerak|bau|kosong|(?:motor|mobil|sepeda|perahu|sandal|sendal|baju)(?:nya)?)(?![\\p{L}\\p{N}])",
@@ -713,6 +738,7 @@ function heardIn(message: string): readonly LifeWords[] {
     const fled = FLED.test(before);
     if (inside && (fled || EVACUEES.test(before) || SHELTER.test(after)) && !FAILED.test(fled ? next : text)) return [];
     if (birth && !NO_WAY_OUT.test(text)) return [];
+    if (lifeless?.includes("gerak") && isGroundStill(told, wordsIn(next))) return [];
     if (self && !FELL.test(SHELTER.test(after) ? next : text)) return [];
     if (up && (!CALLED.test(text) || (isSelf(told.at(-1)) && isAnimal(told.at(-2))))) return [];
     if (up?.includes("tengah") && !/\btolong\b/.test(text)) return [];

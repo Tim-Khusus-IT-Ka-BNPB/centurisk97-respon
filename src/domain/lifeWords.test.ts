@@ -1111,6 +1111,32 @@ describe("words of a life at risk, read by code", () => {
     "anak saya lom ketemu pak",
     "anak saya belon ketemu pak",
     "dua droe lom meuninggai",
+    // Under soil that came down on them.
+    "tanah menimpa ibu saya sudah tidak bergerak",
+    "tanah menimbun bapak saya sudah tidak bergerak",
+    "tanah longsor menimpa ibu saya sudah tidak bergerak",
+    "longsoran tanah menimpa bapak sudah tidak bergerak",
+    "tanah turun menimpa bapak saya sudah tidak bergerak tolong",
+    "tanah menimpa anak saya tidak bernapas",
+    "tanah dari tebing jatuh ke bapak saya sudah tidak bergerak",
+    "tanah ambrol kena anak saya udah ga gerak",
+    "tanah menimpa bapak saya hilang",
+    "tanah menimpa bapak saya belum ketemu",
+    "tanah menimbun bapak saya hilang",
+    "ombak menerjang garis pantai menyapu anak saya hilang",
+    "ombak menerjang motor dan menghantam nelayan hilang",
+    // Soil that lies still, and someone in it.
+    "ibu saya tertimbun tanah sudah tidak bergerak",
+    "kena longsoran sudah tidak bergerak",
+    "di bawah tanah sudah tidak bergerak",
+    "tebing longsor, 2 orang sudah tidak bergerak",
+    "tanah longsor 2 sudah tidak bergerak",
+    "tanah menimpa joko sudah tidak bergerak",
+    "tanah longsor ada yang sudah tidak bergerak",
+    "tanah longsor kami sudah tidak bergerak",
+    "tanah longsor di kampung bapak saya sudah tidak bergerak",
+    "tanah longsor sudah tidak bergerak ibu saya",
+    "tanah longsor tidak bernapas",
   ])("%s tells of one", (line) => {
     expect(lifeWords(line)).not.toEqual([]);
   });
@@ -1823,6 +1849,14 @@ describe("words of a life at risk, read by code", () => {
     "blum ada yang hilang",
     "lom ada yang meninggal pak",
     "yang hilang belom ada",
+    // The soil that lies still after it slid.
+    "Hujan sudah berhenti dan longsorannya sudah tidak bergerak.",
+    "Saat ini hujan sudah reda dan tanahnya sudah tidak bergerak lagi.",
+    "tanahnya sudah tidak bergerak lagi",
+    "tanah sudah tidak bergerak lagi pak",
+    "alhamdulillah tanah di belakang rumah kami sudah tidak bergerak",
+    "tebing longsor di rt 3 sudah tidak bergerak",
+    "longsoran di dusun cikole sudah tidak bergerak",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });
