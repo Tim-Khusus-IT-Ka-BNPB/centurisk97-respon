@@ -529,7 +529,9 @@ export function applyStory(
       (fieldId === "trapped" && needsRescue(fieldId, held) && !needsRescue(fieldId, state)) ||
       (isNone && fieldId === "victims" && ya?.state === "value" && (isAtRisk || "quote" in ya)) ||
       (isOfCount && (isOfTold || isAtRisk) && OF_OTHERS.test(folded(words))) ||
-      (isOfTold && !isRight)
+      (isOfTold && !isRight) ||
+      // "Udin udah ketemu" says nothing of whoever else is gone, though nobody told how many are.
+      (isNone && fieldId === "missing" && isAtRisk && allFound === null && saysFound(quote))
     ) {
       isRefused = true;
       continue;

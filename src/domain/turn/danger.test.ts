@@ -250,6 +250,41 @@ test("the helpers who went home leave the missing as told, wherever it is said",
       }
 });
 
+describe("one who is found, named, of some told missing with no figure", () => {
+  const first =
+    "pak kali di belakang rumah naik, tadi pagi si udin tetangga saya sama ponakannya yang umur 12 turun ke kali ngambil perahu tapi ampe sekarang belom balik balik juga, perahunya ketemu kosong nyangkut di bambu";
+  const gone: Told = [first, yes("si udin tetangga saya sama ponakannya yang umur 12 turun ke kali")];
+  const line = "alhamdulillah pak udin udah ketemu selamat";
+  const read = { correction: true, fields: { missing: count(0, "udah ketemu selamat") } };
+
+  test("nobody says that none is missing, and the words are told", () => {
+    for (const from of [draft(chat(gone).states, {}, chat(gone)), summaryOf(chat(gone)), newsOf(chat(gone))]) {
+      const after = told(from, [line, read]);
+      expect(after.states).not.toHaveProperty("missing");
+      expect(rings(after)).toBe(rings(from.content));
+      if (from.state === "summary") expect(JSON.stringify(after.states.chronology)).toContain(line);
+    }
+    // And with only the danger heard, and no Ya.
+    const heard = draft({ ...placed, hazardType: tapped("flood") }, {}, { lifeHeard: true });
+    expect(told(heard, [line, read]).states).not.toHaveProperty("missing");
+  });
+
+  test.each([
+    ["tidak ada yang hilang pak", "tidak ada yang hilang"],
+    ["hilang 0", "hilang 0"],
+    ["belum ada yang hilang", "belum ada yang hilang"],
+    ["ga ada pak", "ga ada pak"],
+    ["ga ada yang belum pulang", "ga ada yang belum pulang"],
+    ["semuanya udah ketemu pak", "semuanya udah ketemu"],
+  ])("%s: none is taken beside another danger, and not asked again", (words, quote) => {
+    const trapped = chat(["kakek kejebak", { fields: { trapped: option("seen", "kakek kejebak") } }]);
+    for (const from of [draft(trapped.states, {}, trapped), summaryOf(trapped)])
+      expect(told(from, [words, { fields: { missing: count(0, quote) } }]).states.missing, words).toMatchObject({
+        state: "none",
+      });
+  });
+});
+
 test("one of three found: a figure typed on the form goes, and the alarm stays", () => {
   const typed = { victims: tapped("yes"), missing: { state: "value", value: 3, origin: "boxEntry" } } as const;
   const later = told(draft({ ...placed, ...typed }), ["1 dari 3 yang hilang sudah ketemu"]);
