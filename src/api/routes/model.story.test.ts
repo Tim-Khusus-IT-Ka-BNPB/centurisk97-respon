@@ -155,3 +155,21 @@ test("a phone number told in words is masked in the Indonesian too, on its line 
     translation: "2 orang luka, hubungi Bu Siti di [nomor HP]",
   });
 });
+
+test("the Indonesian of the longest message is kept whole, and one longer than a translation can be is cut", async () => {
+  const typed = `${JAVANESE} `.repeat(5).slice(0, 2000).trim();
+  const whole = "Air naik. ".repeat(240).trim();
+  const long = "Air naik. ".repeat(700).trim();
+  for (const [indonesian, kept] of [
+    [whole, whole],
+    [long, `${whole} ...`],
+  ] as const) {
+    const quote = "Omah sing rusak abot ana telu";
+    const fields = [field("housesHeavy", "3", quote, `3 rumah. ${indonesian}`)];
+    const { phone, draft } = await start(world(recorded({ [typed]: { ...TOLD, fields, indonesian } }).port));
+    expect((await say(phone, draft, typed)).status).toBe(200);
+    expect((await line(draft.draftId))?.text_indonesian).toBe(kept);
+    const { translation } = (await storedStates(draft.draftId)).fields.states.housesHeavy as { translation: string };
+    expect(translation.length).toBeLessThanOrEqual(2404);
+  }
+});

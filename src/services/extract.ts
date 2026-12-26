@@ -7,6 +7,7 @@ import { localClockText } from "../copy/time";
 import { answerText } from "../copy/values";
 import { type Extraction, validateExtraction } from "../domain/extraction";
 import { chosenHazardType } from "../domain/fields/applicable";
+import { LENGTHS } from "../domain/limits";
 import type { MaskedText } from "../domain/masking";
 import { maskText, type Reporter } from "../domain/masking";
 import { joinedAnswer, modelRequests } from "../domain/modelRequest";
@@ -47,9 +48,15 @@ export async function extractFrom(
   return validateExtraction(read, message, hazardType);
 }
 
+// A translation is about as long as what was typed, a fifth longer at most, and the word rules read no more than that in
+// a moment. What stands after it is cut, as an answer that ends too early is.
+const MAX_RENDERED = LENGTHS.message.max * 1.2;
+const bounded = (words: string) =>
+  words.length > MAX_RENDERED ? `${words.slice(0, MAX_RENDERED).trimEnd()} ...` : words;
+
 // The model writes a number told in words as digits, so its Indonesian is masked as typed words are.
 function maskedAnswer(answer: ReturnType<typeof joinedAnswer>, reporter: Reporter) {
-  const masked = (words: unknown) => (typeof words === "string" ? maskText(visible(words), reporter) : words);
+  const masked = (words: unknown) => (typeof words === "string" ? bounded(maskText(visible(words), reporter)) : words);
   const fields = answer.fields.map((item) => ({ ...item, quoteIndonesian: masked(item.quoteIndonesian) }));
   return { ...answer, fields, indonesian: masked(answer.indonesian) };
 }
