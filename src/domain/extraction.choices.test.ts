@@ -74,6 +74,32 @@ describe("choices read from the reporter's words", () => {
     expect(state("steady", "banjir di desa")).toBe(false);
   });
 
+  test("a way in is kept only where who or what gets through is named", () => {
+    const way = (value: string, quote: string, quoteIndonesian = "") =>
+      fieldsOnly([{ field: "siteAccess", value, quote, quoteIndonesian }], quote, "landslide").siteAccess !== undefined;
+    for (const [value, ...quotes] of [
+      ["cars", "mobil bisa masuk", "mbl msh bs", "truk lewat", "truck lewat", "bus lewat", "ambulans sampai sini"],
+      ["cars", "semua kendaraan bisa", "roda 4 bisa", "roda4 bisa", "roda empat bisa"],
+      ["motorbikesOnly", "cuma motor", "naik ojek", "hanya roda 2", "roda2 aja", "hanya roda dua"],
+      ["onFootOnly", "jalan kaki aja", "lewat jalan setapak", "kendaraan ga bisa masuk"],
+      ["waterOrAir", "naik perahu", "naik prahu", "pakai sampan", "pakai rakit", "naik kapal", "speedboat"],
+      [
+        "waterOrAir",
+        "harus helikopter",
+        "lewat udara",
+        "ga bisa lewat darat",
+        "lewat sungai",
+        "lewat laut",
+        "lewat air",
+      ],
+    ] as const)
+      for (const quote of quotes) expect(way(value, quote), `${value}: ${quote}`).toBe(true);
+    expect(way("motorbikesOnly", "mung montor", "hanya sepeda motor")).toBe(true);
+    for (const value of ["cars", "motorbikesOnly", "onFootOnly", "waterOrAir"])
+      for (const quote of ["lewat kebun sawit aja kalo mau kesini", "banjir gabisa ke rumah sakit"])
+        expect(way(value, quote), `${value}: ${quote}`).toBe(false);
+  });
+
   test("a multiple choice keeps each offered id once, in the catalogue's order", () => {
     expect(
       fieldsOnly(
