@@ -17,6 +17,7 @@ import { createLogger, type LogLine } from "../platform/log";
 import { createServices, photoStoreOf } from "../platform/services";
 import { DECLINED } from "../ports/model";
 import { testBindings, testBucket } from "../testing/api";
+import { streamedAnswer } from "../testing/streamed";
 import { cardFor } from "./cards";
 import { answerLine } from "./extract";
 import { summaryGroups } from "./summary";
@@ -272,7 +273,7 @@ describe("the model over HTTP", () => {
     const seen: RequestInit[] = [];
     const fetchFn = (async (_url: string, init: RequestInit) => {
       seen.push(init);
-      return Response.json({ content: [{ type: "thinking" }, { type: "text", text: '{"topic":"disaster"}' }] });
+      return new Response(streamedAnswer('{"topic":"disaster"}'));
     }) as typeof fetch;
     expect(
       await httpModel({ baseUrl: "https://api.anthropic.com", name: "m", apiKey: "k" }, fetchFn).extract(
@@ -285,6 +286,7 @@ describe("the model over HTTP", () => {
     expect(new Headers(seen[1]?.headers).has("x-api-key")).toBe(false);
     expect(JSON.parse(seen[1]?.body as string)).toMatchObject({
       model: "m",
+      stream: true,
       messages: [{ role: "user", content: request.user }],
       thinking: { type: "between_tools" },
       output_config: { format: { type: "json_schema" } },
@@ -301,14 +303,9 @@ describe("the model over HTTP", () => {
     const answering = (response: () => Response) =>
       httpModel({ baseUrl: "x", name: "m", apiKey: null }, (async () => response()) as unknown as typeof fetch);
     expect(await answering(() => new Response("", { status: 500 })).extract(request, signal)).toBeNull();
-    expect(await answering(() => Response.json({ content: [] })).extract(request, signal)).toBeNull();
+    expect(await answering(() => new Response(streamedAnswer(""))).extract(request, signal)).toBeNull();
     expect(await answering(() => Response.json({})).extract(request, signal)).toBeNull();
-    expect(
-      await answering(() => Response.json({ content: [{ type: "text", text: "Laporan lengkap" }] })).extract(
-        request,
-        signal,
-      ),
-    ).toBeNull();
+    expect(await answering(() => new Response(streamedAnswer("Laporan lengkap"))).extract(request, signal)).toBeNull();
     const aborted = httpModel({ baseUrl: "x", name: "m", apiKey: null }, (async () => {
       throw new DOMException("aborted", "AbortError");
     }) as unknown as typeof fetch);
@@ -329,19 +326,17 @@ describe("the model over HTTP", () => {
     };
     expect(await via(async () => Response.json(noCredit, { status: 400 }))).toBeNull();
     expect(await via(async () => new Response("overloaded", { status: 529 }))).toBeNull();
-    expect(await via(async () => Response.json({ content: [{ type: "thinking" }] }))).toBeNull();
+    expect(await via(async () => new Response(streamedAnswer("")))).toBeNull();
     const usage = {
       input_tokens: 120,
       output_tokens: 40,
       cache_read_input_tokens: 900,
       cache_creation_input_tokens: 0,
     };
-    expect(await via(async () => Response.json({ content: [{ type: "text", text: '{"a":1}' }], usage }))).toEqual({
-      a: 1,
-    });
+    expect(await via(async () => new Response(streamedAnswer('{"a":1}', { usage })))).toEqual({ a: 1 });
     // A model that declines the words is told apart from one that could not answer.
-    expect(await via(async () => Response.json({ content: [], stop_reason: "refusal" }))).toBe(DECLINED);
-    expect(await via(async () => Response.json({ content: [{ type: "text", text: "bukan JSON" }] }))).toBeNull();
+    expect(await via(async () => new Response(streamedAnswer("", { stop: "refusal" })))).toBe(DECLINED);
+    expect(await via(async () => new Response(streamedAnswer("bukan JSON")))).toBeNull();
     for (const error of [
       new DOMException("late", "TimeoutError"),
       new DOMException("stopped", "AbortError"),

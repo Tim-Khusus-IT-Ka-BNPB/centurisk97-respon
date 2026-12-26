@@ -3,6 +3,7 @@ import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { messageOf } from "../../src/domain/modelMessage.ts";
+import { streamedAnswer } from "../../src/testing/streamed.ts";
 
 // Local stand-in for the model provider's Messages API, behind the real HTTP adapter. Replies
 // are recorded fixtures keyed by the SHA-256 of the masked message. A message with no fixture
@@ -53,7 +54,8 @@ async function messages(request: IncomingMessage, response: ServerResponse) {
   if (logFile) appendFileSync(logFile, `${JSON.stringify(call)}\n`);
   if (!fixture) return send(response, 500, { type: "error", error: { type: "no_fixture" } });
   await new Promise((resolve) => setTimeout(resolve, fixture.delayMs));
-  if (!response.destroyed) send(response, 200, { content: [{ type: "text", text: JSON.stringify(fixture.reply) }] });
+  if (response.destroyed) return;
+  response.writeHead(200, { "content-type": "text/event-stream" }).end(streamedAnswer(JSON.stringify(fixture.reply)));
 }
 
 const server = createServer((request, response) => {

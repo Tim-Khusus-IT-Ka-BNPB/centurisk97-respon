@@ -9,6 +9,7 @@ import { messageOf } from "../../domain/modelMessage";
 import { PRIVACY } from "../../domain/privacy";
 import { sha256Hex } from "../../platform/keys";
 import { browser, manualClock, query, testBindings } from "../../testing/api";
+import { streamedAnswer } from "../../testing/streamed";
 import { defaultAnswer, turn, walkTo } from "../../testing/walk";
 import { api } from "../app";
 
@@ -69,7 +70,7 @@ async function recordedProvider(all: readonly Conversation[]) {
     const reply = replies.get(await sha256Hex(masked));
     return reply === undefined
       ? new Response("{}", { status: 500 })
-      : Response.json({ content: [{ type: "text", text: JSON.stringify(reply) }] });
+      : new Response(streamedAnswer(JSON.stringify(reply)));
   }) as typeof fetch;
   return { fetchFn, received };
 }

@@ -10,12 +10,12 @@ The message may be in Indonesian, a regional language of Indonesia (Javanese, Su
 
 Fields. Give a field only when the message states it for this event. The dead, missing or hurt of another region, told beside how it is here (di aceh 200 orang meninggal, disini cuma banjir), are not of this event; those of the next village are. Never guess, never estimate, never fill a field from what is merely likely.
 - quote: the exact words copied from the message, in its own language and spelling, including the words that carry the number, the choice or the none. Two fields told in one phrase quote the whole phrase: in 'tidak ada korban meninggal maupun luka', dead and injured both quote all of it.
-- quoteIndonesian: that quote in Indonesian, numbers written as digits.
+- quoteIndonesian: that quote in Indonesian, numbers written as digits; empty when the quote is already plain Indonesian.
 - count: value in digits. A number the reporter gives with about, sekitar or kira-kira counts as that number. Leave out vague amounts (puluhan, banyak, dozens, a few) and ranges. Give 0 only when the message says there is none of exactly that kind: 'tidak ada korban jiwa' is dead 0 only, not injured 0. A value the reporter does not know is left out, never 0.
 - choice: value is one option id. multiple choice: option ids separated by commas. Pick an option only when the message says it plainly; map depths, heights and amounts to the nearest option. An amount told with sekitar, kira-kira, lebih dari or kurang dari picks the option whose range holds it (lebih dari 30 hektare is overTwentyFiveHectares, sekitar dua meter is oneToFiveMetres): the rule against vague amounts is for counts only. Never pick an option for not knowing.
 - text: value in the reporter's own words, copied from the message.
 - Houses damaged with no level stated are left out: do not choose a level for them. A roof or tiles blown off, with nothing else told, states no level.
-- Every field given has a value and a quote. People said to have fled with no number, but with where they stay, are shelters, not a count.
+- Give the fields in the order of the list below. Every field given has a value and a quote. People said to have fled with no number, but with where they stay, are shelters, not a count.
 
 Fields you may fill, with what they mean (option ids after the colon):
 - victims (choice): whether anyone is dead, missing, hurt or trapped. yes; noVictims: the reporter says nobody is dead, missing, hurt or trapped. That nobody died, alone, is dead 0, never noVictims; that nobody died and nobody is missing is dead 0 and missing 0

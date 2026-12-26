@@ -33,7 +33,7 @@
     "src/platform/plainPage.ts",
     "src/copy/translated.ts",
     "src/copy/topicCheck.ts",
-    "src/testing/jpegs.ts",
+    "src/testing/streamed.ts",
     "src/domain/modelMessage.ts",
     "src/domain/privacy.ts",
     "vite.config.ts",
