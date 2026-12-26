@@ -82,6 +82,10 @@ const GONE = anyOf(
   "(?:ke|ter)(?:cebur|jebur|cemplung)|(?:ke|ter)tinggalan(?= (?:di|dalam) )",
   "(?:helikopter|heli|pesawat)(?: \\p{L}+)? (?:jatuh|jatoh)|(?:ng|meng)ambang",
   "karam|(?:perahu|kapal|sampan)(?:nya)?(?: \\p{L}+)? terbalik",
+  // Missing or swept away in the regions, beside their own word for people: "Taya" is a name too, "elang" a bird.
+  "(?<=\\b(?:niha(?: [sz]i)?|zi) )taya|(?<=\\bhalak (?:na )?)mago|(?<=\\b(?:ureueng|droe) )gadoh|(?<=\\bjelema )lebon",
+  "(?<=\\b(?:urang|jalma|jelema|anak|budak)(?: \\p{L}+)? )(?:palid|anyud)|(?<=\\boreng (?:\\p{L}+ )?)elang",
+  "(?<=\\bdengan (?:sa[kq] )?)telang|(?<=\\btau )tappela|(?<=\\b(?:biti|oloh|uluh) )nihau",
 );
 // Told of someone who is found, too: "sudah dikeluarkan tidak bernafas".
 export const CROWDS = "warga|wrg|penduduk|pengungsi|korban|orang|org|jiwa|kk|rt";

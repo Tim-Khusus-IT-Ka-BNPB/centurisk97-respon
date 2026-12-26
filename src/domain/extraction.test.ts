@@ -179,6 +179,7 @@ describe("model answer kept only where the reporter's words support it", () => {
       validateExtraction({ fields: [{ field, value: "0", quote, quoteIndonesian }], correction }, said(quote), "flood")
         .fields;
     expect(none("ofa niha si mate", "tidak ada orang yang meninggal")).toEqual({});
+    expect(none("lima niha si taya", "tidak ada yang hilang", "missing")).toEqual({});
     expect(none("lima wong kintir", "tidak ada yang hilang", "missing")).toEqual({});
     expect(none("bukan siji, ana wong kintir", "tidak ada yang hilang", "missing")).toEqual({});
     for (const quote of [
