@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { copy } from "../copy";
+import type { EventTimeValue, FieldState } from "../domain/fieldState";
 import { FIELDS } from "../domain/fields/catalogue";
 import { EMPTY_CONTENT } from "../domain/turn/content";
 import { type CardContext, cardFor } from "./cards";
@@ -27,6 +28,25 @@ describe("the time card", () => {
     expect(flagged("drought", ["sumur kering"])).toEqual([]);
     expect(flagged("drought")).toEqual([]);
     expect(flagged("flood", words)).toEqual([]);
+  });
+});
+
+describe("the same event as a report nearby", () => {
+  test("says that its time is taken only where the reporter told none and it has one", () => {
+    const told = { kind: "dateTime", localDate: "2026-11-24", localTime: "09:00", zone: "WIB" } as const;
+    const noteOf = (eventTime?: FieldState, theirs: EventTimeValue | null = told) => {
+      const offer = { ticketNumber: "LA-231126-01", hazardType: "flood", hazardSubtype: null } as const;
+      const offers = [{ ...offer, eventTime: theirs, sinceMs: context.nowMs, reporters: 1 }];
+      const sameEvent = { districtName: "Tebet", offers, answered: false, joined: null };
+      const states = eventTime ? { eventTime } : {};
+      const card = cardFor({ kind: "sameEvent" }, { ...EMPTY_CONTENT, states, sameEvent }, context);
+      return card.kind === "choice" && card.options[0]?.noteKey;
+    };
+    const quote = "banjir masuk rumah tadi jam 9 pagi";
+    expect(noteOf({ state: "value", value: told, origin: "quote", quote })).toBeNull();
+    expect(noteOf()).toBe("card.sameEvent.yesNote");
+    expect(noteOf({ state: "confirmedUnknown", origin: "tappedOption" })).toBe("card.sameEvent.yesNote");
+    expect(noteOf(undefined, null)).toBeNull();
   });
 });
 

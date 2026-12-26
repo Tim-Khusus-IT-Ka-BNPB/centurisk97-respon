@@ -324,7 +324,7 @@ function followUpCard(base: CardBase, content: DraftContent, followUp: FollowUpO
 // The card for the question code picked. Copy keys only; the client fills the text.
 // What is already reported in the district, each as its kind, since when and from how many people:
 // no name, number, ticket or words of another reporter (D104).
-function sameEventCard(base: CardBase, sameEvent: SameEvent, zone: Zone): Card {
+function sameEventCard(base: CardBase, sameEvent: SameEvent, states: FieldStates, zone: Zone): Card {
   const offers = sameEvent.offers.map(
     ({ hazardType, sinceMs, reporters }): NearbyEvent => ({
       hazardType,
@@ -334,6 +334,8 @@ function sameEventCard(base: CardBase, sameEvent: SameEvent, zone: Zone): Card {
       reporters,
     }),
   );
+  // A time the reporter told is theirs, and is not taken from the other report.
+  const tellsTime = states.eventTime?.state === "value";
   return {
     ...base,
     params: { district: sameEvent.districtName, offers: JSON.stringify(offers) },
@@ -346,8 +348,8 @@ function sameEventCard(base: CardBase, sameEvent: SameEvent, zone: Zone): Card {
         option(
           offer.hazardType,
           `card.sameEvent.yes.${offer.hazardType}`,
-          // A report whose kind is not known yet has none to give.
-          offer.hazardType === "other" ? null : "card.sameEvent.yesNote",
+          // A report whose kind or time is not known yet has none to give.
+          tellsTime || offer.hazardType === "other" || offer.eventTime === null ? null : "card.sameEvent.yesNote",
         ),
       ),
       option("none", "card.sameEvent.no", "card.sameEvent.noNote"),
@@ -401,7 +403,7 @@ export function cardFor(question: Question, content: DraftContent, context: Card
         places: null,
       };
     case "sameEvent":
-      return sameEventCard(base, content.sameEvent as SameEvent, context.zone);
+      return sameEventCard(base, content.sameEvent as SameEvent, content.states, context.zone);
     case "quakePick":
       return quakeCard(base, content.quakes as QuakePick, content, context.zone);
     case "emergencyVictims":
