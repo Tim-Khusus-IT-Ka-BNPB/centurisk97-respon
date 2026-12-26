@@ -50,6 +50,64 @@ describe("the same event as a report nearby", () => {
   });
 });
 
+describe("the RT and RW card", () => {
+  const boxes = (...told: string[]) => {
+    const card = cardFor({ kind: "neighbourhood" }, { ...EMPTY_CONTENT, told }, context);
+    return card.kind === "neighbourhood" && card.fields.map(({ value, state }) => [value, state]);
+  };
+  const empty = [
+    [null, "notAsked"],
+    [null, "notAsked"],
+  ];
+
+  test.each([
+    ["kebakaran di gang melati rt 04 rw 07, 9 rumah ludes", "04", "07"],
+    ["banjir di RT.4/RW.7", "4", "7"],
+    ["rw 7 rt 4 kebanjiran", "4", "7"],
+    ["longsor di jl mawar no 12 rt004/rw007", "004", "007"],
+    ["3 rt kena, rumah saya rt 04", "04", null],
+    ["di rt 04 ada 5 rumah roboh", "04", null],
+  ])("holds what the words told, to confirm: %s", (words, rt, rw) => {
+    expect(boxes("tolong", words, `iya pak, ${words}`)).toEqual([
+      [rt, "notAsked"],
+      [rw, "notAsked"],
+    ]);
+  });
+
+  test.each([
+    "rumah warga ludes",
+    "rw 07 kebanjiran",
+    "rt 04 dan rt 05 kebanjiran",
+    "rt 04 rw 07 sama rw 08",
+    "rt 04 dan 05 rw 07",
+    "rt 04, 05 rw 07",
+    "rt 4-6",
+    "rt 04/07",
+    "rt/rw 04/07",
+    "3 rt 9 rumah kebanjiran",
+    "5 rt 2 rw terendam",
+    "rt 0412",
+    "alert 5, art 3",
+  ])("stays empty where they name none, more than one, or can be read two ways: %s", (words) => {
+    expect(boxes(words)).toEqual(empty);
+  });
+
+  test("each message is read by itself: an hour at the end of one counts nothing of the next", () => {
+    expect(boxes("banjir jam 7", "rt 4 rw 7")).toEqual([
+      ["4", "notAsked"],
+      ["7", "notAsked"],
+    ]);
+  });
+
+  test("stays empty with nothing told, and reads a long line at once", () => {
+    const untold = cardFor({ kind: "neighbourhood" }, EMPTY_CONTENT, context);
+    expect(untold.kind === "neighbourhood" && untold.fields.map(({ value }) => value)).toEqual([null, null]);
+    const started = performance.now();
+    for (const piece of ["1", " ", "1 ", "rt ", "rt.", "rt 1 ", "rt 1 dan "]) boxes(piece.repeat(20_000));
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+});
+
 describe("choice cards", () => {
   test("hazard types guessed from the reporter's words come first and are flagged as guesses", () => {
     const card = cardFor(

@@ -84,6 +84,18 @@ describe("number forms", () => {
     expect(screen.getByRole("button", { name: "Tidak tahu" }).getAttribute("value")).toBe("unknown");
   });
 
+  test("an RT told in the story stands in its box, to confirm with one press", async () => {
+    const card = SAMPLE_DRAFTS.neighbourhood.card as Extract<Card, { kind: "neighbourhood" }>;
+    const fields = card.fields.map((box) => ({
+      ...box,
+      labelKey: `field.neighbourhood.${box.id}`,
+      value: box.id === "rt" ? "04" : null,
+    }));
+    draw({ ...SAMPLE_DRAFTS.neighbourhood, card: { ...card, fields } });
+    expect(((await screen.findByLabelText("RT")) as HTMLInputElement).value).toBe("04");
+    expect((screen.getByLabelText("RW") as HTMLInputElement).value).toBe("");
+  });
+
   test("a text question counts what is typed, live with script", async () => {
     draw(SAMPLE_DRAFTS.textQuestion);
     const box = await screen.findByRole("textbox");

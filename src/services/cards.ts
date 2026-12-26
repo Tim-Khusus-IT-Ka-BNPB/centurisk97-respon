@@ -385,6 +385,22 @@ function quakeCard(base: CardBase, quakes: QuakePick, content: DraftContent, zon
   };
 }
 
+// An RT or RW told in words. A number before it counts them, "3 rt 9 rumah", unless the one after is written "04"; one
+// after its number makes it a list or a pair, "rt 4 dan 5" and "rt 04/07".
+const RT_RW = /(?<![\p{L}\d])(\d+\s*)?(rt|rw)[\s.:]*(\d{1,3})(?!\d)(\s*(?:[/&-]|dan|sampai|s\/?d|,(?=\s*0))\s*\d)?/giu;
+
+// The RT the words told, and its RW, for the reporter to confirm: only where they name one and can be read one way.
+function neighbourhoodTold(told: readonly string[] = []) {
+  const found = told
+    .flatMap((words) => [...words.matchAll(RT_RW)])
+    .filter(([, count, , number]) => !count || number?.startsWith("0"));
+  const named = (unit: string) =>
+    new Map(found.filter((one) => one[2]?.toLowerCase() === unit).map((one) => [Number(one[3]), one[3]]));
+  const [rt, rw] = [named("rt"), named("rw")];
+  const isClear = rt.size === 1 && rw.size <= 1 && !found.some((one) => one[4]);
+  return isClear ? { rt: [...rt.values()][0], rw: [...rw.values()][0] } : {};
+}
+
 export function cardFor(question: Question, content: DraftContent, context: CardContext): Card {
   const base: CardBase = { cardId: context.cardId, params: {} };
   const hazardType = chosenHazardType(content.states);
@@ -415,16 +431,21 @@ export function cardFor(question: Question, content: DraftContent, context: Card
         fieldId: "emergencyVictims",
         options: VICTIM_ANSWERS.map((id) => option(id, `card.emergency.victims.${id}`, null)),
       };
-    case "neighbourhood":
+    case "neighbourhood": {
+      const told = neighbourhoodTold(content.told);
       return {
         ...base,
         kind: "neighbourhood",
         titleKey: "card.neighbourhood.title",
         promptKey: "card.neighbourhood.prompt",
         fields: (["rt", "rw"] as const).map((id) =>
-          box(id, `field.neighbourhood.${id}`, "digits", undefined, { maxLength: LENGTHS.neighbourhood.max }),
+          box(id, `field.neighbourhood.${id}`, "digits", undefined, {
+            maxLength: LENGTHS.neighbourhood.max,
+            value: told[id] ?? null,
+          }),
         ),
       };
+    }
     case "choice":
       return choiceCard(base, question.fieldId, content, false);
     case "multiChoice":
