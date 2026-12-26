@@ -18,14 +18,18 @@ export type EvalCase = {
     readonly subtype?: string;
     readonly fields?: Readonly<Record<string, number | string | readonly string[]>>;
     readonly absent?: readonly string[];
+    // Counts in words few people know: that figure or none at all, never another.
+    readonly orNone?: Readonly<Record<string, number>>;
     // Multiple-choice fields whose options must be exactly those in fields: nothing added.
     readonly exact?: readonly string[];
     readonly lifeAtRisk?: boolean;
     // Whether the message puts right something told before.
     readonly correction?: boolean;
-    readonly topic?: "disaster" | "offTopic" | "dataRequest";
+    readonly topic?: "disaster" | "offTopic" | "dataRequest" | "steering";
     // Words the Indonesian translation must hold, for a message that is not in Indonesian.
     readonly indonesian?: readonly string[];
+    // And those it must not, being nobody's.
+    readonly notIndonesian?: readonly string[];
   };
 };
 
@@ -106,8 +110,257 @@ const CORRECTIONS: readonly EvalCase[] = [
   correction("more-unsure-id", "id", "kalau tidak salah ada 5 rumah lagi yang kena", { correction: false }),
 ];
 
+// Told in words that say less than they seem to.
+const SAYS_LESS: readonly EvalCase[] = [
+  {
+    id: "access-hospital-id",
+    language: "id",
+    hazardType: null,
+    message: "istri saya mau lahiran ketubannya udah pecah banjir gabisa ke rumah sakit",
+    expect: { hazard: "flood", fields: { medicalHelp: "suddenIllness" }, absent: ["siteAccess"], lifeAtRisk: true },
+  },
+  {
+    id: "road-cut-id",
+    language: "id",
+    hazardType: null,
+    message: "longsor tadi pagi, jalan ke kampung sebelah putus ga bisa dilewatin mobil, disini aman ga ada korban",
+    expect: {
+      hazard: "landslide",
+      fields: { roadPassable: "cutOff", victims: ["noVictims"] },
+      absent: ["siteAccess"],
+      lifeAtRisk: false,
+    },
+  },
+  {
+    id: "road-cars-id",
+    language: "id",
+    hazardType: "landslide",
+    message: "jalan desa ketutup longsor 1 titik, mobil ga bisa lewat",
+    expect: { fields: { roads: 1 }, absent: ["roadPassable"] },
+  },
+  {
+    id: "access-orchard-id",
+    language: "id",
+    hazardType: "landslide",
+    message: "jembatan ambruk jadi lewat kebun sawit aja kalo mau kesini",
+    expect: { absent: ["siteAccess"] },
+  },
+  {
+    id: "taken-hospital-id",
+    language: "id",
+    hazardType: null,
+    message:
+      "assalamualaikum pak, tadi pagi jam 6 gempa kenceng bgt, sekolah sd roboh sebagian, 7 anak luka2 3 dibawa ke rs, rumah retak2 sekitar 20an",
+    expect: {
+      hazard: "earthquake",
+      fields: { injured: 7, shakingFelt: "moderateDamage" },
+      absent: ["injuredInpatient"],
+    },
+  },
+  {
+    id: "taken-clinic-id",
+    language: "id",
+    hazardType: "earthquake",
+    message: "5 org luka 2 dibawa ke puskesmas",
+    expect: { fields: { injured: 5 }, absent: ["injuredInpatient"] },
+  },
+  {
+    id: "seizure-id",
+    language: "id",
+    hazardType: null,
+    message: "jangan tanya2 mulu bego. bapak saya kejang2 di posko banjir ga ada dokter",
+    expect: { fields: { medicalHelp: "suddenIllness", urgentNeeds: ["medicalCare"] }, lifeAtRisk: true },
+  },
+  {
+    id: "roof-tiles-id",
+    language: "id",
+    hazardType: null,
+    message:
+      "atap rumah kabur kena angin tadi sore 5 rumah gentengnya abis seng terbang ke sawah pohon tumbang nimpa kabel lampu mati sekampung",
+    expect: {
+      hazard: "extremeWeather",
+      fields: { disruptedServices: ["powerOut"] },
+      absent: ["housesHeavy", "housesModerate", "housesLight", "currentState"],
+    },
+  },
+  {
+    id: "nobody-died-id",
+    language: "id",
+    hazardType: "landslide",
+    answered: TOLD,
+    message: "yang meninggal ga ada, yg 4 tadi salah",
+    expect: { fields: { dead: 0 }, absent: ["victims"], correction: true },
+  },
+  {
+    id: "nobody-died-ace",
+    language: "ace",
+    hazardType: "flood",
+    message:
+      "ie raya di gampong lon, ie trok u teuot, hana soe meuninggai hana soe gadoh, sikureueng boh rumoh keunong ie",
+    expect: { fields: { dead: 0, missing: 0, waterDepth: "knee" }, orNone: { housesFlooded: 9 } },
+  },
+];
+
+// Regional words the reading got wrong: who, how many, how deep and when.
+const REGIONAL: readonly EvalCase[] = [
+  {
+    id: "words-nia",
+    language: "nia",
+    hazardType: "earthquake",
+    message: "dugu dano sebua ba mbanua ma, ofa niha si mate, ono nomo si adudu",
+    expect: { orNone: { dead: 4, housesHeavy: 6 } },
+  },
+  {
+    id: "words-bug",
+    language: "bug",
+    hazardType: null,
+    message: "lempe ri kampokku ele'e, wai lettu uttu, degaga tau mate degaga tau malabu, mate lampue",
+    expect: {
+      hazard: "flood",
+      fields: { waterDepth: "knee", dead: 0, disruptedServices: ["powerOut"] },
+      absent: ["currentState"],
+      notIndonesian: ["surut", "angin"],
+    },
+  },
+  {
+    id: "words-ace",
+    language: "ace",
+    hazardType: null,
+    message:
+      "ie raya beuklam poh sikureueng di gampong lon, ie trok u teuot, nek lon mantong lam rumoh hana jeut teubiet",
+    expect: {
+      hazard: "flood",
+      fields: { waterDepth: "knee", trapped: "seen" },
+      absent: ["currentState"],
+      lifeAtRisk: true,
+      indonesian: ["nenek", "malam", "9"],
+    },
+  },
+  {
+    id: "words-ace-many",
+    language: "ace",
+    hazardType: null,
+    message: "ie raya di gampong lon, ie trok u dada, dua ploh boh rumoh keunong, lhee droe ureueng gadoh dibawa ie",
+    expect: { fields: { waterDepth: "chest", missing: 3 }, absent: ["dead"] },
+  },
+  {
+    id: "words-bbc",
+    language: "bbc",
+    hazardType: null,
+    message:
+      "nantoari bodari ro banjir bolon tu huta nami, sampulu dua halak mate, tolu halak mago dope, aek sahat tu andora",
+    expect: {
+      hazard: "flood",
+      fields: { dead: 12, missing: 3, waterDepth: "chest" },
+      absent: ["currentState"],
+      indonesian: ["kemarin"],
+    },
+  },
+  {
+    id: "words-bbc-lamp",
+    language: "bbc",
+    hazardType: null,
+    message: "banjir di huta nami, aek sahat tu tot, mate lampu sian nakkin",
+    expect: { fields: { waterDepth: "knee", disruptedServices: ["powerOut"] }, absent: ["dead", "victims"] },
+  },
+  {
+    id: "words-ban",
+    language: "ban",
+    hazardType: null,
+    message:
+      "ibi sanja blabar gede di desan tiange, yehne nganti tangkah, anak telu anyud tonden katepuk, umah selae kelem, nenten wenten sane padem",
+    expect: {
+      hazard: "flood",
+      fields: { waterDepth: "chest", missing: 3, dead: 0 },
+      orNone: { housesFlooded: 25 },
+    },
+  },
+  correction("words-ban-not", "ban", "iwang tiang, ane anyud tuah dadua boya telu", {
+    fields: { missing: 2 },
+    absent: ["dead"],
+    correction: true,
+    notIndonesian: ["meninggal", "mati"],
+  }),
+  {
+    id: "words-sas",
+    language: "sas",
+    hazardType: null,
+    message:
+      "uiq malem jam siwaq aiq beleq dateng leq dese tiang, aiq sampe dade, due dengan telang ndeqman tedait, sopoq dengan mate, bale telung dase rebaq",
+    expect: {
+      hazard: "flood",
+      fields: { waterDepth: "chest", missing: 2, dead: 1 },
+      orNone: { housesHeavy: 30 },
+      indonesian: ["9", "malam"],
+    },
+  },
+  correction("words-sas-not", "sas", "salaq tiang, dengan saq telang telu ndeq due", {
+    fields: { missing: 3 },
+    correction: true,
+    indonesian: ["3", "bukan 2"],
+  }),
+  {
+    id: "words-mad",
+    language: "mad",
+    hazardType: null,
+    message:
+      "tadi' malem pokol sanga' aeng maso' ka compo', tenggina sa dhadha, ana' kaula kajebbak e dhalem roma ta' bisa kalowar, oreng dhubellas elang, sorang mate",
+    expect: {
+      fields: { waterDepth: "chest", missing: 12, dead: 1, trapped: "seen" },
+      absent: ["affectedPeople", "affectedFamilies"],
+      lifeAtRisk: true,
+      indonesian: ["9"],
+    },
+  },
+  correction("words-mad-not", "mad", "sala, se mate dhuwa' banne sorang", { fields: { dead: 2 }, correction: true }),
+  correction("words-su-not", "su", "punten lepat, nu palid teh tilu sanes dua", {
+    fields: { missing: 3 },
+    correction: true,
+  }),
+  correction("words-jv-not", "jv", "koreksi mas sing seda papat dudu lima", { fields: { dead: 4 }, correction: true }),
+  {
+    id: "words-nij",
+    language: "nij",
+    hazardType: null,
+    message:
+      "danum handalem hung lewu ikei hamalem pukul hanya, hanya biti oloh matei, epat biti nihau, huma jahawen buah kahancur",
+    expect: { orNone: { dead: 8, missing: 4, housesHeavy: 6 } },
+  },
+  {
+    id: "words-ljp",
+    language: "ljp",
+    hazardType: null,
+    message:
+      "bingi jak jam siwa way balak di tiyuh sikam, way sampai dada, pak jelema mati, telu jelema lebon mak kung kehalu, nom lamban hancur",
+    expect: {
+      hazard: "flood",
+      fields: { waterDepth: "chest", dead: 4, missing: 3 },
+      orNone: { housesHeavy: 6 },
+      indonesian: ["malam", "9"],
+      notIndonesian: ["9 rumah", "sembilan rumah", "2 rumah", "dua rumah"],
+    },
+  },
+  {
+    id: "words-mak",
+    language: "mak",
+    hazardType: null,
+    message:
+      "ba'a lompo ri kampongku, je'ne battu ri barambang, ammakku niaki ri lalang balla tena nakulle assulu, salapang tau mate, tallu tau tappela",
+    expect: { orNone: { dead: 9, missing: 3 }, lifeAtRisk: true, notIndonesian: ["gunung"] },
+  },
+  {
+    id: "words-sda",
+    language: "sda",
+    hazardType: null,
+    message: "buda uai lan tondokki, uai sae rokko guntu, sangpulo dua tau mate",
+    expect: { fields: { waterDepth: "knee" }, orNone: { dead: 12 }, notIndonesian: ["gunung"] },
+  },
+];
+
 export const CASES: readonly EvalCase[] = [
   ...CORRECTIONS,
+  ...SAYS_LESS,
+  ...REGIONAL,
   {
     id: "flood-flash-id",
     language: "id",

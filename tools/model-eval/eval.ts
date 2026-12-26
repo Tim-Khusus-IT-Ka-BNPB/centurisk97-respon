@@ -121,6 +121,14 @@ async function run(one: EvalCase) {
       ok: !(field in extraction.fields),
       detail: `${field} must stay empty, got ${JSON.stringify(heldValue((extraction.fields as Record<string, unknown>)[field]))}`,
     });
+  for (const [field, want] of Object.entries(expect.orNone ?? {})) {
+    const got = heldValue((extraction.fields as Record<string, unknown>)[field]);
+    checks.push({
+      kind: "orNone",
+      ok: got === undefined || got === want,
+      detail: `${field}=${want} or none, got ${got}`,
+    });
+  }
   if (expect.lifeAtRisk !== undefined)
     checks.push({
       kind: "life",
@@ -141,6 +149,12 @@ async function run(one: EvalCase) {
       ok: (extraction.indonesian ?? "").toLowerCase().includes(word),
       detail: `translation has "${word}": ${JSON.stringify(extraction.indonesian ?? null)}`,
     });
+  for (const word of expect.notIndonesian ?? [])
+    checks.push({
+      kind: "translation",
+      ok: !JSON.stringify([extraction.indonesian, extraction.fields]).toLowerCase().includes(word),
+      detail: `translation without "${word}": ${JSON.stringify(extraction.indonesian ?? null)}`,
+    });
   return { one, ms, checks, output, answered: output !== null };
 }
 
@@ -158,7 +172,8 @@ for (const { one, ms, checks, output, answered } of results) {
   const mark = !answered ? "NO ANSWER" : failed.length === 0 ? "ok" : `${failed.length} wrong`;
   process.stdout.write(`${one.id.padEnd(22)} ${one.language.padEnd(4)} ${String(ms).padStart(5)}ms  ${mark}\n`);
   for (const check of failed) process.stdout.write(`    - ${check.kind}: ${check.detail}\n`);
-  if (raw && failed.length > 0) process.stdout.write(`    raw: ${JSON.stringify(output)}\n`);
+  // Of cases asked by name, the right ones too.
+  if (raw && (failed.length > 0 || only.length > 0)) process.stdout.write(`    raw: ${JSON.stringify(output)}\n`);
 }
 let ok = 0;
 let all = 0;
@@ -168,3 +183,5 @@ for (const [kind, total] of totals) {
   process.stdout.write(`${kind.padEnd(12)} ${total.ok}/${total.all}\n`);
 }
 process.stdout.write(`score        ${ok}/${all} (${Math.round((ok / all) * 100)}%)\n`);
+const times = results.map(({ ms }) => ms).sort((a, b) => a - b);
+process.stdout.write(`time         median ${times[times.length >> 1]} ms, slowest ${times.at(-1)} ms\n`);
