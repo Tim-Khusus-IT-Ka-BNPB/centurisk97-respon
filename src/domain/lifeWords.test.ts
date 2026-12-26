@@ -1137,6 +1137,36 @@ describe("words of a life at risk, read by code", () => {
     "tanah longsor di kampung bapak saya sudah tidak bergerak",
     "tanah longsor sudah tidak bergerak ibu saya",
     "tanah longsor tidak bernapas",
+    // A death told softly.
+    "innalillahi pak, bapak saya udah ga ada",
+    "tetangga saya juga ga ketolong pak",
+    "pak kakek saya barusan udah ga ada, kedinginan dari semalem",
+    "pak kabar duka, nenek saya sudah berpulang tadi subuh di pengungsian kedinginan",
+    "ada bayi juga yang ga ketolong pak barusan",
+    "istri saya ga bisa ketolong",
+    "suami saya gabisa ketolong",
+    "nenek belum tertolong",
+    "oma sudah berpulang ke rumah bapa",
+    "ibu saya dipanggil yang maha kuasa",
+    "kakek menghembuskan napas terakhir di posko",
+    "bapak saya sudah tiada",
+    "mbah udah gada",
+    "bapaknya udah nggak ada lagi",
+    "2 anak udah ga ada",
+    "nenek saya yang sakit stroke udah ga ada dari subuh",
+    "kakek saya udah ga ada, yang lain sudah selamat",
+    "suami saya ga ketulungan pak",
+    "innalillahi wa inna ilaihi roji'un, kakek saya pak",
+    "innalillahi wainnailaihi rojiun telah pergi, innalillahi pak bu nenek",
+    "Inna lillahi\nbapak saya tadi subuh",
+    "innalillahi, ibu saya kena reruntuhan",
+    "rumah roboh innalillahi bapak saya",
+    "kakek udah ga ada napasnya",
+    "ga ada nadinya pak",
+    "adik saya ga ada denyutnya",
+    // Found, and no longer alive.
+    "anak saya hanyut, udah ketemu tapi udah ga ada",
+    "yang hilang udah ditemukan pak, tapi sudah tiada",
   ])("%s tells of one", (line) => {
     expect(lifeWords(line)).not.toEqual([]);
   });
@@ -1857,6 +1887,33 @@ describe("words of a life at risk, read by code", () => {
     "alhamdulillah tanah di belakang rumah kami sudah tidak bergerak",
     "tebing longsor di rt 3 sudah tidak bergerak",
     "longsoran di dusun cikole sudah tidak bergerak",
+    // What is gone, and is nobody.
+    "air udah ga ada",
+    "listrik udah ga ada pak",
+    "udah ga ada",
+    "udah ga ada korban",
+    "korban udah ga ada",
+    "warga udah ga ada di rumah",
+    "petugas udah ga ada pak",
+    "anak saya udah ga ada demam",
+    "ibu saya udah ga ada beras",
+    "nenek udah ga ada lagi beras",
+    "obat nenek udah ga ada",
+    "susu anak saya udah ga ada",
+    "beras di rumah nenek udah ga ada",
+    "motor bapak saya udah ga ada",
+    "motor saya ga ketolong",
+    "rumah saya ga bisa ketolong pak",
+    "airnya deras ga ketulungan pak",
+    "warga sudah berpulang ke rumah masing-masing",
+    "innalillahi, ibu saya kebanjiran",
+    "innalillahi ibu saya kena banjir",
+    "innalillahi rumah saya roboh",
+    "innalillahi pak banjir lagi",
+    "tidak ada yang ga ketolong",
+    // Found, and nothing of theirs left.
+    "motor saya udah ketemu tapi udah ga ada",
+    "surat ketemu tadi pagi di rumah pak rt di kampung sebelah tapi udah ga ada",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });
@@ -1892,6 +1949,15 @@ describe("words of a life at risk, read by code", () => {
     expect(lifeWords("ayah saya meninggal")).toEqual([
       { quote: "ayah saya meninggal", at: 10, trapped: null, dead: true },
     ]);
+    // Told softly, they are dead all the same.
+    for (const line of [
+      "bapak saya udah ga ada",
+      "nenek berpulang",
+      "adik saya ga ketolong",
+      "innalillahi, kakek saya",
+    ])
+      expect(lifeWords(line), line).toMatchObject([{ trapped: null, dead: true }]);
+    expect(lifeWords("nenek belum tertolong")).toMatchObject([{ dead: false }]);
     expect(lifeWords("kabarnya ada yang tertimbun, kakek saya terjebak")).toMatchObject([
       { trapped: "heardOf" },
       { quote: "kakek saya terjebak", trapped: "seen" },
@@ -1909,7 +1975,7 @@ describe("words of a life at risk, read by code", () => {
 
 describe("how long a message takes to read", () => {
   test("a long line of short words takes a moment", () => {
-    for (const line of ["si ", "saya ", "dua ", "korban jiwa "]) {
+    for (const line of ["si ", "saya ", "dua ", "korban jiwa ", "innalillahi pak bapak ", "nenek udah ga ada "]) {
       const begun = performance.now();
       lifeWords(line.repeat(2_700).slice(0, 8_000));
       expect(performance.now() - begun, line).toBeLessThan(800);
