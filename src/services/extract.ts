@@ -1,7 +1,10 @@
 import type { DraftRecord } from "../adapters/postgres/drafts";
 import type { Card } from "../contract/card";
+import type { AnswerPart } from "../contract/draft";
 import { copy } from "../copy";
-import { localClockText, localDateText } from "../copy/time";
+import { textFrom } from "../copy/text";
+import { localClockText } from "../copy/time";
+import { answerText } from "../copy/values";
 import { type Extraction, validateExtraction } from "../domain/extraction";
 import { chosenHazardType } from "../domain/fields/applicable";
 import type { MaskedText } from "../domain/masking";
@@ -37,14 +40,8 @@ export async function extractFrom(
   return validateExtraction(read, message, hazardType);
 }
 
-const textOf = (key: string) => (copy.has(key) ? copy.text(key) : null);
-
-// The browser's time and date boxes send 21:31 and 2026-11-20; the line says them as the app does.
-const timeText = (id: string, typed: string) => {
-  if (id === "hour" && /^\d{2}:\d{2}$/.test(typed)) return localClockText(typed);
-  if (id === "date" && /^\d{4}-\d{2}-\d{2}$/.test(typed)) return localDateText(typed);
-  return typed;
-};
+const indonesian = textFrom(copy);
+const keyIfAny = (key: string) => (copy.has(key) ? key : null);
 
 // A box hidden for the option picked still goes with its form, typed in before or not: no part of the answer.
 function hiddenBox(card: Card, id: string, optionIds: readonly string[]): boolean {
@@ -56,26 +53,22 @@ function hiddenBox(card: Card, id: string, optionIds: readonly string[]): boolea
   );
 }
 
-// The reporter's side of a card answer as one line of the conversation: the labels they picked
-// and what they typed, masked. A card with one box needs no label: its question is the line above.
+// The reporter's side of a card answer as one line of the conversation: the labels they picked and what they typed,
+// masked, in Indonesian for the desk and part by part for a page in another language. A card with one box needs no
+// label: its question is the line above.
 export function answerLine(
   card: Card,
   optionIds: readonly string[],
   values: Readonly<Record<string, string>>,
   reporter: Reporter,
-): string {
-  const parts: string[] = [];
+): { readonly textMasked: string; readonly parts?: readonly AnswerPart[] } {
+  const parts: AnswerPart[] = [];
   const options = "options" in card ? card.options : [];
   for (const id of optionIds) {
     const picked = options.find((option) => option.id === id);
-    const label =
-      picked && "labelParams" in picked && picked.labelParams
-        ? copy.format(picked.labelKey, {
-            ...picked.labelParams,
-            date: localDateText(String(picked.labelParams.date)),
-          })
-        : textOf(picked?.labelKey ?? `common.${id}`);
-    if (label) parts.push(label);
+    const labelKey = keyIfAny(picked?.labelKey ?? `common.${id}`);
+    const params = picked && "labelParams" in picked ? picked.labelParams : undefined;
+    if (labelKey) parts.push({ labelKey, ...(params && { params }) });
   }
   const fields = "fields" in card ? card.fields : [];
   const ids = fields.map((field) => field.id);
@@ -83,9 +76,14 @@ export function answerLine(
   for (const [id, raw] of Object.entries(values)) {
     const typed = raw.trim();
     if (typed === "" || settled || hiddenBox(card, id, optionIds)) continue;
-    const label = fields.length > 1 ? textOf(fields.find((field) => field.id === id)?.labelKey ?? "") : null;
-    const shown = card.kind === "timeCard" ? timeText(id, typed) : typed;
-    parts.push(label ? `${label}: ${shown}` : shown);
+    const labelKey = fields.length > 1 ? keyIfAny(fields.find((field) => field.id === id)?.labelKey ?? "") : null;
+    // The browser's time box sends 21:31.
+    parts.push({ labelKey, typed: id === "hour" && /^\d{2}:\d{2}$/.test(typed) ? localClockText(typed) : typed });
   }
-  return maskText(parts.join(", "), reporter);
+  const textMasked = maskText(answerText(indonesian, parts), reporter);
+  // Words typed with no label beside them read the same in every language.
+  if (parts.every(({ labelKey }) => labelKey === null)) return { textMasked };
+  const masked = ({ typed, ...part }: AnswerPart) =>
+    typed === undefined ? part : { ...part, typed: maskText(typed, reporter) };
+  return { textMasked, parts: parts.map(masked) };
 }

@@ -1,4 +1,4 @@
-import type { DraftBody } from "../../contract/draft";
+import type { AnswerPart, DraftBody } from "../../contract/draft";
 import type { DraftState } from "../../domain/draftStates";
 import type { ReporterRole } from "../../domain/identityForm";
 import { DAY_MS } from "../../domain/time";
@@ -165,7 +165,8 @@ export type TranscriptRow = {
   text_masked: string | null;
   copy_key: string | null;
   prompt_key: string | null;
-  params: Record<string, string | number> | null;
+  // An assistant line's blanks; on a reporter's line the answer to a card, part by part.
+  params: Record<string, string | number> | readonly AnswerPart[] | null;
   card_kind: string | null;
   created_at: Date;
 };
@@ -180,7 +181,7 @@ export async function transcript(db: Database, draftId: string): Promise<Transcr
   );
   return found.map((line) => ({
     ...line,
-    params: line.params as Record<string, string | number> | null,
+    params: line.params as TranscriptRow["params"],
     created_at: new Date(line.created_at),
   }));
 }
@@ -189,6 +190,8 @@ export type NewMessage =
   | {
       readonly speaker: "reporter";
       readonly textMasked: string;
+      // An answer to a card, part by part.
+      readonly parts?: readonly AnswerPart[];
       // A line in another language: which one, and how it reads in Indonesian, for the desk.
       readonly language?: string | null;
       readonly indonesian?: string | null;
@@ -211,7 +214,7 @@ export function transcriptRows(messages: readonly NewMessage[], at: Date): Trans
           text_masked: message.textMasked,
           copy_key: null,
           prompt_key: null,
-          params: null,
+          params: message.parts ?? null,
           card_kind: null,
           created_at: at,
         }
@@ -242,9 +245,9 @@ export function addMessages(draftId: string, messages: readonly NewMessage[], at
   const next = sql`(select coalesce(max(seq), 0) + 1 from draft_message where draft_id = ${draftId})`;
   return messages.map((message) =>
     message.speaker === "reporter"
-      ? sql`insert into draft_message (draft_id, seq, speaker, text_masked, text_language, text_indonesian, created_at)
-          values (${draftId}, ${next}, 'reporter', ${message.textMasked}, ${message.language ?? null},
-            ${message.indonesian ?? null}, ${at})`
+      ? sql`insert into draft_message (draft_id, seq, speaker, text_masked, params, text_language, text_indonesian, created_at)
+          values (${draftId}, ${next}, 'reporter', ${message.textMasked}, ${message.parts ?? null},
+            ${message.language ?? null}, ${message.indonesian ?? null}, ${at})`
       : sql`insert into draft_message (draft_id, seq, speaker, copy_key, prompt_key, params, card_kind, created_at)
           values (${draftId}, ${next}, 'assistant', ${message.copyKey}, ${message.promptKey ?? null},
             ${message.params}, ${message.cardKind}, ${at})`,

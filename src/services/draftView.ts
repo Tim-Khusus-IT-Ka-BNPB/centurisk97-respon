@@ -1,7 +1,7 @@
 import { DRAFT_LIFE_MS, type DraftRecord, type TranscriptRow } from "../adapters/postgres/drafts";
 import type { PhotoRecord } from "../adapters/postgres/photos";
 import type { Card } from "../contract/card";
-import type { DraftBody } from "../contract/draft";
+import type { AnswerPart, DraftBody } from "../contract/draft";
 import type { Tracking } from "../contract/tracking";
 import { isFinal } from "../domain/draftStates";
 import { provinceZone, type Zone } from "../domain/eventTime";
@@ -120,7 +120,12 @@ export function draftView(input: ViewInput): DraftBody {
     card,
     transcript: input.transcript.map((row) =>
       row.speaker === "reporter"
-        ? { speaker: "reporter", textMasked: row.text_masked as string, at: at(row.created_at, zone) }
+        ? {
+            speaker: "reporter",
+            textMasked: row.text_masked as string,
+            ...(row.params && { parts: [...(row.params as readonly AnswerPart[])] }),
+            at: at(row.created_at, zone),
+          }
         : {
             speaker: "assistant",
             cardKind: row.card_kind,

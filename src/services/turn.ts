@@ -424,11 +424,11 @@ async function prepare(
         ? (content.placeReading as PlaceReading).village
         : null;
     const named = village ?? confirmed;
-    const line = named ? named.villageName : answerLine(card, optionIds, request.values, reporter);
+    const line = named ? { textMasked: named.villageName } : answerLine(card, optionIds, request.values, reporter);
     const translated = await typedTranslation(bindings, draft, question, request.values, budget);
     return {
       input: { kind: "answer", answer: { optionIds, values: request.values }, village },
-      messages: line === "" ? [] : [{ speaker: "reporter", textMasked: line, ...translated }],
+      messages: line.textMasked === "" ? [] : [{ speaker: "reporter", ...line, ...translated }],
       typed:
         translated === null || translated.indonesian === null
           ? null

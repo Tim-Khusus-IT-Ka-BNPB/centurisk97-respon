@@ -1,6 +1,7 @@
 import { breakAfterSlash, Icon } from "@centurisk97/platform/kit";
 import type { DraftBody } from "../../../src/contract/draft";
 import type { Text } from "../../../src/copy/text";
+import { answerText } from "../../../src/copy/values";
 import { cn } from "../../lib/cn";
 import { factText, parseFacts } from "../../lib/noted";
 import { questionText } from "../../lib/questionText";
@@ -24,6 +25,13 @@ export function lineKeys(transcript: readonly Entry[]): readonly string[] {
 // heading), else its heading, both with the line's params.
 function lineText(t: Text, entry: Extract<Entry, { speaker: "assistant" }>) {
   return questionText(t, entry.promptKey ?? entry.copyKey, entry.params);
+}
+
+// The reporter's own line: an answer to a card in the page's language. One from before its parts were kept, or whose
+// label is gone since, stays as it was stored.
+function ownText(t: Text, { parts, textMasked }: Extract<Entry, { speaker: "reporter" }>) {
+  const known = parts?.every(({ labelKey }) => labelKey === null || t.has(labelKey));
+  return parts && known ? answerText(t, parts) : textMasked;
 }
 
 // What Sigap read from a message, listed so the reporter can check it and correct it.
@@ -80,7 +88,7 @@ function Lines({ entries, keys }: { readonly entries: readonly Entry[]; readonly
               )}
             >
               {own ? (
-                entry.textMasked
+                ownText(t, entry)
               ) : entry.copyKey === "reply.noted" ? (
                 <Noted facts={entry.params.facts} />
               ) : (

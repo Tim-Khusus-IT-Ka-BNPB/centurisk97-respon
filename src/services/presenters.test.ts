@@ -3,6 +3,9 @@ import { seededIdentity } from "../adapters/identity/seeded";
 import { httpModel } from "../adapters/model/http";
 import { modelOff } from "../adapters/model/off";
 import type { Card } from "../contract/card";
+import { makeText } from "../copy/text";
+import { TRANSLATIONS } from "../copy/translations";
+import { answerText } from "../copy/values";
 import type { FieldState, FieldStates } from "../domain/fieldState";
 import { fieldById } from "../domain/fields/catalogue";
 import { maskText } from "../domain/masking";
@@ -154,37 +157,54 @@ describe("the reporter's line for a card answer", () => {
     EMPTY_CONTENT,
     context,
   );
+  const lineOf = (...args: Parameters<typeof answerLine>) => answerLine(...args).textMasked;
   test("labels of the picks and boxes typed, masked; empty boxes and unknown keys left out", () => {
     expect(
-      answerLine(card, ["allNone"], { dead: "2", missing: " ", extra: "Uji Satu" }, { name: "Uji Satu", number: null }),
+      lineOf(card, ["allNone"], { dead: "2", missing: " ", extra: "Uji Satu" }, { name: "Uji Satu", number: null }),
     ).toBe("Tidak ada semua, Meninggal: 2, [nama pelapor]");
-    expect(answerLine(card, ["nonsense"], {}, { name: null, number: null })).toBe("");
+    expect(lineOf(card, ["nonsense"], {}, { name: null, number: null })).toBe("");
     // Pressed with every box filled the button answers for them all; with none pressed the boxes do.
     const boxes = { dead: "2", missing: "1" };
-    expect(answerLine(card, ["allNone"], boxes, { name: null, number: null })).toBe("Tidak ada semua");
-    expect(answerLine(card, [], boxes, { name: null, number: null })).toBe("Meninggal: 2, Hilang: 1");
+    expect(lineOf(card, ["allNone"], boxes, { name: null, number: null })).toBe("Tidak ada semua");
+    expect(lineOf(card, [], boxes, { name: null, number: null })).toBe("Meninggal: 2, Hilang: 1");
   });
 
   test("the browser's time and date boxes are said as the app writes them", () => {
     const time = cardFor({ kind: "eventTime" }, EMPTY_CONTENT, context);
     const nobody = { name: null, number: null };
-    expect(answerLine(time, ["yesterday"], { hour: "21:31" }, nobody)).toBe("Kemarin, Jam: 21.31");
-    expect(answerLine(time, ["otherDate"], { date: "2026-11-20" }, nobody)).toBe(
-      "Tanggal lain, Tanggal: 20 November 2026",
-    );
+    expect(lineOf(time, ["yesterday"], { hour: "21:31" }, nobody)).toBe("Kemarin, Jam: 21.31");
+    expect(lineOf(time, ["otherDate"], { date: "2026-11-20" }, nobody)).toBe("Tanggal lain, Tanggal: 20 November 2026");
   });
 
   test("a box hidden by the option picked says nothing, though typed in before", () => {
     const nobody = { name: null, number: null };
     const time = cardFor({ kind: "eventTime" }, EMPTY_CONTENT, context);
     const typed = { date: "2026-11-20", hour: "21:31" };
-    expect(answerLine(time, ["today"], typed, nobody)).toBe("Hari ini, Jam: 21.31");
-    expect(answerLine(time, ["today", "hourUnknown"], typed, nobody)).toBe("Hari ini, Tidak tahu jamnya");
-    expect(answerLine(time, ["olderThan30Days"], typed, nobody)).toBe("Sudah lebih dari 30 hari");
+    expect(lineOf(time, ["today"], typed, nobody)).toBe("Hari ini, Jam: 21.31");
+    expect(lineOf(time, ["today", "hourUnknown"], typed, nobody)).toBe("Hari ini, Tidak tahu jamnya");
+    expect(lineOf(time, ["olderThan30Days"], typed, nobody)).toBe("Sudah lebih dari 30 hari");
     const flood = { ...EMPTY_CONTENT, states: { hazardType: tapped("flood") } };
     const needs = cardFor({ kind: "multiChoice", fieldId: "urgentNeeds" }, flood, context);
-    expect(answerLine(needs, ["unknown"], { other: "perahu karet" }, nobody)).toBe("Tidak tahu");
-    expect(answerLine(needs, ["other"], { other: "perahu karet" }, nobody)).toContain("perahu karet");
+    expect(lineOf(needs, ["unknown"], { other: "perahu karet" }, nobody)).toBe("Tidak tahu");
+    expect(lineOf(needs, ["other"], { other: "perahu karet" }, nobody)).toContain("perahu karet");
+  });
+
+  test("comes part by part too, for a page in another language; words typed alone read the same in each", () => {
+    const uji = { name: "Uji Satu", number: null };
+    expect(answerLine(card, ["allNone"], { dead: "2", extra: "Uji Satu" }, uji).parts).toEqual([
+      { labelKey: "common.allNone" },
+      { labelKey: "field.dead.label", typed: "2" },
+      { labelKey: null, typed: "[nama pelapor]" },
+    ]);
+    const time = cardFor({ kind: "eventTime" }, EMPTY_CONTENT, context);
+    const { parts = [] } = answerLine(time, ["otherDate"], { date: "2026-05-03", hour: "21:31" }, uji);
+    expect(answerText(makeText(TRANSLATIONS.get("en") ?? {}), parts)).toBe(
+      "Another date, Date: 3 May 2026, Time: 21.31",
+    );
+    const shelters = cardFor({ kind: "textQuestion", fieldId: "shelters" }, EMPTY_CONTENT, context);
+    expect(answerLine(shelters, [], { shelters: "balai desa" }, uji)).toEqual({ textMasked: "balai desa" });
+    // A day no calendar holds is refused after this: it is said as it came.
+    expect(lineOf(time, ["otherDate"], { date: "2026-13-40" }, uji)).toBe("Tanggal lain, Tanggal: 2026-13-40");
   });
 });
 

@@ -110,7 +110,7 @@ export const COLUMN_CLASSES: Readonly<Record<string, TableClasses>> = {
       text_language: I,
       text_indonesian: P,
       copy_key: I,
-      params: I,
+      params: P,
       card_kind: I,
       prompt_key: I,
       created_at: I,

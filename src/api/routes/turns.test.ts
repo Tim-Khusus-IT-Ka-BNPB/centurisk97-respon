@@ -59,7 +59,16 @@ describe("an answer written in the message box", () => {
       state: "confirmedUnknown",
       origin: "tappedOption",
     });
-    expect(JSON.stringify(typed.draft.transcript)).toContain("Tidak tahu");
+    const line = (draft: DraftBody) => draft.transcript.findLast((one) => one.speaker === "reporter");
+    const pressed = { textMasked: "Tidak tahu", parts: [{ labelKey: "common.unknown" }] };
+    expect(line(typed.draft)).toMatchObject(pressed);
+    const read = async () => line((await phone.call("GET", `/drafts/${draft.draftId}`)).draft);
+    expect(await read()).toMatchObject(pressed);
+    // A village's name is the same in every language, and a line from before its parts were kept has none.
+    expect(line(place.draft)).not.toHaveProperty("parts");
+    await query`update draft_message set params = null where draft_id = ${draft.draftId} and speaker = 'reporter'`;
+    expect(await read()).not.toHaveProperty("parts");
+    expect(await read()).toMatchObject({ textMasked: "Tidak tahu" });
   });
 
   test("an RT and RW written out fill their boxes", async () => {

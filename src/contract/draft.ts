@@ -11,9 +11,24 @@ import {
 } from "./common";
 import { ownReportSchema } from "./tracking";
 
+// One option picked or one box typed in on a card: its label, and what was typed there, masked and never translated.
+const answerPartSchema = z.object({
+  labelKey: copyKeySchema.nullable(),
+  params: paramsSchema.optional(),
+  typed: z.string().optional(),
+});
+
+export type AnswerPart = z.infer<typeof answerPartSchema>;
+
 const transcriptEntrySchema = z.discriminatedUnion("speaker", [
-  // The reporter's own words come back masked, for example "[nama pelapor]".
-  z.object({ speaker: z.literal("reporter"), textMasked: z.string(), at: timeSchema }),
+  z.object({
+    speaker: z.literal("reporter"),
+    // The reporter's own words come back masked, for example "[nama pelapor]"; an answer to a card in Indonesian.
+    textMasked: z.string(),
+    // The same answer for a page to say in its own language; absent on typed words and on a line from before it.
+    parts: z.array(answerPartSchema).optional(),
+    at: timeSchema,
+  }),
   // Assistant lines are copy keys with params, never sentences.
   z.object({
     speaker: z.literal("assistant"),

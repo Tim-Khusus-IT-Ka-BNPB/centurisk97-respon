@@ -1,4 +1,5 @@
 import type { Card } from "../contract/card";
+import type { AnswerPart } from "../contract/draft";
 import type { Text } from "./text";
 import { dateText, localClockText } from "./time";
 import { unitKeyOf } from "./units";
@@ -75,6 +76,19 @@ export function valueLines(t: Text, fieldId: string, value: RowValue): readonly 
       return [list.format(parts)];
     }
   }
+}
+
+const DATE = /^\d{4}-(?:0[1-9]|1[0-2])-\d{2}$/;
+
+// What a reporter picked and typed on a card, as one line. A day travels as "2026-11-20".
+export function answerText(t: Text, parts: readonly AnswerPart[]): string {
+  const said = (words: string) => (DATE.test(words) ? dateText(t, words) : words);
+  return parts
+    .map(({ labelKey, params, typed }) => {
+      const label = labelKey && t(labelKey, params && { ...params, date: said(String(params.date)) });
+      return [label, typed && (labelKey === "card.timeCard.date" ? said(typed) : typed)].filter(Boolean).join(": ");
+    })
+    .join(", ");
 }
 
 // How well a point is known.

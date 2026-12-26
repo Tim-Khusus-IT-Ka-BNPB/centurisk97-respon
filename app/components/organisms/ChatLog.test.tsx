@@ -1,6 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import type { DraftBody } from "../../../src/contract/draft";
+import type { AnswerPart, DraftBody } from "../../../src/contract/draft";
+import { makeText } from "../../../src/copy/text";
+import { TRANSLATIONS } from "../../../src/copy/translations";
+import { TextContext } from "../../lib/text";
 import { renderPage } from "../../testing/render";
 import { ChatLog } from "./ChatLog";
 
@@ -49,6 +52,41 @@ describe("the conversation so far", () => {
     expect(shown).toContain("Kami turut sedih mendengarnya. Semoga Anda dan keluarga diberi kekuatan.");
     expect(shown).toContain("Cerita Anda sudah kami simpan, nanti ikut sampai ke petugas bersama laporan ini.");
     expect(shown).not.toContain("Cinangka");
+  });
+
+  test("an answer to a card is drawn in the page's language, what was typed as it was", async () => {
+    const answer = (textMasked: string, parts?: AnswerPart[]) =>
+      ({ speaker: "reporter", textMasked, ...(parts && { parts }), at }) as const;
+    const day = { labelKey: "card.timeCard.today" };
+    const quake = { magnitude: "4,4", date: "2026-05-03", time: "10.11", zone: "WIB", km: 22 };
+    const transcript: DraftBody["transcript"] = [
+      answer("Tidak tahu", [{ labelKey: "common.unknown" }]),
+      answer("Hari ini, Jam: 21.31", [day, { labelKey: "card.timeCard.hour", typed: "21.31" }]),
+      answer("Lainnya, perahu karet", [
+        { labelKey: "option.urgentNeeds.other.label" },
+        { labelKey: null, typed: "perahu karet" },
+      ]),
+      answer("Magnitudo 4,4", [{ labelKey: "card.quake.option", params: quake }]),
+      // From before the parts were kept, and one whose label is gone since.
+      answer("Kemarin"),
+      answer("Hari ini", [{ labelKey: "card.gone" }, day]),
+    ];
+    const english = makeText(TRANSLATIONS.get("en") ?? {});
+    renderPage(
+      <TextContext.Provider value={english}>
+        <ChatLog transcript={transcript} />
+      </TextContext.Provider>,
+    );
+    await screen.findByRole("log");
+    const lines = screen.getAllByRole("listitem").map((item) => item.textContent);
+    expect(lines).toEqual([
+      "Don't know",
+      "Today, Time: 21.31",
+      "Other, perahu karet",
+      expect.stringMatching(/4,4.*3 May 2026.*10\.11 WIB.*22 km/),
+      "Kemarin",
+      "Hari ini",
+    ]);
   });
 
   test("with nothing told yet, nothing is folded", async () => {
