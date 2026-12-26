@@ -463,6 +463,12 @@ describe("a danger told, and whether it is over", () => {
     }
     const hurt = { ...held, victims: quoted("yes", "nenek terjebak dan luka") };
     expect(told({ states: hurt, lifeHeard: true }, words).states.victims).toEqual(hurt.victims);
+    // Tapped, with no danger heard in words, too.
+    expect(
+      told({ states: { trapped: { ...held.trapped, origin: "tappedOption" } as FieldState } }, words),
+    ).toMatchObject({
+      states: { trapped: { state: "none", quote: words } },
+    });
     // Whatever the danger was: steps read from the story later may still tell of it.
     const swept = told({ lifeHeard: true }, words).states.trapped;
     expect(swept).toEqual({ state: "none", origin: "quote", quote: words });

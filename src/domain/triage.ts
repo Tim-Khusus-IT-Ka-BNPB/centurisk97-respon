@@ -1,6 +1,6 @@
 import { type Answer, MODEL_CONCERNS, type ModelConcern } from "@centurisk97/platform/report-check";
 import { BACKED, type BackingState } from "./backing";
-import { type ChronologyValue, countOf, type FieldStates, type PlaceValue } from "./fieldState";
+import { type ChronologyValue, countOf, type FieldState, type FieldStates, type PlaceValue } from "./fieldState";
 import type { FieldId } from "./fields/catalogue";
 import { saysAllSafe } from "./turn/found";
 
@@ -172,8 +172,8 @@ const hasStep = (states: FieldStates, step: string): boolean =>
 // Steps read from a story whose own words say that all are safe by now tell of who was in danger before. Those a
 // reporter tapped stand.
 const isPast = ({ trapped, chronology }: FieldStates): boolean =>
-  chronology !== undefined &&
-  "quote" in chronology &&
+  // Asked only of a chronology that has steps.
+  "quote" in (chronology as FieldState) &&
   trapped?.state === "none" &&
   "quote" in trapped &&
   saysAllSafe(trapped.translation ?? trapped.quote);
