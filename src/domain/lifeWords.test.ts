@@ -915,6 +915,18 @@ describe("words of a life at risk, read by code", () => {
     "wong loro padem",
     "hana meninggal",
     "kena seng ada orang meninggal",
+    // In a well, hit by what fell, or giving birth where nobody can come.
+    "anak saya masuk sumur tolong",
+    "adik nyemplung ke dalam sumur",
+    "saya masuk sumur",
+    "tulung pak simbahku kebrukan omah",
+    "istri saya mau lahiran ketuban udah pecah banjir sepinggang tolong",
+    "istri saya mau lahiran, banjir gabisa ke rumah sakit",
+    "ada ibu mau melahirkan jalan putus",
+    "ketubannya sudah pecah, banjir",
+    "ketuban udh pecah, banjir",
+    "ketuban sdh pecah, banjir",
+    "pecah ketuban, banjir",
   ])("%s tells of one", (line) => {
     expect(lifeWords(line)).not.toEqual([]);
   });
@@ -1430,6 +1442,27 @@ describe("words of a life at risk, read by code", () => {
     "hana soe meuninggai",
     "hana na ureueng meuninggai",
     "hana ureueng meuninggai",
+    "air banjir masuk sumur warga",
+    "air masuk ke sumur kami",
+    "motor masuk sumur",
+    "rumah kebrukan pohon",
+    "istri saya sudah melahirkan bulan lalu",
+    "istri saya sudah melahirkan, banjir",
+    "istri saya udah lahiran, banjir",
+    "istri saya udh lahiran, banjir",
+    "istri saya sdh lahiran, banjir",
+    "istri saya telah melahirkan, banjir",
+    "istri saya baru melahirkan, banjir",
+    "istri saya habis melahirkan, banjir",
+    "istri saya abis lahiran, banjir",
+    "istri saya melahirkan bulan lalu, sekarang banjir",
+    "istri saya melahirkan minggu depan, banjir",
+    "istri saya melahirkan tahun lalu, banjir",
+    "istri saya mau lahiran",
+    "ketuban pecah",
+    "sapi mau melahirkan, banjir",
+    "belum melahirkan, banjir",
+    "istri saya mau melahirkan sudah dievakuasi, banjir",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });
@@ -1447,6 +1480,12 @@ describe("words of a life at risk, read by code", () => {
       expect(lifeWords(`tahun lalu banjir ${word} 2 anak hanyut`), word).toHaveLength(1);
     for (const part of ["hari", "pagi", "siang", "sore", "malam"])
       expect(lifeWords(`tahun lalu banjir 2 anak hanyut ${part} ini`), part).toHaveLength(1);
+  });
+
+  test("a birth is at risk in a disaster, or where help is called for", () => {
+    const words =
+      "banjir rob air longsor gempa tsunami kebakaran api angin badai erupsi meletus lahar putus ngungsi mengungsi tolong";
+    for (const word of words.split(" ")) expect(lifeWords(`${word}, istri saya mau lahiran`), word).toHaveLength(1);
   });
 
   test("each is told by the clause that holds it, where its word stands, and who is held as seen or heard of", () => {

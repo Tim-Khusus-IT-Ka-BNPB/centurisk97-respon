@@ -55,7 +55,7 @@ const CAUGHT = anyOf(
 );
 const BURIED = anyOf(
   "(?:t[eè]r|tar|tara|teu|teur|ta|ka|ke)timp[aeo]|(?:ter|tar|teu|ta|ka|ke|na|e)tim(?:bun|bon)|(?:ter|ka|ke)kubur",
-  "(?:ter|ke)pend(?:h?em|am)|(?:ter|ke|ka)tiban|(?:ter|ke)tindih(?:an)?|kejatuhan|ke(?:runtuh|rubuh|roboh)an|buried",
+  "(?:ter|ke)pend(?:h?em|am)|(?:ter|ke|ka)tiban|(?:ter|ke)tindih(?:an)?|kejatuhan|ke(?:runtuh|rubuh|roboh|bruk)an|buried",
   "di ?bawah (?:reruntuhan|puing|puing-puing|longsoran|timbunan)",
 );
 const DEAD = anyOf(
@@ -110,7 +110,8 @@ const AWAY =
   `|(?:${NOT_YET}|${NO}) turun (?:dari )?(?:gunung|atap|genteng|pohon)|(?<=\\bpendaki(?:nya)? (?:(?:${NUMBER}|orang|org) )*)(?:${NOT_YET}) turun` +
   "|(?:ter|ke)bawa(?= ?(?:[,.;:!?]|$))" +
   `|(?:masih|msh) (?:dicari|dalam pencarian)|(?:${NO}) ditemukan(?! (?:adanya )?korban (?:jiwa|meninggal))` +
-  "|(?:jatuh|jatoh) (?:ke (?:dalam )?(?:sungai|kali|laut|sumur|air)|dari (?:atap|genteng|pohon|lantai|tangga|jembatan|tebing))";
+  "|(?:jatuh|jatoh) (?:ke (?:dalam )?(?:sungai|kali|laut|sumur|air)|dari (?:atap|genteng|pohon|lantai|tangga|jembatan|tebing))" +
+  "|(?:masuk|nyemplung) (?:ke )?(?:dalam )?sumur";
 // "Kami belum keluar" does where it burns, fell or the water rises.
 const STILL_IN = `(?:${NOT_YET}) (?:${OUT}${BACK}|dievakuasi)|(?:${NO}) mau (?:dievakuasi|(?:me)?ngungsi|${OUT})|(?:${NO}) ${OUT} lagi`;
 // Not "warga kritis air bersih", nor the point of a magnitude.
@@ -119,6 +120,12 @@ const GRAVE = `${UNAWARE}|kritis(?! air)|(?<!${NUMBER} )koma(?! ${NUMBER})|sekar
 const INSIDE =
   `(?<=(?<![\\p{L}\\p{N}])(?:(?:masih|msh) (?:[\\p{L}\\p{N}]+ ){0,4}|ada (?:yang|yg) |${OTHERS}${ENDING} (?:(?:${SELF}|${NUMBER}|yang|yg|ada|lagi|kecil|hamil|tua|muda|perempuan|laki|sakit) )*|(?:yang|yg) punya ))` +
   `${IN}(?! (?:gang|kota|kampung|desa|wilayah|kawasan|area))`;
+// Whoever gives birth where no one can reach them, and not "sudah melahirkan bulan lalu".
+const BIRTH =
+  "ketuban(?:nya)? (?:(?:sudah|udah|udh|sdh) )?pecah|pecah ketuban" +
+  "|(?<!\\b(?:sudah|udah|udh|sdh|baru|habis|abis|telah) )(?:lahiran|melahirkan)(?! (?:minggu|bulan|tahun) )";
+const NO_WAY_OUT =
+  /\b(?:banjir|rob|air|longsor|gempa|tsunami|kebakaran|api|angin|badai|erupsi|meletus|lahar|putus|(?:me)?ngungsi|tolong)\b/;
 // Who writes it themselves is in danger there only where it fell or burns, or where they call for help.
 const SELF_INSIDE = `(?<=(?<![\\p{L}\\p{N}])(?:${SELF}) )${IN}`;
 // Water to the chest, coming in or measured, and not water that is asked for: "butuh air bersih".
@@ -162,7 +169,7 @@ const FLED = new RegExp(`(?<!\\b(?:${NO}|${NOT_YET}) )\\b(?:me)?ngungsi (?:(?:ma
 const EVACUEES = /\bpengungsi (?:(?:masih|msh|ada|yang|yg) )*$/;
 // "Di dalam masih ada 2 anak".
 const HOLDING = `${IN}(?:nya)?(?: ${HOLDERS}${ENDING})? (?:masih |msh )?ada(?= (?:${NUMBER} )?${OTHERS}(?![\\p{L}\\p{N}]))`;
-const KINDS = `(?<dead>${DEAD})|(?<caught>${CAUGHT})|(?<buried>${BURIED})|(?<inside>${INSIDE})|(?<self>${SELF_INSIDE})|(?<away>${AWAY})|(?<grave>${GRAVE})|(?<lifeless>${LIFELESS})|(?<struck>${STRUCK})|(?<holding>${HOLDING})|(?<except>${EXCEPT})|(?<up>${UP})|(?<home>${HOME})|(?<water>${IN_WATER})|(?<upstairs>${UPSTAIRS})|(?<cry>${CRY})|(?<burnt>${BURNT})|(?<breathless>${BREATHLESS})|(?<still>${STILL_IN})`;
+const KINDS = `(?<dead>${DEAD})|(?<caught>${CAUGHT})|(?<buried>${BURIED})|(?<inside>${INSIDE})|(?<self>${SELF_INSIDE})|(?<away>${AWAY})|(?<grave>${GRAVE})|(?<lifeless>${LIFELESS})|(?<struck>${STRUCK})|(?<holding>${HOLDING})|(?<except>${EXCEPT})|(?<up>${UP})|(?<home>${HOME})|(?<water>${IN_WATER})|(?<upstairs>${UPSTAIRS})|(?<cry>${CRY})|(?<burnt>${BURNT})|(?<breathless>${BREATHLESS})|(?<still>${STILL_IN})|(?<birth>${BIRTH})`;
 const RISK = new RegExp(
   `(?<![\\p{L}\\p{N}])(?:${KINDS}|(?<lost>h?ilang)|(?<dies>${DIES})|${GONE})(?:nya)?(?![\\p{L}\\p{N}])`,
   "gu",
@@ -601,7 +608,7 @@ export function lifeWords(message: string): readonly LifeWords[] {
   return [...text.matchAll(RISK)].flatMap((match) => {
     const { dead, caught, buried, inside, self, up, upstairs, home, water, cry, burnt, holding, ...others } =
       match.groups as Record<string, string | undefined>;
-    const { away, grave, lifeless, struck, except, lost, dies, breathless, still } = others;
+    const { away, grave, lifeless, struck, except, lost, dies, breathless, still, birth } = others;
     const word = {
       held: (caught ?? buried ?? inside ?? self ?? up ?? upstairs ?? home ?? water ?? holding ?? still) !== undefined,
       caught: (caught ?? lifeless ?? breathless) !== undefined || grave?.includes("petir") === false,
@@ -616,6 +623,7 @@ export function lifeWords(message: string): readonly LifeWords[] {
     const told = wordsOf(before.replace(WALKS, "$1$2$3").replace(OUR_ROAD, "$1"));
     const fled = FLED.test(before);
     if (inside && (fled || EVACUEES.test(before) || SHELTER.test(after)) && !FAILED.test(fled ? next : text)) return [];
+    if (birth && !NO_WAY_OUT.test(text)) return [];
     if (self && !FELL.test(SHELTER.test(after) ? next : text)) return [];
     if (up && (!CALLED.test(text) || (isSelf(told.at(-1)) && isAnimal(told.at(-2))))) return [];
     if (up?.includes("tengah") && !/\btolong\b/.test(text)) return [];
