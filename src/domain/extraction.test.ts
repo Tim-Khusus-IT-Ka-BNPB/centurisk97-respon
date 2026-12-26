@@ -443,6 +443,8 @@ test("someone dead or missing told with no figure is told of, and no figure is m
   // Two or three of them are a figure that can be read two ways.
   expect(of("missing", "3", "ada dua tiga orang hilang")).toEqual({ ...EMPTY, uncounted: ["missing"] });
   expect(of("missing", "5", "ada dua tiga orang hilang").fields).toEqual({});
+  expect(of("injured", "3", "tiga empat orang luka")).toEqual({ ...EMPTY, uncounted: ["injured"] });
+  expect(of("displacedPeople", "3", "tiga empat orang mengungsi")).toEqual(EMPTY);
   for (const told of [
     of("dead", "0", "bapak saya sehat"),
     of("dead", "1", "sudah berpulang", "bapak saya sehat"),

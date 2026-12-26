@@ -244,10 +244,14 @@ function extractedField(
 }
 
 // The model counts someone, in words of the message that do not hold the figure: "kakek umur 70 udah ga ada".
-function isUncounted(item: Item, message: string): boolean {
+function isUncounted(id: FieldId, item: Item, message: string): boolean {
+  if (id !== "dead" && id !== "missing" && id !== "injured") return false;
   const { quote, value } = item as NonNullable<Item>;
   const words = folded(String(quote));
-  return Number(value) > 0 && words !== "" && message.includes(words) && !findNumbers(words).has(Number(value));
+  const figures = findNumbers(words);
+  // The hurt ring by their figure alone, so by one that can be read two ways as well.
+  const isOfRisk = id !== "injured" || figures.has(Number.NaN);
+  return isOfRisk && Number(value) > 0 && words !== "" && message.includes(words) && !figures.has(Number(value));
 }
 
 // A model sometimes names the option where the field belongs ("heavyMachinery" for urgentNeeds). The
@@ -338,7 +342,7 @@ export function validateExtraction(output: unknown, message: MaskedText, hazardT
       const kept = extractedField(named, said, allowed, hazards, correction);
       const id = named?.field as FieldId;
       if (kept) fields[id] = joined(allowed.get(id) as Fillable, fields[id], kept);
-      else if ((id === "dead" || id === "missing") && isUncounted(item, said)) uncounted.push(id);
+      else if (isUncounted(id, item, said)) uncounted.push(id);
     }
   }
   const reply = REPLY_IDS.find((id) => id === answer.reply) ?? null;
