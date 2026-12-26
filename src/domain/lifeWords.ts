@@ -174,8 +174,23 @@ const RISK = new RegExp(
   `(?<![\\p{L}\\p{N}])(?:${KINDS}|(?<lost>h?ilang)|(?<dies>${DIES})|${GONE})(?:nya)?2?(?![\\p{L}\\p{N}])`,
   "gu",
 );
-// "Terjebak macet", "tertimpa musibah", "ketiban rezeki".
-const FIGURE_OF_SPEECH = /^ (?:macet|kemacetan|musibah|bencana|rezeki|rejeki|sial)/;
+// "Terjebak macet", "tertimpa musibah", "ketiban rezeki", "tenggelam dalam lautan cintamu".
+const FIGURE_OF_SPEECH =
+  /^ (?:macet|kemacetan|musibah|bencana|rezeki|rejeki|sial|(?:dalam )?(?:lautan )?(?:nostalgia|kenangan|friendzone|cinta|asmara|kesedihan|rindu)(?:mu|ku|nya)?\b)/;
+// "Berapa orang yang meninggal ya?" asks, and so does "sebutkan jumlah korban meninggal gempa palu 2018". With a figure,
+// or where nobody knows it yet, it tells of them.
+const WHOM = "(?: (?:banyak|jumlah|orang|org|korban|warga|jiwa|yang|yg|ada|sudah|udah))*";
+const HOW_MANY_DIED = new RegExp(`^(?!.*\\b(?:${NO}|${NOT_YET}|entah) ).*\\bberapa${WHOM} $`);
+const DIED_HOW_MANY = new RegExp(`^(?: dunia)?${WHOM} berapa\\b`);
+const TALLY = new RegExp(`\\bjumlah${WHOM} $`);
+const TALLY_OF =
+  /^(?: dunia)? ?(?:$|\?|(?:gempa|banjir|longsor|tsunami|kebakaran|erupsi|bencana|akibat|pada|tahun|saat|ya|dong)\b)/;
+const TELLS_HOW_MANY = new RegExp(
+  `(?<![a-z\\d])(?!(?:19|20)\\d\\d(?!\\d))(?:\\d|(?:${NUMBER}|${NO}|${NOT_YET}|entah|banyak|(?:ber)?tambah|terus|makin)(?![a-z]))`,
+);
+const asksHowMany = (before: string, after: string): boolean =>
+  !TELLS_HOW_MANY.test(after) &&
+  (HOW_MANY_DIED.test(before) || DIED_HOW_MANY.test(after) || (TALLY.test(before) && TALLY_OF.test(after)));
 
 const ANIMALS =
   "sapi|kambing|kerbau|ayam|bebek|itik|kucing|anjing|kuda|babi|domba|burung|ikan|ternak|hewan|binatang|peliharaan|ekor";
@@ -641,6 +656,7 @@ export function lifeWords(message: string): readonly LifeWords[] {
     };
     const { said, before, after, next } = around(text, match);
     if (denied(said, after) || FIGURE_OF_SPEECH.test(after) || isAlmost(before, text)) return [];
+    if ((dead ?? dies) && asksHowMany(before, after)) return [];
     // The dead of last year are of then, as their figure is, whatever the clause goes on to tell of now.
     if (dead && current[match.index] === ",") return [];
     const told = wordsOf(before.replace(WALKS, "$1$2$3").replace(OUR_ROAD, "$1"));
