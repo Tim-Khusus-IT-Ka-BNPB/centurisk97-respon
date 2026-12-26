@@ -17,7 +17,7 @@ import type { FieldError } from "../identityForm";
 import { asksForHelpNow, lifeWords } from "../lifeWords";
 import { LENGTHS } from "../limits";
 import { type MaskedText, withoutTokens } from "../masking";
-import { isCorrecting, refusedFields, tellsMoreOf, withoutRefused } from "../templateParse";
+import { isCorrecting, refusedFields, tellsMoreOf, templateParse, withoutRefused } from "../templateParse";
 import { folded, spoken, tidy, wordsOf } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
 import { RISK_COUNTS, toldUnhurt } from "../triage";
@@ -360,6 +360,16 @@ function outdatesStory(before: FieldStates, after: FieldStates): boolean {
   );
 }
 
+const NOT_ONLY = /\b(?:cuman?|hanya|sekadar|sekedar|saja|aja|doang|juga|karena|krn|gara|akibat)\b/;
+const kindsIn = (words: string): readonly HazardTypeId[] =>
+  (templateParse(words as MaskedText) as Pick<Extraction, "hazardGuesses">).hazardGuesses.map((one) => one.hazardType);
+// "Eh bukan banjir tapi longsor pak": the kind told before is not so, whatever the other one is. "Bukan cuma banjir",
+// "bukan karena banjir" and "bukan banjir biasa, banjir bandang" leave it.
+const refusesKind = (words: string, kind: HazardTypeId): boolean =>
+  !NOT_ONLY.test(folded(words)) &&
+  kindsIn(String(words.match(NOT_SO))).includes(kind) &&
+  !kindsIn(String(words.split(NOT_SO))).includes(kind);
+
 // Applies a story: the card's own answer, then each value the extraction kept. A value never
 // replaces a settled answer, except where words correct it.
 // Only words that are not the card's own answer are kept as the story.
@@ -480,12 +490,20 @@ export function applyStory(
       chosenHazardType(content.states) as HazardTypeId,
       context.phraseOf,
     );
-  const guesses = [...new Set([...extraction.hazardGuesses.map((guess) => guess.hazardType), ...content.guesses])];
+  const guessed = extraction.hazardGuesses.map((guess) => guess.hazardType);
+  let guesses = [...new Set([...guessed, ...content.guesses])];
   const changed = Object.keys(states) as FieldId[];
   let overlay = content.overlay;
   const own = questionFields(question);
   if (overlay?.kind === "edit" && changed.some((fieldId) => own.includes(fieldId)))
     overlay = { ...overlay, done: [...overlay.done, ...own] };
+  // Another kind than the one told: its question comes again with that one marked, and the time stays as it was told.
+  const kind = chosenHazardType(content.states);
+  const isOther = guessed.some((guess) => guess !== kind);
+  if (kind && isOther && !base && overlay?.kind !== "cancelConfirm" && refusesKind(words, kind)) {
+    guesses = guesses.filter((guess) => guess !== kind);
+    overlay = { kind: "edit", groupId: "event", done: ["eventTime"] };
+  }
   const now: Partial<Record<FieldId, FieldState>> = { ...content.states, ...states };
   // What a sent report holds is no news to take back.
   if (found && "some" in found && !countOf(base?.missing)) {
