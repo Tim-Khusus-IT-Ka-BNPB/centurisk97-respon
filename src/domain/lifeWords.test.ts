@@ -1167,6 +1167,13 @@ describe("words of a life at risk, read by code", () => {
     // Found, and no longer alive.
     "anak saya hanyut, udah ketemu tapi udah ga ada",
     "yang hilang udah ditemukan pak, tapi sudah tiada",
+    // A ship, or whoever is named beside a house under water, still is.
+    "kapai karam",
+    "dua boh kapai karam",
+    "rumoh karam dua droe",
+    "rumoh karam aneuk lon di dalam",
+    "aneuk lon karam",
+    "karam dua droe",
   ])("%s tells of one", (line) => {
     expect(lifeWords(line)).not.toEqual([]);
   });
@@ -1914,6 +1921,14 @@ describe("words of a life at risk, read by code", () => {
     // Found, and nothing of theirs left.
     "motor saya udah ketemu tapi udah ga ada",
     "surat ketemu tadi pagi di rumah pak rt di kampung sebelah tapi udah ga ada",
+    // Under water in Acehnese, and no ship going down.
+    "Rumoh nyang karam dua ploh boh, ie troh u teuot.",
+    "Rumoh nyang ka karam siploh limong boh",
+    "rumoh dan meunasah karam",
+    "umong karam",
+    "blang padei karam",
+    "gampong kamoe ka karam",
+    "ka karam dua ploh boh rumoh",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });
@@ -2045,6 +2060,8 @@ describe("how long a message takes to read", () => {
       "kalau bisa ada ",
       "takut ada anak hanyut ",
       "nenek hanyut tahun lalu ",
+      "rumoh ka ",
+      "karam ",
       "stalls ",
       "market stalls and ",
       "stalls swept away ",

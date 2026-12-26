@@ -107,7 +107,10 @@ const GONE = anyOf(
   "(?:mobil|truk)(?: \\p{L}+)? (?:jatuh|jatoh|terjun|tercebur) (?:ke )?(?:dalam )?(?:sungai|kali|laut)",
   "(?:ke|ter)(?:cebur|jebur|cemplung)|(?:ke|ter)tinggalan(?= (?:di|dalam) )",
   "(?:helikopter|heli|pesawat)(?: \\p{L}+)? (?:jatuh|jatoh)|(?:ng|meng)ambang",
-  "karam|(?:perahu|kapal|sampan)(?:nya)?(?: \\p{L}+)? terbalik",
+  // In Acehnese it is only under water: "rumoh nyang karam dua ploh boh".
+  `(?<!\\b(?:rumoh|meunasah|umong|blang|gampong)(?: (?:padei|nyang|ka|lon|kamoe|geutanyoe|teuh|nyan|nyoe))* )karam(?! (?:\\p{L}+ ){0,3}boh rumoh\\b)`,
+  `karam(?=[^,.;:!?]*\\b(?:${OTHERS}|droe|aneuk|inong|agam|adoe)\\b)`,
+  "(?:perahu|kapal|sampan)(?:nya)?(?: \\p{L}+)? terbalik",
   // Missing or swept away in the regions, beside their own word for people: "Taya" is a name too, "elang" a bird.
   "(?<=\\b(?:niha(?: [sz]i)?|zi) )taya|(?<=\\bhalak (?:na )?)mago|(?<=\\b(?:ureueng|droe) )gadoh|(?<=\\bjelema )lebon",
   "(?<=\\b(?:urang|jalma|jelema|anak|budak)(?: \\p{L}+)? )(?:palid|anyud)|(?<=\\boreng (?:\\p{L}+ )?)elang",
