@@ -300,8 +300,8 @@ describe("reading a message with no model", () => {
     ["blm ada korban meninggal 2 luka", { injured: 2 }],
     ["ada yang meninggal 5 luka", { injured: 5 }],
     ["banyak yg meninggal 5 orang luka", { dead: 5 }],
-    ["seorang meninggal dua luka", { injured: 2 }],
-    ["seorang warga meninggal 2 orang luka", { injured: 2 }],
+    ["seorang meninggal dua luka", { dead: 1, injured: 2 }],
+    ["seorang warga meninggal 2 orang luka", { dead: 1, injured: 2 }],
     ["belum ada yang meninggal 2 luka", { injured: 2 }],
     ["tidak ada korban meninggal 2 orang luka", { injured: 2 }],
   ])("a figure between two words is of the graver, unless its unit or what stands before tells: %s", (text, told) => {
@@ -434,7 +434,7 @@ describe("reading a message with no model", () => {
     ["bapak saya meninggal 2 orang luka", { injured: 2 }],
     ["1 anak hilang 2 luka", { injured: 2, missing: 1 }],
     ["2 nelayan hilang 5 selamat", { missing: 2 }],
-    ["seorang anak meninggal 2 luka", { injured: 2 }],
+    ["seorang anak meninggal 2 luka", { dead: 1, injured: 2 }],
     ["1 warga meninggal 2 org luka", { dead: 1, injured: 2 }],
     ["korban 14 orang meninggal 6 luka 8", { dead: 6, injured: 8 }],
     ["meninggal 3 luka 2 anak", { dead: 3, injured: 2 }],
@@ -505,7 +505,7 @@ describe("reading a message with no model", () => {
     ["mengungsi 20 orang 5 kk", { displacedPeople: 20 }],
     ["nihil bantuan, 3 meninggal", { dead: 3 }],
     ["5 orang meninggal 3 orang korban di rs", { dead: 5 }],
-    ["seorang meninggal 3 luka 5 jembatan putus", { injured: 3, roads: 5 }],
+    ["seorang meninggal 3 luka 5 jembatan putus", { dead: 1, injured: 3, roads: 5 }],
     ["ada yang meninggal 3 luka 5 jalan putus", { injured: 3, roads: 5 }],
     ["5 meninggal 3 yang luka di puskesmas", { dead: 5, injured: 3 }],
     ["total 20 orang hilang 24 rumah rusak", {}],
@@ -558,14 +558,14 @@ describe("reading a message with no model", () => {
     ["meninggal 1 ibu dan 2 anak", {}],
     ["meninggal 3 warga 2 anak luka", { dead: 3, injured: 2 }],
     ["meninggal 3 siswa 2 orang luka", { dead: 3, injured: 2 }],
-    ["seorang warga meninggal 4 lainnya luka", { injured: 4 }],
+    ["seorang warga meninggal 4 lainnya luka", { dead: 1, injured: 4 }],
     ["1 orang meninggal 4 lainnya hilang", { dead: 1, missing: 4 }],
-    ["seorang tewas dan 4 lainnya luka", { injured: 4 }],
+    ["seorang tewas dan 4 lainnya luka", { dead: 1, injured: 4 }],
     ["ibu saya meninggal 2 adik saya luka", {}],
     ["kakek meninggal 3 cucunya luka", {}],
     ["sopirnya meninggal 2 penumpangnya kritis", {}],
     ["sopir tewas 12 penumpang luka", { injured: 12 }],
-    ["seorang nelayan hilang 3 temannya selamat", {}],
+    ["seorang nelayan hilang 3 temannya selamat", { missing: 1 }],
     ["kepala dusun meninggal 4 warga hilang", { missing: 4 }],
     ["pak rt meninggal 5 warga luka", { injured: 5 }],
     ["2 anak umur 5 dan 7 meninggal", {}],
@@ -860,8 +860,22 @@ describe("reading a message with no model", () => {
     ["air bertambah tinggi 5 rumah terendam", 5, false],
     ["3 orang meninggal, tambah 2 orang lagi", 3, false],
     ["2 orang meninggal", 2, false],
+    ["seorang lagi meninggal", 1, true],
   ])("%s tells of %i more: %s", (text, count, more) => {
     expect(tellsMoreOf(text, count)).toBe(more);
+  });
+
+  test.each([
+    ["seorang meninggal", { dead: 1 }],
+    ["meninggal seorang warga", { dead: 1 }],
+    ["hilang seorang", { missing: 1 }],
+    // Beside another who is told of, it is not all of them.
+    ["seorang ibu dan 2 anaknya meninggal", {}],
+    ["seorang ibu dan bayinya hilang", {}],
+    ["luka dua seorang meninggal", {}],
+    ["tidak ada seorang pun meninggal", {}],
+  ])("one person told of as seorang is a figure: %s", (text, told) => {
+    expect(counts(text)).toEqual(told);
   });
 
   test("only people count as missing, before or after the word", () => {

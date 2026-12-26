@@ -22,6 +22,12 @@ describe("numbers stated in a text", () => {
     expect(numbers("seribu")).toEqual([1000]);
   });
 
+  test("seorang is one person, beside any other number", () => {
+    expect(numbers("seorang meninggal")).toEqual([1]);
+    expect(numbers("meninggal dua, seorang luka")).toEqual([1, 2]);
+    expect(numbers("orang")).toEqual([]);
+  });
+
   test("tens, hundreds and thousands compose", () => {
     expect(numbers("dua puluh lima")).toEqual([25]);
     expect(numbers("tiga ratus")).toEqual([300]);

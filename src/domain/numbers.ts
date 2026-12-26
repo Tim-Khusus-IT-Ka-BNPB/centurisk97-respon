@@ -54,6 +54,8 @@ function writtenNumbers(text: string, found: Set<number>): void {
       unit = null;
     } else {
       close();
+      // One person, and never a part of the number before: "meninggal dua, seorang luka".
+      if (word === "seorang") found.add(1);
     }
   }
   close();

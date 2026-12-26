@@ -44,10 +44,11 @@ const HAZARD_WORDS: readonly (readonly [HazardTypeId, RegExp])[] = [
 
 const WORD =
   "(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|belas|puluh|ratus|ribu)";
+const IN_WORDS = `(?:${WORD}(?: ${WORD})*|seorang)`;
 // Whole ones only, with a dot before thousands: not "6.2", "6,2", an hour, the year of a date, the 2 of "rumah2" or the
 // "empat" of "setempat".
 const DIGITS = "(?:\\d{1,3}(?:\\.\\d{3})+|\\d+)(?!\\.?\\d)";
-const NUMBER = `((?<![a-z\\d]|\\d[.:/]|\\d-\\d\\d?-|\\b(?:gempa|bumi|m|mag|magnitudo|kekuatan) \\d,)${DIGITS}|(?<!${WORD} |[a-z])${WORD}(?: ${WORD})*)`;
+const NUMBER = `((?<![a-z\\d]|\\d[.:/]|\\d-\\d\\d?-|\\b(?:gempa|bumi|m|mag|magnitudo|kekuatan) \\d,)${DIGITS}|(?<!${WORD} |[a-z])${IN_WORDS})`;
 const UNITS = "orang|jiwa|kk|keluarga|rumah|rmh|unit|titik|buah";
 const PEOPLE =
   "warga|wrg|org|anak|balita|bayi|siswa|siswi|santri|pelajar|mahasiswa|nelayan|petani|pekerja|penambang|penumpang|pendaki|pengendara" +
@@ -128,7 +129,7 @@ const COUNTED = new RegExp(
     `|(?:${NUMBER} (?:(?:${OF_PEOPLE_UNIT}|rumah|rmh) )?(?:(?:yang|yg) )?)?(?<![a-z])(?<state>${STATE})(?![a-z])` +
     `|(?:${NAMED_BY}${NUMBER} (?:rumah|rmh) )?(?<![a-z])(?<other>${NO_FIELD}))` +
     `(?:(?=(?<gap>(?: ?[:=] ?| )(?:sebanyak |berjumlah |ada |jadi |sudah |masih )?)(?<after>${DIGITS}(?!${NO_COUNT})` +
-    `|${WORD}(?: ${WORD})*(?= ?(?:[,.;:!?]|$)| (?:${UNITS}|${PEOPLE}|dan|${WORDS_COUNTED}|${NO_FIELD}|${STATE})\\b)))|)`,
+    `|${IN_WORDS}(?= ?(?:[,.;:!?]|$)| (?:${UNITS}|${PEOPLE}|dan|${WORDS_COUNTED}|${NO_FIELD}|${STATE})\\b)))|)`,
   "g",
 );
 // The figure before a word with no field: "107 orang dirawat", "17 korban 21 orang tewas", "62 motor hanyut 45 warga tewas".
