@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { asksForHelpNow, lifeWords, saidNow, victimWords } from "./lifeWords";
+import { asksForHelpNow, callsForRescue, lifeWords, saidNow, victimWords } from "./lifeWords";
 
 describe("words of a life at risk, read by code", () => {
   test.each([
@@ -1934,6 +1934,100 @@ describe("words of people hurt or of victims, with no life at risk", () => {
     "banjir",
   ])("%s tells of none", (line) => {
     expect(victimWords(line)).toBeNull();
+  });
+});
+
+describe("a cry for rescue", () => {
+  test.each([
+    "tolong jemput kami pak air makin tinggi",
+    "tolong evakuasi kami",
+    "tolong pak selamatkan kami",
+    "kami 12 org di perahu mesin mati ombak gede bgt tolong",
+    "kami 12 org di perahu mesinnya mati ombak gede bgt",
+    "tolong jemput saya sama anak saya",
+    "tolong jemput ibu saya pak",
+    "kami di atap, jemput kami tolong",
+    "kami di atap, tolong jemput",
+    "kami minta dievakuasi",
+    "kami 5 orang butuh evakuasi segera",
+    "tolong kami segera dievakuasi pak",
+    "mohon evakuasi warga di rt 3",
+    "tolong dijemput pak kami di lantai 2",
+    "tolong selamatkan keluarga saya",
+    "minta tolong evakuasi nenek saya",
+    "tlg jemput kami pake perahu",
+    "mohon segera dievakuasi kami sekeluarga",
+    "tolong evakuasiin kami pak",
+    "perahu kami mesinnya mati",
+    "boat kami mesinnya mati",
+    "speedboat kami mesinnya rusak",
+    "klotok kami mati mesin",
+    "kelotok kami mesin tiba tiba mati",
+    "kami di laut, mesin perahunya tiba-tiba mogok",
+    "kapal nelayan mati mesin di tengah laut",
+    "kapal kami mesinnya rusak pak",
+    "tolong selametin kami",
+    "Tolong segera jemput kami, air naik",
+    "tolong dong pak evakuasi kita semua",
+    "kami perlu dievakuasi",
+    "mohon pak minta tolong kami dijemput",
+  ])("%s is one", (line) => {
+    expect(callsForRescue(line)).toBe(true);
+  });
+
+  test.each([
+    "suami jemput saya tadi, jalan putus",
+    "pohon tumbang di jalan kami, mohon dievakuasi",
+    "mohon segera dievakuasi. sampah numpuk di depan rumah kami",
+    "ada pohon tumbang, tolong dievakuasi, jalan kami tertutup",
+    "kami minta dievakuasi pohonnya",
+    "tolong evakuasi sampah",
+    "tolong selamatkan data",
+    "tolong evakuasi sampah di rumah kami",
+    "tolong selamatkan data saya",
+    "tolong evakuasi motor saya",
+    "tolong evakuasi pohon tumbang di depan rumah saya",
+    "tolong evakuasi ular di rumah kami",
+    "tolong evakuasi kucing saya",
+    "tolong evakuasi anak kucing",
+    "kami sudah dievakuasi, tolong kirim makanan",
+    "kami sudah di tempat evakuasi butuh selimut",
+    "jalur evakuasi tolong diperbaiki kami susah lewat",
+    "saya mau jemput anak saya, tolong info jalan",
+    "petugas sudah jemput kami, tolong kirim makanan",
+    "petugas yang evakuasi kami tolong dicatat",
+    "kami ga usah dijemput",
+    "ga usah jemput kami pak",
+    "kami minta sampah dievakuasi",
+    "tolong selamatkan rumah kami dari banjir",
+    "genset mesinnya mati, kami gelap",
+    "mesin perahu mati",
+    "tolong jemput barang kami",
+    "semoga semua selamat, kami di posko",
+    "minta jadwal jemput bantuan kami di posko",
+    "tolong tenda untuk warga di tempat evakuasi",
+    "kami minta tolong evakuasi pohon",
+    "mohon doa keselamatan untuk kami",
+    "tolong evakuasi mandiri warga dibantu tenda",
+  ])("%s is none", (line) => {
+    expect(callsForRescue(line)).toBe(false);
+  });
+
+  test("a long line takes a moment", () => {
+    const begun = performance.now();
+    for (const word of [
+      "tolong ",
+      "kami ",
+      "tolong kami ",
+      "minta segera ",
+      "jemput kami ",
+      "mesin sudah ",
+      "perahu mesin ",
+      "tolong evakuasi kami semua ",
+      "kami 5 orang butuh ",
+    ])
+      for (const line of [word.repeat(1_000), `kami perahu ${word.repeat(1_000)}x`]) callsForRescue(line);
+    expect(performance.now() - begun).toBeLessThan(1_000);
   });
 });
 

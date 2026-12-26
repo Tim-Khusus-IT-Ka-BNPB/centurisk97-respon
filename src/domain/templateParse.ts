@@ -1,7 +1,18 @@
 import { UNIT as MEASURE, MONTH } from "./eventTime";
 import { type FieldId, fieldById } from "./fields/catalogue";
 import type { HazardTypeId } from "./hazards";
-import { CROWDS, countedNow, type LifeWords, lifeWords, NO, NOT_YET, OTHERS, saidNow, victimWords } from "./lifeWords";
+import {
+  CROWDS,
+  callsForRescue,
+  countedNow,
+  type LifeWords,
+  lifeWords,
+  NO,
+  NOT_YET,
+  OTHERS,
+  saidNow,
+  victimWords,
+} from "./lifeWords";
 import { type MaskedText, withoutTokens } from "./masking";
 import { findNumbers, NOT_ONE } from "./numbers";
 import { folded } from "./text";
@@ -446,7 +457,7 @@ const listOf = (value: unknown): readonly (Answer | null)[] => (Array.isArray(va
 // them are no report, counted as a strike.
 export function declinedParse(message: MaskedText): unknown {
   const read = templateParse(message) as WordsRead;
-  return read.fields.length + read.hazardGuesses.length > 0 ? read : { ...read, topic: "steering" };
+  return read.lifeAtRisk || read.fields.length + read.hazardGuesses.length > 0 ? read : { ...read, topic: "steering" };
 }
 
 // "Di aceh 200 orang meninggal, disini cuma banjir semata kaki": what is counted before that is of the other place. Not
@@ -470,9 +481,10 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
   const words = templateParse(message) as WordsRead;
   const model = Object(read) as Answer;
   const inMessage = lifeWords(message);
-  if (typeof model.topic !== "string") return inMessage.length > 0 ? words : read;
+  if (typeof model.topic !== "string") return inMessage.length > 0 || words.lifeAtRisk ? words : read;
   const indonesian = String(model.indonesian ?? "") as MaskedText;
   const risks = inMessage.length > 0 ? inMessage : lifeWords(indonesian);
+  const isCall = callsForRescue(message) || callsForRescue(indonesian);
   // Heard in the Indonesian alone, they are quoted by the reporter's own words.
   const people =
     inMessage.length > 0
@@ -484,7 +496,7 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
         }));
   if (model.topic !== "disaster") {
     const { language } = model;
-    return risks.length > 0 ? { ...words, language, indonesian, fields: people, lifeAtRisk: true } : read;
+    return risks.length > 0 || isCall ? { ...words, language, indonesian, fields: people, lifeAtRisk: true } : read;
   }
   const own = listOf(model.hazardGuesses);
   const named = new Set(own.map((guess) => guess?.hazardType));
@@ -492,7 +504,7 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
     .filter((guess) => !named.has(guess.hazardType))
     .map((guess) => ({ ...guess, confidence: 0 }));
   const guessed = { ...model, hazardGuesses: [...own, ...guesses] };
-  if (risks.length === 0) return guessed;
+  if (risks.length === 0) return isCall ? { ...guessed, lifeAtRisk: true } : guessed;
   // Its "nobody" stands only where it quotes all that code heard: "nyaris tertimbun tapi selamat semua", but not "yang
   // lain selamat" beside a child swept away.
   const isOfOthers = (item: Answer | null) =>
@@ -517,7 +529,7 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
   return {
     ...guessed,
     fields: [...people, ...items],
-    lifeAtRisk: model.lifeAtRisk === true || words.lifeAtRisk || !isCounted,
+    lifeAtRisk: model.lifeAtRisk === true || words.lifeAtRisk || isCall || !isCounted,
   };
 }
 
@@ -565,6 +577,6 @@ export function templateParse(message: MaskedText): unknown {
   // The dead told with a figure bring 112 and the alarm by that figure, for more of them than were told before.
   const { max } = fieldById("dead") as { readonly max: number };
   const counted = fields.some(({ field, value }) => field === "dead" && value !== "0" && Number(value) <= max);
-  const lifeAtRisk = risks.some(({ dead }) => !(dead && counted));
+  const lifeAtRisk = callsForRescue(message) || risks.some(({ dead }) => !(dead && counted));
   return { fields, hazardGuesses, lifeAtRisk, reply: null, topic: "disaster" };
 }

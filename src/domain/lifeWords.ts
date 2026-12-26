@@ -782,6 +782,37 @@ export function victimWords(message: string): string | null {
   return null;
 }
 
+// "Tolong jemput kami", "kami minta dievakuasi", "tolong evakuasi warga": whoever calls so waits for rescue, wherever
+// they are. What is to be fetched may be a thing too: "tolong evakuasi sampah", "ada pohon tumbang, tolong dievakuasi".
+const CALL = "(?:tolong(?:in|lah)?|tlg|tulung|mohon|minta|butuh|perlu)";
+const RESCUE = "(?:di ?)?(?:jemput(?:in)?|evakuasi(?:kan|in)?|sel[ae]m[ae]t(?:kan|in))";
+const WITH_CALL = `(?: (?:segera|cepat|cepet|dong|ya|untuk|buat|bisa|juga|semua|sekeluarga|orang|org|\\d+|pak|bu|min|kak|mas|mbak|${CALL}|${SELF})){0,4}`;
+const FOR_WHOM = `(?!(?:pak|bu|bang|mas|mbak|rt)\\b)(?:${SELF}|${OTHERS})\\b(?! (?:${ANIMALS})\\b)`;
+const NO_MORE = "(?= ?(?:[,.;:!]|$))";
+const CALLS_FOR = new RegExp(
+  [
+    `\\b${CALL}${WITH_CALL} ${RESCUE}${WITH_CALL} ${FOR_WHOM}`,
+    `\\b${CALL}${WITH_CALL} (?:di ?)?jemput(?:in)?${WITH_CALL}${NO_MORE}`,
+    `\\b(?:${CALL}${WITH_CALL} (?:${SELF})|(?:${SELF})${WITH_CALL} ${CALL})${WITH_CALL} ${RESCUE}${WITH_CALL}${NO_MORE}`,
+  ].join("|"),
+);
+// "Kami di atap, jemput kami, tolong", but not "petugas yang evakuasi kami".
+const FETCH_US = new RegExp(
+  `(?<!\\b(?:sudah|udah|udh|sdh|telah|berhasil|yang|yg|usah|jangan|mau|akan|lagi|proses|tim|petugas) )\\b${RESCUE} (?:${SELF})\\b`,
+);
+const IS_CALL = new RegExp(`\\b${CALL}\\b`);
+// And whoever drifts: "kami 12 orang di perahu, mesin mati".
+const BOAT = /\b(?:perahu|kapal|sampan|(?:speed)?boat|ke?lotok|jukung)(?:nya)?\b/;
+const ENGINE_DEAD =
+  /\bmesin(?:nya)?(?: (?:perahu|kapal|sampan|boat|tempel|kami|saya|tiba|tiba-tiba|sudah|udah|udh|juga|malah)(?:nya)?){0,3} (?:mati|rusak|mogok|macet|ngadat)\b|\bmati mesin(?:nya)?\b/;
+export function callsForRescue(message: string): boolean {
+  const text = saidNow(message);
+  if (!wordsIn(text).some((word) => isPerson(word) && !isAddress(word))) return false;
+  return (
+    CALLS_FOR.test(text) || (FETCH_US.test(text) && IS_CALL.test(text)) || (BOAT.test(text) && ENGINE_DEAD.test(text))
+  );
+}
+
 // Attacked, held or no longer wanting to live is no disaster to report, and still someone who needs help at once.
 const IN_PERIL = new RegExp(
   `(?<![\\p{L}\\p{N}])(?:(?:mem|nge)?bunuh (?:diri|${SELF}|${OTHERS})${ENDING}|(?:mengakhiri|akhiri) hidup|kdrt` +

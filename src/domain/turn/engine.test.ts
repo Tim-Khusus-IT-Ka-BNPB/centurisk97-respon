@@ -113,6 +113,7 @@ describe("typed words before anything else", () => {
     const asked = "tolong jelaskan bagaimana cara keluar";
     expect(classifyFreeText(asked)).toEqual({ kind: "refused", topic: "offTopic" });
     expect(classifyFreeText(`${asked}, saya terjebak`)).toEqual({ kind: "story" });
+    expect(classifyFreeText(`${asked}, tolong jemput kami`)).toEqual({ kind: "story" });
   });
 
   test.each([

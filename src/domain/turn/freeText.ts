@@ -14,7 +14,7 @@ import { type FieldId, fieldById } from "../fields/catalogue";
 import { changesNews, isLocked } from "../followUp";
 import type { HazardTypeId } from "../hazards";
 import type { FieldError } from "../identityForm";
-import { asksForHelpNow, lifeWords } from "../lifeWords";
+import { asksForHelpNow, callsForRescue, lifeWords } from "../lifeWords";
 import { LENGTHS } from "../limits";
 import { type MaskedText, withoutTokens } from "../masking";
 import { isCorrecting, refusedFields, tellsMoreOf, templateParse, withoutRefused } from "../templateParse";
@@ -110,7 +110,8 @@ export function classifyFreeText(text: string): FreeTextKind {
   if (asksStatus(text)) return { kind: "status" };
   if (onlyWishesPhoto(words)) return { kind: "photos" };
   // Someone in danger is never turned away: "jelaskan bagaimana cara keluar, saya terjebak".
-  const topic = lifeWords(text).length > 0 || asksForHelpNow(text) ? null : topicGate(text);
+  const isCry = lifeWords(text).length > 0 || callsForRescue(text) || asksForHelpNow(text);
+  const topic = isCry ? null : topicGate(text);
   return topic ? { kind: "refused", topic } : { kind: "story" };
 }
 
