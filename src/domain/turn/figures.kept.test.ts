@@ -1,0 +1,87 @@
+import { describe, expect, test } from "vitest";
+import { chat, count, newsOf, option, rings, summaryOf, type Told, told } from "../../testing/danger";
+import { draft } from "../../testing/turn";
+
+// A figure of those dead, missing or hurt goes down only by words that correct it.
+
+const both: Told = [
+  "2 orang meninggal 3 orang hilang",
+  { fields: { dead: count(2, "2 orang meninggal"), missing: count(3, "3 orang hilang") } },
+];
+const places = (first: Told) => [
+  draft(chat(first).states, {}, chat(first)),
+  summaryOf(chat(first)),
+  newsOf(chat(first)),
+];
+
+describe("fewer dead, missing or hurt than were told", () => {
+  test.each([
+    ["dead", "barusan 1 orang meninggal di rs", "1 orang meninggal"],
+    ["dead", "yang luka tadi 1 meninggal", "1 meninggal"],
+    ["dead", "malam ini 1 warga meninggal kedinginan", "1 warga meninggal"],
+    ["dead", "ada seorang ibu meninggal kelelahan di pengungsian", "seorang ibu meninggal"],
+    ["missing", "barusan 1 anak hilang di pasar", "1 anak hilang"],
+    ["dead", "yang meninggal tinggal 1 belum dimakamkan", "yang meninggal tinggal 1"],
+  ] as const)("%s, %s: the figure stands, it rings, and the words are kept", (id, words, quote) => {
+    for (const from of places(both)) {
+      const before = from.content.states[id];
+      const after = told(from, [words, { fields: { [id]: count(1, quote) } }]);
+      expect(after.states[id]).toEqual(before);
+      expect(after).toMatchObject({ lifeHeard: true });
+      expect(rings(after)).toBe(true);
+      if (after.states.chronology) expect(JSON.stringify(after.states.chronology)).toContain(words);
+    }
+  });
+
+  test("those hurt too, and it rings only where the ones before did", () => {
+    const hurt = "5 orang luka, 3 dirawat inap";
+    const fields = { injured: count(5, "5 orang luka"), injuredInpatient: count(3, "3 dirawat inap") };
+    const treated = { medicalHelp: option("handled", hurt) };
+    const less = { injured: count(1, "1 lagi luka"), injuredInpatient: count(1, "1 dirawat") };
+    for (const [first, isRinging] of [
+      [[hurt, { fields }], true],
+      [[hurt, { fields: { ...fields, ...treated } }], false],
+    ] as const)
+      for (const from of [draft(chat(first).states), summaryOf(chat(first)), newsOf(chat(first))]) {
+        const after = told(from, ["ada anak 1 luka juga, 1 dirawat", { fields: less }]);
+        expect(after.states).toMatchObject({ injured: { value: 5 }, injuredInpatient: { value: 3 } });
+        expect(after.lifeHeard ?? false).toBe(isRinging);
+      }
+    // Those in hospital alone are no danger of their own.
+    const roofed = newsOf(chat([hurt, { fields }]));
+    const inpatient = told(roofed, ["1 orang dirawat", { fields: { injuredInpatient: count(1, "1 orang dirawat") } }]);
+    expect(inpatient.states.injuredInpatient).toMatchObject({ value: 3 });
+    expect(inpatient).not.toHaveProperty("lifeHeard");
+  });
+
+  test.each([
+    ["dead", "ralat pak yang meninggal 1", true],
+    ["dead", "eh salah, jam 5 bukan jam 6, yang meninggal 1", true],
+    ["dead", "eh jam 5 bukan jam 6, barusan 1 orang meninggal", false],
+    ["missing", "yang hilang tinggal 1 orang pak", true],
+    ["missing", "sisa 1 yang hilang", true],
+    ["missing", "sisanya 1 yang hilang", true],
+    ["missing", "Tinggal seorang yang hilang", true],
+    ["missing", "1 hilang, tinggal 4 orang di rumah", false],
+    ["missing", "hilang 1 yang tinggal di rt 1", false],
+    ["missing", "hilang 1, tinggal bapak sama ibu di rt 1", false],
+  ] as const)("%s, %s: it takes the place of the one told, %s", (id, words, isTaken) => {
+    const read = { correction: /bukan|ralat/.test(words), fields: { [id]: count(1, words) } };
+    for (const from of [summaryOf(chat(both)), newsOf(chat(both))]) {
+      const after = told(from, [words, read]);
+      if (isTaken) expect(after.states[id]).toMatchObject({ value: 1 });
+      else expect(after.states[id]).toEqual(from.content.states[id]);
+      expect(after.lifeHeard ?? false).toBe(!isTaken);
+    }
+  });
+
+  test("the rest of those found is taken still", () => {
+    const words = "1 udah ketemu, 2 orang belum";
+    const after = told(summaryOf(chat(both)), [words, { fields: { missing: count(2, "2 orang belum") } }]);
+    expect(after.states.missing).toMatchObject({ value: 2 });
+    // And says nothing of the dead.
+    const more = "yang hilang 1 udah ketemu, 1 meninggal";
+    const dead = told(summaryOf(chat(both)), [more, { fields: { dead: count(1, "1 meninggal") } }]);
+    expect(dead.states.dead).toMatchObject({ value: 2 });
+  });
+});

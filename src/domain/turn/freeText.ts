@@ -308,6 +308,13 @@ function putsRight(words: string, none: string, count: number): boolean {
   const names = (part: string) => count > 0 && findNumbers(part).has(count);
   return String(own).split(CLOCK).some(names) || PUTS_RIGHT.test(withoutWrongTime(folded(words)));
 }
+// "Eh jam 5 bukan jam 6, barusan 1 orang meninggal" puts the hour right, and no figure.
+const putsHourRight = (words: string): boolean =>
+  REFUSES_TIME.test(words) && !PUTS_RIGHT.test(withoutWrongTime(folded(words)));
+// "Yang hilang tinggal 1", "sisa dua orang", but not "yang tinggal di rt 1".
+const LEFT = /\b(?:tinggal|sisa(?:nya)?)((?: (?!di )[\p{L}\d]+){1,3})/gu;
+const areLeft = (words: string, count: number): boolean =>
+  [...folded(words).matchAll(LEFT)].some(([, told]) => findNumbers(told as string).has(count));
 
 // Words that say when it happened, not merely "tadi pagi saya salah tulis".
 const AN_HOUR =
@@ -492,6 +499,16 @@ export function applyStory(
     const isOfElse = correction && folded(words).split(folded(quote)).some(tellsMore);
     if (before > 0 && tellsMore(words) && !isOfElse) {
       moreAtRisk ||= RISK_COUNTS.includes(fieldId);
+      continue;
+    }
+    // Nor does a smaller figure take its place, where nothing puts it right or says how many are left: one more who died
+    // says nothing of the two before.
+    const isPutRight = correction && !putsHourRight(words);
+    const isRest = fieldId === "missing" && found !== null && "some" in found;
+    const isLeft = fieldId !== "dead" && areLeft(words, count);
+    if (VICTIM_COUNTS.includes(fieldId) && count > 0 && count < before && !isPutRight && !isRest && !isLeft) {
+      moreAtRisk ||= isAtRisk && RISK_COUNTS.includes(fieldId);
+      isRefused = true;
       continue;
     }
     // Nobody died, told before, is not taken back by a figure whose own words tell of those swept away: beside it, where

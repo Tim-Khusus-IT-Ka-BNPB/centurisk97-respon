@@ -256,8 +256,10 @@ describe("a story applied", () => {
     expect(more("dead", "two more dead bodies", three, text)).toEqual([3, "two more dead bodies.", true]);
     // More houses are no more lives at risk.
     expect(more("housesHeavy", "tambah 2 rumah rusak berat", three)).toEqual([3, "tambah 2 rumah rusak berat.", false]);
-    // A figure of all is taken, and so is one beside none told before.
-    expect(more("dead", "sekarang 2 orang meninggal", three)).toMatchObject({ 0: 2, 2: false });
+    // A figure of all is taken, but no smaller one, and so is one beside none told before.
+    const now = "sekarang 2 orang meninggal";
+    expect(more("dead", now, { ...three, value: 1 })).toMatchObject({ 0: 2, 2: false });
+    expect(more("dead", now, three)).toEqual([3, `${now}.`, true]);
     for (const before of [undefined, unknown, { state: "none", origin: "boxEntry" } as const])
       expect(more("dead", text, before)).toMatchObject({ 0: 2, 2: false });
   });
