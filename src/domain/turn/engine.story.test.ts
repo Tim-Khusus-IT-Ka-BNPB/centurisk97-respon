@@ -292,12 +292,16 @@ describe("a story applied", () => {
     };
     for (const [text, clause] of [
       ["Tolong pak. Longsor tadi pagi jam 7.30, 5 rumah tertimbun; jalan putus", "Longsor tadi pagi jam 7.30"],
-      ["rumah hanyut!\nkejadian 20/11, jembatan putus", "kejadian 20/11"],
+      ["rumah hanyut!\nkejadian tanggal 20/11, jembatan putus", "kejadian tanggal 20/11"],
       ["rumah hanyut,banjir jam 5,30 tadi pagi", "banjir jam 5,30 tadi pagi"],
       ["air naik kemarin, sekarang surut", "air naik kemarin"],
     ] as const)
       expect(quote(text), text).toBe(clause);
-    for (const text of ["longsor tadi malam, sekitar jam 9, rumah tertimbun", "banjir semalam. Mulainya jam 11"])
+    for (const text of [
+      "longsor tadi malam, sekitar jam 9, rumah tertimbun",
+      "banjir semalam. Mulainya jam 11",
+      "banjir 20/11, air masuk",
+    ])
       expect(quote(text), text).toBe(text);
     expect(quote("caah tadi peuting, imah kabawa", "banjir tadi malam, rumah hanyut")).toBe(
       "caah tadi peuting, imah kabawa",
@@ -993,7 +997,7 @@ describe("a story applied", () => {
             eventTime: {
               value: after,
               origin: "quote",
-              quote: text.replace(/^(?:ralat|koreksi|(?:eh|maaf) salah|5 rumah bukan 3), /, ""),
+              quote: text.replace(/^(?:ralat|koreksi|(?:eh|maaf) salah|5 rumah bukan 3), (?!tgl)/, ""),
             },
           },
         },

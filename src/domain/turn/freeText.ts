@@ -331,9 +331,8 @@ const timeIn = (words: string, context: AnswerContext): TimeRead | null => {
 // more than one is quoted by the whole message, and so is one not read yet that more than one may tell.
 const TIME_CLAUSE = /[;!?\n]|[.,](?!\d)/;
 function clauseOf(message: string, words: string, context: AnswerContext, time?: TimeRead): string {
-  const clauses = message.split(TIME_CLAUSE);
-  const own = clauses.find((clause) => time && JSON.stringify(timeIn(clause, context)) === JSON.stringify(time));
-  const named = clauses.filter(namesATime);
+  const named = message.split(TIME_CLAUSE).filter(namesATime);
+  const own = named.find((clause) => time && JSON.stringify(timeIn(clause, context)) === JSON.stringify(time));
   // A word of another language may only look like a time: "my leg is sore".
   const [only] = named.length === 1 && words === message ? named : [];
   return (own ?? only ?? message).trim();
