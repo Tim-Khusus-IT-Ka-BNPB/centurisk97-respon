@@ -103,6 +103,10 @@ describe("what the model is given", () => {
     expect(system).toContain("- urgentNeeds (multiple choice): what people need now, also when told in everyday words");
     expect(system).toContain("mie telor) is readyMeals");
     expect(system).toContain("- dead (count): people who died");
+    // Heights of the sea are sizes too, houses swept away are not flooded, and one number word is two numbers.
+    expect(system).toMatch(/^- seaWaterHeight .*waist: about 1 m;/m);
+    expect(system).toMatch(/^- housesFlooded .*never houses swept away or collapsed/m);
+    expect(system).toContain("Minangkabau salapan is 8 (its 9 is sambilan), while Sundanese salapan is 9");
   });
 
   test("the languages a message may be in are those the page offers", () => {
