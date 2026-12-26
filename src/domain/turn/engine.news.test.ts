@@ -235,6 +235,16 @@ describe("news for a sent report", () => {
       const told = next(asked.draft, story("air sudah surut"));
       expect(told.question).toEqual({ kind: "cancelConfirm" });
       expect(noteOf(told)).toBe("Air masuk rumah. air sudah surut.");
+      // Someone in danger is a no to it, on the way to a first report too.
+      const danger = story("jangan, masih ada org kejebak", { lifeAtRisk: true });
+      for (const from of [asked.draft, next(draft(placed), { kind: "cancel" }).draft]) {
+        const no = next(from, danger);
+        expect(no.question.kind).not.toBe("cancelConfirm");
+        expect(no.notices).toContainEqual({ kind: "lifeLine" });
+      }
+      const overlay = { kind: "edit", groupId: "affected", done: [] } as const;
+      const open = { ...asked.draft, content: { ...asked.draft.content, overlay } };
+      expect(next(open, danger).draft.content.overlay).toEqual(overlay);
     });
 
     test("words that answer the question asked are its answer, not the story's", () => {

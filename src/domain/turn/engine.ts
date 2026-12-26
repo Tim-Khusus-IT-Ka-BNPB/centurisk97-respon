@@ -191,9 +191,12 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       }
       const result = applyStory(question, draft.content, input.message, input.extraction, context);
       if (result.kind === "invalid") return result;
-      const content = photos ? withPhotosAgain(result.content) : result.content;
       // An answer the words changed brings 112 as the same answer tapped does.
-      const risk = result.heard || riskTold(draft.content.states, content.states);
+      const risk = result.heard || riskTold(draft.content.states, result.content.states);
+      // Someone in danger, told at "Batalkan laporan ini?", is a no to it.
+      const told =
+        question.kind === "cancelConfirm" && result.heard ? { ...result.content, overlay: null } : result.content;
+      const content = photos ? withPhotosAgain(told) : told;
       return settle(remembered(draft, content), risk ? [{ kind: "lifeLine" }] : help);
     }
     default: {
