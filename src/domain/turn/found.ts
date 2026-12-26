@@ -24,7 +24,7 @@ const BESIDE =
 const TELLS_ON = new RegExp(`^(?:(?:tapi|tetapi|tp|namun|cuma)\\b|${DONE} tidak ada$)`);
 // Or the search goes on: "sudah pulang semua, pencarian lanjut besok".
 const SOME_LEFT =
-  /\b(?:be?l[uo][mn]|blm|lom|lagi|pencarian(?:nya)?|(?:di)?lanjut(?:kan|in)?|besok|bsk|tinggal|sisa(?:nya)?|kecuali|(?:di|men)?cari|nyari|baru|sebagian|separ(?:uh|oh?))\b/;
+  /\b(?:be?l[uo][mn]|blm|lom|lagi|pencarian(?:nya)?(?! (?:(?:sudah|udah|telah|resmi) )*(?:dihentikan|ditutup|diakhiri|selesai|berakhir|berhenti|usai|stop)\b)|(?:di)?lanjut(?:kan|in)?(?! (?:bersih|beres))|besok|bsk|tinggal|sisa(?:nya)?|kecuali|(?:di|men)?cari|nyari|baru|sebagian|separ(?:uh|oh?))\b/;
 // "Dua-duanya", "ketiganya" and "1nya" are figures too.
 const OF_THEM = /\b(?:ke|(?:dua|tiga|empat)[ -])?(\d+|dua|tiga|empat)nya\b/g;
 

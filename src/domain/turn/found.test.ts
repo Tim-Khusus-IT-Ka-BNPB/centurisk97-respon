@@ -121,6 +121,15 @@ describe("the missing who are found", () => {
     expect(foundOf(words, 3)).toBeNull();
   });
 
+  test.each([
+    "udah ketemu semua, pencarian dihentikan",
+    "udah ketemu semua, pencarian sudah resmi ditutup",
+    "udah ketemu semua, pencariannya selesai",
+    "udah ketemu semua, lanjut bersih bersih",
+  ])("%s: the search is over", (words) => {
+    expect(foundOf(words, 3)).toEqual({ all: "udah ketemu semua" });
+  });
+
   test("a next clause that tells on of something else takes nothing back", () => {
     expect(foundOf("udah ketemu pak, udah ga ada yang hilang", 3)).toEqual({ all: "udah ketemu pak" });
     expect(foundOf("udah ketemu pak, tapian nauli banjir", 3)).toEqual({ all: "udah ketemu pak" });
