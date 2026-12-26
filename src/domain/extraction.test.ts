@@ -278,6 +278,21 @@ describe("model answer kept only where the reporter's words support it", () => {
       expect(affected(field, "12 orang terdampak, 2 hilang")).toBe(true);
     }
     expect(affected("missing", "12 orang hilang")).toBe(true);
+    expect(affected("affectedPeople", "12 org ilang")).toBe(false);
+  });
+
+  test.each([
+    ["affectedPeople", 200, "200 warga kehilangan rumah"],
+    ["affectedPeople", 1500, "1500 jiwa kehilangan tempat tinggal"],
+    ["affectedPeople", 40, "40 orang hilang rumahnya"],
+    ["affectedPeople", 40, "40 orang ilang harta bendanya"],
+    ["affectedPeople", 40, "40 orang hilang tempat tinggal"],
+    ["affectedPeople", 40, "40 orang rumah nya hilang"],
+    ["affectedPeople", 40, "40 orang tempat tinggal mereka hilang"],
+    ["affectedFamilies", 30, "30 kk kehilangan tempat tinggal"],
+    ["affectedFamilies", 12, "12 kk rumahnya hilang disapu banjir"],
+  ])("those whose home is gone are affected, not missing: %s %i, %s", (field, told, quote) => {
+    expect(fieldsOnly([{ field, value: String(told), quote }], quote)).toEqual({ [field]: count(told, quote) });
   });
 
   test.each([

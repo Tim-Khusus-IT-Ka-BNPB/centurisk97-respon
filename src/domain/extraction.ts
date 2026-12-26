@@ -164,7 +164,12 @@ function rangedOption(field: Fillable, quote: string, translation: string | null
   return null;
 }
 
-const LOST = /^(?!.*dampak).*(?:hilang|meninggal)/;
+// Whoever lost a home is not lost: "200 warga kehilangan rumah", "12 kk rumahnya hilang".
+const HOME = "(?:rumah|harta|tempat tinggal)";
+const LOST = new RegExp(
+  `^(?!.*dampak).*(?:(?<!\\p{L}|${HOME} ?(?:nya|mereka)? )h?ilang(?!\\p{L}| ${HOME})|meninggal)`,
+  "u",
+);
 
 // What says how the event is now. An option none of its words tells was read into others: the power that is out is no
 // flood that is over, nor is water up to the chest one that still rises. No other field has options named so.
