@@ -431,3 +431,19 @@ describe("model answer kept only where the reporter's words support it", () => {
     expect(validateExtraction({ fields: { field: "dead" }, hazardGuesses: [null] }, said("x"), "flood")).toEqual(EMPTY);
   });
 });
+
+test("someone dead or missing told with no figure is told of, and no figure is made up", () => {
+  const of = (field: string, value: string, quote: string, message = quote) =>
+    validateExtraction({ fields: [{ field, value, quote }] }, said(message), "flood");
+  expect(of("dead", "1", "bapak saya sudah berpulang")).toEqual({ ...EMPTY, uncounted: ["dead"] });
+  expect(of("missing", "2", "suami dan anak saya belum pulang").uncounted).toEqual(["missing"]);
+  for (const told of [
+    of("dead", "0", "bapak saya sehat"),
+    of("dead", "2", "ada 3 orang meninggal"),
+    of("dead", "1", "sudah berpulang", "bapak saya sehat"),
+    of("dead", "1", " ", "bapak saya sehat"),
+    of("injured", "1", "bapak saya jatuh"),
+    of("dead", "2", "2 orang meninggal"),
+  ])
+    expect(told).not.toHaveProperty("uncounted");
+});

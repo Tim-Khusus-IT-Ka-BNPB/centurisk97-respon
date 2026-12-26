@@ -32,6 +32,8 @@ export type QuotedValue =
 
 export type Extraction = {
   readonly fields: Partial<Record<FieldId, QuotedValue>>;
+  // Someone dead or missing whom the message tells of with no figure: "bapak saya sudah berpulang".
+  readonly uncounted?: readonly FieldId[];
   readonly hazardGuesses: readonly { readonly hazardType: HazardTypeId; readonly subtype: string | null }[];
   readonly lifeAtRisk: boolean;
   readonly reply: ReplyId | null;
@@ -241,6 +243,13 @@ function extractedField(
   return { kind: "options", optionIds, quote, translation };
 }
 
+// The model counts someone, in words of the message that hold no figure.
+function isUncounted(item: Item, message: string): boolean {
+  const { quote, value } = item as NonNullable<Item>;
+  const words = folded(String(quote));
+  return Number(value) > 0 && words !== "" && message.includes(words) && findNumbers(words).size === 0;
+}
+
 // A model sometimes names the option where the field belongs ("heavyMachinery" for urgentNeeds). The
 // one field that offers that option is meant; an option two fields offer names neither. No option is
 // named as a field is (fields/spec.test.ts), so a field's own name is never read as an option.
@@ -322,12 +331,14 @@ export function validateExtraction(output: unknown, message: MaskedText, hazardT
   const hazards = hazardType === null ? [null, ...hazardGuesses.map((guess) => guess.hazardType)] : [hazardType];
   const correction = answer.correction === true;
   const fields: Partial<Record<FieldId, QuotedValue>> = {};
+  const uncounted: FieldId[] = [];
   if (Array.isArray(answer.fields)) {
     for (const item of answer.fields as Item[]) {
       const named = namedField(item, allowed);
       const kept = extractedField(named, said, allowed, hazards, correction);
       const id = named?.field as FieldId;
       if (kept) fields[id] = joined(allowed.get(id) as Fillable, fields[id], kept);
+      else if ((id === "dead" || id === "missing") && isUncounted(item, said)) uncounted.push(id);
     }
   }
   const reply = REPLY_IDS.find((id) => id === answer.reply) ?? null;
@@ -339,6 +350,7 @@ export function validateExtraction(output: unknown, message: MaskedText, hazardT
   const placeSearch = placeSearchOf(answer.placeSearch, place);
   return {
     fields,
+    ...(uncounted.length > 0 ? { uncounted } : {}),
     hazardGuesses,
     lifeAtRisk: answer.lifeAtRisk === true,
     reply,

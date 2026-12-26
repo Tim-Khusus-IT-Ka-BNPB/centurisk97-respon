@@ -636,7 +636,8 @@ export function applyStory(
     else delete now[id];
   };
   // Someone dead or missing told with no figure, after nobody was: how many is not known, and never made up.
-  for (const id of ["dead", "missing"] as const) if (now[id]?.state === "none" && tellsOf(id, words)) leaveOpen(id);
+  for (const id of ["dead", "missing"] as const)
+    if (now[id]?.state === "none" && (tellsOf(id, words) || extraction.uncounted?.includes(id))) leaveOpen(id);
   // Where only some are found, how many are left is not sure, unless it is told.
   if (found && "some" in found && [null, ...found.some].includes(countOf(offered.missing))) leaveOpen("missing");
   const isHeard = extraction.lifeAtRisk || moreAtRisk;
