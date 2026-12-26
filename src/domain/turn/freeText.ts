@@ -339,13 +339,13 @@ const areLeft = (words: string, count: number): boolean =>
 // Words that say when it happened, not merely "tadi pagi saya salah tulis".
 const AN_HOUR =
   "(?:jam|pukul|pkl)\\s*(?:\\d|(?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|setengah)\\b)";
-const SAYS_HOUR = new RegExp(`\\b${AN_HOUR}`, "i");
+const SAYS_HOUR = new RegExp(`\\b${AN_HOUR}`);
 // Beside another answer put right, an hour in the middle of a clause tells of something else: "ambulans datang jam 8".
-const HOUR_FIRST = new RegExp(`(?:^|[,.;:!]|\\b(?:koreksi|ralat|keliru|salah|harusnya)) *${AN_HOUR}`, "i");
+const HOUR_FIRST = new RegExp(`(?:^|[,.;:!]|\\b(?:koreksi|ralat|keliru|salah|harusnya)) *${AN_HOUR}`);
 // "24/12", "23-12-2026", "23 desember", and not the 3/4 of an RT and RW.
 const A_DATE = `(?<![\\d/]|\\b(?:rt|rw|no|nomor|blok)[ .:]{0,3})(?:\\d{1,2}/\\d{1,2}|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{1,2} (?:${MONTH}))\\b`;
 const WRITTEN_DATE = new RegExp(A_DATE, "i");
-const SAYS_WHEN = new RegExp(`\\b(?:tanggal|tgl)\\s*\\d|\\b(?:waktu|kejadian)(?:nya)?\\b|${A_DATE}`, "i");
+const SAYS_WHEN = new RegExp(`\\b(?:tanggal|tgl)\\s*\\d|\\b(?:waktu|kejadian)(?:nya)?\\b|${A_DATE}`);
 // On the summary, words that say when it happened change the time without calling it wrong.
 const HAPPENED = new RegExp(
   `\\b(?:(?:ke|ter)jadi(?:an)?(?:nya)?|waktunya) (?:\\p{L}+ ){0,2}(?:(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\\b|${A_DATE})`,
