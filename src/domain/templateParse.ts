@@ -125,8 +125,11 @@ const NO_FIELD = "korban|terdampak|rusak|roboh|rubuh|ambruk|hancur|retak|putus|j
 const STATE =
   "tertimbun|tertimpa|terjebak|hanyut|selamat|dievakuasi|diselamatkan|ditemukan|ketemu|sakit|kritis|dirawat|penumpang|(?:ber)?isi";
 const OF_PEOPLE_UNIT = `orang|jiwa|kk|keluarga|korban|${PEOPLE}`;
+// "1 ketemu meninggal 2 masih dicari": the one found is the one dead.
+const FOUND =
+  "(?:(?:sudah|udah|udh|sdh) )?(?:ketemu|ditemukan) (?:(?:tapi|tp|sudah|udah|udh|sdh|dalam|keadaan|kondisi) )*";
 const COUNTED = new RegExp(
-  `(?:(?:(?<none>tidak ada (?:yang )?)|${NAMED_BY}(?<before>${NUMBER}) (?<unit>(?:${UNITS}|${PEOPLE}|korban) ?)?(?:(?:yang|yg|lain|lainnya) )?)?` +
+  `(?:(?:(?<none>tidak ada (?:yang )?)|${NAMED_BY}(?<before>${NUMBER}) (?<unit>(?:${UNITS}|${PEOPLE}|korban) ?)?(?:(?:yang|yg|lain|lainnya) |${FOUND})?)?` +
     `(?<![a-z])(?:${COUNT_WORDS.map(([fieldId, words]) => `(?<${fieldId}>${words})`).join("|")})` +
     `|(?:${NUMBER} (?:(?:${OF_PEOPLE_UNIT}|rumah|rmh) )?(?:(?:yang|yg) )?)?(?<![a-z])(?<state>${STATE})(?![a-z])` +
     `|(?:${NAMED_BY}${NUMBER} (?:rumah|rmh) )?(?<![a-z])(?<other>${NO_FIELD}))` +

@@ -899,6 +899,20 @@ describe("reading a message with no model", () => {
     expect(counts(text)).toEqual(told);
   });
 
+  test.each([
+    ["3 org hanyut 1 ketemu meninggal 2 masih dicari", { dead: 1 }],
+    ["3 orang hanyut 1 ditemukan meninggal 2 belum ketemu", { dead: 1 }],
+    ["3 orang hanyut, 1 udah ketemu tapi udah meninggal, 2 masih dicari", { dead: 1 }],
+    ["1 ditemukan dalam kondisi meninggal 2 masih dicari", { dead: 1 }],
+    ["5 hilang 2 ketemu tewas 3 masih dicari", { dead: 2, missing: 5 }],
+    ["3 org hanyut 1 ketemu luka 2 masih dicari", { injured: 1 }],
+    // Found and dead are two figures here.
+    ["7 orang sudah ditemukan 3 meninggal", { dead: 3 }],
+    ["7 ketemu meninggal 3", { dead: 3 }],
+  ])("whoever is found dead is counted, and not those still sought: %s", (text, told) => {
+    expect(counts(text)).toEqual(told);
+  });
+
   test("only people count as missing, before or after the word", () => {
     expect(counts("3 motor hilang")).toEqual({});
     expect(counts("hilang 3 motor")).toEqual({});
