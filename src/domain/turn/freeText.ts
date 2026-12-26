@@ -247,6 +247,9 @@ const tellsVictims = (states: FieldStates): FieldId | undefined =>
   VICTIM_COUNTS.find((id) => (countOf(states[id]) ?? 0) > 0) ??
   (Object.keys(RESCUE_NEEDED) as FieldId[]).find((id) => needsRescue(id, states[id]));
 
+// Someone in danger whom the SI hears, or dead or missing with no figure told of them: "bapak saya udah ga ada".
+export const hearsDanger = ({ lifeAtRisk, uncounted }: Extraction): boolean => lifeAtRisk || uncounted !== undefined;
+
 // Whether the words tell of someone dead, or missing, with a figure or none.
 const tellsOf = (id: FieldId, words: string): boolean =>
   lifeWords(words).some(({ dead, quote }) => (id === "dead" && dead) || (id === "missing" && saysLost(quote)));
@@ -456,8 +459,8 @@ export function applyStory(
   );
   const readStates: FieldStates = Object.fromEntries(read.map(([id, , state]) => [id, state]));
   // The missing are found where the words say it plainly, and the SI reads nobody dead, missing, hurt or in danger there.
-  const isAnyoneRead =
-    extraction.lifeAtRisk || readStates.victims?.state === "value" || tellsVictims(readStates) !== undefined;
+  const isCry = hearsDanger(extraction);
+  const isAnyoneRead = isCry || readStates.victims?.state === "value" || tellsVictims(readStates) !== undefined;
   const missing = countOf(content.states.missing) ?? 0;
   const found = `${message}${words}`.includes("?") ? null : foundOf(words, missing);
   const allFound = found && "all" in found && !isAnyoneRead ? found.all : null;
@@ -548,7 +551,7 @@ export function applyStory(
       !MORE_CLAUSES.test(words) &&
       Object.keys(offered).length === 0 &&
       kindsIn(words).length === 0 &&
-      !extraction.lifeAtRisk);
+      !isCry);
   let time: TimeRead | null | undefined;
   const when = isDirect ? words : String(words.split(NOT_WHEN));
   let timeWords = when;
@@ -605,7 +608,7 @@ export function applyStory(
   const joins =
     !content.told?.includes(message) &&
     ((settled && (tells || !corrected || isRefused)) ||
-      (base && (tells || extraction.lifeAtRisk || !changesNews(base, content.states, after))));
+      (base && (tells || isCry || !changesNews(base, content.states, after))));
   if (!isDirect && (joins || outdatesStory(content.states, after)))
     states.chronology = chronologyWithWords(
       chronology,
@@ -640,7 +643,7 @@ export function applyStory(
     if (now[id]?.state === "none" && (tellsOf(id, words) || extraction.uncounted?.includes(id))) leaveOpen(id);
   // Where only some are found, how many are left is not sure, unless it is told.
   if (found && "some" in found && [null, ...found.some].includes(countOf(offered.missing))) leaveOpen("missing");
-  const isHeard = extraction.lifeAtRisk || moreAtRisk;
+  const isHeard = isCry || moreAtRisk;
   // "Belum ada korban" says nothing of a danger told of later: whether anyone is hurt is asked once more. A sent
   // report keeps it, as its news rings by itself.
   if (isHeard && !base && !extraction.fields.victims && now.victims?.state === "none" && "quote" in now.victims)
