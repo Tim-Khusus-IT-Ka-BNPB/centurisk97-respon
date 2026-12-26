@@ -907,6 +907,14 @@ describe("words of a life at risk, read by code", () => {
     "warga susah napas debu gudang meleduk",
     "ibu saya jalan ke pasar belum pulang",
     "ibu saya jalan ke jembatan kesetrum",
+    // Died in other languages, and names beside a word that is a "no" in one of them.
+    "ofa niha si mate",
+    "dugu dano sebua ba mbanua ma, ofa niha si mate, ono nomo si adudu",
+    "sorang mate",
+    "telu ureueng matei",
+    "wong loro padem",
+    "hana meninggal",
+    "kena seng ada orang meninggal",
   ])("%s tells of one", (line) => {
     expect(lifeWords(line)).not.toEqual([]);
   });
@@ -1393,6 +1401,35 @@ describe("words of a life at risk, read by code", () => {
     "barang barang kebawa",
     "pasien di rs lantai 3 gempa sudah tenang",
     "hujan masih deras ibu di rumah tolong kirim makanan",
+    // The power went out, a friend is greeted, and nobody died, in other languages.
+    "banjir di huta nami, aek sahat tu tot, mate lampu sian nakkin",
+    "lempe loppo ri kampokku, wai lettu uttu, mate lampue pole wenni",
+    "listrike mate",
+    "listrikna mati",
+    "lampune mate",
+    "lampuna mati",
+    "sapi mate loro",
+    "hey mate flooding on my street in kuta, ankle deep, power is out, can someone bring a pump",
+    "hi mate, street is flooded",
+    "hello mate, street is flooded",
+    "thanks mate",
+    "cheers mate",
+    "sorry mate",
+    "trada yang meninggal trada yang hilang",
+    "tra ada yang meninggal",
+    "tro ada yang hilang",
+    "nyanda ada yang meninggal",
+    "ndang adong na mate",
+    "ndang adong halak na mate",
+    "tusing ada anak mati",
+    "nenten wenten sane padem",
+    "nenten wenten ane padem",
+    "degaga tau mate",
+    "ndarak dengan mate",
+    "takde orang mati",
+    "hana soe meuninggai",
+    "hana na ureueng meuninggai",
+    "hana ureueng meuninggai",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });

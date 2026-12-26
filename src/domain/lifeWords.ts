@@ -66,8 +66,10 @@ const DEAD = anyOf(
   `(?<=(?<![\\p{L}\\p{N}])(?:ditemukan|ketemu|${OTHERS}${ENDING}) )md(?= ?(?:[,.;:!?]|$)| (?:pak|bu|di|karena|krn|akibat|semua)\\b)`,
   // "Siti (45) MD", "Ket : MD", "MD atas nama Siti".
   "(?<=(?:\\)|\\b(?:th|thn|tahun|ket|keterangan|status|kondisi|yang|yg|sudah|udah|sdh|telah|an[. ] ?\\p{L}+(?: \\p{L}+)?)) ?[:=]? ?|(?:^|, )\\p{L}+ )md(?= ?(?:[,.;:!?]|$))|md(?= (?:atas nama|an|a\\.?n)\\b| ?: ?\\p{L})",
-  "seda|maot|pupus|mate[iy]?|died|dead|killed",
+  "seda|maot|pupus|died|dead|killed",
 );
+// What a lamp or the power does too: "mati lampu", "mate lampu sian nakkin", and not "hey mate".
+const DIES = "mati|padem|(?<!\\b(?:hey|hi|hello|thanks|cheers|sorry) )mate[iy]?";
 const GONE = anyOf(
   "(?:ter|tar|ta|ka)?hany(?:ut|ot|uik)(?:ang)?|(?:ter|ke|ka)seret|tenggel[ae]m|k[ae]?lelep|titeuleum|drown(?:ed|ing)?",
   "(?:ter|ke|ka)bawa (?:arus|air|banjir|ombak|lumpur|longsor|lahar|banyu|cai)|(?:di|ter|ke)gulung ombak|kintir|(?:swept|washed) away",
@@ -162,7 +164,7 @@ const EVACUEES = /\bpengungsi (?:(?:masih|msh|ada|yang|yg) )*$/;
 const HOLDING = `${IN}(?:nya)?(?: ${HOLDERS}${ENDING})? (?:masih |msh )?ada(?= (?:${NUMBER} )?${OTHERS}(?![\\p{L}\\p{N}]))`;
 const KINDS = `(?<dead>${DEAD})|(?<caught>${CAUGHT})|(?<buried>${BURIED})|(?<inside>${INSIDE})|(?<self>${SELF_INSIDE})|(?<away>${AWAY})|(?<grave>${GRAVE})|(?<lifeless>${LIFELESS})|(?<struck>${STRUCK})|(?<holding>${HOLDING})|(?<except>${EXCEPT})|(?<up>${UP})|(?<home>${HOME})|(?<water>${IN_WATER})|(?<upstairs>${UPSTAIRS})|(?<cry>${CRY})|(?<burnt>${BURNT})|(?<breathless>${BREATHLESS})|(?<still>${STILL_IN})`;
 const RISK = new RegExp(
-  `(?<![\\p{L}\\p{N}])(?:${KINDS}|(?<lost>h?ilang)|(?<dies>mati|padem)|${GONE})(?:nya)?(?![\\p{L}\\p{N}])`,
+  `(?<![\\p{L}\\p{N}])(?:${KINDS}|(?<lost>h?ilang)|(?<dies>${DIES})|${GONE})(?:nya)?(?![\\p{L}\\p{N}])`,
   "gu",
 );
 // "Terjebak macet", "tertimpa musibah", "ketiban rezeki".
@@ -180,7 +182,7 @@ const THINGS = anyOf(
   MOVABLE,
   "rumah|rmh|omah|imah|bangunan|gedung|warung|toko|kios|sekolah|masjid|mushola|musholla|gereja|pura|kandang|gubuk|pasar",
   "jembatan|jalan|jln|tanggul|tembok|dinding|pagar|atap|genteng|pohon|tiang|kabel|sumur|dapur|saluran|selokan|irigasi",
-  "akses|jalur|ruas|lajur|sawah|kebun|ladang|tambak|kolam|lahan|tanaman|padi|listrik|lampu|sinyal|jaringan|internet|pln|pdam|wifi|suara",
+  "akses|jalur|ruas|lajur|sawah|kebun|ladang|tambak|kolam|lahan|tanaman|padi|listrik(?:na|e)?|lampu(?:na|n?e)?|sinyal|jaringan|internet|pln|pdam|wifi|suara",
   "house|houses|road|bridge",
 );
 const isMovable = listed(MOVABLE);
@@ -319,16 +321,19 @@ const isAnimal = listed(ANIMALS);
 const NOT = anyOf(
   `${NO}|belum|blm|blom|bukan|tanpa|nihil|nol|0|tiada|gada|gaada|jangan|jgn|semoga|moga|kalau|kalo|klo|jika|bila`,
   "ora|mboten|teu|henteu|euweuh|indak|ndak|nda|kada|no|not|nobody",
+  // Not every "hana", which is a name too.
+  "trada|tr[ao](?= ada )|nyanda|ndang|tusing|nenten|degaga|ndarak|takde|hana(?= (?:soe|na|ureueng) )",
 );
 const ANYONE = anyOf(
   "yang|yg|nu|nan|nang|sing|korban|orang|org|warga|penduduk|jiwa|anak|keluarga|anggota|satu|satupun|pun|seorang|seorangpun",
   "lagi|laporan|kabar|info|informasi|sampai|sampe|jadi|menjadi|one|people|is|are|was|has|been|wong|tiyang|jalma|urang",
+  "soe|tau|halak|adong|na|dengan|ane|sane|wenten|ureueng",
   "(?:me)?nimbulkan|mengakibatkan|menyebabkan|memakan|menelan|menewaskan|terdapat|dilaporkan|adanya",
   "ditemukan(?= (?:adanya )?(?:korban )?$)",
 );
 const HURT =
   "berdarah|patah tulang|luka-luka|luka2|(?:ter)?luka(?: (?:berat|ringan|sedang|parah))?|cedera|cidera|pingsan|injured|wounded|hurt";
-const FATE = anyOf(DEAD, CAUGHT, BURIED, GONE, "h?ilang|mati|padem|sakit", HURT);
+const FATE = anyOf(DEAD, CAUGHT, BURIED, GONE, "h?ilang", DIES, "sakit", HURT);
 // A none right before the word, said once for each of a list too: "tidak ada yang meninggal, hilang, atau terjebak".
 const DENIED = new RegExp(
   `(?<![\\p{L}\\p{N}])${NOT}(?: (?:sampai|sampe|tahu|tau|jelas|pasti|lagi))?(?: (?:ada|ana|ono|aya|ado))?(?: ${ANYONE})*` +
