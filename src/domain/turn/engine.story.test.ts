@@ -217,7 +217,7 @@ describe("a story applied", () => {
       );
       if (told.kind !== "applied") throw new Error(told.kind);
       const { [id]: now, chronology: story } = told.content.states;
-      return [now?.state === "value" && now.value, (story as typeof chronology).value.note, told.moreAtRisk];
+      return [now?.state === "value" && now.value, (story as typeof chronology).value.note, told.heard];
     };
     const three = { state: "value", value: 3, origin: "quote", quote: "3 orang meninggal" } as const;
     const text = "tambah 2 orang meninggal lagi";
