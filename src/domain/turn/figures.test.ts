@@ -291,3 +291,15 @@ describe("the dead", () => {
       expect(tellsOfDead(words)).toBe(false);
   });
 });
+
+describe("short words on the summary", () => {
+  test("with a figure in them join the story", () => {
+    const words = (text: string) => {
+      const { chronology } = next(floodSummary(), story(text)).draft.content.states;
+      return chronology?.state === "value" && (chronology.value as { readonly note: string | null }).note;
+    };
+    expect(words("tambah 2")).toBe("tambah 2.");
+    expect(words("rt 05 rw 02")).toBe("rt 05 rw 02.");
+    expect(words("di rw")).toBeNull();
+  });
+});

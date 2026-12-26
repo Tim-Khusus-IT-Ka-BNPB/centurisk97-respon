@@ -154,8 +154,8 @@ export function isChatter(question: Question, text: string): boolean {
   return question.kind !== "summary" && ((isRemark(text) && longWords(text).length < 2) || onlyWishesPhoto(text));
 }
 
-// The words of a line that may tell something: a shorter one is mostly "di" or "pak".
-const longWords = (text: string): string[] => wordsOf(text).filter((word) => word.length > 3);
+// The words of a line that may tell something, and its figures: another short one is mostly "di" or "pak".
+const longWords = (text: string): string[] => wordsOf(text).filter((word) => word.length > 3 || /\d/.test(word));
 
 export type StoryResult =
   | {
