@@ -873,7 +873,7 @@ function heardIn(message: string): readonly LifeWords[] {
     if (ONLY_THINGS.test(before + match[0]) && !GOES_ON_WITH.test(after)) return [];
     const sofar = text.slice(0, match.index);
     if (!word.held && isFeared(sofar, after)) return [];
-    const mightBe = () => isFeared(sofar, after.replace(ASKS_A_THING, ","), MIGHT_BE);
+    const mightBe = () => isFeared(sofar, after.replace(ASKS_A_THING, blank), MIGHT_BE);
     const isUnlikely = !word.held && (isOfThen(before, next) || mightBe());
     if (dead === undefined) {
       // The word itself says that it is a person.
@@ -954,7 +954,7 @@ const REFUSED_CALL = new RegExp(
 const BUT_ONE = new RegExp(`\\b${OTHERS}${ENDING}(?: (?:${SELF}))? (?:saja|aja|doang|dulu)\\b`);
 export function callsForRescue(message: string): boolean {
   const now = saidNow(message);
-  const text = BUT_ONE.test(now) ? now : now.replace(REFUSED_CALL, ",");
+  const text = BUT_ONE.test(now) ? now : now.replace(REFUSED_CALL, blank);
   if (!wordsIn(text).some((word) => isPerson(word) && !isAddress(word))) return false;
   return (
     CALLS_FOR.test(text) || (FETCH_US.test(text) && IS_CALL.test(text)) || (BOAT.test(text) && ENGINE_DEAD.test(text))

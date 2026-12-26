@@ -1929,6 +1929,8 @@ describe("words of a life at risk, read by code", () => {
     "blang padei karam",
     "gampong kamoe ka karam",
     "ka karam dua ploh boh rumoh",
+    // Found, and something else is gone.
+    "nenek udah ketemu tapi obatnya udah ga ada",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });

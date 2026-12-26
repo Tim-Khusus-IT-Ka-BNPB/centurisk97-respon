@@ -1205,6 +1205,7 @@ describe("reading a message with no model", () => {
     "tahun kemarin banjirnya malah parah waktu itu 1 orang meninggal",
     "kakek meninggal tahun lalu tapi rumahnya kebanjiran",
     "takut nanti ada 2 anak yang kecebur",
+    "takut ada anak yang hanyut tolong pasang pagar lagi",
     "khawatir ada anak yang hanyut, semoga ga ada korban",
     "khawatir ada anak yang hanyut, semoga ga ada korban, tolong dipasang pagar",
     "kalo hujan gede bs ada orang hanyut, tolong di pasang pagar",
