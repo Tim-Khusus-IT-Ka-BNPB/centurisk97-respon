@@ -57,7 +57,7 @@ function Numbers() {
           <h3 className="text-heading">{t("numbers.group.info")}</h3>
           <NumberLines
             size="small"
-            className="md:grid-cols-3"
+            className="lg:grid-cols-3"
             rows={INFORMATION.map(({ number, label }) => ({ number, label: t(label) }))}
           />
         </div>

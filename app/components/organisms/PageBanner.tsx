@@ -26,7 +26,7 @@ export function TitleBand({
       <div
         className={cn(
           "mx-auto grid max-w-[72rem] grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-4 px-4 pt-5 pb-6 md:px-6 md:pt-9 md:pb-10",
-          children ? "md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]" : null,
+          children ? "min-[48rem]:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]" : null,
         )}
       >
         <div className="flex flex-col gap-2 md:gap-3.5">

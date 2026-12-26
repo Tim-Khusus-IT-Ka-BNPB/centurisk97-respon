@@ -50,7 +50,7 @@ export function PrivacySummary() {
         </ul>
         <div className="flex flex-col gap-4 border-t border-line pt-6">
           <h3 className="text-heading">{t("privacy.summary.actions")}</h3>
-          <div className="grid grid-cols-1 gap-4 wrap-anywhere md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 wrap-anywhere min-[48rem]:grid-cols-2">
             <div className="flex flex-col gap-3">
               <p className="text-pretty">{t("privacy.summary.a1")}</p>
               <SectionLink section="rights" />

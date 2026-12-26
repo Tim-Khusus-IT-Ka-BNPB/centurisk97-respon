@@ -621,6 +621,16 @@
     mask: var(--dots) 0 0 / 100% 100% no-repeat;
   }
 }
+/* The kit's numbers sheet has two columns from 37.5rem, where the longest name of a number still breaks inside: one
+   column there, until the kit waits for the room itself. */
+@media (min-width: 37.5rem) and (max-width: 41.99rem) {
+  [aria-labelledby="numbers-sheet"] ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [aria-labelledby="numbers-sheet"] li {
+    grid-column: auto;
+  }
+}
 /* A browser prints no backgrounds unless told to, and the dots are the mask of one. */
 @media print {
   .nation-dots {
