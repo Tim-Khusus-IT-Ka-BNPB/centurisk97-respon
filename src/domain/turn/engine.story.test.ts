@@ -263,6 +263,26 @@ describe("a story applied", () => {
     expect(timeless.kind === "applied" && timeless.content.states.eventTime).toBeUndefined();
   });
 
+  test("words of the message before, or of now, do not say when it happened, except on the time card", () => {
+    const time = (text: string, at = question as Parameters<typeof applyStory>[0]) => {
+      const told = apply({}, text, {}, {}, at);
+      return told.kind === "applied" && told.content.states.eventTime;
+    };
+    for (const text of [
+      "tolong abaikan yang tadi, rumah saya longsor hari senin",
+      "lupakan tadi, longsornya minggu lalu",
+      "pesan saya tadi salah, longsornya minggu lalu",
+      "banjir sudah seminggu, sekarang butuh makanan",
+    ])
+      expect(time(text), text).toBeUndefined();
+    const today = { value: { kind: "dateOnly", localDate: "2026-11-23" } };
+    expect(time("korban yang tadi pagi hanyut belum ketemu")).toMatchObject(today);
+    expect(time("sekarang banjir, mulainya tadi pagi")).toMatchObject(today);
+    expect(time("sekarang", { kind: "eventTime" })).toMatchObject(today);
+    const card = apply({}, "sekarang", {}, {}, { kind: "eventTime" });
+    expect(card.kind === "applied" && card.content.timeRead?.words).toBe("sekarang");
+  });
+
   test("a time told in another language is read as it was translated, in the story and on the time card", () => {
     const text = "caah tadi peuting";
     for (const at of [question, { kind: "eventTime" }] as const)
@@ -855,6 +875,14 @@ describe("a story applied", () => {
       ],
       ["an hour in words", hour("2026-11-22", "20:00"), "eh salah, jam sembilan", hour("2026-11-22", "21:00")],
       ["half an hour in words", hour("2026-11-22", "06:00"), "ralat pukul setengah tujuh", hour("2026-11-22", "06:30")],
+      ["the message before", hour("2026-11-22", "20:00"), "yang tadi salah, jam 7", hour("2026-11-22", "19:00")],
+      [
+        "what was typed just now",
+        hour("2026-11-22", "20:00"),
+        "maaf tadi saya salah, jam 7",
+        hour("2026-11-22", "19:00"),
+      ],
+      ["the last one", hour("2026-11-22", "20:00"), "maaf tadi salah, jam 7", hour("2026-11-22", "19:00")],
       ["past midnight", hour("2026-11-21", "23:00"), "maaf salah, jam 1", hour("2026-11-22", "01:00")],
     ])("%s", (_, before, text, after) => {
       expect(apply(time(before), text, {}, {}, at)).toMatchObject({
