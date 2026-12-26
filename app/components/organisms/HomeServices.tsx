@@ -318,9 +318,16 @@ export function HomeServices({
       <Numbers />
       <div className="bleed mt-8 bg-shoal pt-12 pb-12 lg:mt-14 lg:pt-16 lg:pb-16">
         {/* As wide as the page's column, not as the band: beside it nothing is pressed. */}
-        <div className="relative grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 md:grid-cols-[minmax(0,1fr)_min(26rem,45%)] md:items-center">
+        <div className="relative grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-7 min-[44rem]:grid-cols-[minmax(0,1fr)_min(26rem,45%)] min-[44rem]:items-center">
           <div className="flex flex-col gap-1">
-            <Door to="/prepare" door="education" title="home.door.education" whole look="text-display" />
+            <Door
+              to="/prepare"
+              door="education"
+              title="home.door.education"
+              whole
+              // The display size, less where a zoomed page has no room for its longest word beside the arrow.
+              look="text-[min(var(--text-display),11vw)] leading-[1.06] font-semibold tracking-[-0.037em]"
+            />
             <p className="text-muted lg:text-card">{t("home.door.education.note")}</p>
           </div>
           <Signs />

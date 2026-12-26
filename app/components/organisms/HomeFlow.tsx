@@ -154,14 +154,17 @@ export function HomeFlow() {
   return (
     <section aria-labelledby="steps" className="@container">
       <div className="flex flex-col gap-8 @min-[55rem]:ms-[max(-8rem,calc(50%-50vw+1.5rem))] @min-[55rem]:grid @min-[55rem]:grid-cols-[minmax(0,1fr)_23rem] @min-[55rem]:grid-rows-[auto_1fr] @min-[55rem]:gap-x-[clamp(2rem,5vw,5rem)] @min-[55rem]:gap-y-10 @min-[55rem]:pt-6">
-        <h2 id="steps" className="scroll-mt-6 text-display text-balance @min-[55rem]:col-start-2 @min-[55rem]:pt-3">
+        <h2
+          id="steps"
+          className="scroll-mt-6 text-display text-balance @min-[55rem]:col-start-2 @min-[55rem]:pt-3 @min-[55rem]:text-[min(var(--text-display),3.5rem)]"
+        >
           {t("home.flow.title")}
         </h2>
         <div className="hidden @min-[55rem]:col-start-1 @min-[55rem]:row-span-2 @min-[55rem]:row-start-1 @min-[55rem]:block">
           <Route />
         </div>
         <div className="flex flex-col gap-8 @min-[55rem]:col-start-2">
-          <ol className="grid grid-cols-[minmax(0,1fr)] gap-9 @min-[34rem]:grid-cols-3 @min-[34rem]:gap-7 @min-[55rem]:grid-cols-[minmax(0,1fr)] @min-[55rem]:gap-10">
+          <ol className="grid grid-cols-[minmax(0,1fr)] gap-9 @min-[40rem]:grid-cols-3 @min-[40rem]:gap-7 @min-[55rem]:grid-cols-[minmax(0,1fr)] @min-[55rem]:gap-10">
             {STEPS.map(({ key, scene }) => (
               <li key={key} className="flex flex-col gap-1.5">
                 <p className="text-meta font-medium text-muted">{t(`home.flow.${key}.steps`)}</p>
