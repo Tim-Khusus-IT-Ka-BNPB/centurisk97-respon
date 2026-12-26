@@ -71,19 +71,28 @@ const NAMED_BY =
   `(?:(?<!\\b(?:${NAMES_NOBODY})[ .:]*)|(?=[\\d.]+ (?:orang|jiwa|${PEOPLE}|korban|kk|keluarga)\\b))`;
 
 // How many more, not how many in all: "tambah 2 orang meninggal lagi", "ada 2 lagi yang hilang". "Bertambah jadi 5" and
-// "tinggal 2 orang lagi" tell of all.
+// "tinggal 2 orang lagi" tell of all, and so do the ones "masih dicari 2 orang lagi".
 // "2 org lg" and "lg 2 org" are more too, but not "2 org lg dirawat": there "lg" says what is going on.
 const AGAIN = "lagi|lgi|lg(?! (?:di(?!temukan)|ng|ny|me(?!ninggal)|sakit|kritis))";
 const BESIDE_MORE = `(?: (?:${UNITS}|${PEOPLE}|${COUNT_WORDS.map(([, words]) => words).join("|")}|mayat|jenazah|jasad|pak|bu|korban|dunia|yang|yg|ada|${AGAIN}|sebanyak|sekitar))*`;
+const LEFT = `tinggal|sisa|di ?cari|mencari|nyari|(?:masih|msh) hilang|(?:${NOT_YET}) (?:ketemu|ditemukan)`;
 // Begun at the first of a row of them, so a long one is read once.
 const MORE = new RegExp(
-  `(?<!\\b(?:lagi|lgi|lg) )\\b(?:(?:ber|di|ke)?tambah(?:an)?|nambah|${AGAIN})${BESIDE_MORE} ${NUMBER}|(?<!\\b(?:tinggal|sisa) )${NUMBER}${BESIDE_MORE} (?:${AGAIN}|tambahan)\\b`,
+  `(?<!\\b(?:lagi|lgi|lg) )\\b(?:(?:ber|di|ke)?tambah(?:an)?|nambah|${AGAIN})${BESIDE_MORE} ${NUMBER}|(?<!\\b(?:${LEFT}) )${NUMBER}${BESIDE_MORE} (?:${AGAIN}|tambahan)\\b`,
   "g",
 );
-export const tellsMoreOf = (message: string, count: number): boolean =>
-  [...withoutTokens(folded(message)).matchAll(MORE)].some(([, after, before]) =>
-    findNumbers(String(after ?? before)).has(count),
-  );
+// Beside some who are found, the ones still sought are who is left: "3 udah ketemu, 2 orang lagi masih dicari".
+const IS_FOUND = /\b(?:sudah|udah|udh|sdh|telah) (?:ketemu|ditemukan)\b/;
+const IS_SOUGHT = new RegExp(
+  `^ (?:(?:yang|yg) )?(?:(?:masih|msh) (?:di ?cari|hilang)|(?:${NOT_YET}) (?:ketemu|ditemukan))\\b`,
+);
+export function tellsMoreOf(message: string, count: number): boolean {
+  const text = withoutTokens(folded(message));
+  return [...text.matchAll(MORE)].some(({ 0: told, 1: after, 2: before, index }) => {
+    const isLeft = IS_SOUGHT.test(text.slice(index + told.length)) && IS_FOUND.test(text.slice(0, index));
+    return !isLeft && findNumbers(String(after ?? before)).has(count);
+  });
+}
 
 // The words of a correction that only say it is one: "maaf, yang tadi salah ketik, maksud saya".
 const CORRECTING = [
