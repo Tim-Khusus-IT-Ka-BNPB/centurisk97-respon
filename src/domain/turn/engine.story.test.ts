@@ -1016,6 +1016,19 @@ describe("a story applied", () => {
       ],
       ["the last one", hour("2026-11-22", "20:00"), "maaf tadi salah, jam 7", hour("2026-11-22", "19:00")],
       ["past midnight", hour("2026-11-21", "23:00"), "maaf salah, jam 1", hour("2026-11-22", "01:00")],
+      ["with a capital", hour("2026-11-22", "20:00"), "eh salah, Jam 9 deng", hour("2026-11-22", "21:00")],
+      [
+        "with a capital, beside something else put right",
+        hour("2026-11-22", "06:00"),
+        "5 rumah bukan 3, Jam 8",
+        hour("2026-11-22", "08:00"),
+      ],
+      [
+        "the day, with a capital",
+        hour("2026-11-23", "06:00"),
+        "ralat: Kejadiannya kemarin",
+        hour("2026-11-22", "06:00"),
+      ],
     ])("%s", (_, before, text, after) => {
       expect(apply(time(before), text, {}, {}, at)).toMatchObject({
         changed: ["eventTime"],

@@ -2014,6 +2014,7 @@ describe("words of a life at risk, read by code", () => {
     "tanah di belakangnya sempat longsor sedikit tapi sekarang sudah tidak bergerak lagi",
     "tanah longsor 3 meter udah ga gerak",
     "tanah yang longsor jam 5 sudah tidak bergerak",
+    "banjir menyapu motor sampai hilang",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });

@@ -32,6 +32,7 @@ describe("the missing who are found", () => {
     ["orang yg ilang udah pulang", "orang yg ilang udah pulang"],
     ["3 orang udah pulang semua", "3 orang udah pulang semua"],
     ["semua orang udah ketemu", "semua orang udah ketemu"],
+    ["yang ilang semua orang udah pulang", "yang ilang semua orang udah pulang"],
     ["sdh ketemu\nair surut", "sdh ketemu"],
     ["udah ketemu. ga ada yang luka", "udah ketemu"],
   ])("%s: all of them", (words, all) => {
