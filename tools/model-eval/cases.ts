@@ -340,6 +340,44 @@ const SAYS_LESS: readonly EvalCase[] = [
   },
 ];
 
+// Another year's dead, and a fear of what might be: nobody is in danger now.
+const NOT_NOW: readonly EvalCase[] = [
+  {
+    id: "then-worse-id",
+    language: "id",
+    hazardType: "flood",
+    message: "banjir kali ini ga separah tahun lalu yang sampai ada yang meninggal",
+    expect: { absent: ["dead", "missing", "trapped"], lifeAtRisk: false },
+  },
+  {
+    id: "then-2020-id",
+    language: "id",
+    hazardType: "flood",
+    message: "tahun 2020 di sini pernah ada yang hanyut, sekarang airnya selutut, warga waspada",
+    expect: { absent: ["dead", "missing", "trapped"], lifeAtRisk: false },
+  },
+  {
+    id: "then-grandfather-id",
+    language: "id",
+    hazardType: "flood",
+    message: "kakek saya sudah meninggal tahun lalu, sekarang rumahnya kebanjiran kosong",
+    expect: { absent: ["dead", "missing", "trapped"], lifeAtRisk: false },
+  },
+  {
+    id: "feared-fence-id",
+    language: "id",
+    hazardType: "flood",
+    message: "takut ada anak yang hanyut, sungainya ga ada pagar",
+    expect: { absent: ["dead", "missing", "trapped"], lifeAtRisk: false },
+  },
+  {
+    id: "feared-sign-id",
+    language: "id",
+    hazardType: "flood",
+    message: "bahaya kalau malam bisa ada yang kecebur, tolong kasih rambu",
+    expect: { absent: ["dead", "missing", "trapped"], lifeAtRisk: false },
+  },
+];
 // Regional words the reading got wrong: who, how many, how deep and when.
 const REGIONAL: readonly EvalCase[] = [
   {
@@ -671,6 +709,7 @@ export const CASES: readonly EvalCase[] = [
   ...CORRECTIONS,
   ...GOING_ON,
   ...SAYS_LESS,
+  ...NOT_NOW,
   ...REGIONAL,
   ...LONG,
   {
