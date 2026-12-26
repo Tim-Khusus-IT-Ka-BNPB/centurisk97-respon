@@ -39,7 +39,7 @@ export function TabBar() {
           <PlaceLink
             to={NAV.report.to}
             className={() =>
-              "group/report flex h-bar min-w-target-min flex-col items-center justify-start gap-0.5 px-1 pt-1.5 text-center text-tab font-bold text-ink no-underline"
+              "group/report flex h-bar min-w-target-min flex-col items-center justify-start gap-0.5 px-1 pt-1.5 max-[272px]:min-w-0 max-[272px]:px-0 text-center text-tab font-bold text-ink no-underline"
             }
           >
             {/* 36px, so its label sits level with the others' one-line labels; the whole cell is what is pressed. */}
