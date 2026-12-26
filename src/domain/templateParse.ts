@@ -419,6 +419,16 @@ export function declinedParse(message: MaskedText): unknown {
   return read.fields.length + read.hazardGuesses.length > 0 ? read : { ...read, topic: "steering" };
 }
 
+// "Di aceh 200 orang meninggal, disini cuma banjir semata kaki": what is counted before that is of the other place. Not
+// where it is our own, "di kampung kami 3 orang meninggal", or where help is what there is only little of here.
+const HERE_ONLY =
+  /\b(?:di ?)?sini (?:cuma|cuman|cm|hanya|baru) (?:(?:ada|kena|hujan) )?(?:banjir|genangan|gerimis|hujan|angin|getaran|retak)/;
+const OTHER_PLACE = /\bdi (?!sini\b|\p{L}+ (?:kami|saya|sy|kita)\b)\p{L}/u;
+function ofElsewhere(text: string): string {
+  const told = text.slice(0, Math.max(0, text.search(HERE_ONLY)));
+  return OTHER_PLACE.test(told) ? told : "";
+}
+
 // That someone is in danger, without a figure: one the model left out can be read two ways, or was never told as true.
 const PEOPLE_AT_RISK = ["victims", "trapped"];
 const peopleIn = (words: WordsRead) => words.fields.filter(({ field }) => PEOPLE_AT_RISK.includes(field));
@@ -459,7 +469,12 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
     item?.field === "victims" &&
     item.value === "noVictims" &&
     [item.quote, item.quoteIndonesian].every((quote) => lifeWords(String(quote)).length < risks.length);
-  const items = listOf(model.fields).filter((item) => !isOfOthers(item));
+  const elsewhere = ofElsewhere(folded(message));
+  const isElsewhere = (item: Answer | null) => {
+    const { field, quote } = Object(item) as Answer;
+    return COUNT_WORDS.some(([counted]) => counted === field) && elsewhere.includes(folded(String(quote)));
+  };
+  const items = listOf(model.fields).filter((item) => !isOfOthers(item) && !isElsewhere(item));
   // The dead whom the model counts too ring by that figure, so that the same told again as news is no new danger.
   const isCounted = words.fields.some(
     ({ field, value }) =>
@@ -485,7 +500,8 @@ export function templateParse(message: MaskedText): unknown {
   const text = saidNow(message);
   const risks = lifeWords(message);
   const current = countedNow(text);
-  const left = withoutRefused(current);
+  const elsewhere = ofElsewhere(current);
+  const left = withoutRefused(",".repeat(elsewhere.length) + current.slice(elsewhere.length));
   const told = countsTold(left);
   const counts = COUNT_WORDS.flatMap(([field]) => {
     // Only people count as missing: "3 motor hilang" is none.

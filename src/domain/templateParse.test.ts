@@ -1096,6 +1096,36 @@ describe("reading a message with no model", () => {
     expect(guessed("banjir, 2 orang luka")).not.toHaveProperty("lifeAtRisk");
   });
 
+  test.each([
+    "di aceh 200 orang meninggal disini cuma banjir semata kaki warga aman",
+    "Kata TV di Demak 200 orang meninggal, kalo di sini baru genangan semata kaki",
+    "di aceh 200 orang meninggal sini cuma ada banjir",
+  ])("the dead of another place are no figure of this one, and still ring: %s", (text) => {
+    const dead = { field: "dead", value: "200", quote: "200 orang meninggal" };
+    const depth = { field: "waterDepth", value: "ankle", quote: "200 orang meninggal" };
+    expect(counts(text)).toEqual({});
+    const told = guessed(text, { fields: [dead, depth] });
+    expect(values(told)).toEqual(["victims yes", "waterDepth ankle"]);
+    expect(told.lifeAtRisk).toBe(true);
+  });
+
+  test("whoever is missing here is counted beside the dead of another place", () => {
+    expect(counts("di aceh 200 orang meninggal, disini cuma banjir, 2 orang hilang")).toEqual({ missing: 2 });
+  });
+
+  test.each([
+    "di kampung kami 3 orang meninggal, di sini cuma banjir",
+    "di sini 3 orang meninggal, di sini cuma banjir",
+    "3 orang meninggal disini cuma banjir",
+    "di garut 3 orang meninggal, di sini cuma ada 1 perahu",
+    "di garut disini cuma banjir, 3 orang meninggal",
+    "di garut 3 orang meninggal",
+  ])("a figure of this place, or of a place told alone, stays: %s", (text) => {
+    const dead = { field: "dead", value: "3", quote: "3 orang meninggal" };
+    expect(counts(text)).toEqual({ dead: 3 });
+    expect(values(guessed(text, { fields: [dead] }))).toEqual(["victims yes", "dead 3"]);
+  });
+
   test("the dead whom the model counts alike ring by that figure alone", () => {
     const text = "korban tetap 3 orang meninggal";
     const dead = { field: "dead", value: "3", quote: "3 orang *MENINGGAL*" };
