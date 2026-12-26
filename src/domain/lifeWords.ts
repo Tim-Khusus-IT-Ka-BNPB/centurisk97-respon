@@ -874,8 +874,16 @@ const IS_CALL = new RegExp(`\\b${CALL}\\b`);
 const BOAT = /\b(?:perahu|kapal|sampan|(?:speed)?boat|ke?lotok|jukung)(?:nya)?\b/;
 const ENGINE_DEAD =
   /\bmesin(?:nya)?(?: (?:perahu|kapal|sampan|boat|tempel|kami|saya|tiba|tiba-tiba|sudah|udah|udh|juga|malah)(?:nya)?){0,3} (?:mati|rusak|mogok|macet|ngadat)\b|\bmati mesin(?:nya)?\b/;
+// A call that is refused is none: "tidak perlu dijemput", "tidak ada warga yang minta dijemput". Not where one of them is
+// still to be fetched: "kami ga perlu dijemput, nenek saya saja".
+const REFUSED_CALL = new RegExp(
+  `(?<!\\p{L})(?:${NO}|${NOT_YET}|ndak|ora|bukan|jangan|usah) (?:ada (?:\\p{L}+ )?(?:yang|yg) )?(?:usah |mau )?(?:minta|butuh|perlu)(?: ${RESCUE})?(?!\\p{L})`,
+  "gu",
+);
+const BUT_ONE = new RegExp(`\\b${OTHERS}${ENDING}(?: (?:${SELF}))? (?:saja|aja|doang|dulu)\\b`);
 export function callsForRescue(message: string): boolean {
-  const text = saidNow(message);
+  const now = saidNow(message);
+  const text = BUT_ONE.test(now) ? now : now.replace(REFUSED_CALL, ",");
   if (!wordsIn(text).some((word) => isPerson(word) && !isAddress(word))) return false;
   return (
     CALLS_FOR.test(text) || (FETCH_US.test(text) && IS_CALL.test(text)) || (BOAT.test(text) && ENGINE_DEAD.test(text))

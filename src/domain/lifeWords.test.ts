@@ -2087,6 +2087,14 @@ describe("a cry for rescue", () => {
     "tolong dong pak evakuasi kita semua",
     "kami perlu dievakuasi",
     "mohon pak minta tolong kami dijemput",
+    // One of them refuses something else, or is not fetched yet, or only the others need not be.
+    "kami belum dijemput, tolong jemput kami",
+    "ga butuh sembako, kami butuh dijemput",
+    "ibu tidak bisa jalan, minta dijemput",
+    "tidak ada perahu, kami minta dievakuasi",
+    "belum ada yang jemput, tolong evakuasi kami",
+    "kami tidak butuh makanan, tolong jemput kami",
+    "kami ga perlu dijemput, nenek saya saja",
   ])("%s is one", (line) => {
     expect(callsForRescue(line)).toBe(true);
   });
@@ -2125,6 +2133,22 @@ describe("a cry for rescue", () => {
     "kami minta tolong evakuasi pohon",
     "mohon doa keselamatan untuk kami",
     "tolong evakuasi mandiri warga dibantu tenda",
+    // Nobody asks to be fetched.
+    "Banjir di kampung kami sudah surut pak, kami aman semua di rumah, tidak perlu dijemput",
+    "kami gak minta dijemput pak, cuma lapor banjir semata kaki di jalan depan rumah",
+    "tidak perlu dievakuasi kami masih bisa bertahan",
+    "kami tidak butuh dijemput",
+    "warga tidak minta dijemput",
+    "tidak ada warga yang minta dijemput",
+    "tidak ada yang perlu dijemput",
+    "saya sudah tidak perlu dijemput",
+    "belum butuh evakuasi warga",
+    "kami belum perlu dievakuasi, air masih selutut",
+    "air sudah surut, tidak perlu evakuasi kami, butuh beras saja",
+    "kami cuma butuh sembako, bukan minta dijemput",
+    "gak usah minta dijemput pak",
+    "kami tdk perlu di evakuasi",
+    "kami belom butuh dijemput pak",
   ])("%s is none", (line) => {
     expect(callsForRescue(line)).toBe(false);
   });
@@ -2141,6 +2165,8 @@ describe("a cry for rescue", () => {
       "perahu mesin ",
       "tolong evakuasi kami semua ",
       "kami 5 orang butuh ",
+      "tidak perlu ",
+      "tidak ada warga ",
     ])
       for (const line of [word.repeat(1_000), `kami perahu ${word.repeat(1_000)}x`]) callsForRescue(line);
     expect(performance.now() - begun).toBeLessThan(1_000);
