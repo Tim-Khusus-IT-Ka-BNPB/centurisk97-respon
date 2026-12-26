@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { msOfWork, timedTest } from "../testing/timed";
 import { validateExtraction } from "./extraction";
 import { type MaskedText, maskText } from "./masking";
 import {
@@ -1513,17 +1514,22 @@ describe("reading a message with no model", () => {
     });
   });
 
-  test("a long line is read in a moment, whatever it is made of", () => {
-    // Read once from each clause's beginning; from every letter of it, these took seconds.
+  timedTest("a long line is read in a moment, whatever it is made of", () => {
+    // Read once from each clause's beginning; from every letter of it, these took seconds. As long as the longest
+    // message of the one sign that is 18 letters when spelled out.
     for (const part of ["a", "\uFDFA", "salah ", "tidak salah ", "20.", ". "]) {
-      const begun = performance.now();
-      templateParse(part.repeat(36_000 / part.length) as MaskedText);
-      expect(performance.now() - begun, part).toBeLessThan(1500);
+      const line = part.repeat(36_000 / part.normalize("NFKC").length) as MaskedText;
+      expect(
+        msOfWork(() => templateParse(line)),
+        part,
+      ).toBeLessThan(1500);
     }
     for (const part of ["lagi ", "lg "]) {
-      const begun = performance.now();
-      tellsMoreOf(part.repeat(36_000 / part.length), 2);
-      expect(performance.now() - begun, part).toBeLessThan(300);
+      const line = part.repeat(36_000 / part.length);
+      expect(
+        msOfWork(() => tellsMoreOf(line, 2)),
+        part,
+      ).toBeLessThan(300);
     }
   });
 });

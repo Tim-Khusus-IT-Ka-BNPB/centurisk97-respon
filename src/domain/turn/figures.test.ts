@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { msOfWork, timedTest } from "../../testing/timed";
 import { draft, floodSummary, next, placed, story, tapped, unknown } from "../../testing/turn";
 import type { Extraction, QuotedValue } from "../extraction";
 import type { FieldState, FieldStates } from "../fieldState";
@@ -83,16 +84,17 @@ describe("a figure put right with nothing said of what it counts", () => {
     expect(figurePutRight("bukan 3 orang tapi 5", { ...houses, missing })).toEqual(right);
   });
 
-  test("a long line is read at once", () => {
-    const start = performance.now();
-    for (const piece of ["bukan ", "bukan 3 tapi ", "3 ", "satu ", ", ", "sekarang ", "meninggal "]) {
-      const line = piece.repeat(20_000);
-      figurePutRight(line, { missing: held(3) });
-      figurePutRight(`bukan ${line}`, { missing: held(3) });
-      tellsByNow(line);
-      tellsOfDeadAlone(line);
-    }
-    expect(performance.now() - start).toBeLessThan(3000);
+  timedTest("a long line is read at once", () => {
+    const work = msOfWork(() => {
+      for (const piece of ["bukan ", "bukan 3 tapi ", "3 ", "satu ", ", ", "sekarang ", "meninggal "]) {
+        const line = piece.repeat(20_000);
+        figurePutRight(line, { missing: held(3) });
+        figurePutRight(`bukan ${line}`, { missing: held(3) });
+        tellsByNow(line);
+        tellsOfDeadAlone(line);
+      }
+    });
+    expect(work).toBeLessThan(3000);
   });
 
   const { victims: _, ...first } = floodSummary().content.states;

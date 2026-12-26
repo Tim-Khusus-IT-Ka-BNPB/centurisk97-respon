@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
+import { msOfWork, timedTest } from "../testing/timed";
 import { asksForHelpNow, callsForRescue, lifeWords, saidNow, victimWords } from "./lifeWords";
+import { LENGTHS } from "./limits";
 
 describe("words of a life at risk, read by code", () => {
   test.each([
@@ -2238,7 +2240,7 @@ describe("words of a life at risk, read by code", () => {
 });
 
 describe("how long a message takes to read", () => {
-  test("a long line of short words takes a moment", () => {
+  timedTest("the longest message, of short words, takes a moment", () => {
     for (const line of [
       "si ",
       "saya ",
@@ -2257,9 +2259,11 @@ describe("how long a message takes to read", () => {
       "market stalls and ",
       "stalls swept away ",
     ]) {
-      const begun = performance.now();
-      lifeWords(line.repeat(2_700).slice(0, 8_000));
-      expect(performance.now() - begun, line).toBeLessThan(800);
+      const longest = line.repeat(LENGTHS.message.max).slice(0, LENGTHS.message.max);
+      expect(
+        msOfWork(() => lifeWords(longest)),
+        line,
+      ).toBeLessThan(300);
     }
   });
 
@@ -2467,23 +2471,24 @@ describe("a cry for rescue", () => {
     expect(callsForRescue(line, true)).toBe(true);
   });
 
-  test("a long line takes a moment", () => {
-    const begun = performance.now();
-    for (const word of [
-      "tolong ",
-      "kami ",
-      "tolong kami ",
-      "minta segera ",
-      "jemput kami ",
-      "mesin sudah ",
-      "perahu mesin ",
-      "tolong evakuasi kami semua ",
-      "kami 5 orang butuh ",
-      "tidak perlu ",
-      "tidak ada warga ",
-    ])
-      for (const line of [word.repeat(1_000), `kami perahu ${word.repeat(1_000)}x`]) callsForRescue(line);
-    expect(performance.now() - begun).toBeLessThan(1_000);
+  timedTest("a long line takes a moment", () => {
+    const work = msOfWork(() => {
+      for (const word of [
+        "tolong ",
+        "kami ",
+        "tolong kami ",
+        "minta segera ",
+        "jemput kami ",
+        "mesin sudah ",
+        "perahu mesin ",
+        "tolong evakuasi kami semua ",
+        "kami 5 orang butuh ",
+        "tidak perlu ",
+        "tidak ada warga ",
+      ])
+        for (const line of [word.repeat(1_000), `kami perahu ${word.repeat(1_000)}x`]) callsForRescue(line);
+    });
+    expect(work).toBeLessThan(1_000);
   });
 });
 

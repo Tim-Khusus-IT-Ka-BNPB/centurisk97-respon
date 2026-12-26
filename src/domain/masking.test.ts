@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { msOfWork, timedTest } from "../testing/timed";
 import { maskText, withoutTokens } from "./masking";
 
 const reporter = { name: "Uji Satu", number: "+6280000000001" };
@@ -523,7 +524,7 @@ describe("masking before the model and before storage", () => {
       expect(maskText(text, nobody), text).toBe(text);
   });
 
-  test("a long line of number words is read at once", () => {
+  timedTest("a long line of number words is read at once", () => {
     for (const words of [
       "nol ",
       "nol wolu ",
@@ -533,9 +534,10 @@ describe("masking before the model and before storage", () => {
       "nol'",
     ]) {
       const line = words.repeat(Math.ceil(20_000 / words.length));
-      const from = performance.now();
-      maskText(line, nobody);
-      expect(performance.now() - from, words).toBeLessThan(200);
+      expect(
+        msOfWork(() => maskText(line, nobody)),
+        words,
+      ).toBeLessThan(200);
     }
   });
 

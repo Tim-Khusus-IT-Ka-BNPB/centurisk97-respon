@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { msOfWork, timedTest } from "../../testing/timed";
 import { context, floodSummary, nothing, placed, said, tapped, unknown } from "../../testing/turn";
 import { type Extraction, validateExtraction } from "../extraction";
 import type { FieldState, FieldStates, PlaceValue } from "../fieldState";
@@ -352,11 +353,12 @@ describe("a story applied", () => {
     expect(card.kind === "applied" && card.content.timeRead?.words).toBe("sekarang");
   });
 
-  test("a long line is read at once, whatever dates and clauses it repeats", () => {
-    const begun = performance.now();
-    for (const part of ["1/2 ", "rt . : ", " ", "tanggal ", "21 ", "jam 7. ", "kejadiannya ", "tadi main ", "1,2.3"])
-      apply({}, part.repeat(2000), {}, {}, { kind: "summary" });
-    expect(performance.now() - begun).toBeLessThan(1500);
+  timedTest("a long line is read at once, whatever dates and clauses it repeats", () => {
+    const work = msOfWork(() => {
+      for (const part of ["1/2 ", "rt . : ", " ", "tanggal ", "21 ", "jam 7. ", "kejadiannya ", "tadi main ", "1,2.3"])
+        apply({}, part.repeat(2000), {}, {}, { kind: "summary" });
+    });
+    expect(work).toBeLessThan(1500);
   });
 
   test("when someone did an everyday thing is not when it happened, unless the line tells of the event", () => {
@@ -1202,11 +1204,12 @@ describe("a story applied", () => {
         expect(correct(open, words, { correction: true }).content.overlay).toBeNull();
     });
 
-    test("long lines of figures are read at once", () => {
-      const begun = performance.now();
-      for (const part of ["setengah ", "7 ", "jamnya ", "07.00 ", "salah, 7", "bukan 6 ", "waktu kejadian "])
-        correct(flooded(at6), part.repeat(1000).slice(0, 2000), { correction: true });
-      expect(performance.now() - begun).toBeLessThan(1000);
+    timedTest("long lines of figures are read at once", () => {
+      const work = msOfWork(() => {
+        for (const part of ["setengah ", "7 ", "jamnya ", "07.00 ", "salah, 7", "bukan 6 ", "waktu kejadian "])
+          correct(flooded(at6), part.repeat(1000).slice(0, 2000), { correction: true });
+      });
+      expect(work).toBeLessThan(1000);
     });
 
     test("the AI says so where no word here does, and only then", () => {
