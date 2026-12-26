@@ -37,7 +37,7 @@ const HAZARD_WORDS: readonly (readonly [HazardTypeId, RegExp])[] = [
     /puting beliung|angin (?:\w+ ){0,2}kencang|kencang (?:\w+ )?angin|angin ribut|badai|cuaca ekstrem|hujan es|atap (?:\w+ ){0,3}(?:copot|terbang|lepas)/,
   ],
   ["drought", /kekeringan|kemarau/],
-  ["earthquake", /gempa/],
+  ["earthquake", /gempa(?!r)/],
   ["tsunami", /tsunami/],
   ["volcanicEruption", /erupsi|letusan|meletus|abu vulkanik/],
 ];

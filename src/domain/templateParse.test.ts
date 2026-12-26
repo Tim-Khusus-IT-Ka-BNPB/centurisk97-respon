@@ -986,6 +986,8 @@ describe("reading a message with no model", () => {
       "drought",
     ]);
     expect(read("terjadi sesuatu").hazardGuesses).toEqual([]);
+    expect(read("gempanya kencang, warga gempar").hazardGuesses).toMatchObject([{ hazardType: "earthquake" }]);
+    expect(read("warga gempar").hazardGuesses).toEqual([]);
     expect(templateParse(maskText("x", { name: null, number: null }))).toMatchObject({
       lifeAtRisk: false,
       reply: null,
