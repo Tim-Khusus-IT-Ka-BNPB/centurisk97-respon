@@ -388,8 +388,9 @@ const BESIDE_A_PART = new RegExp(
 // An hour in words, as people write it and as other languages are translated: "jam satu malam", "setengah tujuh",
 // "pukul dua belasan". "Setengah dua meter" is no hour.
 const UNIT_WORD = "(?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)";
+// Nobody says an hour of twenty-five: "jam dua puluh lima" is five past eight at night.
 const IN_WORDS =
-  `(?:(${UNIT_WORD} puluh(?: ${UNIT_WORD}(?! (?:belas|puluh)))?)|` +
+  `(?:(${UNIT_WORD} puluh(?: (?<!\\b(?:jam|pukul|pkl) dua puluh (?=lima))${UNIT_WORD}(?! (?:belas|puluh)))?)|` +
   `(${UNIT_WORD} belas|sepuluh|sebelas|${UNIT_WORD}(?! (?:belas|puluh)))(?:an)?)\\b`;
 const COUNTS =
   "(?! ?(?:orang|org|warga|jiwa|kk|anak|korban|rumah|rmh|kampung|desa|dusun|rt|meter|m|cm|km|jam|hari|minggu|bulan)\\b)";
@@ -410,19 +411,31 @@ function minutesBeside(_: string, jam: string, hour: string, beside: string, min
   const before = Number(hour) === 1 ? 12 : Number(hour) - 1;
   return beside === "kurang" ? `${jam} ${before}.${60 - past}` : `${jam} ${hour}.${pad(past)}`;
 }
-// "Jam enam tiga puluh", and not "jam enam tiga puluh orang hanyut" nor "tiga puluh dua".
+// "Jam enam tiga puluh", "jam enam tiga lima", and not "jam enam tiga puluh orang hanyut" nor "tiga puluh dua". A figure
+// right after the hour counts what is named after it, where that can be counted.
+const COUNTED =
+  "keluarga|ibu|bapak|bayi|balita|lansia|siswa|santri|penumpang|pekerja|petugas|relawan|nelayan|ekor|sapi|kambing|kerbau|ayam" +
+  "|motor|mobil|truk|perahu|kapal|kendaraan|pohon|tiang|jembatan|sekolah|masjid|gedung" +
+  "|bangunan|toko|kios|ruko|warung|kandang|tenda|titik|unit|buah|kali|persen|hektar|kelurahan|kecamatan" +
+  "|(?:me)?ninggal|tewas|mati|(?:ter)?luka|sakit|selamat|yang|yg|hanyut|h?ilang|(?:ter|ke)(?:jebak|timbun|seret)|mengungsi";
 const MINUTES_IN_WORDS = new RegExp(
-  `\\b((?:jam|pukul|pkl) \\d{1,2}) (tiga puluh|lima belas|empat puluh lima)\\b${COUNTS}` +
-    `(?! (?:${UNIT_WORD}|yang|hanyut|h?ilang|meninggal|tewas|mati|(?:ter)?luka|selamat|terjebak|mengungsi)\\b)`,
+  "\\b((?:jam|pukul|pkl) \\d{1,2}) ((?:dua|tiga|empat|lima) puluh(?: lima)?|lima belas|sepuluh|(?:(?:nol|kosong|satu|dua|tiga|empat|lima) )?lima)\\b" +
+    `${COUNTS}(?! (?:${UNIT_WORD}|belas|puluh|ratus|ribu|${COUNTED})\\b)`,
 );
+// "Tiga lima" is thirty-five.
+const DIGIT_BY_DIGIT = /(?<=(?:^|\b(?:lewat|lebih|kurang) ))(satu|dua|tiga|empat|lima) (?=lima\b)/;
+const inTens = (words: string) => words.replace(DIGIT_BY_DIGIT, "$1 puluh ");
 // "Setengah 12" is half past eleven.
 const HALF_PAST = /\bsetengah (\d{1,2})\b/g;
 const dayWords = (text: string) =>
-  SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text))
+  inTens(SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text)))
     .replace(BESIDE_A_PART, "")
     .replace(HOUR_IN_WORDS, digits)
     .replace(HALF_IN_WORDS, digits)
-    .replace(MINUTES_IN_WORDS, (_, hour: string, minutes: string) => `${hour}.${digits(minutes, minutes)}`)
+    .replace(
+      MINUTES_IN_WORDS,
+      (_, hour: string, minutes: string) => `${hour}.${pad(Number(digits(minutes, inTens(minutes))))}`,
+    )
     .replace(BESIDE_HOUR, minutesBeside)
     .replace(HALF_PAST, (_, hour) => `${(Number(hour) + 11) % 12 || 12}.30`);
 

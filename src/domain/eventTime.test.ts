@@ -685,6 +685,53 @@ describe("event time from typed words", () => {
       expect(read(words), words).toBe(told);
   });
 
+  test("every step of five minutes told in words goes with the hour, in one figure or digit by digit", () => {
+    const read = typedAt("09:00");
+    for (const [minutes, ...ways] of [
+      ["05", "lima", "nol lima", "kosong lima"],
+      ["10", "sepuluh"],
+      ["15", "lima belas", "satu lima"],
+      ["20", "dua puluh"],
+      ["25", "dua puluh lima", "dua lima"],
+      ["30", "tiga puluh"],
+      ["35", "tiga puluh lima", "tiga lima"],
+      ["40", "empat puluh"],
+      ["45", "empat puluh lima", "empat lima"],
+      ["50", "lima puluh"],
+      ["55", "lima puluh lima", "lima lima"],
+    ])
+      for (const words of ways)
+        for (const after of ["", " longsor", ", 3 orang hanyut", " air naik", " menit", " pak"])
+          expect(read(`tadi pagi jam enam ${words}${after}`), words + after).toBe(`${TODAY} 06:${minutes}`);
+    for (const [words, told] of [
+      ["kemarin jam dua belas lima belas siang", `${DAY_BEFORE} 12:15`],
+      ["kemarin jam dua puluh lima", `${DAY_BEFORE} 20:05`],
+      ["kemarin pukul dua puluh lima lima", `${DAY_BEFORE} 20:55`],
+      ["kemarin jam dua puluh satu sepuluh", `${DAY_BEFORE} 21:10`],
+      ["kemarin malam jam tujuh dua puluh", `${DAY_BEFORE} 19:20`],
+      ["tadi pagi jam tujuh lewat dua puluh lima", `${TODAY} 07:25`],
+      ["tadi pagi jam tujuh lewat dua lima", `${TODAY} 07:25`],
+      ["tadi pagi jam tujuh lewat lima", `${TODAY} 07:05`],
+      ["tadi pagi jam tujuh kurang dua lima", `${TODAY} 06:35`],
+      ["jam tujuh lewat dua lima tadi pagi", `${TODAY} 07:25`],
+      ["jam enam lima puluh pagi tadi", `${TODAY} 06:50`],
+    ] as const)
+      expect(read(words), words).toBe(told);
+  });
+
+  test("what is counted right after an hour in words is no minutes of it", () => {
+    const read = typedAt("09:00");
+    for (const line of [
+      "lima orang hanyut|dua puluh lima warga terjebak|tiga lima orang|lima puluh kk|lima ibu hamil terjebak|lima keluarga",
+      "dua puluh siswa|lima belas petugas datang|dua puluh dua hanyut|lima yang hilang|sepuluh luka|lima tertimbun",
+      "lima meninggal|dua puluh ekor sapi mati|sepuluh rumah roboh|lima toko terbakar|sepuluh pohon tumbang",
+      "lima perahu hanyut|lima mobil terseret|lima belas motor hanyut|sepuluh titik longsor|sepuluh kali gempa",
+      "lima ratus orang|lima puluh ribu|sepuluh ribu|lima belas ribu",
+    ])
+      for (const words of line.split("|")) expect(read(`tadi pagi jam enam ${words}`), words).toBe(`${TODAY} 06:00`);
+    expect(read("kemarin jam dua puluh lima orang hanyut")).toBe(`${DAY_BEFORE} 20:00`);
+  });
+
   test("the day someone fell ill or last ate is not the day it happened", () => {
     const read = typedAt("09:00");
     for (const words of [
