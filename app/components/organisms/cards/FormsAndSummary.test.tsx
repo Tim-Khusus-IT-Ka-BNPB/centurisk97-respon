@@ -188,6 +188,21 @@ describe("the time card", () => {
     await waitFor(() => expect(posts).toHaveLength(3));
   });
 
+  test("the day the story told is marked and picked, and gives way to one the reporter picked", async () => {
+    const card = SAMPLE_DRAFTS.timeCard.card as Extract<Card, { kind: "timeCard" }>;
+    const options = card.options.map((option) => ({ ...option, guess: option.id === "olderThan30Days" }));
+    const told = { ...SAMPLE_DRAFTS.timeCard, card: { ...card, options } };
+    const picked = () => screen.getAllByRole<HTMLInputElement>("radio").filter((day) => day.checked);
+    const { unmount } = draw(told);
+    expect(await screen.findAllByText("Sesuai cerita Anda")).toHaveLength(1);
+    expect(picked().map((day) => day.value)).toEqual(["olderThan30Days"]);
+    expect(picked()[0]?.closest("label")?.textContent).toContain("Sesuai cerita Anda");
+    unmount();
+    draw(told, { posted: { optionIds: ["today"] } });
+    expect(await screen.findByText("Sesuai cerita Anda")).toBeTruthy();
+    expect(picked().map((day) => day.value)).toEqual(["today"]);
+  });
+
   test("a time card with fewer choices and no date box still draws", async () => {
     const card = SAMPLE_DRAFTS.timeCard.card as Extract<Card, { kind: "timeCard" }>;
     const short = { ...card, fields: [], options: card.options.filter((option) => option.id === "today") };

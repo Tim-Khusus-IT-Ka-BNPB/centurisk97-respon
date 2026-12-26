@@ -55,17 +55,18 @@ export function TimeCardView({ card }: { readonly card: TimeCard }) {
         <fieldset className="flex min-w-0 flex-col gap-3">
           <legend className="sr-only">{t("card.timeCard.date")}</legend>
           <div className="grid grid-cols-1 gap-2 md:gap-3 @tiles:grid-cols-2">
-            {days.map(({ id, labelKey }) => (
+            {days.map(({ id, labelKey, guess }) => (
               <TileCheck
                 key={id}
                 id={`day-${id}`}
                 type="radio"
                 name="optionIds"
                 value={id}
-                checked={picked?.includes(id) ?? false}
+                checked={picked ? picked.includes(id) : guess === true}
                 autoFocus={dateTarget === `day-${id}`}
                 describedBy={refused}
                 label={t(labelKey)}
+                extra={guess ? t("card.choice.hazardType.guess") : null}
               />
             ))}
           </div>
