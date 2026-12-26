@@ -149,6 +149,16 @@ function rangedOption(field: Fillable, quote: string, translation: string | null
   return null;
 }
 
+// What says how the event is now. An option none of its words tells was read into others: the power that is out is no
+// flood that is over, nor is water up to the chest one that still rises.
+const STATE_WORDS = {
+  growing:
+    /makin|terus|tambah|nambah|meluas|membesar|melebar|menjalar|merambat|(?:masih|msh|mulai|sedang|lagi) (?:naik|bergerak)|naik lagi/,
+  steady: /masih|msh|belum|blm|tetap|stabil|sama|segitu|(?:tidak|gak?|nggak) (?:naik|turun)/,
+  easing: /surut|reda|mengecil|berkurang|menyusut|(?:mulai|sudah|udah|agak) turun/,
+  over: /berhenti|brenti|selesai|berakhir|reda|surut|api(?:nya)? (?:\p{L}+ )?mati|^(?!.*(?:listrik|lampu)).*padam/u,
+};
+
 function extractedField(
   item: Item,
   message: string,
@@ -176,7 +186,10 @@ function extractedField(
   }
   const ranged = rangedOption(field, quote, translation);
   const optionIds = ranged === null ? quotedOptions(field, rawValue, hazardType) : [ranged];
-  return optionIds === null ? null : { kind: "options", optionIds, quote, translation };
+  if (optionIds === null) return null;
+  const state = field.id === "currentState" ? STATE_WORDS[optionIds[0] as keyof typeof STATE_WORDS] : null;
+  if (state && !state.test(`${quote} ${folded(translation ?? "")}`)) return null;
+  return { kind: "options", optionIds, quote, translation };
 }
 
 // A model sometimes names the option where the field belongs ("heavyMachinery" for urgentNeeds). The

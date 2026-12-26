@@ -33,13 +33,44 @@ describe("choices read from the reporter's words", () => {
 
   test("a choice not offered, two of them, not knowing, or words of its own is dropped", () => {
     const one = (value: unknown, field = "currentState") =>
-      fieldsOnly([{ field, value, quote: "air naik" }], "air naik");
-    expect(one("growing")).toEqual({ currentState: options(["growing"], "air naik") });
+      fieldsOnly([{ field, value, quote: "air naik terus" }], "air naik terus");
+    expect(one("growing")).toEqual({ currentState: options(["growing"], "air naik terus") });
     expect(one("rising")).toEqual({});
     expect(one("growing,steady")).toEqual({});
     expect(one("unknown")).toEqual({});
     expect(one(["growing"])).toEqual({});
     expect(one("other", "urgentNeeds")).toEqual({});
+  });
+
+  test("how the event is now is kept only with a word that tells it", () => {
+    const state = (value: string, quote: string, quoteIndonesian = "") =>
+      fieldsOnly([{ field: "currentState", value, quote, quoteIndonesian }], quote).currentState !== undefined;
+    for (const [value, ...quotes] of [
+      ["growing", "air makin tinggi", "airnya nambah", "api masih menjalar", "tanah masih bergerak", "air naik lagi"],
+      ["growing", "api meluas ke kebun", "retakan melebar", "air mulai naik", "hujan terus", "msh naik"],
+      ["steady", "airnya masih segitu", "tetap sepinggang", "belum surut", "ga naik ga turun", "sama kayak tadi"],
+      ["easing", "air mulai surut", "hujan sudah reda", "apinya mengecil", "air udah turun", "air sudah berkurang"],
+      [
+        "over",
+        "hujan berhenti",
+        "udah selesai",
+        "sudah surut total",
+        "api sudah padam",
+        "apinya udah mati",
+        "udah padam",
+      ],
+    ] as const)
+      for (const quote of quotes) expect(state(value, quote), `${value}: ${quote}`).toBe(true);
+    expect(state("growing", "banyune tambah dhuwur")).toBe(true);
+    expect(state("growing", "cai beuki luhur", "air makin tinggi")).toBe(true);
+    // The power that is out says nothing of the water, nor does the hour it came or how high it stands.
+    expect(state("over", "mate lampue", "listrik padam")).toBe(false);
+    expect(state("over", "mate lampue", "lampu mati")).toBe(false);
+    expect(state("over", "padam listrik")).toBe(false);
+    expect(state("growing", "ie raya beuklam poh sikureueng", "banjir besar sejak jam sembilan")).toBe(false);
+    expect(state("growing", "aek sahat tu andora", "air naik sampai ke teras")).toBe(false);
+    expect(state("easing", "air turun dari gunung")).toBe(false);
+    expect(state("steady", "banjir di desa")).toBe(false);
   });
 
   test("a multiple choice keeps each offered id once, in the catalogue's order", () => {
