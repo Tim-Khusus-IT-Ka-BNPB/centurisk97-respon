@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { chat, count, newsOf, option, rings, summaryOf, type Told, told } from "../../testing/danger";
 import { draft } from "../../testing/turn";
+import type { Extraction } from "../extraction";
+import type { TurnDraft } from "./engine";
 
 // A figure of those dead, missing or hurt goes down only by words that correct it.
 
@@ -83,5 +85,29 @@ describe("fewer dead, missing or hurt than were told", () => {
     const more = "yang hilang 1 udah ketemu, 1 meninggal";
     const dead = told(summaryOf(chat(both)), [more, { fields: { dead: count(1, "1 meninggal") } }]);
     expect(dead.states.dead).toMatchObject({ value: 2 });
+  });
+});
+
+describe("a figure put right that has no field of its own", () => {
+  const two = "ada dua orang yang masih kejebak di lantai dua";
+  const trapped = chat([two, { fields: { victims: option("yes", two), trapped: option("seen", two) } }]);
+  const noteAfter = (from: TurnDraft, words: string, fields: Extraction["fields"]) =>
+    JSON.stringify(told(from, [words, { correction: true, fields }]).states.chronology);
+
+  test.each([
+    ["eh bukan dua pak yang kejebak tiga, satunya anak kecil", "yang kejebak tiga", "satunya anak kecil"],
+    ["bukan 2 pak yang kejebak 4 orang, satunya lagi hamil", "yang kejebak 4 orang", "satunya lagi hamil"],
+    ["bukan 1 pak yang kejebak 2, satunya anak kecil", "yang kejebak 2", "satunya anak kecil"],
+  ])("%s: the chronology tells it, with one more thing told beside it", (words, own, beside) => {
+    const fields = { trapped: option("seen", own), vulnerableGroups: option("infantsToddlers", beside) };
+    for (const from of [summaryOf(trapped), newsOf(trapped)]) expect(noteAfter(from, words, fields)).toContain(words);
+  });
+
+  test("a figure that is only called wrong is not told again", () => {
+    const from = summaryOf(chat(both));
+    for (const words of ["bukan 3 yang hilang, tapi 2", "bukan dua puluh lima yang hilang, tapi 2"])
+      expect(noteAfter(from, words, { missing: count(2, "tapi 2") }), words).toBe(
+        JSON.stringify(from.content.states.chronology),
+      );
   });
 });

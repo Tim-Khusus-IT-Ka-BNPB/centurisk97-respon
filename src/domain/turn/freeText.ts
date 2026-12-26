@@ -418,7 +418,13 @@ export function answeredFor(content: DraftContent, message: string): FieldStates
 function tellsMore(message: MaskedText, answers: readonly { readonly quote: string }[], correction: boolean): boolean {
   let rest = withoutTokens(folded(message));
   for (const { quote } of answers) rest = rest.replace(folded(quote), "");
-  if (correction) rest = withoutRefused(withoutWrongTime(rest));
+  if (correction) {
+    const timeless = withoutWrongTime(rest);
+    rest = withoutRefused(timeless);
+    // "Bukan dua yang kejebak tiga, ...": the figure that is so went with the one that is not.
+    const refused = timeless.split("").filter((letter, at) => letter !== rest[at]);
+    if (findNumbers(refused.join("")).size > 1) return true;
+  }
   return longWords(rest).filter((word) => !(correction && isCorrecting(word))).length > 1;
 }
 
