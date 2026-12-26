@@ -1197,11 +1197,31 @@ describe("reading a message with no model", () => {
   });
 
   test("the hurt told by a figure that can be read two ways ring as by a plain one", () => {
-    for (const words of ["tiga empat orang luka berat", "lima enam orang cedera kena seng"]) {
+    for (const words of [
+      "tiga empat orang luka berat",
+      "lima enam orang cedera kena seng",
+      "banyak korban, tiga empat orang luka berat",
+      "rumah roboh, dua tiga orang yang terluka",
+      "ada yang luka parah tiga empat orang",
+      "yang luka parah ada dua tiga orang",
+      "dua puluh tiga puluh orang luka berat",
+      "dua tiga orang cidera parah tolong",
+      "air naik. tiga empat tetangga saya luka parah",
+    ]) {
       expect(read(words).lifeAtRisk, words).toBe(true);
       expect(counts(words), words).not.toHaveProperty("injured");
     }
-    for (const words of ["jam enam lima korban", "3 orang luka", "tiga empat rumah rusak"])
+    for (const words of [
+      "jam enam lima korban",
+      "3 orang luka",
+      "tiga empat rumah rusak",
+      "tiga empat orang luka ringan",
+      "dua tiga warga luka-luka lecet",
+      "dua tiga warga luka luka ringan",
+      "dua tiga warga cidera ringan",
+      "yang luka 3 orang, rusak dua tiga rumah",
+      "yang luka 3 orang! rusak dua tiga rumah",
+    ])
       expect(read(words).lifeAtRisk, words).toBe(false);
   });
 

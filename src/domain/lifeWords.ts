@@ -961,6 +961,9 @@ export function victimWords(message: string): string | null {
   return null;
 }
 
+// "Luka ringan", "luka-luka lecet": hurt, and in no danger.
+export const HURT_LIGHTLY = /(?:luka|c[ei]dera)(?:nya|2)? (?:ringan|lecet|kecil|dikit|sedikit)\b/;
+
 // "Tolong jemput kami", "kami minta dievakuasi", "tolong evakuasi warga": whoever calls so waits for rescue, wherever
 // they are. What is to be fetched may be a thing too: "tolong evakuasi sampah", "ada pohon tumbang, tolong dievakuasi".
 const CALL = "(?:tolong(?:in|lah)?|tlg|tulung|mohon|minta|butuh|perlu)";

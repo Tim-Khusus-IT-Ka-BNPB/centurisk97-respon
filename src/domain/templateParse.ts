@@ -5,6 +5,7 @@ import {
   CROWDS,
   callsForRescue,
   countedNow,
+  HURT_LIGHTLY,
   type LifeWords,
   lifeWords,
   NO,
@@ -587,8 +588,9 @@ export function templateParse(message: MaskedText): unknown {
   const { max } = fieldById("dead") as { readonly max: number };
   const counted = fields.some(({ field, value }) => field === "dead" && value !== "0" && Number(value) <= max);
   // So do the hurt by theirs, and where theirs can be read two ways: "tiga empat orang luka".
-  const hurt = String(victimWords(message));
-  const isRangeHurt = /luka|c[ei]dera/.test(hurt) && findNumbers(hurt).has(Number.NaN);
-  const lifeAtRisk = callsForRescue(message) || isRangeHurt || risks.some(({ dead }) => !(dead && counted));
+  const isRangeOfHurt = text
+    .split(/[,.;:!?\n]/)
+    .some((part) => /luka|c[ei]dera/.test(part) && !HURT_LIGHTLY.test(part) && findNumbers(part).has(Number.NaN));
+  const lifeAtRisk = callsForRescue(message) || isRangeOfHurt || risks.some(({ dead }) => !(dead && counted));
   return { fields, hazardGuesses, lifeAtRisk, reply: null, topic: "disaster" };
 }
