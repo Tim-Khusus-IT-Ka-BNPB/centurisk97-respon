@@ -23,6 +23,7 @@ import { type TopicVerdict, topicGate } from "../topicGate";
 import { RISK_COUNTS, toldUnhurt } from "../triage";
 import { versionChanges } from "../versions";
 import { type DraftContent, type Question, questionFields } from "./content";
+import { figurePutRight } from "./figures";
 import { type AnswerContext, chronologyWithWords, noteOf } from "./forms";
 import { foundOf, isOfMissing, onlyMissing, saysFound } from "./found";
 import { nextQuestion } from "./next";
@@ -385,10 +386,11 @@ export function applyStory(
       continue;
     }
     const state = storyState(fieldId, value);
+    const held = content.states[fieldId];
     // Words of victims are taken on any card, against a "Tidak ada" too, and so is that the missing are found.
     const victims = fieldId === "victims" && state.state === "value";
     const found = fieldId === "missing" && state.state === "none" && saysFound(words);
-    if (!correcting && !victims && !found && isSettled(content.states[fieldId])) continue;
+    if (!correcting && !victims && !found && isSettled(held)) continue;
     offered[fieldId] = state;
   }
   // "Yang hilang 2 udah ketemu", after 2 missing: none is any more. Where only some are, how many are left is not sure.
@@ -399,6 +401,8 @@ export function applyStory(
       state: "none",
       ...(words === message ? quoted(found.all, null) : quoted(message, found.all)),
     };
+  const right = correction && Object.keys(offered).length === 0 ? figurePutRight(words, content.states) : null;
+  if (right) offered[right.fieldId] = countState(right.count, "quote", message, words === message ? null : words);
   Object.assign(offered, direct);
   // A Ya stays as it was told; a none or a not known gives way to words of victims, on any card, as does an
   // emergency's own answer.
@@ -423,7 +427,7 @@ export function applyStory(
   // Put right as the west reads no hour, one kept until the place is known is put right as the east does.
   const { timeRead } = content;
   const east = { ...context, zone: "WIT" } as const;
-  const right =
+  const eastern =
     correction && timeRead
       ? correctedTime(timeIn(timeRead.words, { ...east, nowMs: timeRead.atMs }), when, besideOthers, east)
       : undefined;
@@ -493,9 +497,9 @@ export function applyStory(
   // One put together from two messages is kept as its day and hour.
   if (told !== undefined)
     kept = { timeRead: { words: alone ? timeWords : timeInWords(told.value), atMs: context.nowMs } };
-  else if (right?.kind === "dateTime") kept = { timeRead: { words: timeInWords(right), ...typed } };
+  else if (eastern?.kind === "dateTime") kept = { timeRead: { words: timeInWords(eastern), ...typed } };
   // The hour told was wrong, and no other can be read: it is asked.
-  else if (right === null && namesATime(when)) kept = { timeRead: null };
+  else if (eastern === null && namesATime(when)) kept = { timeRead: null };
   else if (!isDirect && !timeRead && mayTellInTheEast(timeWords, content, context))
     kept = { timeRead: { words: timeWords, ...typed } };
   return {
