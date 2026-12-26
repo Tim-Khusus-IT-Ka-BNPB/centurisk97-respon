@@ -640,7 +640,7 @@ export const countedNow = (text: string): string =>
 // so it may where the rest of the message names anyone but who fears it, or a call for help: "takut ada yang hanyut, tadi
 // ada 2 anak di sungai".
 const FEARED = new RegExp(
-  `(?:(?:${SELF}|${OTHERS})${ENDING} )*\\b(?:takut|khawatir|kuatir|cemas)(?:nya)? ` +
+  `(?:(?:${SELF}|${OTHERS})${ENDING} ){0,6}\\b(?:takut|khawatir|kuatir|cemas)(?:nya)? ` +
     "(?:(?:nanti|nantinya|bakal|bakalan|akan) )*ada (?:(?:yang|yg|korban|orang|warga) )*$",
 );
 const isAddress = listed("pak|bu|bang|mas|mbak");
