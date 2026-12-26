@@ -386,7 +386,7 @@ const mayTellInTheEast = (words: string, content: DraftContent, { nowMs }: Answe
 const OF_HOUR = /\b(?:jam|jm|pukul|waktu) ?(?:nya\b|kejadian)/i;
 // "Jamnya salah pak", "ralat jamnya".
 const HOUR_WRONG =
-  /\b(?:jam|jm|pukul|waktu) ?(?:kejadian)?(?:nya)?(?:[ ,]+(?:yang|yg|itu|juga)){0,2}[ ,]+(?:salah|keliru)\b|\b(?:salah|keliru|ralat|koreksi) (?:jam|jm|pukul|waktu)(?: ?nya)?\b/i;
+  /\b(?:jam|jm|pukul|waktu) ?(?:kejadian)?(?:nya)?(?: (?:yang|yg|itu|juga)){0,2}[ ,]+(?:salah|keliru)\b|\b(?:salah|keliru|ralat|koreksi) (?:jam|jm|pukul|waktu)(?: ?nya)?\b/i;
 // The time as corrected: null where the words tell none that can be read, undefined when they correct something else.
 // "Jam 8, bukan jam 6" keeps the day already told, and the half of it, and "kejadiannya kemarin" its hour.
 function correctedTime(
@@ -395,7 +395,7 @@ function correctedTime(
   besideOthers: boolean,
   context: AnswerContext,
 ): TimeRead | null | undefined {
-  const refused = message.match(NOT_SO) ?? [];
+  const refused = Array.from(message.matchAll(NOT_SO), ([half]) => half);
   const rest = String(message.split(NOT_SO));
   // "Ralat, 7 bukan 6" is of the hour where six was told, and nothing else is spoken of.
   const isHourRefused = (half: string) => before?.kind === "dateTime" && isHourOf(half.slice("bukan ".length), before);

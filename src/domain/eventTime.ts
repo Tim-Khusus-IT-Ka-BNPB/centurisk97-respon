@@ -452,11 +452,9 @@ const dayWords = (text: string) =>
 const HOURS = `(?:\\d{1,2}|sepuluh|sebelas|${UNIT_WORD}(?: belas)?)`;
 const PLAIN_HOUR = new RegExp(
   `(?<![\\d.,:/-]|${MEASURE}|\\b(?:jam|pukul|pkl) )\\b(?=setengah ${HOURS}\\b${COUNTS}|(?:0\\d[.:]|\\d{1,2}:)[0-5]\\d(?!\\d|${UNIT}))`,
-  "g",
 );
 const HOUR_ALONE = new RegExp(
-  `(?<=(?:^|[,.;:!]|\\b(?:salah|keliru|koreksi|ralat|harusnya|benar|(?:waktu|kejadian)(?:nya)?)) ?)(?<!\\d[.:])\\b(?=${HOURS}(?:[.:][0-5]\\d)?(?: (?:${PARTS}))?(?: (?:pak|bu|kak))? *(?:[,;!]|\\.(?!\\d)|$))`,
-  "g",
+  `(?<=(?:^|[,.;:!]|\\b(?:salah|keliru|koreksi|ralat|harusnya|benar|(?:te)?tapi|melainkan|(?:waktu|kejadian)(?:nya)?)) ?)(?<!\\d[.:])\\b(?=${HOURS}(?:[.:][0-5]\\d)?(?: (?:${PARTS}))?(?: (?:pak|bu|kak))? *(?:[,;!]|\\.(?!\\d)|$))`,
 );
 export function withJam(text: string, isOfHour: boolean): string {
   const words = inFull(text);

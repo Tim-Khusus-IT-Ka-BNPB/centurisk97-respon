@@ -17,7 +17,7 @@ import { LENGTHS } from "../limits";
 import { type MaskedText, maskText, type Reporter } from "../masking";
 import { tidy } from "../text";
 import { DAY_MS, HOUR_MS } from "../time";
-import type { DraftContent } from "./content";
+import type { DraftContent, StorySteps } from "./content";
 
 export type CardAnswer = {
   readonly optionIds: readonly string[];
@@ -304,12 +304,13 @@ export function withoutOldNow(content: DraftContent, now: unknown): DraftContent
     steps.map((ids, step) => ids.filter((id) => !isOld(id, step)));
   const { chronology, storySteps } = content;
   const settled = content.states.chronology;
-  const picks = storySteps?.picks.map((pick, step) => (pick?.optionIds.some((id) => isOld(id, step)) ? null : pick));
+  const picksLeft = ({ picks }: StorySteps) =>
+    picks.map((pick, step) => (pick?.optionIds.some((id) => isOld(id, step)) ? null : pick));
   const value = settled?.state === "value" ? (settled.value as ChronologyValue) : null;
   return {
     ...content,
     ...(chronology && { chronology: { ...chronology, steps: left(chronology.steps) } }),
-    ...(storySteps && picks && { storySteps: { ...storySteps, picks } }),
+    ...(storySteps && { storySteps: { ...storySteps, picks: picksLeft(storySteps) } }),
     ...(value &&
       withStates(content, { chronology: { ...settled, value: { ...value, steps: left(value.steps) } } as FieldState })),
   };

@@ -265,6 +265,14 @@ describe("a story applied", () => {
       expect(more("dead", text, before)).toMatchObject({ 0: 2, 2: false });
   });
 
+  test("words at the time card that tell no time, or only refuse one, are kept, and it asks on", () => {
+    for (const text of ["ya pak", "bukan jam 6 pak"])
+      expect(apply({}, text, {}, {}, { kind: "eventTime" }), text).toMatchObject({
+        kind: "applied",
+        content: { states: {}, told: [text] },
+      });
+  });
+
   test("only words that are not the card's own answer are kept as the story", () => {
     const time = apply({}, "kemarin jam 9", {}, {}, { kind: "eventTime" });
     expect(time.kind === "applied" && time.content.told).toEqual([]);
@@ -1094,6 +1102,8 @@ describe("a story applied", () => {
       ["jam kejadiannya tujuh pak, bukan enam", at6, "07:00"],
       ["waktunya 7 pagi bukan 6 pagi", at6, "07:00"],
       ["jamnya salah, 7.15 pak", at6, "07:15"],
+      ["jamnya bukan 6 tapi 7", at6, "07:00"],
+      ["bukan 6, bukan 5, tapi 7", at6, "07:00"],
       // The hour refused is the one told.
       ["ralat 7 bukan 6", at6, "07:00"],
       ["ralat, 7.30 bukan 6", at6, "07:30"],
@@ -1136,6 +1146,8 @@ describe("a story applied", () => {
         "jamnya yang tadi salah pak",
         "ralat jamnya",
         "salah jam pak",
+        "jam itu juga salah pak",
+        "jam kejadian salah",
         "bukan jam 6 pak",
         "jamnya salah pak, 3 rumah juga roboh",
         "ralat, jam 11 siang",
@@ -1146,7 +1158,7 @@ describe("a story applied", () => {
         expect(content.states.eventTime).toEqual(before.eventTime);
         expect(content.told).toEqual([text]);
         // The day told stands beside an hour typed alone, and the summary comes back.
-        for (const answer of ["jam setengah 8", "setengah delapan", "07.30"]) {
+        for (const answer of ["jam setengah 8", "kira kira jam setengah 8", "setengah delapan", "07.30"]) {
           const after = applyStory({ kind: "eventTime" }, content, said(answer), nothing, context);
           if (after.kind !== "applied") throw new Error(after.kind);
           expect(after.content.states.eventTime).toMatchObject({ value: hour("2026-11-23", "07:30") });
@@ -1171,7 +1183,8 @@ describe("a story applied", () => {
         );
       // Nor where it is not known.
       const open = { ...states, eventTime: unknown };
-      expect(correct(open, text, { correction: true }).content.overlay).toBeNull();
+      for (const words of [text, "ralat, 7 bukan 6"])
+        expect(correct(open, words, { correction: true }).content.overlay).toBeNull();
     });
 
     test("long lines of figures are read at once", () => {
