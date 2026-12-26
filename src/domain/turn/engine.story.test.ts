@@ -364,7 +364,9 @@ describe("a story applied", () => {
     const today = { value: { kind: "dateOnly", localDate: "2026-11-23" } };
     const text = "anak saya tadi main di kali";
     expect(time(text, { lifeAtRisk: true })).toMatchObject(today);
-    expect(time(text, { hazardGuesses: [{ hazardType: "flood", subtype: null }] })).toMatchObject(today);
+    // The kind told of before, read again, is not told in this line; one named in it is.
+    expect(time(text, { hazardGuesses: [{ hazardType: "flood", subtype: null }] })).toBeUndefined();
+    expect(time("banjir tadi pas anak saya main di kali")).toMatchObject(today);
     expect(time(text, { fields: { roads: { kind: "count", count: 2, quote: "x", translation: null } } })).toMatchObject(
       today,
     );

@@ -499,7 +499,7 @@ export function applyStory(
     (EVERYDAY.test(words) &&
       !MORE_CLAUSES.test(words) &&
       Object.keys(offered).length === 0 &&
-      extraction.hazardGuesses.length === 0 &&
+      kindsIn(words).length === 0 &&
       !extraction.lifeAtRisk);
   let time: TimeRead | null | undefined;
   const when = isDirect ? words : String(words.split(NOT_WHEN));
