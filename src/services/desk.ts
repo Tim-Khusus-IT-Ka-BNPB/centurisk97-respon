@@ -411,7 +411,7 @@ const FLAGGED_MS = 7 * DAY_MS;
 
 // The reporter's own words in the chronology as an officer reads them: every line told in another language as its
 // Indonesian. Null when none was.
-function storyInIndonesian(states: FieldStates, lines: DeskReportRecord["reporterWords"]): string | null {
+export function storyInIndonesian(states: FieldStates, lines: DeskReportRecord["reporterWords"]): string | null {
   const note = noteOf(states.chronology);
   if (note === null) return null;
   const told = asSentence(note);

@@ -337,6 +337,38 @@ export type DeskReportRecord = QueueRow & {
   readonly newsVersions: readonly number[];
 };
 
+// What the reporter wrote in the chat of a report and of its news, oldest first; with what Sigap turned down when asked.
+export async function reporterLines(
+  db: Database,
+  draftId: string,
+  reportId: string,
+  turnedDown: boolean,
+): Promise<DeskReportRecord["reporterWords"]> {
+  const found = await rows<{
+    text_masked: string;
+    text_language: string | null;
+    text_indonesian: string | null;
+    created_at: string;
+    refused: boolean;
+  }>(
+    db,
+    sql`select text_masked, text_language, text_indonesian, created_at, ${CHATTER} as refused from draft_message m
+      where speaker = 'reporter' and (${NOT_REFUSED}${
+        turnedDown ? sql` or (m.draft_id = ${draftId} and ${CHATTER})` : empty
+      }) and draft_id in (
+        select ${draftId}
+        union all select d.id from report_draft d where d.follow_up_of = ${reportId} and d.state = 'sent')
+      order by created_at, draft_id, seq`,
+  );
+  return found.map((one) => ({
+    text: one.text_masked,
+    language: one.text_language,
+    indonesian: one.text_indonesian,
+    atMs: Date.parse(one.created_at),
+    refused: one.refused,
+  }));
+}
+
 export async function deskReport(
   db: Database,
   scope: StaffScope,
@@ -383,22 +415,7 @@ export async function deskReport(
       db,
       sql`select to_status, at, actor_label, note, event, detail from ticket_history where ticket_number = ${ticketNumber} order by at, id`,
     ),
-    rows<{
-      text_masked: string;
-      text_language: string | null;
-      text_indonesian: string | null;
-      created_at: string;
-      refused: boolean;
-    }>(
-      db,
-      sql`select text_masked, text_language, text_indonesian, created_at, ${CHATTER} as refused from draft_message m
-        where speaker = 'reporter' and (${NOT_REFUSED}${
-          told ? empty : sql` or (m.draft_id = ${found.draft_id} and ${CHATTER})`
-        }) and draft_id in (
-          select ${found.draft_id}
-          union all select d.id from report_draft d where d.follow_up_of = ${found.report_id} and d.state = 'sent')
-        order by created_at, draft_id, seq`,
-    ),
+    reporterLines(db, found.draft_id, found.report_id, !told),
     rows<{ text: string; staff_label: string; at: string }>(
       db,
       sql`select text, staff_label, at from report_reply where ticket_number = ${ticketNumber} order by at, id`,
@@ -421,13 +438,7 @@ export async function deskReport(
       event: one.event,
       detail: one.detail as HistoryDetail | null,
     })),
-    reporterWords: words.map((one) => ({
-      text: one.text_masked,
-      language: one.text_language,
-      indonesian: one.text_indonesian,
-      atMs: Date.parse(one.created_at),
-      refused: one.refused,
-    })),
+    reporterWords: words,
     replies: replies.map((one) => ({ text: one.text, atMs: Date.parse(one.at), staffLabel: one.staff_label })),
     revision: found.revision,
     reportId: found.report_id,

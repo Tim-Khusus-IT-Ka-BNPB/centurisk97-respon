@@ -1,13 +1,13 @@
 import { renderDocx } from "../adapters/document/docx";
 import { renderPdf } from "../adapters/document/pdf";
-import { deskReport, logDocument } from "../adapters/postgres/desk";
+import { deskReport, logDocument, reporterLines } from "../adapters/postgres/desk";
 import { draftPhotos } from "../adapters/postgres/photos";
 import { versionDetail } from "../adapters/postgres/versions";
 import type { DocumentFormat, ReportDocument } from "../domain/document";
 import type { Zone } from "../domain/eventTime";
 import type { Principal, StaffPrincipal } from "../ports/identity";
 import type { ServiceBindings } from "./bindings";
-import { admitted } from "./desk";
+import { admitted, storyInIndonesian } from "./desk";
 import { type DocumentPhoto, documentOf, pictureOf } from "./documentContent";
 import { at, draftZone } from "./draftView";
 import { checkLimits, type LimitRefusal } from "./limits";
@@ -53,6 +53,10 @@ async function documentFor(
     sentAt: at(found.sentAt, zone),
     versionAt: at(found.createdAt, zone),
     states: found.states,
+    storyInIndonesian: storyInIndonesian(
+      found.states,
+      await reporterLines(bindings.db, found.draftId, found.reportId, false),
+    ),
     change:
       before === null
         ? null

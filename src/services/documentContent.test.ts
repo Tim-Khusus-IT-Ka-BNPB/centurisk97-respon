@@ -28,6 +28,7 @@ const source = (states: FieldStates, more: Partial<DocumentSource> = {}): Docume
   sentAt: AT,
   versionAt: AT,
   states: { place: PLACE, ...states },
+  storyInIndonesian: null,
   change: null,
   reporterRole: "citizen",
   officerRegency: null,
@@ -107,6 +108,17 @@ describe("what a document says", () => {
       "Fasilitas umum dan jalan: 2 sekolah; fasilitas kesehatan, tempat ibadah, dan jalan atau jembatan belum diketahui.",
       expect.stringMatching(/^Layanan terganggu: \S/),
       "Tinggi air: tidak tahu.",
+    ]);
+  });
+
+  test("a story told in another language stands beside its Indonesian, any other alone", () => {
+    const value = { steps: [], otherText: {}, note: "banyune munggah", text: "banyune munggah." };
+    const states = { chronology: { state: "value", origin: "quote", quote: "banyune munggah", value } } as const;
+    const told = (from: DocumentSource) => points(from).find((item) => item.label === "Kronologi singkat")?.lines;
+    expect(told(source(states))).toEqual(["banyune munggah."]);
+    expect(told(source(states, { storyInIndonesian: "Airnya naik." }))).toEqual([
+      "banyune munggah.",
+      "Terjemahan: Airnya naik.",
     ]);
   });
 

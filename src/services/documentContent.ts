@@ -34,6 +34,8 @@ export type DocumentSource = {
   readonly sentAt: Instant;
   readonly versionAt: Instant;
   readonly states: FieldStates;
+  // The chronology as it reads in Indonesian; null when none of it was told in another language.
+  readonly storyInIndonesian: string | null;
   // The version before this one, and who made this one out of it; null for the first.
   readonly change: {
     readonly before: FieldStates;
@@ -198,7 +200,7 @@ function whereLine(states: FieldStates): string {
 }
 
 function narrative(source: DocumentSource): DocumentBlock[] {
-  const { states } = source;
+  const { states, storyInIndonesian: story } = source;
   return [
     { kind: "headline", text: headline(states) },
     {
@@ -206,7 +208,13 @@ function narrative(source: DocumentSource): DocumentBlock[] {
       items: [
         { label: t("field.place.label"), lines: [whereLine(states)] },
         { label: t("field.eventTime.label"), lines: [cellOf(states, "eventTime").text] },
-        { label: t("field.chronology.label"), lines: [cellOf(states, "chronology").text] },
+        {
+          label: t("field.chronology.label"),
+          lines: [
+            cellOf(states, "chronology").text,
+            ...(story === null ? [] : [t("desk.translated", { text: story })]),
+          ],
+        },
         { label: t("document.impact"), lines: impactLines(states) },
         { label: t("document.needs"), lines: [cellOf(states, "urgentNeeds").text] },
         {

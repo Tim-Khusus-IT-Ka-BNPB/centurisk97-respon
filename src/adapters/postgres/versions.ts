@@ -66,6 +66,7 @@ type VersionDetail = VersionRow & {
   readonly numberUnverified: boolean;
   readonly note: string | null;
   readonly draftId: string;
+  readonly reportId: string;
   readonly villageCode: string;
   // Its reporter's videos up to this version, and those that came with it.
   readonly videos: number;
@@ -80,6 +81,7 @@ type StoredDetail = Stored & {
   officer_regency: string | null;
   number_unverified: boolean;
   draft_id: string;
+  report_id: string;
   videos: number;
   new_videos: number;
   village_code: string;
@@ -97,7 +99,7 @@ export async function versionDetail(
   const found = await row<StoredDetail>(
     db,
     sql`select v.version, v.created_at, v.fields, ${officerMade("v")} as by_officer, ${CHECK_NOTE} as note, v.reporter_role, v.officer_regency,
-        (${VIDEOS_SO_FAR}) as videos, ${VIDEOS} as new_videos, r.number_unverified, r.draft_id, r.village_code, r.sent_at, r.emergency, r.emergency_victims
+        (${VIDEOS_SO_FAR}) as videos, ${VIDEOS} as new_videos, r.number_unverified, r.draft_id, r.id as report_id, r.village_code, r.sent_at, r.emergency, r.emergency_victims
       from report_version v join report r on r.id = v.report_id
       where r.ticket_number = ${ticketNumber} and v.version = ${version}`,
   );
@@ -110,6 +112,7 @@ export async function versionDetail(
         numberUnverified: found.number_unverified === true,
         note: found.note,
         draftId: found.draft_id,
+        reportId: found.report_id,
         villageCode: found.village_code,
         videos: found.videos,
         newVideos: found.by_officer ? 0 : found.new_videos,

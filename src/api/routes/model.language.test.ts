@@ -4,6 +4,7 @@ import type { DeskReport } from "../../contract/desk";
 import type { DraftBody } from "../../contract/draft";
 import { DAY_MS } from "../../domain/time";
 import { browser, freshNumber, query } from "../../testing/api";
+import { docxText, pdfText } from "../../testing/documents";
 import { recorded, say, start, storedStates, world } from "../../testing/model";
 import { sendDraft, turn, walkTo } from "../../testing/walk";
 
@@ -71,7 +72,7 @@ describe("words in another language reach the desk in Indonesian", () => {
       "bapakku kintir": { ...reply, language: "jv", indonesian: "Ayah saya hanyut." },
     });
     const w = world(model.port);
-    const chronologyOf = async (words: readonly string[]) => {
+    const sent = async (words: readonly string[]) => {
       const { phone, draft } = await start(w);
       let told = draft;
       for (const text of words) {
@@ -82,15 +83,27 @@ describe("words in another language reach the desk in Indonesian", () => {
       const desk = browser(w.fetchApi);
       desk.cookies.set("seeded_session", (SEEDED_SESSIONS[2] as { token: string }).token);
       const report = (await desk.call("GET", `/desk/reports/${ticket}`)).json as DeskReport;
-      return report.groups[0]?.rows.find((row) => row.fieldId === "chronology");
+      const word = await desk.file(`/desk/reports/${ticket}/documents`, { version: 1, format: "docx" });
+      return {
+        chronology: report.groups[0]?.rows.find((row) => row.fieldId === "chronology"),
+        pdf: pdfText((await phone.file(`/reports/${ticket}/documents/1/pdf`)).bytes),
+        word: await docxText(word.bytes),
+      };
     };
-    expect(await chronologyOf(["banyune wis munggah sak dodo,", "listrik padam", "bapakku kintir"])).toMatchObject({
-      value: { note: "banyune wis munggah sak dodo. listrik padam. bapakku kintir." },
-      translation: "Airnya sudah naik setinggi dada. listrik padam. Ayah saya hanyut.",
-    });
-    expect(await chronologyOf(["listrik padam"])).toMatchObject({ translation: null });
+    const story = "banyune wis munggah sak dodo. listrik padam. bapakku kintir.";
+    const translation = "Airnya sudah naik setinggi dada. listrik padam. Ayah saya hanyut.";
+    const regional = await sent(["banyune wis munggah sak dodo,", "listrik padam", "bapakku kintir"]);
+    expect(regional.chronology).toMatchObject({ value: { note: story }, translation });
+    // The files that leave the desk and the reporter's own copy tell it the same.
+    for (const text of [regional.pdf, regional.word]) {
+      expect(text).toContain(story);
+      expect(text).toContain(`Terjemahan: ${translation}`);
+    }
+    const plain = await sent(["listrik padam"]);
+    expect(plain.chronology).toMatchObject({ translation: null });
+    for (const text of [plain.pdf, plain.word]) expect(text).not.toContain("Terjemahan");
     // Told by taps alone.
-    expect(await chronologyOf([])).toMatchObject({ value: { note: null }, translation: null });
+    expect((await sent([])).chronology).toMatchObject({ value: { note: null }, translation: null });
   });
 
   test("choosing the hazard type says its safety line once, before the next question", async () => {
