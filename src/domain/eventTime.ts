@@ -150,9 +150,14 @@ const ONE_BREATH = new RegExp(
 );
 const YESTERNIGHT = /kemarin.*malam|malam.*kemarin/;
 const SMALL_HOURS_MS = 4 * HOUR_MS;
-// "Anak saya demam dari kemarin", "belum makan sejak kemarin".
-const SINCE_ILL =
-  /\b(?:sakit|demam|meriang|batuk|diare|mencret|muntah|(?:badan(?:nya)? panas|panas badan)(?:nya)?|(?:belum|tidak|gak?|blm) (?:makan|minum|tidur))(?: (?:dari|dr|mulai|tinggi|terus|parah|juga|pak|bu|sudah|udah))* $/;
+// "Anak saya demam dari kemarin", "belum makan sejak kemarin", "obatnya habis dari kemarin".
+const SUPPLIES = "(?:obat(?:an)?|makanan|minuman|air|beras|susu|sembako|logistik|stok)(?:nya)?";
+const SINCE_ILL = new RegExp(
+  "\\b(?:sakit|demam|meriang|batuk|diare|mencret|muntah|(?:badan(?:nya)? panas|panas badan)(?:nya)?" +
+    "|(?:belum|tidak|gak?|blm) (?:makan|minum|tidur)" +
+    `|${SUPPLIES}(?: [a-z]+){0,2} h?abis|kehabisan ${SUPPLIES}(?: [a-z]+)?)` +
+    "(?: (?:dari|dr|mulai|tinggi|terus|parah|juga|pak|bu|sudah|udah))* $",
+);
 const ILL_BESIDE = 60;
 // How it is now, or until when, is not when it began.
 const UNTIL_NOW = /^(?:sampai|hingga|sekarang)/;

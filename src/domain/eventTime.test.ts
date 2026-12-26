@@ -750,8 +750,18 @@ describe("event time from typed words", () => {
       "kami belum makan sejak kemarin",
       "bayinya ga minum dari kemarin",
       "ibu saya sakit parah juga pak dari kemarin",
+      // Nor is the day that what they need ran out.
+      "banjir pak, 2 lansia stroke yang obatnya habis dari kemarin, belum ada bidan",
+      "stok beras kami udah habis sejak kemarin",
+      "air bersih udah abis mulai kemarin",
+      "banjir, makanan habis kemarin",
+      "sudah kehabisan obat dari kemarin",
+      "kehabisan susu bayi dari kemarin",
     ])
       expect(read(words), words).toBe("dateRequired");
+    for (const words of ["rumah kami habis kemarin", "air naik lalu rumah habis kemarin"])
+      expect(read(words), words).toBe(`${DAY_BEFORE} -`);
+    expect(read("obatnya habis dari kemarin, banjirnya tadi pagi")).toBe(`${TODAY} -`);
     expect(read("anak saya demam dari kemarin, banjirnya tadi pagi")).toBe(`${TODAY} -`);
     expect(read("banyak yang sakit sejak banjir kemarin")).toBe(`${DAY_BEFORE} -`);
     expect(read("penyakit banyak kemarin")).toBe(`${DAY_BEFORE} -`);
