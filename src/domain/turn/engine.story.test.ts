@@ -317,6 +317,47 @@ describe("a story applied", () => {
     expect(card.kind === "applied" && card.content.timeRead?.words).toBe("sekarang");
   });
 
+  test("a long line is read at once, whatever dates and clauses it repeats", () => {
+    const begun = performance.now();
+    for (const part of ["1/2 ", "rt . : ", " ", "tanggal ", "21 ", "jam 7. ", "kejadiannya ", "tadi main ", "1,2.3"])
+      apply({}, part.repeat(2000), {}, {}, { kind: "summary" });
+    expect(performance.now() - begun).toBeLessThan(1500);
+  });
+
+  test("when someone did an everyday thing is not when it happened, unless the line tells of the event", () => {
+    const time = (
+      text: string,
+      extraction: Partial<Extraction> = {},
+      at = question as Parameters<typeof applyStory>[0],
+    ) => {
+      const told = applyStory(at, EMPTY_CONTENT, said(text), { ...nothing, ...extraction }, context);
+      return told.kind === "applied" && told.content.states.eventTime;
+    };
+    for (const text of [
+      "anak saya tadi main di kali",
+      "Tadi pagi bapak berangkat ke sawah.",
+      "kemarin kami mancing di sungai",
+      "ibu tadi pergi pasar",
+    ])
+      expect(time(text), text).toBeUndefined();
+    const today = { value: { kind: "dateOnly", localDate: "2026-11-23" } };
+    const text = "anak saya tadi main di kali";
+    expect(time(text, { lifeAtRisk: true })).toMatchObject(today);
+    expect(time(text, { hazardGuesses: [{ hazardType: "flood", subtype: null }] })).toMatchObject(today);
+    expect(time(text, { fields: { roads: { kind: "count", count: 2, quote: "x", translation: null } } })).toMatchObject(
+      today,
+    );
+    expect(time("tadi main di kali, tiba tiba air naik")).toMatchObject(today);
+    expect(time("tadi pagi kami pergi ke pengungsian")).toMatchObject(today);
+    // Nor is it kept to be read where the place is known.
+    const early = { ...context, nowMs: Date.parse("2026-11-19T06:00:00+07:00") };
+    const read = (words: string) => applyStory(question, EMPTY_CONTENT, said(words), nothing, early);
+    expect(read("anak saya mandi tadi jam 7 pagi")).not.toHaveProperty("content.timeRead");
+    expect(read("gempa tadi jam 7 pagi")).toHaveProperty("content.timeRead");
+    // On the time card it is the answer.
+    expect(time(text, {}, { kind: "eventTime" })).toMatchObject(today);
+  });
+
   test("a time told in another language is read as it was translated, in the story and on the time card", () => {
     const text = "caah tadi peuting";
     for (const at of [question, { kind: "eventTime" }] as const)

@@ -292,7 +292,7 @@ const SAYS_HOUR = new RegExp(`\\b${AN_HOUR}`, "i");
 // Beside another answer put right, an hour in the middle of a clause tells of something else: "ambulans datang jam 8".
 const HOUR_FIRST = new RegExp(`(?:^|[,.;:!]|\\b(?:koreksi|ralat|keliru|salah|harusnya)) *${AN_HOUR}`, "i");
 // "24/12", "23-12-2026", "23 desember", and not the 3/4 of an RT and RW.
-const A_DATE = `(?<![\\d/]|\\b(?:rt|rw|no|nomor|blok)[ .:]*)(?:\\d{1,2}/\\d{1,2}|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{1,2} (?:${MONTH}))\\b`;
+const A_DATE = `(?<![\\d/]|\\b(?:rt|rw|no|nomor|blok)[ .:]{0,3})(?:\\d{1,2}/\\d{1,2}|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{1,2} (?:${MONTH}))\\b`;
 const WRITTEN_DATE = new RegExp(A_DATE, "i");
 const SAYS_WHEN = new RegExp(`\\b(?:tanggal|tgl)\\s*\\d|\\b(?:waktu|kejadian)(?:nya)?\\b|${A_DATE}`, "i");
 // On the summary, words that say when it happened change the time without calling it wrong.
@@ -311,6 +311,11 @@ const isDateAlone = (words: string): boolean => WRITTEN_DATE.test(words) && tell
 // "Abaikan yang tadi" speaks of the message before, and "sekarang butuh makanan" of now: neither says when it began.
 const NOT_WHEN =
   /\b(?:yang|yg|abaikan|lupakan|hapus|pesan saya) tadi\b(?! (?:pagi|siang|sore|petang|malam|malem|mlm|subuh|dini|jam|jm|pukul|pkl)\b)|\btadi(?= (?:saya |aku |kami )?(?:salah|keliru)\b)|\bsekarang\b/gi;
+
+// "Anak saya tadi main di kali" says when the child played, not when it happened.
+const EVERYDAY =
+  /\b(?:(?:ber)?main|mandi|(?:me)?mancing|nyuci|mencuci|berenang|belanja|(?:pergi|berangkat) (?:ke )?(?:sekolah|pasar|sawah|ladang|kebun|kantor|kerja|laut))\b/i;
+const MORE_CLAUSES = /[,.;:!?\n][^.!?]/;
 
 type TimeRead = Exclude<EventTimeValue, { readonly kind: "olderThan30Days" }>;
 const dayInWords = (localDate: string): string => localDate.split("-").reverse().join("/");
@@ -471,14 +476,21 @@ export function applyStory(
   const { eventTime, chronology } = content.states;
   const besideOthers = Object.keys(offered).some((id) => isSettled(content.states[id as FieldId]));
   // "Yg ilang tadi udah ketemu" says when they were found, or told of, and not when it happened.
-  const areFound = missing > 0 && saysFound(words);
+  // Nor does an everyday thing told with nothing of an event.
+  const ofElse =
+    (missing > 0 && saysFound(words)) ||
+    (EVERYDAY.test(words) &&
+      !MORE_CLAUSES.test(words) &&
+      Object.keys(offered).length === 0 &&
+      extraction.hazardGuesses.length === 0 &&
+      !extraction.lifeAtRisk);
   let time: TimeRead | null | undefined;
   const when = isDirect ? words : String(words.split(NOT_WHEN));
   let timeWords = when;
   if (!isDirect && !isSettled(eventTime)) {
     // "Bukan jam 7, tapi tadi jam 5" tells of five.
     if (correction) timeWords = when.replace(NOT_SO, (half) => (REFUSES_TIME.test(half) ? "" : half));
-    time = areFound ? null : timeIn(timeWords, context);
+    time = ofElse ? null : timeIn(timeWords, context);
   } else if (!isDirect && (correction || (onReview && (HAPPENED.test(words) || isDateAlone(words))))) {
     const held = eventTime as FieldState;
     const before = held.state === "value" ? (held.value as EventTimeValue) : null;
@@ -591,7 +603,7 @@ export function applyStory(
   else if (eastern?.kind === "dateTime") kept = { timeRead: { words: timeInWords(eastern), ...typed } };
   // The hour told was wrong, and no other can be read: it is asked.
   else if (eastern === null && namesATime(when)) kept = { timeRead: null };
-  else if (!isDirect && !areFound && !timeRead && mayTellInTheEast(timeWords, content, context))
+  else if (!isDirect && !ofElse && !timeRead && mayTellInTheEast(timeWords, content, context))
     kept = { timeRead: { words: timeWords, ...typed } };
   return {
     kind: "applied",
