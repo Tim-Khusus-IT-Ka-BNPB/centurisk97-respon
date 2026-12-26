@@ -8,13 +8,14 @@ import {
   deskReportSchema,
   deskSummarySchema,
 } from "../../contract/desk";
+import type { DraftBody } from "../../contract/draft";
 import { trackingSchema } from "../../contract/tracking";
 import { periodStart } from "../../domain/deskQueue";
 import { windowStart } from "../../domain/limits";
 import { hmacKey } from "../../platform/keys";
 import { trackingToken } from "../../services/tracking";
 import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
-import { sendDraft, startDraft, turn } from "../../testing/walk";
+import { sendDraft, startDraft, turn, walkTo } from "../../testing/walk";
 import { api } from "../app";
 import type { ApiBindings } from "../context";
 
@@ -269,6 +270,33 @@ describe("counts for the queues and the chips", () => {
 });
 
 describe("a report on the desk", () => {
+  test("a long story is told once: beside the time stand only the words that tell it", async () => {
+    const quotesOf = async (story: string, when?: string) => {
+      const phone = browser(fetchApi);
+      const say = async (draft: DraftBody, text: string) =>
+        (await phone.call("POST", `/drafts/${draft.draftId}/turns`, turn(draft, { kind: "freeText", text }))).draft;
+      let draft = await say(await startDraft(phone, freshNumber().typed), story);
+      if (when !== undefined) {
+        const stopAt = ({ card }: DraftBody) => card.kind === "timeCard";
+        ({ draft } = await walkTo(phone, draft, village, { tick, stopAt }));
+        tick();
+        draft = await say(draft, when);
+      }
+      const report = await detail(deskOfficer(), await sendDraft(phone, draft, village, { tick }));
+      const quoted = report.groups.flatMap((group) => group.rows).filter((row) => row.quote !== null);
+      return Object.fromEntries(quoted.map((row) => [row.fieldId, row.quote]));
+    };
+    const longer = await quotesOf(
+      "Longsor menutup jalan desa kami. Kejadiannya tadi pagi, jam 08.30, sesudah hujan deras. Tolong bantu kami",
+    );
+    expect(longer.eventTime).toBe("Kejadiannya tadi pagi, jam 08.30");
+    expect(longer).not.toHaveProperty("chronology");
+    expect((await quotesOf("banjir tadi pagi jam 08.30")).eventTime).toBe("banjir tadi pagi jam 08.30");
+    // Where no word of time is known the story is not said again, but an answer it does not hold is.
+    expect(await quotesOf("banjir 24/11/2026, air masuk,")).not.toHaveProperty("eventTime");
+    expect((await quotesOf("banjir, air masuk", "23/11/2026")).eventTime).toBe("23/11/2026");
+  });
+
   test("every value shows where it came from, and empty is never zero", async () => {
     const phone = browser(fetchApi);
     const started = await startDraft(phone, freshNumber().typed);

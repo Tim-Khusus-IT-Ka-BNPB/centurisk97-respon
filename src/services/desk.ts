@@ -50,7 +50,7 @@ import {
 } from "../domain/deskQueue";
 import { type DeskCapability, mayUse } from "../domain/deskRights";
 import { isRenewed } from "../domain/estimate";
-import type { Zone } from "../domain/eventTime";
+import { namesATime, type Zone } from "../domain/eventTime";
 import { revisableOf } from "../domain/fieldCheck";
 import type { EventTimeValue, FieldStates, PlaceValue } from "../domain/fieldState";
 import { checkActions } from "../domain/handling";
@@ -423,6 +423,21 @@ function storyInIndonesian(states: FieldStates, lines: DeskReportRecord["reporte
   return read === told ? null : read;
 }
 
+// A new clause, but never the minutes of "jam 10.30".
+const CLAUSE = /(?<=[.,;!?])\s+|\n+/;
+
+// The words a value was read from. The chronology is those words itself. A time is quoted by the part that tells it,
+// not by the story it was read from: where no part is known to, that story is not said twice.
+function quoteOf(fieldId: string, states: FieldStates): string | null {
+  const state = states[fieldId as keyof FieldStates];
+  if (state === undefined || !("quote" in state) || fieldId === "chronology") return null;
+  if (fieldId !== "eventTime") return state.quote;
+  const clauses = state.quote.split(CLAUSE);
+  const told = clauses.slice(clauses.findIndex(namesATime), clauses.findLastIndex(namesATime) + 1);
+  if (told.length > 0) return told.join(" ").replace(/[,;]$/, "");
+  return noteOf(states.chronology)?.includes(asSentence(state.quote)) ? null : state.quote;
+}
+
 async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, ticketNumber: string) {
   const found = await deskReport(bindings.db, staff.scope, ticketNumber);
   if (found === null) return null;
@@ -469,7 +484,7 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
         const state = states[one.fieldId as keyof FieldStates];
         return {
           ...one,
-          quote: state !== undefined && "quote" in state ? state.quote : null,
+          quote: quoteOf(one.fieldId, states),
           translation:
             one.fieldId === "chronology"
               ? storyInIndonesian(states, found.reporterWords)
