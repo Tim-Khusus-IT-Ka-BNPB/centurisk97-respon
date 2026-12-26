@@ -152,6 +152,8 @@ describe("how many there are by now", () => {
     ] as const)
       expect(told(one, words, { dead: count(figure, words) }).dead, words).toEqual(held(3));
     expect(told({ dead: unknown }, "sudah nihil", { dead: count(0, "sudah nihil") }).dead).toEqual(unknown);
+    const others = "sekarang 3 meninggal, yang hilang tidak ada";
+    expect(told({ missing: held(2) }, others, { missing: count(0, others) }).missing).toEqual(held(2));
     const houses = "sekarang 5 rumah roboh";
     expect(told({ housesHeavy: held(3) }, houses, { housesHeavy: count(5, houses) }).housesHeavy).toEqual(held(3));
   });

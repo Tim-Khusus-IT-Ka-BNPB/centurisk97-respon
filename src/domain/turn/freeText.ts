@@ -412,7 +412,8 @@ export function applyStory(
     const victims = fieldId === "victims" && state.state === "value";
     const found = fieldId === "missing" && state.state === "none" && saysFound(words);
     // So is that there are more by now: "skrg yg meninggal udah 3".
-    const isMore = RISK_COUNTS.includes(fieldId) && tellsByNow(words) && (countOf(state) ?? 0) > (countOf(held) ?? 0);
+    const isMore =
+      RISK_COUNTS.includes(fieldId) && tellsByNow(words) && (countOf(state) as number) > (countOf(held) ?? 0);
     if (!correcting && !victims && !found && !isMore && isSettled(held)) continue;
     offered[fieldId] = state;
   }
