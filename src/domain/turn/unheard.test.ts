@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { chat, count, newsOf, rings, start, summaryOf, type Told, told } from "../../testing/danger";
-import { draft, next, placed, story } from "../../testing/turn";
+import { chat, count, newsOf, option, rings, start, summaryOf, type Told, told } from "../../testing/danger";
+import { draft, next, placed, run, story, tapped, unknown } from "../../testing/turn";
+import { currentQuestion } from "./engine";
 
 // People in danger whom no figure, no topic and no missing day may leave unheard.
 
@@ -27,5 +28,40 @@ describe("someone dead or missing whom the SI counts in words that hold no figur
     const from = summaryOf(chat(["3 orang hilang", { fields: { missing: count(3, "3 orang hilang") } }]));
     const found: Told = ["udah ketemu pak, udah berpulang", { uncounted: ["dead"] }];
     expect(told(from, found).states.missing).toMatchObject({ value: 3 });
+  });
+});
+
+describe("a cry typed at the time card with an hour and no day", () => {
+  const atTime = draft({ ...placed, hazardType: tapped("flood"), hazardSubtype: tapped("riverOverflow") });
+  const from = draft({ ...atTime.content.states, chronology: unknown });
+  test.each([
+    "anak saya hanyut jam 4 sore",
+    "tolong pak kami di atap dari jam 2 siang",
+    "suami saya belum pulang dari jam 8 malam",
+    "ibu saya kejebak di rumah dari jam 3",
+    "2 orang hilang sejak hari minggu",
+    "kami terjebak sudah 2 hari, besok makanan habis",
+  ])("%s: it rings, its words are kept, and the day is asked", (words) => {
+    expect(currentQuestion(from)).toEqual({ kind: "eventTime" });
+    for (const read of [{ lifeAtRisk: true }, { lifeAtRisk: true, fields: { victims: option("yes", words) } }, {}]) {
+      const { draft: after, question, notices } = next(from, story(words, read));
+      expect(question).toEqual({ kind: "eventTime" });
+      expect(after.content.told).toEqual([words]);
+      if (read.lifeAtRisk) expect(rings(after.content)).toBe(true);
+      if (read.lifeAtRisk) expect(notices).toContainEqual({ kind: "lifeLine" });
+    }
+  });
+
+  test("with nothing but an hour in it, it is still told that the day is missing, unless a danger was read", () => {
+    for (const words of [
+      "jam 4 sore",
+      "kira kira jam 4 sore pak",
+      "kayaknya sih jam 4an sore",
+      "mungkin sekitar jam 4 sore",
+    ])
+      expect(run(from, story(words)), words).toMatchObject({ kind: "invalid" });
+    const md = "md 2 jam 4";
+    for (const read of [{ lifeAtRisk: true }, { uncounted: ["dead"] }, { fields: { dead: count(2, "md 2") } }] as const)
+      expect(rings(next(from, story(md, read)).draft.content)).toBe(true);
   });
 });

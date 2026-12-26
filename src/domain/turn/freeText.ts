@@ -325,7 +325,7 @@ const HAPPENED = new RegExp(
   "iu",
 );
 const OF_WHEN =
-  /^(?:\d|waktu|(?:ke|ter)jadi|sekitar|sejak|(?:setengah|seperempat|lewat|lebih|kurang|satu|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|menit)$)/;
+  /^(?:\d|waktu|(?:ke|ter)jadi|sekitar|sejak|(?:kira|mungkin|kayaknya|sepertinya|setengah|seperempat|lewat|lebih|kurang|satu|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|menit)$)/;
 const tellsOnlyWhen = (words: string, correction: boolean): boolean =>
   longWords(correction ? withoutWrongTime(words) : words).every(
     (word) => OF_WHEN.test(word) || namesATime(word.split("nya")[0] as string) || (correction && isCorrecting(word)),
@@ -447,8 +447,13 @@ export function applyStory(
 ): StoryResult {
   // A time is read from Indonesian words, so words in another language are read as they were translated.
   const words = extraction.indonesian ?? message;
-  const direct = directAnswer(question, content, message, words, context);
-  if ("rule" in direct) return { kind: "invalid", errors: [direct as FieldError] };
+  const isCry = hearsDanger(extraction);
+  const answer = directAnswer(question, content, message, words, context);
+  const isNoTime = "rule" in answer;
+  // An hour with no day is asked again. Told beside anything else, "anak saya hanyut jam 4 sore", it is of the story.
+  if (isNoTime && tellsOnlyWhen(words, false) && !isCry && Object.keys(extraction.fields).length === 0)
+    return { kind: "invalid", errors: [answer as FieldError] };
+  const direct = isNoTime ? {} : answer;
   const isDirect = Object.keys(direct).length > 0;
   const correction = isCorrection(message) || extraction.correction;
   const onReview = wordsCorrect(question, content);
@@ -459,7 +464,6 @@ export function applyStory(
   );
   const readStates: FieldStates = Object.fromEntries(read.map(([id, , state]) => [id, state]));
   // The missing are found where the words say it plainly, and the SI reads nobody dead, missing, hurt or in danger there.
-  const isCry = hearsDanger(extraction);
   const isAnyoneRead = isCry || readStates.victims?.state === "value" || tellsVictims(readStates) !== undefined;
   const missing = countOf(content.states.missing) ?? 0;
   const found = `${message}${words}`.includes("?") ? null : foundOf(words, missing);
