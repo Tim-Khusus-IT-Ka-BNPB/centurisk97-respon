@@ -896,6 +896,29 @@ describe("reading a message with no model", () => {
     ["seorang ibu dan bayinya hilang", {}],
     ["luka dua seorang meninggal", {}],
     ["tidak ada seorang pun meninggal", {}],
+    ["tidak ada satu orang pun yang hilang", {}],
+    ["tidak ada korban meninggal satu orang pun", {}],
+    ["tidak ada seorang yang meninggal", {}],
+    ["belum ada seorang yang meninggal", {}],
+    ["tidak ada seorang warga yang meninggal", {}],
+    ["tidak ada satu korban jiwa", {}],
+    ["alhamdulillah tidak ada satu korban meninggal", {}],
+    ["tidak ada seorang yang luka", {}],
+    ["tak ada 1 orang yang luka", {}],
+    ["gada satu korban jiwa", {}],
+    ["tiada satu korban jiwa", {}],
+    ["evakuasi tanpa satu korban jiwa", {}],
+    // The none is of the word before it.
+    ["yang luka tidak ada satu orang meninggal", { dead: 1 }],
+    ["korban tidak ada 2 rumah roboh, satu orang luka", { injured: 1 }],
+    // One and one more are two.
+    ["seorang ibu, seorang anak meninggal", {}],
+    ["seorang ibu, seorang anak, seorang bayi meninggal", {}],
+    ["2 ibu, 1 anak meninggal", {}],
+    ["seorang ibu meninggal, seorang anak meninggal", {}],
+    ["seorang meninggal, seorang luka", { dead: 1, injured: 1 }],
+    ["seorang ibu luka, seorang anak meninggal", { dead: 1, injured: 1 }],
+    ["5 rumah roboh, 2 anak meninggal", { dead: 2 }],
   ])("one person told of as seorang is a figure: %s", (text, told) => {
     expect(counts(text)).toEqual(told);
   });

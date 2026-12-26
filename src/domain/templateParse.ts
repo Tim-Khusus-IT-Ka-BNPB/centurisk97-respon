@@ -227,6 +227,8 @@ function toldBy(text: string, match: RegExpExecArray): Told {
   const isOfFamilies = GRAVEST.includes(String(fieldId)) && FAMILIES.test(String(unit));
   const isOfNone =
     isOfFamilies ||
+    (ONE.test(String(before)) && OF_NOBODY.test(earlier)) ||
+    (counted && KIN.test(String(unit)) && LISTED.test(earlier)) ||
     (counted && MORE_OF_THEM.test(earlier) && /\blain/.test(match[0])) ||
     (counted && WITH_ANOTHER.test(earlier) && (WITH_ONE.test(earlier) || KIN.test(String(unit)))) ||
     NONE_TOLD.test(text.slice(end)) ||
@@ -276,8 +278,13 @@ const STANDS_ALONE =
   /(?:^|[,.;:!?] ?|\b(?:ada|banjir|bandang|longsor|gempa|kebakaran|besar|tolong|sudah|udah|info|dan|roboh|korban|yang|yg) )$/;
 const YEAR = /^(?:19|20)\d\d$/;
 const OF_A_DATE = new RegExp(`\\b(?:${MONTH}) $`);
+// "Tidak ada seorang yang meninggal", "tanpa satu korban jiwa", but not "yang luka tidak ada satu orang meninggal".
+const ONE = /^(?:seorang|satu|1)$/;
+const OF_NOBODY = new RegExp(`(?<!\\b(?:${WORDS_COUNTED}) )\\b(?:(?:${NO}|${NOT_YET}) ada|tanpa|tiada|gada|gaada) $`);
 // "1 ibu dan 2 anak meninggal", "suami istri 2 anak meninggal": three or four of them.
 const KIN = new RegExp(`^(?!(?:${CROWDS})\\b)(?:${PEOPLE})`);
+// "Seorang ibu, seorang anak meninggal": two of them.
+const LISTED = new RegExp(`${NUMBER} (?!(?:${CROWDS})\\b)(?:${PEOPLE}), $`);
 const WITH_ONE = /\b(?:dan|sama|dengan|dgn|beserta|serta|bareng) $/;
 // "Kakek umur 70 dan 2 orang lain meninggal", but not "seorang tewas dan 4 lainnya luka".
 const MORE_OF_THEM = new RegExp(`(?<!\\b(?:${WORDS_COUNTED})) dan $`);
@@ -515,7 +522,11 @@ export function templateParse(message: MaskedText): unknown {
       (field === "dead" || field === "missing") &&
       !count?.none &&
       own.some(({ figure }) => figureOf(figure) > figureOf(count?.figure));
-    return count && !isLess ? [{ field, value: String(figureOf(count.figure)), quote: count.quote }] : [];
+    // "Seorang ibu meninggal, seorang anak meninggal" tells of two.
+    const isOfSeveral = own.filter(({ figure }) => figure === "seorang").length > 1;
+    return count && !isLess && !isOfSeveral
+      ? [{ field, value: String(figureOf(count.figure)), quote: count.quote }]
+      : [];
   });
   const victims = risks[0]?.quote ?? victimWords(message);
   const held = risks.find(({ trapped }) => trapped !== null);
