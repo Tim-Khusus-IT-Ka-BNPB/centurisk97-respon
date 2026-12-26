@@ -119,7 +119,7 @@ const GONE = anyOf(
 // Told of someone who is found, too: "sudah dikeluarkan tidak bernafas".
 export const CROWDS = "warga|wrg|penduduk|pengungsi|korban|orang|org|jiwa|kk|rt";
 const LIFELESS =
-  `(?:${CANNOT}|${NO}|${NOT_YET}|berhenti) (?:ber)?na[fp]as(?! lega)|(?:${NO}) ada (?:na[fp]as|nyawa|nadi|denyut)|(?:${NO}|${NOT_YET}) (?:ber)?gerak(?! cepat)` +
+  `(?:${CANNOT}|${NO}|${NOT_YET}|berhenti) (?:ber)?na[fp]as(?! lega)|(?:${NO}) ada (?:na[fp]as|nadi|denyut|nyawa(?! (?:(?:yang|yg|manusia|orang|warga) )*(?:melayang|hilang|(?:men)?jadi)\\b))|(?:${NO}|${NOT_YET}) (?:ber)?gerak(?! cepat)` +
   `|(?:${NO}|${NOT_YET}) (?:sadar(?:kan diri|[ -]?sadar|2|(?= (?:kena|karena|krn|sejak|dari|setelah)\\b| ?(?:[,.;:!]|$)))|bangun(?:[ -]?bangun|2))`;
 const BREATHLESS = "(?:susah|sulit|sesak|sesek) (?:ber)?na[fp]as";
 // "Ibu saya ga sadar tolong segera", but not "warga tidak sadar air sudah naik".
@@ -232,11 +232,11 @@ const MOVABLE = anyOf(
   ANIMALS,
   "motor|mobil|truk|sepeda|gerobak|kendaraan|unit|buah|barang|harta|perabot|perabotan|kasur|kulkas|tv|lemari|baju|pakaian",
   "sepatu|sendal|jaket|topi|celana|ktp|dompet|uang|surat|dokumen|ijazah|tas|hp|hape|laptop|buku|beras|makanan|peralatan",
-  "alat|sampah|eceng|enceng|gondok|kayu|sandal|kunci|emas|mesin|pompa|genset|car|cars|cow|cows|motorbike",
+  "jualan|dagangan|gabah|jemuran|seragam|alat|sampah|eceng|enceng|gondok|kayu|sandal|kunci|emas|mesin|pompa|genset|car|cars|cow|cows|motorbike",
 );
 const THINGS = anyOf(
   MOVABLE,
-  "rumah|rmh|omah|imah|bangunan|gedung|warung|toko|kios|sekolah|masjid|mushola|musholla|gereja|pura|kandang|gubuk|pasar",
+  "rumah|rmh|omah|imah|bangunan|gedung|warung|toko|kios|lapak|sekolah|masjid|mushola|musholla|gereja|pura|kandang|gubuk|pasar",
   "jembatan|jalan|jln|tanggul|tembok|dinding|pagar|atap|genteng|pohon|tiang|kabel|sumur|dapur|saluran|selokan|irigasi",
   "akses|jalur|ruas|lajur|sawah|kebun|kebon|ladang|tambak|kolam|lahan|tanaman|padi|listrik(?:na|e)?|lampu(?:na|n?e)?|sinyal|jaringan|internet|pln|pdam|wifi|suara",
   "house|houses|road|bridge",
@@ -375,6 +375,29 @@ const isBeforeIt = listed("dan|serta|tapi|karena|krn|sekarang|skrg|ini|kini|alha
 const isBesideIt = listed(
   "yang|yg|di|belakang|depan|samping|atas|bawah|dekat|sekitar|sudah|udah|udh|sdh|dah|juga|itu|ini|tadi|sekarang|skrg",
 );
+// "Tanahnya tadi sempat gerak tapi sekarang udah ga gerak lagi": the soil is what the clause tells of, on nobody.
+const isBeforeSoil = listed(
+  "dan|serta|tapi|jadi|siang|pagi|sore|malam|syukur|untung|alhamdulillah|kondisi|gerakan|pergerakan",
+);
+// What it did to someone, whom a name alone may tell: "tanah nimbun joko", "tanah mengubur joko".
+const BEFALLS = /^(?:me[mn]|n[aeiouyg])|timbun|timpa|kubur|tutup|jat[uo]h/;
+function isOfSoil(told: readonly string[]): boolean {
+  const at = told.findIndex(isSlid);
+  return (
+    told.some(isLand) &&
+    (at === 0 || isBeforeSoil(told[at - 1])) &&
+    !told.some(
+      (word, i) =>
+        (isPerson(word) && !isAddress(word) && !isClock(word)) ||
+        isStriking(word) ||
+        (BEFALLS.test(word) && !isMeasure(word)) ||
+        isSome(word) ||
+        (isCount(word) && !isClock(told[i - 1]) && !isMeasure(told[i + 1])),
+    )
+  );
+}
+// "Longsoran sudah tidak bergerak, ada orang di bawahnya".
+const UNDER_IT = new RegExp(`\\b(?:${OTHERS})${ENDING}\\b[^.;!?]{0,30}\\b(?:bawah(?:nya)?|dalam(?:nya)?)\\b`);
 function isGroundStill(told: readonly string[], next: readonly string[]): boolean {
   const from = told.findLastIndex((word, at) => isSlid(word) && (at === 0 || isBeforeIt(told[at - 1])));
   const isOfIt = (word: string, at: number, words: readonly string[]) =>
@@ -386,7 +409,8 @@ function isGroundStill(told: readonly string[], next: readonly string[]): boolea
     (isCount(word) && isClock(words[at - 1])) ||
     (isSelf(word) && isThing(words[at - 1])) ||
     (isVillage(words[at - 1]) && !isPerson(word));
-  return from >= 0 && told.slice(from).every(isOfIt) && !next.some((word) => isOther(word) && !isAddress(word));
+  const isAlone = isOfSoil(told) || (from >= 0 && told.slice(from).every(isOfIt));
+  return isAlone && !next.some((word) => isOther(word) && !isAddress(word));
 }
 
 // The same for the words after: "hanyut motor saya", "hanyut 3 orang". What buries is named there too, uncounted:
@@ -602,9 +626,12 @@ const NOW = new RegExp(
 // Another year told anywhere in a clause: "ga separah tahun lalu yang sampe 2 orang meninggal", "tahun 2020 di sini pernah
 // ada yang hanyut", but not "lebih parah dari tahun lalu ibu saya terjebak", "anak 5 tahun lalu hanyut" or "jembatan yang
 // dibangun tahun 2020 roboh 2 orang hanyut".
-const YEAR = "tahun (?:lalu|kemarin|kemaren|silam|(?:19|20)\\d\\d(?! ini\\b))";
+const MONTH =
+  "jan(?:uari)?|feb(?:ruari)?|mar(?:et)?|apr(?:il)?|mei|juni?|juli?|agustus|agu|ags|sep(?:t|tember)?|okt(?:ober)?|nov(?:ember)?|des(?:ember)?";
+// "26 Desember tahun 2026" is the date of what happened.
+const YEAR = `(?:tahun (?:lalu|kemarin|kemaren|silam)|(?<!\\b(?:${MONTH}) )tahun (?:19|20)\\d\\d(?! ini\\b))`;
 const NOT_THEN =
-  "(?:dari|dr|sejak|daripada|dibanding|dibandingkan|kayak|kaya|se\\p{L}+|(?:yang|yg) \\p{L}+|dibangun|dibuat|berdiri|jadi)";
+  "(?:dari|dr|sejak|daripada|dibanding|dibandingkan|kayak|kaya|se\\p{L}+|(?:yang|yg) \\p{L}+|dibangun|dibuat|berdiri|jadi|lahir|kelahiran)";
 const OTHER_YEAR = new RegExp(
   `(?<!${NUMBER} )\\b${YEAR}(?: (?:yang|yg|waktu|pas|saat|sampai|sampe)\\b|(?<!\\b${NOT_THEN} ${YEAR})\\b)`,
   "u",
@@ -749,6 +776,11 @@ const MIGHT_BE = new RegExp(
   "\\b(?:(?:takut|khawatir|kuatir|cemas)(?:nya)?(?: (?:nanti|nantinya|bakal|bakalan|akan))*" +
     `|(?:kalau|kalo|klo|bahaya|nanti|ntar)\\b.{0,40} (?:bisa|bs)) ada (?:(?:yang|yg|${NUMBER}|${OTHERS}) )*$`,
 );
+// But not where help does not come, or someone is in need already: "kalau ga cepat ditolong bisa ada yang meninggal".
+const IN_NEED = new RegExp(
+  `\\b(?:(?:${NO}|${NOT_YET}) (?:(?:cepat|cepet|segera|langsung|juga|sempat) )?di ?(?:tolong|jemput|evakuasi|bawa|selamatkan|bantu)` +
+    `|(?:${NO}|${NOT_YET}) (?:makan|minum)|kelaparan|kehausan|(?:di|ke) ?(?:atas )?(?:atap|genteng|loteng|plafon)|${DEEP})\\b`,
+);
 const ASKS_A_THING = new RegExp(`\\btolong (?:di ?)?(?:kasih|pasang|beri|buat)|\\b(?:${NO}) ada korban\\b`, "g");
 
 // "Anak saya hampir hanyut, untung ketolong tetangga": nothing happened, as long as it is told how well it ended, not of
@@ -802,14 +834,21 @@ const isOfOne = listed(
   "juga|pak|bu|barusan|tadi|pagi|siang|sore|malam|subuh|semalam|semalem|kemarin|kemaren|ternyata|memang|emang|akhirnya|sekarang",
   "yang|yg|itu|sakit|stroke|tua|kecil|bungsu|sulung|hamil|umur|usia|tahun|thn|bulan",
 );
-const isNeed = listed(
-  "obat|popok|pampers|susu|selimut|sembako|stok|persediaan|bekal|bensin|gas|pulsa|duit|bantuan|nasi|makan|minum|jatah|harapan|buat|untuk|bagi",
+const NEEDS =
+  "obat|insulin|oksigen|popok|pampers|susu|selimut|sembako|stok|persediaan|bekal|bensin|gas|pulsa|duit|uang|bantuan|nasi|bubur|makanan?|minum(?:an)?|jatah|harapan|air (?:minum|bersih)|baju|pakaian|tenda|kursi roda";
+const GOODS = "jualan|dagangan|buku|seragam|motor|mobil|warung";
+// "Makanan buat anak anak", "obat darah tinggi ibu saya", "air di rumah nenek": what is gone is theirs, and nobody of
+// them. "Obat habis bapak saya" tells of him.
+const OF_THINGS = new RegExp(
+  `(?<!\\p{L})(?:(?:(?:${NEEDS}|${GOODS})${ENDING}|buat|untuk|bagi)(?: (?:darah|tinggi|gula|jantung|asma|formula|bayi|ganti|hangat|sekolah|buat|untuk|bagi|dan|sama|hamil|(?:${KIN})${ENDING}|${SELF}))*` +
+    "|(?:air|banjir|genangan|lumpur|api|asap|sinyal|listrik)(?:nya)?(?: (?:di|dalam|depan|belakang|samping|sekitar|halaman|teras))* (?:rumah|rmh)) $",
+  "u",
 );
 // "Udah ketemu tapi udah ga ada".
 const FOUND_BUT = /\b(?:ketemu|ditemukan)\b.{0,12} (?:tapi|tp|tetapi|cuma|namun) $/;
 function isOfKin(told: readonly string[]): boolean {
   const at = told.findLastIndex((word) => !isSelf(word) && !isOfOne(word) && !isCount(word));
-  return isKin(told[at]) && !isNeed(told[at - 1]);
+  return isKin(told[at]) && !OF_THINGS.test(`${told.slice(0, at).join(" ")} `);
 }
 // Each word of the message that tells of a life at risk. One turn asks several times of the same message: it is read once.
 let last: { readonly message: string; readonly heard: readonly LifeWords[] } | undefined;
@@ -845,7 +884,7 @@ function heardIn(message: string): readonly LifeWords[] {
     const fled = FLED.test(before);
     if (inside && (fled || EVACUEES.test(before) || SHELTER.test(after)) && !FAILED.test(fled ? next : text)) return [];
     if (birth && !NO_WAY_OUT.test(text)) return [];
-    if (lifeless?.includes("gerak") && isGroundStill(told, wordsIn(next))) return [];
+    if (lifeless?.includes("gerak") && !UNDER_IT.test(after) && isGroundStill(told, wordsIn(next))) return [];
     if (self && !FELL.test(SHELTER.test(after) ? next : text)) return [];
     if (up && (!CALLED.test(text) || (isSelf(told.at(-1)) && isAnimal(told.at(-2))))) return [];
     if (up?.includes("tengah") && !/\btolong\b/.test(text)) return [];
@@ -874,7 +913,7 @@ function heardIn(message: string): readonly LifeWords[] {
     const sofar = text.slice(0, match.index);
     if (!word.held && isFeared(sofar, after)) return [];
     const mightBe = () => isFeared(sofar, after.replace(ASKS_A_THING, blank), MIGHT_BE);
-    const isUnlikely = !word.held && (isOfThen(before, next) || mightBe());
+    const isUnlikely = !word.held && (isOfThen(before, next) || (!IN_NEED.test(text) && mightBe()));
     if (dead === undefined) {
       // The word itself says that it is a person.
       const named =
@@ -948,10 +987,12 @@ const ENGINE_DEAD =
 // A call that is refused is none: "tidak perlu dijemput", "tidak ada warga yang minta dijemput". Not where one of them is
 // still to be fetched: "kami ga perlu dijemput, nenek saya saja".
 const REFUSED_CALL = new RegExp(
-  `(?<!\\p{L})(?:${NO}|${NOT_YET}|ndak|ora|bukan|jangan|usah) (?:ada (?:\\p{L}+ )?(?:yang|yg) )?(?:usah |mau )?(?:minta|butuh|perlu)(?: ${RESCUE})?(?!\\p{L})`,
+  `(?<!\\p{L})(?:${NO}|${NOT_YET}|ndak|ora|bukan|jangan|usah) (?:ada (?:\\p{L}+ )?(?:yang|yg) )?(?:usah |mau )?(?:minta|butuh|perlu) ${RESCUE}(?!\\p{L})`,
   "gu",
 );
-const BUT_ONE = new RegExp(`\\b${OTHERS}${ENDING}(?: (?:${SELF}))? (?:saja|aja|doang|dulu)\\b`);
+const BUT_ONE = new RegExp(
+  `\\b${OTHERS}${ENDING}(?: (?:${SELF}))? (?:saja|aja|doang|dulu|iya|(?:yang|yg) (?:harus|perlu|butuh))\\b`,
+);
 export function callsForRescue(message: string): boolean {
   const now = saidNow(message);
   const text = BUT_ONE.test(now) ? now : now.replace(REFUSED_CALL, blank);

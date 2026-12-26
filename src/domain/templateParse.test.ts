@@ -1190,6 +1190,21 @@ describe("reading a message with no model", () => {
     }
   });
 
+  test("a formal date is no other year, and its dead are of now", () => {
+    const formal =
+      "Pada tanggal 26 Desember tahun 2026 terjadi longsor yang mengakibatkan 2 orang meninggal dunia. Sekarang tidak ada korban hilang.";
+    expect(counts(formal)).toMatchObject({ dead: 2 });
+  });
+
+  test("the hurt told by a figure that can be read two ways ring as by a plain one", () => {
+    for (const words of ["tiga empat orang luka berat", "lima enam orang cedera kena seng"]) {
+      expect(read(words).lifeAtRisk, words).toBe(true);
+      expect(counts(words), words).not.toHaveProperty("injured");
+    }
+    for (const words of ["jam enam lima korban", "3 orang luka", "tiga empat rumah rusak"])
+      expect(read(words).lifeAtRisk, words).toBe(false);
+  });
+
   // What words tell of another year, or only fear.
   const calm = { language: "id", lifeAtRisk: false, fields: [] };
   test.each([
@@ -1258,6 +1273,14 @@ describe("reading a message with no model", () => {
     "longsor tahun lalu 2 orang tertimbun",
     "kok bisa ada yang hanyut",
     "kalau bisa ada yang jemput pak ibu saya hanyut",
+    "kalau ga cepat ditolong bisa ada yang meninggal",
+    "kalau tidak dijemput sekarang bisa ada yang tenggelam",
+    "nanti bisa ada yang mati, sudah 3 hari ga makan",
+    "nanti bisa ada yang mati kelaparan pak",
+    "bahaya pak bisa ada yang tenggelam, air sudah seleher",
+    "nanti malam bisa ada yang hanyut, kami masih di atap",
+    "anak saya kelahiran tahun 2019 hilang di kali",
+    "26 desember tahun 2026 ada yang hanyut",
   ])("rings whatever the model says of danger: %s", (text) => {
     expect(guessed(text, calm).lifeAtRisk).toBe(true);
   });

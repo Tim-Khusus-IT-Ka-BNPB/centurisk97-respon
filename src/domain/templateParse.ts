@@ -586,6 +586,9 @@ export function templateParse(message: MaskedText): unknown {
   // The dead told with a figure bring 112 and the alarm by that figure, for more of them than were told before.
   const { max } = fieldById("dead") as { readonly max: number };
   const counted = fields.some(({ field, value }) => field === "dead" && value !== "0" && Number(value) <= max);
-  const lifeAtRisk = callsForRescue(message) || risks.some(({ dead }) => !(dead && counted));
+  // So do the hurt by theirs, and where theirs can be read two ways: "tiga empat orang luka".
+  const hurt = String(victimWords(message));
+  const isRangeHurt = /luka|c[ei]dera/.test(hurt) && findNumbers(hurt).has(Number.NaN);
+  const lifeAtRisk = callsForRescue(message) || isRangeHurt || risks.some(({ dead }) => !(dead && counted));
   return { fields, hazardGuesses, lifeAtRisk, reply: null, topic: "disaster" };
 }
