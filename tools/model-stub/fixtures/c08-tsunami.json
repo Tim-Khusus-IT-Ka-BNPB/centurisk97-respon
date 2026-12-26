@@ -39,6 +39,18 @@
     }
   ],
   "final": {
+    "victims": {
+      "state": "value",
+      "value": "yes",
+      "origin": "quote",
+      "quote": "ada orang terjebak di atap"
+    },
+    "trapped": {
+      "state": "value",
+      "value": "seen",
+      "origin": "quote",
+      "quote": "ada orang terjebak di atap"
+    },
     "housesFlooded": {
       "state": "value",
       "value": 40,
