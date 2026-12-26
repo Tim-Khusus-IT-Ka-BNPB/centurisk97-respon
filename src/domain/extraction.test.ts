@@ -30,6 +30,51 @@ const EMPTY = {
   placeSearch: null,
 };
 
+test("salapan is eight in Minangkabau, whatever the model takes it for", () => {
+  const read = (language: string, message: string, value: string, indonesian: string) => {
+    const fields = [{ field: "missing", value, quote: message, quoteIndonesian: indonesian }];
+    const hazardGuesses = [
+      { hazardType: "landslide", confidence: 0.85 },
+      { hazardType: "flood", confidence: 0.9 },
+    ];
+    const answer = { language, indonesian, fields, hazardGuesses };
+    const { fields: kept, ...rest } = validateExtraction(answer, said(message), null);
+    return [
+      kept.missing?.kind === "count" && kept.missing.count,
+      kept.missing?.translation,
+      rest.indonesian,
+      rest.hazardGuesses[0]?.hazardType,
+    ];
+  };
+  const sure = "flood";
+  const eight = "yang hilang 8 orang";
+  expect(read("min", "nan hilang salapan urang", "9", "yang hilang 9 orang")).toEqual([8, eight, eight, sure]);
+  expect(read("min", "nan hilang salapan urang", "8", eight)).toEqual([8, eight, eight, sure]);
+  const inWords = "Yang hilang delapan orang";
+  expect(read("min", "nan hilang salapan urang", "9", "Yang hilang Sembilan orang")).toEqual([
+    8,
+    inWords,
+    inWords,
+    sure,
+  ]);
+  const eighty = "yang hilang 80 orang";
+  expect(read("min", "nan hilang salapan puluah urang", "90", "yang hilang 90 orang")).toEqual([
+    80,
+    eighty,
+    eighty,
+    sure,
+  ]);
+  // A nine that is told, a year, and the nine of Sundanese stay.
+  const nine = "yang hilang 9 orang, 8 rumah";
+  expect(read("min", "nan hilang sambilan urang, salapan rumah", "9", nine)).toEqual([9, nine, nine, sure]);
+  expect(read("min", "nan hilang 9 urang, salapan rumah", "9", nine)).toEqual([9, nine, nine, sure]);
+  const since = "yang hilang 8 orang sejak pukul 19.05";
+  expect(read("min", "nan hilang salapan urang", "8", since)).toEqual([8, since, since, sure]);
+  const plain = "yang hilang 9 orang";
+  expect(read("su", "nu leungit salapan urang", "9", plain)).toEqual([9, plain, plain, sure]);
+  expect(read("min", "nan hilang sambilan urang", "9", plain)).toEqual([9, plain, plain, sure]);
+});
+
 describe("model answer kept only where the reporter's words support it", () => {
   test.each([
     ["bukan meninggal", null, true, "dead"],

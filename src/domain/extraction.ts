@@ -326,12 +326,23 @@ function languageOf(value: unknown): Extraction["language"] {
   return MESSAGE_LANGUAGES.find((id) => id === value) ?? null;
 }
 
+// "Salapan" is eight in Minangkabau and nine in Sundanese, and the model takes one for the other. Where a nine is told
+// too, its figures stand.
+function inEights(answer: Readonly<Record<string, unknown>>, said: string): Readonly<Record<string, unknown>> {
+  if (answer.language !== "min" || !/\bsalapan\b/.test(said) || /9|\bsambilan\b/.test(said)) return answer;
+  return JSON.parse(
+    JSON.stringify(answer)
+      .replace(/(?<![\d.])9(?=0*(?!\d))/g, "8")
+      .replace(/sembilan/gi, "delapan"),
+  );
+}
+
 // Keeps from a model's answer only what the reporter's masked message supports. Everything
 // else, including any sentence the model wrote for the reporter, is dropped; the translation is kept
 // for the desk only.
 export function validateExtraction(output: unknown, message: MaskedText, hazardType: HazardTypeId | null): Extraction {
-  const answer = Object(output) as Readonly<Record<string, unknown>>;
   const said = folded(message);
+  const answer = inEights(Object(output), said);
   const hazardGuesses = guesses(answer.hazardGuesses);
   const allowed = new Map<string, Fillable>();
   // Before the hazard type is chosen a value of any type is kept; choosing the type drops what it rules out.
