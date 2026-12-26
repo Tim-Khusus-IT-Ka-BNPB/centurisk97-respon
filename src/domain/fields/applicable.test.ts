@@ -76,6 +76,18 @@ describe("fields that apply", () => {
     ]);
     expect(followUps({ injured: { state: "notYetKnown" } })).toEqual([]);
   });
+
+  test("a follow-up told in words shows while its parent is not counted, never beside a 0", () => {
+    const shown = (states: FieldStates) => ids(applicableFields(states)).filter((id) => id in states);
+    const shelters = { state: "value", value: "masjid al ikhlas", origin: "quote", quote: "ke masjid" } as const;
+    const roadPassable = { state: "value", value: "cutOff", origin: "quote", quote: "jalan putus" } as const;
+    expect(shown({ shelters, roadPassable })).toEqual(["shelters", "roadPassable"]);
+    const unknown = { state: "confirmedUnknown", origin: "quote", quote: "tidak tahu" } as const;
+    expect(shown({ displacedPeople: unknown, shelters })).toEqual(["displacedPeople", "shelters"]);
+    expect(shown({ displacedPeople: none, shelters })).toEqual(["displacedPeople"]);
+    // Not known is nothing told.
+    expect(shown({ shelters: { state: "notYetKnown" } })).toEqual([]);
+  });
 });
 
 describe("completeness", () => {

@@ -17,11 +17,17 @@ export function chosenHazardType(states: FieldStates): HazardTypeId | null {
 }
 
 // A parent opens its follow-ups when it holds a value: a count above 0, or a Ya. A 0 and a Tidak
-// are nones.
-const parentOpen = (states: FieldStates) => (field: FieldDefinition) =>
-  field.parent === undefined ||
-  states[field.parent as FieldId]?.state === "value" ||
-  (field.keptOnceAnswered === true && states[field.id as FieldId] !== undefined);
+// are nones, and close them. A follow-up told of a parent nobody counted ("ngungsi ke masjid") stays.
+const parentOpen = (states: FieldStates) => (field: FieldDefinition) => {
+  const parent = states[field.parent as FieldId]?.state;
+  const own = states[field.id as FieldId];
+  return (
+    field.parent === undefined ||
+    parent === "value" ||
+    (parent !== "none" && own?.state === "value") ||
+    (field.keptOnceAnswered === true && own !== undefined)
+  );
+};
 
 // Fields that apply to this draft: by hazard type, and a follow-up only when its parent opens it.
 export function applicableFields(states: FieldStates): readonly FieldDefinition[] {
