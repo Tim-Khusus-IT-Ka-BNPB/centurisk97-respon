@@ -361,6 +361,19 @@ describe("the same event", () => {
     });
   });
 
+  test("its time takes the place of none told, never of the reporter's own", () => {
+    const pickFrom = (eventTime: FieldState) =>
+      states(apply({ kind: "sameEvent" }, answer(["flood"]), with_({ eventTime }, { sameEvent })))?.eventTime;
+    const own = { ...timed, localTime: "05:00" };
+    const told: FieldState = { state: "value", value: own, origin: "quote", quote: "tadi jam 5 pagi" };
+    expect(pickFrom(told)).toEqual(told);
+    expect(pickFrom({ state: "confirmedUnknown", origin: "tappedOption" })).toEqual({
+      state: "value",
+      value: timed,
+      origin: "system",
+    });
+  });
+
   test("a report with no subtype or time gives only its kind", () => {
     expect(states(pick("drought"))).toEqual({ hazardType: tapped("drought") });
   });
