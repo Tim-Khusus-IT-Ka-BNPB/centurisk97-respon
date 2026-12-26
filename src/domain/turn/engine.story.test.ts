@@ -337,19 +337,35 @@ describe("a story applied", () => {
     test("it is asked where its words no longer tell it", () => {
       // 23.30 in Java is 01.30 in Papua, where this night or the one before could be meant.
       expect(place(tell("kemarin malam", "2026-11-19T23:30+07:00"), PAPUA)).toBeUndefined();
-      // Told by words put right since, or in a draft that kept no moment.
+      // Nor in a draft that kept no moment.
+      const { timeRead: _moment, ...old } = tell("tadi malam jam 10", "2026-11-19T09:00+07:00");
+      expect(place(old, PAPUA)).toBeUndefined();
+      expect(place(old, JAVA)).toEqual(old.states.eventTime);
+    });
+
+    test("put right by a second message, it is the day and the hour the two tell, by the clock of the place", () => {
       const told = tell("tadi malam jam 10", "2026-11-19T09:00+07:00");
       const corrected = tell("ralat jam 9 malam", "2026-11-19T09:01+07:00", null, told);
       expect(corrected.states.eventTime).toMatchObject({ value: { localDate: "2026-11-18", localTime: "21:00" } });
-      expect(place(corrected, PAPUA)).toBeUndefined();
       expect(place(corrected, JAVA)).toEqual(corrected.states.eventTime);
-      // The hour told before and the day put right: neither message tells both.
+      expect(place(corrected, PAPUA)).toMatchObject({
+        value: { localDate: "2026-11-18", localTime: "21:00", zone: "WIT" },
+        quote: "ralat jam 9 malam",
+      });
       const moved = tell("ralat, kejadiannya kemarin lusa", "2026-11-19T09:01+07:00", null, told);
       expect(moved.states.eventTime).toMatchObject({ value: { localDate: "2026-11-17", localTime: "22:00" } });
-      expect(place(moved, PAPUA)).toBeUndefined();
-      const { timeRead: _moment, ...old } = told;
-      expect(place(old, PAPUA)).toBeUndefined();
-      expect(place(old, JAVA)).toEqual(told.states.eventTime);
+      expect(place(moved, PAPUA)).toMatchObject({
+        value: { localDate: "2026-11-17", localTime: "22:00", zone: "WIT" },
+      });
+      // A day with no hour stays one.
+      const day = tell("banjir kemarin", "2026-11-19T09:00+07:00");
+      const earlier = tell("ralat, kejadiannya kemarin lusa", "2026-11-19T09:01+07:00", null, { ...day, told: [] });
+      expect(place(earlier, PAPUA)).toMatchObject({
+        value: { kind: "dateOnly", localDate: "2026-11-17", zone: "WIT" },
+      });
+      const refused = tell("bukan kemarin lusa, kejadiannya tadi", "2026-11-19T09:01+07:00", null, earlier);
+      expect(refused.states.eventTime).toMatchObject({ value: { kind: "dateOnly", localDate: "2026-11-19" } });
+      expect(refused.timeRead?.words).toBe("19/11/2026");
     });
 
     test("an hour gone by in the east alone is read there, and asked anywhere else", () => {
@@ -831,6 +847,15 @@ describe("a story applied", () => {
         day("2026-11-23"),
       ],
       ["a time long ago", { kind: "olderThan30Days" }, "ralat: kejadian kemarin", day("2026-11-22")],
+      [
+        "an hour alone, in the half of the day told",
+        hour("2026-11-22", "20:00"),
+        "eh salah, jam 9 deng",
+        hour("2026-11-22", "21:00"),
+      ],
+      ["an hour in words", hour("2026-11-22", "20:00"), "eh salah, jam sembilan", hour("2026-11-22", "21:00")],
+      ["half an hour in words", hour("2026-11-22", "06:00"), "ralat pukul setengah tujuh", hour("2026-11-22", "06:30")],
+      ["past midnight", hour("2026-11-21", "23:00"), "maaf salah, jam 1", hour("2026-11-22", "01:00")],
     ])("%s", (_, before, text, after) => {
       expect(apply(time(before), text, {}, {}, at)).toMatchObject({
         changed: ["eventTime"],
@@ -845,6 +870,7 @@ describe("a story applied", () => {
       ["when no date is told", hour("2026-11-22", "06:00"), "koreksi, tanggal lupa, tadi pagi 5 rumah"],
       ["when no time can be read", hour("2026-11-22", "06:00"), "ralat waktunya"],
       ["when the hour told is still to come", hour("2026-11-23", "06:00"), "ralat, jam 11 siang"],
+      ["when the hour nearest to it is", hour("2026-11-23", "10:00"), "eh salah, jam 3"],
       ["when an hour alone meets a time long ago", { kind: "olderThan30Days" }, "ralat, jam 8"],
       ["without words that put right", hour("2026-11-22", "06:00"), "kejadian hari ini jam 8"],
     ])("the time stays %s", (_, before, text) => {
@@ -880,6 +906,7 @@ describe("a story applied", () => {
       ["of something else leaves the time", "keliru, 5 meninggal, ambulans datang jam 8", "06:00"],
       ["after an hour that was not told leaves the time", "ralat, jam lupa, 5 meninggal, polisi datang jam 8", "06:00"],
       ["on its own is the time", "ralat jam 8, 5 meninggal", "08:00"],
+      ["in capitals is the time", "RALAT JAM 8, 5 meninggal", "08:00"],
       ["that comes first is the time", "jam 8, koreksi 5 meninggal", "08:00"],
       ["written without spaces is the time", "ralat 5 meninggal,jam8", "08:00"],
       ["said to be when it happened is the time", "ralat, 5 meninggal, kejadiannya jam 8", "08:00"],

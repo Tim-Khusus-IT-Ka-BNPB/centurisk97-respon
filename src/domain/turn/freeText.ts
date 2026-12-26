@@ -1,4 +1,4 @@
-import { checkEventTime, namesATime, parseEventTimeText } from "../eventTime";
+import { checkEventTime, namesATime, nearestHour, parseEventTimeText } from "../eventTime";
 import type { Extraction, QuotedValue } from "../extraction";
 import {
   countOf,
@@ -275,19 +275,24 @@ export const isCorrection = (message: string): boolean => CORRECTION.test(withou
 const NOT_SO = /\bbukan\b.*?(?=\b(?:tapi|tetapi|melainkan)\b|[,;]|\.(?!\d)|$)/gi;
 const REFUSES_TIME = /bukan (?:\p{L}+ )?(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\b/iu;
 // Words that say when it happened, not merely "tadi pagi saya salah tulis".
-const SAYS_HOUR = /\b(?:jam|pukul|pkl)\s*\d/i;
+const AN_HOUR =
+  "(?:jam|pukul|pkl)\\s*(?:\\d|(?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|setengah)\\b)";
+const SAYS_HOUR = new RegExp(`\\b${AN_HOUR}`, "i");
 // Beside another answer put right, an hour in the middle of a clause tells of something else: "ambulans datang jam 8".
-const HOUR_FIRST = /(?:^|[,.;:!]|\b(?:koreksi|ralat|keliru|salah|harusnya)) *(?:jam|pukul|pkl)\s*\d/i;
+const HOUR_FIRST = new RegExp(`(?:^|[,.;:!]|\\b(?:koreksi|ralat|keliru|salah|harusnya)) *${AN_HOUR}`, "i");
 const SAYS_WHEN = /\b(?:tanggal|tgl)\s*\d|\b(?:waktu|kejadian)(?:nya)?\b/i;
 // On the summary, words that say when it happened change the time without calling it wrong.
 const HAPPENED =
   /\b(?:(?:ke|ter)jadi(?:an)?(?:nya)?|waktunya) (?:\p{L}+ ){0,2}(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\b/iu;
 
+type TimeRead = Exclude<EventTimeValue, { readonly kind: "olderThan30Days" }>;
 const dayInWords = (localDate: string): string => localDate.split("-").reverse().join("/");
+const timeInWords = (time: TimeRead): string =>
+  dayInWords(time.localDate) + (time.kind === "dateTime" ? ` jam ${time.localTime}` : "");
 
-const timeIn = (words: string, context: AnswerContext): EventTimeValue | null => {
+const timeIn = (words: string, context: AnswerContext): TimeRead | null => {
   const read = parseEventTimeText(words, context.nowMs, context.zone);
-  return "value" in read ? read.value : null;
+  return "value" in read ? (read.value as TimeRead) : null;
 };
 
 // Words that tell of an hour still ahead in the west, and gone by in the east: seven in the morning, told in Papua at
@@ -298,23 +303,24 @@ const mayTellInTheEast = (words: string, content: DraftContent, { nowMs }: Answe
   (["WITA", "WIT"] as const).some((zone) => "value" in parseEventTimeText(words, nowMs, zone));
 
 // The time as corrected: null where the words tell none that can be read, undefined when they correct something else.
-// "Jam 8, bukan jam 6" keeps the day already told, and "kejadiannya kemarin" its hour.
+// "Jam 8, bukan jam 6" keeps the day already told, and the half of it, and "kejadiannya kemarin" its hour.
 function correctedTime(
   before: EventTimeValue | null,
   message: string,
   besideOthers: boolean,
   context: AnswerContext,
-): EventTimeValue | null | undefined {
+): TimeRead | null | undefined {
   const words = String(message.split(NOT_SO));
   const hour = SAYS_HOUR.test(words);
   const saysHour = besideOthers ? HOUR_FIRST.test(words) : hour;
   if (!saysHour && !SAYS_WHEN.test(words) && !message.match(NOT_SO)?.some(namesATime)) return undefined;
   const read = timeIn(words, context);
   if (before === null || before.kind === "olderThan30Days") return read;
-  if (read === null) return hour ? timeIn(`${dayInWords(before.localDate)} ${words}`, context) : null;
-  if (read.kind !== "dateOnly") return read;
-  const sameHour = { ...before, localDate: read.localDate };
-  return checkEventTime(sameHour, context.nowMs) === null ? sameHour : read;
+  const told = read ?? (hour ? timeIn(`${dayInWords(before.localDate)} ${words}`, context) : null);
+  if (told === null) return null;
+  const right = told.kind === "dateOnly" ? { ...before, localDate: told.localDate } : nearestHour(words, told, before);
+  if (checkEventTime(right, context.nowMs) === null) return right;
+  return told.kind === "dateOnly" ? told : null;
 }
 
 // On the summary and in a reopened group, words put right what was answered before.
@@ -398,7 +404,7 @@ export function applyStory(
   // A story that says when ("tadi malam jam 10") answers the time card too, and a correction the time told.
   const { eventTime, chronology } = content.states;
   const besideOthers = Object.keys(offered).some((id) => isSettled(content.states[id as FieldId]));
-  let time: EventTimeValue | null | undefined;
+  let time: TimeRead | null | undefined;
   let timeWords: string = words;
   if (!isDirect && !isSettled(eventTime)) {
     // "Bukan jam 7, tapi tadi jam 5" tells of five.
@@ -417,7 +423,7 @@ export function applyStory(
       ? correctedTime(timeIn(timeRead.words, { ...east, nowMs: timeRead.atMs }), words, besideOthers, east)
       : undefined;
   if (time) offered.eventTime = { state: "value", value: time, origin: "quote", quote: message };
-  const told = offered.eventTime as { readonly value: EventTimeValue } | undefined;
+  const told = offered.eventTime as { readonly value: TimeRead } | undefined;
   const alone = JSON.stringify(told?.value) === JSON.stringify(timeIn(timeWords, context));
   const corrected =
     onReview || (correction && Object.keys(offered).some((id) => isSettled(content.states[id as FieldId])));
@@ -479,9 +485,10 @@ export function applyStory(
   const aboutMissing = isHeard ? onlyMissing(words) && (!lifeHeard || heardMissing === true) : heardMissing === true;
   let kept: Pick<DraftContent, "timeRead"> = {};
   const typed = { atMs: context.nowMs, quote: message };
-  if (told !== undefined) kept = { timeRead: alone ? { words: timeWords, atMs: context.nowMs } : null };
-  else if (right?.kind === "dateTime")
-    kept = { timeRead: { words: `${dayInWords(right.localDate)} jam ${right.localTime}`, ...typed } };
+  // One put together from two messages is kept as its day and hour.
+  if (told !== undefined)
+    kept = { timeRead: { words: alone ? timeWords : timeInWords(told.value), atMs: context.nowMs } };
+  else if (right?.kind === "dateTime") kept = { timeRead: { words: timeInWords(right), ...typed } };
   // The hour told was wrong, and no other can be read: it is asked.
   else if (right === null && namesATime(words)) kept = { timeRead: null };
   else if (!isDirect && !timeRead && mayTellInTheEast(timeWords, content, context))

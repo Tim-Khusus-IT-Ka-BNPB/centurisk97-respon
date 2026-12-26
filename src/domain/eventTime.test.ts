@@ -5,6 +5,7 @@ import {
   localClock,
   localDate,
   namesATime,
+  nearestHour,
   parseEventTimeText,
   provinceZone,
   zoneOffsetMs,
@@ -735,6 +736,33 @@ describe("event time from typed words", () => {
 
   test("the date words are not read as an hour", () => {
     expect(value("19.11.2026")).toEqual({ value: { kind: "dateOnly", localDate: "2026-11-19", zone: "WIB" } });
+  });
+});
+
+describe("an hour put right with no part of the day beside it", () => {
+  const at = (localTime: string) => ({ kind: "dateTime", localDate: "2026-11-18", localTime, zone: "WIB" }) as const;
+  test.each([
+    ["eh salah, jam 9 deng", "09:00", "20:00", "2026-11-18 21:00"],
+    ["jam 8.30", "08:30", "19:00", "2026-11-18 20:30"],
+    ["jam 12", "12:00", "23:00", "2026-11-19 00:00"],
+    ["jam 1", "01:00", "23:00", "2026-11-19 01:00"],
+    ["jam 11", "11:00", "00:30", "2026-11-17 23:00"],
+    ["jam 11", "11:00", "15:00", "2026-11-18 11:00"],
+    ["jam 7", "07:00", "09:00", "2026-11-18 07:00"],
+    ["jam 12", "12:00", "11:00", "2026-11-18 12:00"],
+    // Six hours either way, it is as read.
+    ["jam 3", "03:00", "09:00", "2026-11-18 03:00"],
+    ["jam 9 pagi", "09:00", "20:00", "2026-11-18 09:00"],
+    ["jam 09.00", "09:00", "20:00", "2026-11-18 09:00"],
+    ["jam 13", "13:00", "02:00", "2026-11-18 13:00"],
+  ])("%s, read as %s, after %s", (words, read, before, expected) => {
+    const near = nearestHour(words, at(read), at(before));
+    expect(`${near.localDate} ${near.localTime} ${near.zone}`).toBe(`${expected} WIB`);
+  });
+
+  test("is as read after a day with no hour", () => {
+    const day = { kind: "dateOnly", localDate: "2026-11-18", zone: "WIB" } as const;
+    expect(nearestHour("jam 9", at("09:00"), day)).toEqual(at("09:00"));
   });
 });
 

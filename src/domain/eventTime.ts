@@ -345,6 +345,20 @@ function timeTold(words: string, writtenMs: number | null, localNowMs: number): 
   return { date: dateTold(said, writtenMs, time, localNowMs, midnight), time };
 }
 
+type AtHour = Extract<EventTimeValue, { readonly kind: "dateTime" }>;
+// The hour nearest to the one told before, where it is put right with no part of the day beside it: "eh salah, jam 9",
+// after eight at night, is nine at night.
+export function nearestHour(text: string, read: AtHour, before: EventTimeValue): AtHour {
+  const words = dayWords(text);
+  const { hour, whole } = hourIn(words) as HourTold;
+  if (before.kind !== "dateTime" || whole || hour > 12 || partsOf(words).length > 0) return read;
+  const held = Number(before.localTime.slice(0, 2));
+  let near = (hour % 12) - 12;
+  while (near + 6 < held) near += 12;
+  const localMs = Date.parse(read.localDate) + near * HOUR_MS;
+  return { ...read, localDate: isoDate(localMs), localTime: `${pad((near + 24) % 24)}${read.localTime.slice(2)}` };
+}
+
 export type ParsedEventTime = { readonly value: EventTimeValue } | { readonly error: "dateRequired" | EventTimeError };
 
 // Reads an event time from typed words. The date is required; the hour is optional and never guessed.
