@@ -39,6 +39,8 @@ describe("numbers stated in a text", () => {
       "satu orangpun",
     ])
       expect(numbers(`tidak ada ${text} yang hilang`), text).toEqual([]);
+    expect(numbers("tidak ada seorang pun hilang, satu pun luka")).toEqual([]);
+    expect(numbers("dua puluh satu orang pun mengungsi")).toEqual([21]);
     expect(numbers("21 orang pun mengungsi")).toEqual([21]);
     expect(numbers("satu orang punya perahu")).toEqual([1]);
   });

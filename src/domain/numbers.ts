@@ -74,7 +74,7 @@ export function findNumbers(text: string): ReadonlySet<number> {
   const words = folded(text);
   const found = new Set<number>();
   const digits = words
-    .replace(NO_FIGURE, " ")
+    .replace(NO_FIGURE, "")
     .replace(THOUSANDS_DOT, "$1")
     .replace(DIGITS_THEN_WORD, (_match, numeral: string, word: string) =>
       String(Number(numeral.replace(",", ".")) * (WORD_FACTOR[word] as number)),

@@ -924,15 +924,24 @@ describe("reading a message with no model", () => {
     ["evakuasi tanpa satu korban jiwa", {}],
     // The none is of the word before it.
     ["yang luka tidak ada satu orang meninggal", { dead: 1 }],
+    ["listrik tidak ada satu orang meninggal", { dead: 1 }],
+    ["bantuannya belum ada seorang warga meninggal", { dead: 1 }],
+    ["warga lain tidak ada 12 orang meninggal", { dead: 12 }],
+    ["warga lain tidak ada 21 orang meninggal", { dead: 21 }],
     ["korban tidak ada 2 rumah roboh, satu orang luka", { injured: 1 }],
     // One and one more are two.
     ["seorang ibu, seorang anak meninggal", {}],
     ["seorang ibu, seorang anak, seorang bayi meninggal", {}],
     ["2 ibu, 1 anak meninggal", {}],
+    ["seorang nenek, seorang anak meninggal", {}],
+    ["meninggal seorang ibu, seorang anak", {}],
     ["seorang ibu meninggal, seorang anak meninggal", {}],
     ["seorang meninggal, seorang luka", { dead: 1, injured: 1 }],
     ["seorang ibu luka, seorang anak meninggal", { dead: 1, injured: 1 }],
     ["5 rumah roboh, 2 anak meninggal", { dead: 2 }],
+    ["seorang ibu, 2 rumah rusak berat", { housesHeavy: 2 }],
+    ["seorang ibu, 2 meninggal", { dead: 2 }],
+    ["20 orang, 2 anak meninggal", { dead: 2 }],
   ])("one person told of as seorang is a figure: %s", (text, told) => {
     expect(counts(text)).toEqual(told);
   });

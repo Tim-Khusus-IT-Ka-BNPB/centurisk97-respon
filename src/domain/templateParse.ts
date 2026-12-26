@@ -237,7 +237,7 @@ function toldBy(text: string, match: RegExpExecArray): Told {
   const isOfNone =
     isOfFamilies ||
     (ONE.test(String(before)) && OF_NOBODY.test(earlier)) ||
-    (counted && KIN.test(String(unit)) && LISTED.test(earlier)) ||
+    (KIN.test(String(unit)) && LISTED.test(earlier)) ||
     (counted && MORE_OF_THEM.test(earlier) && /\blain/.test(match[0])) ||
     (counted && WITH_ANOTHER.test(earlier) && (WITH_ONE.test(earlier) || KIN.test(String(unit)))) ||
     NONE_TOLD.test(text.slice(end)) ||
@@ -287,13 +287,17 @@ const STANDS_ALONE =
   /(?:^|[,.;:!?] ?|\b(?:ada|banjir|bandang|longsor|gempa|kebakaran|besar|tolong|sudah|udah|info|dan|roboh|korban|yang|yg) )$/;
 const YEAR = /^(?:19|20)\d\d$/;
 const OF_A_DATE = new RegExp(`\\b(?:${MONTH}) $`);
-// "Tidak ada seorang yang meninggal", "tanpa satu korban jiwa", but not "yang luka tidak ada satu orang meninggal".
+// "Tidak ada seorang yang meninggal", "tanpa satu korban jiwa", but not "listrik tidak ada satu orang meninggal".
 const ONE = /^(?:seorang|satu|1)$/;
-const OF_NOBODY = new RegExp(`(?<!\\b(?:${WORDS_COUNTED}) )\\b(?:(?:${NO}|${NOT_YET}) ada|tanpa|tiada|gada|gaada) $`);
+const LACKED =
+  "listrik|lampu|sinyal|jaringan|internet|air|bersih|bantuan|makanan|logistik|obat|tenda|selimut|bbm|perahu|ambulans?|mobil|alat(?: berat)?|akses|kabar|petugas|relawan|sar|bpbd";
+const OF_NOBODY = new RegExp(
+  `(?<!\\b(?:${WORDS_COUNTED}|${LACKED})(?:nya)? )\\b(?:(?:${NO}|${NOT_YET}) ada|tanpa|tiada|gada|gaada) $`,
+);
 // "1 ibu dan 2 anak meninggal", "suami istri 2 anak meninggal": three or four of them.
 const KIN = new RegExp(`^(?!(?:${CROWDS})\\b)(?:${PEOPLE})`);
 // "Seorang ibu, seorang anak meninggal": two of them.
-const LISTED = new RegExp(`${NUMBER} (?!(?:${CROWDS})\\b)(?:${PEOPLE}), $`);
+const LISTED = new RegExp(`${NUMBER} (?!(?:${CROWDS})\\b)(?:${PEOPLE}|${OTHERS}), $`);
 const WITH_ONE = /\b(?:dan|sama|dengan|dgn|beserta|serta|bareng) $/;
 // "Kakek umur 70 dan 2 orang lain meninggal", but not "seorang tewas dan 4 lainnya luka".
 const MORE_OF_THEM = new RegExp(`(?<!\\b(?:${WORDS_COUNTED})) dan $`);
@@ -302,7 +306,7 @@ const WITH_ANOTHER = new RegExp(
     `|(?<!\\b(?:${WORDS_COUNTED}) ${NUMBER} )\\b(?:${OTHERS}|dewasa)(?:nya|ku)? (?:dan|sama|dengan|dgn|beserta|serta|bareng) )$`,
 );
 const AND_KIN = new RegExp(
-  `^ (?!(?:${CROWDS})\\b)(?:${PEOPLE})(?:,? (?:dan|sama))? ${NUMBER} (?!(?:${CROWDS})\\b)(?:${PEOPLE})\\b`,
+  `^ (?!(?:${CROWDS})\\b)(?:${PEOPLE}),?(?: (?:dan|sama))? ${NUMBER} (?!(?:${CROWDS})\\b)(?:${PEOPLE})\\b`,
 );
 // "Seorang warga meninggal 4 lainnya luka", "kakek meninggal 3 cucunya luka": the figure is of those others.
 const OF_OTHERS = new RegExp(`^ (?:lain|lainnya|lagi|(?!(?:${CROWDS}|jiwa)\\b)${OTHERS}(?:nya|ku)?)\\b`);
