@@ -389,7 +389,7 @@ const BESIDE_A_PART = new RegExp(
 // "pukul dua belasan". "Setengah dua meter" is no hour.
 const UNIT_WORD = "(?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)";
 const IN_WORDS =
-  `(?:(${UNIT_WORD} puluh(?: ${UNIT_WORD})?)|` +
+  `(?:(${UNIT_WORD} puluh(?: ${UNIT_WORD}(?! (?:belas|puluh)))?)|` +
   `(${UNIT_WORD} belas|sepuluh|sebelas|${UNIT_WORD}(?! (?:belas|puluh)))(?:an)?)\\b`;
 const COUNTS =
   "(?! ?(?:orang|org|warga|jiwa|kk|anak|korban|rumah|rmh|kampung|desa|dusun|rt|meter|m|cm|km|jam|hari|minggu|bulan)\\b)";
@@ -410,6 +410,12 @@ function minutesBeside(_: string, jam: string, hour: string, beside: string, min
   const before = Number(hour) === 1 ? 12 : Number(hour) - 1;
   return beside === "kurang" ? `${jam} ${before}.${60 - past}` : `${jam} ${hour}.${pad(past)}`;
 }
+// "Jam enam tiga puluh", and not "jam enam tiga puluh orang hanyut" nor "tiga puluh dua".
+const MINUTES_IN_WORDS = new RegExp(
+  `\\b((?:jam|pukul|pkl) \\d{1,2}) (tiga puluh|lima belas|empat puluh lima)\\b${COUNTS}` +
+    `(?! (?:${UNIT_WORD}|yang|hanyut|h?ilang|meninggal|tewas|mati|(?:ter)?luka|selamat|terjebak|mengungsi)\\b)`,
+  "g",
+);
 // "Setengah 12" is half past eleven.
 const HALF_PAST = /\bsetengah (\d{1,2})\b/g;
 const dayWords = (text: string) =>
@@ -417,6 +423,7 @@ const dayWords = (text: string) =>
     .replace(BESIDE_A_PART, "")
     .replace(HOUR_IN_WORDS, digits)
     .replace(HALF_IN_WORDS, digits)
+    .replace(MINUTES_IN_WORDS, (_, hour: string, minutes: string) => `${hour}.${digits(minutes, minutes)}`)
     .replace(BESIDE_HOUR, minutesBeside)
     .replace(HALF_PAST, (_, hour) => `${(Number(hour) + 11) % 12 || 12}.30`);
 

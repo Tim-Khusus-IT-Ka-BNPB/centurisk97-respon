@@ -664,6 +664,27 @@ describe("event time from typed words", () => {
     expect(read("semalam jam dua belas lewat lima")).toBe(`${TODAY} 00:05`);
   });
 
+  test("minutes told in words right after the hour go with it, and what is counted there does not", () => {
+    const read = typedAt("09:00");
+    for (const [words, told] of [
+      ["tadi pagi jam enam tiga puluh longsor", `${TODAY} 06:30`],
+      ["tadi pagi jam 6 tiga puluh", `${TODAY} 06:30`],
+      ["tadi pagi pukul enam lima belas menit", `${TODAY} 06:15`],
+      ["tadi pagi pkl enam empat puluh lima air naik", `${TODAY} 06:45`],
+      ["kemarin jam empat belas tiga puluh", `${DAY_BEFORE} 14:30`],
+      ["kemarin jam dua puluh tiga puluh", `${DAY_BEFORE} 20:30`],
+      ["kemarin jam dua puluh lima belas", `${DAY_BEFORE} 20:15`],
+      ["kemarin malam jam tujuh tiga puluh", `${DAY_BEFORE} 19:30`],
+      ["tadi pagi jam enam, tiga puluh hanyut", `${TODAY} 06:00`],
+      ["tadi pagi jam enam tiga puluh orang hanyut", `${TODAY} 06:00`],
+      ["tadi pagi jam enam tiga puluh meninggal", `${TODAY} 06:00`],
+      ["tadi pagi jam enam tiga puluh yang hilang", `${TODAY} 06:00`],
+      ["tadi pagi jam enam lima belas rumah roboh", `${TODAY} 06:00`],
+      ["tadi pagi jam enam tiga puluh dua hanyut", `${TODAY} 06:00`],
+    ] as const)
+      expect(read(words), words).toBe(told);
+  });
+
   test("the day someone fell ill or last ate is not the day it happened", () => {
     const read = typedAt("09:00");
     for (const words of [
