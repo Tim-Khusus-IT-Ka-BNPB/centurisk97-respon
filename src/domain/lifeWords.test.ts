@@ -957,6 +957,20 @@ describe("words of a life at risk, read by code", () => {
     "bapak hanyut hampir selamat",
     "tahun lalu 5 orang meninggal skrg 2 orang meninggal lagi",
     "rumah hampir roboh ibu saya terjebak, untung ada perahu",
+    // Found, but not all of them, not whom it names, or it is the water that is back.
+    "yang hilang 3 sudah ketemu 2",
+    "3 hilang 2 sudah ketemu",
+    "3 orang hanyut 1 udah ketemu",
+    "anak saya hilang 2 udah ketemu",
+    "yang hilang 5 2 sudah ketemu",
+    "yang hilang 5, 2 sudah ketemu",
+    "yang hilang 2 belum ketemu",
+    "yang hilang 2 udah ketemu 1 lagi belum",
+    "2 orang terjebak air sudah balik naik",
+    "2 orang terjebak air sudah balik tinggi",
+    "2 orang terjebak air sudah balik deras",
+    "2 orang terjebak air sudah balik arah",
+    "2 orang terjebak air sudah balik lagi",
   ])("%s tells of one", (line) => {
     expect(lifeWords(line)).not.toEqual([]);
   });
@@ -1509,6 +1523,13 @@ describe("words of a life at risk, read by code", () => {
     "saya hampir hanyut selamat",
     // Of last year, whatever else the clause tells.
     "tahun lalu 5 orang meninggal disini krn banjir skrg air udah masuk rumah lagi",
+    // The two who were missing are the two who are found, and whoever is back is not away.
+    "alhamdulillah yg hilang 2 udah ketemu selamat semua, air udah surut",
+    "2 org yg ilang tadi udah balik ke rumah",
+    "yang hilang dua org sudah ketemu",
+    "yang hilang 12 anak sudah ketemu",
+    "yang hilang 2, sudah ketemu semua",
+    "bapak hanyut udah balik",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });

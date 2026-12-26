@@ -370,9 +370,10 @@ function denied(before: string, after: string): boolean {
 const CLAUSE = /[,.;:!?]/;
 const SAFE =
   "(?:(?:sudah|udah|udh|sdh|dah|telah|berhasil)(?: (?:pada|bisa|berhasil|semua|semuanya))*|semua(?:nya)?) " +
-  "(?:selamat|aman|diselamatkan|dievakuasi|ketemu|ditemukan|dibebaskan|dikeluarkan|keluar|kluar|klr|pulang)";
+  "(?:selamat|aman|diselamatkan|dievakuasi|ketemu|ditemukan|dibebaskan|dikeluarkan|keluar|kluar|klr|pulang|balik(?! (?:naik|tinggi|deras|arah)))";
 const SAFE_AFTER = new RegExp(`\\b${SAFE}\\b`);
 const SAFE_BEFORE = new RegExp(`\\b${SAFE}(?: (?:semua|semuanya|warga|orang|korban|yang|yg|tadi))* $`);
+const HOW_MANY = new RegExp(`^ ${NUMBER}(?: ${OTHERS})?(?![a-z\\d])`);
 const NOT_ALL = new RegExp(`^ ${NUMBER}\\b|\\b(?:kecuali|tinggal|sisa|sisanya|lagi|lainnya)\\b`);
 
 // Of the others, or of what was theirs: "yang lain sudah selamat", "di atap cucunya sudah dievakuasi", "perahunya sudah
@@ -406,10 +407,12 @@ function safeAgain(before: string, after: string, word: Word): boolean {
   if (!word.found && SAFE_BEFORE.test(before)) return true;
   const safe = SAFE_AFTER.exec(after);
   if (safe === null) return false;
-  const between = after.slice(0, safe.index);
-  const rest = after.slice(safe.index + safe[0].length);
   const told = wordsOf(before);
-  const isOne = told.some((one) => isOther(one) && !isCrowd(one)) && !told.some(isCount);
+  const isCounted = told.some(isCount);
+  const isOne = told.some((one) => isOther(one) && !isCrowd(one)) && !isCounted;
+  // "Yang hilang 2 sudah ketemu": the two are the missing, where no other figure and nobody in particular is told.
+  const between = after.slice(0, safe.index).replace(isCounted || isOne ? /$/ : HOW_MANY, "");
+  const rest = after.slice(safe.index + safe[0].length);
   return (
     thingBefore(wordsOf(between), word) === null &&
     !OF_OTHERS.test(between) &&
