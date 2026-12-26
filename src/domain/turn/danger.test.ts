@@ -338,6 +338,35 @@ describe("each thing that a sceptic found", () => {
     expect(told(slope, easing).states.currentState).toEqual(tapped("over"));
   });
 
+  test("a figure put right beside one more of someone else", () => {
+    const one = (id: "dead" | "missing" | "injured", quote: string) => ({ [id]: count(1, quote) });
+    for (const [first, id, words, fields] of [
+      [
+        dead,
+        "dead",
+        "ralat yang meninggal 1 yang 1 lagi luka berat",
+        { ...one("dead", "yang meninggal 1"), ...one("injured", "1 lagi luka berat") },
+      ],
+      [
+        dead,
+        "dead",
+        "salah pak 1 meninggal 1 lagi pingsan",
+        { ...one("dead", "1 meninggal"), ...one("injured", "1 lagi pingsan") },
+      ],
+      [lost, "missing", "ralat pak yang hilang 1, 1 lagi ada di rumah saudara", one("missing", "yang hilang 1")],
+    ] as const)
+      for (const from of [draft(chat(first).states, {}, chat(first)), summaryOf(chat(first))]) {
+        const after = told(from, [words, { correction: true, fields }]);
+        expect(after.states[id], words).toMatchObject({ value: 1 });
+        expect(rings(after)).toBe(true);
+        // One more is one more, whatever the SI makes of it.
+        const more = `tambah 1 orang ${id === "dead" ? "meninggal" : "hilang"} lagi`;
+        const read = { correction: true, fields: one(id, more.replace("tambah ", "").replace(" lagi", "")) };
+        expect(told(from, [more, read]).states[id], more).toMatchObject({ value: 2 });
+        expect(told(from, [more, read]).lifeHeard).toBe(true);
+      }
+  });
+
   test("a none that is not taken stays in the story", () => {
     const words = "ga ada yg meninggal";
     const story = (from: TurnDraft) => told(from, zero("dead", words)).states.chronology;

@@ -480,7 +480,10 @@ export function applyStory(
     const before = countOf(held) ?? 0;
     const { count } = value as { readonly count: number };
     // Beside a figure told before, how many more is no figure of all: the one told stands, and the words are the story's.
-    if (before > 0 && tellsMoreOf(words, count)) {
+    // But "ralat, yang meninggal 1, yang 1 lagi luka berat" is of someone else.
+    const tellsMore = (part: string) => tellsMoreOf(part, count);
+    const isOfElse = correction && folded(words).split(folded(quote)).some(tellsMore);
+    if (before > 0 && tellsMore(words) && !isOfElse) {
       moreAtRisk ||= RISK_COUNTS.includes(fieldId);
       continue;
     }
