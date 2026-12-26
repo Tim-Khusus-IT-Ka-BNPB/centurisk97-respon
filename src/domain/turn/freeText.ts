@@ -14,7 +14,7 @@ import { type FieldId, fieldById } from "../fields/catalogue";
 import { changesNews, isLocked } from "../followUp";
 import type { HazardTypeId } from "../hazards";
 import type { FieldError } from "../identityForm";
-import { lifeWords } from "../lifeWords";
+import { asksForHelpNow, lifeWords } from "../lifeWords";
 import { LENGTHS } from "../limits";
 import { type MaskedText, withoutTokens } from "../masking";
 import { isCorrecting, refusedFields, tellsMoreOf, withoutRefused } from "../templateParse";
@@ -45,8 +45,24 @@ const CANCEL_WORDS = new RegExp(
     "(?:batal(?:kan|in)?(?: lapor(?:an(?:nya)?)?)?|cancel|hapus laporan(?:nya)?|(?:tidak |gak?)jadi(?: lapor)?)" +
     "(?: (?:saja|aja|pak|bu|min|kak|mas|mbak|ya|dong|deh|saya|ini|maaf))*$",
 );
-// Matched after tidy(), which leaves one space between words.
-const STATUS_WORDS = /^(?:cek )?status(?: laporan(?: saya)?)?$/i;
+// "Cek status", and a question about one's own report: "laporan saya kemarin udah diproses belum pak?". Any other word
+// may tell something, so the line is read as the story.
+const STATUS_WORDS = /^(?:cek )?status$/;
+const ASKS_STATUS =
+  /\b(?:(?:status|kabar|perkembangan)(?:nya)?|gimana|gmn|bagaimana|sampai mana|di(?:proses|terima|baca|tanggapi|tindaklanjuti))\b/;
+const ONLY_STATUS = new RegExp(
+  `^(?:${[
+    "laporan(?:ku|nya)?|cek|status(?:nya)?|kabar(?:nya)?|perkembangan(?:nya)?|gimana|gmn|bagaimana|sampai|mana|apa(?:kah)?",
+    "di(?:proses|terima|baca|tindaklanjuti|tanggapi)|sudah|udah|udh|sdh|belum|blm|tidak|gak?|kemarin|kemaren|tadi",
+    "saya|aku|kami|yang|yg|mau|tanya|halo|maaf|permisi|tolong|ya|dong|sih|pak|bu|kak|mas|mbak|min|admin|sigap",
+  ].join("|")})$`,
+);
+function asksStatus(text: string): boolean {
+  const words = wordsOf(text);
+  const said = words.join(" ");
+  if (STATUS_WORDS.test(said)) return true;
+  return /\blaporan/.test(said) && ASKS_STATUS.test(said) && words.every((word) => ONLY_STATUS.test(word));
+}
 // A wish to add a photo or video: "mau foto", "tambahkan foto kejadian", "2 orang luka, saya kirim fotonya".
 const PHOTO_WORDS = /\b(?:foto|gambar|video)(?:nya)?\b/i;
 // "Kirim", "mengirimkan", "ngirim", "nambahin", "lampirkan".
@@ -80,10 +96,10 @@ export function classifyFreeText(text: string): FreeTextKind {
   const words = tidy(text).replace(/[.!]+$/, "");
   if (BACK_WORDS.test(words)) return { kind: "back" };
   if (CANCEL_WORDS.test(wordsOf(spoken(text)).join(" "))) return { kind: "cancel" };
-  if (STATUS_WORDS.test(words)) return { kind: "status" };
+  if (asksStatus(text)) return { kind: "status" };
   if (onlyWishesPhoto(words)) return { kind: "photos" };
   // Someone in danger is never turned away: "jelaskan bagaimana cara keluar, saya terjebak".
-  const topic = lifeWords(text).length > 0 ? null : topicGate(text);
+  const topic = lifeWords(text).length > 0 || asksForHelpNow(text) ? null : topicGate(text);
   return topic ? { kind: "refused", topic } : { kind: "story" };
 }
 
@@ -132,7 +148,9 @@ export function isChatter(question: Question, text: string): boolean {
   if (question.kind === "textQuestion") return false;
   if (question.kind === "numberForm" && NONE_WORDS.test(spoken(text))) return false;
   if (question.kind === "eventTime" && namesATime(text)) return false;
-  return toSigap(text) === "chatter" || (question.kind !== "summary" && isRemark(text) && longWords(text).length < 2);
+  if (toSigap(text) === "chatter") return true;
+  // Photos have a card of their own, still to come: a wish for it tells nothing either.
+  return question.kind !== "summary" && ((isRemark(text) && longWords(text).length < 2) || onlyWishesPhoto(text));
 }
 
 // The words of a line that may tell something: a shorter one is mostly "di" or "pak".

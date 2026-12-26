@@ -80,6 +80,15 @@ describe("words to Sigap himself", () => {
       expect(isRemark(text)).toBe(false);
   });
 
+  test("a wish to send a photo and nothing else tells nothing, on any question before its card comes back at the review", () => {
+    for (const text of ["mau kirim foto boleh?", "tambah foto"]) {
+      expect(isChatter({ kind: "place" }, text)).toBe(true);
+      expect(isChatter(summary, text)).toBe(false);
+      expect(isChatter({ kind: "textQuestion", fieldId: "schoolNames" }, text)).toBe(false);
+    }
+    expect(isChatter({ kind: "place" }, "ada foto jenazah")).toBe(false);
+  });
+
   test("are none where they answer the card", () => {
     const figures = { kind: "numberForm", groupId: "victims", fieldIds: ["dead"] } as const;
     const time = { kind: "eventTime" } as const;

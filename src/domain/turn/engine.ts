@@ -4,6 +4,7 @@ import type { PlaceValue } from "../fieldState";
 import type { GroupId } from "../fields/catalogue";
 import { changesNews } from "../followUp";
 import type { FieldError } from "../identityForm";
+import { asksForHelpNow } from "../lifeWords";
 import { BACK_STEPS } from "../limits";
 import type { MaskedText } from "../masking";
 import { OFF_TOPIC_LIMIT, type TopicVerdict } from "../topicGate";
@@ -114,11 +115,12 @@ function goBack(draft: TurnDraft): TurnOutcome {
   return settle({ ...draft, ...previous, backStack: draft.backStack.slice(0, -1) }, []);
 }
 
-// A refusal at the review is not counted: the reporter is finishing a report, not wandering off.
-function refuse(draft: TurnDraft, topic: TopicVerdict): TurnOutcome {
-  const counted = currentQuestion(draft).kind !== "summary";
+// Orders and requests for data count toward templates only, but not at the review: the reporter is finishing a report,
+// not wandering off.
+function refuse(draft: TurnDraft, topic: TopicVerdict, counts = true, beside: TurnNotice[] = []): TurnOutcome {
+  const counted = counts && currentQuestion(draft).kind !== "summary";
   const offTopicCount = draft.offTopicCount + (counted ? 1 : 0);
-  const notices: TurnNotice[] = [{ kind: "refusal", copyKey: `refusal.${topic}` }];
+  const notices: TurnNotice[] = [{ kind: "refusal", copyKey: `refusal.${topic}` }, ...beside];
   const templatesOnly = draft.templatesOnly || offTopicCount >= OFF_TOPIC_LIMIT;
   if (templatesOnly && !draft.templatesOnly) notices.push({ kind: "refusal", copyKey: "refusal.templatesOnly" });
   return settle({ ...draft, offTopicCount, templatesOnly, content: { ...draft.content, danger: null } }, notices);
@@ -176,19 +178,23 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       const kept = Object.keys(input.extraction.fields).length + input.extraction.hazardGuesses.length;
       const { topic } = input.extraction;
       const photos = question.kind === "summary" && input.wishesPhoto === true;
+      // Attacked at home is no disaster, and 112 is still the number that helps.
+      const help: TurnNotice[] = asksForHelpNow(input.message) ? [{ kind: "lifeLine" }] : [];
       if (topic !== "disaster" && kept === 0) {
         // A photo asked for in idle words is still a photo asked for.
         if (photos && topic === "offTopic") return settle(remembered(draft, withPhotosAgain(draft.content)), []);
-        // Once a story has begun, a line that sounds like none is a piece of it: "anak saya tadi main di kali".
-        const isPiece = topic === "offTopic" && (draft.content.told ?? []).length > 0;
-        if (!isPiece) return refuse(draft, topic === "dataRequest" ? "dataRequest" : "offTopic");
+        // Once a story has begun, a line that sounds like none is a piece of it: "anak saya tadi main di kali". Before
+        // that, idle words are not counted: a danger told after three greetings must still be read.
+        const isIdle = topic === "offTopic";
+        if (!isIdle || (draft.content.told ?? []).length === 0)
+          return refuse(draft, topic === "dataRequest" ? "dataRequest" : "offTopic", !isIdle, help);
       }
       const result = applyStory(question, draft.content, input.message, input.extraction, context);
       if (result.kind === "invalid") return result;
       const content = photos ? withPhotosAgain(result.content) : result.content;
       // An answer the words changed brings 112 as the same answer tapped does.
       const risk = result.heard || riskTold(draft.content.states, content.states);
-      return settle(remembered(draft, content), risk ? [{ kind: "lifeLine" }] : []);
+      return settle(remembered(draft, content), risk ? [{ kind: "lifeLine" }] : help);
     }
     default: {
       const result = applyAnswer(question, input.answer, draft.content, context, input.village);

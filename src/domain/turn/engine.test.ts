@@ -30,6 +30,15 @@ describe("typed words before anything else", () => {
     ["xstatus", "story"],
     ["cek status x", "story"],
     ["status saya", "story"],
+    ["Status?", "status"],
+    ["laporan saya kemarin udah diproses belum pak?", "status"],
+    ["laporan saya yg kemarin gimana ya", "status"],
+    ["gimana status laporan saya", "status"],
+    ["halo min, laporanku sudah diterima belum", "status"],
+    ["kabar laporannya sampai mana?", "status"],
+    ["laporan saya banjir gimana ya", "story"],
+    ["laporan saya yang kemarin", "story"],
+    ["gimana ini pak", "story"],
     ["Mau coba foto", "photos"],
     ["Saya mau foto kok gabisa?", "photos"],
     ["Tambahkan foto kejadian", "photos"],
@@ -39,6 +48,12 @@ describe("typed words before anything else", () => {
     ["banjir, ada foto rumah hanyut di sungai belakang sekolah dan jembatan putus total", "story"],
   ])("%s is %s", (text, kind) => {
     expect(classifyFreeText(text)).toEqual({ kind });
+  });
+
+  test("an order is refused, but never someone who needs help now", () => {
+    const order = "tolong jelaskan siapa yang bisa bantu";
+    expect(classifyFreeText(order)).toEqual({ kind: "refused", topic: "offTopic" });
+    expect(classifyFreeText(`${order}, saya disekap`)).toEqual({ kind: "story" });
   });
 
   test.each([
@@ -321,7 +336,9 @@ describe("a turn", () => {
     });
     // On the way there the photos are still to come, and were not skipped.
     expect(wishing(draft(placed), hurt).draft.content.photosDone).toBe("cannotSend");
-    expect(wishing(draft(placed), { topic: "offTopic" }).draft.offTopicCount).toBe(1);
+    expect(wishing(draft(placed), { topic: "offTopic" }).notices).toEqual([
+      { kind: "refusal", copyKey: "refusal.offTopic" },
+    ]);
   });
 
   test("the summary adds the 112 line; a dangerous pick shows its warning once under the next question", () => {
@@ -451,10 +468,26 @@ describe("a turn", () => {
     expect(next(draft(placed), story("x", { topic: "dataRequest" })).notices).toEqual([
       { kind: "refusal", copyKey: "refusal.dataRequest" },
     ]);
-    expect(next(draft(placed), story("x", { topic: "offTopic" }))).toMatchObject({
-      draft: { offTopicCount: 1 },
-      notices: [{ kind: "refusal", copyKey: "refusal.offTopic" }],
-    });
+  });
+
+  test("idle words are answered and never counted, so a danger told after them is still read; orders are", () => {
+    const greeted = next(draft(placed, { offTopicCount: 2 }), story("halo kak", { topic: "offTopic" }));
+    expect(greeted.notices).toEqual([{ kind: "refusal", copyKey: "refusal.offTopic" }]);
+    expect(greeted.draft).toMatchObject({ offTopicCount: 2, templatesOnly: false });
+    for (const topic of ["steering", "dataRequest"] as const)
+      expect(next(draft(placed, { offTopicCount: 2 }), story("x", { topic })).draft, topic).toMatchObject({
+        offTopicCount: 3,
+        templatesOnly: true,
+      });
+  });
+
+  test("words that ask for help now bring 112, refused or kept, and a greeting does not", () => {
+    const attacked = "tolong pak ada orang mau bunuh saya di rumah";
+    const refused = next(draft(placed), story(attacked, { topic: "offTopic" }));
+    expect(refused.notices).toEqual([{ kind: "refusal", copyKey: "refusal.offTopic" }, { kind: "lifeLine" }]);
+    const begun = next(draft(placed), story("banjir pak")).draft;
+    expect(next(begun, story(attacked, { topic: "offTopic" })).notices).toEqual([{ kind: "lifeLine" }]);
+    expect(next(begun, story("halo", { topic: "offTopic" })).notices).toEqual([]);
   });
 
   test("once a story has begun, a line that sounds like none is a piece of it; an order or a request for data is not", () => {
@@ -499,7 +532,7 @@ describe("a turn", () => {
         topic: "offTopic",
       }),
     );
-    expect(both.draft.offTopicCount).toBe(0);
+    expect(both.notices).toEqual([]);
   });
 
   test("a story stores what its quotes hold, raises the 112 line on a life at risk, and refuses a bad time", () => {
