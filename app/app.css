@@ -621,6 +621,13 @@
     mask: var(--dots) 0 0 / 100% 100% no-repeat;
   }
 }
+/* A browser prints no backgrounds unless told to, and the dots are the mask of one. */
+@media print {
+  .nation-dots {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
 @media (min-width: 48rem) and (min-resolution: 1.5dppx), (min-width: 94rem) {
   .nation-dots {
     --dots: url("/map/nation-2820.webp");
