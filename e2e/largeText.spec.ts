@@ -88,15 +88,15 @@ const problemsOf = (page: Page) =>
   }, page.viewportSize()?.width ?? 0);
 
 // At the size most people read, no word is broken over two lines: a label squeezed by what is beside it breaks to a
-// letter a line ("PDF" on Edukasi siaga did). A small phone, a common one and a tablet, closed parts opened too. A
-// line may end after a hyphen or a slash.
+// letter a line ("PDF" on Edukasi siaga did). A small phone, a common one, three tablets and a wide screen, closed
+// parts opened too. A line may end after a hyphen or a slash.
 async function brokenWords(page: Page): Promise<string[]> {
   await page.evaluate(async () => {
     for (const one of document.querySelectorAll("details")) one.open = true;
     await document.fonts.ready;
   });
   const found: string[] = [];
-  for (const width of [320, 390, 768]) {
+  for (const width of [320, 390, 600, 768, 900, 1920]) {
     await page.setViewportSize({ width, height: 844 });
     await page.waitForFunction((wide) => document.documentElement.clientWidth === wide, width);
     const broken = await page.evaluate(() => {
@@ -133,7 +133,7 @@ for (const path of PAGES)
     context,
   }, info) => {
     test.skip(info.project.name !== "chromium", "Chromium sets the reader's text size");
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     await page.setViewportSize({ width: 320, height: 568 });
     await (await context.newCDPSession(page)).send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
     // The same page beside it, at the usual text size.
@@ -143,6 +143,21 @@ for (const path of PAGES)
       await speak(context, language);
       await Promise.all([page.goto(path, { waitUntil: "networkidle" }), usual.goto(path)]);
       expect.soft(await problemsOf(page), `${path} in ${language}`).toEqual([]);
+      // The home's question is its largest type: whole words at 200% too.
+      if (path === "/") {
+        const lines = await page.locator("#home-heading").evaluate((heading) => {
+          const text = heading.firstChild as Text;
+          const range = document.createRange();
+          return [...text.data.matchAll(/\S+/g)]
+            .filter((word) => {
+              range.setStart(text, word.index);
+              range.setEnd(text, word.index + word[0].length);
+              return range.getClientRects().length > 1;
+            })
+            .map(([word]) => word);
+        });
+        expect.soft(lines, `the question in ${language}`).toEqual([]);
+      }
       const length = await lengthOf(page);
       if (length > longest.length) longest = { language, length };
       expect.soft(await brokenWords(usual), `${path} in ${language}, at 100% text`).toEqual([]);

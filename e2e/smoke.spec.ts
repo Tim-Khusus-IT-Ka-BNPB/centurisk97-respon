@@ -53,6 +53,49 @@ test("the home's question and its report button are wholly on the first screen",
   }
 });
 
+// Sigap leans over the report button, between words that grow with their language and the window. No line of the opening
+// runs under him, on a small phone, a small tablet and a low laptop alike.
+test("no words of the home's opening stand where Sigap does", async ({ page, context }) => {
+  let drawn = 0;
+  for (const language of ["id", "ban", "jv"]) {
+    await speak(context, language);
+    await page.goto("/");
+    for (const [width, height] of [
+      [240, 493],
+      [320, 500],
+      [360, 512],
+      [390, 844],
+      [640, 529],
+      [768, 1024],
+      [1024, 768],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
+      const under = await page.evaluate(() => {
+        const opening = document.querySelector('section[aria-labelledby="home-heading"]') as Element;
+        const he = opening.querySelector('img[src*="/sapa."]')?.parentElement?.getBoundingClientRect();
+        if (!he?.width) return null;
+        const found: string[] = [];
+        const walker = document.createTreeWalker(opening, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent?.trim() || !node.parentElement?.checkVisibility({ visibilityProperty: true })) continue;
+          range.selectNodeContents(node);
+          for (const line of range.getClientRects())
+            if (line.left < he.right && line.right > he.left && line.top < he.bottom && line.bottom > he.top)
+              found.push(node.textContent);
+        }
+        return found;
+      });
+      if (under === null) continue;
+      drawn += 1;
+      expect(under, `${language}, ${width} by ${height}`).toEqual([]);
+    }
+  }
+  expect(drawn).toBeGreaterThan(9);
+});
+
 test("help, about and privacy open from the home with their content", async ({ page }, testInfo) => {
   await page.goto("/");
   // Bantuan sits in the site map at every width.
