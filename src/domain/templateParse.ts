@@ -398,12 +398,12 @@ function putRight(text: string, left: string, risks: readonly LifeWords[]) {
 }
 
 type WordsRead = {
-  readonly fields: readonly { readonly field: string; readonly value: string }[];
+  readonly fields: readonly { readonly field: string; readonly value: string; readonly quote: string }[];
   readonly hazardGuesses: readonly { readonly hazardType: HazardTypeId }[];
   readonly lifeAtRisk: boolean;
 };
-const PEOPLE_AT_RISK = ["victims", "trapped", "dead", "missing"];
-const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+type Answer = Readonly<Record<string, unknown>>;
+const listOf = (value: unknown): readonly (Answer | null)[] => (Array.isArray(value) ? value : []);
 
 // Words the model declined: what code reads in them stands, and words with no hazard and no figure in
 // them are no report, counted as a strike.
@@ -412,24 +412,61 @@ export function declinedParse(message: MaskedText): unknown {
   return read.fields.length + read.hazardGuesses.length > 0 ? read : { ...read, topic: "steering" };
 }
 
+// That someone is in danger, without a figure: one the model left out can be read two ways, or was never told as true.
+const PEOPLE_AT_RISK = ["victims", "trapped"];
+const peopleIn = (words: WordsRead) => words.fields.filter(({ field }) => PEOPLE_AT_RISK.includes(field));
+
 // The model's reading with the hazard words added after its own guesses, so a story that plainly names one
-// is never left without a suggestion. A message the model refused stays refused, except where code hears someone in
-// danger: it is read as one the model declined, and to a reading that left them out they are added.
+// is never left without a suggestion. Someone in danger whom code hears, in the message or in the model's Indonesian of
+// it, is added whatever the model makes of the message; a message it refused stays refused otherwise.
 export function withWordGuesses(read: unknown, message: MaskedText): unknown {
   const words = templateParse(message) as WordsRead;
-  const heard = lifeWords(message).length > 0;
-  if ((read as { topic?: unknown } | null)?.topic !== "disaster") return heard ? words : read;
-  const model = read as { hazardGuesses?: unknown; fields?: unknown; lifeAtRisk?: unknown };
+  const model = Object(read) as Answer;
+  const inMessage = lifeWords(message);
+  if (typeof model.topic !== "string") return inMessage.length > 0 ? words : read;
+  const indonesian = String(model.indonesian ?? "") as MaskedText;
+  const risks = inMessage.length > 0 ? inMessage : lifeWords(indonesian);
+  // Heard in the Indonesian alone, they are quoted by the reporter's own words.
+  const people =
+    inMessage.length > 0
+      ? peopleIn(words)
+      : peopleIn(templateParse(indonesian) as WordsRead).map((one) => ({
+          ...one,
+          quote: message,
+          quoteIndonesian: indonesian,
+        }));
+  if (model.topic !== "disaster") {
+    const { language } = model;
+    return risks.length > 0 ? { ...words, language, indonesian, fields: people, lifeAtRisk: true } : read;
+  }
   const own = listOf(model.hazardGuesses);
-  const named = new Set(own.map((guess) => (guess as { hazardType?: unknown } | null)?.hazardType));
+  const named = new Set(own.map((guess) => guess?.hazardType));
   const guesses = words.hazardGuesses
     .filter((guess) => !named.has(guess.hazardType))
     .map((guess) => ({ ...guess, confidence: 0 }));
   const guessed = { ...model, hazardGuesses: [...own, ...guesses] };
-  if (!heard || model.lifeAtRisk === true) return guessed;
+  if (risks.length === 0) return guessed;
+  // Its "nobody" stands only where it quotes all that code heard: "nyaris tertimbun tapi selamat semua", but not "yang
+  // lain selamat" beside a child swept away.
+  const isOfOthers = (item: Answer | null) =>
+    item?.field === "victims" &&
+    item.value === "noVictims" &&
+    [item.quote, item.quoteIndonesian].every((quote) => lifeWords(String(quote)).length < risks.length);
+  const items = listOf(model.fields).filter((item) => !isOfOthers(item));
+  // The dead whom the model counts too ring by that figure, so that the same told again as news is no new danger.
+  const isCounted = words.fields.some(
+    ({ field, value }) =>
+      field === "dead" &&
+      items.some(
+        (item) => item?.field === field && item.value === value && folded(message).includes(folded(String(item.quote))),
+      ),
+  );
   // Before the model's own, which stand where they say something else.
-  const people = words.fields.filter(({ field, value }) => PEOPLE_AT_RISK.includes(field) && value !== "0");
-  return { ...guessed, fields: [...people, ...listOf(model.fields)], lifeAtRisk: words.lifeAtRisk };
+  return {
+    ...guessed,
+    fields: [...people, ...items],
+    lifeAtRisk: model.lifeAtRisk === true || words.lifeAtRisk || !isCounted,
+  };
 }
 
 const figureOf = (figure: string | undefined): number =>
