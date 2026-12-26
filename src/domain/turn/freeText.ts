@@ -288,6 +288,8 @@ export const isCorrection = (message: string): boolean => CORRECTION.test(withou
 // The half of a correction that is not so: "bukan jam 6".
 const NOT_SO = /\bbukan\b.*?(?=\b(?:tapi|tetapi|melainkan)\b|[,;]|\.(?!\d)|$)/gi;
 const REFUSES_TIME = /bukan (?:\p{L}+ )?(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\b/iu;
+const withoutWrongTime = (words: string): string =>
+  words.replace(NOT_SO, (half) => (REFUSES_TIME.test(half) ? "" : half));
 // Words that say when it happened, not merely "tadi pagi saya salah tulis".
 const AN_HOUR =
   "(?:jam|pukul|pkl)\\s*(?:\\d|(?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|setengah)\\b)";
@@ -303,9 +305,10 @@ const HAPPENED = new RegExp(
   `\\b(?:(?:ke|ter)jadi(?:an)?(?:nya)?|waktunya) (?:\\p{L}+ ){0,2}(?:(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\\b|${A_DATE})`,
   "iu",
 );
-const OF_WHEN = /^(?:\d|waktu|(?:ke|ter)jadi|sekitar|sejak)/;
+const OF_WHEN =
+  /^(?:\d|waktu|(?:ke|ter)jadi|sekitar|sejak|(?:setengah|seperempat|lewat|lebih|kurang|satu|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|menit)$)/;
 const tellsOnlyWhen = (words: string, correction: boolean): boolean =>
-  longWords(words).every(
+  longWords(correction ? withoutWrongTime(words) : words).every(
     (word) => OF_WHEN.test(word) || namesATime(word.split("nya")[0] as string) || (correction && isCorrecting(word)),
   );
 // So does a date told with nothing else: "tanggalnya 23/12/2026". Beside other words it may be of the rain.
@@ -387,7 +390,7 @@ export function answeredFor(content: DraftContent, message: string): FieldStates
 function tellsMore(message: MaskedText, answers: readonly { readonly quote: string }[], correction: boolean): boolean {
   let rest = withoutTokens(folded(message));
   for (const { quote } of answers) rest = rest.replace(folded(quote), "");
-  if (correction) rest = withoutRefused(rest);
+  if (correction) rest = withoutRefused(withoutWrongTime(rest));
   return longWords(rest).filter((word) => !(correction && isCorrecting(word))).length > 1;
 }
 
@@ -506,7 +509,7 @@ export function applyStory(
   let timeWords = when;
   if (!isDirect && !isSettled(eventTime)) {
     // "Bukan jam 7, tapi tadi jam 5" tells of five.
-    if (correction) timeWords = when.replace(NOT_SO, (half) => (REFUSES_TIME.test(half) ? "" : half));
+    if (correction) timeWords = withoutWrongTime(when);
     time = ofElse ? null : timeIn(timeWords, context);
   } else if (!isDirect && (correction || (onReview && (HAPPENED.test(words) || isDateAlone(words))))) {
     const held = eventTime as FieldState;

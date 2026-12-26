@@ -1013,6 +1013,34 @@ describe("a story applied", () => {
     });
 
     test.each([
+      ["bukan jam 8 tapi jam 9", null],
+      ["jam 7 malam pak bukan jam 8", null],
+      ["bukan kemarin tapi tadi pagi", null],
+      ["maaf salah, harusnya jam setengah 7", null],
+      ["eh salah, jam 7 bukan jam 6", null],
+      ["jam 7, bukan jam 6", null],
+      ["salah, jam tujuh lewat lima belas", null],
+      ["ralat jam 7 kurang seperempat, bukan jam 8", null],
+      // What else is told beside it is.
+      ["eh salah, jam 7 bukan jam 6, jembatan putus", "jembatan putus"],
+      ["bukan jam 8 tapi jam 9 air masuk rumah", "air masuk rumah"],
+      ["eh salah, jam 7 bukan jam 6, bukan rumah tapi masjid roboh", "masjid roboh"],
+    ])("%s: the time is put right, and the chronology tells of %s", (text, more) => {
+      const value = { steps: [], otherText: {}, note: "Air naik.", text: "Air naik." };
+      const settled = {
+        ...time(hour("2026-11-22", "20:00")),
+        hazardType: { state: "value", value: "flood", origin: "tappedOption" },
+        chronology: { state: "value", value, origin: "quote", quote: "Air naik." },
+      } as FieldStates;
+      for (const question of [{ kind: "summary" }, at] as const) {
+        const told = apply(settled, text, {}, {}, question);
+        const states = told.kind === "applied" ? told.content.states : {};
+        expect(states.eventTime).not.toEqual(settled.eventTime);
+        expect(states.chronology).toMatchObject({ value: { note: more ? `Air naik. ${text}.` : "Air naik." } });
+      }
+    });
+
+    test.each([
       ["when something else is put right", hour("2026-11-22", "06:00"), "koreksi, tadi pagi saya salah tulis: 5 rumah"],
       ["when something else is refused", hour("2026-11-22", "06:00"), "5 rumah, bukan 3 rumah, sejak tadi pagi"],
       ["when hours are counted", hour("2026-11-22", "06:00"), "koreksi, beberapa jam sejak tadi pagi: 5 rumah"],
