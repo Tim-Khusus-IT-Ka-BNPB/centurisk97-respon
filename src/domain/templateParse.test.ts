@@ -268,6 +268,8 @@ describe("reading a message with no model", () => {
     ["selamat 10 meninggal 2 kami di antara reruntuhan", { dead: 2 }],
     ["ditemukan 2 meninggal 1 belum di temukan", { dead: 2 }],
     ["ditemukan 2 meninggal 1 belum ditemukan", { dead: 2 }],
+    ["ditemukan 2 meninggal 1 belom ditemukan", { dead: 2 }],
+    ["ditemukan 2 meninggal 1 lom", { dead: 2 }],
   ])("in a list with other figures each word still takes its own: %s", (text, told) => {
     expect(counts(text)).toEqual(told);
   });

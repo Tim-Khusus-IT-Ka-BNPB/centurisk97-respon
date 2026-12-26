@@ -188,6 +188,8 @@ describe("model answer kept only where the reporter's words support it", () => {
       ["gada yang luka", "injured"],
       ["tiada korban jiwa", "dead"],
       ["blm ada yang hilang"],
+      ["belom ada yang hilang"],
+      ["lom ada yang luka", "injured"],
       ["tidak ditemukan korban jiwa", "dead"],
     ] as const)
       for (const correction of [false, true])

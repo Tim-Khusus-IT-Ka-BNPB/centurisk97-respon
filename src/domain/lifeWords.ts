@@ -44,7 +44,7 @@ const HOLDERS = anyOf(
 );
 const NUMBER = "(?:[1-9]\\d*|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belasan|puluhan)";
 export const NO = "tidak?|tdk|tdak|tak|e?ngg?ak?|gak?|gk|kagak";
-export const NOT_YET = "belum|blm|blom";
+export const NOT_YET = "be?l[uo][mn]|blm|lom";
 // As people type them: "di dlm", "kluar", "gabisa".
 const IN = "di ?d(?:alam|alem|lm)";
 const OUT = "(?:keluar|kluar|klr)";
@@ -369,7 +369,8 @@ const REGION_NONE = anyOf(
 );
 const NOT = anyOf(
   REGION_NONE,
-  `${NO}|belum|blm|blom|bukan|tanpa|nihil|nol|0|tiada|gada|gaada|jangan|jgn|semoga|moga|kalau|kalo|klo|jika|bila`,
+  // "Lom" is "more" in Acehnese: "dua droe lom meuninggai".
+  `${NO}|be?l[uo][mn]|blm|lom(?= ada )|bukan|tanpa|nihil|nol|0|tiada|gada|gaada|jangan|jgn|semoga|moga|kalau|kalo|klo|jika|bila`,
   "ora|mboten|teu|henteu|euweuh|indak|ndak|nda|kada|no|not|nobody",
   // Not every "hana", which is a name too.
   "trada|nyanda|ndang|tusing|nenten|ndara[kq]|takde|hana(?= (?:soe|na|ureueng) )",
@@ -396,7 +397,7 @@ const ENDS = "(?= ?(?:[,.;!]|$))";
 const NONE_AFTER = new RegExp(
   `^(?: dunia)?(?:,? (?:dan|atau|maupun) ${FATE})* ?[:=]? ?` +
     "(?:(?:sampai|hingga) (?:saat ini|sekarang|kini) |(?:masih|msh|sementara|alhamdulillah|dilaporkan) )*" +
-    `(?:(?:nihil|nol|0)\\b|-${ENDS}|(?:${NO}|belum|blm) (?:ada|ditemukan)${ENDS})`,
+    `(?:(?:nihil|nol|0)\\b|-${ENDS}|(?:${NO}|${NOT_YET}) (?:ada|ditemukan)${ENDS})`,
 );
 // The same in the regions, said of whom: "nu maot teu aya", but not "anak abdi leungit teu aya".
 const WHO_THEY_ARE = /(?<!\p{L})(?:yang|yg|nu|nan|nang|sing|ingkang|sane|ane|se|sa[kq]|na|[sz]i|sai|je|nyang|tau) $/u;

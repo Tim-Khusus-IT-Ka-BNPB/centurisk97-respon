@@ -191,8 +191,9 @@ const OF_THEM = /^ (?:di ?antara|anak|balita|bayi|dewasa|laki|lelaki|perempuan|w
 const FAMILIES = /kk|keluarga/;
 const kindOf = (unit: string) => [/rumah|rmh|unit|titik|buah/, FAMILIES].findIndex((kind) => kind.test(unit));
 // What tells that it is not: "ditemukan 2 meninggal 1 belum".
-const STILL_SOUGHT =
-  /^(?: or(?:an)?g)? (?:lagi|di antara|(?:masih|msh) (?:hilang|di ?cari)|(?:belum|blm)(?: (?:di ?temukan|ketemu)| ?(?:[,.;:!?]|$)))/;
+const STILL_SOUGHT = new RegExp(
+  `^(?: or(?:an)?g)? (?:lagi|di antara|(?:masih|msh) (?:hilang|di ?cari)|(?:${NOT_YET})(?: (?:di ?temukan|ketemu)| ?(?:[,.;:!?]|$)))`,
+);
 
 type Counted = {
   readonly fieldId: string | undefined;

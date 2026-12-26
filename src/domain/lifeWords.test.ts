@@ -1100,6 +1100,17 @@ describe("words of a life at risk, read by code", () => {
     "jumlah korban meninggal cukup besar",
     "berapa orang lagi harus meninggal baru dibantu",
     "berapa lama bantuan datang, 2 orang meninggal",
+    // Not yet, in every way people type it.
+    "anak saya belom ketemu pak",
+    "adek saya belom pulang dari sungai pak",
+    "suami saya belom balik dari laut dari kemaren",
+    "ibu saya belom sadar pak kena genteng",
+    "nenek belom keluar dari rumah pak airnya tinggi",
+    "dua anak belom ditemukan pak",
+    "anak saya blum ketemu pak",
+    "anak saya lom ketemu pak",
+    "anak saya belon ketemu pak",
+    "dua droe lom meuninggai",
   ])("%s tells of one", (line) => {
     expect(lifeWords(line)).not.toEqual([]);
   });
@@ -1807,6 +1818,11 @@ describe("words of a life at risk, read by code", () => {
     "jumlah korban meninggal",
     "jumlah korban meninggal dunia?",
     "jumlah korban jiwa tsunami 1998",
+    // Not yet, in every way people type it.
+    "belom ada yang meninggal",
+    "blum ada yang hilang",
+    "lom ada yang meninggal pak",
+    "yang hilang belom ada",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });

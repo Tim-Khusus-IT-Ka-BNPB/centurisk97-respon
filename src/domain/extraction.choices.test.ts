@@ -51,7 +51,16 @@ describe("choices read from the reporter's words", () => {
       ["growing", "tanahnya masih gerak2", "longsorannya masih turun", "masih longsor sampai sekarang", "malah naik"],
       ["growing", "longsor susulan masih terjadi", "tebing masih runtuh", "airnya meninggi", "air naik cepat"],
       ["growing", "apinya merembet ke rumah sebelah", "batu lagi berjatuhan", "sedang jatuh", "belum berhenti guguran"],
-      ["steady", "airnya masih segitu", "tetap sepinggang", "belum surut", "ga naik ga turun", "sama kayak tadi"],
+      ["growing", "belom berhenti longsor", "blon berhenti naik"],
+      [
+        "steady",
+        "airnya masih segitu",
+        "tetap sepinggang",
+        "belum surut",
+        "blom surut",
+        "ga naik ga turun",
+        "sama kayak tadi",
+      ],
       ["easing", "air mulai surut", "hujan sudah reda", "apinya mengecil", "air udah turun", "air sudah berkurang"],
       [
         "over",

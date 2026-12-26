@@ -190,8 +190,8 @@ const tellsOfGone = (text: string, count: number): boolean => {
 // flood that is over, nor is water up to the chest one that still rises. No other field has options named so.
 const OPTION_WORDS: Readonly<Record<string, RegExp>> = {
   growing:
-    /makin|terus|tambah|nambah|meluas|membesar|melebar|menjalar|merambat|merembet|meninggi|susulan|naik (?:lagi|cepat)|(?:masih|msh|mulai|sedang|lagi|malah|belum berhenti) (?:naik|turun|(?:ber)?gerak|longsor|runtuh|(?:ber)?jatuh|guguran)/,
-  steady: /masih|msh|belum|blm|tetap|stabil|sama|segitu|(?:tidak|gak?|nggak) (?:naik|turun)/,
+    /makin|terus|tambah|nambah|meluas|membesar|melebar|menjalar|merambat|merembet|meninggi|susulan|naik (?:lagi|cepat)|(?:masih|msh|mulai|sedang|lagi|malah|be?l[uo][mn] berhenti) (?:naik|turun|(?:ber)?gerak|longsor|runtuh|(?:ber)?jatuh|guguran)/,
+  steady: /masih|msh|be?l[uo][mn]|blm|tetap|stabil|sama|segitu|(?:tidak|gak?|nggak) (?:naik|turun)/,
   easing: /surut|reda|mengecil|berkurang|menyusut|(?:mulai|sudah|udah|agak) turun/,
   over: /berhenti|brenti|selesai|berakhir|reda|surut|api(?:nya)? (?:\p{L}+ )?mati|^(?!.*(?:listrik|lampu)).*padam/u,
   // Nor is a way in told by one round a broken bridge: who or what gets through is named.
