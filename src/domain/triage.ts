@@ -16,7 +16,7 @@ export { MODEL_CONCERNS };
 export type ModelJudgement = NonNullable<Answer["judgement"]>;
 
 export type TriageSignals = {
-  // The reporter said a life is at risk now, or someone is trapped, missing or badly hurt.
+  // The reporter said a life is at risk now, someone is trapped, missing or badly hurt, or the AI heard one in danger.
   readonly lifeAtRisk: boolean;
   // How the place is known: a phone's reading inside the village, a village searched by name, or a
   // reading with doubts (another time zone, abroad, a jump).
@@ -30,7 +30,7 @@ export type TriageSignals = {
   readonly completePercent: number;
   // The device or account it came from had a message refused as misuse this week.
   readonly struck: boolean;
-  // The AI heard someone in danger in the reporter's words, which no answer of theirs says.
+  // The AI heard someone in danger in the reporter's words.
   readonly lifeHeard?: boolean;
 };
 
@@ -130,9 +130,11 @@ export function triage(signals: TriageSignals, checked: Checked | null): Triage 
     ...(checked === null ? [] : dataReason(checked.state)),
   ];
   const { base, score } = checked ?? { base: own.base, score: Math.max(0, Math.min(100, own.base)) };
-  if (signals.lifeAtRisk) return { tier: "darurat", score, base, reasons: ["lifeAtRisk", ...reasons] };
-  // Heard by the AI alone, it raises no alarm: the report only never goes into the folder.
-  return { tier: tierOf(score), score, base, reasons: signals.lifeHeard ? ["lifeHeard", ...reasons] : reasons };
+  // That the AI heard it is named too, as in news: where the story says nobody is hurt it raises no alarm, and only
+  // keeps the report out of the folder.
+  if (signals.lifeHeard) reasons.unshift("lifeHeard");
+  if (signals.lifeAtRisk) reasons.unshift("lifeAtRisk");
+  return { tier: signals.lifeAtRisk ? "darurat" : tierOf(score), score, base, reasons };
 }
 
 const DATA_REASONS: readonly TriageReason[] = ["dataSeen", "dataDanger"];
@@ -188,10 +190,15 @@ export const riskTold = (before: FieldStates, after: FieldStates): boolean =>
       (countOf(after[id]) ?? 0) > (countOf(before[id]) ?? 0),
   );
 
-// A life at risk, as the report tells it: the emergency path, or any of the above. Victims told with no number
-// count when the AI also heard someone in danger now: "hanyut, belum ketemu".
+// The story itself says nobody is hurt: "nyaris tertimbun, tapi semua berhasil lari". A "Tidak ada" tapped does not say
+// it: nobody is hurt yet in a house the water is still filling.
+export const toldUnhurt = ({ victims }: FieldStates): boolean =>
+  victims?.state === "none" && victims.origin === "quote";
+
+// A life at risk, as the report tells it: the emergency path, or any of the above. Someone in danger now whom the AI
+// heard is one by itself, as in news.
 export const lifeAtRiskOf = (states: FieldStates, emergency: boolean, heard = false): boolean =>
-  emergency || (heard && told(states, "victims") === "yes") || riskTold({}, states);
+  emergency || (heard && !toldUnhurt(states)) || riskTold({}, states);
 
 type SentPhoto = { readonly badge: string; readonly far: boolean; readonly doubts: readonly string[] };
 

@@ -151,21 +151,27 @@ describe("a landslide report rings at once", () => {
     }
   });
 
-  test("for victims told with no number, when the AI heard someone in danger too", async () => {
-    const told = async (heard: boolean) => {
+  test("for someone in danger whom the AI heard, though Tidak ada was tapped", async () => {
+    const told = async (victims: "yes" | "noVictims", heard: boolean) => {
       const phone = browser(fetchApi);
       const overrides = {
         ...NOBODY,
-        "choice:victims": () => ({ optionIds: ["yes"] }),
+        "choice:victims": () => ({ optionIds: [victims] }),
         "choice:hazardType": () => ({ optionIds: ["flood"] }),
       };
       const { draft } = await walkTo(phone, await startDraft(phone, freshNumber().typed), VILLAGE, { tick, overrides });
       if (heard)
         await query`update report_draft set fields = fields || '{"lifeHeard": true}' where id = ${draft.draftId}`;
-      return alarmOf(await sendDraft(phone, draft, VILLAGE, { tick, overrides }));
+      return sendDraft(phone, draft, VILLAGE, { tick, overrides });
     };
-    expect(await told(false)).toBeNull();
-    expect(await told(true)).toBe("lifeAtRisk");
+    expect(await alarmOf(await told("yes", false))).toBeNull();
+    for (const victims of ["yes", "noVictims"] as const) {
+      const ticket = await told(victims, true);
+      expect(await alarmOf(ticket), victims).toBe("lifeAtRisk");
+      const { triage } = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticket}`)).json);
+      expect(triage).toMatchObject({ tier: "darurat" });
+      expect(triage.reasons.slice(0, 2)).toEqual(["lifeAtRisk", "lifeHeard"]);
+    }
   });
 
   test("at its own region's desk and Pusdalops, until someone opens it", async () => {

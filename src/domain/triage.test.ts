@@ -108,12 +108,15 @@ describe("how sure the desk can be of a report", () => {
     });
   });
 
-  test("a danger the AI alone heard is named and raises no alarm, and a told one needs no second name", () => {
+  test("a danger the AI heard is named beside the life at risk it is, and alone where nobody is hurt", () => {
+    expect(judged({ lifeHeard: true, lifeAtRisk: true })).toMatchObject({
+      tier: "darurat",
+      reasons: ["lifeAtRisk", "lifeHeard", "searched", "modelLikely"],
+    });
     expect(judged({ lifeHeard: true })).toMatchObject({
       tier: "sedang",
       reasons: ["lifeHeard", "searched", "modelLikely"],
     });
-    expect(judged({ lifeHeard: true, lifeAtRisk: true }).reasons).toEqual(["lifeAtRisk", "searched", "modelLikely"]);
     expect(judged({ lifeHeard: false }).reasons).toEqual(["searched", "modelLikely"]);
   });
 
@@ -208,12 +211,17 @@ describe("signals read from the report", () => {
     expect(lifeAtRiskOf({ chronology: chronology(["houses", "newCracksNotMoving"]) }, false)).toBe(false);
   });
 
-  test("victims told with no number are one when the AI also heard someone in danger", () => {
-    expect(lifeAtRiskOf({ victims: value("yes") }, false, true)).toBe(true);
-    expect(lifeAtRiskOf({ victims: value("yes") }, false, false)).toBe(false);
-    expect(lifeAtRiskOf({ victims: value("yes") }, false)).toBe(false);
-    expect(lifeAtRiskOf({ victims: value("noVictims") }, false, true)).toBe(false);
-    expect(lifeAtRiskOf({}, false, true)).toBe(false);
+  test("someone in danger whom the AI heard is one by itself, unless the story's own words say nobody is hurt", () => {
+    const told = { state: "none", origin: "quote", quote: "semua berhasil lari" } as const;
+    const unhurt = { state: "none", origin: "tappedOption" } as const;
+    const unknown = { state: "confirmedUnknown", origin: "quote", quote: "belum tahu" } as const;
+    for (const states of [{}, { victims: value("yes") }, { victims: unhurt }, { victims: unknown }]) {
+      expect(lifeAtRiskOf(states, false, true)).toBe(true);
+      expect(lifeAtRiskOf(states, false, false)).toBe(false);
+      expect(lifeAtRiskOf(states, false)).toBe(false);
+    }
+    expect(lifeAtRiskOf({ victims: told }, false, true)).toBe(false);
+    expect(lifeAtRiskOf({ victims: told, trapped: value("seen") }, false, true)).toBe(true);
   });
 
   test("a landslide told still growing is one; no other kind is by that alone", () => {
