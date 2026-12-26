@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { httpModel } from "../../adapters/model/http";
 import { query } from "../../testing/api";
-import { say, start, storedStates, world } from "../../testing/model";
+import { recorded, say, start, storedStates, world } from "../../testing/model";
 import { streamedAnswer } from "../../testing/streamed";
 
 const field = (name: string, value: string, quote: string, quoteIndonesian = "") => ({
@@ -122,4 +122,34 @@ test("a part that does not come leaves its figures to the words code knows, and 
     housesLight: 5,
   });
   expect(await line(draft.draftId)).toEqual({ text_language: "id", text_indonesian: null });
+});
+
+test("a phone number told in words is masked in the Indonesian too, on its line and on each value", async () => {
+  const typed = "omahku kebanjiran, wong loro tatu, hubungi Bu Siti ing nol wolu siji loro telu papat limo enem pitu";
+  const model = recorded({
+    [typed]: {
+      ...TOLD,
+      fields: [
+        field(
+          "injured",
+          "2",
+          "wong loro tatu, hubungi Bu Siti ing nol wolu siji loro telu papat limo enem pitu",
+          "2 orang luka, hubungi Bu Siti di 0812 3456 7",
+        ),
+        null,
+        { field: "missing", value: 3, quoteIndonesian: 4 },
+      ],
+      indonesian: "Rumahku kebanjiran, 2 orang luka, hubungi Bu Siti di 0812 3456 7. Saya Uji Satu.",
+    },
+  });
+  const { phone, draft } = await start(world(model.port));
+  expect((await say(phone, draft, typed)).status).toBe(200);
+  expect(await line(draft.draftId)).toEqual({
+    text_language: "jv",
+    text_indonesian: "Rumahku kebanjiran, 2 orang luka, hubungi Bu Siti di [nomor HP]. Saya [nama pelapor].",
+  });
+  expect((await storedStates(draft.draftId)).fields.states.injured).toMatchObject({
+    value: 2,
+    translation: "2 orang luka, hubungi Bu Siti di [nomor HP]",
+  });
 });

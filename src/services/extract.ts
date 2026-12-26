@@ -11,6 +11,7 @@ import type { MaskedText } from "../domain/masking";
 import { maskText, type Reporter } from "../domain/masking";
 import { joinedAnswer, modelRequests } from "../domain/modelRequest";
 import { declinedParse, templateParse, withWordGuesses } from "../domain/templateParse";
+import { visible } from "../domain/text";
 import type { DraftContent } from "../domain/turn/content";
 import { answersAll } from "../domain/turn/forms";
 import { answeredFor } from "../domain/turn/freeText";
@@ -39,11 +40,18 @@ export async function extractFrom(
   const answers = outputs.map((output) => (output === DECLINED ? null : output));
   const byCode = () => templateParse(message);
   const read = answers.some(Boolean)
-    ? withWordGuesses(joinedAnswer(answers, byCode), message)
+    ? withWordGuesses(maskedAnswer(joinedAnswer(answers, byCode), reporter), message)
     : outputs.includes(DECLINED)
       ? declinedParse(message)
       : byCode();
   return validateExtraction(read, message, hazardType);
+}
+
+// The model writes a number told in words as digits, so its Indonesian is masked as typed words are.
+function maskedAnswer(answer: ReturnType<typeof joinedAnswer>, reporter: Reporter) {
+  const masked = (words: unknown) => (typeof words === "string" ? maskText(visible(words), reporter) : words);
+  const fields = answer.fields.map((item) => ({ ...item, quoteIndonesian: masked(item.quoteIndonesian) }));
+  return { ...answer, fields, indonesian: masked(answer.indonesian) };
 }
 
 const indonesian = textFrom(copy);
