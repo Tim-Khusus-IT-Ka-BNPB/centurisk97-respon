@@ -1862,7 +1862,7 @@ describe("how long a message takes to read", () => {
     for (const line of ["si ", "saya ", "dua ", "korban jiwa "]) {
       const begun = performance.now();
       lifeWords(line.repeat(2_700).slice(0, 8_000));
-      expect(performance.now() - begun, line).toBeLessThan(1200);
+      expect(performance.now() - begun, line).toBeLessThan(800);
     }
   });
 
