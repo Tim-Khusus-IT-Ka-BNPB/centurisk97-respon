@@ -175,6 +175,10 @@ const TOLD_KEPT = 40;
 
 const NONE_WORDS = /^(?:tidak(?: ada)?|nihil)$/;
 
+const OF_FIGURES =
+  /^(?:yang|yg|jumlah|korban|orang|org|warga|jiwa|meninggal|dunia|tewas|wafat|mati|h?ilang|hanyut|(?:ter)?luka|c[ei]dera|berat|parah|ringan|dan|sama|jadi|ada|cuma|hanya|saja|aja|doang|ternyata|maaf|eh|itu|ya|pak|bu|kak|min|mas|mbak)(?:nya)?$/;
+const tellsOnlyFigures = (words: string): boolean =>
+  wordsOf(words).every((word) => OF_FIGURES.test(word) || (word !== "seorang" && findNumbers(word).size > 0));
 const VICTIM_COUNTS: readonly FieldId[] = ["dead", "missing", "injured", "injuredInpatient"];
 
 // The current card answered in words: a time, a text answer, or "belum tahu" and "tidak ada" for a form.
@@ -272,6 +276,9 @@ function victimsTold(states: FieldStates): FieldState | null {
 // "harusnya ada perahu karet" and "jalannya salah arah" only tell more.
 const FIGURE =
   "(?:\\d|(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|seorang|jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\\b(?!-))";
+// What an answer is of, as it is named where it is put right.
+const OF_ANSWER =
+  "(?:yang|yg|jumlah|angka|data|korban|orang|warga|jiwa|meninggal|dunia|tewas|wafat|mati|h?ilang|hanyut|(?:ter)?luka|c[ei]dera|berat|parah|ringan|tadi|itu|jam|waktu|tanggal|hari|kejadian|laporan|dong)(?:nya)?";
 const CLAUSE_END = "\\s*(?:[,.;:!]|$)";
 const BUKAN = "bukan(?! (?:cuma|hanya|sekadar|sekedar|main|saja|hoaks|hoax|bohong|bercanda|becanda)\\b)";
 const SURE = "(?<!\\b(?:tidak|tak|gak?|ngg?ak?|engg?ak?|kagak|tdk|gk) )";
@@ -282,8 +289,8 @@ const CORRECTION = new RegExp(
     `${SURE}\\bkeliru\\b`,
     "\\bmaksud(?:nya| saya|ku)\\b",
     // "Ubah yang meninggal jadi 2", "jumlah yang benar meninggal 2".
-    `\\b(?:ubah|ganti|edit) (?:\\p{L}+ ){1,4}(?:men)?jadi ${FIGURE}`,
-    `\\b(?:yang|yg) (?:benar|bener|betul)(?: \\p{L}+){0,2} ${FIGURE}`,
+    `\\b(?:ubah|ganti|edit) (?:${OF_ANSWER} ){1,5}(?:men)?jadi ${FIGURE}`,
+    `(?:^|[,.;:!] ?|\\b(?:maaf|eh|ternyata|salah|bukan|(?<!\\bada )(?:jumlah|angka|data)(?:nya)?) )(?:${OF_ANSWER} ){0,3}(?:yang|yg) (?:benar|bener|betul)(?: (?:itu|cuma|hanya|${OF_ANSWER})){0,3} ${FIGURE}`,
     // "Harusnya 5", "harusnya yang meninggal dua orang", "5 orang harusnya".
     `\\b(?:se)?harusnya(?= (?:\\p{L}+ ){0,2}${FIGURE}|${CLAUSE_END})`,
     // "Yang tadi salah, 5 orang", "saya salah ketik".
@@ -528,8 +535,10 @@ export function applyStory(
     }
     // Nor does a smaller figure take its place, where nothing puts it right or says how many are left: one more who died
     // says nothing of the two before.
-    // The card reopened to change that very figure takes it.
-    const isAsked = content.overlay?.kind === "edit" && questionFields(question).includes(fieldId);
+    // The card reopened to change that very figure takes it, where nothing but figures is told: "barusan 1 orang
+    // meninggal di rs" is of one more.
+    const isAsked =
+      content.overlay?.kind === "edit" && questionFields(question).includes(fieldId) && tellsOnlyFigures(words);
     const isPutRight = isAsked || (correction && !putsHourRight(words));
     const isRest = fieldId === "missing" && found !== null && "some" in found;
     const isLeft = fieldId !== "dead" && areLeft(words, count);

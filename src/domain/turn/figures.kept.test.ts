@@ -88,13 +88,30 @@ describe("fewer dead, missing or hurt than were told", () => {
     }
   });
 
-  test.each(["ubah yang meninggal jadi 1", "ganti yang meninggal menjadi 1", "jumlah yang benar meninggal 1"])(
-    "%s puts it right with no word of the SI",
-    (words) => {
-      const after = told(summaryOf(chat(both)), [words, { fields: { dead: count(1, words) } }]);
-      expect(after.states.dead).toMatchObject({ value: 1 });
-    },
-  );
+  test.each([
+    "ubah yang meninggal jadi 1",
+    "ganti yang meninggal menjadi 1",
+    "jumlah yang benar meninggal 1",
+    "ubah yang meninggal dunia jadi 1",
+    "ubah korban jiwa yang tewas tadi jadi 1",
+    "yang bener meninggal 1",
+    "maaf yang benar itu 1 orang meninggal",
+    "jumlah korban meninggal yang benar 1 orang",
+    "2 orang meninggal salah yang benar 1",
+  ])("%s puts it right with no word of the SI", (words) => {
+    const after = told(summaryOf(chat(both)), [words, { fields: { dead: count(1, words) } }]);
+    expect(after.states.dead).toMatchObject({ value: 1 });
+  });
+
+  test.each([
+    "yang bener aja 1 anak meninggal nunggu bantuan",
+    "telat ganti oksigen jadi 1 orang meninggal",
+    "belum ada info yang benar, katanya 1 orang meninggal",
+    "belum ada data yang benar 1 orang meninggal",
+  ])("%s puts nothing right", (words) => {
+    const after = told(summaryOf(chat(both)), [words, { fields: { dead: count(1, words) } }]);
+    expect(after.states.dead).toMatchObject({ value: 2 });
+  });
 
   test("the card reopened to change that figure takes a lower one, and no other card does", () => {
     const from = summaryOf(chat(both));
@@ -106,6 +123,22 @@ describe("fewer dead, missing or hurt than were told", () => {
       const card = draft(from.content.states, {}, { ...from.content, overlay: { kind: "edit", groupId, done } });
       expect(told(card, [...less]).states.dead, groupId).toMatchObject({ value });
     }
+    // Whatever else of them is told in the same words.
+    const of = (words: string) => [words, { fields: { dead: count(1, "yang meninggal 1") } }] as const;
+    const open = { kind: "edit", groupId: "victims", done: ["victims"] } as const;
+    for (const rest of ["yang ilang", "yang hilang", "yang luka", "yang terluka", "yang cidera"]) {
+      const words = `maaf yang meninggal 1 ya sama ${rest} itu`;
+      const after = told(draft(from.content.states, {}, { ...from.content, overlay: open }), [...of(words)]);
+      expect(after.states.dead, words).toMatchObject({ value: 1 });
+    }
+    // Someone new is told of on it.
+    const card = draft(
+      from.content.states,
+      {},
+      { ...from.content, overlay: { kind: "edit", groupId: "victims", done: ["victims"] } },
+    );
+    for (const words of ["barusan 1 orang meninggal di rs", "seorang meninggal", "1 orangtua meninggal"])
+      expect(told(card, [words, { fields: { dead: count(1, words) } }]).states.dead, words).toMatchObject({ value: 2 });
     // The card that asks the rest of them for the first time is no change of it.
     const form = { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "injured"] } as const;
     const result = applyStory(form, from.content, said(less[0]), { ...nothing, ...less[1] }, context);
