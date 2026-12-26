@@ -93,9 +93,11 @@ async function run(one: EvalCase) {
     ...Object.fromEntries(answered),
     ...(one.hazardType && { hazardType: { state: "value", value: one.hazardType, origin: "tappedOption" } }),
   };
-  const message = maskText(one.message, { name: null, number: null });
+  const masked = (text: string) => maskText(text, { name: null, number: null });
+  const message = masked(one.message);
   const started = performance.now();
-  const output = await model.extract(modelRequest(message, states), AbortSignal.timeout(20_000));
+  const request = modelRequest(message, states, (one.earlier ?? []).map(masked));
+  const output = await model.extract(request, AbortSignal.timeout(20_000));
   const ms = Math.round(performance.now() - started);
   const extraction = validateExtraction(output, message, one.hazardType) as ReturnType<typeof validateExtraction> & {
     readonly indonesian?: string | null;

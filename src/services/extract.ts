@@ -26,9 +26,11 @@ export async function extractFrom(
   budget: ModelBudget,
 ): Promise<Extraction> {
   const hazardType = chosenHazardType(content.states);
+  // Kept masked, and masked again: the name may have been given after them.
+  const earlier = (content.told ?? []).map((line) => maskText(line, { name: draft.name, number: draft.number }));
   const output =
     bindings.settings.model.mode !== "off" && !templatesOnly
-      ? await askModel(bindings, draft, modelRequest(message, answeredFor(content, message)), budget)
+      ? await askModel(bindings, draft, modelRequest(message, answeredFor(content, message), earlier), budget)
       : null;
   const read =
     output === DECLINED ? declinedParse(message) : output ? withWordGuesses(output, message) : templateParse(message);

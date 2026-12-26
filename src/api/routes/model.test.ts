@@ -190,6 +190,36 @@ describe("the model only extracts, code keeps what the words hold", () => {
     );
   });
 
+  test("what was told before goes with the next words, masked, and fills nothing by itself", async () => {
+    const first = "saya Uji Satu, banjir, adik saya main di kali";
+    const next = "belum pulang sampai sekarang";
+    const model = recorded({
+      "saya [nama pelapor], banjir, adik saya main di kali": { topic: "disaster", reply: "none", fields: [] },
+      [next]: {
+        topic: "disaster",
+        reply: "none",
+        lifeAtRisk: true,
+        fields: [
+          { field: "victims", value: "yes", quote: next, quoteIndonesian: next },
+          { field: "missing", value: "1", quote: "adik saya main di kali", quoteIndonesian: "" },
+        ],
+      },
+    });
+    const w = world(model.port);
+    const { phone, draft } = await start(w);
+    const told = await say(phone, draft, first);
+    await say(phone, told.draft, next);
+    const [one, two] = model.inputs.map((input) => input.user);
+    expect(one).not.toContain("earlier_messages");
+    expect(two).toContain(
+      "<earlier_messages>saya [nama pelapor], banjir, adik saya main di kali</earlier_messages>\n\n" +
+        `<reporter_message>${next}</reporter_message>`,
+    );
+    const { states } = (await storedStates(draft.draftId)).fields;
+    expect(states.victims).toMatchObject({ value: "yes", quote: next });
+    expect(states.missing).toBeUndefined();
+  });
+
   test("off-topic requests get the fixed refusal three times, never reach the model or the story, and the draft goes on with templates", async () => {
     const model = recorded({});
     const w = world(model.port);
