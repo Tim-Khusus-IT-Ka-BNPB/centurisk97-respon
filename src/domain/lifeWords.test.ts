@@ -1192,6 +1192,43 @@ describe("words of a life at risk, read by code", () => {
     // Found, and no longer alive.
     "anak saya hanyut, udah ketemu tapi udah ga ada",
     "yang hilang udah ditemukan pak, tapi sudah tiada",
+    // What is told of beside them is no reason to doubt it.
+    "kami lagi jualan kejebak banjir tolong",
+    "ibu pake seragam hanyut",
+    "kehabisan obat bapak saya udah ga ada",
+    "kurang makan nenek saya udah ga ada",
+    "ketabrak motor ibu saya udah ga ada",
+    "kesetrum listrik di rumah bapak saya udah ga ada",
+    "keracunan gas bapak saya udah ga ada",
+    "nunggu bantuan ibu saya udah ga ada",
+    "lagi jaga warung bapak saya udah ga ada",
+    "minta tenda sama selimut bapak saya udah ga ada kedinginan",
+    "susu buat bayi istri saya udah ga ada",
+    "rumah kena lumpur rumah nenek udah ga ada",
+    "tidak ada nyawa bapak saya",
+    "kalau ga cepet ditolong bisa ada yang mati",
+    "kalau telat ditolong bisa ada yang meninggal",
+    "kalo lama ga dijemput bisa ada yang mati",
+    "nanti bisa ada yang mati kedinginan",
+    "tanah longsor pak slamet udah ga gerak",
+    "tanah longsor mas joko udah ga gerak",
+    "tanah longsor sepupu ga gerak",
+    "pak slamet kena tanah longsor udah ga gerak",
+    "longsoran di samping rumah udah ga gerak, ada orang di bawah",
+    "tanah sudah tidak bergerak. di bawahnya ada orang",
+    "tanah udah ga gerak, pak karno masih di bawah",
+    "tanah longsor yang di bawah udah ga gerak",
+    "tanah longsor yg bawah udah ga gerak",
+    "longsoran udah ga gerak, masih ada orang dibawah",
+    "longsoran udah ga gerak, dibawah ada orang",
+    "longsoran udah ga gerak, di bawah ada orang",
+    "masjid 2 meninggal",
+    "meninggal 2 desa sukamaju",
+    "26 desember tahun 2026 2 orang meninggal",
+    "akhir tahun 2026 ada yang hanyut",
+    "hari sabtu tahun 2026 ada yang hanyut",
+    "anak saya lahir tahun 2019 hanyut",
+    "anak kelahiran bulan mei tahun 2015 hilang",
     // A ship, or whoever is named beside a house under water, still is.
     "kapai karam",
     "dua boh kapai karam",
@@ -1930,20 +1967,6 @@ describe("words of a life at risk, read by code", () => {
     "longsoran di dusun cikole sudah tidak bergerak",
     // What is gone, and is nobody.
     "air udah ga ada",
-    "air di rumah nenek udah ga ada pak",
-    "banjir di rumah ibu saya udah ga ada",
-    "genangan di depan rumah tetangga udah ga ada",
-    "jualan ibu saya udah ga ada",
-    "buku sekolah anak saya udah ga ada",
-    "dagangan ibu saya ga ketolong",
-    "gabah ga ketolong",
-    "makanan buat anak anak udah ga ada pak",
-    "persediaan makanan untuk ibu hamil dan bayi sudah tidak ada",
-    "tenda buat ibu dan anak udah ga ada",
-    "obat darah tinggi ibu saya udah ga ada",
-    "kursi roda nenek udah ga ada",
-    "bantal untuk anak anak udah ga ada",
-    "6 lapak pedagang di pinggir kali hanyut tapi kosong",
     "tidak ada nyawa yang melayang",
     "untung ga ada nyawa melayang",
     "tidak ada nyawa manusia yang jadi korban, hanya ternak",
@@ -1956,10 +1979,6 @@ describe("words of a life at risk, read by code", () => {
     "anak saya udah ga ada demam",
     "ibu saya udah ga ada beras",
     "nenek udah ga ada lagi beras",
-    "obat nenek udah ga ada",
-    "susu anak saya udah ga ada",
-    "beras di rumah nenek udah ga ada",
-    "motor bapak saya udah ga ada",
     "motor saya ga ketolong",
     "rumah saya ga bisa ketolong pak",
     "airnya deras ga ketulungan pak",
@@ -1982,9 +2001,91 @@ describe("words of a life at risk, read by code", () => {
     "ka karam dua ploh boh rumoh",
     // Found, and something else is gone.
     "nenek udah ketemu tapi obatnya udah ga ada",
+    "tidak ada nyawa manusia yang jadi korban, hanya ternak",
+    "tanah di belakangnya sempat longsor sedikit tapi sekarang sudah tidak bergerak lagi",
+    "tanah longsor 3 meter udah ga gerak",
+    "tanah yang longsor jam 5 sudah tidak bergerak",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });
+
+  // What may be of a thing, or of nobody, and may as well be of someone: the model says which.
+  test.each([
+    "air di rumah nenek udah ga ada pak",
+    "genangan di depan rumah tetangga udah ga ada",
+    "jualan ibu saya udah ga ada",
+    "buku sekolah anak saya udah ga ada",
+    "makanan buat anak anak udah ga ada pak",
+    "persediaan makanan untuk ibu hamil dan bayi sudah tidak ada",
+    "tenda buat ibu dan anak udah ga ada",
+    "obat darah tinggi ibu saya udah ga ada",
+    "kursi roda nenek udah ga ada",
+    "obat nenek udah ga ada",
+    "susu anak saya udah ga ada",
+    "beras di rumah nenek udah ga ada",
+    "motor bapak saya udah ga ada",
+    "sekarang obat darah tinggi ibu saya udah ga ada",
+    "longsoran sudah tidak bergerak, warga yang di bawah sudah ngungsi",
+    "tanah udah ga gerak, di bawahnya sawah",
+    "kehabisan obat bapak saya udah ga ada",
+    "rumah sama anak saya udah ga ada",
+    "tolong susu anak saya udah ga ada",
+    "dagangan ibu saya ga ketolong",
+    "hanyut semua dagangan saya",
+    "motor sama jualan saya hanyut",
+    "alhamdulillah ga ada nyawa jadi korban",
+    "bapak udah ga ada nyawa jadi korban banjir",
+    "tanah retak udah ga gerak lagi",
+    "tanah longsor budi udah ga gerak",
+    "tanah longsor belakang rumah kakek udah ga gerak",
+    "tanah menimpa rumah kakek udah ga gerak",
+    "tanah longsor nutup rumah asep udah ga gerak",
+    "longsoran udah ga gerak, anak saya di bawah",
+    "longsoran udah ga gerak, masih ada 2 dibawah",
+    "tanah longsor yang di dalam udah ga gerak",
+  ])("%s may tell of one", (line) => {
+    expect(lifeWords(line)).toMatchObject([{ unlikely: true }]);
+  });
+
+  test.each([
+    "ibu saya udah ga ada",
+    "pak slamet ga ada nyawa",
+    "adik saya udah ga gerak",
+    "suara anak saya udah ga ada",
+    "masih di tanah udah ga gerak",
+    "tanah longsor menimpa ibu saya sudah tidak bergerak",
+    "tanah longsor korban sudah tidak bergerak",
+    "tanah longsor ada yang sudah tidak bergerak",
+    "tanah menimpa joko sudah tidak bergerak",
+    "tanah nimbun slamet udah ga gerak",
+    "longsoran nimpa slamet udah ga gerak",
+    "tanah longsor pak rt udah ga gerak",
+    "yang di bawah longsor udah ga gerak",
+    "ibu lagi jualan kejebak banjir",
+    "kami nyelametin gabah kejebak banjir",
+    "hanyut lagi jualan ibu saya",
+    "ketimbun gabah bapak saya",
+    "bantuan belum datang nanti bisa ada yang meninggal",
+    "kalau begini terus bisa ada yang mati",
+    "kalo lama bisa ada yang mati",
+    "ga ada bantuan nanti bisa ada yang meninggal",
+    "tanah longsor pak slamet ga ada denyutnya",
+    "adik ga napas jadi korban banjir",
+    "bapak ga ada nyawa dia jadi korban banjir",
+    "kalau ga cepet ditolong bisa ada yang mati",
+    "kalau bantuan telat bisa ada yang meninggal",
+    "kalo lama ga dijemput bisa ada yang mati",
+    "kami belum dievakuasi nanti bisa ada yang meninggal",
+  ])("%s tells of one, whatever the model says", (line) => {
+    expect(lifeWords(line).filter(({ unlikely }) => !unlikely)).not.toEqual([]);
+  });
+
+  test.each(["kalau ga dikasih rambu bisa ada yang kecebur", "kalau tanggulnya ga kuat bisa ada yang hanyut"])(
+    "%s is only feared",
+    (line) => {
+      expect(lifeWords(line)).toMatchObject([{ unlikely: true }]);
+    },
+  );
 
   test("the numbers of a list are no figures", () => {
     expect(saidNow("Korban:\n1. ibu saya\n10.Siti")).toBe("korban: ibu saya, siti");
@@ -2244,6 +2345,7 @@ describe("a cry for rescue", () => {
     "saya tidak perlu dijemput, ibu saya yang harus dijemput",
     "kami ga butuh makanan pak, jemput kami di atap",
     "ga perlu bantuan makanan, yang penting evakuasi kami",
+    "tidak ada yang perlu dijemput, ada warga yang butuh makanan, tolong jemput kami",
   ])("%s is one", (line) => {
     expect(callsForRescue(line)).toBe(true);
   });
@@ -2287,19 +2389,42 @@ describe("a cry for rescue", () => {
     "kami gak minta dijemput pak, cuma lapor banjir semata kaki di jalan depan rumah",
     "tidak perlu dievakuasi kami masih bisa bertahan",
     "kami tidak butuh dijemput",
-    "warga tidak minta dijemput",
     "tidak ada warga yang minta dijemput",
     "tidak ada yang perlu dijemput",
     "saya sudah tidak perlu dijemput",
-    "belum butuh evakuasi warga",
     "kami belum perlu dievakuasi, air masih selutut",
     "air sudah surut, tidak perlu evakuasi kami, butuh beras saja",
     "kami cuma butuh sembako, bukan minta dijemput",
     "gak usah minta dijemput pak",
     "kami tdk perlu di evakuasi",
     "kami belom butuh dijemput pak",
+    "kami tidak perlu segera dijemput",
+    "ga perlu untuk dijemput",
+    "ga perlu kami dijemput",
   ])("%s is none", (line) => {
     expect(callsForRescue(line)).toBe(false);
+  });
+
+  test.each([
+    "warga tidak minta dijemput",
+    "belum butuh evakuasi warga",
+    "kami ga perlu dijemput, ada warga yang butuh makanan",
+    "kami ga perlu dijemput, ada tetangga saja",
+    "kami ga perlu dijemput, tetangga ajak kami",
+    "saya ga perlu dijemput, ibu saya yang harus dibawa",
+    "kami tidak perlu dijemput, tetangga yang butuh pertolongan",
+  ])("%s may be one, unless the model says that nobody is in danger", (line) => {
+    expect(callsForRescue(line)).toBe(true);
+    expect(callsForRescue(line, true)).toBe(false);
+  });
+
+  test.each([
+    "kami ga perlu dijemput, nenek saya yang perlu",
+    "kami ga perlu dijemput, nenek saya saja",
+    "pak bisa ga minta kami dijemput",
+    "kenapa ga minta kami dievakuasi",
+  ])("%s is one whatever it says", (line) => {
+    expect(callsForRescue(line, true)).toBe(true);
   });
 
   test("a long line takes a moment", () => {

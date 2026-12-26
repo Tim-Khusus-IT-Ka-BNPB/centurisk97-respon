@@ -118,7 +118,9 @@ function quotedCount(
 // A none that stands in the rendering alone, beside a death or a loss in the reporter's own words: "ofa niha si mate"
 // tells of four dead, whatever it was read as.
 const belied = (fieldId: string, quote: string): boolean =>
-  (fieldId === "dead" || fieldId === "missing") && !states(quote, 0, false) && lifeWords(quote).length > 0;
+  (fieldId === "dead" || fieldId === "missing") &&
+  !states(quote, 0, false) &&
+  lifeWords(quote).some(({ unlikely }) => !unlikely);
 
 // A text value is kept only when every word it holds is the reporter's own.
 function ownWords(value: string, message: string): boolean {

@@ -1229,9 +1229,14 @@ describe("reading a message with no model", () => {
   const calm = { language: "id", lifeAtRisk: false, fields: [] };
   test.each([
     "banjir kali ini ga separah tahun lalu yang sampai ada yang meninggal",
+    "26 desember tahun 2004 banyak yang meninggal di sini",
     "tahun 2020 di sini pernah ada yang hanyut, sekarang airnya selutut, warga waspada",
     "kakek saya sudah meninggal tahun lalu, sekarang rumahnya kebanjiran kosong",
     "takut ada anak yang hanyut, sungainya ga ada pagar",
+    "obat nenek udah ga ada, tolong dikirim",
+    "dagangan saya hanyut semua",
+    "tanah retak udah ga gerak lagi",
+    "kami ga perlu dijemput, ada warga yang butuh makanan",
     "bahaya kalau malam bisa ada yang kecebur, tolong kasih rambu",
     "anak saya meninggal karena banjir 3 tahun lalu",
     "disini tahun 2019 ada yang hanyut",

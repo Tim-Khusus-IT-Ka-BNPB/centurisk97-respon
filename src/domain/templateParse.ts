@@ -494,7 +494,7 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
   if (typeof model.topic !== "string") return inMessage.length > 0 || words.lifeAtRisk ? words : read;
   const indonesian = String(model.indonesian ?? "") as MaskedText;
   const risks = inMessage.length > 0 ? inMessage : heardIn(indonesian);
-  const isCall = callsForRescue(message) || callsForRescue(indonesian);
+  const isCall = callsForRescue(message, isNobody) || callsForRescue(indonesian, isNobody);
   // Heard in the Indonesian alone, they are quoted by the reporter's own words.
   const people =
     inMessage.length > 0
