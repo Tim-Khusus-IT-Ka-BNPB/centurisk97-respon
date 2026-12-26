@@ -59,8 +59,10 @@ test("the menus: a labelled sticky row on a wide screen, the bottom bar and Lain
   await expect(bar.locator("details")).not.toHaveAttribute("open");
 });
 
-test("below 1024px what the keyboard moves to stops above the bottom bar", async ({ page }) => {
+test("below 1024px what the keyboard moves to stops above the bottom bar", async ({ page, javaScriptEnabled }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 1024, "a wide screen has no bottom bar");
+  // The styles alone hold it, the same with scripts on; with them off Safari's engine runs no frame to wait for.
+  test.skip(!javaScriptEnabled, "the runs with scripts on measure it");
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const path of ["/info", "/numbers", "/feed?mode=peringatan"]) {
     await page.goto(path);
