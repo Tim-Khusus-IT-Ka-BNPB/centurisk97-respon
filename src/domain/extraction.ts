@@ -2,7 +2,7 @@ import { fieldsForHazard } from "./fields/applicable";
 import { FIELDS, type FieldDefinition, type FieldId } from "./fields/catalogue";
 import { applicableOptions } from "./fields/options";
 import { type HazardTypeId, isSelectableHazardType, isSubtypeOf } from "./hazards";
-import { lifeWords } from "./lifeWords";
+import { lifeWords, NO, NOT_YET } from "./lifeWords";
 import type { MaskedText } from "./masking";
 import { MESSAGE_LANGUAGES, type MessageLanguage } from "./modelRequest";
 import { findNumbers } from "./numbers";
@@ -50,7 +50,13 @@ export type Extraction = {
   readonly placeSearch: string | null;
 };
 
-const NEGATION = /(?<![\p{L}\p{N}])(?:tidak ada|tidak|nihil|tanpa|nol|belum ada)(?![\p{L}\p{N}])/u;
+// "Ga ada", "tak seorang pun", but not "ga tau berapa", "ga ketemu" or "ga selamat".
+const NEGATION = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:(?:${NO}|(?:${NOT_YET})(?= ada))` +
+    "(?! (?:tahu|tau|ada kabar|ketemu|ditemukan(?! (?:adanya )?(?:korban|orang|yang|yg))|selamat|(?:ke|ter)tolong|bernyawa))" +
+    "|nihil|tanpa|nol|tiada|gada|gaada)(?![\\p{L}\\p{N}])",
+  "u",
+);
 // In a correction, words that take an earlier figure back leave none of it: "bukan meninggal", "yang hilang sudah
 // ketemu". A number among them may tell of only some.
 const TAKEN_BACK =

@@ -170,6 +170,43 @@ describe("model answer kept only where the reporter's words support it", () => {
     expect(said0(null)).toEqual({});
   });
 
+  test("a none said as people type it is one, in a correction too", () => {
+    const none = (quote: string, field: string, correction: boolean) =>
+      validateExtraction({ fields: [{ field, value: "0", quote, quoteIndonesian: "" }], correction }, said(quote), null)
+        .fields;
+    for (const [quote, field = "missing"] of [
+      ["tak seorang pun hilang"],
+      ["ga ada yang hilang"],
+      ["tak ada yang hilang"],
+      ["gak ada seorang pun yang hilang"],
+      ["gak ada yang meninggal", "dead"],
+      ["tdk ada korban jiwa", "dead"],
+      ["nggak ada yang luka", "injured"],
+      ["gada yang luka", "injured"],
+      ["tiada korban jiwa", "dead"],
+      ["blm ada yang hilang"],
+      ["tidak ditemukan korban jiwa", "dead"],
+    ] as const)
+      for (const correction of [false, true])
+        expect(none(quote, field, correction), quote).toEqual({ [field]: count(0, quote) });
+    // Not known, not found and not alive are no none, whatever the model read.
+    for (const [quote, field = "missing"] of [
+      ["yang hilang ga tau berapa"],
+      ["yang hilang tidak tahu berapa"],
+      ["yang hilang ga ketemu"],
+      ["yang hilang ga ditemukan"],
+      ["yang hilang belum ada kabar"],
+      ["nenek ga selamat", "dead"],
+      ["nenek ga ketolong", "dead"],
+      ["nenek tidak tertolong", "dead"],
+      ["bapak udah ga bernyawa", "dead"],
+      ["yang hilang belum pulang"],
+    ] as const)
+      for (const correction of [false, true]) expect(none(quote, field, correction), quote).toEqual({});
+    // That nobody died says as little of the others so typed.
+    for (const field of ["missing", "injured"]) expect(none("ga ada korban jiwa", field, false)).toEqual({});
+  });
+
   test("a none read in words that tell of a death or a loss is dropped, and one they tell is kept", () => {
     const none = (quote: string, quoteIndonesian: string, field = "dead", correction = false) =>
       validateExtraction({ fields: [{ field, value: "0", quote, quoteIndonesian }], correction }, said(quote), "flood")
@@ -227,7 +264,7 @@ describe("model answer kept only where the reporter's words support it", () => {
   });
 
   test("a none told beside the figure it takes back is kept, and never one that leaves the figure out", () => {
-    const quote = "yang meninggal ga ada, yg 4 tadi salah";
+    const quote = "sing seda ora ana, sing 4 mau salah";
     const rendered = "yang meninggal tidak ada, yang 4 tadi salah";
     const read = (value: string, words = quote, quoteIndonesian = rendered, correction = true) =>
       validateExtraction(
@@ -238,6 +275,10 @@ describe("model answer kept only where the reporter's words support it", () => {
     expect(read("0")).toEqual({ dead: count(0, quote, rendered) });
     expect(read("4")).toEqual({});
     expect(read("0", quote, rendered, false)).toEqual({});
+    // Whoever types "ga ada" says the none themselves.
+    const typed = "yang meninggal ga ada, yg 4 tadi salah";
+    for (const correction of [true, false])
+      expect(read("0", typed, rendered, correction)).toEqual({ dead: count(0, typed, rendered) });
     expect(read("5", "4 niha si mate", "5 orang meninggal")).toEqual({});
     expect(read("0", "5 niha si taya", "tidak ada yang hilang")).toEqual({});
     expect(read("0", "5 niha si taya", "5 orang tidak ada")).toEqual({});
