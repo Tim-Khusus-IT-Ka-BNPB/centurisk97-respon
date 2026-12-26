@@ -41,7 +41,7 @@ const HOLDERS = anyOf(
   "rumah|rmh|omah|imah|bangunan|gedung|warung|toko|kios|sekolah|masjid|mushola|musholla|gereja|pasar|mobil|truk|kendaraan",
 );
 const NUMBER = "(?:[1-9]\\d*|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belasan|puluhan)";
-export const NO = "tidak|tdk|tdak|tak|e?ngg?ak?|gak?|gk|kagak";
+export const NO = "tidak?|tdk|tdak|tak|e?ngg?ak?|gak?|gk|kagak";
 export const NOT_YET = "belum|blm|blom";
 // As people type them: "di dlm", "kluar", "gabisa".
 const IN = "di ?d(?:alam|alem|lm)";
@@ -346,16 +346,26 @@ function thingAfter(words: readonly string[], word: Word, told: readonly string[
 
 const isAnimal = listed(ANIMALS);
 
+// A none in the languages of the regions, as the whole phrase, since its words alone are others too: "dia mati", "seng
+// jatuh orang mati", "Hana meninggal", "kejatuhan dak ada yang meninggal".
+const REGION_NONE = anyOf(
+  "m?boten(?= wonten )|(?:n[eé]n)?ten(?= w[eé]nten )|sing ada(?= ane )|kadada|t(?:a?ra|ro)(?= ada )|mak (?:ngedok|wat)(?: (?:sai|jelema))+",
+  "dak ado|(?<!\\b(?:di|ke|dari|atas|bawah|atap|cor|coran|beton|lantai|kena|\\p{L}*(?:timpa|jatuhan|jatuh|roboh|rubuh|runtuh|ambruk|jebol)) )dak ada",
+  "(?:tad(?:ek|h?[aâ])|sobung)(?: (?:oreng|se))+|nd[ae][kq](?: ne)? ara[kq](?: sa[kq])?|d[eé](?:na)? ?(?:gaga|engka)",
+  "(?:lang|n?dang|inda) adong|ndada(?= na )|la(?:ng|bo)? lit si",
+  "tae (?:den|tau)|tena tau|(?:dia (?:tege|hete)|jaton)(?: (?:uluh|oloh|je))+",
+);
 const NOT = anyOf(
+  REGION_NONE,
   `${NO}|belum|blm|blom|bukan|tanpa|nihil|nol|0|tiada|gada|gaada|jangan|jgn|semoga|moga|kalau|kalo|klo|jika|bila`,
   "ora|mboten|teu|henteu|euweuh|indak|ndak|nda|kada|no|not|nobody",
   // Not every "hana", which is a name too.
-  "trada|tr[ao](?= ada )|nyanda|ndang|tusing|nenten|degaga|ndarak|takde|hana(?= (?:soe|na|ureueng) )",
+  "trada|nyanda|ndang|tusing|nenten|ndara[kq]|takde|hana(?= (?:soe|na|ureueng) )",
 );
 const ANYONE = anyOf(
   "yang|yg|nu|nan|nang|sing|korban|orang|org|warga|penduduk|jiwa|anak|keluarga|anggota|satu|satupun|pun|seorang|seorangpun",
   "lagi|laporan|kabar|info|informasi|sampai|sampe|jadi|menjadi|one|people|is|are|was|has|been|wong|tiyang|jalma|urang",
-  "soe|tau|halak|adong|na|dengan|ane|sane|wenten|ureueng",
+  "soe|tau|halak|adong|na|dengan|ane|sane|ingkang|w[eéo]nten|ureueng",
   "(?:me)?nimbulkan|mengakibatkan|menyebabkan|memakan|menelan|menewaskan|terdapat|dilaporkan|adanya",
   "ditemukan(?= (?:adanya )?(?:korban )?$)",
 );
@@ -364,7 +374,7 @@ const HURT =
 const FATE = anyOf(DEAD, CAUGHT, BURIED, GONE, "h?ilang", DIES, "sakit", HURT);
 // A none right before the word, said once for each of a list too: "tidak ada yang meninggal, hilang, atau terjebak".
 const DENIED = new RegExp(
-  `(?<![\\p{L}\\p{N}])${NOT}(?: (?:sampai|sampe|tahu|tau|jelas|pasti|lagi))?(?: (?:ada|ana|ono|aya|ado))?(?: ${ANYONE})*` +
+  `(?<![\\p{L}\\p{N}])${NOT}(?: (?:sampai|sampe|tahu|tau|jelas|pasti|lagi))?(?: (?:ada|ana|ono|onok|enek|aya|ado))?(?: ${ANYONE})*` +
     `((?: ${FATE},?(?: (?:atau|ataupun|maupun|dan|or))?(?: (?:yang|yg))?)+)? $`,
   "u",
 );
@@ -376,13 +386,24 @@ const NONE_AFTER = new RegExp(
     "(?:(?:sampai|hingga) (?:saat ini|sekarang|kini) |(?:masih|msh|sementara|alhamdulillah|dilaporkan) )*" +
     `(?:(?:nihil|nol|0)\\b|-${ENDS}|(?:${NO}|belum|blm) (?:ada|ditemukan)${ENDS})`,
 );
+// The same in the regions, said of whom: "nu maot teu aya", but not "anak abdi leungit teu aya".
+const WHO_THEY_ARE = /(?<!\p{L})(?:yang|yg|nu|nan|nang|sing|ingkang|sane|ane|se|sa[kq]|na|[sz]i|sai|je|nyang|tau) $/u;
+const NONE_THERE = new RegExp(
+  "^ (?:teu aya|euweuh|(?:ora|gak?) (?:ana|ono|onok|enek)|m?boten wonten|(?:n[eé]n)?ten w[eé]nten|tad(?:ek|h?[aâ])|sobung" +
+    "|nd[ae][kq](?: ne)? ara[kq]|ndara[kq]|(?:lang|n?dang|inda) adong|ndada|la(?:ng|bo)? lit|d[eé](?:na)? ?(?:gaga|engka)" +
+    `|(?:kada|ind?ak|n?dak) ad[ao]|kadada|mak (?:ngedok|wat)|trada|t(?:a?ra|ro) ada)${ENDS}`,
+);
+// Whole, with the word for it, where the rest is said of other things too: "Hana nyang meninggal", "dia ada je", "lo".
+const NOBODY =
+  /(?<!\p{L})(?:hana nyang meuninggai|dia ada je matey|tena mate|(?:l[oö][eoö]|lö|lo(?= (?:so|niha) ))(?: (?:so|niha))* [sz]i (?:mate|taya))\n|^ ?tenga mate\n ?(?:[,.;!]|$)/u;
 // The list ends there or goes on, or the word is joined to it by an "atau": "tidak ada yang meninggal, hilang 2 orang"
 // tells of two.
 const LIST_WORD = /^(?: ?(?:[,.;!?/]|$)| (?:atau|ataupun|maupun|dan|or)\b)/;
 const LIST_JOINED = /(?:atau|ataupun|maupun|or)(?: (?:yang|yg))? $/;
 
-function denied(before: string, after: string): boolean {
-  if (NONE_AFTER.test(after)) return true;
+function denied(before: string, word: string, after: string): boolean {
+  if (NONE_AFTER.test(after) || NOBODY.test(`${before}${word}\n${after}`)) return true;
+  if (NONE_THERE.test(after) && (WHO_THEY_ARE.test(before) || word.startsWith("korban"))) return true;
   const list = ` ${before}`.replace(/ ?[,/] ?/g, ", ");
   const none = DENIED.exec(list);
   return none !== null && (!none[1] || LIST_JOINED.test(list) || LIST_WORD.test(after));
@@ -655,7 +676,7 @@ export function lifeWords(message: string): readonly LifeWords[] {
       found: (grave ?? lifeless ?? breathless) !== undefined,
     };
     const { said, before, after, next } = around(text, match);
-    if (denied(said, after) || FIGURE_OF_SPEECH.test(after) || isAlmost(before, text)) return [];
+    if (denied(said, match[0], after) || FIGURE_OF_SPEECH.test(after) || isAlmost(before, text)) return [];
     if ((dead ?? dies) && asksHowMany(before, after)) return [];
     // The dead of last year are of then, as their figure is, whatever the clause goes on to tell of now.
     if (dead && current[match.index] === ",") return [];
@@ -722,7 +743,7 @@ export function victimWords(message: string): string | null {
   const text = saidNow(message);
   for (const match of text.matchAll(VICTIMS)) {
     const { said, before, after, next } = around(text, match);
-    if (denied(said, after) || after.startsWith(`${next}?`)) continue;
+    if (denied(said, match[0], after) || after.startsWith(`${next}?`)) continue;
     const told = text.slice(0, match.index);
     if (isFeared(told, after) || isFeared(`${told}${match[0]} `, after)) continue;
     const { hurt } = match.groups as Record<string, string | undefined>;
