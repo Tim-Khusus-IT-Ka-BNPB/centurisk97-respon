@@ -927,6 +927,11 @@ describe("words of a life at risk, read by code", () => {
     "ketuban udh pecah, banjir",
     "ketuban sdh pecah, banjir",
     "pecah ketuban, banjir",
+    // Doubled, as people type it.
+    "anak saya blm pulang2 sampe skrg",
+    "bapak saya belum balik2 dari kali",
+    "2 nelayan belum kembali2",
+    "adek saya blm ketemu2",
   ])("%s tells of one", (line) => {
     expect(lifeWords(line)).not.toEqual([]);
   });
@@ -1463,6 +1468,8 @@ describe("words of a life at risk, read by code", () => {
     "sapi mau melahirkan, banjir",
     "belum melahirkan, banjir",
     "istri saya mau melahirkan sudah dievakuasi, banjir",
+    "kondisi warga belum balik2 normal",
+    "warga kerja mati2an",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });

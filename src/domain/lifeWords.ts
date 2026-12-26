@@ -102,7 +102,7 @@ const EXCEPT =
   `(?= (?:${NUMBER} )?${OTHERS}(?![\\p{L}\\p{N}]))`;
 // These tell of someone at risk only where a person is named. "2 nelayan belum kembali", but whoever writes "kami
 // belum pulang" is there to tell it.
-const BACK = "(?! (?:normal|pulih|stabil|kondusif|seperti|(?:(?:dari|dr) )?(?:rumah sakit|rs)))";
+const BACK = "(?!2? (?:normal|pulih|stabil|kondusif|seperti|(?:(?:dari|dr) )?(?:rumah sakit|rs)))";
 const AWAY =
   `(?<!(?:^|[,.;:!?] ?)(?:${SELF}) )(?:${NOT_YET}|${NO}) (?:kembali|pulang|balik)${BACK}` +
   `|(?:${NOT_YET}|${NO}) ada kabar(?! (?:bantuan|dari|dr|soal|kapan|lagi))` +
@@ -171,7 +171,7 @@ const EVACUEES = /\bpengungsi (?:(?:masih|msh|ada|yang|yg) )*$/;
 const HOLDING = `${IN}(?:nya)?(?: ${HOLDERS}${ENDING})? (?:masih |msh )?ada(?= (?:${NUMBER} )?${OTHERS}(?![\\p{L}\\p{N}]))`;
 const KINDS = `(?<dead>${DEAD})|(?<caught>${CAUGHT})|(?<buried>${BURIED})|(?<inside>${INSIDE})|(?<self>${SELF_INSIDE})|(?<away>${AWAY})|(?<grave>${GRAVE})|(?<lifeless>${LIFELESS})|(?<struck>${STRUCK})|(?<holding>${HOLDING})|(?<except>${EXCEPT})|(?<up>${UP})|(?<home>${HOME})|(?<water>${IN_WATER})|(?<upstairs>${UPSTAIRS})|(?<cry>${CRY})|(?<burnt>${BURNT})|(?<breathless>${BREATHLESS})|(?<still>${STILL_IN})|(?<birth>${BIRTH})`;
 const RISK = new RegExp(
-  `(?<![\\p{L}\\p{N}])(?:${KINDS}|(?<lost>h?ilang)|(?<dies>${DIES})|${GONE})(?:nya)?(?![\\p{L}\\p{N}])`,
+  `(?<![\\p{L}\\p{N}])(?:${KINDS}|(?<lost>h?ilang)|(?<dies>${DIES})|${GONE})(?:nya)?2?(?![\\p{L}\\p{N}])`,
   "gu",
 );
 // "Terjebak macet", "tertimpa musibah", "ketiban rezeki".
