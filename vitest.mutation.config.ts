@@ -7,6 +7,8 @@ export default defineConfig({
     name: "domain",
     environment: "node",
     include: ["src/domain/**/*.test.ts"],
+    // All its chats would be read again for every mutant; the tests beside it hold the same rules one by one.
+    exclude: ["src/domain/turn/ringing.test.ts"],
     env: { APP_ENV: "test" },
   },
 });
