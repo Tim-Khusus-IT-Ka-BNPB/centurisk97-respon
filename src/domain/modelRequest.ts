@@ -1,7 +1,7 @@
 import type { FieldStates } from "./fieldState";
 import { isSettled } from "./fieldState";
 import { chosenHazardType, keepableFields } from "./fields/applicable";
-import { FIELDS, type FieldDefinition } from "./fields/catalogue";
+import { FIELDS, type FieldDefinition, type FieldId, fieldById } from "./fields/catalogue";
 import { SELECTABLE_HAZARD_TYPES, subtypeChoices } from "./hazards";
 import type { MaskedText } from "./masking";
 import { EARLIER_CLOSE, EARLIER_OPEN, MESSAGE_CLOSE, MESSAGE_OPEN, unfenced } from "./modelMessage";
@@ -211,6 +211,7 @@ const LONG_MESSAGE = 350;
 type Part = "people" | "damage" | "indonesian";
 const LONG_PARTS: readonly Part[] = ["people", "damage", "indonesian"];
 const DAMAGE: ReadonlySet<string> = new Set(["houses", "facilities", "services"]);
+const partOf = (field: FieldDefinition): Part => (DAMAGE.has(field.group) ? "damage" : "people");
 const ASKED: Readonly<Record<Part, string>> = {
   people:
     "Houses, buildings, roads and services are asked apart this time: leave out their fields, and leave indonesian empty.",
@@ -225,7 +226,7 @@ const ASKED: Readonly<Record<Part, string>> = {
 function fieldsOf(states: FieldStates, answered: boolean, part: Part | null): readonly string[] {
   return keepableFields(states)
     .filter((field) => FILLABLE.has(field.kind) && isSettled(states[field.id as keyof FieldStates]) === answered)
-    .filter((field) => part === null || (DAMAGE.has(field.group) ? "damage" : "people") === part)
+    .filter((field) => part === null || partOf(field) === part)
     .map((field) => field.id);
 }
 
@@ -270,17 +271,22 @@ type Answer = Readonly<Record<string, unknown>>;
 const fieldsIn = (answer: Answer) => (Array.isArray(answer.fields) ? (answer.fields as unknown[]).map(Object) : []);
 
 // The answers of the parts as one, null in place of one that did not come. Each tells the topic, the kind of disaster and
-// the like, so any stands in for the others: the first is taken, and danger that one of them reads is danger. Fields that
-// no part gave, where one did not come or was cut before its end, are those code reads in the words.
+// the like, so any stands in for the others: the first is taken, and danger that one of them reads is danger. Where one
+// did not come or was cut before its end, its own fields that no part gave are those code reads in the words. What a whole
+// one left out it left out on purpose: "dua tiga orang hilang".
 export function joinedAnswer(answers: readonly unknown[], byCode: () => unknown) {
   const parts: readonly Answer[] = answers.map(Object);
   const given = parts.flatMap(fieldsIn);
   // The Indonesian comes last, so an answer that has any of it has all its fields.
-  const lacksFields = parts.some(
-    (part, at) => LONG_PARTS[at] !== "indonesian" && (!answers[at] || (part.cut === true && !("indonesian" in part))),
-  );
-  const missed = (lacksFields ? fieldsIn(Object(byCode())) : []).filter(
-    ({ field }) => !given.some((item) => item.field === field),
+  const lacking = parts.flatMap((part, at): Part[] => {
+    const name = LONG_PARTS[at] as Part;
+    const isLacking = !answers[at] || (part.cut === true && !("indonesian" in part));
+    return name !== "indonesian" && isLacking ? [name] : [];
+  });
+  const isWhole = answers.length === 1;
+  const missed = (lacking.length > 0 ? fieldsIn(Object(byCode())) : []).filter(
+    ({ field }) =>
+      !given.some((item) => item.field === field) && (isWhole || lacking.includes(partOf(fieldById(field as FieldId)))),
   );
   return {
     ...(Object.assign({}, ...parts.toReversed()) as Answer),

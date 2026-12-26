@@ -211,7 +211,12 @@ describe("a long story is asked in parts side by side", () => {
     const given = ["dead 2", "housesHeavy 3"];
     const { indonesian: _left, ...stopped } = { ...damage, cut: true };
     expect(fields([people, null, indonesian])).toEqual(["housesHeavy 9", "housesLight 9", "dead 2"]);
-    expect(fields([null, damage, indonesian])).toEqual(["dead 9", "housesLight 9", "housesHeavy 3"]);
+    expect(fields([null, damage, indonesian])).toEqual(["dead 9", "housesHeavy 3"]);
+    expect(fields([null, null, indonesian])).toEqual(["dead 9", "housesHeavy 9", "housesLight 9"]);
+    // What the people part left out on purpose is not read again.
+    expect(fields([{ ...people, fields: [] }, null, indonesian])).toEqual(["housesHeavy 9", "housesLight 9"]);
+    // One request asks for all of them.
+    expect(fields([{ cut: true, fields: [count("dead", "2")] }])).toEqual(["housesHeavy 9", "housesLight 9", "dead 2"]);
     expect(fields([people, stopped, indonesian])).toEqual(["housesLight 9", ...given]);
     // Whole, or with only the Indonesian short, all its fields are there.
     expect(fields([people, damage, indonesian])).toEqual(given);
