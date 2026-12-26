@@ -75,8 +75,9 @@ const NAMED_BY =
 // "2 org lg" and "lg 2 org" are more too, but not "2 org lg dirawat": there "lg" says what is going on.
 const AGAIN = "lagi|lgi|lg(?! (?:di(?!temukan)|ng|ny|me(?!ninggal)|sakit|kritis))";
 const BESIDE_MORE = `(?: (?:${UNITS}|${PEOPLE}|${COUNT_WORDS.map(([, words]) => words).join("|")}|mayat|jenazah|jasad|pak|bu|korban|dunia|yang|yg|ada|${AGAIN}|sebanyak|sekitar))*`;
+// Begun at the first of a row of them, so a long one is read once.
 const MORE = new RegExp(
-  `\\b(?:(?:ber|di|ke)?tambah(?:an)?|nambah|${AGAIN})${BESIDE_MORE} ${NUMBER}|(?<!\\b(?:tinggal|sisa) )${NUMBER}${BESIDE_MORE} (?:${AGAIN}|tambahan)\\b`,
+  `(?<!\\b(?:lagi|lgi|lg) )\\b(?:(?:ber|di|ke)?tambah(?:an)?|nambah|${AGAIN})${BESIDE_MORE} ${NUMBER}|(?<!\\b(?:tinggal|sisa) )${NUMBER}${BESIDE_MORE} (?:${AGAIN}|tambahan)\\b`,
   "g",
 );
 export const tellsMoreOf = (message: string, count: number): boolean =>

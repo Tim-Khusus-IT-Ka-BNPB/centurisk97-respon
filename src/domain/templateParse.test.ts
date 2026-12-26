@@ -871,6 +871,7 @@ describe("reading a message with no model", () => {
     ["2 jenazah lgi", 2, true],
     ["2 jasad lg ditemukan", 2, true],
     ["lgi 2 warga hilang", 2, true],
+    ["lagi lagi 2 warga hilang", 2, true],
     ["1 org lg meninggal", 1, true],
     ["seorang lagi meninggal", 1, true],
     ["2 org lg dirawat", 2, false],
@@ -1204,6 +1205,11 @@ describe("reading a message with no model", () => {
       const begun = performance.now();
       templateParse(part.repeat(36_000 / part.length) as MaskedText);
       expect(performance.now() - begun, part).toBeLessThan(1500);
+    }
+    for (const part of ["lagi ", "lg "]) {
+      const begun = performance.now();
+      tellsMoreOf(part.repeat(36_000 / part.length), 2);
+      expect(performance.now() - begun, part).toBeLessThan(300);
     }
   });
 });
