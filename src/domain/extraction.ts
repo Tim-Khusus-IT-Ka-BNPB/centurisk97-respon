@@ -2,6 +2,7 @@ import { fieldsForHazard } from "./fields/applicable";
 import { FIELDS, type FieldDefinition, type FieldId } from "./fields/catalogue";
 import { applicableOptions } from "./fields/options";
 import { type HazardTypeId, isSelectableHazardType, isSubtypeOf } from "./hazards";
+import { lifeWords } from "./lifeWords";
 import type { MaskedText } from "./masking";
 import { MESSAGE_LANGUAGES, type MessageLanguage } from "./modelRequest";
 import { findNumbers } from "./numbers";
@@ -96,6 +97,11 @@ function quotedCount(
   return translation === null || states(folded(translation), count, correction) ? count : null;
 }
 
+// A none that stands in the rendering alone, beside a death or a loss in the reporter's own words: "ofa niha si mate"
+// tells of four dead, whatever it was read as.
+const belied = (fieldId: string, quote: string): boolean =>
+  (fieldId === "dead" || fieldId === "missing") && !states(quote, 0, false) && lifeWords(quote).length > 0;
+
 // A text value is kept only when every word it holds is the reporter's own.
 function ownWords(value: string, message: string): boolean {
   const said = new Set(wordsOf(message));
@@ -160,7 +166,8 @@ function extractedField(
   const translation = rendered === "" || folded(rendered) === quote ? null : rendered;
   if (field.kind === "count") {
     const count = quotedCount(folded(rawValue), quote, translation, field.max, correction);
-    return count === null ? null : { kind: "count", count, quote, translation };
+    if (count === null || (count === 0 && !correction && belied(field.id, quote))) return null;
+    return { kind: "count", count, quote, translation };
   }
   if (field.kind === "text") {
     const text = folded(rawValue);

@@ -174,6 +174,29 @@ describe("model answer kept only where the reporter's words support it", () => {
     expect(said0(null)).toEqual({});
   });
 
+  test("a none read in words that tell of a death or a loss is dropped, and one they tell is kept", () => {
+    const none = (quote: string, quoteIndonesian: string, field = "dead", correction = false) =>
+      validateExtraction({ fields: [{ field, value: "0", quote, quoteIndonesian }], correction }, said(quote), "flood")
+        .fields;
+    expect(none("ofa niha si mate", "tidak ada orang yang meninggal")).toEqual({});
+    expect(none("lima wong kintir", "tidak ada yang hilang", "missing")).toEqual({});
+    for (const quote of ["ora ana sing seda", "kada ada nang maninggal", "teu aya nu maot", "indak ado nan maninggal"])
+      expect(none(quote, "tidak ada yang meninggal"), quote).toEqual({
+        dead: count(0, quote, "tidak ada yang meninggal"),
+      });
+    // The none said in Indonesian stands, whatever else the words tell.
+    expect(none("ibu saya terjebak, tidak ada korban jiwa", "")).toEqual({
+      dead: count(0, "ibu saya terjebak, tidak ada korban jiwa"),
+    });
+    // Of another count it says nothing, and a correction may take back a death told before.
+    expect(none("ofa niha si mate", "tidak ada yang luka", "injured")).toEqual({
+      injured: count(0, "ofa niha si mate", "tidak ada yang luka"),
+    });
+    expect(none("sanes maot", "bukan meninggal", "dead", true)).toEqual({
+      dead: count(0, "sanes maot", "bukan meninggal"),
+    });
+  });
+
   test("a count in another language is read through its Indonesian, and by its own digits too", () => {
     const read = (quote: string, quoteIndonesian: string, value = "30", message = quote) =>
       fieldsOnly([{ field: "housesFlooded", value, quote, quoteIndonesian }], message);
