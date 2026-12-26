@@ -211,6 +211,35 @@ describe("news for a sent report", () => {
     expect(await versions(ticket)).toHaveLength(3);
   });
 
+  test("some of the missing found leave the figure sent unsure at the desk, unless an officer checked it", async () => {
+    const { phone, ticket } = await sentReport();
+    const news = async (text: string) => {
+      const draft = await say(phone, await opened(phone, ticket), text);
+      expect((await send(phone, draft)).status).toBe(201);
+      return draft;
+    };
+    await news("3 orang hilang");
+    expect((await read(ticket)).impact.missing).toBe(3);
+    const found = await news("1 dari 3 yang hilang sudah ketemu");
+    expect(followUpOf(found)?.changes.find((one) => one.fieldId === "missing")).toMatchObject({
+      from: { value: { count: 3 } },
+      to: { state: "confirmedUnknown", value: null },
+    });
+    const report = await read(ticket);
+    expect(report.impact.missing).toBeNull();
+    expect((await versions(ticket)).at(-1)?.fields).toMatchObject({
+      victims: { value: "yes" },
+      missing: { state: "confirmedUnknown", quote: "1 dari 3 yang hilang sudah ketemu" },
+    });
+    await news("4 orang hilang");
+    await onDesk(ticket, "view");
+    await onDesk(ticket, "checks", { result: "partly", note: "Dicek ke desa", boxes: { missing: "2" } });
+    expect(followUpOf(await news("1 yang hilang sudah ketemu"))?.changes.map((one) => one.fieldId)).toEqual([
+      "chronology",
+    ]);
+    expect((await read(ticket)).impact.missing).toBe(2);
+  });
+
   test("photos join the report, counted with the version they came with", async () => {
     const { phone, ticket } = await sentReport();
     let draft = await opened(phone, ticket);

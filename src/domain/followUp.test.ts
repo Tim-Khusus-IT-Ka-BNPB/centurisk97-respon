@@ -100,6 +100,32 @@ describe("what news may change", () => {
     });
   });
 
+  test("some of the missing found leave the figure sent unsure, but never one an officer checked", () => {
+    const some: FieldState = { state: "confirmedUnknown", origin: "quote", quote: "1 udah ketemu" };
+    const sunda: FieldState = { ...some, quote: "hiji geus kapendak", translation: "satu sudah ketemu" };
+    const base: FieldStates = { ...flood, missing: count(3), dead: count(1) };
+    for (const missing of [some, sunda]) {
+      expect(newsOf(base, { ...base, missing })).toEqual({ missing });
+      expect(withNews(base, { missing })).toEqual({ ...base, missing });
+      for (const checked of [
+        { state: "value", value: 2, origin: "officer", quote: "Dicek" },
+        { state: "none", origin: "officer", quote: "Dicek" },
+      ] as const)
+        expect(withNews({ ...base, missing: checked }, { missing, dead: count(2) })).toEqual({
+          ...base,
+          missing: checked,
+          dead: count(2),
+        });
+    }
+    // Not known, told in words, takes nothing back.
+    expect(newsOf(base, { ...base, missing: { ...some, quote: "belum tahu" } })).toEqual({});
+    // A figure told is news on one they checked, and there is none to leave where none was known.
+    const checked: FieldState = { state: "value", value: 2, origin: "officer", quote: "Dicek" };
+    expect(withNews({ ...base, missing: checked }, { missing: count(4) })).toEqual({ ...base, missing: count(4) });
+    for (const missing of [undefined, { state: "notYetKnown" }] as const)
+      expect(withNews({ ...flood, missing }, { missing: some })).toEqual({ ...flood, missing: some });
+  });
+
   test("a count told as none takes the values asked only under it with it", () => {
     const latest: FieldStates = {
       ...flood,

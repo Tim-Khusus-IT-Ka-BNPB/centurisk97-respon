@@ -228,6 +228,9 @@ const RESCUE_NEEDED: Readonly<Partial<Record<FieldId, readonly string[]>>> = {
   medicalHelp: ["seriousInjuries", "suddenIllness", "both"],
 };
 
+// The whole message as the quote, with its Indonesian where it is in another language.
+const inWords = (message: string, words: string) => quoted(message, words === message ? null : words);
+
 // "Tidak ada korban", and not "belum ada korban", which is so far, nor "tidak ada korban jiwa", which is of the dead alone.
 function saysUnhurt(victims: QuotedValue | undefined): boolean {
   if (victims === undefined || storyState("victims", victims).state !== "none") return false;
@@ -518,10 +521,13 @@ export function applyStory(
     overlay = { kind: "edit", groupId: "event", done: ["eventTime"] };
   }
   const now: Partial<Record<FieldId, FieldState>> = { ...content.states, ...states };
-  // What a sent report holds is no news to take back.
-  if (found && "some" in found && !countOf(base?.missing)) {
+  // What a sent report holds is told to be unsure, or the desk would go on showing the old figure as if it stood.
+  if (found && "some" in found) {
     const offeredCount = countOf(offered.missing);
-    if (offeredCount === null || found.some.has(offeredCount)) delete now.missing;
+    if (offeredCount === null || found.some.has(offeredCount)) {
+      if (countOf(base?.missing)) now.missing = { state: "confirmedUnknown", ...inWords(message, words) };
+      else delete now.missing;
+    }
   }
   const { lifeHeard, heardMissing, ...rest } = content;
   const isHeard = extraction.lifeAtRisk || moreAtRisk;
@@ -534,8 +540,7 @@ export function applyStory(
   const isDanger = isHeard || lifeWords(words).length > 0;
   const allSafe = !isDanger && saysAllSafe(words);
   const unhurt = !isDanger && saysUnhurt(extraction.fields.victims) && content.states.victims?.state !== "value";
-  if (allSafe && needsRescue("trapped", now.trapped))
-    now.trapped = { state: "none", ...quoted(message, words === message ? null : words) };
+  if (allSafe && needsRescue("trapped", now.trapped)) now.trapped = { state: "none", ...inWords(message, words) };
   // The missing are found and no other danger is told: a Ya told of them alone is asked once more, and what was heard
   // of them alone rings no longer.
   const areBack = !isHeard && now.missing?.state === "none" && (saysFound(words) || correction);

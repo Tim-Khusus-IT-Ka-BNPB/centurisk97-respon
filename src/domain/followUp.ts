@@ -1,9 +1,10 @@
-import type { FieldStates } from "./fieldState";
+import type { FieldState, FieldStates } from "./fieldState";
 import { applicableFields, chosenHazardType } from "./fields/applicable";
 import type { FieldId } from "./fields/catalogue";
 import { PHOTO } from "./photoChecks";
 import type { TicketStatus } from "./stages";
 import { HOUR_MS } from "./time";
+import { saysFound } from "./turn/found";
 import { versionChanges } from "./versions";
 
 // News a reporter adds to a report already sent (A12, Q26): it becomes the next version, and what
@@ -38,19 +39,28 @@ const ABOUT_HAZARD: readonly FieldId[] = ["hazardType", "hazardSubtype"];
 export const isLocked = (base: FieldStates, fieldId: FieldId): boolean =>
   ALWAYS_LOCKED.includes(fieldId) || (ABOUT_HAZARD.includes(fieldId) && chosenHazardType(base) !== null);
 
+// "1 dari 3 yang hilang sudah ketemu": how many still are is not sure any more.
+const isUnsure = (state: FieldState | undefined): boolean =>
+  state?.state === "confirmedUnknown" && "quote" in state && saysFound(state.translation ?? state.quote);
+
 // What the reporter told that the report did not hold when the follow-up was opened. A box left
 // empty or "tidak tahu" takes nothing back: what was known stays known.
 export function newsOf(base: FieldStates, now: FieldStates): FieldStates {
   const told = versionChanges(base, now).filter(
-    ({ fieldId, to }) => (to?.state === "value" || to?.state === "none") && !isLocked(base, fieldId),
+    ({ fieldId, to }) => (to?.state === "value" || to?.state === "none" || isUnsure(to)) && !isLocked(base, fieldId),
   );
   return Object.fromEntries(told.map(({ fieldId, to }) => [fieldId, to]));
 }
 
+const isChecked = (state: FieldState | undefined): boolean =>
+  state !== undefined && "origin" in state && state.origin === "officer";
+
 // The news put onto the newest version, value by value, so what an officer put right meanwhile is
-// kept. Only what applies then is kept: a count told as none takes its follow-up values with it.
+// kept, and so is a figure they checked that the news only leaves unsure. Only what applies then is kept: a count told
+// as none takes its follow-up values with it.
 export function withNews(latest: FieldStates, news: FieldStates): FieldStates {
-  const states: FieldStates = { ...latest, ...news };
+  const { missing, ...others } = news;
+  const states: FieldStates = { ...latest, ...(isUnsure(missing) && isChecked(latest.missing) ? others : news) };
   return Object.fromEntries(
     applicableFields(states).flatMap((field) => {
       const state = states[field.id as FieldId];

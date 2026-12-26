@@ -169,11 +169,23 @@ describe("told in the chat", () => {
     expect(told(summary(MISSING), "1 udah ketemu, 2 orang belum", { fields: rest }).states.missing).toMatchObject({
       value: 2,
     });
-    // News takes back nothing the report holds, only what it told itself.
+    // What a sent report holds is told to be unsure, by the words that say so; what the news told itself goes.
     const news = (base: FieldStates) =>
       summary(MISSING, { followUp: { ticketNumber: "LA-1", base: { ...known, ...base }, photosLeft: 3 } });
-    expect(told(news(MISSING), words).states.missing).toEqual(MISSING.missing);
+    const unsure = { state: "confirmedUnknown", origin: "quote", quote: words };
+    expect(told(news(MISSING), words).states).toMatchObject({ missing: unsure, victims: MISSING.victims });
+    expect(told(news(MISSING), words, { fields: wrong }).states.missing).toEqual(unsure);
+    expect(told(news(MISSING), "1 udah ketemu, 2 orang belum", { fields: rest }).states.missing).toMatchObject({
+      value: 2,
+    });
     expect(told(news({}), words).states).not.toHaveProperty("missing");
+    const sunda = told(news(MISSING), "hiji geus kapendak", { indonesian: "satu sudah ketemu" });
+    expect(sunda.states.missing).toEqual({
+      state: "confirmedUnknown",
+      origin: "quote",
+      quote: "hiji geus kapendak",
+      translation: "satu sudah ketemu",
+    });
   });
 
   test("the Ya told of them alone is asked once more, and what was heard of them alone rings no longer", () => {
