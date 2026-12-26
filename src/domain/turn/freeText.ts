@@ -300,12 +300,13 @@ const HAPPENED = new RegExp(
   `\\b(?:(?:ke|ter)jadi(?:an)?(?:nya)?|waktunya) (?:\\p{L}+ ){0,2}(?:(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\\b|${A_DATE})`,
   "iu",
 );
-// So does a date told with nothing else: "tanggalnya 23/12/2026". Beside other words it may be of the rain.
-const isDateAlone = (words: string): boolean =>
-  WRITTEN_DATE.test(words) &&
-  longWords(words.replace(WRITTEN_DATE, "")).every(
-    (word) => /^\d/.test(word) || isCorrecting(word) || namesATime(word.replace(/nya$/, "")),
+const OF_WHEN = /^(?:\d|waktu|(?:ke|ter)jadi|sekitar$|sejak$)/;
+const tellsOnlyWhen = (words: string, correction: boolean): boolean =>
+  longWords(words).every(
+    (word) => OF_WHEN.test(word) || namesATime(word.replace(/nya$/, "")) || (correction && isCorrecting(word)),
   );
+// So does a date told with nothing else: "tanggalnya 23/12/2026". Beside other words it may be of the rain.
+const isDateAlone = (words: string): boolean => WRITTEN_DATE.test(words) && tellsOnlyWhen(words, true);
 
 // "Abaikan yang tadi" speaks of the message before, and "sekarang butuh makanan" of now: neither says when it began.
 const NOT_WHEN =
@@ -320,6 +321,18 @@ const timeIn = (words: string, context: AnswerContext): TimeRead | null => {
   const read = parseEventTimeText(words, context.nowMs, context.zone);
   return "value" in read ? (read.value as TimeRead) : null;
 };
+
+// The clause that tells a time, for its quote: the rest of a story is told in its chronology. A time put together from
+// more than one is quoted by the whole message, and so is one not read yet that more than one may tell.
+const TIME_CLAUSE = /[;!?\n]|[.,](?!\d)/;
+function clauseOf(message: string, words: string, context: AnswerContext, time?: TimeRead): string {
+  const clauses = message.split(TIME_CLAUSE);
+  const own = clauses.find((clause) => time && JSON.stringify(timeIn(clause, context)) === JSON.stringify(time));
+  const named = clauses.filter(namesATime);
+  // A word of another language may only look like a time: "my leg is sore".
+  const [only] = named.length === 1 && words === message ? named : [];
+  return (own ?? only ?? message).trim();
+}
 
 // Words that tell of an hour still ahead in the west, and gone by in the east: seven in the morning, told in Papua at
 // eight. Before the place is known they are kept, to be read in its zone.
@@ -478,7 +491,10 @@ export function applyStory(
     correction && timeRead
       ? correctedTime(timeIn(timeRead.words, { ...east, nowMs: timeRead.atMs }), when, besideOthers, east)
       : undefined;
-  if (time) offered.eventTime = { state: "value", value: time, origin: "quote", quote: message };
+  if (time) {
+    const quote = clauseOf(message, words, context, time);
+    offered.eventTime = { state: "value", value: time, origin: "quote", quote };
+  }
   const told = offered.eventTime as { readonly value: TimeRead } | undefined;
   const alone = JSON.stringify(told?.value) === JSON.stringify(timeIn(timeWords, context));
   const corrected =
@@ -490,9 +506,15 @@ export function applyStory(
   ) as Partial<Record<FieldId, FieldState>>;
   const after = { ...content.states, ...states };
   // Each was read from these words, and quotes them.
-  // A Ya to victims or to someone trapped says nothing of who or where: those words are still to be told.
+  // A Ya to victims or to someone trapped says nothing of who or where, nor a time of what else its clause tells:
+  // those words are still to be told.
+  const tellsNotAll = ([id, state]: [FieldId, FieldState]): boolean => {
+    if (id !== "eventTime") return (id === "victims" && state.state === "value") || needsRescue(id, state);
+    const { quote } = state as { readonly quote: string };
+    return !(isDateAlone(words) || tellsOnlyWhen(words === message ? quote : words, correction));
+  };
   const answers = (Object.entries(states) as [FieldId, FieldState][])
-    .filter(([id, state]) => !(id === "victims" && state.state === "value") && !needsRescue(id, state))
+    .filter((answer) => !tellsNotAll(answer))
     .map(([, state]) => state as { readonly quote: string });
   // A correction that changed nothing, or refuses a figure that stands, is told whole: what it says would be lost.
   const untaken =
@@ -562,7 +584,7 @@ export function applyStory(
   const isCalm = allSafe || unhurt || (isOver && heardMissing === true && now.victims?.state !== "value");
   const aboutMissing = isHeard ? onlyMissing(words) && (!lifeHeard || heardMissing === true) : heardMissing === true;
   let kept: Pick<DraftContent, "timeRead"> = {};
-  const typed = { atMs: context.nowMs, quote: message };
+  const typed = { atMs: context.nowMs, quote: clauseOf(message, words, context) };
   // One put together from two messages is kept as its day and hour.
   if (told !== undefined)
     kept = { timeRead: { words: alone ? timeWords : timeInWords(told.value), atMs: context.nowMs } };

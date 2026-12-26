@@ -179,6 +179,11 @@ describe("a story applied", () => {
     expect(onSummary("dua rumah roboh, tadi laporan kami", roofs)).toBe(
       "Air naik. dua rumah roboh, tadi laporan kami.",
     );
+    // A time says nothing of what else is told beside it, in its own clause or another.
+    for (const text of ["kemarin sore air masuk masjid", "kejadiannya kemarin jam 9 malam, jembatan putus total"])
+      expect(onSummary(text), text).toBe(`Air naik. ${text}.`);
+    for (const text of ["kejadiannya kemarin jam 9 malam", "ralat, waktunya kemarin sekitar jam 9 malam"])
+      expect(onSummary(text), text).toBe("Air naik.");
     // The answer says it already, and a word or two to Sigap tells nothing.
     for (const text of ["dua rumah roboh", "koreksi, dua rumah roboh bukan tiga"])
       expect(onSummary(text, roofs), text).toBe("Air naik.");
@@ -261,6 +266,35 @@ describe("a story applied", () => {
     });
     const timeless = apply({}, "rumah tertimbun longsor");
     expect(timeless.kind === "applied" && timeless.content.states.eventTime).toBeUndefined();
+  });
+
+  test("the time quotes the clause that tells it, or the whole message where no one clause does", () => {
+    const quote = (text: string, indonesian: string | null = null) => {
+      const told = applyStory(question, EMPTY_CONTENT, said(text), { ...nothing, indonesian }, context);
+      return told.kind === "applied" && (told.content.states.eventTime as { quote?: string } | undefined)?.quote;
+    };
+    for (const [text, clause] of [
+      ["Tolong pak. Longsor tadi pagi jam 7.30, 5 rumah tertimbun; jalan putus", "Longsor tadi pagi jam 7.30"],
+      ["rumah hanyut!\nkejadian 20/11, jembatan putus", "kejadian 20/11"],
+      ["rumah hanyut,banjir jam 5,30 tadi pagi", "banjir jam 5,30 tadi pagi"],
+      ["air naik kemarin, sekarang surut", "air naik kemarin"],
+    ] as const)
+      expect(quote(text), text).toBe(clause);
+    for (const text of ["longsor tadi malam, sekitar jam 9, rumah tertimbun", "banjir semalam. Mulainya jam 11"])
+      expect(quote(text), text).toBe(text);
+    expect(quote("caah tadi peuting, imah kabawa", "banjir tadi malam, rumah hanyut")).toBe(
+      "caah tadi peuting, imah kabawa",
+    );
+    // Kept until the place tells its zone, it is quoted the same way.
+    const early = { ...context, nowMs: Date.parse("2026-11-19T06:00:00+07:00") };
+    const read = (text: string, indonesian: string | null = null) => {
+      const told = applyStory(question, EMPTY_CONTENT, said(text), { ...nothing, indonesian }, early);
+      return told.kind === "applied" && told.content.timeRead?.quote;
+    };
+    expect(read("rumah retak, gempa tadi jam 7 pagi")).toBe("gempa tadi jam 7 pagi");
+    expect(read("rumah retak, my leg is sore", "rumah retak, gempa tadi jam 7 pagi")).toBe(
+      "rumah retak, my leg is sore",
+    );
   });
 
   test("words of the message before, or of now, do not say when it happened, except on the time card", () => {
@@ -448,7 +482,10 @@ describe("a story applied", () => {
         const righted = tell(text, at, null, told);
         expect(hourIn(righted, PAPUA)).toBe(expected);
         if (expected && !expected.endsWith("07:00"))
-          expect(place(righted, PAPUA)).toMatchObject({ value: { zone: "WIT" }, quote: text });
+          expect(place(righted, PAPUA)).toMatchObject({
+            value: { zone: "WIT" },
+            quote: text.replace(/^(?:ralat|maaf salah), /, ""),
+          });
       });
 
       test("the hour read there is read in any other zone too, where it has gone by", () => {
@@ -462,7 +499,7 @@ describe("a story applied", () => {
         const righted = tell("ralat, jam 7 pagi", at, null, early);
         expect(place(righted, PAPUA)).toMatchObject({
           value: { localDate: "2026-11-19", localTime: "07:00", zone: "WIT" },
-          quote: "ralat, jam 7 pagi",
+          quote: "jam 7 pagi",
         });
         // Still to come in Java, where the one told stays.
         expect(place(righted, JAVA)).toEqual(early.states.eventTime);
@@ -887,7 +924,16 @@ describe("a story applied", () => {
     ])("%s", (_, before, text, after) => {
       expect(apply(time(before), text, {}, {}, at)).toMatchObject({
         changed: ["eventTime"],
-        content: { states: { eventTime: { value: after, origin: "quote", quote: text } } },
+        content: {
+          states: {
+            // The clause that tells it, where one does.
+            eventTime: {
+              value: after,
+              origin: "quote",
+              quote: text.replace(/^(?:ralat|koreksi|(?:eh|maaf) salah|5 rumah bukan 3), /, ""),
+            },
+          },
+        },
       });
     });
 
