@@ -154,6 +154,8 @@ function rangedOption(field: Fillable, quote: string, translation: string | null
   return null;
 }
 
+const LOST = /^(?!.*dampak).*(?:hilang|meninggal)/;
+
 // What says how the event is now. An option none of its words tells was read into others: the power that is out is no
 // flood that is over, nor is water up to the chest one that still rises.
 const STATE_WORDS = {
@@ -180,6 +182,8 @@ function extractedField(
   const rendered = typeof quoteIndonesian === "string" ? quoteIndonesian.trim() : "";
   const translation = rendered === "" || folded(rendered) === quote ? null : rendered;
   if (field.kind === "count") {
+    // Twelve missing are not twelve affected.
+    if (field.id.startsWith("affected") && LOST.test(`${quote} ${folded(translation ?? "")}`)) return null;
     const count = quotedCount(folded(rawValue), quote, translation, field.max, correction);
     if (count === null || (count === 0 && !correction && belied(field.id, quote))) return null;
     return { kind: "count", count, quote, translation };

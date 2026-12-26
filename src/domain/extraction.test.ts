@@ -220,6 +220,19 @@ describe("model answer kept only where the reporter's words support it", () => {
     });
   });
 
+  test("the missing and the dead are not kept as people or families affected", () => {
+    const affected = (field: string, quote: string, quoteIndonesian = "") =>
+      fieldsOnly([{ field, value: "12", quote, quoteIndonesian }], quote)[field as "affectedPeople"] !== undefined;
+    for (const field of ["affectedPeople", "affectedFamilies"]) {
+      expect(affected(field, "oreng dhubellas elang", "12 orang hilang")).toBe(false);
+      expect(affected(field, "ada 12 meninggal")).toBe(false);
+      expect(affected(field, "12 terdampak")).toBe(true);
+      // Told in one phrase with those affected, the figure may be of these.
+      expect(affected(field, "12 orang terdampak, 2 hilang")).toBe(true);
+    }
+    expect(affected("missing", "12 orang hilang")).toBe(true);
+  });
+
   test.each([
     ["dua blas orang ilang", "12 orang hilang", 12, 2],
     ["sampulu dua halak mago", "12 orang hilang", 12, 2],
