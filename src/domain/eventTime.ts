@@ -374,7 +374,7 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\b(?:mlm|mlam|malem)\b/g, "malam"],
   [/\b(?:se?mlm|smalam|se?malem)\b/g, "semalam"],
   [/\bdinihari\b/g, "dini hari"],
-  [/\bjm\b/g, "jam"],
+  [/\bje?m\b/g, "jam"],
   // The prayers are told as the part of the day they are said in.
   [/\b(?:d[zh]?|z)uhur\b/g, "siang"],
   [/\ba(?:sh|s)ar\b/g, "sore"],

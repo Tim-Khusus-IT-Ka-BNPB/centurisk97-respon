@@ -615,6 +615,7 @@ describe("event time from typed words", () => {
     for (const [words, told] of [
       ["tadi malam jam satu longsor pak", `${TODAY} 01:00`],
       ["semalam jam sebelas", `${DAY_BEFORE} 23:00`],
+      ["semalem jem sebelas", `${DAY_BEFORE} 23:00`],
       ["semalam jam sepuluhan", `${DAY_BEFORE} 22:00`],
       ["semalam pukul delapan", `${DAY_BEFORE} 20:00`],
       ["semalam jm sembilanan", `${DAY_BEFORE} 21:00`],
