@@ -281,6 +281,9 @@ const CORRECTION = new RegExp(
     // "Kalau tidak keliru" and "kalau tidak salah" are only unsure.
     `${SURE}\\bkeliru\\b`,
     "\\bmaksud(?:nya| saya|ku)\\b",
+    // "Ubah yang meninggal jadi 2", "jumlah yang benar meninggal 2".
+    `\\b(?:ubah|ganti|edit) (?:\\p{L}+ ){1,4}(?:men)?jadi ${FIGURE}`,
+    `\\b(?:yang|yg) (?:benar|bener|betul)(?: \\p{L}+){0,2} ${FIGURE}`,
     // "Harusnya 5", "harusnya yang meninggal dua orang", "5 orang harusnya".
     `\\b(?:se)?harusnya(?= (?:\\p{L}+ ){0,2}${FIGURE}|${CLAUSE_END})`,
     // "Yang tadi salah, 5 orang", "saya salah ketik".
@@ -525,7 +528,9 @@ export function applyStory(
     }
     // Nor does a smaller figure take its place, where nothing puts it right or says how many are left: one more who died
     // says nothing of the two before.
-    const isPutRight = correction && !putsHourRight(words);
+    // The card reopened to change that very figure takes it.
+    const isAsked = content.overlay?.kind === "edit" && questionFields(question).includes(fieldId);
+    const isPutRight = isAsked || (correction && !putsHourRight(words));
     const isRest = fieldId === "missing" && found !== null && "some" in found;
     const isLeft = fieldId !== "dead" && areLeft(words, count);
     if (VICTIM_COUNTS.includes(fieldId) && count > 0 && count < before && !isPutRight && !isRest && !isLeft) {

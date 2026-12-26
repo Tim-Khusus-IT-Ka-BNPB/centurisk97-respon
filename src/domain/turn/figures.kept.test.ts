@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { chat, count, newsOf, option, rings, summaryOf, type Told, told } from "../../testing/danger";
-import { draft } from "../../testing/turn";
+import { context, draft, nothing, said } from "../../testing/turn";
 import type { Extraction } from "../extraction";
 import type { TurnDraft } from "./engine";
+import { applyStory } from "./freeText";
 
 // A figure of those dead, missing or hurt goes down only by words that correct it.
 
@@ -85,6 +86,30 @@ describe("fewer dead, missing or hurt than were told", () => {
       else expect(after.states[id]).toEqual(from.content.states[id]);
       expect(after.lifeHeard ?? false).toBe(!isTaken);
     }
+  });
+
+  test.each(["ubah yang meninggal jadi 1", "ganti yang meninggal menjadi 1", "jumlah yang benar meninggal 1"])(
+    "%s puts it right with no word of the SI",
+    (words) => {
+      const after = told(summaryOf(chat(both)), [words, { fields: { dead: count(1, words) } }]);
+      expect(after.states.dead).toMatchObject({ value: 1 });
+    },
+  );
+
+  test("the card reopened to change that figure takes a lower one, and no other card does", () => {
+    const from = summaryOf(chat(both));
+    const less = ["yang meninggal 1", { fields: { dead: count(1, "yang meninggal 1") } }] as const;
+    for (const [groupId, done, value] of [
+      ["victims", ["victims"], 1],
+      ["event", [], 2],
+    ] as const) {
+      const card = draft(from.content.states, {}, { ...from.content, overlay: { kind: "edit", groupId, done } });
+      expect(told(card, [...less]).states.dead, groupId).toMatchObject({ value });
+    }
+    // The card that asks the rest of them for the first time is no change of it.
+    const form = { kind: "numberForm", groupId: "victims", fieldIds: ["dead", "injured"] } as const;
+    const result = applyStory(form, from.content, said(less[0]), { ...nothing, ...less[1] }, context);
+    expect(result).toMatchObject({ content: { lifeHeard: true, states: { dead: { value: 2 } } } });
   });
 
   test("the rest of those found is taken still", () => {
