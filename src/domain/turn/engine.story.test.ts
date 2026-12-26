@@ -969,6 +969,53 @@ describe("a story applied", () => {
       expect(applied.kind === "applied" && applied.content.states.eventTime).toEqual(states.eventTime);
     });
 
+    describe("a date written on the summary", () => {
+      const at = (value: object) => ({ eventTime: { state: "value", value, origin: "tappedOption" } }) as FieldStates;
+      const eight = at({ kind: "dateTime", localDate: "2026-11-22", localTime: "08:00", zone: "WIB" });
+      const time = (text: string, from = eight, kind = "summary") => {
+        const told = apply(from, text, {}, {}, { kind } as Parameters<typeof applyStory>[0]);
+        const state = told.kind === "applied" ? told.content.states.eventTime : undefined;
+        return state?.state === "value" && state.value;
+      };
+
+      test.each([
+        "tanggalnya 21/11/2026",
+        "bukan 22/11, tapi 21/11",
+        "tanggal 21 november",
+        "maaf pak tgl 21-11-2026",
+        "kejadiannya 21/11",
+        "21 Nov 2026 pak",
+        "Tanggalnya 21 November",
+      ])("%s: moves the day, and the hour told before stays", (text) => {
+        expect(time(text)).toEqual({ kind: "dateTime", localDate: "2026-11-21", localTime: "08:00", zone: "WIB" });
+      });
+
+      test("with an hour beside it, that one is taken; after a day alone it is a day", () => {
+        expect(time("tanggal 21 november jam 9 malam")).toMatchObject({ localDate: "2026-11-21", localTime: "21:00" });
+        expect(time("tanggal 21 november", at({ kind: "dateOnly", localDate: "2026-11-22", zone: "WIB" }))).toEqual({
+          kind: "dateOnly",
+          localDate: "2026-11-21",
+          zone: "WIB",
+        });
+      });
+
+      test.each([
+        "tanggal 21 november hujan deras",
+        "bantuan datang 21/11",
+        "rt 3/4",
+        "bukan rt 3/11 tapi rt 4/11",
+        "tanggal 25 november",
+        "21 rumah",
+      ])("%s: leaves it", (text) => {
+        expect(time(text)).toEqual((eight.eventTime as { value: object }).value);
+      });
+
+      test("on any other card only words that put it right move it", () => {
+        expect(time("tanggal 21 november", eight, "photos")).toMatchObject({ localDate: "2026-11-22" });
+        expect(time("bukan 22/11, tapi 21/11", eight, "photos")).toMatchObject({ localDate: "2026-11-21" });
+      });
+    });
+
     test("a time told unknown takes the time corrected", () => {
       const unknown = { eventTime: { state: "confirmedUnknown", origin: "tappedOption" } } as FieldStates;
       expect(apply(unknown, "ralat: kejadiannya kemarin", {}, {}, at)).toMatchObject({

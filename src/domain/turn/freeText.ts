@@ -1,4 +1,4 @@
-import { checkEventTime, namesATime, nearestHour, parseEventTimeText } from "../eventTime";
+import { checkEventTime, MONTH, namesATime, nearestHour, parseEventTimeText } from "../eventTime";
 import type { Extraction, QuotedValue } from "../extraction";
 import {
   countOf,
@@ -291,10 +291,21 @@ const AN_HOUR =
 const SAYS_HOUR = new RegExp(`\\b${AN_HOUR}`, "i");
 // Beside another answer put right, an hour in the middle of a clause tells of something else: "ambulans datang jam 8".
 const HOUR_FIRST = new RegExp(`(?:^|[,.;:!]|\\b(?:koreksi|ralat|keliru|salah|harusnya)) *${AN_HOUR}`, "i");
-const SAYS_WHEN = /\b(?:tanggal|tgl)\s*\d|\b(?:waktu|kejadian)(?:nya)?\b/i;
+// "24/12", "23-12-2026", "23 desember", and not the 3/4 of an RT and RW.
+const A_DATE = `(?<![\\d/]|\\b(?:rt|rw|no|nomor|blok)[ .:]*)(?:\\d{1,2}/\\d{1,2}|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{1,2} (?:${MONTH}))\\b`;
+const WRITTEN_DATE = new RegExp(A_DATE, "i");
+const SAYS_WHEN = new RegExp(`\\b(?:tanggal|tgl)\\s*\\d|\\b(?:waktu|kejadian)(?:nya)?\\b|${A_DATE}`, "i");
 // On the summary, words that say when it happened change the time without calling it wrong.
-const HAPPENED =
-  /\b(?:(?:ke|ter)jadi(?:an)?(?:nya)?|waktunya) (?:\p{L}+ ){0,2}(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\b/iu;
+const HAPPENED = new RegExp(
+  `\\b(?:(?:ke|ter)jadi(?:an)?(?:nya)?|waktunya) (?:\\p{L}+ ){0,2}(?:(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\\b|${A_DATE})`,
+  "iu",
+);
+// So does a date told with nothing else: "tanggalnya 23/12/2026". Beside other words it may be of the rain.
+const isDateAlone = (words: string): boolean =>
+  WRITTEN_DATE.test(words) &&
+  longWords(words.replace(WRITTEN_DATE, "")).every(
+    (word) => /^\d/.test(word) || isCorrecting(word) || namesATime(word.replace(/nya$/, "")),
+  );
 
 // "Abaikan yang tadi" speaks of the message before, and "sekarang butuh makanan" of now: neither says when it began.
 const NOT_WHEN =
@@ -455,7 +466,7 @@ export function applyStory(
     // "Bukan jam 7, tapi tadi jam 5" tells of five.
     if (correction) timeWords = when.replace(NOT_SO, (half) => (REFUSES_TIME.test(half) ? "" : half));
     time = areFound ? null : timeIn(timeWords, context);
-  } else if (!isDirect && (correction || (onReview && HAPPENED.test(words)))) {
+  } else if (!isDirect && (correction || (onReview && (HAPPENED.test(words) || isDateAlone(words))))) {
     const held = eventTime as FieldState;
     const before = held.state === "value" ? (held.value as EventTimeValue) : null;
     time = correctedTime(before, when, besideOthers, context);
