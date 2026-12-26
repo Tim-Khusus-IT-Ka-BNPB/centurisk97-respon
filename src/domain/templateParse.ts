@@ -83,6 +83,10 @@ const MORE = new RegExp(
 );
 // Beside some who are found, the ones still sought are who is left: "3 udah ketemu, 2 orang lagi masih dicari".
 const IS_FOUND = /\b(?:sudah|udah|udh|sdh|telah) (?:ketemu|ditemukan)\b/;
+// "3 yang hilang sudah ketemu, 2 masih dicari": those three are missing no longer, but not "5 hilang sudah ketemu 3" or
+// "2 anak hilang sudah ditemukan sandalnya".
+const NOW_FOUND =
+  /^(?: (?:orang|org|warga))? (?:sudah|udah|udh|sdh|telah) (?:ketemu|ditemukan)(?: selamat)?(?= ?(?:[,.;!]|$))/;
 const IS_SOUGHT = new RegExp(
   `^ (?:(?:yang|yg) )?(?:(?:masih|msh) (?:di ?cari|hilang)|(?:${NOT_YET}) (?:ketemu|ditemukan))\\b`,
 );
@@ -234,8 +238,10 @@ function toldBy(text: string, match: RegExpExecArray): Told {
   const isPeople = isOfPeople(unitAhead);
   // "Longsor di 3 titik meninggal 5", "banjir 25-12 meninggal 5".
   const isOfFamilies = GRAVEST.includes(String(fieldId)) && FAMILIES.test(String(unit));
+  const isMissing = fieldId === "missing";
   const isOfNone =
     isOfFamilies ||
+    (isMissing && NOW_FOUND.test(text.slice(end))) ||
     (ONE.test(String(before)) && OF_NOBODY.test(earlier)) ||
     (KIN.test(String(unit)) && LISTED.test(earlier)) ||
     (counted && MORE_OF_THEM.test(earlier) && /\blain/.test(match[0])) ||
@@ -262,7 +268,11 @@ function toldBy(text: string, match: RegExpExecArray): Told {
     before:
       ahead === undefined || isOfNone ? undefined : { figure: ahead, unit: unitAhead ?? FAMILIES.exec(word)?.[0] },
     after:
-      after === undefined || none !== undefined || (isBuilt && OF_PEOPLE.test(rest)) || AND_KIN.test(rest)
+      after === undefined ||
+      none !== undefined ||
+      (isBuilt && OF_PEOPLE.test(rest)) ||
+      (isMissing && NOW_FOUND.test(rest)) ||
+      AND_KIN.test(rest)
         ? undefined
         : {
             // "Mengungsi 40 kk" counts families.
