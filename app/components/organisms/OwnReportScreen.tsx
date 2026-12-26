@@ -146,7 +146,7 @@ function FollowUp({ report, refusal }: { readonly report: OwnReportDetail; reado
   const unfinished = error?.code === "followUp.finishFirst" ? error.params.draftId : null;
   return (
     <section aria-labelledby="own-follow-up" className={cn(REPORT_PART, "items-start")}>
-      <h2 id="own-follow-up" className="text-heading">
+      <h2 id="own-follow-up" className="scroll-mt-6 text-heading">
         {t(open ? "followUp.title" : "followUp.closed.title")}
       </h2>
       <p className={open ? "tabular-nums" : "text-muted"}>

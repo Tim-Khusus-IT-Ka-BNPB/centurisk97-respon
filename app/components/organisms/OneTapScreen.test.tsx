@@ -93,7 +93,7 @@ describe("one tap", () => {
       },
     ]);
     expect(screen.getByRole("link", { name: "Lihat dan lengkapi laporan" }).getAttribute("href")).toBe(
-      `/reports/${SENT.ticketNumber}`,
+      `/reports/${SENT.ticketNumber}#own-follow-up`,
     );
   });
 

@@ -398,7 +398,11 @@ export function OneTapScreen({ start }: { readonly start: OneTapStart }) {
         {step.kind === "kept" ? <KeptDetails report={step.report} onChange={details(step.report)} /> : null}
         {step.kind === "refused" ? <TurnedDown envelope={step.envelope} /> : null}
         {step.kind === "sent" ? (
-          <a href={`/reports/${step.sent.ticketNumber}`} className={buttonStyles({ variant: "accent", size: "main" })}>
+          // Where words are added to it: it stands off a phone's first screen there.
+          <a
+            href={`/reports/${step.sent.ticketNumber}#own-follow-up`}
+            className={buttonStyles({ variant: "accent", size: "main" })}
+          >
             {t("emergency.track")}
           </a>
         ) : (
