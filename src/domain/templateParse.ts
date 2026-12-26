@@ -475,16 +475,29 @@ function ofElsewhere(text: string): string {
 const PEOPLE_AT_RISK = ["victims", "trapped"];
 const peopleIn = (words: WordsRead) => words.fields.filter(({ field }) => PEOPLE_AT_RISK.includes(field));
 
+// Whether the model answered that nobody is in danger: what words tell of another year, or only fear, is none then.
+const SAID_IN_DANGER: Readonly<Record<string, RegExp>> = {
+  victims: /^yes$/,
+  dead: /[1-9]/,
+  missing: /[1-9]/,
+  trapped: /^(?:seen|heardOf)$/,
+};
+const tellsOfNobody = (model: Answer): boolean =>
+  model.lifeAtRisk === false &&
+  !listOf(model.fields).some((item) => SAID_IN_DANGER[String(item?.field)]?.test(String(item?.value)));
+
 // The model's reading with the hazard words added after its own guesses, so a story that plainly names one
 // is never left without a suggestion. Someone in danger whom code hears, in the message or in the model's Indonesian of
 // it, is added whatever the model makes of the message; a message it refused stays refused otherwise.
 export function withWordGuesses(read: unknown, message: MaskedText): unknown {
   const words = templateParse(message) as WordsRead;
   const model = Object(read) as Answer;
-  const inMessage = lifeWords(message);
+  const isNobody = tellsOfNobody(model);
+  const heardIn = (text: string) => lifeWords(text).filter(({ unlikely }) => !(unlikely && isNobody));
+  const inMessage = heardIn(message);
   if (typeof model.topic !== "string") return inMessage.length > 0 || words.lifeAtRisk ? words : read;
   const indonesian = String(model.indonesian ?? "") as MaskedText;
-  const risks = inMessage.length > 0 ? inMessage : lifeWords(indonesian);
+  const risks = inMessage.length > 0 ? inMessage : heardIn(indonesian);
   const isCall = callsForRescue(message) || callsForRescue(indonesian);
   // Heard in the Indonesian alone, they are quoted by the reporter's own words.
   const people =
@@ -547,11 +560,11 @@ export function templateParse(message: MaskedText): unknown {
   const left = withoutRefused(",".repeat(elsewhere.length) + current.slice(elsewhere.length));
   const told = countsTold(left);
   const counts = COUNT_WORDS.flatMap(([field]) => {
-    // Only people count as missing: "3 motor hilang" is none.
-    const own = told.filter(
-      ({ fieldId, figure, at }) =>
-        fieldId === field && (field !== "missing" || figure === "0" || risks.some((risk) => risk.at === at)),
-    );
+    // Only people count as missing: "3 motor hilang" is none. The dead of another year are no figure of this one.
+    const own = told.filter(({ fieldId, figure, at }) => {
+      const risk = risks.find((one) => one.at === at);
+      return fieldId === field && !risk?.unlikely && (field !== "missing" || figure === "0" || risk !== undefined);
+    });
     const count = own.find(({ none }) => none) ?? own.find(({ figure }) => figure !== undefined);
     // "Dusun atas meninggal 1, dusun bawah meninggal 2", "tadi 3 meninggal sekarang 5 meninggal": the first is not all.
     const isLess =
@@ -564,7 +577,7 @@ export function templateParse(message: MaskedText): unknown {
       ? [{ field, value: String(figureOf(count.figure)), quote: count.quote }]
       : [];
   });
-  const victims = risks[0]?.quote ?? victimWords(message);
+  const victims = (risks.find(({ unlikely }) => !unlikely) ?? risks[0])?.quote ?? victimWords(message);
   const held = risks.find(({ trapped }) => trapped !== null);
   const fields = [
     ...(left !== current && counts.length === 0 ? putRight(text, left, risks) : counts),

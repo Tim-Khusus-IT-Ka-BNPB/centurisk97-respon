@@ -1190,6 +1190,84 @@ describe("reading a message with no model", () => {
     }
   });
 
+  // What words tell of another year, or only fear.
+  const calm = { language: "id", lifeAtRisk: false, fields: [] };
+  test.each([
+    "banjir kali ini ga separah tahun lalu yang sampai ada yang meninggal",
+    "tahun 2020 di sini pernah ada yang hanyut, sekarang airnya selutut, warga waspada",
+    "kakek saya sudah meninggal tahun lalu, sekarang rumahnya kebanjiran kosong",
+    "takut ada anak yang hanyut, sungainya ga ada pagar",
+    "bahaya kalau malam bisa ada yang kecebur, tolong kasih rambu",
+    "anak saya meninggal karena banjir 3 tahun lalu",
+    "disini tahun 2019 ada yang hanyut",
+    "ga separah tahun lalu yang sampe 2 orang meninggal",
+    "sama kayak tahun lalu waktu ada yang hanyut",
+    "tahun kemarin banjirnya malah parah waktu itu 1 orang meninggal",
+    "kakek meninggal tahun lalu tapi rumahnya kebanjiran",
+    "takut nanti ada 2 anak yang kecebur",
+    "khawatir ada anak yang hanyut, semoga ga ada korban",
+    "kalo hujan gede bs ada orang hanyut, tolong di pasang pagar",
+  ])("rings with no model, and is of nobody where the model says so too: %s", (text) => {
+    expect(read(text).lifeAtRisk).toBe(true);
+    expect(counts(text)).toEqual({});
+    expect(guessed(text, calm)).toMatchObject({ lifeAtRisk: false, fields: [] });
+    // Heard in the model's Indonesian of it too.
+    expect(guessed("lapor pak", { ...calm, indonesian: text })).toMatchObject({ lifeAtRisk: false, fields: [] });
+    // It did not say so.
+    expect(guessed(text).lifeAtRisk).toBe(true);
+    for (const [field, value] of [
+      ["victims", "yes"],
+      ["dead", "10"],
+      ["missing", "1"],
+      ["trapped", "seen"],
+      ["trapped", "heardOf"],
+    ])
+      expect(guessed(text, { ...calm, fields: [{ field, value, quote: text }] }).lifeAtRisk, field).toBe(true);
+    for (const [field, value] of [
+      ["victims", "noVictims"],
+      ["dead", "0"],
+      ["missing", "0"],
+      ["trapped", "none"],
+      ["injured", "2"],
+    ])
+      expect(guessed(text, { ...calm, fields: [null, { field, value, quote: text }] }).lifeAtRisk, field).toBe(false);
+  });
+
+  test.each([
+    "tahun lalu 2 orang meninggal, sekarang 3 orang meninggal tidak ada bantuan",
+    "banjir tahun lalu 2 orang meninggal, sekarang ibu saya meninggal",
+    "banjir lebih parah dari tahun lalu ibu saya hanyut",
+    "sejak tahun lalu kakek hilang",
+    "anak 5 tahun lalu hanyut",
+    "jembatan yang dibangun tahun 2020 roboh 2 orang hanyut",
+    "jembatan yang rusak tahun lalu ambrol 2 orang hanyut",
+    "ibu hanyut lewat jembatan yang dibangun tahun 2020",
+    "ibu hanyut sejak tahun lalu",
+    "tahun 2026 ini ada yang hanyut",
+    "tahun lalu banjir 2 anak hanyut sore ini",
+    "tahun lalu ada yang hanyut tadi",
+    "ibu saya hanyut tadi, tahun lalu juga begini",
+    "ibu hanyut tapi kakek meninggal tahun lalu",
+    "takut ada yang hanyut lagi",
+    "takut ada anak yang hanyut, sandalnya ada di pinggir kali",
+    "takut ada anak yang hanyut, ibu saya di sungai",
+    "takut ada yang hanyut soalnya ada yang minta tolong",
+    "takut ada orang yang tertimbun",
+    "longsor tahun lalu 2 orang tertimbun",
+    "kok bisa ada yang hanyut",
+    "kalau bisa ada yang jemput pak ibu saya hanyut",
+  ])("rings whatever the model says of danger: %s", (text) => {
+    expect(guessed(text, calm).lifeAtRisk).toBe(true);
+  });
+
+  test("beside someone in danger, who was only feared for or died another year is not the one quoted", () => {
+    const text = "banjir tahun lalu 2 orang meninggal, sekarang ibu saya meninggal";
+    for (const told of [read(text), validateExtraction(guessed(text, calm), mask(text), null)])
+      expect(told.fields).toEqual({
+        victims: expect.objectContaining({ kind: "options", optionIds: ["yes"], quote: "sekarang ibu saya meninggal" }),
+      });
+  });
+
   test("beside someone in danger the model's other answers, and every figure, are left to it", () => {
     // It heard the danger too, and named nobody.
     for (const lifeAtRisk of [true, false])

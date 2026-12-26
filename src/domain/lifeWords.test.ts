@@ -1933,6 +1933,34 @@ describe("words of a life at risk, read by code", () => {
       expect(lifeWords(`tahun lalu banjir 2 anak hanyut ${part} ini`), part).toHaveLength(1);
   });
 
+  test("another year's, told anywhere in a clause, is of nobody once it is told that nobody is hurt now", () => {
+    for (const text of [
+      "Ga separah tahun lalu yang sampe 2 orang meninggal, sekarang alhamdulillah ga ada korban sama sekali.",
+      "Tahun kemarin juga pernah banjir disini malah waktu itu 2 orang meninggal sama 40 rumah kerendem, makanya warga " +
+        "pada trauma. Alhamdulillah sekarang ga separah itu, ga ada yang meninggal ga ada yang luka",
+      "waktu banjir tahun lalu ada 2 orang meninggal, skrg ga ada yg meninggal",
+      "banjir tahun 2021 di desa kami 2 orang hanyut, tahun ini tidak ada korban",
+      "banjir tahun silam malah pas itu 1 orang meninggal, kali ini ga ada korban",
+    ])
+      expect(lifeWords(text), text).toEqual([]);
+    for (const text of [
+      // Not told of now, or not after it.
+      "ga separah tahun lalu yang sampe 2 orang meninggal, ga ada korban",
+      "ga separah tahun lalu yang sampe 2 orang meninggal, sekarang banjir. ga ada korban",
+      "sekarang ga ada korban, ga separah tahun lalu yang sampe 2 orang meninggal",
+      "banjir tahun lalu 2 orang meninggal, sekarang ga ada korban lain",
+      "banjir tahun lalu 2 orang meninggal, sekarang ga ada yang meninggal lagi",
+      "banjir tahun lalu 2 orang meninggal, sekarang ga ada bantuan",
+      // Of now, or caught.
+      "banjir tahun lalu 2 orang meninggal tadi, sekarang ga ada korban",
+      "longsor tahun lalu 2 orang tertimbun, sekarang ga ada yang meninggal",
+      "banjir tahun lalu ibu saya hanyut, sekarang ga ada korban",
+      "nenek meninggal, ga separah tahun lalu yang banjir, sekarang ga ada korban",
+      "nenek meninggal ga separah tahun lalu yang banjir, sekarang ga ada korban",
+    ])
+      expect(lifeWords(text), text).not.toEqual([]);
+  });
+
   test("a birth is at risk in a disaster, or where help is called for", () => {
     const words =
       "banjir rob air longsor gempa tsunami kebakaran api angin badai erupsi meletus lahar putus ngungsi mengungsi tolong";
@@ -1975,7 +2003,19 @@ describe("words of a life at risk, read by code", () => {
 
 describe("how long a message takes to read", () => {
   test("a long line of short words takes a moment", () => {
-    for (const line of ["si ", "saya ", "dua ", "korban jiwa ", "innalillahi pak bapak ", "nenek udah ga ada "]) {
+    for (const line of [
+      "si ",
+      "saya ",
+      "dua ",
+      "korban jiwa ",
+      "innalillahi pak bapak ",
+      "nenek udah ga ada ",
+      "tahun lalu ",
+      "sekarang ga ada ",
+      "kalau bisa ada ",
+      "takut ada anak hanyut ",
+      "nenek hanyut tahun lalu ",
+    ]) {
       const begun = performance.now();
       lifeWords(line.repeat(2_700).slice(0, 8_000));
       expect(performance.now() - begun, line).toBeLessThan(800);

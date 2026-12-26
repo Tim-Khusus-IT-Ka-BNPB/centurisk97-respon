@@ -12,6 +12,8 @@ export type LifeWords = {
   // Someone held where they are, as seen or as only heard of; null for the rest.
   readonly trapped: "seen" | "heardOf" | null;
   readonly dead: boolean;
+  // Told of another year or only feared: nobody is in danger where the model says so too.
+  readonly unlikely?: true;
 };
 
 // The words of a message that is folded already.
@@ -594,6 +596,35 @@ const NOW = new RegExp(
     "|(?:mohon|butuh) (?:bantuan|pertolongan|dievakuasi|evakuasi|alat)" +
     `|tolong|tapi|tetapi|aman|cuma|hanya|${NO}|(?<!\\b(?:desa|kampung|dusun|daerah|tempat) )(?:${SELF}))\\b`,
 );
+// Another year told anywhere in a clause: "ga separah tahun lalu yang sampe 2 orang meninggal", "tahun 2020 di sini pernah
+// ada yang hanyut", but not "lebih parah dari tahun lalu ibu saya terjebak", "anak 5 tahun lalu hanyut" or "jembatan yang
+// dibangun tahun 2020 roboh 2 orang hanyut".
+const YEAR = "tahun (?:lalu|kemarin|kemaren|silam|(?:19|20)\\d\\d(?! ini\\b))";
+const NOT_THEN =
+  "(?:dari|dr|sejak|daripada|dibanding|dibandingkan|kayak|kaya|se\\p{L}+|(?:yang|yg) \\p{L}+|dibangun|dibuat|berdiri|jadi)";
+const OTHER_YEAR = new RegExp(
+  `(?<!${NUMBER} )\\b${YEAR}(?: (?:yang|yg|waktu|pas|saat|sampai|sampe)\\b|(?<!\\b${NOT_THEN} ${YEAR})\\b)`,
+  "u",
+);
+const THAT_TIME = /^.*\b(?:waktu|pas|saat) itu\b/;
+// What the clause tells of that year, from its name on; null where it tells of now.
+function toldOfThen(clause: string): string | null {
+  const year = OTHER_YEAR.exec(clause);
+  const told = year && clause.slice(year.index);
+  return told && !NOW.test(told.slice(year[0].length).replace(THAT_TIME, "")) ? told : null;
+}
+// "Kakek saya sudah meninggal tahun lalu", "meninggal karena sakit 3 tahun lalu".
+const THEN_AFTER = new RegExp(`^(?: (?!${NOT_THEN}\\b)\\p{L}+){0,3} (?:${YEARS_AGO}|${YEAR})\\b`, "u");
+const isOfThen = (before: string, next: string): boolean => {
+  const told = next.split(/\b(?:tapi|tetapi|namun)\b/)[0] as string;
+  return THEN_AFTER.test(told) || (toldOfThen(before) !== null && !NOW.test(told));
+};
+// That nobody is hurt now, told after it, leaves the dead of that year out for good.
+const NONE_NOW = new RegExp(
+  `\\b(?:sekarang|skrg|skr|kali ini|tahun ini)\\b[^.]{0,60}\\b(?:${NO}) ada (?:korban|(?:yang|yg) (?:${FATE}))(?! (?:lain|lagi|baru)\\b)`,
+  "u",
+);
+
 // A line tells its own, unless it only names someone or gives a figure, or the next only gives its figure: "ibu saya /
 // hilang", "2 orang / meninggal", "Hilang / nihil". One that breaks off goes on in the next: "mengakibatkan 3 orang /
 // meninggal dunia", "sampai saat ini / masih di dalam", but not "terdampak 120 jiwa / meninggal: nihil".
@@ -669,10 +700,15 @@ function inClauses(message: string): string {
 }
 const blank = (text: string): string => ",".repeat(text.length);
 // The message for the word rules, with commas in place of what they are not to read, so that all else stays where it is.
-export const saidNow = (message: string): string =>
-  withoutTokens(inClauses(message)).replace(SPOKEN_CLAUSE, (clause) =>
-    PAST.test(clause) && !NOW.test(clause) ? blank(clause) : clause,
-  );
+export function saidNow(message: string): string {
+  const text = withoutTokens(inClauses(message));
+  const noneNow = text.search(NONE_NOW);
+  return text.replace(SPOKEN_CLAUSE, (clause, at: number) => {
+    if (PAST.test(clause) && !NOW.test(clause)) return blank(clause);
+    const then = at < noneNow ? toldOfThen(clause) : null;
+    return then && !CALLS.test(then) ? clause.slice(0, -then.length) + blank(then) : clause;
+  });
+}
 // The same for figures: those told before the word of now are of that year, "tahun lalu 100 orang meninggal sekarang
 // gempa lagi".
 const ENDS_TODAY = /^(?:hari ini|barusan|semalam) *$/;
@@ -697,12 +733,20 @@ const CALLS = new RegExp(
     "|ditemukan|bergerak|bau|kosong|(?:motor|mobil|sepeda|perahu|sandal|sendal|baju)(?:nya)?)(?![\\p{L}\\p{N}])",
   "u",
 );
-function isFeared(told: string, after: string): boolean {
-  const fear = FEARED.exec(told);
+function isFeared(told: string, after: string, feared = FEARED): boolean {
+  const fear = feared.exec(told);
   if (fear === null || wordsIn(after.split(CLAUSE)[0] as string).includes("lagi")) return false;
   const rest = `${told.slice(0, fear.index)},${after}`;
   return !CALLS.test(rest) && !wordsIn(rest).some((word) => isOther(word) && !isAddress(word));
 }
+
+// Fear of what might be, whoever it names: "takut ada anak yang hanyut", "bahaya kalau malam bisa ada yang kecebur, tolong
+// kasih rambu".
+const MIGHT_BE = new RegExp(
+  "\\b(?:(?:takut|khawatir|kuatir|cemas)(?:nya)?(?: (?:nanti|nantinya|bakal|bakalan|akan))*" +
+    `|(?:kalau|kalo|klo|bahaya|nanti|ntar)\\b.{0,40} (?:bisa|bs)) ada (?:(?:yang|yg|${NUMBER}|${OTHERS}) )*$`,
+);
+const ASKS_A_THING = new RegExp(`\\btolong (?:di ?)?(?:kasih|pasang|beri|buat)|\\b(?:${NO}) ada korban\\b`, "g");
 
 // "Anak saya hampir hanyut, untung ketolong tetangga": nothing happened, as long as it is told how well it ended, not of
 // someone else ("nenek hampir tenggelam, kami selamat"), and nobody calls for help.
@@ -804,7 +848,10 @@ function heardIn(message: string): readonly LifeWords[] {
     if (breathless && isHaze() && !isKnownWho() && !HELP.test(text) && (told.some(isMany) || !/\btolong\b/.test(text)))
       return [];
     if ((away ?? still) && isEvacuated(text, before, next)) return [];
-    if (!word.held && isFeared(text.slice(0, match.index), after)) return [];
+    const sofar = text.slice(0, match.index);
+    if (!word.held && isFeared(sofar, after)) return [];
+    const mightBe = () => isFeared(sofar, after.replace(ASKS_A_THING, ","), MIGHT_BE);
+    const isUnlikely = !word.held && (isOfThen(before, next) || mightBe());
     if (dead === undefined) {
       // The word itself says that it is a person.
       const named =
@@ -821,6 +868,7 @@ function heardIn(message: string): readonly LifeWords[] {
         at: match.index,
         trapped: word.held ? heard : null,
         dead: died !== undefined,
+        ...(isUnlikely ? { unlikely: true } : {}),
       },
     ];
   });
