@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { copy } from "../copy";
 import type { ChronologyValue } from "../domain/fieldState";
 import type { HazardTypeId } from "../domain/hazards";
 import { type DraftContent, EMERGENCY_CONTENT } from "../domain/turn/content";
@@ -18,6 +19,25 @@ test("what a landslide or a hail did is told as damage, not as earth on the hous
   expect(sentence("extremeWeather", 4, "roofs", "vehiclesHit")).toBe(
     "Yang rusak: atap rumah warga, kendaraan yang tertimpa.",
   );
+});
+
+test("an answer that is true of one thing or another never tells officers both", () => {
+  expect(sentence("tsunami", 7, "powerAndRoadsCut")).toBe(
+    "Fenomena lain yang terlihat: listrik padam atau jalan terputus.",
+  );
+  expect(sentence("volcanicEruption", 7, "soreEyesCoughing", "cropsAndLivestockCovered")).toMatch(
+    /mata perih atau batuk, tanaman atau ternak tertutup abu\.$/,
+  );
+  expect(sentence("volcanicEruption", 3, "poorVisibilityBreathing")).toBe(
+    "Jarak pandang pendek atau warga sesak napas.",
+  );
+  const told = copy.keys
+    .filter((key) => key.startsWith("chronology.") && key.endsWith(".phrase"))
+    .filter((key) => {
+      const either = [...copy.text(key.replace(/phrase$/, "label")).matchAll(/(\S+) atau (?=(\S+))/g)];
+      return either.some(([, one, other]) => new RegExp(`${one} (?:dan|serta) ${other}`, "i").test(copy.text(key)));
+    });
+  expect(told).toEqual([]);
 });
 
 // A report begun with taps and gone on with as an emergency, before its chronology was reviewed.
