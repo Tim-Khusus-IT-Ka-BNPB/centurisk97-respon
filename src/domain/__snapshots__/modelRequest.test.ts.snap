@@ -18,7 +18,7 @@ Fields. Give a field only when the message states it for this event. The dead, m
 - Every field given has a value and a quote. People said to have fled with no number, but with where they stay, are shelters, not a count.
 
 Fields you may fill, with what they mean (option ids after the colon):
-- victims (choice): whether anyone is dead, missing, hurt or trapped. yes; noVictims: the reporter says nobody is dead, missing, hurt or trapped. That nobody died, alone, is dead 0, never noVictims; nobody dead or missing is always dead 0 and missing 0
+- victims (choice): whether anyone is dead, missing, hurt or trapped. yes; noVictims: the reporter says nobody is dead, missing, hurt or trapped. That nobody died, alone, is dead 0, never noVictims; that nobody died and nobody is missing is dead 0 and missing 0
 - dead (count): people who died
 - missing (count): people missing, swept away or not yet found
 - injured (count): people injured, any severity

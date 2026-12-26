@@ -46,7 +46,7 @@ export type MessageLanguage = (typeof MESSAGE_LANGUAGES)[number];
 // catalogue; this only tells the model what the ids stand for.
 const FIELD_GUIDE: Readonly<Record<string, string>> = {
   victims:
-    "whether anyone is dead, missing, hurt or trapped. yes; noVictims: the reporter says nobody is dead, missing, hurt or trapped. That nobody died, alone, is dead 0, never noVictims; nobody dead or missing is always dead 0 and missing 0",
+    "whether anyone is dead, missing, hurt or trapped. yes; noVictims: the reporter says nobody is dead, missing, hurt or trapped. That nobody died, alone, is dead 0, never noVictims; that nobody died and nobody is missing is dead 0 and missing 0",
   dead: "people who died",
   missing: "people missing, swept away or not yet found",
   injured: "people injured, any severity",

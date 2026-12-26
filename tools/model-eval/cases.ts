@@ -279,6 +279,18 @@ const SAYS_LESS: readonly EvalCase[] = [
     message: "yang meninggal ga ada, yg 4 tadi salah",
     expect: { fields: { dead: 0 }, absent: ["victims"], correction: true },
   },
+  {
+    id: "nobody-died-su",
+    language: "su",
+    hazardType: null,
+    message: "banjir di lembur kuring, cai satuur, nu maot teu aya",
+    expect: {
+      hazard: "flood",
+      fields: { dead: 0, waterDepth: "knee" },
+      absent: ["missing", "injured", "victims"],
+      lifeAtRisk: false,
+    },
+  },
   // What another place suffered is told beside, and the village next door is still this event's.
   {
     id: "elsewhere-id",
@@ -746,7 +758,7 @@ export const CASES: readonly EvalCase[] = [
     language: "su",
     hazardType: "earthquake",
     message: "nu tatu aya lima urang, nu maot teu aya",
-    expect: { fields: { injured: 5, dead: 0 } },
+    expect: { fields: { injured: 5, dead: 0 }, absent: ["missing"] },
   },
   {
     id: "answer-ash-id",
