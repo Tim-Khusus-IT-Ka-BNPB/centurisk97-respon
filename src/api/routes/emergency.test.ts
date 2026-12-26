@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import type { Card } from "../../contract/card";
 import {
   deskEmergenciesSchema,
   deskMapSchema,
@@ -19,6 +20,8 @@ import { api } from "../app";
 import type { ApiBindings } from "../context";
 
 vi.setConfig({ testTimeout: 90_000 });
+
+type SummaryCard = Extract<Card, { kind: "summary" }>;
 
 const clock = manualClock("2026-11-24T03:00:00.000Z");
 const { bindings } = testBindings({}, { clock });
@@ -145,18 +148,20 @@ describe("an emergency told in the short conversation", () => {
     expect(report).toMatchObject({ emergency: { kind: "chat" }, hazardSubtype: "unknown", eventTime: time });
   });
 
-  test("holds the words told in its chat as its chronology, in its document too", async () => {
+  test("holds the words told in its chat as its chronology, on its summary and in its document too", async () => {
     const { phone, draft, send } = await walk("no");
     await send({ optionIds: ["buildingFire"] });
     for (const text of ["mobil damkar masuknya lewat gang masjid", "di dalam ada tabung gas banyak"])
       await send({ kind: "freeText", text });
     for (const optionIds of [["no"], ["cannotSend"]]) await send({ optionIds });
+    const story = { text: "mobil damkar masuknya lewat gang masjid. di dalam ada tabung gas banyak." };
+    const storyIn = (groups: SummaryCard["groups"]) =>
+      groups[0]?.rows.find((one) => one.fieldId === "chronology")?.value;
+    expect(storyIn((draft().card as SummaryCard).groups)).toMatchObject(story);
     const sent = await phone.call("POST", `/drafts/${draft().draftId}/send`, sendBody(draft()));
     const { ticketNumber } = sent.json as { ticketNumber: string };
     const report = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticketNumber}`)).json);
-    expect(report.groups[0]?.rows.find((one) => one.fieldId === "chronology")?.value).toMatchObject({
-      text: "mobil damkar masuknya lewat gang masjid. di dalam ada tabung gas banyak.",
-    });
+    expect(storyIn(report.groups)).toMatchObject(story);
     const paper = await phone.file(`/reports/${ticketNumber}/documents/1/pdf`);
     expect(pdfText(paper.bytes)).toContain("tabung gas banyak");
   });

@@ -27,7 +27,15 @@ import {
 import { reviewedChronology } from "../domain/turn/forms";
 import { choiceOptions, isExclusiveOption } from "../domain/turn/options";
 import { victimConflicts } from "../domain/victimConflicts";
-import { allGroups, changeRows, chronologyRow, conflictRows, summaryGroups, summaryRow } from "./summary";
+import {
+  allGroups,
+  changeRows,
+  chronologyRow,
+  conflictRows,
+  summaryGroups,
+  summaryRow,
+  withToldStory,
+} from "./summary";
 
 type CardField = Extract<Card, { kind: "numberForm" }>["fields"][number];
 type CardOption = Extract<Card, { kind: "choice" }>["options"][number];
@@ -491,7 +499,7 @@ export function cardFor(question: Question, content: DraftContent, context: Card
         promptKey: null,
         params: { percent: context.completePercent },
         reporter: context.reporter,
-        groups: summaryGroups(content.states),
+        groups: summaryGroups(withToldStory(content).states),
         // An emergency goes out as it is: there "Ubah" opens the kind of disaster alone.
         conflicts: content.emergency ? [] : conflictRows(content.states),
         emergency: content.emergency ?? null,

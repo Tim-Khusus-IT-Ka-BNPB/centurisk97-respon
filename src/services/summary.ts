@@ -13,6 +13,8 @@ import type {
 import { applicableFields, chosenHazardType, reporterFields } from "../domain/fields/applicable";
 import { type FieldDefinition, type FieldId, fieldById, GROUP_IDS } from "../domain/fields/catalogue";
 import type { HazardTypeId } from "../domain/hazards";
+import type { DraftContent } from "../domain/turn/content";
+import { chronologyFromStory } from "../domain/turn/forms";
 import { versionChanges } from "../domain/versions";
 import { type VictimConflict, victimConflicts } from "../domain/victimConflicts";
 
@@ -86,6 +88,12 @@ function rowValue(
 }
 
 export type SummaryRow = SummaryGroup["rows"][number];
+
+// An emergency is never asked for its chronology: the words told in its chat are it, on its summary and in its report.
+export const withToldStory = (content: DraftContent): DraftContent =>
+  content.emergency && content.told?.length && content.states.chronology === undefined
+    ? chronologyFromStory(content, phraseOf)
+    : content;
 
 // One field as the summary tells it, or null when it was never reached.
 export function summaryRow(states: FieldStates, field: FieldDefinition): SummaryRow | null {
