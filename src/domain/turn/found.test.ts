@@ -352,6 +352,9 @@ describe("everyone is safe", () => {
     "rumah semua aman",
     "semua rumah aman",
     "semua selamat kecuali nenek",
+    "semua selamat sisa nenek",
+    "doa semua selamat",
+    "apa semua selamat",
     "semua sudah dievakuasi, tinggal 2 orang",
     "yang lain semua selamat",
     "semua sudah keluar, nenek masih di dalam",
@@ -460,6 +463,10 @@ describe("a danger told, and whether it is over", () => {
     }
     const hurt = { ...held, victims: quoted("yes", "nenek terjebak dan luka") };
     expect(told({ states: hurt, lifeHeard: true }, words).states.victims).toEqual(hurt.victims);
+    // Whatever the danger was: steps read from the story later may still tell of it.
+    const swept = told({ lifeHeard: true }, words).states.trapped;
+    expect(swept).toEqual({ state: "none", origin: "quote", quote: words });
+    expect(told({}, words).states).not.toHaveProperty("trapped");
     // Nobody known to be trapped says it already.
     const known = { ...held, trapped: { state: "none", origin: "tappedOption" } as const };
     expect(told({ states: known, lifeHeard: true }, words).states.trapped).toEqual(known.trapped);

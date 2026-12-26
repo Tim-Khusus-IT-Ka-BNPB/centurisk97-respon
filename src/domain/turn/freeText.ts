@@ -585,7 +585,8 @@ export function applyStory(
   const isDanger = isHeard || lifeWords(words).length > 0;
   const allSafe = !isDanger && saysAllSafe(words);
   const unhurt = !isDanger && saysUnhurt(extraction.fields.victims) && content.states.victims?.state !== "value";
-  if (allSafe && needsRescue("trapped", now.trapped)) now.trapped = { state: "none", ...inWords(message, words) };
+  if (allSafe && now.trapped?.state !== "none" && (lifeHeard || needsRescue("trapped", now.trapped)))
+    now.trapped = { state: "none", ...inWords(message, words) };
   // The missing are found and no other danger is told: a Ya told of them alone is asked once more, and what was heard
   // of them alone rings no longer.
   const areBack = !isHeard && now.missing?.state === "none" && (saysFound(words) || correction);

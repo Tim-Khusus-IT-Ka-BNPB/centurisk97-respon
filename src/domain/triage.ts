@@ -2,6 +2,7 @@ import { type Answer, MODEL_CONCERNS, type ModelConcern } from "@centurisk97/pla
 import { BACKED, type BackingState } from "./backing";
 import { type ChronologyValue, countOf, type FieldStates, type PlaceValue } from "./fieldState";
 import type { FieldId } from "./fields/catalogue";
+import { saysAllSafe } from "./turn/found";
 
 // How sure the desk can be of a report, decided when it is sent, so the right BPBD gets it at once and
 // the desk knows what to look at first. Respon adds up what it knows itself; data-processor adds what its AI and
@@ -130,8 +131,7 @@ export function triage(signals: TriageSignals, checked: Checked | null): Triage 
     ...(checked === null ? [] : dataReason(checked.state)),
   ];
   const { base, score } = checked ?? { base: own.base, score: Math.max(0, Math.min(100, own.base)) };
-  // That the AI heard it is named too, as in news: where the story says nobody is hurt it raises no alarm, and only
-  // keeps the report out of the folder.
+  // That the AI heard it is named too, as in news.
   if (signals.lifeHeard) reasons.unshift("lifeHeard");
   if (signals.lifeAtRisk) reasons.unshift("lifeAtRisk");
   return { tier: signals.lifeAtRisk ? "darurat" : tierOf(score), score, base, reasons };
@@ -164,7 +164,19 @@ const toldOneOf = (states: FieldStates, id: FieldId, options: readonly string[])
 // Steps of the guided chronology that tell of people trapped, buried or swept away.
 export const PEOPLE_STEPS = ["peopleBuried", "residentsTrapped", "peopleTrapped", "peopleSweptAway"] as const;
 // And of a slope still moving, or of a river a landslide has closed.
-const RISK_STEPS = [...PEOPLE_STEPS, "stillMoving", "riverBlocked", "riverDammed"] as const;
+const SLOPE_STEPS = ["stillMoving", "riverBlocked", "riverDammed"] as const;
+
+const hasStep = (states: FieldStates, step: string): boolean =>
+  (told(states, "chronology") as ChronologyValue | null)?.steps.flat().includes(step) === true;
+
+// Steps read from a story whose own words say that all are safe by now tell of who was in danger before. Those a
+// reporter tapped stand.
+const isPast = ({ trapped, chronology }: FieldStates): boolean =>
+  chronology !== undefined &&
+  "quote" in chronology &&
+  trapped?.state === "none" &&
+  "quote" in trapped &&
+  saysAllSafe(trapped.translation ?? trapped.quote);
 
 // What tells of a life at risk: someone trapped, someone needing medical help now, a landslide told still
 // growing, or one of the steps above.
@@ -172,10 +184,8 @@ const RISKS: readonly ((states: FieldStates) => boolean)[] = [
   (states) => toldOneOf(states, "trapped", ["seen", "heardOf"]),
   (states) => toldOneOf(states, "medicalHelp", ["seriousInjuries", "suddenIllness", "both"]),
   (states) => told(states, "hazardType") === "landslide" && told(states, "currentState") === "growing",
-  ...RISK_STEPS.map(
-    (step) => (states: FieldStates) =>
-      (told(states, "chronology") as ChronologyValue | null)?.steps.flat().includes(step) === true,
-  ),
+  ...PEOPLE_STEPS.map((step) => (states: FieldStates) => hasStep(states, step) && !isPast(states)),
+  ...SLOPE_STEPS.map((step) => (states: FieldStates) => hasStep(states, step)),
 ];
 // And anyone missing, dead or hurt.
 export const RISK_COUNTS: readonly FieldId[] = ["missing", "dead", "injured"];
