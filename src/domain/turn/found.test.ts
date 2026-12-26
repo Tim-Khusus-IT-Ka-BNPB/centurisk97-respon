@@ -129,7 +129,14 @@ describe("the missing who are found", () => {
   test("words that say so in any way, and words that somebody is gone", () => {
     for (const words of ["banjir. udah ketemu pak anaknya selamat", "warga balik ke rumah", "yg hilang 3 muncul"])
       expect(saysFound(words), words).toBe(true);
-    for (const words of ["anak saya belum ketemu", "blm juga pulang", "yang hilang 3 selamat"])
+    for (const words of [
+      "anak saya belum ketemu",
+      "blm juga pulang",
+      "anak saya belom ketemu",
+      "lom juga pulang",
+      "anak saya blum pulang",
+      "yang hilang 3 selamat",
+    ])
       expect(saysFound(words), words).toBe(false);
     for (const words of [
       "adik saya ilang",
@@ -140,6 +147,7 @@ describe("the missing who are found", () => {
       "3 org terseret arus",
       "adik saya belum pulang",
       "adik saya blm juga ketemu",
+      "adik saya blum pulang",
       "nenek tenggelam",
       "mobil keseret air",
     ])

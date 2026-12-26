@@ -28,6 +28,7 @@ describe("words to Sigap himself", () => {
     "ok [nomor HP]",
     "selesai",
     "belum",
+    "blum",
     "tidak, benar semua",
     "sudah, selesai",
   ])("%s tells the officers nothing", (text) => {
@@ -66,6 +67,8 @@ describe("words to Sigap himself", () => {
     "wrong location",
     "sudah selesai",
     "belum selesai",
+    "belom selesai",
+    "datanya blm bener",
     "semuanya selesai",
   ])("%s says what is wrong, to be changed or over, which the officers read", (text) => {
     expect(isRemark(text)).toBe(true);

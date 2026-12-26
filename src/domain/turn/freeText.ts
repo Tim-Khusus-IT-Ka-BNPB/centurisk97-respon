@@ -55,7 +55,7 @@ const ASKS_STATUS =
 const ONLY_STATUS = new RegExp(
   `^(?:${[
     "laporan(?:ku|nya)?|cek|status(?:nya)?|kabar(?:nya)?|perkembangan(?:nya)?|gimana|gmn|bagaimana|sampai|mana|apa(?:kah)?",
-    "di(?:proses|terima|baca|tindaklanjuti|tanggapi)|sudah|udah|udh|sdh|belum|blm|tidak|gak?|kemarin|kemaren|tadi",
+    "di(?:proses|terima|baca|tindaklanjuti|tanggapi)|sudah|udah|udh|sdh|be?l[uo][mn]|blm|lom|tidak|gak?|kemarin|kemaren|tadi",
     "saya|aku|kami|yang|yg|mau|tanya|halo|maaf|permisi|tolong|ya|dong|sih|pak|bu|kak|mas|mbak|min|admin|sigap",
   ].join("|")})$`,
 );
@@ -81,7 +81,7 @@ const ONLY_WISH = new RegExp(
     `${SEND}|${CHANGE}|upload`,
     "saya|aku|gue|gw|kami|kita|pak|bu|kak|mas|mbak|min|admin|sigap",
     "ya|yah|dong|deh|nih|sih|kok|kan|lah|dulu|lagi|juga|dan|atau|untuk|buat|dari|di|yang|sini|ini|itu|sekarang|beberapa",
-    "gimana|bagaimana|cara(?:nya)?|kenapa|apa(?:kah)?|tidak|gak?|gk|nggak?|enggak|tdk|tak|gabisa|belum",
+    "gimana|bagaimana|cara(?:nya)?|kenapa|apa(?:kah)?|tidak|gak?|gk|nggak?|enggak|tdk|tak|gabisa|be?l[uo][mn]|blm|lom",
     "halo|hai|maaf|permisi|oke|ok|makasih|terima|kasih|kejadian(?:nya)?|lokasi(?:nya)?|bencana|lapor(?:an)?",
   ].join("|")})$`,
 );
@@ -111,7 +111,7 @@ const TO_SIGAP = new RegExp(
   `^(?:${[
     "(?:di)?(?:kirim|ubah|ganti|edit|hapus|batal|lanjut)(?:kan)?|lewati|tunggu|sebentar|foto(?:nya)?",
     "send|submit|change|delete|cancel|next|skip|wait",
-    "ya|iya|ok|oke|okay|okey|sip|siap|baik|benar|bener|betul|sudah|udah|cukup|selesai|belum|salah|keliru|bukan|jangan",
+    "ya|iya|ok|oke|okay|okey|sip|siap|baik|benar|bener|betul|sudah|udah|cukup|selesai|be?l[uo][mn]|blm|lom|salah|keliru|bukan|jangan",
     "tidak|gak?|gk|e?ngg?ak?|tdk|tak|yes|no|correct|wrong|done",
     "terima|kasih|makasih|thanks|thank",
   ].join("|")})$`,
@@ -130,8 +130,8 @@ const PLEASE_DO = /\btolong (?=(?:di)?(?:kirim|ubah|ganti|edit|hapus|batal|tungg
 // What they tell the officers all the same: that something is wrong or is to be changed, or that it is over or not yet.
 const REMARK = new RegExp(
   "\\b(?:salah|keliru|bukan|wrong|(?:di)?(?:ubah|ganti|edit)(?:kan)?|change|" +
-    "(?:belum|tidak|gak?|gk|e?ngg?ak?|tdk|tak) (?:benar|bener|betul)|" +
-    "(?:sudah|udah|belum|tidak|gak?|gk|e?ngg?ak?|tdk|tak|semua(?:nya)?) selesai)\\b",
+    "(?:be?l[uo][mn]|blm|lom|tidak|gak?|gk|e?ngg?ak?|tdk|tak) (?:benar|bener|betul)|" +
+    "(?:sudah|udah|be?l[uo][mn]|blm|lom|tidak|gak?|gk|e?ngg?ak?|tdk|tak|semua(?:nya)?) selesai)\\b",
 );
 
 function toSigap(text: string): "chatter" | "remark" | null {

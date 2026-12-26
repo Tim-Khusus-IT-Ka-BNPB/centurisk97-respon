@@ -32,6 +32,7 @@ describe("typed words before anything else", () => {
     ["status saya", "story"],
     ["Status?", "status"],
     ["laporan saya kemarin udah diproses belum pak?", "status"],
+    ["laporan saya kemarin udah diproses belom pak?", "status"],
     ["laporan saya yg kemarin gimana ya", "status"],
     ["gimana status laporan saya", "status"],
     ["halo min, laporanku sudah diterima belum", "status"],

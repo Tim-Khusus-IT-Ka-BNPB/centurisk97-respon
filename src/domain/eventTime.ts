@@ -154,7 +154,7 @@ const SMALL_HOURS_MS = 4 * HOUR_MS;
 const SUPPLIES = "(?:obat(?:an)?|makanan|minuman|air|beras|susu|sembako|logistik|stok)(?:nya)?";
 const SINCE_ILL = new RegExp(
   "\\b(?:sakit|demam|meriang|batuk|diare|mencret|muntah|(?:badan(?:nya)? panas|panas badan)(?:nya)?" +
-    "|(?:belum|tidak|gak?|blm) (?:makan|minum|tidur)" +
+    "|(?:be?l[uo][mn]|blm|lom|tidak|gak?) (?:makan|minum|tidur)" +
     `|${SUPPLIES}(?: [a-z]+){0,2} h?abis|kehabisan ${SUPPLIES}(?: [a-z]+)?)` +
     "(?: (?:dari|dr|mulai|tinggi|terus|parah|juga|pak|bu|sudah|udah))* $",
 );

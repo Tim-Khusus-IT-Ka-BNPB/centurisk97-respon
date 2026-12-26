@@ -749,6 +749,8 @@ describe("event time from typed words", () => {
       "badannya panas tinggi mulai kemarin",
       "badan panas dari kemarin",
       "kami belum makan sejak kemarin",
+      "kami belom makan sejak kemarin",
+      "anak anak lom minum dari kemarin",
       "bayinya ga minum dari kemarin",
       "ibu saya sakit parah juga pak dari kemarin",
       // Nor is the day that what they need ran out.

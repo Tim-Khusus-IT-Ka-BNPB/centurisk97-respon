@@ -48,5 +48,5 @@ export function spoken(text: string): string {
     .replace(/[.!?]+$/, "")
     .replace(/\b(?:e?ngg?ak?|gak?|gk|kagak|tdk|tak)\b/g, "tidak")
     .replace(/\btau\b/g, "tahu")
-    .replace(/^(?:belum|kurang) tahu$/, "tidak tahu");
+    .replace(/^(?:be?l[uo][mn]|blm|lom|kurang) tahu$/, "tidak tahu");
 }

@@ -4,14 +4,14 @@ import { folded, spoken, wordsOf } from "../text";
 // What the words tell of the missing. All of them are Indonesian: those of another language as they were translated.
 
 const LOST =
-  /\b(?:h?ilang|hanyut|(?:ke|ter)bawa|(?:ke|ter)seret|tenggelam|(?:belum|blm|tidak) (?:juga )?(?:ketemu|ditemukan|pulang|kembali|balik))\b/;
+  /\b(?:h?ilang|hanyut|(?:ke|ter)bawa|(?:ke|ter)seret|tenggelam|(?:be?l[uo][mn]|blm|lom|tidak) (?:juga )?(?:ketemu|ditemukan|pulang|kembali|balik))\b/;
 export const saysLost = (words: string): boolean => LOST.test(spoken(words));
 // "Tidak ada yang hilang", which puts right what was told of them.
 const NONE_LOST = /\b(?:tidak|bukan) (?:[a-z]+ ){0,4}(?:h?ilang|hanyut)\b/;
 export const saysNoneLost = (words: string): boolean => NONE_LOST.test(spoken(words));
 
 // "Yg ilang tadi udah ketemu" says when they were found, and not when it happened.
-const FOUND = /(?<!\b(?:belum|blm|blom) (?:juga )?)\b(?:ketemu|di(?:ke)?temukan|pulang|balik|kembali|muncul)\b/;
+const FOUND = /(?<!\b(?:be?l[uo][mn]|blm|lom) (?:juga )?)\b(?:ketemu|di(?:ke)?temukan|pulang|balik|kembali|muncul)\b/;
 export const saysFound = (words: string): boolean => FOUND.test(spoken(words));
 
 // That they are found is taken only from a clause that says it plainly and holds nothing else: a wish, a question, a
@@ -24,7 +24,7 @@ const BESIDE =
 const TELLS_ON = new RegExp(`^(?:(?:tapi|tetapi|tp|namun|cuma)\\b|${DONE} tidak ada$)`);
 // Or the search goes on: "sudah pulang semua, pencarian lanjut besok".
 const SOME_LEFT =
-  /\b(?:be?l[uo]m|blm|lom|lagi|pencarian(?:nya)?|(?:di)?lanjut(?:kan|in)?|besok|bsk|tinggal|sisa(?:nya)?|kecuali|(?:di|men)?cari|nyari|baru|sebagian|separ(?:uh|oh?))\b/;
+  /\b(?:be?l[uo][mn]|blm|lom|lagi|pencarian(?:nya)?|(?:di)?lanjut(?:kan|in)?|besok|bsk|tinggal|sisa(?:nya)?|kecuali|(?:di|men)?cari|nyari|baru|sebagian|separ(?:uh|oh?))\b/;
 // "Dua-duanya", "ketiganya" and "1nya" are figures too.
 const OF_THEM = /\b(?:ke|(?:dua|tiga|empat)[ -])?(\d+|dua|tiga|empat)nya\b/g;
 
