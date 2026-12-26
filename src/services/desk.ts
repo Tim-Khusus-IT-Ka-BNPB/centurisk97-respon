@@ -35,6 +35,7 @@ import type {
   DeskSummary,
   DeskTrackingLink,
 } from "../contract/desk";
+import { asSentence } from "../domain/chronology/sentence";
 import type { Cluster } from "../domain/clusters";
 import {
   DESK_LEVELS,
@@ -61,6 +62,7 @@ import type { TicketStatus } from "../domain/stages";
 import { strikeSubject } from "../domain/strikes";
 import { checkMove, checkReply, moveCapability, noteRule, offeredStatuses } from "../domain/ticketMoves";
 import { DAY_MS } from "../domain/time";
+import { noteOf } from "../domain/turn/forms";
 import type { StaffPrincipal } from "../ports/identity";
 import { backingView, quakeView, slideNoteView } from "./backingDesk";
 import type { ServiceBindings } from "./bindings";
@@ -407,6 +409,20 @@ async function estimateView(
 // A report is tagged when its device, or its signed-in account, had a message refused as misuse this week.
 const FLAGGED_MS = 7 * DAY_MS;
 
+// The reporter's own words in the chronology as an officer reads them: every line told in another language as its
+// Indonesian. Null when none was.
+function storyInIndonesian(states: FieldStates, lines: DeskReportRecord["reporterWords"]): string | null {
+  const note = noteOf(states.chronology);
+  if (note === null) return null;
+  const told = asSentence(note);
+  const read = lines.reduce(
+    (text, { text: line, indonesian }) =>
+      indonesian === null ? text : text.replace(asSentence(line), () => asSentence(indonesian)),
+    told,
+  );
+  return read === told ? null : read;
+}
+
 async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, ticketNumber: string) {
   const found = await deskReport(bindings.db, staff.scope, ticketNumber);
   if (found === null) return null;
@@ -454,7 +470,10 @@ async function reportBody(bindings: ServiceBindings, staff: StaffPrincipal, tick
         return {
           ...one,
           quote: state !== undefined && "quote" in state ? state.quote : null,
-          translation: (state as { readonly translation?: string } | undefined)?.translation ?? null,
+          translation:
+            one.fieldId === "chronology"
+              ? storyInIndonesian(states, found.reporterWords)
+              : ((state as { readonly translation?: string } | undefined)?.translation ?? null),
         };
       }),
     })),

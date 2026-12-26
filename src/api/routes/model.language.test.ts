@@ -1,9 +1,11 @@
 import { beforeAll, describe, expect, test } from "vitest";
+import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import type { DeskReport } from "../../contract/desk";
 import type { DraftBody } from "../../contract/draft";
 import { DAY_MS } from "../../domain/time";
 import { browser, freshNumber, query } from "../../testing/api";
 import { recorded, say, start, storedStates, world } from "../../testing/model";
-import { turn, walkTo } from "../../testing/walk";
+import { sendDraft, turn, walkTo } from "../../testing/walk";
 
 let village = "";
 beforeAll(async () => {
@@ -59,6 +61,36 @@ describe("words in another language reach the desk in Indonesian", () => {
       text_language: "jv",
       text_indonesian: "Banjir datang, rumah yang kemasukan air ada 30.",
     });
+  });
+
+  test("the chronology an officer reads tells each line in another language in its Indonesian, any other as typed", async () => {
+    const reply = { topic: "disaster", reply: "none", lifeAtRisk: false, hazardGuesses: [], fields: [] };
+    const model = recorded({
+      "banyune wis munggah sak dodo,": { ...reply, language: "jv", indonesian: "Airnya sudah naik setinggi dada" },
+      "listrik padam": { ...reply, language: "id", indonesian: "" },
+      "bapakku kintir": { ...reply, language: "jv", indonesian: "Ayah saya hanyut." },
+    });
+    const w = world(model.port);
+    const chronologyOf = async (words: readonly string[]) => {
+      const { phone, draft } = await start(w);
+      let told = draft;
+      for (const text of words) {
+        w.clock.advance(4000);
+        told = (await say(phone, told, text)).draft;
+      }
+      const ticket = await sendDraft(phone, told, village, { tick: tick(w) });
+      const desk = browser(w.fetchApi);
+      desk.cookies.set("seeded_session", (SEEDED_SESSIONS[2] as { token: string }).token);
+      const report = (await desk.call("GET", `/desk/reports/${ticket}`)).json as DeskReport;
+      return report.groups[0]?.rows.find((row) => row.fieldId === "chronology");
+    };
+    expect(await chronologyOf(["banyune wis munggah sak dodo,", "listrik padam", "bapakku kintir"])).toMatchObject({
+      value: { note: "banyune wis munggah sak dodo. listrik padam. bapakku kintir." },
+      translation: "Airnya sudah naik setinggi dada. listrik padam. Ayah saya hanyut.",
+    });
+    expect(await chronologyOf(["listrik padam"])).toMatchObject({ translation: null });
+    // Told by taps alone.
+    expect(await chronologyOf([])).toMatchObject({ value: { note: null }, translation: null });
   });
 
   test("choosing the hazard type says its safety line once, before the next question", async () => {
