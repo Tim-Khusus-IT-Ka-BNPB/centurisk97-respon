@@ -9,6 +9,8 @@ import type { ServiceBindings } from "./bindings";
 // is used, and nothing is stored late.
 export const MODEL_DEADLINE_MS = 6500;
 const LONG_DEADLINE_MS = 9000;
+export const deadlineOf = (requests: readonly ModelRequest[]): number =>
+  requests.length > 1 ? LONG_DEADLINE_MS : MODEL_DEADLINE_MS;
 // What a stopped call is given to hand over what it has.
 const HANDOVER_MS = 100;
 
@@ -80,7 +82,7 @@ export async function askTogether(
         controller.abort();
         timer = setTimeout(() => resolve(FAILED), HANDOVER_MS);
       },
-      Math.min(requests.length > 1 ? LONG_DEADLINE_MS : MODEL_DEADLINE_MS, left),
+      Math.min(deadlineOf(requests), left),
     );
   });
   // A call that throws or runs out of time with nothing failed; one that answers, even with nothing usable, did not.

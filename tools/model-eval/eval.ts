@@ -1,6 +1,7 @@
 // pnpm model:eval [case id...] [--raw] (MODEL_NAME=... to try another model): sends each case in cases.ts to the model with the key in
 // .env, through respon's own request and validation, and scores what the chat would keep. A guide
-// for prompt changes, never part of the tests: it costs a call per case and the answers vary.
+// for prompt changes, never part of the tests: it costs a call per case, three for a
+// long one, and the answers vary.
 import { readFileSync } from "node:fs";
 import { httpModel } from "../../src/adapters/model/http.ts";
 import { validateExtraction } from "../../src/domain/extraction.ts";
@@ -8,8 +9,9 @@ import type { FieldStates } from "../../src/domain/fieldState.ts";
 import { FIELDS } from "../../src/domain/fields/catalogue.ts";
 import { HAZARD_TYPE_IDS, subtypeChoices } from "../../src/domain/hazards.ts";
 import { maskText } from "../../src/domain/masking.ts";
-import { modelRequest } from "../../src/domain/modelRequest.ts";
-import { withWordGuesses } from "../../src/domain/templateParse.ts";
+import { joinedAnswer, modelRequests } from "../../src/domain/modelRequest.ts";
+import { templateParse, withWordGuesses } from "../../src/domain/templateParse.ts";
+import { deadlineOf } from "../../src/services/modelCall.ts";
 import { CASES, type EvalCase } from "./cases.ts";
 import { COVERAGE } from "./coverage.ts";
 
@@ -97,8 +99,11 @@ async function run(one: EvalCase) {
   const masked = (text: string) => maskText(text, { name: null, number: null });
   const message = masked(one.message);
   const started = performance.now();
-  const request = modelRequest(message, states, (one.earlier ?? []).map(masked));
-  const output = await model.extract(request, AbortSignal.timeout(20_000));
+  // As the chat asks: a long story in parts, each within its time.
+  const requests = modelRequests(message, states, (one.earlier ?? []).map(masked));
+  const signal = AbortSignal.timeout(deadlineOf(requests));
+  const answers = await Promise.all(requests.map((request) => model.extract(request, signal)));
+  const output = answers.some(Boolean) ? joinedAnswer(answers, () => templateParse(message)) : null;
   const ms = Math.round(performance.now() - started);
   // With what code hears in the words, as the chat does.
   const read = output ? withWordGuesses(output, message) : output;

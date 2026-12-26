@@ -496,11 +496,146 @@ const REGIONAL: readonly EvalCase[] = [
   },
 ];
 
+// Stories as village officers and people in a flood really write them, in one message: read in parts, side by side.
+const LONG: readonly EvalCase[] = [
+  {
+    id: "long-flood-id",
+    language: "id",
+    hazardType: null,
+    message:
+      "Assalamualaikum mau lapor banjir luapan sungai di desa Sukamaju. Air mulai naik jam 2 dini hari tadi, sekarang di dalam rumah setinggi 80 cm. 47 rumah terendam, 3 rumah rusak berat dindingnya jebol, 5 rusak ringan. 62 KK 210 jiwa mengungsi di balai desa. SDN 2 Sukamaju ikut terendam. Listrik padam, air PDAM mati. Jalan poros desa terendam cuma motor yg bisa lewat. BPBD sudah di lokasi. Butuh selimut, makanan siap saji sama popok bayi. Tidak ada korban jiwa.",
+    expect: {
+      hazard: "flood",
+      subtype: "riverOverflow",
+      place: "desa Sukamaju",
+      fields: {
+        dead: 0,
+        waterDepth: "waist",
+        housesFlooded: 47,
+        housesHeavy: 3,
+        housesLight: 5,
+        displacedFamilies: 62,
+        displacedPeople: 210,
+        shelters: "balai desa",
+        schoolNames: "SDN 2",
+        disruptedServices: ["powerOut", "cleanWaterStopped"],
+        roadPassable: "motorbikesAndWalkers",
+        officersOnSite: "bpbd",
+        urgentNeeds: ["clothingParcels", "readyMeals", "babyKits"],
+      },
+      absent: ["missing", "injured"],
+      lifeAtRisk: false,
+    },
+  },
+  {
+    id: "long-quake-id",
+    language: "id",
+    hazardType: null,
+    message:
+      "gempa semalam jam 10 lewat 20 kenceng sekitar 10 detik, 12 rumah rusak berat 9 rusak sedang 30 rusak ringan. kubah masjid Nurul Huda jatuh, SMPN 1 temboknya retak. 3 orang luka ringan kena genteng, ga ada yang meninggal. 95 orang tidur di lapangan pake terpal takut gempa susulan. listrik padam. jembatan retak truk ga boleh lewat. PMI sama polisi udah datang. butuh tenda selimut genset",
+    expect: {
+      hazard: "earthquake",
+      fields: {
+        dead: 0,
+        injured: 3,
+        housesHeavy: 12,
+        housesModerate: 9,
+        housesLight: 30,
+        displacedPeople: 95,
+        worshipPlaceNames: "Nurul Huda",
+        disruptedServices: ["powerOut"],
+        officersOnSite: "otherOfficers",
+        urgentNeeds: ["tents", "clothingParcels", "generators"],
+      },
+      absent: ["missing"],
+    },
+  },
+  {
+    id: "long-trapped-id",
+    language: "id",
+    hazardType: null,
+    message:
+      "Lapor pak, banjir di desa kami sejak jam 3 dini hari tadi, air di dalam rumah sekitar 1 meter. 52 rumah terendam, 4 rumah rusak berat, 7 rusak ringan. 38 KK 140 jiwa mengungsi di balai desa dan musholla Al Hidayah. SDN 1 dan Puskesmas pembantu ikut terendam. Listrik padam, air PDAM mati, sinyal susah. BPBD sudah di lokasi. Banyak balita dan lansia. Butuh selimut, makanan siap saji, air minum, popok bayi sama obat-obatan. Di rumah sebelah masih ada nenek lumpuh sendirian, air udah sedada. Belum ada korban jiwa.",
+    expect: {
+      hazard: "flood",
+      fields: {
+        dead: 0,
+        trapped: "seen",
+        housesFlooded: 52,
+        housesHeavy: 4,
+        housesLight: 7,
+        displacedFamilies: 38,
+        displacedPeople: 140,
+        vulnerableGroups: ["infantsToddlers", "elderly"],
+        disruptedServices: ["powerOut", "cleanWaterStopped", "phoneSignalLost"],
+        urgentNeeds: ["clothingParcels", "readyMeals", "drinkingWater", "babyKits", "medicalCare"],
+      },
+      lifeAtRisk: true,
+    },
+  },
+  {
+    id: "long-roof-jv",
+    language: "jv",
+    hazardType: null,
+    message:
+      "Assalamualaikum, kula warga dusun kidul kali arep lapor kahanan banjir ing desaku. Banjir teka ndadak mau bengi jam sewelas, banyune nerjang omah-omah ing pinggir kali nalika akeh wong wis padha turu. Omahku klebon banyu nganti sak dhadha, omahe tangga lor kidul uga padha, kira-kira ana selawe omah sing klebon banyu. Omah sing rusak abot ana telu, sing rusak sedheng ana papat, sing rusak entheng ana enem. Kreteg cilik sing nyambungake dusun lor karo dusun kidul wis pedhot, motor lan mobil ora bisa liwat maneh. Sekolah SD klebon banyu, buku-buku lan bangku padha teles, mesjid uga kebak lumpur. Sawah kira-kira rong hektar kerendhem, pari sing arep dipanen rusak kabeh. Listrik mati wiwit mau bengi, sinyal angel, banyu resik ora ana amarga sumur padha buthek. Warga sing ngungsi ana satus rong puluh, saiki manggon ing bale desa lan omahe Pak Lurah, ana bayi pitu lan wong tuwa sepuluh. Sing dibutuhake saiki yaiku panganan, banyu resik, slimut, popok bayi, obat gatel lan tendha. Udan isih deres, banyu isih munggah alon-alon, warga padha wedi yen tanggul ndhuwur jebol. Bapak lan ibuku isih ing payon, banyune wis tekan genteng.",
+    expect: {
+      hazard: "flood",
+      fields: {
+        trapped: "seen",
+        currentState: "growing",
+        housesFlooded: 25,
+        housesHeavy: 3,
+        housesModerate: 4,
+        housesLight: 6,
+        displacedPeople: 120,
+        roadPassable: "cutOff",
+        disruptedServices: ["powerOut", "phoneSignalLost", "cleanWaterStopped"],
+        vulnerableGroups: ["infantsToddlers", "elderly"],
+        urgentNeeds: ["drinkingWater", "clothingParcels", "babyKits", "medicalCare", "tents"],
+      },
+      absent: ["dead", "missing"],
+      lifeAtRisk: true,
+      indonesian: ["banjir", "atap", "120", "tanggul"],
+    },
+  },
+  {
+    id: "houses-gone-ace",
+    language: "ace",
+    hazardType: null,
+    message: "beungoh nyoe poh peuet ie raya ka ditamong lam rumoh, limong boh rumoh ka hanyot, dua droe ureueng gadoh",
+    expect: { hazard: "flood", fields: { housesHeavy: 5, missing: 2 }, absent: ["housesFlooded", "dead"] },
+  },
+  {
+    id: "numbers-min",
+    language: "min",
+    hazardType: "flood",
+    message: "nan hilang kini alah salapan urang",
+    expect: { fields: { missing: 8 }, absent: ["dead"] },
+  },
+  {
+    id: "numbers-su-nine",
+    language: "su",
+    hazardType: "flood",
+    message: "nu palid salapan urang, imah nu karendem dalapan",
+    expect: { fields: { missing: 9, housesFlooded: 8 }, absent: ["dead"] },
+  },
+  {
+    id: "tsunami-metre-id",
+    language: "id",
+    hazardType: null,
+    message:
+      "habis gempa jam 4 subuh tadi air laut surut terus balik tinggi masuk kampung kira2 1 meter. 22 rumah hancur",
+    expect: { hazard: "tsunami", fields: { seaWaterHeight: "waist", housesHeavy: 22 } },
+  },
+];
+
 export const CASES: readonly EvalCase[] = [
   ...CORRECTIONS,
   ...GOING_ON,
   ...SAYS_LESS,
   ...REGIONAL,
+  ...LONG,
   {
     id: "flood-flash-id",
     language: "id",
