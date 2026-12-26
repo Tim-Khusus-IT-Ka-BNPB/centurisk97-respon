@@ -152,7 +152,7 @@ describe("news of a life at risk rings", () => {
     expect(await queued(ticket)).toBeNull();
   });
 
-  test("again for one more, but not for what the report told before, and not for other news", async () => {
+  test("again for one more, also where fewer than told may be others, and not for other news", async () => {
     const { phone, ticket } = await calm();
     await onDesk(ticket, "view");
     await news(phone, ticket, "30 orang mengungsi");
@@ -160,8 +160,12 @@ describe("news of a life at risk rings", () => {
     await news(phone, ticket, "dua orang meninggal");
     expect((await ringing(ticket))?.alarm).toBe("news");
     await view(ticket);
-    // Fewer, or houses: no more lives at risk than it told of.
+    // One who died after two may be a third, and takes nobody back.
     await news(phone, ticket, "satu orang meninggal");
+    expect((await ringing(ticket))?.alarm).toBe("news");
+    expect((await read(ticket)).revisable.find((one) => one.fieldId === "dead")).toMatchObject({ count: 2 });
+    await view(ticket);
+    await news(phone, ticket, "dua orang meninggal pak");
     expect(await ringing(ticket)).toBeNull();
     await news(phone, ticket, "tiga orang meninggal");
     const first = (await ringing(ticket))?.sentAt.utc as string;
@@ -209,7 +213,7 @@ describe("news of a life at risk rings", () => {
     expect(await ringing(ticket)).toMatchObject({ alarm: "lifeAtRisk" });
   });
 
-  test("a danger tapped rings on where it is taken back by typing, and not by the button", async () => {
+  test("a danger tapped by mistake rings no more once it is taken back, by typing as by the button", async () => {
     db = testDatabase();
     const tell = async (back: (phone: Phone, draft: DraftBody) => Promise<DraftBody>) => {
       const phone = browser(fetchApi);
@@ -224,7 +228,7 @@ describe("news of a life at risk rings", () => {
       expect(sent.status, JSON.stringify(sent.json)).toBe(201);
       return (await read((sent.json as { ticketNumber: string }).ticketNumber)).triage.reasons;
     };
-    expect(await tell((phone, draft) => say(phone, draft, "kembali"))).toContain("lifeHeard");
+    expect(await tell((phone, draft) => say(phone, draft, "kembali"))).not.toContain("lifeHeard");
     expect(await tell((phone, draft) => taken(phone, draft, { kind: "back" }))).not.toContain("lifeHeard");
   });
 
