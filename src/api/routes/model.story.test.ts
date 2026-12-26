@@ -125,7 +125,9 @@ test("a part that does not come leaves its figures to the words code knows, and 
 });
 
 test("a phone number told in words is masked in the Indonesian too, on its line and on each value", async () => {
-  const typed = "omahku kebanjiran, wong loro tatu, hubungi Bu Siti ing nol wolu siji loro telu papat limo enem pitu";
+  // Broken off by a word it is not known in the typed line, and the model joins it.
+  const typed =
+    "omahku kebanjiran, wong loro tatu, hubungi Bu Siti ing nol wolu siji loro terus telu papat limo enem pitu";
   const model = recorded({
     [typed]: {
       ...TOLD,
@@ -133,7 +135,7 @@ test("a phone number told in words is masked in the Indonesian too, on its line 
         field(
           "injured",
           "2",
-          "wong loro tatu, hubungi Bu Siti ing nol wolu siji loro telu papat limo enem pitu",
+          "wong loro tatu, hubungi Bu Siti ing nol wolu siji loro terus telu papat limo enem pitu",
           "2 orang luka, hubungi Bu Siti di 0812 3456 7",
         ),
         null,

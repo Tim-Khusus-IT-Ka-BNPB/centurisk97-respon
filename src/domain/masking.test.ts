@@ -415,6 +415,130 @@ describe("masking before the model and before storage", () => {
       expect(maskText(`${written} ya`, nobody), written).toBe("[nomor HP] ya");
   });
 
+  test("a phone number told in words is masked, in Indonesian and in each language a page is in", () => {
+    for (const told of [
+      ...[
+        "nol delapan satu dua tiga empat lima enam tujuh delapan sembilan",
+        "enam dua delapan satu dua tiga empat lima enam tujuh delapan",
+      ],
+      ...[
+        "Kosong Delapan Satu Dua, Tiga Empat Lima Enam, Tujuh Lapan Sembilan Nol",
+        "delapan satu dua tiga empat lima enam tujuh delapan",
+      ],
+      ...[
+        "nol-delapan-satu-dua-tiga-empat-lima-enam-tujuh",
+        "nol delapan dua belas tiga empat lima enam tujuh delapan",
+      ],
+      ...[
+        "nol wolu siji loro telu papat limo enem pitu wolu songo",
+        "nol wolu setunggal kalih tiga sekawan gangsal nem pitu",
+      ],
+      ...[
+        "nol dalapan hiji dua tilu opat lima genep tujuh dalapan salapan",
+        "nol ballu’ sèttong dhuwa' tello' empa' lema' ennem petto' ballu' sanga'",
+      ],
+      ...[
+        "nol kutus besik dua telu papat lima nenem pitu kutus sia",
+        "nol baluq sekeq due telu empat lime enem pitu baluq siwaq",
+      ],
+      ...[
+        "nol salapan ciek duo tigo ampek limo anam tujuah salapan sambilan",
+        "nol ualu sada dua tolu opat lima onom pitu ualu sia",
+      ],
+      ...[
+        "nol waluh sada dua telu empat lima enem pitu waluh siwah",
+        "nol salapan sada dua tolu opat lima onom pitu salapan sambilan",
+      ],
+      ...[
+        "nol ualuh sada dua tolu opat lima onom pitu ualuh siah",
+        "nol walu sara dua tölu öfa lima önö fitu walu siwa",
+      ],
+      ...[
+        "nol lapan sa dua lhèe peuet limong nam tujoh lapan sikureueng",
+        "kosong lapan satu duo tigo empat limo enam tujuh lapan sembilan",
+      ],
+      ...["nol walu sai khua telu pa lima nom pitu walu siwa", "nol walu asa dua talu ampat lima anam pitu walu sanga"],
+      ...[
+        "nol hanya ije due telu epat lime jahawen uju hanya jalatien",
+        "nol arua séddi dua tellu eppa' lima enneng pitu arua asera",
+      ],
+      ...[
+        "nol sagantuju se're rua tallu appa' lima annang tuju sagantuju salapang",
+        "nol karua mesa' dua tallu a'pa' lima annan pitu karua kasera",
+      ],
+      ...[
+        "nol walu tuwewu duluwo totolu opato limo olomo pitu walu tio",
+        "nol dalapang satu dua tiga ampa lima anam tuju dalapang sambilang",
+      ],
+      ...[
+        "nol delapan satu dua tiga ampat lima enam tuju delapan sembilan",
+        "zero eight one two three four five six seven eight nine",
+      ],
+    ])
+      for (const [before, after] of [
+        ["hubungi ", " ya"],
+        ["(WA:", ")"],
+        ["", ". Air naik"],
+      ])
+        expect(maskText(`${before}${told}${after}`, nobody), told).toBe(`${before}[nomor HP]${after}`);
+  });
+
+  test("the people and houses counted beside a number told in words stay", () => {
+    const told = "nol wolu siji loro telu papat limo enem pitu wolu";
+    for (const [before, after] of [
+      ["wong loro ", ""],
+      ["wong wolu ", " nggih"],
+      ["", " loro wong ilang"],
+      ["", ", telu omah ambruk"],
+      ["", " dua puluh lima orang mengungsi"],
+      ["", " dua belas warga terjebak"],
+      ["", " tilu puluh jalma"],
+      ["", " lima ratus rumah"],
+      ["", " tigo ribu urang"],
+      ["", " dua orang hilang"],
+    ] as const)
+      expect(maskText(`${before}${told}${after}`, nobody), before + after).toBe(`${before}[nomor HP]${after}`);
+    // Whose child or house it is counts none, so the last digit was the number's.
+    for (const after of ["omahku kebanjiran", "anak saya hilang", "rumah kami roboh"])
+      expect(maskText(`${told} ${after}`, nobody), after).toBe(`[nomor HP] ${after}`);
+    expect(maskText(`${told} lima orang sayap kiri`, nobody)).toBe("[nomor HP] lima orang sayap kiri");
+    // Too short a number without it, so it was its own.
+    expect(maskText("nol wolu siji loro telu papat limo enem pitu wong", nobody)).toBe("[nomor HP] wong");
+  });
+
+  test("figures told in words that are no phone number stay", () => {
+    for (const text of [
+      ...["wong loro tatu, siji ilang, telu omah ambruk", "dua tiga empat lima enam tujuh delapan sembilan rumah"],
+      ...[
+        "nol delapan satu dua tiga empat lima enam",
+        "delapan nol satu dua tiga empat lima enam tujuh",
+        "jam wolu, pitu wong ilang",
+      ],
+      ...["xnol delapan satu dua tiga empat lima enam tujuh", "nol delapan satu dua tiga empat lima enam tujuhan"],
+      ...[
+        "delapan satu dua tiga, empat lima enam",
+        "nol korban, delapan luka, satu hilang, dua sakit, tiga rumah, lima motor",
+      ],
+    ])
+      expect(maskText(text, nobody), text).toBe(text);
+  });
+
+  test("a long line of number words is read at once", () => {
+    for (const words of [
+      "nol ",
+      "nol wolu ",
+      "enam dua ",
+      "delapan ",
+      "nol wolu siji loro telu papat limo enem x ",
+      "nol'",
+    ]) {
+      const line = words.repeat(Math.ceil(20_000 / words.length));
+      const from = performance.now();
+      maskText(line, nobody);
+      expect(performance.now() - from, words).toBeLessThan(200);
+    }
+  });
+
   test("ported pattern rules: email addresses", () => {
     expect(maskText("surel a.b+c@sub.contoh.co.id ok", nobody)).toBe("surel [email] ok");
     expect(maskText("bukan surel a@b", nobody)).toBe("bukan surel a@b");

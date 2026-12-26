@@ -135,6 +135,42 @@ const PHONE_BARE = new RegExp(
   "giu",
 );
 
+// A number told in words, digit by digit, in Indonesian and in each language a page is in: "nol wolu siji loro telu".
+const written = (words: string) =>
+  `(?:${words.replace(/[aeo]/g, (vowel) => ({ a: "[a\u00e2]", e: "[e\u00e9\u00e8]", o: "[o\u00f6]" })[vowel] as string)})['\u2019\u02bc]?(?![${LETTER_OR_DIGIT}])`;
+const ZERO = written("nol|enol|kosong|nul|zero");
+const TWO_WORDS = "dua|duwa|duo|dhuwa|loro|kalih|due|rua|duluwo|khua|two";
+const SIX_WORDS = "enam|anam|onom|enem|nem|ennem|nenem|nam|nom|genep|jahawen|enneng|annang|annan|olomo|ono|six";
+const EIGHT_WORDS =
+  "delapan|dalapan|dalapang|lapan|salapan|wolu|walu|waluh|ualu|ualuh|ballu|baluq?|kutus|hanya|arua|karua|sagantuju|eight";
+const DIGIT_WORD = `(?:${ZERO}|${written(
+  [
+    "satu|siji|setunggal|hiji|settong|besik|siki|sekeq|sopoq|ciek|sada|sara|sa|sai|asa|ije|seddi|se're|mesa|misa|tuwewu|one",
+    TWO_WORDS,
+    "tiga|tigo|telu|tello|tellu|tilu|tolu|talu|tallu|totolu|lhee|three",
+    "empat|ampat|ampa|ampek|opat|opato|papat|sekawan|empa|epat|pak?|eppa|appa|a'pa|peuet|ofa|four",
+    "lima|limo|lime|lema|limong|gangsal|five",
+    SIX_WORDS,
+    "tujuh|tuju|tujuah|tujoh|pitu|petto|fitu|uju|seven",
+    EIGHT_WORDS,
+    "sembilan|sambilan|sambilang|songo|sanga|siah?|siwa[hq]?|sikureueng|jalatien|k?asera|salapang|tio|nine",
+  ].join("|"),
+)})`;
+const TENS_WORD = "(?:p[ou]?l[ou]a?h?|belas|baleh|welas)";
+// The figure of people or houses after it is of these, but "anak saya hilang" after its last digit counts nobody.
+const COUNT_IN_WORDS =
+  `${DIGIT_WORD}(?: ${TENS_WORD}(?: ${DIGIT_WORD})?)? (?:r?atus|ratuih|r[ei]bu|${PEOPLE_OR_HOUSES}|wong|tiyang|jalma|oreng|or\u00e9ng|jadma` +
+  "|jelma|urang|[hk]alak|niha|ureueng|oloh|tauw?a?|people|omah|griya|imah|compok|umah|bale|jabu|bagas|omo|rumoh|lamban|huma|bola|balla|banua|bele|houses?)" +
+  `(?![${LETTER_OR_DIGIT}]| (?:saya|sy|aku|kami|kita)(?!\\p{L}))`;
+const digitWords = (guard: string) =>
+  `(?:[\\s,.\u2010-\u2015/-]{1,3}${guard}${DIGIT_WORD}(?: ${TENS_WORD}(?![${LETTER_OR_DIGIT}]))?){8,}`;
+// It begins as one does, with a 0, 62 or its 8, so that no count before it is taken, and is nine digits long at least.
+const PHONE_IN_WORDS = new RegExp(
+  `(?<![${LETTER_OR_DIGIT}])(?:${ZERO}|(?:${written(SIX_WORDS)} ${written(TWO_WORDS)} )?${written(EIGHT_WORDS)}(?! ${ZERO}))` +
+    `(?:${digitWords(`(?!${COUNT_IN_WORDS})`)}|${digitWords("")})`,
+  "giu",
+);
+
 // Removes the reporter's own full name and own number, then any phone number, NIK and email address.
 export function maskText(text: string, reporter: Reporter): MaskedText {
   let result = text;
@@ -153,6 +189,7 @@ export function maskText(text: string, reporter: Reporter): MaskedText {
       digits.replace(/\D/g, "").length === NATIONAL_ID_DIGITS ? MASK_TOKENS.nik : digits,
     )
     .replace(PHONE, MASK_TOKENS.phoneNumber)
-    .replace(PHONE_BARE, MASK_TOKENS.phoneNumber);
+    .replace(PHONE_BARE, MASK_TOKENS.phoneNumber)
+    .replace(PHONE_IN_WORDS, MASK_TOKENS.phoneNumber);
   return result as MaskedText;
 }
