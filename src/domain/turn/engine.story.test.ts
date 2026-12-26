@@ -1118,6 +1118,14 @@ describe("a story applied", () => {
       expect(question).toEqual({ kind: "summary" });
     });
 
+    test("but not where the same words put a figure right that equals it", () => {
+      const houses = { state: "value", value: 6, origin: "quote", quote: "6 rumah rusak berat" } as const;
+      const fields = { housesHeavy: { kind: "count", count: 7, quote: "7", translation: null } } as const;
+      const read = { correction: true, fields } as unknown as Partial<Extraction>;
+      const { content } = correct({ ...flooded(at6), housesHeavy: houses }, "7 bukan 6 pak", read);
+      expect(content.states).toMatchObject({ housesHeavy: { value: 7 }, eventTime: { value: at6 } });
+    });
+
     test("and in another language, as it was translated", () => {
       const read = { correction: true, indonesian: "jamnya juga salah, setengah delapan bukan setengah tujuh" };
       const { content } = correct(flooded(half6), "tabuhna oge lepat, satengah dalapan sanes satengah tujuh", read);

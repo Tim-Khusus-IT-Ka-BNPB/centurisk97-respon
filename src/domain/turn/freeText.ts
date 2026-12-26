@@ -399,7 +399,8 @@ function correctedTime(
   const rest = String(message.split(NOT_SO));
   // "Ralat, 7 bukan 6" is of the hour where six was told, and nothing else is spoken of.
   const isHourRefused = (half: string) => before?.kind === "dateTime" && isHourOf(half.slice("bukan ".length), before);
-  const words = withJam(rest, OF_HOUR.test(message) || (tellsOnlyWhen(rest, true) && refused.some(isHourRefused)));
+  const isOfHour = !besideOthers && tellsOnlyWhen(rest, true) && refused.some(isHourRefused);
+  const words = withJam(rest, OF_HOUR.test(message) || isOfHour);
   const hour = SAYS_HOUR.test(words);
   const saysHour = besideOthers ? HOUR_FIRST.test(words) : hour;
   const isWrong = saysHour || HOUR_WRONG.test(message) || refused.some((half) => REFUSES_TIME.test(half));
