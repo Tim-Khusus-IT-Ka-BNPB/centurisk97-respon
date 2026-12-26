@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { context, nothing, placed, said, tapped, unknown } from "../../testing/turn";
+import { context, floodSummary, nothing, placed, said, tapped, unknown } from "../../testing/turn";
 import { type Extraction, validateExtraction } from "../extraction";
 import type { FieldState, FieldStates, PlaceValue } from "../fieldState";
 import type { FieldId } from "../fields/catalogue";
 import { applyAnswer } from "./answer";
 import { type DraftContent, EMPTY_CONTENT } from "./content";
 import { applyStory, isChatter, isCorrection, isRemark } from "./freeText";
+import { nextQuestion } from "./next";
 
 describe("words to Sigap himself", () => {
   const summary = { kind: "summary" } as const;
@@ -1055,6 +1056,129 @@ describe("a story applied", () => {
       ["without words that put right", hour("2026-11-22", "06:00"), "kejadian hari ini jam 8"],
     ])("the time stays %s", (_, before, text) => {
       expect(apply(time(before), text, {}, {}, at)).toMatchObject({ changed: [], content: { states: time(before) } });
+    });
+
+    const sent = floodSummary().content;
+    const value = { steps: [], otherText: {}, note: "Air naik.", text: "Air naik." };
+    const flooded = (told: object): FieldStates => ({
+      ...sent.states,
+      ...time(told),
+      chronology: { state: "value", value, origin: "tappedOption" },
+    });
+    const correct = (
+      states: FieldStates,
+      text: string,
+      read: Partial<Extraction> = {},
+      from: Partial<DraftContent> = {},
+    ) => {
+      const summary = { ...sent, states, ...from };
+      const told = applyStory({ kind: "summary" }, summary, said(text), { ...nothing, ...read }, context);
+      if (told.kind !== "applied") throw new Error(told.kind);
+      return { ...told, question: nextQuestion(told.content) };
+    };
+    const at6 = hour("2026-11-22", "06:00");
+    const half6 = hour("2026-11-22", "06:30");
+    const half18 = hour("2026-11-22", "18:30");
+
+    test.each([
+      ["jamnya salah pak, setengah delapan bukan setengah tujuh", half6, "07:30"],
+      ["jamnya salah pak, setengah delapan", half6, "07:30"],
+      ["jamnya salah pak, stgh 8", half6, "07:30"],
+      ["waktunya setengah delapan, bukan setengah tujuh", half6, "07:30"],
+      ["ralat jam kejadian: setengah delapan, bukan setengah tujuh", half6, "07:30"],
+      ["jamnya salah pak, 07.30 bukan 06.30", half6, "07:30"],
+      ["ralat, 7:30 bukan 6:30", half6, "07:30"],
+      ["ralat, 07.00 bukan 06.00", at6, "07:00"],
+      ["jamnya 7 bukan 6", at6, "07:00"],
+      ["jamnya salah, 7 bukan 6", at6, "07:00"],
+      ["jam kejadiannya tujuh pak, bukan enam", at6, "07:00"],
+      ["waktunya 7 pagi bukan 6 pagi", at6, "07:00"],
+      ["jamnya salah, 7.15 pak", at6, "07:15"],
+      // The hour refused is the one told.
+      ["ralat 7 bukan 6", at6, "07:00"],
+      ["ralat, 7.30 bukan 6", at6, "07:30"],
+      ["19.30 bukan 18.30", half18, "19:30"],
+      ["setengah 8 bukan setengah 7", half18, "19:30"],
+    ])("%s: the hour is taken with no jam before it", (text, before, localTime) => {
+      const { content, question } = correct(flooded(before), text);
+      expect(content.states.eventTime).toMatchObject({ value: hour("2026-11-22", localTime) });
+      expect(question).toEqual({ kind: "summary" });
+    });
+
+    test("and in another language, as it was translated", () => {
+      const read = { correction: true, indonesian: "jamnya juga salah, setengah delapan bukan setengah tujuh" };
+      const { content } = correct(flooded(half6), "tabuhna oge lepat, satengah dalapan sanes satengah tujuh", read);
+      expect(content.states.eventTime).toMatchObject({ value: hour("2026-11-22", "07:30") });
+    });
+
+    test.each([
+      ["ralat, tinggi airnya 1.50 bukan 1.30", hour("2026-11-22", "01:30")],
+      ["ralat, airnya setengah 2 meter bukan 1", at6],
+      ["yang luka salah, 7 bukan 6", at6],
+      ["ralat, 7 rumah bukan 6", at6],
+      ["ralat, 7 bukan 6", half6],
+      ["ralat, 7 bukan 5", at6],
+      ["ralat, 7 bukan 6", { kind: "olderThan30Days" }],
+      ["ralat, 7 bukan 6", day("2026-11-22")],
+      ["ralat, kejadiannya di rt 5 bukan rt 3", at6],
+      ["ralat, waktunya mepet pak, 5 rumah bukan 3", at6],
+    ])("%s: the time stays, and is not asked", (text, before) => {
+      const { content, question } = correct(flooded(before), text);
+      expect(content.states.eventTime).toEqual(flooded(before).eventTime);
+      expect(question).toEqual({ kind: "summary" });
+    });
+
+    test("where the hour is called wrong and no other can be read, the time is asked again, and it alone", () => {
+      for (const text of [
+        "jamnya salah pak",
+        "jam nya salah",
+        "waktu kejadiannya keliru",
+        "jamnya yang tadi salah pak",
+        "ralat jamnya",
+        "salah jam pak",
+        "bukan jam 6 pak",
+        "jamnya salah pak, 3 rumah juga roboh",
+        "ralat, jam 11 siang",
+      ]) {
+        const before = flooded(hour("2026-11-23", "06:00"));
+        const { content, question } = correct(before, text, { correction: true });
+        expect(question, text).toEqual({ kind: "eventTime" });
+        expect(content.states.eventTime).toEqual(before.eventTime);
+        expect(content.told).toEqual([text]);
+        // The day told stands beside an hour typed alone, and the summary comes back.
+        for (const answer of ["jam setengah 8", "setengah delapan", "07.30"]) {
+          const after = applyStory({ kind: "eventTime" }, content, said(answer), nothing, context);
+          if (after.kind !== "applied") throw new Error(after.kind);
+          expect(after.content.states.eventTime).toMatchObject({ value: hour("2026-11-23", "07:30") });
+          expect(nextQuestion(after.content)).toEqual({ kind: "summary" });
+        }
+      }
+      // With the kind called wrong too, both are asked.
+      const both = correct(flooded(at6), "ini longsor bukan banjir, jamnya salah pak", {
+        correction: true,
+        hazardGuesses: [{ hazardType: "landslide", subtype: null }],
+      });
+      expect(both.content.overlay).toEqual({ kind: "edit", groupId: "event", done: [] });
+    });
+
+    test("but not in news, in an emergency, nor under the question whether to cancel", () => {
+      const states = flooded(at6);
+      const text = "jamnya salah pak";
+      const news = { followUp: { ticketNumber: "LA-1", base: states, photosLeft: 3 } };
+      for (const from of [news, { emergency: { victims: "no" } }, { overlay: { kind: "cancelConfirm" } }] as const)
+        expect(correct(states, text, { correction: true }, from).content.overlay).toEqual(
+          "overlay" in from ? from.overlay : null,
+        );
+      // Nor where it is not known.
+      const open = { ...states, eventTime: unknown };
+      expect(correct(open, text, { correction: true }).content.overlay).toBeNull();
+    });
+
+    test("long lines of figures are read at once", () => {
+      const begun = performance.now();
+      for (const part of ["setengah ", "7 ", "jamnya ", "07.00 ", "salah, 7", "bukan 6 ", "waktu kejadian "])
+        correct(flooded(at6), part.repeat(1000).slice(0, 2000), { correction: true });
+      expect(performance.now() - begun).toBeLessThan(1000);
     });
 
     test("the AI says so where no word here does, and only then", () => {

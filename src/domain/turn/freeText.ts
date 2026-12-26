@@ -1,4 +1,4 @@
-import { checkEventTime, MONTH, namesATime, nearestHour, parseEventTimeText } from "../eventTime";
+import { checkEventTime, isHourOf, MONTH, namesATime, nearestHour, parseEventTimeText, withJam } from "../eventTime";
 import type { Extraction, QuotedValue } from "../extraction";
 import {
   countOf,
@@ -190,15 +190,21 @@ function directAnswer(
   const fields = questionFields(question).filter((id) => !(VICTIM_COUNTS.includes(id) && countOf(states[id])));
   if (question.kind === "eventTime") {
     const parsed = parseEventTimeText(words, context.nowMs, context.zone);
+    const told = (value: EventTimeValue) =>
+      ({ eventTime: { state: "value", value, origin: "quote", quote: message } }) as const;
+    if ("value" in parsed) return told(parsed.value);
     // Words that do not try to say when are more of the story, not a time to refuse.
-    if ("error" in parsed && !namesATime(words)) return {};
-    if ("error" in parsed)
-      return {
-        fieldId: "date",
-        rule: `time.${parsed.error === "dateFormat" ? "dateRequired" : parsed.error}`,
-        params: { label: "card.timeCard.date" },
-      };
-    return { eventTime: { state: "value", value: parsed.value, origin: "quote", quote: message } };
+    if (!namesATime(words)) return {};
+    // Asked again, an hour alone is of the day told before.
+    const { eventTime } = states;
+    const held = eventTime?.state === "value" ? (eventTime.value as EventTimeValue) : null;
+    const right = held && correctedTime(held, words, false, context);
+    if (right) return told(right);
+    return {
+      fieldId: "date",
+      rule: `time.${parsed.error === "dateFormat" ? "dateRequired" : parsed.error}`,
+      params: { label: "card.timeCard.date" },
+    };
   }
   if (question.kind !== "numberForm" && question.kind !== "textQuestion") return {};
   const quote = { origin: "quote", quote: message } as const;
@@ -278,7 +284,7 @@ const CORRECTION = new RegExp(
     // "Harusnya 5", "harusnya yang meninggal dua orang", "5 orang harusnya".
     `\\b(?:se)?harusnya(?= (?:\\p{L}+ ){0,2}${FIGURE}|${CLAUSE_END})`,
     // "Yang tadi salah, 5 orang", "saya salah ketik".
-    `${SURE}\\bsalah(?! (?:satu|seorang)\\b)(?= ${FIGURE}| (?:tulis|ketik|sebut|isi|pilih|pencet|tekan|hitung)|${CLAUSE_END})`,
+    `${SURE}\\bsalah(?! (?:satu|seorang)\\b)(?= ${FIGURE}| (?:tulis|ketik|sebut|isi|pilih|pencet|tekan|hitung)|(?: (?:pak|bu|kak|min))?${CLAUSE_END})`,
     // "Bukan jam 6", "bukan yang tiga", but "bapak bukan seorang nelayan" tells what he is.
     `\\b${BUKAN}(?! seorang (?!yang |yg )\\p{L}) (?:\\p{L}+ )?${FIGURE}`,
     // "Bukan meninggal tapi luka berat".
@@ -377,6 +383,10 @@ const mayTellInTheEast = (words: string, content: DraftContent, { nowMs }: Answe
   !isSettled(content.states.eventTime) &&
   (["WITA", "WIT"] as const).some((zone) => "value" in parseEventTimeText(words, nowMs, zone));
 
+const OF_HOUR = /\b(?:jam|jm|pukul|waktu) ?(?:nya\b|kejadian)/i;
+// "Jamnya salah pak", "ralat jamnya".
+const HOUR_WRONG =
+  /\b(?:jam|jm|pukul|waktu) ?(?:kejadian)?(?:nya)?(?:[ ,]+(?:yang|yg|itu|juga)){0,2}[ ,]+(?:salah|keliru)\b|\b(?:salah|keliru|ralat|koreksi) (?:jam|jm|pukul|waktu)(?: ?nya)?\b/i;
 // The time as corrected: null where the words tell none that can be read, undefined when they correct something else.
 // "Jam 8, bukan jam 6" keeps the day already told, and the half of it, and "kejadiannya kemarin" its hour.
 function correctedTime(
@@ -385,14 +395,19 @@ function correctedTime(
   besideOthers: boolean,
   context: AnswerContext,
 ): TimeRead | null | undefined {
-  const words = String(message.split(NOT_SO));
+  const refused = message.match(NOT_SO) ?? [];
+  const rest = String(message.split(NOT_SO));
+  // "Ralat, 7 bukan 6" is of the hour where six was told, and nothing else is spoken of.
+  const isHourRefused = (half: string) => before?.kind === "dateTime" && isHourOf(half.slice("bukan ".length), before);
+  const words = withJam(rest, OF_HOUR.test(message) || (tellsOnlyWhen(rest, true) && refused.some(isHourRefused)));
   const hour = SAYS_HOUR.test(words);
   const saysHour = besideOthers ? HOUR_FIRST.test(words) : hour;
-  if (!saysHour && !SAYS_WHEN.test(words) && !message.match(NOT_SO)?.some(namesATime)) return undefined;
+  const isWrong = saysHour || HOUR_WRONG.test(message) || refused.some((half) => REFUSES_TIME.test(half));
+  if (!isWrong && !SAYS_WHEN.test(words) && !refused.some(namesATime)) return undefined;
   const read = timeIn(words, context);
   if (before === null || before.kind === "olderThan30Days") return read;
   const told = read ?? (hour ? timeIn(`${dayInWords(before.localDate)} ${words}`, context) : null);
-  if (told === null) return null;
+  if (told === null) return isWrong ? null : undefined;
   const right = told.kind === "dateOnly" ? { ...before, localDate: told.localDate } : nearestHour(words, told, before);
   if (checkEventTime(right, context.nowMs) === null) return right;
   return told.kind === "dateOnly" ? told : null;
@@ -660,10 +675,14 @@ export function applyStory(
     overlay = { ...overlay, done: [...overlay.done, ...own] };
   // Another kind than the one told: its question comes again with that one marked, and the time stays as it was told.
   const isOther = guessed.some((guess) => guess !== kind);
-  if (kind && isOther && !base && overlay?.kind !== "cancelConfirm" && refusesKind(words, kind)) {
+  const canAskAgain = !base && overlay?.kind !== "cancelConfirm";
+  // An hour called wrong, where no other can be read, does not stand unsaid: the time is asked again.
+  const isHourOpen = canAskAgain && !content.emergency && time === null && eventTime?.state === "value";
+  if (kind && isOther && canAskAgain && refusesKind(words, kind)) {
     guesses = guesses.filter((guess) => guess !== kind);
-    overlay = { kind: "edit", groupId: "event", done: ["eventTime"] };
-  }
+    overlay = { kind: "edit", groupId: "event", done: isHourOpen ? [] : ["eventTime"] };
+  } else if (isHourOpen)
+    overlay = { kind: "edit", groupId: "event", done: ["hazardType", "hazardSubtype", "chronology"] };
   const now: Partial<Record<FieldId, FieldState>> = { ...content.states, ...states };
   // What is open again a sent report would go on showing as if it stood: its news tells that it is not known.
   const leaveOpen = (id: FieldId) => {

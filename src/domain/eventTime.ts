@@ -382,7 +382,7 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\bdinihari\b/g, "dini hari"],
   [/\bje?m\b/g, "jam"],
   [/\bse?te?n?ga?h\b/g, "setengah"],
-  [new RegExp(`\\b(?:jam|pukul)nya (?=\\d|(?:setengah|sepuluh|sebelas|${UNIT_WORD})\\b)`, "g"), "jam "],
+  [new RegExp(`\\b(?:jam|pukul) ?nya (?=\\d|(?:setengah|sepuluh|sebelas|${UNIT_WORD})\\b)`, "g"), "jam "],
   // The prayers are told as the part of the day they are said in.
   [/\b(?:d[zh]?|z)uhur\b/g, "siang"],
   [/\ba(?:sh|s)ar\b/g, "sore"],
@@ -434,8 +434,9 @@ const DIGIT_BY_DIGIT = /(?<=(?:^|\b(?:lewat|lebih|kurang) ))(satu|dua|tiga|empat
 const inTens = (words: string) => words.replace(DIGIT_BY_DIGIT, "$1 puluh ");
 // "Setengah 12" is half past eleven.
 const HALF_PAST = /\bsetengah (\d{1,2})\b/g;
+const inFull = (text: string) => SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text));
 const dayWords = (text: string) =>
-  inTens(SHORT_FORMS.reduce((words, [form, word]) => words.replace(form, word), folded(text)))
+  inTens(inFull(text))
     .replace(BESIDE_A_PART, "")
     .replace(HOUR_IN_WORDS, digits)
     .replace(HALF_IN_WORDS, digits)
@@ -445,6 +446,28 @@ const dayWords = (text: string) =>
     )
     .replace(BESIDE_HOUR, minutesBeside)
     .replace(HALF_PAST, (_, hour) => `${(Number(hour) + 11) % 12 || 12}.30`);
+
+// An hour put right stands without its jam too: "setengah delapan bukan setengah tujuh", "07.00 bukan 06.00". A figure
+// alone in its clause is one only where the words speak of the hour: "jamnya salah, 7 bukan 6".
+const HOURS = `(?:\\d{1,2}|sepuluh|sebelas|${UNIT_WORD}(?: belas)?)`;
+const PLAIN_HOUR = new RegExp(
+  `(?<![\\d.,:/-]|${MEASURE}|\\b(?:jam|pukul|pkl) )\\b(?=setengah ${HOURS}\\b${COUNTS}|(?:0\\d[.:]|\\d{1,2}:)[0-5]\\d(?!\\d|${UNIT}))`,
+  "g",
+);
+const HOUR_ALONE = new RegExp(
+  `(?<=(?:^|[,.;:!]|\\b(?:salah|keliru|koreksi|ralat|harusnya|benar|(?:waktu|kejadian)(?:nya)?)) ?)(?<!\\d[.:])\\b(?=${HOURS}(?:[.:][0-5]\\d)?(?: (?:${PARTS}))?(?: (?:pak|bu|kak))? *(?:[,;!]|\\.(?!\\d)|$))`,
+  "g",
+);
+export function withJam(text: string, isOfHour: boolean): string {
+  const words = inFull(text);
+  return (isOfHour ? words.replace(HOUR_ALONE, "jam ") : words).replace(PLAIN_HOUR, "jam ");
+}
+// Whether words are the hour told before, on a clock of twelve hours: "18.30", "setengah 7".
+export function isHourOf(text: string, { localTime }: AtHour): boolean {
+  const told = hourIn(dayWords(withJam(text, true)));
+  const [hour, minute] = localTime.split(":");
+  return told !== null && told.hour % 12 === Number(hour) % 12 && told.minute === minute;
+}
 
 export function namesATime(text: string): boolean {
   const words = dayWords(text);
