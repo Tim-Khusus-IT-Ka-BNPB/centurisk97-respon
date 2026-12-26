@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { draft, floodSummary, next, placed, story, tapped } from "../../testing/turn";
-import type { Extraction, QuotedValue } from "../extraction";
+import { draft, floodSummary, next, placed, said, story, tapped } from "../../testing/turn";
+import { type Extraction, type QuotedValue, validateExtraction } from "../extraction";
 import { countOf } from "../fieldState";
+import { templateParse } from "../templateParse";
 import { lifeAtRiskOf } from "../triage";
 import type { DraftContent } from "./content";
 import type { TurnDraft } from "./engine";
@@ -212,5 +213,93 @@ describe("someone missing, and what is said after it", () => {
     expect(rings(chat(gone, [words, more]))).toBe(true);
     const asked: Told = ["anak saya hanyut, tolong jemput kami pake perahu", { lifeAtRisk: true }];
     expect(rings(chat(asked, [words, { ...none(words), correction: true }])), words).toBe(true);
+  });
+});
+
+describe("the dead and the missing told after nobody was", () => {
+  const nobodyDead: Told = [
+    "longsor tadi pagi, tidak ada korban jiwa",
+    { fields: { dead: count(0, "tidak ada korban jiwa") } },
+  ];
+  const dead = ({ states }: DraftContent) => states.dead;
+
+  test.each([
+    ["ada 2 orang meninggal pak"],
+    ["ternyata 2 orang meninggal"],
+    ["korban jiwa 2 orang"],
+    ["longsor susulan menewaskan 2 orang"],
+    ["barusan 2 warga ditemukan tewas"],
+    ["2 orang ditemukan tidak bernyawa"],
+    ["skrg yg mninggal 2 org"],
+    ["yg meniggal 2 org"],
+    ["2 orang nyawanya ga tertolong"],
+    ["kini alah ado duo urang maningga", "sekarang sudah ada 2 orang meninggal"],
+    ["two people have passed away", "Dua orang telah meninggal."],
+    ["nu ngantunkeun dua urang", "yang meninggal dua orang"],
+    ["dua urang", "yang meninggal dua orang"],
+    ["yang hanyut kemarin 2 orang meninggal"],
+  ])("%s: 2 dead, on any card, and it rings", (words, indonesian = null as unknown as string) => {
+    const read = {
+      indonesian,
+      fields: { dead: { ...count(2, words), translation: indonesian }, victims: option("yes", words) },
+    };
+    const held = chat(nobodyDead);
+    const base = { ...answered, ...held.states };
+    const news = summaryOf(held, { followUp: { ticketNumber: "LA-1", base, photosLeft: 3 } });
+    for (const from of [draft(held.states), summaryOf(held), news])
+      for (const correction of [false, true]) {
+        const later = told(from, [words, { ...read, correction }]);
+        expect(dead(later), words).toMatchObject({ value: 2, quote: words });
+        expect(rings(later), words).toBe(true);
+      }
+  });
+
+  test("the words read them without the SI too, and those missing and hurt are taken as the dead are", () => {
+    const nobody = {
+      dead: "tidak ada yang meninggal",
+      missing: "tidak ada yang hilang",
+      injured: "tidak ada yang luka",
+    };
+    for (const [id, words] of [
+      ["dead", "ada 2 orang meninggal pak"],
+      ["missing", "2 orang hilang"],
+      ["injured", "2 orang luka"],
+    ] as const) {
+      const from = chat([nobody[id], { fields: { [id]: count(0, nobody[id]) } }]);
+      expect(from.states[id]).toMatchObject({ state: "none" });
+      const later = told(draft(from.states), [
+        words,
+        validateExtraction(templateParse(said(words)), said(words), "flood"),
+      ]);
+      expect(later.states[id], words).toMatchObject({ value: 2 });
+      expect(rings(later), words).toBe(true);
+      // Nor is a not known, and a none told again leaves them.
+      const unsure = draft({ ...placed, [id]: { state: "confirmedUnknown", origin: "tappedOption" } });
+      expect(told(unsure, [words, { fields: { [id]: count(2, words) } }]).states[id], words).toMatchObject({
+        value: 2,
+      });
+      expect(told(draft(later.states), [nobody[id], { fields: { [id]: count(0, nobody[id]) } }]).states[id]).toEqual(
+        later.states[id],
+      );
+    }
+  });
+
+  test.each([
+    ["ane anyud tuah dadua boya telu", "ane anyud tuah dadua boya telu"],
+    ["ane anyud tuah dadua boya telu", "dadua"],
+    ["yang hanyut 2 orang", "yang hanyut 2 orang"],
+    ["nu leungit dua urang", "nu leungit dua urang"],
+    ["dua urang kabawa cai", "dua urang kabawa cai"],
+    ["2 org ilang", "2 org"],
+    ["wong 2 kintir", "wong 2 kintir"],
+    ["2 orang terseret arus", "2 orang terseret arus"],
+  ])("%s, quoted as %s: swept away or missing is not dead, and it rings by the words", (words, quote) => {
+    const later = told(draft(chat(nobodyDead).states), [
+      words,
+      { fields: { dead: count(2, quote) }, correction: true },
+    ]);
+    expect(dead(later)).toMatchObject({ state: "none" });
+    expect(later).toMatchObject({ lifeHeard: true });
+    expect(rings(later)).toBe(true);
   });
 });

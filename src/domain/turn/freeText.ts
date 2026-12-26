@@ -23,7 +23,7 @@ import { type TopicVerdict, topicGate } from "../topicGate";
 import { RISK_COUNTS } from "../triage";
 import { versionChanges } from "../versions";
 import { type DraftContent, type Question, questionFields } from "./content";
-import { figurePutRight, tellsByNow, tellsOfDead, tellsOfDeadAlone } from "./figures";
+import { figurePutRight, tellsByNow, tellsOfDeadAlone, tellsOfLostAlone } from "./figures";
 import { type AnswerContext, chronologyWithWords, noteOf } from "./forms";
 import {
   foundOf,
@@ -375,11 +375,11 @@ const wordsCorrect = (question: Question, content: DraftContent): boolean =>
 
 // What the AI takes as answered and need not look for; where words correct answers, the kind of disaster alone.
 export function answeredFor(content: DraftContent, message: string): FieldStates {
-  const { hazardType, ...states } = content.states;
-  if (wordsCorrect(nextQuestion(content), content) || isCorrection(message)) return { hazardType };
-  if (!tellsByNow(message)) return content.states;
-  const { dead: _dead, missing: _missing, injured: _injured, ...others } = states;
-  return { hazardType, ...others };
+  const { states } = content;
+  if (wordsCorrect(nextQuestion(content), content) || isCorrection(message)) return { hazardType: states.hazardType };
+  // Someone may be dead, missing or hurt after nobody was, and more by now than were.
+  const isOpen = (id: FieldId) => RISK_COUNTS.includes(id) && (tellsByNow(message) || !countOf(states[id]));
+  return Object.fromEntries(Object.entries(states).filter(([id]) => !isOpen(id as FieldId)));
 }
 
 // Whether a message holds words of its own beside the ones its answers quote. Those of a correction, and what it says is
@@ -448,10 +448,13 @@ export function applyStory(
     }
     const state = storyState(fieldId, value);
     const held = content.states[fieldId];
-    // Nobody died, told before, is taken back only by the reporter's own word for a death: beside the figure, where
-    // more than that is quoted.
-    const own = /\p{L}/u.test(value.quote) ? value.quote : message;
-    if (fieldId === "dead" && held?.state === "none" && countOf(state) && !tellsOfDead(own)) continue;
+    // Nobody died, told before, is not taken back by a figure whose own words tell of those swept away: beside it, where
+    // more than that is quoted. It rings for them.
+    const own = wordsOf(value.quote).length > 2 ? value.quote : message;
+    if (fieldId === "dead" && held?.state === "none" && countOf(state) && tellsOfLostAlone(own)) {
+      moreAtRisk = true;
+      continue;
+    }
     // That nobody died says nothing of those hurt, missing or trapped.
     if (fieldId === "victims" && state.state === "none" && tellsOfDeadAlone(value.translation ?? value.quote)) {
       if (correcting || !isSettled(content.states.dead)) offered.dead ??= state;
@@ -464,9 +467,10 @@ export function applyStory(
     // Words of victims are taken on any card, against a "Tidak ada" too, and so is that the missing are found.
     const victims = fieldId === "victims" && state.state === "value";
     const found = isNone && isBack;
-    // So is that there are more by now: "skrg yg meninggal udah 3".
+    // So are any after nobody or a not known, and more by now than were told: "skrg yg meninggal udah 3".
+    const before = countOf(held) ?? 0;
     const isMore =
-      RISK_COUNTS.includes(fieldId) && tellsByNow(words) && (countOf(state) as number) > (countOf(held) ?? 0);
+      RISK_COUNTS.includes(fieldId) && (countOf(state) as number) > before && (before === 0 || tellsByNow(words));
     if (!correcting && !victims && !found && !isMore && isSettled(held)) continue;
     offered[fieldId] = state;
   }

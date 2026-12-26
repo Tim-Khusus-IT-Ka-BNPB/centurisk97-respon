@@ -1,5 +1,6 @@
 import { countOf, type FieldStates, type NeighbourhoodValue } from "../fieldState";
 import { FIELDS, type FieldId } from "../fields/catalogue";
+import { NO } from "../lifeWords";
 import { findNumbers } from "../numbers";
 import { isCorrecting } from "../templateParse";
 import { folded, wordsOf } from "../text";
@@ -49,10 +50,16 @@ export function figurePutRight(
 const BY_NOW = /\b(?:sekarang|skrg|skrang|skr|sudah|udah|udh|sdh|(?:men)?jadi|jd|total(?:nya)?)\b/;
 export const tellsByNow = (text: string): boolean => BY_NOW.test(folded(text));
 
-// Of any language: a figure of the dead that no word of theirs tells may be of those swept away.
-const DEATH =
-  /(?<!\p{L})(?:m(?:e|a|eu)ningg?a[li]|ninggal|wafat|tewas|gugur|mati|matek|mate[iy]?|padem|seda|sedo|maot|pupus|tilar|md|jena[sz]ah|jasad|mayat|korban jiwa|died|dead|deaths?|killed)(?:nya|e|ne)?(?!\p{L})/u;
+// In any language, and as people mistype it.
+const DEATH = new RegExp(
+  `(?<!\\p{L})(?:m(?:e|a|eu)?nin?gg?a[li]?|menewaskan|ninggal|wafat|tewas|gugur|mati|matek|mate[iy]?|padem|seda|sedo|maot|pupus|tilar|md|jena[sz]ah|jasad|mayat|korban jiwa|died|dead|deaths?|killed|passed away|(?:${NO}) (?:bernyawa|tertolong))(?:nya|e|ne)?(?!\\p{L})`,
+  "u",
+);
 export const tellsOfDead = (text: string): boolean => DEATH.test(folded(text));
+// Of any language too: "ane anyud tuah dadua" are the ones swept away, and nobody told dead.
+const SWEPT =
+  /(?<!\p{L})(?:(?:ter|ke|ka)?h?anyu[dt]|hanyuik|palid|kintir|keli|(?:ter|ke|ka)(?:seret|bawa)|tenggelam|leungit|h?ilang|ical|missing|swept away|washed away)(?!\p{L})/u;
+export const tellsOfLostAlone = (text: string): boolean => SWEPT.test(folded(text)) && !tellsOfDead(text);
 const OTHER_VICTIMS =
   /\b(?:luka|terluka|cedera|hilang|hanyut|terjebak|kejebak|tertimbun|ketimbun|sakit|selamat|aman|semua|sama sekali)\b|\bkorban(?! (?:jiwa|meninggal|tewas))/;
 export const tellsOfDeadAlone = (text: string): boolean => tellsOfDead(text) && !OTHER_VICTIMS.test(folded(text));

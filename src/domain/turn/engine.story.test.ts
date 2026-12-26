@@ -602,11 +602,17 @@ describe("a story applied", () => {
 
   test("never replaces a settled answer, except on the summary or in a reopened group", () => {
     const fields = { dead: { kind: "count", count: 3, quote: "tiga meninggal", translation: null } } as const;
-    const settled = { dead: { state: "none", origin: "boxEntry" } } as FieldStates;
+    const settled = { dead: { state: "value", value: 2, origin: "boxEntry" } } as FieldStates;
     expect(apply(settled, "tiga meninggal", fields)).toMatchObject({
       kind: "applied",
       changed: [],
       content: { states: settled },
+    });
+    // Nobody dead, told or typed before, gives way to them.
+    const nobodyDead = { dead: { state: "none", origin: "boxEntry" } } as FieldStates;
+    expect(apply(nobodyDead, "tiga meninggal", fields)).toMatchObject({
+      changed: ["dead", "victims"],
+      content: { states: { dead: { value: 3 } } },
     });
     // Words of someone dead answer "Ada korban?" too, quoting them.
     const dead = apply({ dead: { state: "notYetKnown" } }, "tiga meninggal", fields);

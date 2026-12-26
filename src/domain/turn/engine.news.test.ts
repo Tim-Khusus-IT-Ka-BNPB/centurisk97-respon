@@ -131,11 +131,11 @@ describe("news for a sent report", () => {
     );
     // On the way to the review, and in a question the news opened, it is not.
     const asking = { ...EMPTY_CONTENT, states: held };
-    expect(answeredFor(asking, more)).toBe(held);
+    expect(answeredFor(asking, more)).toEqual(held);
     // Unless the words say they put something right.
     expect(answeredFor(asking, "koreksi: dua orang meninggal")).toEqual({ hazardType });
     const opened = { ...news, states: { ...held, victims: tapped("yes") } };
-    expect(answeredFor(opened, more)).toBe(opened.states);
+    expect(answeredFor(opened, more)).toEqual(opened.states);
   });
 
   const chronology: FieldState = {

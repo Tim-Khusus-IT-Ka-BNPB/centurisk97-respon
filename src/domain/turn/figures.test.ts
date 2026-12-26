@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { draft, floodSummary, next, placed, story, tapped, unknown } from "../../testing/turn";
 import type { Extraction, QuotedValue } from "../extraction";
 import type { FieldState, FieldStates } from "../fieldState";
-import { figurePutRight, tellsByNow, tellsOfDead, tellsOfDeadAlone } from "./figures";
+import { figurePutRight, tellsByNow, tellsOfDead, tellsOfDeadAlone, tellsOfLostAlone } from "./figures";
 import { answeredFor } from "./freeText";
 
 const count = (figure: number, quote: string, translation: string | null = null): QuotedValue => ({
@@ -182,7 +182,12 @@ describe("how many there are by now", () => {
       hazardType: tapped("flood"),
       victims: tapped("yes"),
     });
-    expect(answeredFor(content, "yg meninggal 3")).toBe(states);
+    // And for those nobody was counted of, whatever the words are.
+    expect(answeredFor(content, "yg meninggal 3")).toEqual({
+      hazardType: tapped("flood"),
+      victims: tapped("yes"),
+      dead: held(1),
+    });
   });
 });
 
@@ -238,7 +243,7 @@ describe("the dead", () => {
     expect(tellsOfDeadAlone(words)).toBe(alone);
   });
 
-  test("nobody died, told before, is taken back only by the reporter's own word for a death", () => {
+  test("nobody died, told before, is not taken back by a figure of those swept away", () => {
     const swept = "iwang tiang, ane anyud tuah dadua boya telu";
     const quote = "anyud tuah dadua boya telu";
     const fields = { dead: count(2, quote, "yang hanyut dan meninggal dua orang, bukan tiga") };
@@ -283,14 +288,46 @@ describe("the dead", () => {
     "jenasah",
     "korban jiwa",
     "deaths 2",
+    "maningga",
+    "mninggal",
+    "meniggal",
+    "menewaskan 2",
+    "passed away",
+    "tidak bernyawa",
+    "ga tertolong",
   ])("%s tells of one", (words) => {
     expect(tellsOfDead(words)).toBe(true);
     expect(tellsOfDead(`x${words}`)).toBe(false);
   });
 
   test("words that only begin like one do not", () => {
-    for (const words of ["materi", "meninggalkan rumah", "sedang", "gugurlah", "anyud"])
+    for (const words of ["materi", "meninggalkan rumah", "sedang", "gugurlah", "anyud", "tertolong", "bernyawa"])
       expect(tellsOfDead(words)).toBe(false);
+  });
+
+  test("words of those swept away or missing, and of nobody dead", () => {
+    for (const words of [
+      "ane anyud dadua",
+      "2 HANYUT",
+      "dua kahanyut",
+      "hanyuik duo",
+      "palid dua",
+      "kintir 2",
+      "keli 2",
+      "2 terseret",
+      "2 kebawa arus",
+      "2 tenggelam",
+      "leungit dua",
+      "2 ilang",
+      "2 hilang",
+      "2 missing",
+      "2 swept away",
+      "2 washed away",
+      "ical 2",
+    ])
+      expect(tellsOfLostAlone(words), words).toBe(true);
+    for (const words of ["2 hanyut, mati", "2 orang", "menghilangkan", "vertical", "kelilipan", "seret"])
+      expect(tellsOfLostAlone(words), words).toBe(false);
   });
 });
 
