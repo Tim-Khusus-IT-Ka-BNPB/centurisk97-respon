@@ -175,6 +175,14 @@
     }
   }
 
+  /* Safari's own text size makes these larger past their room: the home's question, at a size of the screen's width
+     already, and the bar's five labels. All else grows as the reader asks. */
+  #home-heading,
+  [data-site-bar] > ul > li > :is(a, details > summary) {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   /* Scrolling glides once the script has taken the page over, and from the start on a page with no script.
      While a page starts, its router rewrites the history entry, and WebKit stops a gliding scroll to the
      address's section part way: on a slow phone an old link to a section left the reader short of it. */
@@ -265,6 +273,13 @@
    the question takes one line, level with the report button, and neither is cut by the fold. */
 @custom-variant low {
   @media (min-width: 60rem) and (max-height: 47rem), (min-width: 60rem) and (max-width: 66rem) and (max-height: 56rem) {
+    @slot;
+  }
+}
+
+/* A small tablet on its side or a very low window: there the question and the report come before the map. */
+@custom-variant lowest {
+  @media (min-width: 60rem) and (max-height: 40rem), (min-width: 60rem) and (max-width: 66rem) and (max-height: 43.5rem) {
     @slot;
   }
 }

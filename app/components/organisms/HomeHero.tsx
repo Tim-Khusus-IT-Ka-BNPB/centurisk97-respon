@@ -76,7 +76,7 @@ function Actions({ closed, nameBelow }: { readonly closed: boolean; readonly nam
             </span>
           </span>
         </Link>
-        <p className="pt-4 text-meta text-muted">
+        <p className="pt-4 text-pretty text-meta text-muted">
           <b id="emergency-heading" className="block text-body font-bold text-ink md:max-lg:inline">
             {t("about.emergency.title")}
           </b>{" "}
@@ -151,8 +151,9 @@ const COLUMN = cn(
   "[--screen:100vh] supports-[height:1svh]:[--screen:100svh]",
   // On its side a phone has the calls beside the report, in one row of the two.
   "abreast:grid-cols-[3fr_2fr] abreast:grid-rows-[auto_minmax(0,1fr)_auto_auto] abreast:before:[grid-area:1/1/5/3]",
-  "before:[grid-area:1/1/6/2] before:h-[calc(var(--screen)-61px-var(--spacing-dock)-env(safe-area-inset-top)-0.25rem)]",
-  "lg:flex lg:min-h-[calc(100svh-118px)] lg:flex-col lg:before:hidden",
+  "before:[grid-area:1/1/6/2] before:h-[calc(var(--screen)-max(61px,3rem)-var(--spacing-dock)-env(safe-area-inset-top)-0.25rem)]",
+  // A screen taller than it is wide shows the next part rather than an empty sea.
+  "lg:flex lg:min-h-[min(100svh-118px,90vw)] lg:flex-col lg:before:hidden",
 );
 const TALLEST = "[@media(min-height:56rem)]:before:[grid-row-end:8]";
 // The country fills its row, never more than its width asks. A short phone draws it in what the words leave it, or not
@@ -169,10 +170,15 @@ const NAMES = cn(
   "max-md:[@container_(min-aspect-ratio:197/100)]:**:data-named:hidden",
   "md:[@container_(min-aspect-ratio:240/100)]:**:data-named:hidden",
   "[@container_(max-aspect-ratio:240/100)]:*:first:min-h-[calc(100cqw*18/47)]",
+  // Larger text may leave the row less than the smallest map.
+  "max-lg:[@container_(max-height:47.99px)]:*:hidden",
 );
 // On a wide screen the country is as wide as it can be with the question and the panel under it on one screen, but
-// never too small to name regencies on.
-const COUNTRY = "lg:mx-auto lg:w-[min(97vw,max(64rem,calc((100svh-118px-19.5rem)*2.61)))]";
+// never too small to name regencies on, unless the reader's text is so large that the panel would leave the screen.
+const COUNTRY = cn(
+  "lg:mx-auto lg:w-[min(97vw,max(64rem,calc((100svh-118px-22.5rem)*2.61)))]",
+  "[@media(min-width:60rem)_and_(max-height:41rem)]:w-[min(97vw,max(1024px,calc((100svh-118px-22.5rem)*2.61)))]",
+);
 
 // The opening of the site: its one question, the country as the forecast sees it, and what to press. The words and
 // the panel come first in the page and need neither the forecast nor a script; without a forecast the country stays
@@ -185,7 +191,7 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
     <section aria-labelledby="home-heading" className={cn("navy", COLUMN, !long && TALLEST)}>
       <div
         className={cn(
-          "contents lg:order-2 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_min(26rem,38%)] lg:items-end lg:gap-x-8 lg:px-6 lg:pb-7 low:items-start",
+          "contents lg:order-2 lowest:order-0 lowest:pt-12 lg:mx-auto lg:grid lg:w-full lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_min(26rem,38%)] lg:items-end lg:gap-x-8 lg:px-6 lg:pb-7 low:items-start",
           // Where the panel beside it may end below the screen, a question this long does not wait for its foot.
           long && "[@media(min-width:60rem)_and_(max-height:58rem)]:items-start",
         )}
@@ -194,9 +200,10 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
           <h1
             id="home-heading"
             className={cn(
-              "text-headline text-balance low:pt-7 low:text-[min(3rem,4.2vw)] side:text-[2rem]!",
+              "text-headline text-balance low:pt-7 low:text-[min(3rem,4.2vw)] side:text-[min(2rem,12.5vw)]!",
+              !long && "short:md:text-[3rem]",
               long &&
-                "lg:text-[min(4.25rem,4.4vw)] [@media(max-width:59.99rem)_and_(max-height:55.99rem)]:text-[min(2.5rem,10vw)] abreast:text-[min(2rem,4.4vw)]!",
+                "side:text-[min(2rem,10vw)]! lg:text-[min(4.25rem,4.4vw)] [@media(min-width:60rem)_and_(min-height:58.01rem)]:text-[min(4.25rem,6.2vw)] [@media(max-width:59.99rem)_and_(max-height:55.99rem)]:text-[min(2.5rem,10vw)] abreast:text-[min(2rem,4.4vw)]!",
             )}
           >
             {ask}
@@ -214,7 +221,7 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
           <Link
             to="/feed?mode=peringatan"
             // Over the map from lg, in the open sea at its top, inside the page's column however much wider the map is.
-            className="group/counts col-1 row-3 abreast:col-span-full mt-1 block rounded-control px-4 pb-3 text-map-text no-underline short:row-8 short:mt-0 short:py-5 md:flex md:items-end md:gap-8 md:px-6 lg:absolute lg:top-2 lg:right-[calc((100%-min(69rem,100vw-3rem))/2)] lg:mt-0 lg:items-start lg:gap-7 lg:p-0"
+            className="group/counts col-1 row-3 abreast:col-span-full mt-1 block rounded-control px-4 pb-3 text-map-text no-underline short:row-8 short:mt-0 short:py-5 md:px-6 min-[48rem]:flex min-[48rem]:flex-wrap min-[48rem]:items-end min-[48rem]:gap-x-8 min-[48rem]:gap-y-1 lg:absolute lg:top-2 lg:right-[calc((100%-min(69rem,100vw-3rem))/2)] lg:mt-0 lg:flex-nowrap lg:items-start lg:gap-7 lg:p-0 lg:[text-shadow:0_0_3px_var(--hero),0_0_6px_var(--hero)]"
           >
             <div className="shrink-0">
               <b className="flex items-center gap-1 text-meta text-white underline-offset-4 group-hover/counts:underline">
@@ -223,12 +230,20 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
               </b>
               <NationCounts nation={nation} />
             </div>
-            <p className="mt-1 text-pretty text-meta md:mt-0 lg:w-80 lg:text-right">
+            <p className="mt-1 text-balance text-meta min-[48rem]:mt-0 min-[48rem]:grow min-[48rem]:basis-[20.5rem] lg:w-80 lg:flex-none lg:text-right">
               <span className="block">
                 {t("info.outlook.madeAt", { time: dateTimeText(t, { utc: nation.madeAt, zone: "WIB" }) })}
               </span>{" "}
-              {/* Sigap stands beside these lines wherever they lie on the panel. */}
-              <span className="block pe-16 max-lg:min-h-7 short:min-h-0 short:pe-0 lg:pe-0">{t("sigap.info.text")}</span>
+              {/* Sigap stands beside these lines wherever they lie on the panel. A sentence has lines of its own. */}
+              <span className="block pe-16 max-lg:min-h-7 short:min-h-0 short:pe-0 lg:pe-0">
+                {t("sigap.info.text")
+                  .split(". ")
+                  .map((sentence, index, all) => (
+                    <span key={sentence} className="block text-balance lg:inline">
+                      {index < all.length - 1 ? `${sentence}. ` : sentence}
+                    </span>
+                  ))}
+              </span>
             </p>
           </Link>
         )}
