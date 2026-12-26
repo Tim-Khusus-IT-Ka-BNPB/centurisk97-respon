@@ -76,3 +76,9 @@ test("the comfort line wishes strength", () => {
   const lines = [copy.text("reply.sympathy"), ...[...TRANSLATIONS.values()].map((words) => words["reply.sympathy"])];
   expect(lines.filter((line) => line === undefined || WELL.test(line))).toEqual([]);
 });
+
+test("telling of another event says in every language that what was told is kept", () => {
+  const key = "card.sameEvent.noNote";
+  const lines = [copy.text(key), ...[...TRANSLATIONS.values()].map((words) => words[key] ?? "")];
+  expect(lines.filter((line) => !/impan|impen|saved/.test(line))).toEqual([]);
+});

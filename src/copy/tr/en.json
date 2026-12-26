@@ -295,7 +295,7 @@
   "card.sameEvent.yes.other": "Yes, the same incident",
   "card.sameEvent.yesNote": "The type and time are taken from that report; the rest will be asked as usual",
   "card.sameEvent.no": "No, a different incident",
-  "card.sameEvent.noNote": "Fill in a new report from the start",
+  "card.sameEvent.noNote": "Continue your own report, your story stays saved",
   "card.video.title": "Video of the incident",
   "card.video.lead": "Record directly with the camera, up to 60 seconds and 30 MB each, up to 3 videos. If the signal drops, sending continues from the part that has already arrived.",
   "card.video.pick": "Record video",
