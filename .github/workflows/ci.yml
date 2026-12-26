@@ -279,10 +279,15 @@ jobs:
           docker push "$IMAGE:$TAG"
           docker push "$IMAGE:main"
 
-  # Its own job, so its run beside the browser tests is not inside their time limit.
+  # Its own job, so its run beside the browser tests is not inside their time limit, and in shares, as all its
+  # mutants are too many for one machine within it.
   mutation:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [0, 1, 2, 3, 4, 5, 6, 7]
     permissions:
       contents: read
       packages: read
@@ -304,5 +309,17 @@ jobs:
         run: |
           echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
           pnpm install --frozen-lockfile
-      - name: Mutation tests on the domain
-        run: pnpm test:mutation
+      # Every file goes to one share: the largest first, each to the share that holds the least so far.
+      - name: Mutation tests on this share of the domain
+        env:
+          SHARE: ${{ matrix.share }}
+          SHARES: ${{ strategy.job-total }}
+        run: |
+          files="$(find src/domain -name '*.ts' ! -name '*.test.ts' -printf '%s %p\n' | sort -k1,1nr -k2 |
+            awk -v shares="$SHARES" -v share="$SHARE" '{
+              least = 0
+              for (i = 1; i < shares; i++) if (held[i] + 0 < held[least] + 0) least = i
+              held[least] += $1
+              if (least == share) print $2
+            }' | paste -sd, -)"
+          pnpm test:mutation --mutate "$files"
