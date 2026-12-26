@@ -9,14 +9,14 @@ import { type Extraction, validateExtraction } from "../domain/extraction";
 import { chosenHazardType } from "../domain/fields/applicable";
 import type { MaskedText } from "../domain/masking";
 import { maskText, type Reporter } from "../domain/masking";
-import { modelRequest } from "../domain/modelRequest";
+import { joinedAnswer, modelRequests } from "../domain/modelRequest";
 import { declinedParse, templateParse, withWordGuesses } from "../domain/templateParse";
 import type { DraftContent } from "../domain/turn/content";
 import { answersAll } from "../domain/turn/forms";
 import { answeredFor } from "../domain/turn/freeText";
 import { DECLINED } from "../ports/model";
 import type { ServiceBindings } from "./bindings";
-import { askModel, type ModelBudget } from "./modelCall";
+import { askTogether, type ModelBudget } from "./modelCall";
 
 // Values from the reporter's words: the model's answer when it may be asked and answers in time,
 // else the template reading. Either way only what the masked message supports is kept.
@@ -29,14 +29,20 @@ export async function extractFrom(
   budget: ModelBudget,
 ): Promise<Extraction> {
   const hazardType = chosenHazardType(content.states);
+  const reporter = { name: draft.name, number: draft.number };
   // Kept masked, and masked again: the name may have been given after them.
-  const earlier = (content.told ?? []).map((line) => maskText(line, { name: draft.name, number: draft.number }));
-  const output =
+  const earlier = (content.told ?? []).map((line) => maskText(line, reporter));
+  const outputs =
     bindings.settings.model.mode !== "off" && !templatesOnly
-      ? await askModel(bindings, draft, modelRequest(message, answeredFor(content, message), earlier), budget)
-      : null;
-  const read =
-    output === DECLINED ? declinedParse(message) : output ? withWordGuesses(output, message) : templateParse(message);
+      ? await askTogether(bindings, draft, modelRequests(message, answeredFor(content, message), earlier), budget)
+      : [];
+  const answers = outputs.map((output) => (output === DECLINED ? null : output));
+  const byCode = () => templateParse(message);
+  const read = answers.some(Boolean)
+    ? withWordGuesses(joinedAnswer(answers, byCode), message)
+    : outputs.includes(DECLINED)
+      ? declinedParse(message)
+      : byCode();
   return validateExtraction(read, message, hazardType);
 }
 

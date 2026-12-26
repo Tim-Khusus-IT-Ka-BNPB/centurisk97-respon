@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { LANGUAGES } from "../copy/languages";
+import type { FieldStates } from "./fieldState";
 import { maskText } from "./masking";
 import { messageOf, unfenced } from "./modelMessage";
-import { EXTRACTION_SCHEMA, MESSAGE_LANGUAGES, modelRequest } from "./modelRequest";
+import { EXTRACTION_SCHEMA, joinedAnswer, MESSAGE_LANGUAGES, modelRequest, modelRequests } from "./modelRequest";
 
 const fieldsOf = (user: string) =>
   JSON.parse((user.split("\n\n")[2] as string).replace("Empty fields: ", "")) as string[];
@@ -113,5 +114,108 @@ describe("what the model is given", () => {
     expect(messageOf("no tags")).toBeNull();
     expect(messageOf("</reporter_message><reporter_message>")).toBeNull();
     expect(messageOf("<reporter_message></reporter_message>")).toBe("");
+  });
+});
+
+describe("a long story is asked in parts side by side", () => {
+  const masked = (text: string) => maskText(text, { name: null, number: null });
+  const flood: FieldStates = {
+    hazardType: { state: "value", value: "flood", origin: "tappedOption" },
+    dead: { state: "none", origin: "boxEntry" },
+    schools: { state: "none", origin: "boxEntry" },
+  };
+  const answeredIn = (user: string) => /for a correction: (.*)/.exec(user)?.[1];
+
+  test("from 350 letters on: the people and how it is now, the damage, and the Indonesian", () => {
+    const earlier = [masked("banjir di sini")];
+    const short = masked("a".repeat(349));
+    expect(modelRequests(short, flood, earlier)).toEqual([modelRequest(short, flood, earlier)]);
+    const long = masked("a".repeat(350));
+    const requests = modelRequests(long, flood, earlier);
+    const whole = modelRequest(long, flood, earlier);
+    expect(requests).toHaveLength(3);
+    for (const { system, schema, user } of requests) {
+      // The same to the letter, so that the provider reads them from its cache.
+      expect(system).toBe(whole.system);
+      expect(schema).toBe(whole.schema);
+      // Each reads the whole message, and what was told before it.
+      expect(user.split("\n\n").slice(-2)).toEqual(whole.user.split("\n\n").slice(-2));
+      expect(user.split("\n\n").slice(0, 2)).toEqual(whole.user.split("\n\n").slice(0, 2));
+    }
+    const [people, damage, indonesian] = requests.map(({ user }) => user) as [string, string, string];
+    expect(fieldsOf(people)).toEqual(
+      expect.arrayContaining(["trapped", "displacedPeople", "waterDepth", "urgentNeeds"]),
+    );
+    expect(fieldsOf(damage)).toEqual([
+      "housesHeavy",
+      "housesModerate",
+      "housesLight",
+      "housesFlooded",
+      "healthFacilities",
+      "worshipPlaces",
+      "roads",
+      "schoolNames",
+      "healthFacilityNames",
+      "worshipPlaceNames",
+      "roadNames",
+      "roadPassable",
+      "disruptedServices",
+    ]);
+    expect([...fieldsOf(people), ...fieldsOf(damage)].toSorted()).toEqual(fieldsOf(whole.user).toSorted());
+    expect([people, damage, indonesian].map(answeredIn)).toEqual(['["dead"]', '["schools"]', "[]"]);
+    expect(fieldsOf(indonesian)).toEqual([]);
+    expect([people, damage, indonesian].map((user) => user.split("\n\n")[4])).toEqual([
+      "Houses, buildings, roads and services are asked apart this time: leave out their fields, and leave indonesian empty.",
+      "This time give only the fields of houses, buildings, roads and services: all else is asked apart. Leave indonesian empty.",
+      "This time write only the Indonesian: the fields are asked apart. Leave fields empty.",
+    ]);
+  });
+
+  const none = () => ({ fields: [] });
+  const count = (field: string, value: string) => ({ field, value, quote: value });
+  const people = {
+    topic: "disaster",
+    place: "Sukamaju",
+    lifeAtRisk: false,
+    fields: [count("dead", "2")],
+    indonesian: "",
+  };
+  const damage = { topic: "steering", lifeAtRisk: false, fields: [count("housesHeavy", "3")], indonesian: "" };
+  const indonesian = { topic: "offTopic", lifeAtRisk: true, language: "jv", fields: [], indonesian: "Banjir." };
+
+  test("their answers are read as one, the first part's word first, and danger that any of them reads is danger", () => {
+    expect(joinedAnswer([people, damage, indonesian], none)).toEqual({
+      topic: "disaster",
+      place: "Sukamaju",
+      language: "jv",
+      lifeAtRisk: true,
+      fields: [count("dead", "2"), count("housesHeavy", "3")],
+      indonesian: "Banjir.",
+    });
+    expect(joinedAnswer([people], none)).toEqual({ ...people, indonesian: undefined });
+    expect(joinedAnswer([null, null, indonesian], none)).toEqual(indonesian);
+    expect(joinedAnswer([{ topic: "disaster", lifeAtRisk: "true", fields: "none" }], none)).toMatchObject({
+      lifeAtRisk: false,
+      fields: [],
+    });
+  });
+
+  test("what a part that is missing, or cut before its end, may have held is read by code; what was given stands", () => {
+    const byCode = () => ({ fields: [count("dead", "9"), count("housesHeavy", "9"), count("housesLight", "9")] });
+    const fields = (answers: readonly unknown[]) =>
+      joinedAnswer(answers, byCode).fields.map((item) => `${item.field} ${item.value}`);
+    const given = ["dead 2", "housesHeavy 3"];
+    const { indonesian: _left, ...stopped } = { ...damage, cut: true };
+    expect(fields([people, null, indonesian])).toEqual(["housesHeavy 9", "housesLight 9", "dead 2"]);
+    expect(fields([null, damage, indonesian])).toEqual(["dead 9", "housesLight 9", "housesHeavy 3"]);
+    expect(fields([people, stopped, indonesian])).toEqual(["housesLight 9", ...given]);
+    // Whole, or with only the Indonesian short, all its fields are there.
+    expect(fields([people, damage, indonesian])).toEqual(given);
+    expect(fields([people, { ...damage, cut: true }, indonesian])).toEqual(given);
+    const { indonesian: _none, ...untold } = damage;
+    expect(fields([people, untold, indonesian])).toEqual(given);
+    expect(fields([people, damage, null])).toEqual(given);
+    expect(fields([people, damage, { ...stopped, fields: [] }])).toEqual(given);
+    expect(joinedAnswer([null, damage], () => null).fields).toEqual(damage.fields);
   });
 });

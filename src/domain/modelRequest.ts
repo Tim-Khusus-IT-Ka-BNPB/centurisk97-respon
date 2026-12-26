@@ -202,12 +202,28 @@ export const EXTRACTION_SCHEMA = {
   },
 } as const;
 
+// The answer to a long story outgrows its time: told in full detail, one takes two tokens a letter, and a call writes
+// about two hundred a second. From this length on it is asked in parts side by side, each over the whole message:
+// the people and how it is now, what is damaged, and the Indonesian.
+const LONG_MESSAGE = 350;
+type Part = "people" | "damage" | "indonesian";
+const LONG_PARTS: readonly Part[] = ["people", "damage", "indonesian"];
+const DAMAGE: ReadonlySet<string> = new Set(["houses", "facilities", "services"]);
+const ASKED: Readonly<Record<Part, string>> = {
+  people:
+    "Houses, buildings, roads and services are asked apart this time: leave out their fields, and leave indonesian empty.",
+  damage:
+    "This time give only the fields of houses, buildings, roads and services: all else is asked apart. Leave indonesian empty.",
+  indonesian: "This time write only the Indonesian: the fields are asked apart. Leave fields empty.",
+};
+
 // The fields still empty, or those answered: of the chosen type, or of any type before it is chosen, so a first
 // message can say how deep the water is before "Banjir" is tapped. A follow-up field is named with
-// its parent, so "30 jiwa mengungsi ke masjid" fills both at once.
-function fieldsOf(states: FieldStates, answered: boolean): readonly string[] {
+// its parent, so "30 jiwa mengungsi ke masjid" fills both at once. Of a part, its own.
+function fieldsOf(states: FieldStates, answered: boolean, part: Part | null): readonly string[] {
   return keepableFields(states)
     .filter((field) => FILLABLE.has(field.kind) && isSettled(states[field.id as keyof FieldStates]) === answered)
+    .filter((field) => part === null || (DAMAGE.has(field.group) ? "damage" : "people") === part)
     .map((field) => field.id);
 }
 
@@ -221,17 +237,53 @@ export function modelRequest(
   message: MaskedText,
   states: FieldStates,
   earlier: readonly MaskedText[] = [],
+  part: Part | null = null,
 ): ModelRequest {
   const hazardTypes = SELECTABLE_HAZARD_TYPES.map((id) => ({ hazardType: id, subtypes: subtypeChoices(id) }));
   const user = [
     `Hazard types: ${JSON.stringify(hazardTypes)}`,
     `Hazard type chosen by the reporter: ${chosenHazardType(states) ?? "not yet"}`,
-    `Empty fields: ${JSON.stringify(fieldsOf(states, false))}`,
-    `Answered fields, only for a correction: ${JSON.stringify(fieldsOf(states, true))}`,
+    `Empty fields: ${JSON.stringify(fieldsOf(states, false, part))}`,
+    `Answered fields, only for a correction: ${JSON.stringify(fieldsOf(states, true, part))}`,
+    ...(part === null ? [] : [ASKED[part]]),
     ...(earlier.length > 0
       ? [`${EARLIER_OPEN}${unfenced(earlier.slice(-EARLIER_READ).join("\n"))}${EARLIER_CLOSE}`]
       : []),
     `${MESSAGE_OPEN}${unfenced(message)}${MESSAGE_CLOSE}`,
   ].join("\n\n");
   return { system: SYSTEM, user, schema: EXTRACTION_SCHEMA };
+}
+
+// The requests one message is read with, to be sent side by side.
+export const modelRequests = (
+  message: MaskedText,
+  states: FieldStates,
+  earlier: readonly MaskedText[],
+): readonly ModelRequest[] =>
+  message.length < LONG_MESSAGE
+    ? [modelRequest(message, states, earlier)]
+    : LONG_PARTS.map((part) => modelRequest(message, states, earlier, part));
+
+type Answer = Readonly<Record<string, unknown>>;
+const fieldsIn = (answer: Answer) => (Array.isArray(answer.fields) ? (answer.fields as unknown[]).map(Object) : []);
+
+// The answers of the parts as one, null in place of one that did not come. Each tells the topic, the kind of disaster and
+// the like, so any stands in for the others: the first is taken, and danger that one of them reads is danger. Fields that
+// no part gave, where one did not come or was cut before its end, are those code reads in the words.
+export function joinedAnswer(answers: readonly unknown[], byCode: () => unknown) {
+  const parts: readonly Answer[] = answers.map(Object);
+  const given = parts.flatMap(fieldsIn);
+  // The Indonesian comes last, so an answer that has any of it has all its fields.
+  const lacksFields = parts.some(
+    (part, at) => LONG_PARTS[at] !== "indonesian" && (!answers[at] || (part.cut === true && !("indonesian" in part))),
+  );
+  const missed = (lacksFields ? fieldsIn(Object(byCode())) : []).filter(
+    ({ field }) => !given.some((item) => item.field === field),
+  );
+  return {
+    ...(Object.assign({}, ...parts.toReversed()) as Answer),
+    lifeAtRisk: parts.some((part) => part.lifeAtRisk === true),
+    fields: [...missed, ...given],
+    indonesian: parts.find((part) => part.indonesian)?.indonesian,
+  };
 }
