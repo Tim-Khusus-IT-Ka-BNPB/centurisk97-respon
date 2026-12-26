@@ -940,6 +940,7 @@ describe("words of a life at risk, read by code", () => {
     "tenga mate, lima niha si taya",
     // A none in the regions is of those named, and only where it ends there.
     "anak abdi leungit teu aya",
+    "budak nu leutik leungit teu aya",
     "nu maot teu aya nu nulungan",
     "korban jiwa teu aya nu nulungan",
     "tida bisa keluar rumah, air naik",
@@ -1571,6 +1572,7 @@ describe("words of a life at risk, read by code", () => {
     "hana na ureueng meuninggai",
     "hana ureueng meuninggai",
     "hana nyang meuninggai",
+    "ie ka surot hana nyang meuninggai",
     "mboten wonten ingkang seda",
     "mboten wonten tiyang ingkang seda",
     "boten wonten ingkang seda",
