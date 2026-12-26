@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Songon dia dalan hu lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Boi ilolui kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Dalan hu lokasi tong boi ilolui kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Holang motor na boi",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Dalan hu lokasi holang motor na boi ilolui.",
   "chronology.landslide.step6.option.onFootOnly.label": "Mardalan pat ma boi",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Dalan hu lokasi mardalan pat ma boi ilolui.",
   "chronology.landslide.step6.option.cutOff.label": "Tarputus, alat berat seng boi masuk",

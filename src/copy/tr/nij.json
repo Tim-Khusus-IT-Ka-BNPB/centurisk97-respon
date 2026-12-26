@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Kilau jalan handak ka lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Tau tarewu kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Jalan handak ka lokasi masih tau tarewu kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Hanya tau tarewu motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Jalan handak ka lokasi hanya tau tarewu motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Jalan kaki bara",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Jalan handak ka lokasi tau tarewu bara hapan bajalan kaki.",
   "chronology.landslide.step6.option.cutOff.label": "Putus, alat berat hindai tau masuk",

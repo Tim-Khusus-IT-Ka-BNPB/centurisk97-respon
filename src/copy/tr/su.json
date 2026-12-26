@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Kumaha aksés ka lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Tiasa dilewatan kandaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Aksés ka lokasi masih tiasa dilewatan kandaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Ngan tiasa dilewatan motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Aksés ka lokasi ngan tiasa dilewatan motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Ngan tiasa leumpang",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Aksés ka lokasi ngan tiasa dilewatan ku leumpang.",
   "chronology.landslide.step6.option.cutOff.label": "Pegat, alat beurat acan tiasa lebet",

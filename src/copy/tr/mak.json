@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Kammayatongi jalanna mange ri lokasia?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Akkulle nilalo kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Jalanna mange ri lokasia akkulle pi nilalo kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Sa'bang motoroq akkulle nilalo",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Jalanna mange ri lokasia sa'bang akkulle nilalo motoroq.",
   "chronology.landslide.step6.option.onFootOnly.label": "Sa'bang a'jappa nakulle",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Jalanna mange ri lokasia sa'bang akkulle nilalo ri a'jappa.",
   "chronology.landslide.step6.option.cutOff.label": "Pantara', alat berat tenapa akkulle antama",

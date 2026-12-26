@@ -89,7 +89,7 @@ export const LANDSLIDE: readonly ChronologyStep[] = [
     now(said("stopped"), "over"),
     said("unknown"),
   ),
-  single(false, said("vehiclesCanPass"), said("onFootOnly"), said("cutOff")),
+  single(false, said("vehiclesCanPass"), said("motorbikesOnly"), said("onFootOnly"), said("cutOff")),
   several(
     true,
     danger("rainContinues"),

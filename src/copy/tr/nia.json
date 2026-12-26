@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Ba'a akses ba nahia da'ö?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Tola la'ö ba kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Akses ba nahia da'ö tola ila'ö ba kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Ha tola ba motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Akses ba nahia da'ö ha tola ila'ö ba motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Ha tola ba gahe",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Akses ba nahia da'ö ha tola ila'ö ba gahe.",
   "chronology.landslide.step6.option.cutOff.label": "Tefaso, alat berat lö tola möi",

@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Akses ka lokasi bagimana?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Kendaraan masih bisa lewat",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Akses ka lokasi masih bisa dilewati kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Cuma bisa dilewati motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Akses ka lokasi cuma bisa dilewati motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Cuma bisa jalan kaki",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Akses ka lokasi cuma bisa dilewati deng jalan kaki.",
   "chronology.landslide.step6.option.cutOff.label": "Putus, alat berat belum bisa masuk",

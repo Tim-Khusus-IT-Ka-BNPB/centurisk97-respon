@@ -1508,6 +1508,10 @@ exports[`field spec ids > guided chronology steps per hazard type 1`] = `
             "phrase": true,
           },
           {
+            "id": "motorbikesOnly",
+            "phrase": true,
+          },
+          {
             "id": "onFootOnly",
             "phrase": true,
           },

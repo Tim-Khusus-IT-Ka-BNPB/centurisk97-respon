@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Songon dia akses tu lokasi i?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Tarlewati kenderaan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Akses tu lokasi i dope tarlewati kenderaan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Motor sajo na boi lewat",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Akses tu lokasi i motor sajo na boi lewat.",
   "chronology.landslide.step6.option.onFootOnly.label": "Mardalan batis sajo",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Akses tu lokasi i mardalan batis sajo na tarlewati.",
   "chronology.landslide.step6.option.cutOff.label": "Putus, alat berat dang dope boi masuk",

@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Wolo bohu akses ode lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Bisa dilalui kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Akses ode lokasi bisa dilalui kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Hanya bisa dilalui motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Akses ode lokasi hanya bisa dilalui motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Hanya bisa jalan kaki",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Akses ode lokasi hanya bisa dilalui wolo jalan kaki.",
   "chronology.landslide.step6.option.cutOff.label": "Terputus, alat berat dila bisa mola'o ode lalo",

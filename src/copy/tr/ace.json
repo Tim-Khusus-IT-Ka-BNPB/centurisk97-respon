@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Pakriban akses u lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Jeut geulewat le kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Akses u lokasi mash jeut geulewat le kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Cuma jeut geulewat le honda",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Akses u lokasi cuma jeut geulewat le honda.",
   "chronology.landslide.step6.option.onFootOnly.label": "Cuma jeut jak gaki",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Akses u lokasi cuma jeut geulewat deungon jak gaki.",
   "chronology.landslide.step6.option.cutOff.label": "Putoh, alat brat goh lom jeut masok",

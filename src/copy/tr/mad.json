@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Akadhi apa akses ka lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Bisa ejhâlânè kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Akses ka lokasi ghi' bisa ejhâlânè kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Namong bisa ejhâlânè motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Akses ka lokasi namong bisa ejhâlânè motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Namong bisa ajhâlân sokkoh",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Akses ka lokasi namong bisa ejhâlânè kalabân ajhâlân sokkoh.",
   "chronology.landslide.step6.option.cutOff.label": "Pottos, alat bherrâ' ghi' ta' bisa masok",

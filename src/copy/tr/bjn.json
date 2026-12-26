@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Kayapa akses ka lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Kawa dilalui kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Akses ka lokasi masih kawa dilalui kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Hanya kawa dilalui motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Akses ka lokasi hanya kawa dilalui motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Hanya kawa bajalan kaki",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Akses ka lokasi hanya kawa dilalui lawan bajalan kaki.",
   "chronology.landslide.step6.option.cutOff.label": "Putus, alat barat kada kawa masuk",

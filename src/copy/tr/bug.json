@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Kegana lalenna lokasié?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Wedding nalalo kendaraang",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Lalenna lokasié wedding pa nalalo kendaraang.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Wedding nalalo motor bawang",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Lalenna lokasié wedding nalalo motor bawang.",
   "chronology.landslide.step6.option.onFootOnly.label": "Jalan aje' bawang",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Lalenna lokasié wedding nalalo bawang narekko majjalang aje'.",
   "chronology.landslide.step6.option.cutOff.label": "Tappu'i, alat berat dé' pa wedding mattama",

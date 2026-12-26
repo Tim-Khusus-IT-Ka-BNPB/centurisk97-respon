@@ -499,6 +499,8 @@
   "chronology.landslide.step6.question": "What is the access to the location like?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Vehicles can pass",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "The access to the location can still be passed by vehicles.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Motorbikes only",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "The access to the location can only be passed by motorbikes.",
   "chronology.landslide.step6.option.onFootOnly.label": "On foot only",
   "chronology.landslide.step6.option.onFootOnly.phrase": "The access to the location can only be passed on foot.",
   "chronology.landslide.step6.option.cutOff.label": "Cut off, heavy equipment cannot get in yet",

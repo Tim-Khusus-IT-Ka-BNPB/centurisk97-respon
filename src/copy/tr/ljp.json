@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Kidah akses mit lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Dapok dilewati kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Akses mit lokasi lagi dapok dilewati kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Cuma dapok dilewati motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Akses mit lokasi cuma dapok dilewati motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Cuma dapok jalan kaki",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Akses mit lokasi cuma dapok dilewati jama jalan kaki.",
   "chronology.landslide.step6.option.cutOff.label": "Putus, alat berat lagi mak dapok masuk",

@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Uga dalan ku lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Banci ilewati kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Dalan ku lokasi nari banci ilewati kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Cuma banci ilewati motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Dalan ku lokasi cuma banci ilewati motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Cuma banci erdalan kaki",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Dalan ku lokasi cuma banci ilewati erdalan kaki.",
   "chronology.landslide.step6.option.cutOff.label": "Putus, alat berat la dung banci mesuk",

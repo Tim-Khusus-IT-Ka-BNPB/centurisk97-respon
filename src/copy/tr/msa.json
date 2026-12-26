@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Bagaimana akses ke lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Boleh dilalui kenderaan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Akses ke lokasi masih boleh dilalui kenderaan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Hanya boleh dilalui motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Akses ke lokasi hanya boleh dilalui motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Hanya boleh berjalan kaki",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Akses ke lokasi hanya boleh dilalui dengan berjalan kaki.",
   "chronology.landslide.step6.option.cutOff.label": "Terputus, alat berat belum boleh masuk",

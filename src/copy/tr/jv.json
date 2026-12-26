@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Kados pundi aksès dhateng lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Saged dipun liwati kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Aksès dhateng lokasi taksih saged dipun liwati kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Namung saged dipun liwati motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Aksès dhateng lokasi namung saged dipun liwati motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Namung saged mlampah",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Aksès dhateng lokasi namung saged dipun liwati kanthi mlampah.",
   "chronology.landslide.step6.option.cutOff.label": "Pedhot, alat abot dereng saged mlebet",

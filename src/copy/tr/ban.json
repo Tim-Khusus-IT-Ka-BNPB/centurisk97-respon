@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Sapunapi akses ka lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Dados kalintasin kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Akses ka lokasi kantun dados kalintasin kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Wantah dados kalintasin motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Akses ka lokasi wantah dados kalintasin motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Kantun dados mamargi nganggé suku",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Akses ka lokasi kantun dados kalintasin antuk mamargi nganggé suku kemanten.",
   "chronology.landslide.step6.option.cutOff.label": "Pegat, alat berat durung dados lumbung",

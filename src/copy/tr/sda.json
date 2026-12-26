@@ -496,6 +496,8 @@
   "chronology.landslide.step6.question": "Appara lalan lako lokasi?",
   "chronology.landslide.step6.option.vehiclesCanPass.label": "Dapat dilalan kendaraan",
   "chronology.landslide.step6.option.vehiclesCanPass.phrase": "Lalan lako lokasi mane dapat dilalan kendaraan.",
+  "chronology.landslide.step6.option.motorbikesOnly.label": "Cuma dapat dilalan motor",
+  "chronology.landslide.step6.option.motorbikesOnly.phrase": "Lalan lako lokasi cuma dapat dilalan motor.",
   "chronology.landslide.step6.option.onFootOnly.label": "Cuma dapat ma'dalan",
   "chronology.landslide.step6.option.onFootOnly.phrase": "Lalan lako lokasi cuma dapat dilalan ma'dalan.",
   "chronology.landslide.step6.option.cutOff.label": "Tappa lalanna, alat berat tae' mane dapat tama'",
