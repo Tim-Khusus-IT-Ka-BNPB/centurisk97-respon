@@ -14,6 +14,8 @@ export type LifeWords = {
   readonly dead: boolean;
 };
 
+// The words of a message that is folded already.
+const wordsIn = (text: string): readonly string[] => text.match(/[\p{L}\p{N}]+/gu) ?? [];
 const anyOf = (...lines: string[]) => `(?:${lines.join("|")})`;
 // A word of a list, with what is written onto its end: "motornya", "ibuku", "rumah2".
 const ENDING = "(?:nya|ku|mu|\\d)?";
@@ -122,7 +124,7 @@ const STILL_IN = `(?:${NOT_YET}) (?:${OUT}${BACK}|dievakuasi)|(?:${NO}) mau (?:d
 const GRAVE = `${UNAWARE}|kritis(?! air)|(?<!${NUMBER} )koma(?! ${NUMBER})|sekarat|(?:ke|ter)setrum|(?:tersengat|kesengat) listrik|(?:(?:ke|ter|di|ke ?s[ae])samb[ae]r|kesamber) petir|petir (?:me)?nyamb[ae]r(?= (?:${NUMBER} )?${OTHERS}(?![\\p{L}\\p{N}]))|keracunan|kena (?:luapan )?(?:lahar|awan panas|wedhus gembel)`;
 // "3 orang di dalam", "ibu masih di dalam", but not "saya di dalam rumah" or "warga di dalam tenda".
 const INSIDE =
-  `(?<=(?<![\\p{L}\\p{N}])(?:(?:masih|msh) (?:[\\p{L}\\p{N}]+ ){0,4}|ada (?:yang|yg) |${OTHERS}${ENDING} (?:(?:${SELF}|${NUMBER}|yang|yg|ada|lagi|kecil|hamil|tua|muda|perempuan|laki|sakit) )*|(?:yang|yg) punya ))` +
+  `(?<=(?<![\\p{L}\\p{N}])(?:(?:masih|msh) (?:[\\p{L}\\p{N}]+ ){0,4}|ada (?:yang|yg) |${OTHERS}${ENDING} (?:(?:${SELF}|${NUMBER}|yang|yg|ada|lagi|kecil|hamil|tua|muda|perempuan|laki|sakit) ){0,6}|(?:yang|yg) punya ))` +
   `${IN}(?! (?:gang|kota|kampung|desa|wilayah|kawasan|area))`;
 // Whoever gives birth where no one can reach them, and not "sudah melahirkan bulan lalu".
 const BIRTH =
@@ -159,7 +161,7 @@ const CRY =
   `(?<=(?<![\\p{L}\\p{N}])${OTHERS} (?:${SELF}) )(?:${NO}|${NOT_YET}) ada kabar(?! bantuan)|` +
   "(?:suara|teriak(?:an)?|jerit(?:an)?)(?: (?!minta)\\p{L}+){0,2} minta tolong|(?:teriak(?:an)?|jerit(?:an)?|suara (?:orang|anak|ibu)) (?:dari|dr|di) (?:dalam|dlm|bawah|reruntuhan)|minta tolong(?= (?:dari|dr) (?:dalam|dlm|bawah|atas|atap|reruntuhan))";
 // Someone who burns, and not their house or shop: "anak saya kebakar".
-const BURNT = `(?<=(?:^|[,.;:!?]|\\bada|\\b${NUMBER}) ?(?:(?:${OTHERS}${ENDING}|${SELF}) )+)(?:ke|ter)bakar`;
+const BURNT = `(?<=(?:^|[,.;:!?]|\\bada|\\b${NUMBER}) ?(?:(?:${OTHERS}${ENDING}|${SELF}) ){1,6})(?:ke|ter)bakar`;
 // Where people go to be safe, unless the message tells that it fell, burns or is flooded. Of those who fled there only
 // its own clause tells it: "rumah roboh, warga masih mengungsi di dalam masjid".
 const SHELTER = /^ (?:tenda|posko|pengungsian|masjid|mesjid|balai|aula)\b/;
@@ -453,18 +455,18 @@ function safeAgain(before: string, after: string, word: Word): boolean {
   if (!word.found && SAFE_BEFORE.test(before)) return true;
   const safe = SAFE_AFTER.exec(after);
   if (safe === null) return false;
-  const told = wordsOf(before);
+  const told = wordsIn(before);
   const isCounted = told.some(isCount);
   const isOne = told.some((one) => isOther(one) && !isCrowd(one)) && !isCounted;
   // "Yang hilang 2 sudah ketemu": the two are the missing, where no other figure and nobody in particular is told.
   const between = after.slice(0, safe.index).replace(isCounted || isOne ? /$/ : HOW_MANY, "");
   const rest = after.slice(safe.index + safe[0].length);
   return (
-    thingBefore(wordsOf(between), word) === null &&
+    thingBefore(wordsIn(between), word) === null &&
     !OF_OTHERS.test(between) &&
-    !isOfSomethingElse(wordsOf(between.split(CLAUSE).at(-1) as string)) &&
+    !isOfSomethingElse(wordsIn(between.split(CLAUSE).at(-1) as string)) &&
     !NOT_ALL.test(rest) &&
-    !isThing(wordsOf(rest)[0]) &&
+    !isThing(wordsIn(rest)[0]) &&
     !(isOne && /\bsemua/.test(between + safe[0]))
   );
 }
@@ -480,7 +482,7 @@ const ELSEWHERE = new RegExp(
 const isEvacuated = (text: string, before: string, next: string): boolean =>
   /^ ke (?:rumah|rmh)/.test(next) &&
   !ELSEWHERE.test(text) &&
-  wordsOf(before).every((word) => !isOther(word) || isCrowd(word)) &&
+  wordsIn(before).every((word) => !isOther(word) || isCrowd(word)) &&
   (next.includes("masing") || (CROWD.test(before) && !COUNTED.test(before)));
 
 // Whoever has a name only, or none, in a house that burns or fell: "kebakaran ruko, joko masih di dalam". Smoke or gas is
@@ -637,9 +639,9 @@ const CALLS = new RegExp(
 );
 function isFeared(told: string, after: string): boolean {
   const fear = FEARED.exec(told);
-  if (fear === null || wordsOf(after.split(CLAUSE)[0] as string).includes("lagi")) return false;
+  if (fear === null || wordsIn(after.split(CLAUSE)[0] as string).includes("lagi")) return false;
   const rest = `${told.slice(0, fear.index)},${after}`;
-  return !CALLS.test(rest) && !wordsOf(rest).some((word) => isOther(word) && !isAddress(word));
+  return !CALLS.test(rest) && !wordsIn(rest).some((word) => isOther(word) && !isAddress(word));
 }
 
 // "Anak saya hampir hanyut, untung ketolong tetangga": nothing happened, as long as it is told how well it ended, not of
@@ -662,8 +664,13 @@ const WALKS = new RegExp(
 // "Jalan desa kami tertimbun longsor": the road is, and nobody of ours.
 const OUR_ROAD =
   /\b(jalan|jln|jembatan|akses|jalur)(?: (?:raya|utama|poros|provinsi|kabupaten|menuju|masuk|depan|ke|di|desa|kampung|kp|dusun|kota|jalan)\b)+/;
-// Each word of the message that tells of a life at risk.
+// Each word of the message that tells of a life at risk. One turn asks several times of the same message: it is read once.
+let last: { readonly message: string; readonly heard: readonly LifeWords[] } | undefined;
 export function lifeWords(message: string): readonly LifeWords[] {
+  if (last?.message !== message) last = { message, heard: heardIn(message) };
+  return last.heard;
+}
+function heardIn(message: string): readonly LifeWords[] {
   const text = saidNow(message);
   const current = countedNow(text);
   return [...text.matchAll(RISK)].flatMap((match) => {
@@ -684,7 +691,7 @@ export function lifeWords(message: string): readonly LifeWords[] {
     if ((dead ?? dies) && asksHowMany(before, after)) return [];
     // The dead of last year are of then, as their figure is, whatever the clause goes on to tell of now.
     if (dead && current[match.index] === ",") return [];
-    const told = wordsOf(before.replace(WALKS, "$1$2$3").replace(OUR_ROAD, "$1"));
+    const told = wordsIn(before.replace(WALKS, "$1$2$3").replace(OUR_ROAD, "$1"));
     const fled = FLED.test(before);
     if (inside && (fled || EVACUEES.test(before) || SHELTER.test(after)) && !FAILED.test(fled ? next : text)) return [];
     if (birth && !NO_WAY_OUT.test(text)) return [];
@@ -696,33 +703,32 @@ export function lifeWords(message: string): readonly LifeWords[] {
     if (upstairs && !BURNS.test(text) && !IS_DEEP.test(text) && !ON_FIRE.test(text)) return [];
     if (water && (!CALLS_BOAT.test(text) || IS_OVER.test(text))) return [];
     // Someone in particular, and not a whole village: "ibu", "orangnya", "ada yang", "2 warga".
-    const isKnownWho =
+    const isKnownWho = () =>
       told.some(
         (one, at) =>
           (isOther(one) && (!isMany(one) || one.endsWith("nya") || told[at + 1] === "tua")) ||
           isSome(one) ||
           (isCount(one) && !isClock(told[at - 1])),
-      ) || thingAfter(wordsOf(next), word, told) === false;
+      ) || thingAfter(wordsIn(next), word, told) === false;
     const isLeft = still?.endsWith("dievakuasi") || !told.some(isMany);
-    const isInDanger = FELL.test(text) || (CUT_OFF.test(text) && !/^ (?:rumah|rmh)/.test(next));
-    if (still && ((!isKnownWho && isLeft) || still.includes(" mau ")) && !isInDanger) return [];
-    if (grave && UNSEEN.test(grave + after) && !isKnownWho) return [];
-    const isHaze = told.some(isSelf)
-      ? /\b(?:kabut|karhutla|abu|debu)\b/.test(text)
-      : HAZE.test(text) || !told.some(isPerson);
-    if (breathless && isHaze && !isKnownWho && !HELP.test(text) && (told.some(isMany) || !/\btolong\b/.test(text)))
+    const isInDanger = () => FELL.test(text) || (CUT_OFF.test(text) && !/^ (?:rumah|rmh)/.test(next));
+    if (still && ((!isKnownWho() && isLeft) || still.includes(" mau ")) && !isInDanger()) return [];
+    if (grave && UNSEEN.test(grave + after) && !isKnownWho()) return [];
+    const isHaze = () =>
+      told.some(isSelf) ? /\b(?:kabut|karhutla|abu|debu)\b/.test(text) : HAZE.test(text) || !told.some(isPerson);
+    if (breathless && isHaze() && !isKnownWho() && !HELP.test(text) && (told.some(isMany) || !/\btolong\b/.test(text)))
       return [];
     if ((away ?? still) && isEvacuated(text, before, next)) return [];
     if (!word.held && isFeared(text.slice(0, match.index), after)) return [];
     if (dead === undefined) {
       // The word itself says that it is a person.
       const named = holding ?? self ?? struck ?? up ?? upstairs ?? home ?? water ?? cry ?? burnt ?? breathless;
-      const following = named === undefined && thingAfter(wordsOf(next), word, told);
+      const following = named === undefined && thingAfter(wordsIn(next), word, told);
       const thing = following === false ? following : (thingBefore(told, word) ?? following);
       const unnamed = (inside ?? away ?? still ?? grave) !== undefined && !isSomeone(told, match[0], text);
       if ((thing ?? unnamed) || ((dies ?? except) === undefined && safeAgain(said, after, word))) return [];
     }
-    const heard = wordsOf(before).some(isHearsay) ? "heardOf" : "seen";
+    const heard = told.some(isHearsay) ? "heardOf" : "seen";
     return [
       {
         quote: `${before}${match[0]}${next}`.trim(),
@@ -753,7 +759,7 @@ export function victimWords(message: string): string | null {
     const { hurt } = match.groups as Record<string, string | undefined>;
     // A house or a car is never hurt: whoever is named beside it is.
     const word = { held: false, caught: true, fades: false };
-    if (hurt && (thingBefore(wordsOf(before), word) ?? thingAfter(wordsOf(next), word, wordsOf(before)))) continue;
+    if (hurt && (thingBefore(wordsIn(before), word) ?? thingAfter(wordsIn(next), word, wordsIn(before)))) continue;
     return `${before}${match[0]}${next}`.trim();
   }
   return null;

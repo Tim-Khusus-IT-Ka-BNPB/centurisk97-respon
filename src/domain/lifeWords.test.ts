@@ -1794,6 +1794,22 @@ describe("words of a life at risk, read by code", () => {
   });
 });
 
+describe("how long a message takes to read", () => {
+  test("a long line of short words takes a moment", () => {
+    for (const line of ["si ", "saya ", "dua "]) {
+      const begun = performance.now();
+      expect(lifeWords(line.repeat(2_000))).toEqual([]);
+      expect(performance.now() - begun, line).toBeLessThan(500);
+    }
+  });
+
+  test("the same message is read once, and the next one by itself", () => {
+    const heard = lifeWords("ibu saya terjebak");
+    expect(lifeWords("ibu saya terjebak")).toBe(heard);
+    expect(lifeWords("adik hanyut")).toMatchObject([{ quote: "adik hanyut" }]);
+  });
+});
+
 describe("words of people hurt or of victims, with no life at risk", () => {
   test.each([
     ["ya *ada* yang luka", "ya ada yang luka"],
