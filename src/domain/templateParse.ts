@@ -72,9 +72,11 @@ const NAMED_BY =
 
 // How many more, not how many in all: "tambah 2 orang meninggal lagi", "ada 2 lagi yang hilang". "Bertambah jadi 5" and
 // "tinggal 2 orang lagi" tell of all.
-const BESIDE_MORE = `(?: (?:${UNITS}|${COUNT_WORDS.map(([, words]) => words).join("|")}|korban|dunia|yang|yg|ada|lagi|sebanyak|sekitar))*`;
+// "2 org lg" and "lg 2 org" are more too, but not "2 org lg dirawat": there "lg" says what is going on.
+const AGAIN = "lagi|lgi|lg(?! (?:di(?!temukan)|ng|ny|me(?!ninggal)|sakit|kritis))";
+const BESIDE_MORE = `(?: (?:${UNITS}|${PEOPLE}|${COUNT_WORDS.map(([, words]) => words).join("|")}|mayat|jenazah|jasad|pak|bu|korban|dunia|yang|yg|ada|${AGAIN}|sebanyak|sekitar))*`;
 const MORE = new RegExp(
-  `\\b(?:(?:ber|di|ke)?tambah(?:an)?|nambah|lagi)${BESIDE_MORE} ${NUMBER}|(?<!\\b(?:tinggal|sisa) )${NUMBER}${BESIDE_MORE} (?:lagi|tambahan)\\b`,
+  `\\b(?:(?:ber|di|ke)?tambah(?:an)?|nambah|${AGAIN})${BESIDE_MORE} ${NUMBER}|(?<!\\b(?:tinggal|sisa) )${NUMBER}${BESIDE_MORE} (?:${AGAIN}|tambahan)\\b`,
   "g",
 );
 export const tellsMoreOf = (message: string, count: number): boolean =>

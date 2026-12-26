@@ -860,7 +860,28 @@ describe("reading a message with no model", () => {
     ["air bertambah tinggi 5 rumah terendam", 5, false],
     ["3 orang meninggal, tambah 2 orang lagi", 3, false],
     ["2 orang meninggal", 2, false],
+    // As people type it.
+    ["nambah lg 2 org meninggal pak", 2, true],
+    ["korban nambah lg pak 1 org meninggal", 1, true],
+    ["korban nambah lg bu 1 org meninggal", 1, true],
+    ["ada 2 org lagi yg meninggal", 2, true],
+    ["barusan 1 lg luka", 1, true],
+    ["barusan ketemu 2 mayat lagi pak", 2, true],
+    ["ilang lg 1 org pak", 1, true],
+    ["2 jenazah lgi", 2, true],
+    ["2 jasad lg ditemukan", 2, true],
+    ["lgi 2 warga hilang", 2, true],
+    ["1 org lg meninggal", 1, true],
     ["seorang lagi meninggal", 1, true],
+    ["2 org lg dirawat", 2, false],
+    ["2 org lg di posko", 2, false],
+    ["2 org lg nyari", 2, false],
+    ["2 org lg ngungsi", 2, false],
+    ["2 org lg mencari", 2, false],
+    ["2 org lg sakit", 2, false],
+    ["2 org lg kritis", 2, false],
+    ["lg ngungsi 20 org", 20, false],
+    ["2 org algojo", 2, false],
   ])("%s tells of %i more: %s", (text, count, more) => {
     expect(tellsMoreOf(text, count)).toBe(more);
   });
