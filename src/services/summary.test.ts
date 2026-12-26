@@ -10,3 +10,10 @@ const sentence = (hazardType: HazardTypeId, step: number, ...optionIds: string[]
 test("a road only motorbikes get through is not told as one to walk", () => {
   expect(sentence("landslide", 6, "motorbikesOnly")).toBe("Akses ke lokasi hanya bisa dilalui sepeda motor.");
 });
+
+test("what a landslide or a hail did is told as damage, not as earth on the houses or as the wind", () => {
+  expect(sentence("landslide", 4, "houses", "roads")).toBe("Longsor merusak rumah warga, menutup jalan.");
+  expect(sentence("extremeWeather", 4, "roofs", "vehiclesHit")).toBe(
+    "Yang rusak: atap rumah warga, kendaraan yang tertimpa.",
+  );
+});
