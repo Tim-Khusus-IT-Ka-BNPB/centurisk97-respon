@@ -132,10 +132,19 @@ describe("how many there are by now", () => {
       .content.states;
 
   test("a higher figure of the dead, the missing or the hurt takes the place of the one told before", () => {
-    const words = "skrg yg meninggal udah 3";
-    for (const id of ["dead", "missing", "injured"] as const)
-      for (const before of [held(1), none, unknown])
-        expect(told({ [id]: before }, words, { [id]: count(3, words) })[id]).toMatchObject({ value: 3, quote: words });
+    for (const words of [
+      "skrg yg meninggal udah 3",
+      "update 3 meninggal",
+      "info terbaru 3 orang meninggal",
+      "data terbaru meninggal 3",
+      "saat ini 3 orang meninggal",
+    ])
+      for (const id of ["dead", "missing", "injured"] as const)
+        for (const before of [held(1), held(2), none, unknown])
+          expect(told({ [id]: before }, words, { [id]: count(3, words) })[id]).toMatchObject({
+            value: 3,
+            quote: words,
+          });
     expect(told({ dead: held(1) }, "3 died", { dead: count(3, "3 died") }, "sekarang 3 meninggal").dead).toMatchObject({
       value: 3,
     });
@@ -171,6 +180,13 @@ describe("how many there are by now", () => {
     "jd 3",
     "total 3",
     "totalnya 3",
+    "update 3 meninggal",
+    "info terbaru 3 orang meninggal",
+    "data terbaru meninggal 3",
+    "saat ini 3 orang meninggal",
+    "data terkini 3",
+    "info terakhir 3",
+    "kini 3",
   ])("%s says so", (words) => {
     expect(tellsByNow(words)).toBe(true);
   });

@@ -47,7 +47,8 @@ export function figurePutRight(
 }
 
 // "Skrg yg meninggal udah 3": how many there are by now.
-const BY_NOW = /\b(?:sekarang|skrg|skrang|skr|sudah|udah|udh|sdh|(?:men)?jadi|jd|total(?:nya)?)\b/;
+const BY_NOW =
+  /\b(?:sekarang|skrg|skrang|skr|kini|saat ini|update|ter(?:baru|kini|akhir)|sudah|udah|udh|sdh|(?:men)?jadi|jd|total(?:nya)?)\b/;
 export const tellsByNow = (text: string): boolean => BY_NOW.test(folded(text));
 
 // In any language, and as people mistype it.
