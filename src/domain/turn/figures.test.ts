@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { draft, floodSummary, next, placed, story, tapped, unknown } from "../../testing/turn";
 import type { Extraction, QuotedValue } from "../extraction";
 import type { FieldState, FieldStates } from "../fieldState";
-import { figurePutRight, tellsByNow } from "./figures";
+import { figurePutRight, tellsByNow, tellsOfDead, tellsOfDeadAlone } from "./figures";
 import { answeredFor } from "./freeText";
 
 const count = (figure: number, quote: string, translation: string | null = null): QuotedValue => ({
@@ -90,6 +90,7 @@ describe("a figure put right with nothing said of what it counts", () => {
       figurePutRight(line, { missing: held(3) });
       figurePutRight(`bukan ${line}`, { missing: held(3) });
       tellsByNow(line);
+      tellsOfDeadAlone(line);
     }
     expect(performance.now() - start).toBeLessThan(3000);
   });
@@ -180,5 +181,113 @@ describe("how many there are by now", () => {
       victims: tapped("yes"),
     });
     expect(answeredFor(content, "yg meninggal 3")).toBe(states);
+  });
+});
+
+describe("the dead", () => {
+  const states = { trapped: tapped("seen"), victims: tapped("yes"), dead: held(4, "4 org meninggal") };
+  const nobody = (quote: string, translation: string | null = null): Extraction["fields"] => ({
+    victims: { kind: "options", optionIds: ["noVictims"], quote, translation },
+  });
+  const told = (from: FieldStates, words: string, fields: Extraction["fields"], extra: Partial<Extraction> = {}) =>
+    next(draft({ ...placed, hazardType: tapped("flood"), ...from }), story(words, { fields, ...extra })).draft.content
+      .states;
+
+  test("nobody died, read as nobody hurt, is a none of the dead alone", () => {
+    const words = "yang meninggal ga ada, yg 4 tadi salah";
+    const quote = "yang meninggal ga ada";
+    const right = told(states, words, nobody(quote), { correction: true });
+    expect(right).toMatchObject({
+      dead: { state: "none", quote },
+      victims: { value: "yes" },
+      trapped: { value: "seen" },
+    });
+    // Its own figure of the dead stands.
+    const both = told(states, words, { dead: count(2, "2 meninggal"), ...nobody(quote) }, { correction: true });
+    expect(both.dead).toMatchObject({ value: 2 });
+    // Told on the way, before and after a figure of theirs.
+    expect(told({}, quote, nobody(quote))).toMatchObject({ dead: { state: "none" } });
+    expect(told({}, quote, nobody(quote)).victims).toBeUndefined();
+    expect(told({ dead: held(4) }, quote, nobody(quote)).dead).toEqual(held(4));
+    const english = told(states, "nobody", nobody("nobody", "tidak ada yang meninggal"), { correction: true });
+    expect(english).toMatchObject({ dead: { state: "none", quote: "nobody" }, victims: { value: "yes" } });
+    // Any other answer that quotes such words is its own.
+    expect(told({}, quote, { missing: count(0, quote) })).toMatchObject({ missing: { state: "none" } });
+    expect(told({}, quote, { missing: count(0, quote) }).dead).toBeUndefined();
+    const yes = {
+      victims: { kind: "options", optionIds: ["yes"], quote: "ada yang meninggal", translation: null },
+    } as const;
+    expect(told({}, "ada yang meninggal", yes).victims).toMatchObject({ value: "yes" });
+    expect(told({}, "ada yang meninggal", yes).dead).toBeUndefined();
+    const all = "salah, ga ada korban";
+    expect(told(states, all, nobody(all), { correction: true })).toMatchObject({ victims: { state: "none" } });
+  });
+
+  test.each([
+    ["yang meninggal ga ada", true],
+    ["tidak ada korban jiwa", true],
+    ["tidak ada korban meninggal", true],
+    ["tidak ada korban", false],
+    ["tidak ada korban, tidak ada yang meninggal", false],
+    ["tidak ada yang meninggal atau luka", false],
+    ["tidak ada yang meninggal, semua selamat", false],
+    ["tidak ada yang hanyut", false],
+  ])("%s: of the dead alone, %s", (words, alone) => {
+    expect(tellsOfDeadAlone(words)).toBe(alone);
+  });
+
+  test("nobody died, told before, is taken back only by the reporter's own word for a death", () => {
+    const swept = "iwang tiang, ane anyud tuah dadua boya telu";
+    const quote = "anyud tuah dadua boya telu";
+    const fields = { dead: count(2, quote, "yang hanyut dan meninggal dua orang, bukan tiga") };
+    for (const words of [swept, `${swept}, sing ada ane mati`])
+      expect(told({ dead: none, missing: held(3) }, words, fields, { correction: true })).toMatchObject({
+        dead: none,
+        missing: { value: 3 },
+      });
+    // Where no none was told, or it is the word for one, the figure stands.
+    for (const dead of [undefined, held(1)])
+      expect(told(dead ? { dead } : {}, swept, fields, { correction: true }).dead).toMatchObject({ value: 2 });
+    const died = "sing mati dadua";
+    expect(told({ dead: none }, died, { dead: count(2, died) }, { correction: true }).dead).toMatchObject({ value: 2 });
+    // A figure quoted with no word beside it is of what the message says.
+    for (const [words, taken] of [
+      ["salah, yang mati 2", true],
+      ["salah, yang hanyut 2", false],
+    ] as const)
+      expect(told({ dead: none }, words, { dead: count(2, "2") }, { correction: true }).dead?.state).toBe(
+        taken ? "value" : "none",
+      );
+    expect(told({ dead: none }, "ralat, nihil", { dead: count(0, "nihil") }, { correction: true }).dead).toMatchObject({
+      quote: "nihil",
+    });
+    expect(
+      told({ injured: none }, "salah, 2 luka", { injured: count(2, "2 luka") }, { correction: true }).injured,
+    ).toMatchObject({ value: 2 });
+  });
+
+  test.each([
+    "maninggal",
+    "meningal",
+    "mate",
+    "death",
+    "meninggalnya 2",
+    "meuninggai",
+    "ninggal",
+    "seda",
+    "matek",
+    "matey",
+    "md 2",
+    "jenasah",
+    "korban jiwa",
+    "deaths 2",
+  ])("%s tells of one", (words) => {
+    expect(tellsOfDead(words)).toBe(true);
+    expect(tellsOfDead(`x${words}`)).toBe(false);
+  });
+
+  test("words that only begin like one do not", () => {
+    for (const words of ["materi", "meninggalkan rumah", "sedang", "gugurlah", "anyud"])
+      expect(tellsOfDead(words)).toBe(false);
   });
 });

@@ -48,3 +48,11 @@ export function figurePutRight(
 // "Skrg yg meninggal udah 3": how many there are by now.
 const BY_NOW = /\b(?:sekarang|skrg|skrang|skr|sudah|udah|udh|sdh|(?:men)?jadi|jd|total(?:nya)?)\b/;
 export const tellsByNow = (text: string): boolean => BY_NOW.test(folded(text));
+
+// Of any language: a figure of the dead that no word of theirs tells may be of those swept away.
+const DEATH =
+  /(?<!\p{L})(?:m(?:e|a|eu)ningg?a[li]|ninggal|wafat|tewas|gugur|mati|matek|mate[iy]?|padem|seda|sedo|maot|pupus|tilar|md|jena[sz]ah|jasad|mayat|korban jiwa|died|dead|deaths?|killed)(?:nya|e|ne)?(?!\p{L})/u;
+export const tellsOfDead = (text: string): boolean => DEATH.test(folded(text));
+const OTHER_VICTIMS =
+  /\b(?:luka|terluka|cedera|hilang|hanyut|terjebak|kejebak|tertimbun|ketimbun|sakit|selamat|aman|semua|sama sekali)\b|\bkorban(?! (?:jiwa|meninggal|tewas))/;
+export const tellsOfDeadAlone = (text: string): boolean => tellsOfDead(text) && !OTHER_VICTIMS.test(folded(text));

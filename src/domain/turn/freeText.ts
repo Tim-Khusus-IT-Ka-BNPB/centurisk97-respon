@@ -23,7 +23,7 @@ import { type TopicVerdict, topicGate } from "../topicGate";
 import { RISK_COUNTS, toldUnhurt } from "../triage";
 import { versionChanges } from "../versions";
 import { type DraftContent, type Question, questionFields } from "./content";
-import { figurePutRight, tellsByNow } from "./figures";
+import { figurePutRight, tellsByNow, tellsOfDead, tellsOfDeadAlone } from "./figures";
 import { type AnswerContext, chronologyWithWords, noteOf } from "./forms";
 import { foundOf, isOfMissing, onlyMissing, saysFound } from "./found";
 import { nextQuestion } from "./next";
@@ -389,6 +389,15 @@ export function applyStory(
     }
     const state = storyState(fieldId, value);
     const held = content.states[fieldId];
+    // Nobody died, told before, is taken back only by the reporter's own word for a death: beside the figure, where
+    // more than that is quoted.
+    const own = /\p{L}/u.test(value.quote) ? value.quote : message;
+    if (fieldId === "dead" && held?.state === "none" && countOf(state) && !tellsOfDead(own)) continue;
+    // That nobody died says nothing of those hurt, missing or trapped.
+    if (fieldId === "victims" && state.state === "none" && tellsOfDeadAlone(value.translation ?? value.quote)) {
+      if (correcting || !isSettled(content.states.dead)) offered.dead ??= state;
+      continue;
+    }
     // Words of victims are taken on any card, against a "Tidak ada" too, and so is that the missing are found.
     const victims = fieldId === "victims" && state.state === "value";
     const found = fieldId === "missing" && state.state === "none" && saysFound(words);
