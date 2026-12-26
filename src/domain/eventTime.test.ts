@@ -627,6 +627,14 @@ describe("event time from typed words", () => {
       ["tadi pagi setengah tujuh", `${TODAY} 06:30`],
       ["tadi pagi jam setengah enam", `${TODAY} 05:30`],
       ["tadi pagi jam setengah lima rumah roboh", `${TODAY} 04:30`],
+      // As it is typed.
+      ["td jam stgh 5 pagi", `${TODAY} 04:30`],
+      ["tadi jam stengah 5 pagi", `${TODAY} 04:30`],
+      ["tadi pagi stngh lima", `${TODAY} 04:30`],
+      ["tadi pagi jam setngah 5", `${TODAY} 04:30`],
+      ["tadi pagi jamnya setengah lima", `${TODAY} 04:30`],
+      ["tadi pagi jamnya 5", `${TODAY} 05:00`],
+      ["tadi pagi pukulnya lima", `${TODAY} 05:00`],
       ["kemarin sore jam empat, lima rumah roboh", `${DAY_BEFORE} 16:00`],
     ] as const)
       expect(read(words), words).toBe(told);

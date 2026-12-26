@@ -365,6 +365,7 @@ export type ParsedEventTime = { readonly value: EventTimeValue } | { readonly er
 const TIME_WORDS =
   /\b(?:besok|lusa|kemarin|tadi|semalam|barusan|sekarang|pagi|siang|sore|petang|malam|subuh|jam|pukul|pkl|tanggal|tgl|hari|minggu|bulan|tahun|senin|selasa|rabu|kamis|jumat|sabtu|ahad|lalu)\b/;
 
+const UNIT_WORD = "(?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)";
 // Whether typed words try to say when at all: an hour, a date, a day or a time of day, read or not.
 // Texting short forms of the time words: "td pagi", "kmrn sore", "smlm", "tdi jm 11mlm".
 const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
@@ -375,6 +376,8 @@ const SHORT_FORMS: readonly (readonly [RegExp, string])[] = [
   [/\b(?:se?mlm|smalam|se?malem)\b/g, "semalam"],
   [/\bdinihari\b/g, "dini hari"],
   [/\bje?m\b/g, "jam"],
+  [/\bse?te?n?ga?h\b/g, "setengah"],
+  [new RegExp(`\\b(?:jam|pukul)nya (?=\\d|(?:setengah|sepuluh|sebelas|${UNIT_WORD})\\b)`, "g"), "jam "],
   // The prayers are told as the part of the day they are said in.
   [/\b(?:d[zh]?|z)uhur\b/g, "siang"],
   [/\ba(?:sh|s)ar\b/g, "sore"],
@@ -387,7 +390,6 @@ const BESIDE_A_PART = new RegExp(
 );
 // An hour in words, as people write it and as other languages are translated: "jam satu malam", "setengah tujuh",
 // "pukul dua belasan". "Setengah dua meter" is no hour.
-const UNIT_WORD = "(?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)";
 // Nobody says an hour of twenty-five: "jam dua puluh lima" is five past eight at night.
 const IN_WORDS =
   `(?:(${UNIT_WORD} puluh(?: (?<!\\b(?:jam|pukul|pkl) dua puluh (?=lima))${UNIT_WORD}(?! (?:belas|puluh)))?)|` +
