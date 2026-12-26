@@ -1961,6 +1961,36 @@ describe("words of a life at risk, read by code", () => {
       expect(lifeWords(text), text).not.toEqual([]);
   });
 
+  test("things swept away in English are nobody, as long as nobody else is named", () => {
+    for (const text of [
+      "Seven market stalls and a wooden fence were swept away by the river, all of them empty. Nobody is hurt.",
+      "two wooden kiosks were washed away and four fishing boats are broken. Nobody is hurt, nobody is missing",
+      "the shop was washed away",
+      "last night all the sheds and huts have been swept away",
+      "Rice fields washed away, 3 hectares",
+      "eleven chickens and two goats were swept away",
+      "the cattle were swept away",
+      "our stalls were swept away pak. 40 people are at the school",
+    ])
+      expect(lifeWords(text), text).toEqual([]);
+    for (const text of [
+      "my father and my shop were swept away",
+      "my father my shop were swept away",
+      "the shop owner was swept away",
+      "the shop keeper was swept away",
+      "a guest at my shop was swept away",
+      "guests crossing bridges were swept away",
+      "boats and stalls were swept away",
+      "two tents were swept away",
+      "my stall was swept away with my son",
+      "my stall was swept away, two people were in it",
+      "my stall was swept away and someone too",
+      "stalls were swept away ibu saya juga",
+      "my shop is missing",
+    ])
+      expect(lifeWords(text), text).not.toEqual([]);
+  });
+
   test("a birth is at risk in a disaster, or where help is called for", () => {
     const words =
       "banjir rob air longsor gempa tsunami kebakaran api angin badai erupsi meletus lahar putus ngungsi mengungsi tolong";
@@ -2015,6 +2045,9 @@ describe("how long a message takes to read", () => {
       "kalau bisa ada ",
       "takut ada anak hanyut ",
       "nenek hanyut tahun lalu ",
+      "stalls ",
+      "market stalls and ",
+      "stalls swept away ",
     ]) {
       const begun = performance.now();
       lifeWords(line.repeat(2_700).slice(0, 8_000));

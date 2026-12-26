@@ -764,6 +764,25 @@ function isAlmost(before: string, text: string): boolean {
   return end >= 0 && !HOLDS_ON.test(text.slice(end)) && !/\btolong\b/.test(text);
 }
 
+// "Seven market stalls and a wooden fence were swept away by the river" tells of things alone: they stand to the last word
+// before it, and the sentence goes on with nobody. "The shop owner was swept away" and "my stall was swept away, my son was
+// in it" tell of someone.
+const SWEPT_THINGS = anyOf(
+  "houses?|kiosks?|stalls?|shops?|sheds?|huts?|fences?|roads?|bridges?|cars?|motorbikes?|trees?|crops?|fields?",
+  "cows?|chickens?|goats?|ducks?|pigs?|buffalo(?:es)?|sheep|cattle|livestock|animals?",
+);
+const SOMEONE_SWEPT = anyOf(
+  OTHERS,
+  "men|women|kids?|boys?|girls?|bab(?:y|ies)|father|mother|mom|dad|parents?|sons?|daughters?|wife|husband|brothers?|sisters?",
+  "uncle|aunt|grand\\p{L}+|famil(?:y|ies)|friends?|neighbou?rs?|some(?:one|body)|with|in|inside",
+);
+const ONLY_THINGS = new RegExp(
+  `^ *(?:(?:(?!(?:${SWEPT_THINGS}|${SOMEONE_SWEPT}|and|at|on|by|near|from|under|behind|of|for|to|\\p{L}+ing)\\b)[\\p{L}\\p{N}]+ ){0,4}` +
+    `${SWEPT_THINGS} (?:and )?)+(?:(?:was|were|is|are|got|has|have|been|all|also|just) )*(?:swept|washed) away$`,
+  "u",
+);
+const GOES_ON_WITH = new RegExp(`^[^.;:!?]*\\b(?!(?:pak|bu|bang|mas|mbak)\\b)${SOMEONE_SWEPT}\\b`, "u");
+
 // Someone on foot, and not the road: "nenek ga bisa jalan", "bapak saya jalan ke sawah".
 const WALKS = new RegExp(
   "(\\b(?:bisa|bs|kuat|susah|sulit|lagi|lg|sedang|sambil|habis|abis) )jalan\\b(?! (?:raya|desa))|\\bjalan( (?:kaki|pulang))\\b" +
@@ -848,6 +867,7 @@ function heardIn(message: string): readonly LifeWords[] {
     if (breathless && isHaze() && !isKnownWho() && !HELP.test(text) && (told.some(isMany) || !/\btolong\b/.test(text)))
       return [];
     if ((away ?? still) && isEvacuated(text, before, next)) return [];
+    if (ONLY_THINGS.test(before + match[0]) && !GOES_ON_WITH.test(after)) return [];
     const sofar = text.slice(0, match.index);
     if (!word.held && isFeared(sofar, after)) return [];
     const mightBe = () => isFeared(sofar, after.replace(ASKS_A_THING, ","), MIGHT_BE);
