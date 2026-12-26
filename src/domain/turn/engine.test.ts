@@ -207,7 +207,7 @@ describe("a turn", () => {
     const from = draft(placed);
     const moved = next(from, { kind: "answer", answer: { optionIds: ["flood"], values: {} }, village: null });
     expect(moved.question).toEqual({ kind: "choice", fieldId: "hazardSubtype" });
-    expect(moved.draft.backStack).toEqual([{ state: "asking", content: from.content, asked: {} }]);
+    expect(moved.draft.backStack).toEqual([{ state: "asking", content: from.content, asked: {}, tapped: true }]);
     const back = next(moved.draft, { kind: "back" });
     expect(back.question).toEqual({ kind: "choice", fieldId: "hazardType" });
     expect(back.draft.content.states.hazardType).toBeUndefined();

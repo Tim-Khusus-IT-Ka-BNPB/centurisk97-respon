@@ -21,6 +21,8 @@ export type DraftSnapshot = {
   readonly asked: AskedCounts;
   // The last history line before the step this snapshot undoes; kept by the service.
   readonly transcriptSeq?: number;
+  // The step it undoes was a tap, with nothing typed in the chat nor in a box.
+  readonly tapped?: true;
 };
 
 export type TurnDraft = DraftSnapshot & {
@@ -88,10 +90,11 @@ function settle(draft: TurnDraft, notices: TurnNotice[]): TurnOutcome {
 }
 
 // A step back never asks again whether to cancel: words typed at that question are undone at the one under it.
-function remembered(draft: TurnDraft, content: DraftContent): TurnDraft {
+function remembered(draft: TurnDraft, content: DraftContent, isTap = false): TurnDraft {
   const { overlay } = draft.content;
   const before = overlay?.kind === "cancelConfirm" ? { ...draft.content, overlay: null } : draft.content;
-  const snapshot: DraftSnapshot = { state: draft.state, content: before, asked: draft.asked };
+  const { state, asked } = draft;
+  const snapshot: DraftSnapshot = { state, content: before, asked, ...(isTap ? { tapped: true } : {}) };
   return { ...draft, content, backStack: [...draft.backStack, snapshot].slice(-BACK_STEPS) };
 }
 
@@ -127,12 +130,13 @@ function refuse(draft: TurnDraft, topic: TopicVerdict, counts = true, beside: Tu
 }
 
 // Once a typed message left a report ringing, no later one ends that, whatever it says: an officer does. News rings by
-// what the sent report did not hold.
-function ringsOn({ content: before }: TurnDraft, outcome: TurnOutcome): TurnOutcome {
+// what the sent report did not hold. But a typed "kembali" takes back a wrong tap as the button does: no word told of it.
+function ringsOn({ content: before, backStack }: TurnDraft, input: TurnInput, outcome: TurnOutcome): TurnOutcome {
   const rings = ({ states }: DraftContent) => riskTold(before.followUp?.base ?? {}, states);
   if (outcome.kind !== "next") return outcome;
   const { draft } = outcome;
-  const isLeft = before.lifeHeard || (rings(before) && !rings(draft.content));
+  const undoesTap = input.kind === "back" && backStack.at(-1)?.tapped === true;
+  const isLeft = before.lifeHeard || (!undoesTap && rings(before) && !rings(draft.content));
   return isLeft ? { ...outcome, draft: { ...draft, content: { ...draft.content, lifeHeard: true } } } : outcome;
 }
 
@@ -140,7 +144,7 @@ function ringsOn({ content: before }: TurnDraft, outcome: TurnOutcome): TurnOutc
 // everything about what comes next is decided here.
 export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerContext): TurnOutcome {
   const outcome = take(draft, input, context);
-  return context.typed || input.kind === "story" ? ringsOn(draft, outcome) : outcome;
+  return context.typed || input.kind === "story" ? ringsOn(draft, input, outcome) : outcome;
 }
 
 function take(draft: TurnDraft, input: TurnInput, context: AnswerContext): TurnOutcome {
@@ -220,7 +224,8 @@ function take(draft: TurnDraft, input: TurnInput, context: AnswerContext): TurnO
       if (result.kind !== "applied") return result;
       // A tap that tells of a life at risk brings 112 at once, as words do. The guided steps carry warnings of their own.
       const risk = riskTold(draft.content.states, result.content.states);
-      return settle(remembered(draft, result.content), risk ? [{ kind: "lifeLine" }] : []);
+      const isTap = !context.typed && Object.values(input.answer.values).every((typed) => typed.trim() === "");
+      return settle(remembered(draft, result.content, isTap), risk ? [{ kind: "lifeLine" }] : []);
     }
   }
 }

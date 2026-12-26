@@ -32,7 +32,14 @@ import { countOf, type FieldState, type FieldStates } from "../fieldState";
 import type { FieldId } from "../fields/catalogue";
 import { templateParse } from "../templateParse";
 import { type DraftContent, questionFields } from "./content";
-import { currentQuestion, runTurn, type TurnDraft, type TurnOutcome } from "./engine";
+import {
+  currentQuestion,
+  type DraftSnapshot,
+  runTurn,
+  type TurnDraft,
+  type TurnInput,
+  type TurnOutcome,
+} from "./engine";
 
 // Once a typed message left a report ringing, no later one ends that: what is said after a danger, what it leaves of the
 // answers, and that it still rings.
@@ -103,6 +110,53 @@ describe("a danger told, and what is said after it", () => {
     // Refused, it is as it was.
     const heard = draft(placed, {}, { lifeHeard: true });
     expect(runTurn(heard, { kind: "back" }, { ...context, typed: true })).toMatchObject({ kind: "backRefused" });
+  });
+
+  test("a tap undone by a typed kembali takes back what it told, as the button does, and no more than that", () => {
+    const { trapped: _, ...unasked } = answered;
+    const asks = draft({ ...unasked, victims: tapped("yes") });
+    expect(currentQuestion(asks)).toEqual({ kind: "choice", fieldId: "trapped" });
+    const turn = (from: TurnDraft, input: TurnInput, typed: boolean) =>
+      (runTurn(from, input, { ...context, typed }) as Extract<TurnOutcome, { kind: "next" }>).draft;
+    const press = (id: string): TurnInput => ({
+      kind: "answer",
+      answer: { optionIds: [id], values: {} },
+      village: null,
+    });
+    const back: TurnInput = { kind: "back" };
+    const wrong = turn(asks, press("seen"), false);
+    expect(rings(wrong.content)).toBe(true);
+    for (const typed of [true, false]) {
+      const undone = turn(wrong, back, typed);
+      expect(undone.content).not.toHaveProperty("lifeHeard");
+      const right = turn(undone, press("noneKnown"), false);
+      expect(right.content.states.trapped).toMatchObject({ state: "none" });
+      expect(rings(right.content)).toBe(false);
+    }
+    // After a line of nobody in danger, each "kembali" undoes its own step.
+    const later = turn(wrong, story("banjir dari tadi pagi"), true);
+    expect(rings(turn(later, back, true).content)).toBe(true);
+    expect(rings(turn(turn(later, back, true), back, true).content)).toBe(false);
+    // A figure typed in a box was typed, and an empty box was not.
+    const known = { ...answered, victims: tapped("yes"), missing: unknown };
+    const form = draft(known, {}, { overlay: { kind: "edit", groupId: "victims", done: ["victims"] } });
+    expect(currentQuestion(form)).toMatchObject({ kind: "numberForm" });
+    const boxed = (missing: string): TurnInput => ({
+      kind: "answer",
+      answer: { optionIds: [], values: { missing, dead: " " } },
+      village: null,
+    });
+    expect(rings(turn(turn(form, boxed("2"), false), back, true).content)).toBe(true);
+    expect(turn(form, boxed(""), false).backStack.at(-1)).toHaveProperty("tapped", true);
+    // The same button typed is a typed word, and so is a step stored before it was told which it was.
+    const { tapped: __, ...unmarked } = wrong.backStack.at(-1) as DraftSnapshot;
+    for (const from of [turn(asks, press("seen"), true), { ...wrong, backStack: [unmarked] }])
+      expect(rings(turn(from, back, true).content)).toBe(true);
+    // And what was heard in words before the tap rings on.
+    const heard = turn({ ...asks, content: { ...asks.content, lifeHeard: true } }, press("seen"), false);
+    expect(rings(turn(heard, back, true).content)).toBe(true);
+    const told = turn(turn(asks, story(...lost), true), press("seen"), false);
+    expect(rings(turn(told, back, true).content)).toBe(true);
   });
 
   test("who needed a doctor is told to be treated as before, and it rings on", () => {
