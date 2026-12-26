@@ -198,6 +198,40 @@ describe("model answer kept only where the reporter's words support it", () => {
     });
   });
 
+  test("in a correction a none told in one breath with a figure is no none", () => {
+    const read = (quote: string) =>
+      validateExtraction({ fields: [{ field: "missing", value: "0", quote }], correction: true }, said(quote), "flood")
+        .fields;
+    for (const quote of ["ada 2 rumah roboh, tidak ada yang hilang", "tidak ada yang hilang. 2 luka", "yang hilang 0"])
+      expect(read(quote), quote).toEqual({ missing: count(0, quote) });
+    for (const quote of ["yang hilang 3 tidak ada", "tidak ada 2 yang hilang", "2 roboh, yang hilang 3 itu tidak ada"])
+      expect(read(quote), quote).toEqual({});
+  });
+
+  test("a figure refused is never made good from the one beside it: that one may be of others", () => {
+    const quote = "yang meninggal 3, yang hilang bukan 2";
+    const fields = [{ field: "missing", value: "2", quote }];
+    expect(validateExtraction({ fields, correction: true }, said(quote), "flood").fields).toEqual({});
+  });
+
+  test("a none told beside the figure it takes back is kept, and never one that leaves the figure out", () => {
+    const quote = "yang meninggal ga ada, yg 4 tadi salah";
+    const rendered = "yang meninggal tidak ada, yang 4 tadi salah";
+    const read = (value: string, words = quote, quoteIndonesian = rendered, correction = true) =>
+      validateExtraction(
+        { fields: [{ field: "dead", value, quote: words, quoteIndonesian }], correction },
+        said(words),
+        "earthquake",
+      ).fields;
+    expect(read("0")).toEqual({ dead: count(0, quote, rendered) });
+    expect(read("4")).toEqual({});
+    expect(read("0", quote, rendered, false)).toEqual({});
+    expect(read("5", "4 niha si mate", "5 orang meninggal")).toEqual({});
+    expect(read("0", "5 niha si taya", "tidak ada yang hilang")).toEqual({});
+    expect(read("0", "5 niha si taya", "5 orang tidak ada")).toEqual({});
+    expect(read("0", "5 niha si taya", "5 orang tidak ada", false)).toEqual({});
+  });
+
   test("a count in another language is read through its Indonesian, and by its own digits too", () => {
     const read = (quote: string, quoteIndonesian: string, value = "30", message = quote) =>
       fieldsOnly([{ field: "housesFlooded", value, quote, quoteIndonesian }], message);

@@ -69,12 +69,17 @@ type Item = {
 } | null;
 type Guess = { readonly hazardType?: unknown; readonly subtype?: unknown; readonly confidence?: unknown } | null;
 
+// In a correction a figure told in one breath with the none may be the one refused, or the one that stands: "yang
+// hilang 3 tidak ada", "tidak ada 2 yang hilang". It is no none then.
+const leavesNone = (text: string): boolean =>
+  NEGATION.test(text)
+    ? text.split(/[,.;]/).some((part) => NEGATION.test(part) && findNumbers(part).size === 0)
+    : findNumbers(text).size === 0 && TAKEN_BACK.test(text);
+
 // The half of a correction that is not so states no figure: "3, bukan 2".
 const states = (text: string, count: number, correction: boolean) =>
   count === 0
-    ? findNumbers(text).has(0) ||
-      NEGATION.test(text) ||
-      (correction && findNumbers(text).size === 0 && TAKEN_BACK.test(text))
+    ? findNumbers(text).has(0) || (correction ? leavesNone(text) : NEGATION.test(text))
     : findNumbers(withoutRefused(text)).has(count);
 
 // A figure in digits, but not the 2 of "rumah2".
@@ -82,7 +87,8 @@ const DIGITS = /(?<!\p{L})\d/u;
 
 // A count is kept only when its words state it: the number, or a none said with a negation. Words with a rendering are
 // read through it alone, as half of a number in another language may be one in Indonesian ("dua blas", "telung puluh
-// lima"). Digits of their own must state it too.
+// lima"). Digits of their own must state it too, unless a correction's Indonesian tells of none beside them: "yang
+// meninggal tidak ada, yang 4 tadi salah".
 function quotedCount(
   value: string,
   quote: string,
@@ -93,8 +99,11 @@ function quotedCount(
   if (!/^\d+$/.test(value)) return null;
   const count = Number(value);
   if (count > max) return null;
-  if ((translation === null || DIGITS.test(quote)) && !states(quote, count, correction)) return null;
-  return translation === null || states(folded(translation), count, correction) ? count : null;
+  if (translation === null) return states(quote, count, correction) ? count : null;
+  const rendered = folded(translation);
+  if (!states(rendered, count, correction)) return null;
+  const besideNone = correction && count === 0 && DIGITS.test(rendered);
+  return DIGITS.test(quote) && !besideNone && !states(quote, count, correction) ? null : count;
 }
 
 // A none that stands in the rendering alone, beside a death or a loss in the reporter's own words: "ofa niha si mate"
