@@ -681,3 +681,21 @@ export function victimWords(message: string): string | null {
   }
   return null;
 }
+
+// Attacked, held or no longer wanting to live is no disaster to report, and still someone who needs help at once.
+const IN_PERIL = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:(?:mem|nge)?bunuh (?:diri|${SELF}|${OTHERS})${ENDING}|(?:mengakhiri|akhiri) hidup|kdrt` +
+    "|di ?(?:bunuh|sekap|sandera|culik|perkosa|rampok|begal|todong|tusuk|bacok|tembak|aniaya|siksa|pukul(?:i|in))" +
+    "|(?:ingin|pengen|pingin|pengin) mati|mau mati (?:aja|saja)|kill(?:ing)? (?:me|us|myself)|want to die)(?!\\p{L})",
+  "u",
+);
+const isCry = listed("tolong(?:in|i|lah)?|tulung(?:i)?|help|sos|selamatkan|selametin|selamatin");
+const isWithCry = listed(SELF, "me|us|minta|mohon|butuh|please|pls|cepat|cepetan|segera|darurat|gawat|bahaya|dalam");
+// "Tolong saya", "tolong tolong pak", "help me", and nothing else told. A lone "tolong" only says please.
+function isBareCry(text: string): boolean {
+  const words = wordsOf(text).filter((word) => !isAddress(word));
+  const told = words.length + (text.includes("!") ? 1 : 0);
+  return told > 1 && words.some(isCry) && words.every((word) => isCry(word) || isWithCry(word));
+}
+// Whether 112 belongs under the answer to a message that is no report.
+export const asksForHelpNow = (text: string): boolean => IN_PERIL.test(folded(text)) || isBareCry(text);

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lifeWords, saidNow, victimWords } from "./lifeWords";
+import { asksForHelpNow, lifeWords, saidNow, victimWords } from "./lifeWords";
 
 describe("words of a life at risk, read by code", () => {
   test.each([
@@ -1498,5 +1498,55 @@ describe("words of people hurt or of victims, with no life at risk", () => {
     "banjir",
   ])("%s tells of none", (line) => {
     expect(victimWords(line)).toBeNull();
+  });
+});
+
+describe("someone who needs help at once, in words that are no report", () => {
+  test.each([
+    "tolong pak ada orang mau bunuh saya di rumah",
+    "gue udah ga kuat mau bunuh diri aja",
+    "suami saya mau membunuh anaknya",
+    "dia mau ngebunuh saya",
+    "saya mau dibunuh",
+    "saya mau di bunuh",
+    "SAYA DISEKAP",
+    "kami disandera",
+    "adik saya diperkosa",
+    "saya dirampok",
+    "saya dipukuli suami",
+    "saya korban kdrt",
+    "mau mengakhiri hidup",
+    "saya pengen mati",
+    "mau mati aja rasanya",
+    "he wants to kill me",
+    "i want to die",
+    "tolong saya",
+    "tolong kami pak",
+    "tolong tolong",
+    "minta tolong",
+    "TOLONG!!!",
+    "help me please",
+  ])("%s asks for it", (line) => {
+    expect(asksForHelpNow(line)).toBe(true);
+  });
+
+  test.each([
+    "halo",
+    "halo!",
+    "tolong",
+    "tolong pak",
+    "saya",
+    "saya mohon",
+    "tolong buatkan puisi",
+    "tolong buatkan puisi!",
+    "tolong saya mau tanya jadwal kereta",
+    "hp saya mau mati",
+    "mati lampu",
+    "bunuh nyamuk",
+    "film pembunuh diri",
+    "membunuh waktu",
+    "dibunuhan",
+  ])("%s does not", (line) => {
+    expect(asksForHelpNow(line)).toBe(false);
   });
 });
