@@ -20,12 +20,12 @@ import { type MaskedText, withoutTokens } from "../masking";
 import { isCorrecting, refusedFields, tellsMoreOf, templateParse, withoutRefused } from "../templateParse";
 import { folded, spoken, tidy, wordsOf } from "../text";
 import { type TopicVerdict, topicGate } from "../topicGate";
-import { RISK_COUNTS, toldUnhurt } from "../triage";
+import { RISK_COUNTS } from "../triage";
 import { versionChanges } from "../versions";
 import { type DraftContent, type Question, questionFields } from "./content";
 import { figurePutRight, tellsByNow, tellsOfDead, tellsOfDeadAlone } from "./figures";
 import { type AnswerContext, chronologyWithWords, noteOf } from "./forms";
-import { foundOf, isOfMissing, onlyMissing, saysFound } from "./found";
+import { foundOf, isOfDanger, isOfMissing, onlyMissing, saysAllSafe, saysFound } from "./found";
 import { nextQuestion } from "./next";
 
 export type FreeTextKind =
@@ -227,6 +227,13 @@ const RESCUE_NEEDED: Readonly<Partial<Record<FieldId, readonly string[]>>> = {
   trapped: ["seen", "heardOf"],
   medicalHelp: ["seriousInjuries", "suddenIllness", "both"],
 };
+
+// "Tidak ada korban", and not "belum ada korban", which is so far, nor "tidak ada korban jiwa", which is of the dead alone.
+function saysUnhurt(victims: QuotedValue | undefined): boolean {
+  if (victims === undefined || storyState("victims", victims).state !== "none") return false;
+  const words = victims.translation ?? victims.quote;
+  return !/\b(?:belum|blm|blom)\b/.test(folded(words)) && !tellsOfDeadAlone(words);
+}
 
 const needsRescue = (id: FieldId, state: FieldState | undefined) =>
   state?.state === "value" && RESCUE_NEEDED[id]?.includes(state.value as string) === true;
@@ -520,14 +527,23 @@ export function applyStory(
   const isHeard = extraction.lifeAtRisk || moreAtRisk;
   // "Belum ada korban" says nothing of a danger told of later: whether anyone is hurt is asked once more. A sent
   // report keeps it, as its news rings by itself.
-  if (isHeard && !base && !extraction.fields.victims && toldUnhurt(now)) delete now.victims;
+  if (isHeard && !base && !extraction.fields.victims && now.victims?.state === "none" && "quote" in now.victims)
+    delete now.victims;
+  // All are safe, or nobody is hurt and no Ya tells of anyone: with no danger in these words, the one told before is
+  // over. Beside a danger, or as nobody yet, it says nothing of that.
+  const isDanger = isHeard || lifeWords(words).length > 0;
+  const allSafe = !isDanger && saysAllSafe(words);
+  const unhurt = !isDanger && saysUnhurt(extraction.fields.victims) && content.states.victims?.state !== "value";
+  if (allSafe && needsRescue("trapped", now.trapped))
+    now.trapped = { state: "none", ...quoted(message, words === message ? null : words) };
   // The missing are found and no other danger is told: a Ya told of them alone is asked once more, and what was heard
   // of them alone rings no longer.
-  const isOver =
-    !isHeard && now.missing?.state === "none" && (saysFound(words) || correction) && tellsVictims(now) === undefined;
-  const asksAgain = isOver && now.victims?.state === "value" && isOfMissing(now.victims);
+  const areBack = !isHeard && now.missing?.state === "none" && (saysFound(words) || correction);
+  const isOver = (areBack || allSafe) && tellsVictims(now) === undefined;
+  const ofNobodyHurt = allSafe ? isOfDanger(now.victims) : isOfMissing(now.victims);
+  const asksAgain = isOver && now.victims?.state === "value" && ofNobodyHurt;
   if (asksAgain) delete now.victims;
-  const isCalm = isOver && heardMissing === true && now.victims?.state !== "value";
+  const isCalm = allSafe || unhurt || (isOver && heardMissing === true && now.victims?.state !== "value");
   const aboutMissing = isHeard ? onlyMissing(words) && (!lifeHeard || heardMissing === true) : heardMissing === true;
   let kept: Pick<DraftContent, "timeRead"> = {};
   const typed = { atMs: context.nowMs, quote: message };

@@ -2,8 +2,9 @@ import { describe, expect, test } from "vitest";
 import { draft, floodSummary, next, placed, story, tapped, unknown } from "../../testing/turn";
 import type { Extraction, QuotedValue } from "../extraction";
 import type { FieldState, FieldStates } from "../fieldState";
+import { lifeAtRiskOf } from "../triage";
 import type { DraftContent } from "./content";
-import { foundOf, isOfMissing, onlyMissing, saysFound } from "./found";
+import { foundOf, isOfDanger, isOfMissing, onlyMissing, saysAllSafe, saysFound } from "./found";
 
 const count = (figure: number, quote: string): QuotedValue => ({
   kind: "count",
@@ -302,5 +303,145 @@ describe("told in the chat", () => {
     expect(calm.draft.content.emergency).toEqual({ victims: null });
     expect(calm.question).toEqual({ kind: "emergencyVictims" });
     expect(next(emergency, story("air surut")).draft.content.emergency).toEqual({ victims: "yes" });
+  });
+});
+
+describe("everyone is safe", () => {
+  test.each([
+    "semua sudah selamat, sudah dievakuasi",
+    "alhamdulillah semuanya selamat pak",
+    "semua warga udah dievakuasi",
+    "semua org sdh ngungsi",
+    "semua dalam keadaan selamat",
+    "selamat semua",
+    "sudah diselamatkan semuanya",
+    "kami di posko. Semua aman",
+    "semua sudah dievakuasi, air masih tinggi",
+    "tidak ada korban, semua selamat",
+  ])("%s", (words) => {
+    expect(saysAllSafe(words)).toBe(true);
+  });
+
+  test.each([
+    "sudah dievakuasi",
+    "semua warga dievakuasi",
+    "semua mau dievakuasi",
+    "kami semua sudah aman",
+    "keluarga saya semua sudah selamat",
+    "keluarganya aman semua",
+    "rumah semua aman",
+    "semua rumah aman",
+    "semua selamat kecuali nenek",
+    "semua sudah dievakuasi, tinggal 2 orang",
+    "yang lain semua selamat",
+    "semua sudah keluar, nenek masih di dalam",
+    "semua sudah keluar, bapak belum",
+    "semoga semua selamat",
+    "tolong biar semua selamat",
+    "apakah semua selamat",
+    "semua sudah selamat?",
+    "warga semuanya ga selamat",
+  ])("not in %s", (words) => {
+    expect(saysAllSafe(words)).toBe(false);
+  });
+
+  test("a long line is read at once", () => {
+    const begun = performance.now();
+    for (const word of ["semua ", "semua sudah ", "sudah ", "semua warga orang ", "selamat ", "masih "])
+      saysAllSafe(word.repeat(4000));
+    expect(performance.now() - begun).toBeLessThan(500);
+  });
+
+  test("a Ya told of a danger alone, and one that tells of someone hurt", () => {
+    expect(isOfDanger(quoted("yes", "nenek terjebak di atap"))).toBe(true);
+    expect(isOfDanger(quoted("yes", "nenek terjebak dan luka"))).toBe(false);
+    const banjar = { state: "value", value: "yes", origin: "quote", quote: "nini tejabak", translation: "" } as const;
+    expect(isOfDanger({ ...banjar, translation: "nenek terjebak dan luka" })).toBe(false);
+    expect(isOfDanger(tapped("yes"))).toBe(false);
+    expect(isOfDanger(undefined)).toBe(false);
+  });
+});
+
+describe("a danger told, and whether it is over", () => {
+  const told = (from: Partial<DraftContent>, words: string, extraction: Partial<Extraction> = {}) =>
+    next(
+      draft({ ...placed, ...from.states }, {}, { ...from, states: { ...placed, ...from.states } }),
+      story(words, extraction),
+    ).draft.content;
+  const rings = ({ states, lifeHeard }: DraftContent) => lifeAtRiskOf(states, false, lifeHeard === true);
+  const none = (quote: string, translation: string | null = null): Pick<Extraction, "fields"> => ({
+    fields: { victims: { kind: "options", optionIds: ["noVictims"], quote, translation } },
+  });
+  const plea = "tolong evakuasi kami air sudah sedada";
+  const begun = told({}, plea, { lifeAtRisk: true });
+
+  test("a plea rings though nobody is hurt yet, and a flood told of with nobody hurt does not", () => {
+    const words = `${plea}, belum ada korban`;
+    const both = told({}, words, { lifeAtRisk: true, ...none("belum ada korban") });
+    expect(both.states.victims).toMatchObject({ state: "none" });
+    expect(rings(both)).toBe(true);
+    expect(rings(told({}, "banjir sepinggang, ga ada korban", none("ga ada korban")))).toBe(false);
+  });
+
+  test("it is over once later words say that all are safe, or that nobody is hurt", () => {
+    expect(rings(begun)).toBe(true);
+    // With the SI off too.
+    expect(rings(told(begun, "semua sudah selamat, sudah dievakuasi"))).toBe(false);
+    expect(rings(told(begun, "aman pak, ga ada korban", none("ga ada korban")))).toBe(false);
+    expect(rings(told(begun, "nu cilaka euweuh", none("nu cilaka euweuh", "tidak ada yang celaka")))).toBe(false);
+  });
+
+  test("it still rings where they say less, or tell of another", () => {
+    const tapped = { state: "none", origin: "tappedOption" } as const;
+    expect(rings({ ...begun, states: { ...begun.states, victims: tapped } })).toBe(true);
+    for (const [words, extraction] of [
+      ["air mulai surut", {}],
+      // So far, and of the dead alone.
+      ["blm ada korban", none("blm ada korban")],
+      ["ga ada korban jiwa", none("ga ada korban jiwa")],
+      ["acan aya korban", none("acan aya korban", "belum ada korban")],
+      [
+        "ada korban",
+        { fields: { victims: { kind: "options", optionIds: ["yes"], quote: "ada korban", translation: null } } },
+      ],
+      // The SI hears someone in them, or their own words do.
+      ["semua sudah selamat, ada korban", { lifeAtRisk: true }],
+      ["semua sudah selamat, 1 meninggal", {}],
+      ["ga ada korban, 1 hanyut", none("ga ada korban")],
+    ] as const)
+      expect(rings(told(begun, words, extraction as Partial<Extraction>)), words).toBe(true);
+  });
+
+  test("a Ya told of the danger stands until all are safe, and is then asked once more, as is who is trapped", () => {
+    const quote = "nenek saya terjebak di atap";
+    const held = { victims: quoted("yes", quote), trapped: quoted("seen", quote) };
+    const caught: Partial<DraftContent> = { states: held, lifeHeard: true };
+    // "Keluarga kami aman" may be said beside a neighbour who is not.
+    const ours = told(caught, "keluarga kami ga ada korban", none("keluarga kami ga ada korban"));
+    expect(ours).toMatchObject({ lifeHeard: true, states: held });
+    const words = "semua sudah selamat, sudah dievakuasi";
+    const over = told(caught, words);
+    expect(over).not.toHaveProperty("lifeHeard");
+    expect(over.states).not.toHaveProperty("victims");
+    expect(over.states.trapped).toEqual({ state: "none", origin: "quote", quote: words });
+    expect(rings(over)).toBe(false);
+    const sunda = told(caught, "kabeh geus salamet", { indonesian: "semua sudah selamat" });
+    expect(sunda.states.trapped).toEqual({
+      state: "none",
+      origin: "quote",
+      quote: "kabeh geus salamet",
+      translation: "semua sudah selamat",
+    });
+    // Someone hurt, missing or dead stays told, and rings by that.
+    for (const other of [{ injured: quoted(2, "2 luka") }, { missing: quoted(1, "1 hanyut") }]) {
+      const left = told({ states: { ...held, ...other }, lifeHeard: true }, words);
+      expect(left.states).toMatchObject({ victims: held.victims, ...other });
+      expect(rings(left)).toBe(true);
+    }
+    const hurt = { ...held, victims: quoted("yes", "nenek terjebak dan luka") };
+    expect(told({ states: hurt, lifeHeard: true }, words).states.victims).toEqual(hurt.victims);
+    // Nobody known to be trapped says it already.
+    const known = { ...held, trapped: { state: "none", origin: "tappedOption" } as const };
+    expect(told({ states: known, lifeHeard: true }, words).states.trapped).toEqual(known.trapped);
   });
 });

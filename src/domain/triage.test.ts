@@ -211,17 +211,16 @@ describe("signals read from the report", () => {
     expect(lifeAtRiskOf({ chronology: chronology(["houses", "newCracksNotMoving"]) }, false)).toBe(false);
   });
 
-  test("someone in danger whom the AI heard is one by itself, unless the story's own words say nobody is hurt", () => {
-    const told = { state: "none", origin: "quote", quote: "semua berhasil lari" } as const;
+  test("someone in danger whom the AI heard is one by itself, though nobody is hurt yet", () => {
+    const told = { state: "none", origin: "quote", quote: "belum ada korban" } as const;
     const unhurt = { state: "none", origin: "tappedOption" } as const;
     const unknown = { state: "confirmedUnknown", origin: "quote", quote: "belum tahu" } as const;
-    for (const states of [{}, { victims: value("yes") }, { victims: unhurt }, { victims: unknown }]) {
+    for (const victims of [undefined, value("yes"), told, unhurt, unknown]) {
+      const states = victims === undefined ? {} : { victims };
       expect(lifeAtRiskOf(states, false, true)).toBe(true);
       expect(lifeAtRiskOf(states, false, false)).toBe(false);
       expect(lifeAtRiskOf(states, false)).toBe(false);
     }
-    expect(lifeAtRiskOf({ victims: told }, false, true)).toBe(false);
-    expect(lifeAtRiskOf({ victims: told, trapped: value("seen") }, false, true)).toBe(true);
   });
 
   test("a landslide told still growing is one; no other kind is by that alone", () => {

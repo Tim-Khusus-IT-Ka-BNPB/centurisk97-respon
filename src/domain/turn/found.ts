@@ -47,3 +47,25 @@ export const onlyMissing = (words: string): boolean =>
 // "Ada korban? Ya", told in words of the missing alone.
 export const isOfMissing = (victims: FieldState | undefined): boolean =>
   victims !== undefined && "quote" in victims && onlyMissing(victims.translation ?? victims.quote);
+
+const DONE = "sudah|udah|udh|sdh|telah|berhasil";
+const SAFE = `(?:selamat|aman|(?<=\\b(?:${DONE}) )(?:dievakuasi|diselamatkan|dikeluarkan|keluar|mengungsi|ngungsi|tertolong))`;
+const ALL_SAFE = new RegExp(
+  `\\bsemua(?:nya)? (?:(?:warga|orang|org|korban|penghuni|penduduk|${DONE}|dalam|keadaan|kondisi) )*${SAFE}\\b|\\b${SAFE} semua(?:nya)?\\b`,
+);
+// "Kami semua selamat" says nothing of the neighbours, and "rumah semua aman" is of no one.
+const NOT_EVERYONE =
+  /\b(?:kami|kita|saya|aku|(?:se)?keluarga|rumah|rmh|barang|harta|motor|mobil|ternak|sapi|kambing)(?:nya|ku)?\b/;
+// Someone left out, or no more than a hope or a plea: "semua selamat kecuali nenek", "semoga semua selamat".
+const NOT_SO_SAFE =
+  /\b(?:belum|blm|blom|tidak(?! ada korban)|(?<!\b(?:air|banjir|hujan)(?:nya)? )(?:masih|msh)|kecuali|selain|tinggal|sisa(?:nya)?|lain(?:nya)?|semoga|moga|biar|supaya|agar|harap|doa(?:kan)?|harus|mohon|tolong|minta|butuh|kalau|kalo|klo|jika|apa(?:kah)?|hampir)\b/;
+
+// "Semua sudah selamat, sudah dievakuasi": nobody is in danger any more, whoever it was told of.
+export const saysAllSafe = (words: string): boolean =>
+  !words.includes("?") &&
+  !NOT_SO_SAFE.test(spoken(words)) &&
+  words.split(CLAUSE).some((clause) => ALL_SAFE.test(spoken(clause)) && !NOT_EVERYONE.test(spoken(clause)));
+
+// "Ada korban? Ya", told in words of a danger and of nobody hurt.
+export const isOfDanger = (victims: FieldState | undefined): boolean =>
+  victims !== undefined && "quote" in victims && victimWords(victims.translation ?? victims.quote) === null;

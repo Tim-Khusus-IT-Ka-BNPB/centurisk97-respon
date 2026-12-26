@@ -190,15 +190,10 @@ export const riskTold = (before: FieldStates, after: FieldStates): boolean =>
       (countOf(after[id]) ?? 0) > (countOf(before[id]) ?? 0),
   );
 
-// The story itself says nobody is hurt: "nyaris tertimbun, tapi semua berhasil lari". A "Tidak ada" tapped does not say
-// it: nobody is hurt yet in a house the water is still filling.
-export const toldUnhurt = ({ victims }: FieldStates): boolean =>
-  victims?.state === "none" && victims.origin === "quote";
-
-// A life at risk, as the report tells it: the emergency path, or any of the above. Someone in danger now whom the AI
-// heard is one by itself, as in news.
+// A life at risk, as the report tells it: the emergency path, someone in danger now whom the AI heard, as in news, or any
+// of the above. Nobody hurt yet, told or tapped, says nothing of a house the water is still filling.
 export const lifeAtRiskOf = (states: FieldStates, emergency: boolean, heard = false): boolean =>
-  emergency || (heard && !toldUnhurt(states)) || riskTold({}, states);
+  emergency || heard || riskTold({}, states);
 
 type SentPhoto = { readonly badge: string; readonly far: boolean; readonly doubts: readonly string[] };
 
