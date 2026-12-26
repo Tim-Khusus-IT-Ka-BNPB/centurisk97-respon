@@ -180,10 +180,27 @@ describe("a story applied", () => {
       "Air naik. dua rumah roboh, tadi laporan kami.",
     );
     // A time says nothing of what else is told beside it, in its own clause or another.
-    for (const text of ["kemarin sore air masuk masjid", "kejadiannya kemarin jam 9 malam, jembatan putus total"])
+    for (const text of [
+      "kemarin sore air masuk masjid",
+      "tadi pagi rt05",
+      "kejadiannya kemarin jam 9 malam, jembatan putus total",
+    ])
       expect(onSummary(text), text).toBe(`Air naik. ${text}.`);
-    for (const text of ["kejadiannya kemarin jam 9 malam", "ralat, waktunya kemarin sekitar jam 9 malam"])
+    for (const text of [
+      "kejadiannya kemarin jam 9 malam",
+      "ralat, waktunya kemarin sekitar jam 9 malam",
+      "kemarin jam 9 malam, lurah",
+    ])
       expect(onSummary(text), text).toBe("Air naik.");
+    // In another language they are judged as they were translated.
+    const sunda = applyStory(
+      { kind: "summary" },
+      { ...EMPTY_CONTENT, states: settled },
+      said("kajadianana kamari peuting"),
+      { ...nothing, indonesian: "kejadiannya kemarin malam" },
+      context,
+    );
+    expect(sunda).toMatchObject({ changed: ["eventTime"], content: { states: { chronology: settled.chronology } } });
     // The answer says it already, and a word or two to Sigap tells nothing.
     for (const text of ["dua rumah roboh", "koreksi, dua rumah roboh bukan tiga"])
       expect(onSummary(text, roofs), text).toBe("Air naik.");

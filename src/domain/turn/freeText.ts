@@ -300,10 +300,10 @@ const HAPPENED = new RegExp(
   `\\b(?:(?:ke|ter)jadi(?:an)?(?:nya)?|waktunya) (?:\\p{L}+ ){0,2}(?:(?:jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\\b|${A_DATE})`,
   "iu",
 );
-const OF_WHEN = /^(?:\d|waktu|(?:ke|ter)jadi|sekitar$|sejak$)/;
+const OF_WHEN = /^(?:\d|waktu|(?:ke|ter)jadi|sekitar|sejak)/;
 const tellsOnlyWhen = (words: string, correction: boolean): boolean =>
   longWords(words).every(
-    (word) => OF_WHEN.test(word) || namesATime(word.replace(/nya$/, "")) || (correction && isCorrecting(word)),
+    (word) => OF_WHEN.test(word) || namesATime(word.split("nya")[0] as string) || (correction && isCorrecting(word)),
   );
 // So does a date told with nothing else: "tanggalnya 23/12/2026". Beside other words it may be of the rain.
 const isDateAlone = (words: string): boolean => WRITTEN_DATE.test(words) && tellsOnlyWhen(words, true);
