@@ -601,7 +601,7 @@ describe("the dead and the missing told after nobody was", () => {
 
 test("a death that only the SI hears, told with no figure after nobody died, leaves how many open", () => {
   const nobody: Told = ["ga ada korban jiwa pak", { fields: { dead: count(0, "ga ada korban jiwa pak") } }];
-  const words = "bapak saya sudah berpulang";
+  const words = "amang nunga monding";
   expect(chat(nobody, [words, { uncounted: ["dead"] }]).states).not.toHaveProperty("dead");
   expect(chat(nobody, [words, { uncounted: ["missing"] }]).states.dead).toMatchObject({ state: "none" });
   const news = told(newsOf(chat(nobody)), [words, { uncounted: ["dead"] }]);

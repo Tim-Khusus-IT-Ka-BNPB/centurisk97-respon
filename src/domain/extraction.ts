@@ -243,11 +243,11 @@ function extractedField(
   return { kind: "options", optionIds, quote, translation };
 }
 
-// The model counts someone, in words of the message that hold no figure, or one that can be read two ways.
+// The model counts someone, in words of the message that do not hold the figure: "kakek umur 70 udah ga ada".
 function isUncounted(item: Item, message: string): boolean {
   const { quote, value } = item as NonNullable<Item>;
   const words = folded(String(quote));
-  return Number(value) > 0 && words !== "" && message.includes(words) && [...findNumbers(words)].every(Number.isNaN);
+  return Number(value) > 0 && words !== "" && message.includes(words) && !findNumbers(words).has(Number(value));
 }
 
 // A model sometimes names the option where the field belongs ("heavyMachinery" for urgentNeeds). The

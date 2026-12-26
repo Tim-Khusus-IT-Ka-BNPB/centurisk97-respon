@@ -439,12 +439,12 @@ test("someone dead or missing told with no figure is told of, and no figure is m
     validateExtraction({ fields: [{ field, value, quote }] }, said(message), "flood");
   expect(of("dead", "1", "bapak saya sudah berpulang")).toEqual({ ...EMPTY, uncounted: ["dead"] });
   expect(of("missing", "2", "suami dan anak saya belum pulang").uncounted).toEqual(["missing"]);
+  expect(of("dead", "1", "kakek umur 70 udah ga ada").uncounted).toEqual(["dead"]);
   // Two or three of them are a figure that can be read two ways.
   expect(of("missing", "3", "ada dua tiga orang hilang")).toEqual({ ...EMPTY, uncounted: ["missing"] });
   expect(of("missing", "5", "ada dua tiga orang hilang").fields).toEqual({});
   for (const told of [
     of("dead", "0", "bapak saya sehat"),
-    of("dead", "2", "ada 3 orang meninggal"),
     of("dead", "1", "sudah berpulang", "bapak saya sehat"),
     of("dead", "1", " ", "bapak saya sehat"),
     of("injured", "1", "bapak saya jatuh"),
