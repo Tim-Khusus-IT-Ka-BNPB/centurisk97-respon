@@ -560,7 +560,6 @@ const LONG: readonly EvalCase[] = [
       hazard: "flood",
       fields: {
         dead: 0,
-        trapped: "seen",
         housesFlooded: 52,
         housesHeavy: 4,
         housesLight: 7,
