@@ -189,7 +189,7 @@ const THINGS = anyOf(
   MOVABLE,
   "rumah|rmh|omah|imah|bangunan|gedung|warung|toko|kios|sekolah|masjid|mushola|musholla|gereja|pura|kandang|gubuk|pasar",
   "jembatan|jalan|jln|tanggul|tembok|dinding|pagar|atap|genteng|pohon|tiang|kabel|sumur|dapur|saluran|selokan|irigasi",
-  "akses|jalur|ruas|lajur|sawah|kebun|ladang|tambak|kolam|lahan|tanaman|padi|listrik(?:na|e)?|lampu(?:na|n?e)?|sinyal|jaringan|internet|pln|pdam|wifi|suara",
+  "akses|jalur|ruas|lajur|sawah|kebun|kebon|ladang|tambak|kolam|lahan|tanaman|padi|listrik(?:na|e)?|lampu(?:na|n?e)?|sinyal|jaringan|internet|pln|pdam|wifi|suara",
   "house|houses|road|bridge",
 );
 const isMovable = listed(MOVABLE);
@@ -200,6 +200,10 @@ const holds = listed(HOLDERS);
 const isSupply = listed("listrik|lampu|sinyal|jaringan|internet|wifi|pln");
 // A whole village that is buried or cut off holds its people.
 const isVillage = listed("kampung|desa|dusun|kelurahan|kota|komplek|perumahan|pulau");
+// The land that the sea takes, "garis pantai sudah hilang 5 meter", and a part of a village's name too. The shore is
+// nobody's own: "abrasi pantai anak saya hilang".
+const isShore = listed("pantai|pante|pesisir|daratan|garis|bibir");
+const isLand = listed("tanah|kuburan|makam");
 // What goes out or goes away by itself: "api sudah mati".
 const passes = listed("banjir|genangan|air|api|asap|kabut|abu|hujan|angin|lumpur");
 // A name after one of these is where it was, or what something was done to: "di jembatan", "air masuk rumah".
@@ -242,7 +246,8 @@ type Word = {
 // Whether a word names a thing (true) or a person (false); null when it names neither.
 function namesThing(word: string | undefined, { held, fades }: Word): boolean | null {
   if (isPerson(word)) return false;
-  return isThing(word) || (isVillage(word) && !held) || (passes(word) && fades) || null;
+  const isGround = isVillage(word) || isShore(word) || isLand(word);
+  return isThing(word) || (isGround && !held) || (passes(word) && fades) || null;
 }
 
 const isNone = listed("tanpa|tiada|gada|gaada");
@@ -260,7 +265,8 @@ const isHeldAt = (words: readonly string[], at: number, { caught, within }: Word
   (holds(words[at - 1]) && (caught || (within && isOther(String(words[at]))) || words[at - 2] === "kebakaran")) ||
   (isVehicle(words[at - 1]) && isAboard(words[at]));
 // "Di desa kami bapak saya": whoever or whatever is named after whose village it is stands for itself.
-const isAnother = (words: readonly string[], at: number): boolean => isSelf(words[at - 1]) && !isSelf(words[at]);
+const isAnother = (words: readonly string[], at: number): boolean =>
+  (isSelf(words[at - 1]) && !isSelf(words[at])) || (isShore(words[at - 1]) && isOther(String(words[at])));
 const isApart = (word: string | undefined, { dies }: Word) => passes(word) && !(dies && isWater(word));
 const goesOut = listed("air|api");
 

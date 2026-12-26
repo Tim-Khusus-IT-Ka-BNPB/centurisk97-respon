@@ -971,6 +971,20 @@ describe("words of a life at risk, read by code", () => {
     "2 orang terjebak air sudah balik deras",
     "2 orang terjebak air sudah balik arah",
     "2 orang terjebak air sudah balik lagi",
+    // At the shore, under the land that slid, or in a village named after either.
+    "anak saya hilang di pantai",
+    "ombak besar di pantai 2 hilang",
+    "di pantai pangandaran ada yg hilang",
+    "pantai losari hilang 2",
+    "abrasi pantai anak saya hilang",
+    "garis pantai anak saya hanyut",
+    "tertimbun tanah 2 orang",
+    "tanah longsor bapak saya hilang",
+    "tanah longsor tertimbun 2",
+    "warga desa tanah datar terjebak",
+    "kampung tanah merah tertimbun longsor",
+    "desa pantai cermin terjebak banjir",
+    "dusun makam tertimbun",
   ])("%s tells of one", (line) => {
     expect(lifeWords(line)).not.toEqual([]);
   });
@@ -1530,6 +1544,21 @@ describe("words of a life at risk, read by code", () => {
     "yang hilang 12 anak sudah ketemu",
     "yang hilang 2, sudah ketemu semua",
     "bapak hanyut udah balik",
+    // The land that the sea takes.
+    "pantai di kampung kami abrasi makin parah bulan ini aja daratan udah ilang 4 meter pohon kelapa pada tumbang butuh karung pasir",
+    "pantai di desa kami abis kemakan ombak tiap tahun minggu ini ilang lagi kira2 4 meter kuburan udah kena 1 musholla miring mau ambruk butuh karung pasir",
+    "pantai kami hilang 4 meter kena ombak",
+    "garis pantai sudah hilang 5 meter",
+    "tanah kami ilang lagi 3 meter",
+    "tanah warga hilang 3 meter",
+    "kuburan hilang kena abrasi",
+    "makam hanyut",
+    "kebon saya hilang",
+    "bibir pantai hilang 2 meter",
+    "bibir hilang",
+    "garis hilang",
+    "pesisir hilang",
+    "pante ilang",
   ])("%s tells of none", (line) => {
     expect(lifeWords(line)).toEqual([]);
   });
