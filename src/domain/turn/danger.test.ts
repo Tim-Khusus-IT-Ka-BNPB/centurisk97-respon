@@ -112,7 +112,22 @@ describe("a danger told, and what is said after it", () => {
           expect(rings(after), `${danger[0]} / ${words}`).toBe(true);
     // Tapped, with nothing heard in words, it takes no less.
     const tappedSeen = summaryOf(draft({ victims: tapped("yes"), trapped: tapped("seen") }).content);
-    expect(told(tappedSeen, [words, hopeful(words)]).states.trapped).toEqual(tapped("seen"));
+    expect(told(tappedSeen, [words, hopeful(words)]).states).toMatchObject({
+      victims: tapped("yes"),
+      trapped: tapped("seen"),
+    });
+    // And so does the Ya told with it.
+    expect(chat(roof, [words, hopeful(words)]).states).toMatchObject({
+      victims: { value: "yes" },
+      trapped: { value: "seen" },
+    });
+  });
+
+  test("a Ya with no danger behind it is put right by a none, and one with a danger heard is not", () => {
+    const words = "salah, tidak ada korban";
+    const yes = draft({ victims: tapped("yes") }).content;
+    expect(told(summaryOf(yes), [words, hopeful(words)]).states.victims).toMatchObject({ state: "none" });
+    expect(told(summaryOf(yes, { lifeHeard: true }), [words, hopeful(words)]).states.victims).toEqual(tapped("yes"));
   });
 
   test("who needed a doctor is told to be treated as before", () => {

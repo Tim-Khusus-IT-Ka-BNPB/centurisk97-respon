@@ -227,7 +227,8 @@ describe("the dead", () => {
     expect(told({}, "ada yang meninggal", yes).victims).toMatchObject({ value: "yes" });
     expect(told({}, "ada yang meninggal", yes).dead).toBeUndefined();
     const all = "salah, ga ada korban";
-    expect(told(states, all, nobody(all), { correction: true })).toMatchObject({ victims: { state: "none" } });
+    const { trapped: _, ...untrapped } = states;
+    expect(told(untrapped, all, nobody(all), { correction: true })).toMatchObject({ victims: { state: "none" } });
   });
 
   test.each([

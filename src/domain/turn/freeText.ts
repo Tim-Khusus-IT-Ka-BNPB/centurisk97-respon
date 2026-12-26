@@ -435,6 +435,8 @@ export function applyStory(
   // Silence must be proven: with nobody in danger to the SI nor by the words, and these saying so of everyone.
   const isDanger = extraction.lifeAtRisk || lifeWords(words).length > 0;
   const allSafe = !isDanger && saysAllSafe(words);
+  const isTrapped = needsRescue("trapped", content.states.trapped);
+  const atRisk = isTrapped || content.lifeHeard === true;
   // The missing are found, or were never gone, where the words say it of them and count nobody else.
   const missing = countOf(content.states.missing) ?? 0;
   const read = extraction.fields.missing as ({ readonly count: number } & QuotedValue) | undefined;
@@ -463,8 +465,10 @@ export function applyStory(
       if (correcting || !isSettled(content.states.dead)) offered.dead ??= state;
       continue;
     }
-    // Whoever was told to be trapped or missing stays so until the words say it of them.
-    if (fieldId === "trapped" && needsRescue(fieldId, held) && !needsRescue(fieldId, state) && !allSafe) continue;
+    // Whoever was told to be trapped or missing stays so until the words say it of them, and so does a Ya while a danger
+    // stands: "semua selamat pak, cuma kedinginan" says that they are alive.
+    if (!allSafe && fieldId === "trapped" && isTrapped && !needsRescue(fieldId, state)) continue;
+    if (!allSafe && fieldId === "victims" && held?.state === "value" && atRisk) continue;
     const isNone = fieldId === "missing" && state.state === "none";
     if (isNone && missing > 0 && !isBack && !isDenied) continue;
     // Words of victims are taken on any card, against a "Tidak ada" too, and so is that the missing are found.
