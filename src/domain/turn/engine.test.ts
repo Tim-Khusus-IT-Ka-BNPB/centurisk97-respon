@@ -457,6 +457,21 @@ describe("a turn", () => {
     });
   });
 
+  test("once a story has begun, a line that sounds like none is a piece of it; an order or a request for data is not", () => {
+    const begun = next(draft(placed), story("banjir pak air sepinggang")).draft;
+    const piece = next(begun, story("anak saya tadi main di kali", { topic: "offTopic" }));
+    expect(piece.notices).toEqual([]);
+    expect(piece.draft.content.told).toEqual(["banjir pak air sepinggang", "anak saya tadi main di kali"]);
+    for (const topic of ["dataRequest", "steering"] as const) {
+      const refused = next(begun, story("x", { topic }));
+      expect(refused.notices, topic).toMatchObject([{ kind: "refusal" }]);
+      expect(refused.draft.content.told, topic).toEqual(["banjir pak air sepinggang"]);
+    }
+    // With nothing told yet there is no story to go on with.
+    const none = next(draft(placed, {}, { told: [] }), story("anak saya tadi main di kali", { topic: "offTopic" }));
+    expect(none.notices).toEqual([{ kind: "refusal", copyKey: "refusal.offTopic" }]);
+  });
+
   test("the model's topic label does not refuse a message whose checked values survive", () => {
     const quoted = {
       housesHeavy: { kind: "count" as const, count: 2, quote: "dua rumah rusak berat", translation: null },

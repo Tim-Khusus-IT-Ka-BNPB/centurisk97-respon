@@ -179,7 +179,9 @@ export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerConte
       if (topic !== "disaster" && kept === 0) {
         // A photo asked for in idle words is still a photo asked for.
         if (photos && topic === "offTopic") return settle(remembered(draft, withPhotosAgain(draft.content)), []);
-        return refuse(draft, topic === "dataRequest" ? "dataRequest" : "offTopic");
+        // Once a story has begun, a line that sounds like none is a piece of it: "anak saya tadi main di kali".
+        const isPiece = topic === "offTopic" && (draft.content.told ?? []).length > 0;
+        if (!isPiece) return refuse(draft, topic === "dataRequest" ? "dataRequest" : "offTopic");
       }
       const result = applyStory(question, draft.content, input.message, input.extraction, context);
       if (result.kind === "invalid") return result;
