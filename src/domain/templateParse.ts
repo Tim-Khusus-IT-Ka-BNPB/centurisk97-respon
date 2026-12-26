@@ -557,7 +557,7 @@ export function templateParse(message: MaskedText): unknown {
     const isLess =
       (field === "dead" || field === "missing") &&
       !count?.none &&
-      own.some(({ figure }) => figureOf(figure) > figureOf(count?.figure));
+      own.some(({ figure }) => !(figureOf(figure) <= figureOf(count?.figure)));
     // "Seorang ibu meninggal, seorang anak meninggal" tells of two.
     const isOfSeveral = own.filter(({ figure }) => figure === "seorang").length > 1;
     return count && !isLess && !isOfSeveral

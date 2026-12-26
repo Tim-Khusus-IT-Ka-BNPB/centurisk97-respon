@@ -67,6 +67,34 @@ describe("numbers stated in a text", () => {
     expect(numbers("dua puluh ratus tiga")).toEqual([3, 20]);
   });
 
+  test("two numbers side by side, or a range, are never added up", () => {
+    for (const text of [
+      "dua tiga orang hilang",
+      "tiga empat orang luka",
+      "sekitar lima enam rumah",
+      "sebelas dua belas orang",
+      "jam setengah tujuh lima orang meninggal",
+      "jam dua belas tiga orang hilang",
+      "dua puluh tiga puluh orang",
+      "dua puluh tiga empat orang",
+      "dua puluh sepuluh orang",
+      "tiga puluh lima belas orang",
+      "dua ratus tiga ratus orang",
+      "dua puluh tiga ratus orang",
+      "dua tiga ribu orang",
+      "dua ribu tiga ribu orang",
+      "satu dua puluh tujuh rumah",
+    ])
+      expect(numbers(text), text).toEqual([Number.NaN]);
+    expect(numbers("dua tiga orang hilang, empat luka")).toEqual([Number.NaN, 4]);
+    expect(numbers("jam tujuh lewat sepuluh dua orang hilang")).toEqual([7, Number.NaN]);
+    expect(numbers("nol delapan")).toEqual([8]);
+    expect(numbers("seratus dua puluh nol")).toEqual([120]);
+    expect(numbers("sebelas ribu seratus sebelas")).toEqual([11_111]);
+    expect(numbers("tiga ratus sepuluh")).toEqual([310]);
+    expect(numbers("sembilan ratus sembilan puluh sembilan ribu sembilan ratus")).toEqual([999_900]);
+  });
+
   test("a number word right after digits multiplies them", () => {
     expect(numbers("3 ribu warga")).toEqual([3000]);
     expect(numbers("2 ratus rumah")).toEqual([200]);

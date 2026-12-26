@@ -158,13 +158,13 @@ const ABOVE = /lebih dari|di atas|>/;
 const BELOW = /kurang dari|di bawah|</;
 
 // The range holding the one number told with its unit, read from the quote or else its Indonesian;
-// null when none is told, or more than one.
+// null when none is told, more than one, or one that can be read two ways.
 function rangedOption(field: Fillable, quote: string, translation: string | null): string | null {
   const unit = RANGE_UNITS[field.id as FieldId];
   if (!unit || !("options" in field)) return null;
   for (const words of translation === null ? [quote] : [quote, folded(translation)]) {
     const numbers = [...findNumbers(words)];
-    if (!unit.test(words) || numbers.length !== 1) continue;
+    if (!unit.test(words) || numbers.length !== 1 || Number.isNaN(numbers[0])) continue;
     const told = (numbers[0] as number) + (ABOVE.test(words) ? 1e-3 : BELOW.test(words) ? -1e-3 : 0);
     // Every range ends with one that holds any amount above the rest, so one always holds it.
     return (field.options.find((option) => option.upTo !== undefined && told <= option.upTo) as { id: string }).id;
@@ -243,11 +243,11 @@ function extractedField(
   return { kind: "options", optionIds, quote, translation };
 }
 
-// The model counts someone, in words of the message that hold no figure.
+// The model counts someone, in words of the message that hold no figure, or one that can be read two ways.
 function isUncounted(item: Item, message: string): boolean {
   const { quote, value } = item as NonNullable<Item>;
   const words = folded(String(quote));
-  return Number(value) > 0 && words !== "" && message.includes(words) && findNumbers(words).size === 0;
+  return Number(value) > 0 && words !== "" && message.includes(words) && [...findNumbers(words)].every(Number.isNaN);
 }
 
 // A model sometimes names the option where the field belongs ("heavyMachinery" for urgentNeeds). The

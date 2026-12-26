@@ -409,6 +409,7 @@ describe("the official name read for the place", () => {
     expect(named("sawah banyak yang terendam")).toEqual(["oneToTenHectares"]);
     expect(named("5 hektare sawah dan 20 hektare kebun")).toEqual(["oneToTenHectares"]);
     expect(named("50 petak sawah")).toEqual(["oneToTenHectares"]);
+    expect(named("dua tiga hektar sawah")).toEqual(["oneToTenHectares"]);
     expect(named("sawah terendam", "bogus")).toBeUndefined();
     // Not a range field: the model's choice stands.
     expect(

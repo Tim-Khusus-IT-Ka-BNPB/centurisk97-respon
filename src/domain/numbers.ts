@@ -23,35 +23,44 @@ const NUMERAL = /\d+(?:[.,]\d+)?/g;
 
 // Reads written numbers left to right: thousands so far, the part below a thousand, and the
 // last unit word not yet placed. "puluh", "ratus" and "belas" place only the unit before them.
+// Each part fits under the one before it. Where one does not, two numbers or a range were told, never their sum, and
+// NaN stands for them: "dua tiga orang", "dua puluh tiga puluh orang", "jam tujuh lima orang".
 function writtenNumbers(text: string, found: Set<number>): void {
   let thousands = 0;
   let below = 0;
   let unit: number | null = null;
   let open = false;
+  let room = Number.POSITIVE_INFINITY;
+  const place = (amount: number, left: number) => {
+    below += amount < room ? amount : Number.NaN;
+    if (amount > 0) room = left;
+    unit = null;
+  };
+  const placeUnit = () => place(unit ?? 0, unit === 100 ? 100 : 1);
   const close = () => {
-    if (open) found.add(thousands + below + (unit ?? 0));
+    placeUnit();
+    if (open) found.add(thousands + below);
     thousands = 0;
     below = 0;
-    unit = null;
     open = false;
+    room = Number.POSITIVE_INFINITY;
   };
   for (const word of text.split(/[^a-z]+/)) {
     if (Object.hasOwn(UNITS, word)) {
-      below += unit ?? 0;
+      placeUnit();
       unit = UNITS[word] as number;
       open = true;
     } else if (word === "seribu" || (word === "ribu" && open)) {
       // "seribu" is one thousand; "ribu" multiplies everything below a thousand before it.
-      thousands += (word === "seribu" ? 1 : below + (unit ?? 0)) * 1000;
+      placeUnit();
+      thousands = thousands === 0 ? (word === "seribu" ? 1 : below) * 1000 : Number.NaN;
       below = 0;
-      unit = null;
+      room = 1000;
       open = true;
     } else if (word === "belas" && unit !== null) {
-      below += unit + 10;
-      unit = null;
+      place(unit + 10, 1);
     } else if (Object.hasOwn(MULTIPLIERS, word) && unit !== null) {
-      below += unit * (MULTIPLIERS[word] as number);
-      unit = null;
+      place(unit * (MULTIPLIERS[word] as number), MULTIPLIERS[word] as number);
     } else {
       close();
       // One person, and never a part of the number before: "meninggal dua, seorang luka".
@@ -69,7 +78,8 @@ const WORD_FACTOR: Readonly<Record<string, number>> = { ribu: 1000, ratus: 100, 
 export const NOT_ONE = "(?:seorang|satu|1)(?: (?:orang|warga|korban|jiwa))? ?pun(?![a-z])";
 const NO_FIGURE = new RegExp(`(?<![a-z\\d.,]|(?:puluh|ratus|ribu) )${NOT_ONE}`);
 
-// Every number a text states, in digits ("1.250", "2,5") or in Indonesian words ("dua belas").
+// Every number a text states, in digits ("1.250", "2,5") or in Indonesian words ("dua belas"), and NaN for words that can
+// be read two ways.
 export function findNumbers(text: string): ReadonlySet<number> {
   const words = folded(text);
   const found = new Set<number>();

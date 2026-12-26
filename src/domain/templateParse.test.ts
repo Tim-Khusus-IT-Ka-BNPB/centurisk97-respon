@@ -33,6 +33,20 @@ describe("words the model declined", () => {
 });
 
 describe("reading a message with no model", () => {
+  test("a range, or an hour beside a figure, gives no figure of people and rings all the same", () => {
+    for (const text of [
+      "ada dua tiga orang hilang",
+      "dua tiga orang meninggal pak kena longsor",
+      "jam setengah tujuh lima orang meninggal",
+      "banjir jam tujuh lewat sepuluh dua orang hilang",
+      "dusun atas satu meninggal, dusun bawah dua tiga meninggal",
+    ]) {
+      expect(counts(text), text).toEqual({});
+      expect(read(text).lifeAtRisk, text).toBe(true);
+    }
+    expect(counts("tiga empat orang luka, sekitar lima enam rumah rusak berat")).toEqual({});
+  });
+
   test("a count before or after its words, in digits or in words, each with its quote", () => {
     expect(read("rusak berat 5").fields).toEqual({
       housesHeavy: { kind: "count", count: 5, quote: "rusak berat 5", translation: null },
