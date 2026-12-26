@@ -8,6 +8,7 @@ import { MESSAGE_LANGUAGES, type MessageLanguage } from "./modelRequest";
 import { findNumbers } from "./numbers";
 import { withoutRefused } from "./templateParse";
 import { folded, wordsOf } from "./text";
+import { tellsOfDeadAlone } from "./turn/figures";
 
 // Reply ids the model may pick; the sentence for each lives in the copy catalogue under reply.<id>.
 const REPLY_IDS = ["sympathy", "thanks", "calm", "none"] as const;
@@ -201,6 +202,8 @@ function extractedField(
     if (field.id.startsWith("affected") && LOST.test(words)) return null;
     const count = quotedCount(folded(rawValue), quote, translation, field.max, correction);
     if (count === null || (count === 0 && !correction && belied(field.id, quote))) return null;
+    // Nor does nobody dead tell that nobody is missing or hurt.
+    if (count === 0 && field.id !== "dead" && tellsOfDeadAlone(words)) return null;
     return { kind: "count", count, quote, translation };
   }
   if (field.kind === "text") {

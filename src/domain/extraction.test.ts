@@ -32,21 +32,17 @@ const EMPTY = {
 
 describe("model answer kept only where the reporter's words support it", () => {
   test.each([
-    ["bukan meninggal", null, true],
+    ["bukan meninggal", null, true, "dead"],
     ["yang hilang sudah ketemu", null, true],
     ["the missing were found", "yang hilang telah ditemukan", true],
     ["satu yang hilang sudah ketemu", null, false],
     ["bukan 3 yang hilang", null, false],
     ["yang hilang banyak", null, false],
-  ])("in a correction alone, %s (%s) leaves none: %s", (quote, quoteIndonesian, none) => {
+  ])("in a correction alone, %s (%s) leaves none: %s", (quote, quoteIndonesian, none, field = "missing") => {
     const read = (correction: unknown) =>
-      validateExtraction(
-        { fields: [{ field: "missing", value: "0", quote, quoteIndonesian }], correction },
-        said(quote),
-        "flood",
-      );
+      validateExtraction({ fields: [{ field, value: "0", quote, quoteIndonesian }], correction }, said(quote), "flood");
     expect(read(true).correction).toBe(true);
-    expect(read(true).fields).toEqual(none ? { missing: count(0, quote, quoteIndonesian) } : {});
+    expect(read(true).fields).toEqual(none ? { [field]: count(0, quote, quoteIndonesian) } : {});
     for (const not of [false, "true", undefined]) {
       expect(read(not).correction).toBe(false);
       expect(read(not).fields).toEqual({});
@@ -197,6 +193,14 @@ describe("model answer kept only where the reporter's words support it", () => {
     expect(none("ibu saya terjebak, tidak ada korban jiwa", "")).toEqual({
       dead: count(0, "ibu saya terjebak, tidak ada korban jiwa"),
     });
+    // That nobody died is no none of the missing or the hurt, unless they are named too.
+    for (const field of ["missing", "injured"]) {
+      expect(none("nu maot teu aya", "yang meninggal tidak ada", field)).toEqual({});
+      expect(none("tidak ada korban jiwa", "", field)).toEqual({});
+      expect(none("bukan meninggal", "", field, true)).toEqual({});
+      const both = "tidak ada yang meninggal, hilang atau luka";
+      expect(none(both, "", field)).toEqual({ [field]: count(0, both) });
+    }
     // Of another count it says nothing, and a correction may take back a death told before.
     expect(none("ofa niha si mate", "tidak ada yang luka", "injured")).toEqual({
       injured: count(0, "ofa niha si mate", "tidak ada yang luka"),
