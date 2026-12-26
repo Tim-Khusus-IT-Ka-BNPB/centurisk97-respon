@@ -82,3 +82,21 @@ test("telling of another event says in every language that what was told is kept
   const lines = [copy.text(key), ...[...TRANSLATIONS.values()].map((words) => words[key] ?? "")];
   expect(lines.filter((line) => !/impan|impen|saved/.test(line))).toEqual([]);
 });
+
+test("what a rescuer goes by says in every language what its answer says", () => {
+  const files = [["id", Object.fromEntries(copy.keys.map((key) => [key, copy.text(key)]))] as const, ...TRANSLATIONS];
+  for (const [language, words] of files) {
+    const word = (step: string, part: string) => String(words[`chronology.${step}.${part}`]).toLowerCase();
+    for (const step of [
+      "flood.step4.option.roadsBlocked",
+      "flood.step4.option.residentsTrapped",
+      "flood.step7.option.upstreamWaterWarning",
+      "volcanicEruption.step2.option.lahar",
+    ])
+      expect(word(step, "phrase"), language).toBe(word(step, "label"));
+    expect(word("volcanicEruption.step5.option.allEvacuated", "phrase"), language).not.toMatch(/zon[ea]/);
+    const inBrackets = /\((.+)\)/.exec(word("forestFire.step5.option.hazardousFacilities", "label"))?.[1] as string;
+    for (const facility of inBrackets.split(", "))
+      expect(word("forestFire.step5.option.hazardousFacilities", "phrase"), language).toContain(facility);
+  }
+});

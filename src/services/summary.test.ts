@@ -40,6 +40,21 @@ test("an answer that is true of one thing or another never tells officers both",
   expect(told).toEqual([]);
 });
 
+test("whoever goes there reads no less and no more than was tapped", () => {
+  expect(sentence("flood", 4, "roadsBlocked", "residentsTrapped")).toBe(
+    "Dampak yang terlihat: jalan tidak bisa dilewati kendaraan, warga terjebak di rumah atau di atap.",
+  );
+  expect(sentence("flood", 7, "upstreamWaterWarning")).toBe(
+    "Potensi bahaya lanjutan: ada kabar air kiriman dari hulu.",
+  );
+  expect(sentence("volcanicEruption", 2, "lahar")).toBe("Erupsi disertai lahar atau lumpur di sungai.");
+  expect(sentence("volcanicEruption", 5, "allEvacuated")).toBe("Seluruh warga sudah mengungsi.");
+  expect(sentence("forestFire", 5, "hazardousFacilities")).toBe(
+    "Api mengancam fasilitas berbahaya seperti SPBU, gudang, atau tabung gas.",
+  );
+  expect(sentence("forestFire", 6, "breathingTrouble")).toBe("Asap tebal, warga sesak napas.");
+});
+
 // A report begun with taps and gone on with as an emergency, before its chronology was reviewed.
 const begun = (value: HazardTypeId, extra: Partial<DraftContent>): DraftContent => ({
   ...EMERGENCY_CONTENT,
