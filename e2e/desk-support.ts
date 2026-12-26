@@ -24,6 +24,7 @@ export async function sendReport(
   browser: Browser,
   baseURL: string,
   withPhoto = false,
+  regency = "11.08",
 ): Promise<{ ticketNumber: string; token: string }> {
   const part = () => Math.floor(Math.random() * 250) + 1;
   const context = await browser.newContext({
@@ -39,8 +40,8 @@ export async function sendReport(
     expect(response.status(), `${method} ${path}`).toBeLessThan(300);
     return (await response.json()) as T;
   };
-  const village = (await call<{ items: { code: string }[] }>("GET", "/places/regencies/11.08/villages?q=")).items[0]
-    ?.code as string;
+  const village = (await call<{ items: { code: string }[] }>("GET", `/places/regencies/${regency}/villages?q=`))
+    .items[0]?.code as string;
   let draft = await call<Draft>("POST", "/consent", {
     role: "citizen",
     name: "Uji Satu",

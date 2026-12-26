@@ -68,7 +68,9 @@ test("a report read as no report sits in Sampah: its sender is told, and an offi
   baseURL,
 }, info) => {
   test.setTimeout(240_000);
-  const { ticketNumber, token } = await sendReport(browser, baseURL as string);
+  // From a regency no other test reports from: two more phones there confirm it, and it leaves the folder by itself.
+  const regency = `32.0${1 + info.config.projects.findIndex(({ name }) => name === info.project.name)}`;
+  const { ticketNumber, token } = await sendReport(browser, baseURL as string, false, regency);
   await setAside(ticketNumber);
 
   // Its sender reads that it was not read as a disaster report. The tracking page reads the link's key with script.
