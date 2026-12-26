@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { draft, floodSummary, next, placed, story, tapped } from "../../testing/turn";
+import { newsOf } from "../followUp";
 import type { HazardTypeId } from "../hazards";
 import { type DraftContent, followUpContent } from "./content";
 
@@ -27,6 +28,32 @@ describe("the kind within the disaster that the words named", () => {
     expect(next(other, story("tolong cepat")).draft.content.subtypes).toEqual(other.content.subtypes);
     for (const subtype of [null, "unknown"])
       expect(next(draft(placed), named("banjir", [["flood", subtype]])).draft.content).not.toHaveProperty("subtypes");
+  });
+});
+
+describe("news of a one-tap emergency", () => {
+  const base = { ...placed, hazardType: { state: "notYetKnown" } } as const;
+  const news = draft({}, { state: "summary" }, followUpContent({ ticketNumber: "LA-251126-01", base, photosLeft: 4 }));
+  const waterDepth = { kind: "options", optionIds: ["overHead"], quote: "air udah seatap", translation: null } as const;
+
+  test("that names a kind asks for it with that one marked, and what is told of it is sent", () => {
+    const words = "banjir bandang tolong, air udah seatap";
+    const asked = next(news, named(words, [["flood", "flashFlood"]], { fields: { waterDepth } }));
+    expect(asked.question).toEqual(KIND);
+    expect(asked.draft.content.guesses).toEqual(["flood"]);
+    const picked = next(asked.draft, answer("flood"));
+    expect(picked.question).toEqual({ kind: "summary" });
+    expect(newsOf(base, picked.draft.content.states)).toMatchObject({
+      hazardType: tapped("flood"),
+      waterDepth: { value: "overHead" },
+    });
+  });
+
+  test("that names none asks for none, nor does news of a kind that is known", () => {
+    expect(next(news, story("jalan putus")).question).toEqual({ kind: "summary" });
+    const known = followUpContent({ ticketNumber: "LA-251126-01", base: floodSummary().content.states, photosLeft: 4 });
+    const told = next(draft({}, { state: "summary" }, known), named("longsor juga", [["landslide", null]]));
+    expect(told.question).toEqual({ kind: "summary" });
   });
 });
 
