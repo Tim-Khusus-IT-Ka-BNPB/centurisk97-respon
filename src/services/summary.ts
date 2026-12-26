@@ -89,11 +89,14 @@ function rowValue(
 
 export type SummaryRow = SummaryGroup["rows"][number];
 
-// An emergency is never asked for its chronology: the words told in its chat are it, on its summary and in its report.
-export const withToldStory = (content: DraftContent): DraftContent =>
-  content.emergency && content.told?.length && content.states.chronology === undefined
-    ? chronologyFromStory(content, phraseOf)
-    : content;
+// An emergency is never asked for its chronology: the steps tapped before it became one, and the words told in its
+// chat, are it, on its summary and in its report.
+export function withToldStory(content: DraftContent): DraftContent {
+  if (!content.emergency || content.states.chronology !== undefined) return content;
+  const told = chronologyFromStory(content, phraseOf);
+  const { text } = (told.states.chronology as { readonly value: ChronologyValue }).value;
+  return text === "" ? content : told;
+}
 
 // One field as the summary tells it, or null when it was never reached.
 export function summaryRow(states: FieldStates, field: FieldDefinition): SummaryRow | null {

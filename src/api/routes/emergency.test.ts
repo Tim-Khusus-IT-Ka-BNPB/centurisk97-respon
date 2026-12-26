@@ -15,7 +15,7 @@ import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
 import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
 import { pdfText } from "../../testing/documents";
-import { startDraft, turn } from "../../testing/walk";
+import { startDraft, turn, walkTo } from "../../testing/walk";
 import { api } from "../app";
 import type { ApiBindings } from "../context";
 
@@ -230,6 +230,38 @@ describe("'Lapor darurat' gone on with in the report begun before", () => {
       draft = (await phone.call("POST", `${path}/turns`, turn(draft, { kind: "back" }))).draft;
       expect([draft.card.kind, draft.flow]).toEqual([kind, "emergency"]);
     }
+  });
+
+  test("what was tapped of how it happened stays in it, on its summary and at the desk", async () => {
+    const phone = browser(fetchApi);
+    const first = await startDraft(phone, freshNumber().typed);
+    const taps: Record<number, string> = { 3: "slowCreep", 4: "riverBlocked", 5: "stillMoving" };
+    const { draft } = await walkTo(phone, first, "11.08.03.2031", {
+      tick,
+      stopAt: (one) => one.card.kind === "chronologyReview",
+      overrides: {
+        "choice:hazardType": () => ({ optionIds: ["landslide"] }),
+        chronologyStep: (card) => ({ optionIds: [taps[(card as { step: number }).step]] }),
+      },
+    });
+    const urgent = await goOn(phone, draft.draftId);
+    const { draft: summary } = await walkTo(phone, urgent.draft, "11.08.03.2031", { tick });
+    const story = {
+      steps: [[], [], ["slowCreep"], ["riverBlocked"], ["stillMoving"]].map((optionIds, index) => ({
+        step: index + 1,
+        optionIds,
+        otherText: null,
+      })),
+      text: expect.stringContaining("Longsor menyumbat sungai atau saluran air."),
+    };
+    const storyIn = (groups: SummaryCard["groups"]) =>
+      groups.flatMap((group) => group.rows).find((one) => one.fieldId === "chronology")?.value;
+    expect(summary.card).toMatchObject({ kind: "summary", emergency: {} });
+    expect(storyIn((summary.card as SummaryCard).groups)).toMatchObject(story);
+    const sent = await phone.call("POST", `/drafts/${summary.draftId}/send`, sendBody(summary));
+    const { ticketNumber } = sent.json as { ticketNumber: string };
+    const report = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticketNumber}`)).json);
+    expect(storyIn(report.groups)).toMatchObject(story);
   });
 
   test("only on its own phone, as often as reports are opened; one cancelled stays as it is", async () => {

@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
+import type { ChronologyValue } from "../domain/fieldState";
 import type { HazardTypeId } from "../domain/hazards";
-import { chronologyRow } from "./summary";
+import { type DraftContent, EMERGENCY_CONTENT } from "../domain/turn/content";
+import { chronologyRow, withToldStory } from "./summary";
 
 // What officers read of one answered step, in the catalogue's own words.
 const sentence = (hazardType: HazardTypeId, step: number, ...optionIds: string[]) =>
@@ -16,4 +18,40 @@ test("what a landslide or a hail did is told as damage, not as earth on the hous
   expect(sentence("extremeWeather", 4, "roofs", "vehiclesHit")).toBe(
     "Yang rusak: atap rumah warga, kendaraan yang tertimpa.",
   );
+});
+
+// A report begun with taps and gone on with as an emergency, before its chronology was reviewed.
+const begun = (value: HazardTypeId, extra: Partial<DraftContent>): DraftContent => ({
+  ...EMERGENCY_CONTENT,
+  states: { hazardType: { state: "value", value, origin: "tappedOption" } },
+  ...extra,
+});
+const chronologyOf = (content: DraftContent) => withToldStory(content).states.chronology;
+const textOf = (content: DraftContent) => (chronologyOf(content) as { value: ChronologyValue } | undefined)?.value.text;
+
+test("the steps tapped before a report became an emergency are its chronology, before the words told", () => {
+  const slope = begun("landslide", {
+    chronology: { steps: [[], [], ["slowCreep"], ["riverBlocked"], ["stillMoving"]], otherText: {} },
+  });
+  expect(textOf(slope)).toMatch(
+    /^Tanah bergerak perlahan menuruni lereng\. Longsor menyumbat sungai .* masih bergerak/,
+  );
+  expect(chronologyOf(slope)).toMatchObject({ value: { note: null }, origin: "tappedOption" });
+  const steps = [[], ["slowRise"], ["homes"], [], [], ["stillRising"]];
+  const rising = begun("flood", { chronology: { steps, otherText: {} }, told: ["tolong cepat pak, air makin naik"] });
+  expect(chronologyOf(rising)).toMatchObject({ value: { steps, note: "tolong cepat pak, air makin naik." } });
+  expect(textOf(rising)).toBe(
+    "Air naik perlahan. Genangan merendam permukiman warga. Saat dilaporkan, air masih naik. tolong cepat pak, air makin naik.",
+  );
+});
+
+test("an emergency told nothing of how it happened has no chronology, and one it has stays; a note is told too", () => {
+  const silent = { steps: [[], [], [], ["nothingAffected"]], otherText: {} };
+  expect(chronologyOf(begun("landslide", { chronology: silent }))).toBeUndefined();
+  expect(chronologyOf(begun("landslide", {}))).toBeUndefined();
+  expect(textOf(begun("landslide", { note: "tebing di atas rumah" }))).toBe("tebing di atas rumah.");
+  const held = withToldStory(begun("landslide", { note: "tebing di atas rumah" }));
+  expect(withToldStory({ ...held, told: ["tolong"] })).toEqual({ ...held, told: ["tolong"] });
+  const report = begun("landslide", { emergency: null, note: "tebing di atas rumah" });
+  expect(withToldStory(report)).toBe(report);
 });

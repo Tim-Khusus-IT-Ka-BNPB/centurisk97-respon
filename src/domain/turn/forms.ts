@@ -1,7 +1,14 @@
 import { type ChronologyOption, type ChronologyStep, chronologySteps, isExclusive } from "../chronology";
 import { asSentence, chronologyText, type PhraseOf } from "../chronology/sentence";
 import { checkEventTime, localClock, localDate, type Zone } from "../eventTime";
-import { type ChronologyValue, countState, type EventTimeValue, type FieldState, readCountBox } from "../fieldState";
+import {
+  type ChronologyValue,
+  countState,
+  type EventTimeValue,
+  type FieldState,
+  quoted,
+  readCountBox,
+} from "../fieldState";
 import { chosenHazardType } from "../fields/applicable";
 import { type FieldId, fieldById } from "../fields/catalogue";
 import type { HazardTypeId } from "../hazards";
@@ -286,16 +293,17 @@ export function chronologyWithWords(
   return { ...source, ...quote, value: { ...chronology, note, text } } as FieldState;
 }
 
-// The chronology of a reporter who told the event: what their words answer of the steps, and the
-// words themselves. A warning shows for the first dangerous answer among them.
+// The chronology of a reporter who is asked no more of it: the steps they tapped, what their words answer of the others,
+// and the words themselves. A warning shows for the first dangerous answer among them.
 export function chronologyFromStory(content: DraftContent, phraseOf: PhraseOf): DraftContent {
   const hazardType = chosenHazardType(content.states) as HazardTypeId;
-  const story = storyOf(content) as string;
-  const answers = { steps: withTold([], lastTold(content), content), otherText: {} };
+  const { answers, story } = reviewedChronology(content);
   const text = chronologyText(hazardType, answers, story, phraseOf);
   const value = { ...answers, note: story, text };
+  // Steps tapped are the reporter's own answer, whatever they told beside.
+  const source = content.chronology ? ({ origin: "tappedOption" } as const) : quoted(story as string, null);
   return {
-    ...withStates(content, { chronology: { state: "value", value, origin: "quote", quote: story } }),
+    ...withStates(content, { chronology: { state: "value", value, ...source } }),
     chronology: null,
     danger: firstWarning(hazardType, answers.steps, 0),
   };

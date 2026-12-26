@@ -5,7 +5,7 @@ import { CURRENT_STATE } from "../fields/options";
 import { HAZARD_TYPE_IDS } from "../hazards";
 import { type AnswerContext, applyAnswer, type CardAnswer } from "./answer";
 import { type DraftContent, EMPTY_CONTENT, type Question } from "./content";
-import { reviewedChronology } from "./forms";
+import { chronologyFromStory, reviewedChronology } from "./forms";
 
 const NOW = Date.parse("2026-11-23T03:00:00.000Z");
 const context: AnswerContext = {
@@ -226,6 +226,20 @@ describe("a story the reporter told", () => {
       // Each message is a sentence of its own.
       value: { steps: [], note: "banjir. di rumah saya.", text: "banjir. di rumah saya." },
     });
+  });
+
+  test("steps tapped before the story was settled stay in it, as the reporter's own answer", () => {
+    const chronology = { steps: [[], ["fastRise"], ["other"]], otherText: { 2: "pasar" } };
+    const tappedAndTold = with_(flood, { chronology, told: ["air naik"] });
+    const { states, chronology: open, danger } = chronologyFromStory(tappedAndTold, context.phraseOf);
+    expect(states.chronology).toEqual({
+      state: "value",
+      value: { ...chronology, note: "air naik.", text: expect.stringMatching(/pasar.*air naik\.$/) },
+      origin: "tappedOption",
+    });
+    expect([open, danger]).toEqual([null, "chronology.flood.step2.warning"]);
+    const { states: wordless } = chronologyFromStory(with_(flood, { chronology }), context.phraseOf);
+    expect(wordless.chronology).toMatchObject({ value: { note: null }, origin: "tappedOption" });
   });
 
   test("Periksa satu per satu asks the core steps; one tapped keeps what the words told of the steps before it", () => {
