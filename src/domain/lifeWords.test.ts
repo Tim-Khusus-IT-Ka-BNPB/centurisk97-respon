@@ -1953,8 +1953,9 @@ describe("words of a life at risk, read by code", () => {
       "Ga separah tahun lalu yang sampe 2 orang meninggal, sekarang alhamdulillah ga ada korban sama sekali.",
       "Tahun kemarin juga pernah banjir disini malah waktu itu 2 orang meninggal sama 40 rumah kerendem, makanya warga " +
         "pada trauma. Alhamdulillah sekarang ga separah itu, ga ada yang meninggal ga ada yang luka",
+      "sekarang ga separah tahun lalu yang sampe 2 orang meninggal, ga ada korban",
       "waktu banjir tahun lalu ada 2 orang meninggal, skrg ga ada yg meninggal",
-      "banjir tahun 2021 di desa kami 2 orang hanyut, tahun ini tidak ada korban",
+      "banjir tahun 2021 di desa kami 2 orang hanyut, tahun ini tidak ada yang jadi korban",
       "banjir tahun silam malah pas itu 1 orang meninggal, kali ini ga ada korban",
     ])
       expect(lifeWords(text), text).toEqual([]);
@@ -2000,6 +2001,7 @@ describe("words of a life at risk, read by code", () => {
       "my stall was swept away with my son",
       "my stall was swept away, two people were in it",
       "my stall was swept away and someone too",
+      "my stall was swept away and my grandmother",
       "stalls were swept away ibu saya juga",
       "my shop is missing",
     ])

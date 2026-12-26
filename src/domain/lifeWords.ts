@@ -609,12 +609,12 @@ const OTHER_YEAR = new RegExp(
   `(?<!${NUMBER} )\\b${YEAR}(?: (?:yang|yg|waktu|pas|saat|sampai|sampe)\\b|(?<!\\b${NOT_THEN} ${YEAR})\\b)`,
   "u",
 );
-const THAT_TIME = /^.*\b(?:waktu|pas|saat) itu\b/;
+const THAT_TIME = /\b(?:waktu|pas|saat) itu\b/;
 // What the clause tells of that year, from its name on; null where it tells of now.
 function toldOfThen(clause: string): string | null {
   const year = OTHER_YEAR.exec(clause);
   const told = year && clause.slice(year.index);
-  return told && !NOW.test(told.slice(year[0].length).replace(THAT_TIME, "")) ? told : null;
+  return told && !NOW.test(told.split(THAT_TIME).at(-1) as string) ? told : null;
 }
 // "Kakek saya sudah meninggal tahun lalu", "meninggal karena sakit 3 tahun lalu".
 const THEN_AFTER = new RegExp(`^(?: (?!${NOT_THEN}\\b)\\p{L}+){0,3} (?:${YEARS_AGO}|${YEAR})\\b`, "u");
@@ -624,8 +624,8 @@ const isOfThen = (before: string, next: string): boolean => {
 };
 // That nobody is hurt now, told after it, leaves the dead of that year out for good.
 const NONE_NOW = new RegExp(
-  `\\b(?:sekarang|skrg|skr|kali ini|tahun ini)\\b[^.]{0,60}\\b(?:${NO}) ada (?:korban|(?:yang|yg) (?:${FATE}))(?! (?:lain|lagi|baru)\\b)`,
-  "u",
+  "\\b(?:sekarang|skrg|skr|kali ini|tahun ini)\\b[^.]{0,60}" +
+    `\\b(?:${NO}) ada (?:(?:yang|yg) (?:jadi |sampai |sampe )?)?(?:korban|meningg?al|tewas|luka|hilang|hanyut)\\b(?! (?:lain|lagi|baru)\\b)`,
 );
 
 // A line tells its own, unless it only names someone or gives a figure, or the next only gives its figure: "ibu saya /
@@ -708,7 +708,7 @@ export function saidNow(message: string): string {
   const noneNow = text.search(NONE_NOW);
   return text.replace(SPOKEN_CLAUSE, (clause, at: number) => {
     if (PAST.test(clause) && !NOW.test(clause)) return blank(clause);
-    const then = at < noneNow ? toldOfThen(clause) : null;
+    const then = at <= noneNow ? toldOfThen(clause) : null;
     return then && !CALLS.test(then) ? clause.slice(0, -then.length) + blank(then) : clause;
   });
 }

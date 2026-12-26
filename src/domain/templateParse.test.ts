@@ -1206,6 +1206,7 @@ describe("reading a message with no model", () => {
     "kakek meninggal tahun lalu tapi rumahnya kebanjiran",
     "takut nanti ada 2 anak yang kecebur",
     "khawatir ada anak yang hanyut, semoga ga ada korban",
+    "khawatir ada anak yang hanyut, semoga ga ada korban, tolong dipasang pagar",
     "kalo hujan gede bs ada orang hanyut, tolong di pasang pagar",
   ])("rings with no model, and is of nobody where the model says so too: %s", (text) => {
     expect(read(text).lifeAtRisk).toBe(true);
