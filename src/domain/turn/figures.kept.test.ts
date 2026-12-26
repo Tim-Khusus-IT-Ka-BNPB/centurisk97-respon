@@ -98,6 +98,11 @@ describe("fewer dead, missing or hurt than were told", () => {
     "maaf yang benar itu 1 orang meninggal",
     "jumlah korban meninggal yang benar 1 orang",
     "2 orang meninggal salah yang benar 1",
+    "yang benar adalah 1 orang meninggal",
+    "yang benar hanya ada 1 orang meninggal",
+    "info yang benar 1 orang meninggal",
+    "oh iya yang benar 1 orang yang meninggal",
+    "ganti anak yang meninggal jadi 1",
   ])("%s puts it right with no word of the SI", (words) => {
     const after = told(summaryOf(chat(both)), [words, { fields: { dead: count(1, words) } }]);
     expect(after.states.dead).toMatchObject({ value: 1 });
@@ -129,6 +134,21 @@ describe("fewer dead, missing or hurt than were told", () => {
     for (const rest of ["yang ilang", "yang hilang", "yang luka", "yang terluka", "yang cidera"]) {
       const words = `maaf yang meninggal 1 ya sama ${rest} itu`;
       const after = told(draft(from.content.states, {}, { ...from.content, overlay: open }), [...of(words)]);
+      expect(after.states.dead, words).toMatchObject({ value: 1 });
+    }
+    for (const words of [
+      "meninggal 1, hilang 0, luka 3, dirawat inap 1",
+      "meninggal 1 hilang tidak ada",
+      "meninggal 1, hilang belum tahu",
+      "meninggal 1, hilang blm tahu",
+      "cuma 1 yang meninggal",
+      "cuman 1 yang meninggal",
+      "yg md 1 sj pak",
+    ]) {
+      const after = told(draft(from.content.states, {}, { ...from.content, overlay: open }), [
+        words,
+        { fields: { dead: count(1, words) } },
+      ]);
       expect(after.states.dead, words).toMatchObject({ value: 1 });
     }
     // Someone new is told of on it.

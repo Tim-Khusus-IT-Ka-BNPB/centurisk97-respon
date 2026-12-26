@@ -129,6 +129,9 @@ describe("the missing who are found", () => {
     "udah ketemu semua, pencarian dihentikan pak.",
     "udah ketemu semua, pencarian ditutup terima kasih",
     "udah ketemu semua, pencarian selesai tadi sore",
+    "udah ketemu semua, pencarian selesai jam 5",
+    "udah ketemu semua, pencarian ditutup oleh tim sar",
+    "alhamdulillah pencarian selesai, udah ketemu semua",
     "udah ketemu semua, lanjut bersihin lumpur",
     "udah ketemu semua, lanjut beres-beres rumah",
   ])("%s: the search is over", (words) => {

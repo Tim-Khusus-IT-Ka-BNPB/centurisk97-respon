@@ -32,8 +32,11 @@ const OVER =
 const CLEANS =
   "(?:di)?lanjut(?:kan|in)? (?:bersih|beres)\\p{L}*(?:[ -](?:(?:bersih|beres)\\p{L}*|lumpur|rumah|puing|jalan|sampah))*";
 const WITH_OVER =
-  "(?: (?:pak|bu|min|kak|mas|mbak|ya|terima|kasih|makasih|alhamdulillah|tadi|pagi|siang|sore|malam|kemarin|hari|ini))*";
-const SEARCH_OVER = new RegExp(`^${OVER}${WITH_OVER} ?[,.;!]|\\b(?:${OVER}|${CLEANS})${WITH_OVER}[ .!]*$`, "gu");
+  "(?: (?:pak|bu|min|kak|mas|mbak|ya|terima|kasih|makasih|alhamdulillah|tadi|pagi|siang|sore|malam|kemarin|hari|ini|jam|\\d+|(?:oleh )?(?:tim )?(?:sar|basarnas|bpbd)))*";
+const SEARCH_OVER = new RegExp(
+  `^(?:(?:alhamdulillah|info|pak|bu)[ ,:]+)*${OVER}${WITH_OVER} ?[,.;!]|\\b(?:${OVER}|${CLEANS})${WITH_OVER}[ .!]*$`,
+  "gu",
+);
 // "Dua-duanya", "ketiganya" and "1nya" are figures too.
 const OF_THEM = /\b(?:ke|(?:dua|tiga|empat)[ -])?(\d+|dua|tiga|empat)nya\b/g;
 

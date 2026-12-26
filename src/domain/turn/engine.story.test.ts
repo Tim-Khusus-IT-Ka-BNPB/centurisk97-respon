@@ -949,6 +949,10 @@ describe("a story applied", () => {
       ["bukan main derasnya", false],
       ["bukan saja rumah", false],
       ["bukannya surut", false],
+      ["ubah jumlah rumah rusak berat jadi 50", true],
+      ["ganti waktu mulai banjir jadi jam 5", true],
+      ["yang benar banjirnya jam 5", true],
+      ["ga ada info yang benar 1 orang meninggal", false],
       ["air naik lagi", false],
     ])("%s puts right: %s", (text, yes) => {
       expect(isCorrection(text)).toBe(yes);
