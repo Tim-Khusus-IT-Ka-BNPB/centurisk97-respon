@@ -13,6 +13,7 @@ import { PRIVACY } from "../../domain/privacy";
 import { addressBucket } from "../../platform/address";
 import { hmacKey } from "../../platform/keys";
 import { browser, freshNumber, manualClock, query, testBindings, testDatabase } from "../../testing/api";
+import { pdfText } from "../../testing/documents";
 import { startDraft, turn } from "../../testing/walk";
 import { api } from "../app";
 import type { ApiBindings } from "../context";
@@ -142,6 +143,22 @@ describe("an emergency told in the short conversation", () => {
     const { ticketNumber } = sent.json as { ticketNumber: string };
     const report = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticketNumber}`)).json);
     expect(report).toMatchObject({ emergency: { kind: "chat" }, hazardSubtype: "unknown", eventTime: time });
+  });
+
+  test("holds the words told in its chat as its chronology, in its document too", async () => {
+    const { phone, draft, send } = await walk("no");
+    await send({ optionIds: ["buildingFire"] });
+    for (const text of ["mobil damkar masuknya lewat gang masjid", "di dalam ada tabung gas banyak"])
+      await send({ kind: "freeText", text });
+    for (const optionIds of [["no"], ["cannotSend"]]) await send({ optionIds });
+    const sent = await phone.call("POST", `/drafts/${draft().draftId}/send`, sendBody(draft()));
+    const { ticketNumber } = sent.json as { ticketNumber: string };
+    const report = deskReportSchema.parse((await desk().call("GET", `/desk/reports/${ticketNumber}`)).json);
+    expect(report.groups[0]?.rows.find((one) => one.fieldId === "chronology")?.value).toMatchObject({
+      text: "mobil damkar masuknya lewat gang masjid. di dalam ada tabung gas banyak.",
+    });
+    const paper = await phone.file(`/reports/${ticketNumber}/documents/1/pdf`);
+    expect(pdfText(paper.bytes)).toContain("tabung gas banyak");
   });
 
   test("leaves the alarm once an officer opens it", async () => {

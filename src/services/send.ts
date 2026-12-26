@@ -10,6 +10,7 @@ import type { SendLimitId } from "../domain/limits";
 import { formatTicketNumber, ticketDay } from "../domain/ticketNumber";
 import { DAY_MS } from "../domain/time";
 import type { DraftContent } from "../domain/turn/content";
+import { chronologyFromStory } from "../domain/turn/forms";
 import { atomically, changedOne, decide, holds, inTurn, row, sql } from "../platform/database";
 import { sha256Hex } from "../platform/keys";
 import type { Principal } from "../ports/identity";
@@ -17,6 +18,7 @@ import type { ServiceBindings } from "./bindings";
 import { draftZone, LIFE_LINE } from "./draftView";
 import { type FollowUpSent, sendFollowUp } from "./followUp";
 import { sendLimitOf, sendOpensAt } from "./limits";
+import { phraseOf } from "./summary";
 import { trackingToken } from "./tracking";
 import { networkOf, type SentTriage, triageOnSend } from "./triage";
 import { ownedDraft, viewOf } from "./turn";
@@ -40,6 +42,10 @@ type Sent =
   // Removed with its number ("Hapus dari perangkat ini") before this send was written.
   | { readonly kind: "gone" }
   | { readonly kind: "limit"; readonly limitId: SendLimitId; readonly retryAtMs: number };
+
+// An emergency is never asked for its chronology: the words told in its chat are it.
+const withToldStory = (content: DraftContent): DraftContent =>
+  content.told?.length && content.states.chronology === undefined ? chronologyFromStory(content, phraseOf) : content;
 
 async function sendOnce(
   bindings: ServiceBindings,
@@ -72,7 +78,9 @@ async function sendOnce(
   if (opensAt !== null) return { kind: "limit", limitId, retryAtMs: opensAt };
   const emergency = content.emergency ?? null;
   const states =
-    emergency === null ? content.states : emergencyStates(content.states, nowMs, draftZone(draft.villageCode));
+    emergency === null
+      ? content.states
+      : emergencyStates(withToldStory(content).states, nowMs, draftZone(draft.villageCode));
   const reportId = crypto.randomUUID();
   const trackingHash = await sha256Hex(await trackingToken(bindings.settings.keyHmacSecret, reportId));
   const consent = await latestConsent(db, profile.id);
