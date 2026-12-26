@@ -295,6 +295,26 @@ export function chronologyWithWords(
   return { ...source, ...quote, value: { ...chronology, note, text } } as FieldState;
 }
 
+// Words that tell how it is now take the place of a step that told how it was: "Sudah berhenti" is so no longer.
+export function withoutOldNow(content: DraftContent, now: unknown): DraftContent {
+  const definitions = chronologySteps(chosenHazardType(content.states) as HazardTypeId);
+  const isOld = (id: string, step: number) =>
+    ![undefined, now].includes(definitions[step]?.options.find((option) => option.id === id)?.now);
+  const left = (steps: readonly (readonly string[])[]) =>
+    steps.map((ids, step) => ids.filter((id) => !isOld(id, step)));
+  const { chronology, storySteps } = content;
+  const settled = content.states.chronology;
+  const picks = storySteps?.picks.map((pick, step) => (pick?.optionIds.some((id) => isOld(id, step)) ? null : pick));
+  const value = settled?.state === "value" ? (settled.value as ChronologyValue) : null;
+  return {
+    ...content,
+    ...(chronology && { chronology: { ...chronology, steps: left(chronology.steps) } }),
+    ...(storySteps && picks && { storySteps: { ...storySteps, picks } }),
+    ...(value &&
+      withStates(content, { chronology: { ...settled, value: { ...value, steps: left(value.steps) } } as FieldState })),
+  };
+}
+
 // The chronology of a reporter who is asked no more of it: the steps they tapped, what their words answer of the others,
 // and the words themselves. A warning shows for the first dangerous answer among them.
 export function chronologyFromStory(content: DraftContent, phraseOf: PhraseOf): DraftContent {

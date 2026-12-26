@@ -25,7 +25,7 @@ import { RISK_COUNTS, riskTold } from "../triage";
 import { versionChanges } from "../versions";
 import { type DraftContent, type Question, questionFields } from "./content";
 import { figurePutRight, tellsByNow, tellsOfDeadAlone, tellsOfLostAlone } from "./figures";
-import { type AnswerContext, chronologyWithWords, noteOf } from "./forms";
+import { type AnswerContext, chronologyWithWords, noteOf, withoutOldNow } from "./forms";
 import { foundOf, saysFound, saysLost, saysNoneLost } from "./found";
 import { nextQuestion } from "./next";
 
@@ -628,13 +628,16 @@ export function applyStory(
   // more than those. In news, words of a danger join it always, and so do words that change nothing else: they could
   // not be sent otherwise. Said again in the same words, it is there already.
   const settled = chronology?.state === "value";
+  const { currentState } = states;
+  const left = currentState?.state === "value" ? withoutOldNow(content, currentState.value) : content;
+  const isOutdated = JSON.stringify(left.states.chronology) !== JSON.stringify(chronology);
   const joins =
     !content.told?.includes(message) &&
     ((settled && (tells || !corrected || isRefused)) ||
       (base && (tells || isCry || !changesNews(base, content.states, after))));
-  if (!isDirect && (joins || outdatesStory(content.states, after)))
+  if (isOutdated || (!isDirect && (joins || outdatesStory(content.states, after))))
     states.chronology = chronologyWithWords(
-      chronology,
+      left.states.chronology,
       message,
       chosenHazardType(content.states) as HazardTypeId,
       context.phraseOf,
@@ -684,7 +687,7 @@ export function applyStory(
   return {
     kind: "applied",
     content: {
-      ...content,
+      ...left,
       ...(isHeard ? { lifeHeard: true } : {}),
       states: now,
       guesses,

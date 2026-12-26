@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
+import { newsOf, option, rings } from "../../testing/danger";
+import { draft, floodSummary, next, placed, story, unknown } from "../../testing/turn";
 import { chronologySteps } from "../chronology";
-import type { FieldState, FieldStates } from "../fieldState";
+import type { ChronologyValue, FieldState, FieldStates } from "../fieldState";
 import { CURRENT_STATE } from "../fields/options";
 import { HAZARD_TYPE_IDS } from "../hazards";
 import { type AnswerContext, applyAnswer, type CardAnswer } from "./answer";
@@ -349,5 +351,95 @@ describe("a story the reporter told", () => {
       kind: "stale",
     });
     expect(apply(check, answer(["accept"]), with_(flood))).toEqual({ kind: "stale" });
+  });
+});
+
+describe("how it is now, told anew", () => {
+  const kept = (steps: readonly (readonly string[])[], note: string | null, text: string): FieldState => ({
+    state: "value",
+    value: { steps, otherText: {}, note, text },
+    origin: "tappedOption",
+  });
+  const chronologyOf = (states: FieldStates) => (states.chronology as { readonly value: ChronologyValue }).value;
+  const phrase = (hazard: string, step: number, id: string) => `chronology.${hazard}.step${step}.option.${id}.phrase`;
+  const flooded = floodSummary().content.states;
+
+  test("the step that told how it was leaves the chronology, and the words join it", () => {
+    const slope = { ...flooded, hazardType: tapped("landslide"), hazardSubtype: tapped("slide") };
+    for (const [states, steps, words, quote, own] of [
+      [
+        { ...slope, currentState: tapped("over") },
+        [["newCracks"], [], [], [], ["stopped"]],
+        "pak tanahnya gerak lagi sekarang, retakannya udah sampe ke rumah warga",
+        "tanahnya gerak lagi sekarang",
+        phrase("landslide", 1, "newCracks"),
+      ],
+      [
+        { ...flooded, currentState: tapped("easing") },
+        [["heavyRain"], [], [], [], [], ["startingToRecede"]],
+        "pak airnya naik lagi makin tinggi",
+        "airnya naik lagi makin tinggi",
+        phrase("flood", 1, "heavyRain"),
+      ],
+    ] as const) {
+      const told = { ...states, chronology: kept(steps, null, "old") } as FieldStates;
+      const summary = draft(told, { state: "summary" });
+      for (const from of [summary, newsOf(summary.content)]) {
+        const after = next(from, story(words, { fields: { currentState: option("growing", quote) } })).draft.content;
+        expect(after.states.currentState).toMatchObject({ value: "growing" });
+        expect(chronologyOf(after.states).steps).toEqual([steps[0], ...steps.slice(1).map(() => [])]);
+        expect(chronologyOf(after.states).text).toContain(own);
+        expect(chronologyOf(after.states).text).toContain(words);
+        expect(chronologyOf(after.states).text).not.toMatch(/stopped|startingToRecede/);
+      }
+      // One that tells the same stays.
+      const same = next(
+        summary,
+        story(words, {
+          fields: { currentState: option(String((states.currentState as { value: string }).value), quote) },
+        }),
+      );
+      expect(chronologyOf(same.draft.content.states).steps).toEqual(steps);
+    }
+  });
+
+  test("said of a slope that moves, it rings on when it is told to be over", () => {
+    const moving = {
+      ...flooded,
+      hazardType: tapped("landslide"),
+      chronology: kept([[], [], [], [], ["stillMoving"], ["gone"], [], [], ["gone"]], null, "x"),
+    };
+    const words = "tanahnya sudah berhenti";
+    const after = next(
+      draft(moving, { state: "summary" }),
+      story(words, { fields: { currentState: option("over", words) } }),
+    ).draft.content;
+    // A step or an answer that is known no longer stays as it was stored.
+    expect(chronologyOf(after.states).steps).toEqual([[], [], [], [], [], ["gone"], [], [], ["gone"]]);
+    expect(rings(after)).toBe(true);
+  });
+
+  test("and so do the steps still being answered, and those read from the story", () => {
+    const states = { ...placed, hazardType: tapped("landslide"), hazardSubtype: tapped("slide"), victims: unknown };
+    const words = "tanahnya gerak lagi";
+    const line = story(words, { fields: { currentState: option("growing", words) } });
+    const pick = (id: string) => ({ optionIds: [id], quote: "x" });
+    const picks = [pick("heavyRain"), null, null, null, pick("stopped")];
+    const from = draft(
+      { ...states, currentState: tapped("over") },
+      { state: "guided_chronology" },
+      {
+        chronology: { steps: [["heavyRain"], [], [], [], ["stopped"]], otherText: { 0: "x" } },
+        storySteps: { picks, checked: "review" },
+      },
+    );
+    const after = next(from, line).draft.content;
+    expect(after.chronology).toEqual({ steps: [["heavyRain"], [], [], [], []], otherText: { 0: "x" } });
+    expect(after.storySteps).toEqual({ picks: [pick("heavyRain"), null, null, null, null], checked: "review" });
+    // Nothing said of it leaves them as they are, and a story with no steps yet has none.
+    const { chronology, storySteps } = from.content;
+    expect(next(from, story("hujan deras")).draft.content).toMatchObject({ chronology, storySteps });
+    const bare = next(draft(states, {}, { storySteps: null }), line).draft.content;
+    expect(bare).toMatchObject({ chronology: null, storySteps: null, states: { currentState: { value: "growing" } } });
   });
 });
