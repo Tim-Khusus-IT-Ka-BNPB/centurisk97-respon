@@ -185,6 +185,17 @@ test("a child swept away after nobody was missing rings on through a corrected h
     }
 });
 
+test("the helpers who went home leave the missing as told, wherever it is said", () => {
+  const line = "orang orang sudah pulang semua, pencarian lanjut besok";
+  for (const from of [draft(chat(lost).states, {}, chat(lost)), summaryOf(chat(lost)), newsOf(chat(lost))])
+    for (const words of [line, "semua orang sudah pulang, pencarian lanjut besok"])
+      for (const read of [{}, none("sudah pulang semua"), { ...none(words), correction: true }]) {
+        const after = told(from, [words, read]);
+        expect(isMissing(after), words).toBe(2);
+        expect(rings(after)).toBe(rings(from.content));
+      }
+});
+
 test("one of three found: a figure typed on the form goes, and the alarm stays", () => {
   const typed = { victims: tapped("yes"), missing: { state: "value", value: 3, origin: "boxEntry" } } as const;
   const later = told(draft({ ...placed, ...typed }), ["1 dari 3 yang hilang sudah ketemu"]);

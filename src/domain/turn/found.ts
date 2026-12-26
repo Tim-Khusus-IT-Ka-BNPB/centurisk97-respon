@@ -22,10 +22,14 @@ const BESIDE =
   /^(?:yang|yg|nya|h?ilang|orang|org|dari|semua(?:nya)?|selamat|alhamdulillah|syukur|puji|tuhan|terima|kasih|makasih|banyak|pak|bu|min|kak|mas|mbak|belas|puluh|ratus)$/;
 // "Udah ketemu pak, tapi udah ga ada" tells on.
 const TELLS_ON = new RegExp(`^(?:(?:tapi|tetapi|tp|namun|cuma)\\b|${DONE} tidak ada$)`);
+// Or the search goes on: "sudah pulang semua, pencarian lanjut besok".
 const SOME_LEFT =
-  /\b(?:be?l[uo]m|blm|lom|lagi|tinggal|sisa(?:nya)?|kecuali|(?:di|men)?cari|nyari|baru|sebagian|separ(?:uh|oh?))\b/;
+  /\b(?:be?l[uo]m|blm|lom|lagi|pencarian(?:nya)?|(?:di)?lanjut(?:kan|in)?|besok|bsk|tinggal|sisa(?:nya)?|kecuali|(?:di|men)?cari|nyari|baru|sebagian|separ(?:uh|oh?))\b/;
 // "Dua-duanya", "ketiganya" and "1nya" are figures too.
 const OF_THEM = /\b(?:ke|(?:dua|tiga|empat)[ -])?(\d+|dua|tiga|empat)nya\b/g;
+
+// "Orang orang sudah pulang semua" is of whoever helped, but for "orang yang hilang" and "3 orang".
+const HELPERS = /^(?=.*\b(?:orang|org)\b)(?=.*\bpulang\b)(?!.*\bh?ilang\b)/;
 
 // The figures of such a clause; null for any other.
 function figuresOf(clause: string): ReadonlySet<number> | null {
@@ -34,7 +38,9 @@ function figuresOf(clause: string): ReadonlySet<number> | null {
   const words = wordsOf(line.replace(NOW_FOUND, "").replace(OF_THEM, "$1"));
   // "Laki2" holds a figure and is none.
   const isFigure = (word: string) => /^(?:\d+|[a-z]+)$/.test(word) && findNumbers(word).size > 0;
-  return words.every((word) => BESIDE.test(word) || isFigure(word)) ? findNumbers(words.join(" ")) : null;
+  if (!words.every((word) => BESIDE.test(word) || isFigure(word))) return null;
+  const figures = findNumbers(words.join(" "));
+  return figures.size === 0 && HELPERS.test(line) ? null : figures;
 }
 
 // What the words say of so many missing: the clause that tells all of them found, or the figures of one that tells some

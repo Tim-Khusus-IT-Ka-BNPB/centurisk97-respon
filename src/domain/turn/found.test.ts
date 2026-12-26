@@ -26,6 +26,10 @@ describe("the missing who are found", () => {
     ["tiga-tiganya udah pulang", "tiga-tiganya udah pulang"],
     ["puji tuhan, semuanya telah diketemukan pak, terima kasih banyak", "semuanya telah diketemukan pak"],
     ["udh ketemu pak", "udh ketemu pak"],
+    ["semuanya udah pulang pak", "semuanya udah pulang pak"],
+    ["orang yang hilang udah pulang", "orang yang hilang udah pulang"],
+    ["3 orang udah pulang semua", "3 orang udah pulang semua"],
+    ["semua orang udah ketemu", "semua orang udah ketemu"],
     ["sdh ketemu\nair surut", "sdh ketemu"],
     ["udah ketemu. ga ada yang luka", "udah ketemu"],
   ])("%s: all of them", (words, all) => {
@@ -94,6 +98,17 @@ describe("the missing who are found", () => {
     ].map((rest) => `udah ketemu, ${rest}`),
     ...["masih nyari ibunya", "baru anaknya", "yang satu lagi tidak ada kabar"].map((rest) => `udah ketemu, ${rest}`),
     "udah ketemu 3, 1 orang belum",
+    // The helpers went home, and the search goes on.
+    "orang orang sudah pulang semua, pencarian lanjut besok",
+    "semua orang sudah pulang, pencarian lanjut besok",
+    "sudah pulang semua, tim lanjut besok",
+    "sudah pulang semua, pencariannya nanti",
+    "sudah pulang semua, dilanjutkan nanti",
+    "sudah pulang semua, dilanjutin nanti",
+    "sudah pulang semua, besok ke sini",
+    "sudah pulang semua, bsk ke sini",
+    "orang orang sudah pulang semua",
+    "semua org udah pulang pak",
     // Another figure.
     "udah ketemu 0",
     "udah ketemu 4 orang",
