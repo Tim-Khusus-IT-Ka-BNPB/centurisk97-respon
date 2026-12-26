@@ -125,6 +125,16 @@ describe("choices read from the reporter's words", () => {
         expect(way(value, quote), `${value}: ${quote}`).toBe(false);
   });
 
+  test("water up to the thighs is never told as water at the ankles", () => {
+    const depth = (value: string, quote: string, quoteIndonesian = "") =>
+      fieldsOnly([{ field: "waterDepth", value, quote, quoteIndonesian }], quote, "flood").waterDepth !== undefined;
+    expect(depth("ankle", "banjir sepaha")).toBe(false);
+    expect(depth("ankle", "banjir sak pupu", "banjir sepaha")).toBe(false);
+    expect(depth("knee", "banjir sepaha")).toBe(true);
+    for (const quote of ["banjir semata kaki", "belum sampai lutut", "airnya cuma sedikit, paham pak"])
+      expect(depth("ankle", quote), quote).toBe(true);
+  });
+
   test("a multiple choice keeps each offered id once, in the catalogue's order", () => {
     expect(
       fieldsOnly(

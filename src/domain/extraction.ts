@@ -197,6 +197,8 @@ const OPTION_WORDS: Readonly<Record<string, RegExp>> = {
   motorbikesOnly: /motor|ojek|roda ?(?:2|dua)/,
   onFootOnly: /kaki|setapak|kendaraan/,
   waterOrAir: /p[ae]?rahu|sampan|rakit|kapal|boat|heli|udara|darat|lewat (?:air|sungai|laut)/,
+  // Water up to the thighs stands between two depths, and neither is the ankles.
+  ankle: /^(?!.*paha(?!m))/,
 };
 
 function extractedField(
