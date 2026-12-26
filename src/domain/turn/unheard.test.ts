@@ -65,3 +65,24 @@ describe("a cry typed at the time card with an hour and no day", () => {
       expect(rings(next(from, story(md, read)).draft.content)).toBe(true);
   });
 });
+
+describe("a danger the SI hears in a message it calls something else", () => {
+  test.each([
+    ["anak ambo dibao aia", "anak saya dibawa air"],
+    ["ambo jo anak di ateh atok", "saya dan anak di atas atap"],
+    ["tulung", "tolong"],
+  ])("%s: it rings, and its words are kept", (words, indonesian) => {
+    for (const topic of ["offTopic", "dataRequest", "steering"] as const)
+      for (const read of [{ lifeAtRisk: true }, { uncounted: ["missing"] }] as const)
+        for (const place of [draft({}, { state: "place" }), start, summaryOf(chat())]) {
+          const { draft: after, notices } = next(place, story(words, { topic, indonesian, ...read }));
+          expect(rings(after.content)).toBe(true);
+          expect(after.content.told).toEqual([words]);
+          expect(notices).toContainEqual({ kind: "lifeLine" });
+          expect(notices).not.toContainEqual(expect.objectContaining({ kind: "refusal" }));
+          // With nobody in danger it is refused as before.
+          const refused = next(place, story(words, { topic, indonesian }));
+          expect(refused.notices).toContainEqual(expect.objectContaining({ kind: "refusal" }));
+        }
+  });
+});

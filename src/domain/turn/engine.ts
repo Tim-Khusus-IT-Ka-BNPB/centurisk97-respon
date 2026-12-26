@@ -12,7 +12,7 @@ import { riskTold } from "../triage";
 import { versionChanges } from "../versions";
 import { type AnswerContext, applyAnswer, type CardAnswer } from "./answer";
 import type { AskedCounts, DraftContent, PlaceReading, Question } from "./content";
-import { applyStory } from "./freeText";
+import { applyStory, hearsDanger } from "./freeText";
 import { nextQuestion, stateFor } from "./next";
 
 export type DraftSnapshot = {
@@ -189,13 +189,14 @@ function take(draft: TurnDraft, input: TurnInput, context: AnswerContext): TurnO
       return settle(remembered(draft, { ...draft.content, placeReading }), []);
     }
     case "story": {
-      // The model's label refuses a message only when no checked value of it survives: code holds the flow.
+      // The model's label refuses a message only when no checked value of it survives, nor anyone in danger whom it
+      // hears: code holds the flow.
       const kept = Object.keys(input.extraction.fields).length + input.extraction.hazardGuesses.length;
       const { topic } = input.extraction;
       const photos = question.kind === "summary" && input.wishesPhoto === true;
       // Attacked at home is no disaster, and 112 is still the number that helps.
       const help: TurnNotice[] = asksForHelpNow(input.message) ? [{ kind: "lifeLine" }] : [];
-      if (topic !== "disaster" && kept === 0) {
+      if (topic !== "disaster" && kept === 0 && !hearsDanger(input.extraction)) {
         // A photo asked for in idle words is still a photo asked for.
         if (photos && topic === "offTopic") return settle(remembered(draft, withPhotosAgain(draft.content)), []);
         // Once a story has begun, a line that sounds like none is a piece of it: "anak saya tadi main di kali". Before
