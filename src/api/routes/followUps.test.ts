@@ -365,6 +365,20 @@ describe("news for a sent report", () => {
     expect((await own(phone, ticket)).tracking.hazardType).toBe("flood");
   });
 
+  test("a story told of a one-tap report that names no kind of disaster opens at the desk and on the reporter's page", async () => {
+    const phone = (await sentReport()).phone;
+    const tap = await phone.call("POST", "/emergencies", { lat: 5.14705, lon: 97.0482, accuracyM: 20 });
+    const { ticketNumber: ticket } = tap.json as { ticketNumber: string };
+    const words = "warga berkumpul di lapangan depan masjid";
+    let draft = await say(phone, await opened(phone, ticket), words);
+    ({ draft } = await walkTo(phone, draft, VILLAGE, { tick }));
+    expect((await send(phone, draft)).status).toBe(201);
+    const chronology = { value: { kind: "chronology", hazardType: null, text: `${words}.` } };
+    const event = (await read(ticket)).groups.find((group) => group.groupId === "event");
+    expect(event?.rows.find((row) => row.fieldId === "chronology")).toMatchObject(chronology);
+    expect((await own(phone, ticket)).versions[0]?.changes[0]).toMatchObject({ fieldId: "chronology", to: chronology });
+  });
+
   test("news is dropped after a confirm that names its report, which stays as it was", async () => {
     const { phone, ticket } = await sentReport();
     let draft = await say(phone, await opened(phone, ticket), "dua orang meninggal");

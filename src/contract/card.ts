@@ -143,7 +143,8 @@ const rowValueSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("neighbourhood"), rt: z.string().nullable(), rw: z.string().nullable() }),
   z.object({
     kind: z.literal("chronology"),
-    hazardType: hazardTypeSchema,
+    // Null where news told of a one-tap report before its kind of disaster was known.
+    hazardType: hazardTypeSchema.nullable(),
     steps: z.array(
       z.object({ step: z.number().int().positive(), optionIds: z.array(z.string()), otherText: z.string().nullable() }),
     ),
