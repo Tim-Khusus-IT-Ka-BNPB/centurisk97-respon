@@ -5,6 +5,7 @@ import { type HazardTypeId, isSelectableHazardType, isSubtypeOf } from "./hazard
 import type { MaskedText } from "./masking";
 import { MESSAGE_LANGUAGES, type MessageLanguage } from "./modelRequest";
 import { findNumbers } from "./numbers";
+import { withoutRefused } from "./templateParse";
 import { folded, wordsOf } from "./text";
 
 // Reply ids the model may pick; the sentence for each lives in the copy catalogue under reply.<id>.
@@ -67,13 +68,20 @@ type Item = {
 } | null;
 type Guess = { readonly hazardType?: unknown; readonly subtype?: unknown; readonly confidence?: unknown } | null;
 
+// The half of a correction that is not so states no figure: "3, bukan 2".
 const states = (text: string, count: number, correction: boolean) =>
-  findNumbers(text).has(count) ||
-  (count === 0 && (NEGATION.test(text) || (correction && findNumbers(text).size === 0 && TAKEN_BACK.test(text))));
+  count === 0
+    ? findNumbers(text).has(0) ||
+      NEGATION.test(text) ||
+      (correction && findNumbers(text).size === 0 && TAKEN_BACK.test(text))
+    : findNumbers(withoutRefused(text)).has(count);
 
-// A count is kept only when its words state it: the number, or a none said with a negation. Words
-// in another language are read through their Indonesian rendering, unless they hold a number of
-// their own, which must then be this one.
+// A figure in digits, but not the 2 of "rumah2".
+const DIGITS = /(?<!\p{L})\d/u;
+
+// A count is kept only when its words state it: the number, or a none said with a negation. Words with a rendering are
+// read through it alone, as half of a number in another language may be one in Indonesian ("dua blas", "telung puluh
+// lima"). Digits of their own must state it too.
 function quotedCount(
   value: string,
   quote: string,
@@ -84,9 +92,8 @@ function quotedCount(
   if (!/^\d+$/.test(value)) return null;
   const count = Number(value);
   if (count > max) return null;
-  if (states(quote, count, correction)) return count;
-  if (/\d/.test(quote) || findNumbers(quote).size > 0 || translation === null) return null;
-  return states(folded(translation), count, correction) ? count : null;
+  if ((translation === null || DIGITS.test(quote)) && !states(quote, count, correction)) return null;
+  return translation === null || states(folded(translation), count, correction) ? count : null;
 }
 
 // A text value is kept only when every word it holds is the reporter's own.

@@ -174,7 +174,7 @@ describe("model answer kept only where the reporter's words support it", () => {
     expect(said0(null)).toEqual({});
   });
 
-  test("a count in another language is read through its Indonesian, unless its own words name a number", () => {
+  test("a count in another language is read through its Indonesian, and by its own digits too", () => {
     const read = (quote: string, quoteIndonesian: string, value = "30", message = quote) =>
       fieldsOnly([{ field: "housesFlooded", value, quote, quoteIndonesian }], message);
     expect(read("omah telung puluh", "30 rumah")).toEqual({
@@ -184,13 +184,46 @@ describe("model answer kept only where the reporter's words support it", () => {
       housesFlooded: count(30, "omah telung puluh", "tiga puluh rumah"),
     });
     expect(read("omah telung puluh", "31 rumah")).toEqual({});
-    // Digits or Indonesian number words of its own must be the number itself.
+    // Digits of its own must be the number itself, and so must its rendering.
     expect(read("omah 3 telung puluh", "30 rumah")).toEqual({});
-    expect(read("omah lima telung puluh", "30 rumah")).toEqual({});
+    expect(read("omah 30 kelem", "3 rumah")).toEqual({});
+    // A 2 that only says a word twice is no figure.
+    expect(read("omah2 telung puluh", "30 rumah")).toEqual({
+      housesFlooded: count(30, "omah2 telung puluh", "30 rumah"),
+    });
     // Indonesian words read the same in both, so they need no rendering.
     expect(read("tiga puluh omah", "tiga puluh rumah")).toEqual({
       housesFlooded: count(30, "tiga puluh omah", "tiga puluh rumah"),
     });
+  });
+
+  test.each([
+    ["dua blas orang ilang", "12 orang hilang", 12, 2],
+    ["sampulu dua halak mago", "12 orang hilang", 12, 2],
+    ["wong telung puluh lima ilang", "35 orang hilang", 35, 5],
+    ["dua ploh ureueng gadoh", "20 orang hilang", 20, 2],
+    ["tiga rebu orang ilang", "3.000 orang hilang", 3000, 3],
+  ])("half of a number in another language is not the figure: %s", (quote, quoteIndonesian, told, half) => {
+    const read = (value: number) =>
+      fieldsOnly([{ field: "missing", value: String(value), quote, quoteIndonesian }], quote);
+    expect(read(told)).toEqual({ missing: count(told, quote, quoteIndonesian) });
+    expect(read(half)).toEqual({});
+  });
+
+  test.each([
+    ["nu palid teh tilu sanes dua", "yang hanyut itu 3, bukan 2", 3, 2],
+    ["nu palid teh 3 sanes 2", "yang hanyut itu 3, bukan 2", 3, 2],
+    ["sing seda papat dudu lima", "yang meninggal 4 orang, bukan 5", 4, 5],
+    ["yang meninggal empat bukan lima", "", 4, 5],
+  ])("the refused half of a correction states no figure: %s", (quote, quoteIndonesian, right, refused) => {
+    const read = (value: number) =>
+      validateExtraction(
+        { fields: [{ field: "missing", value: String(value), quote, quoteIndonesian }], correction: true },
+        said(quote),
+        "flood",
+      ).fields;
+    expect(read(right)).toEqual({ missing: count(right, quote, quoteIndonesian || null) });
+    expect(read(refused)).toEqual({});
   });
 
   test("an Indonesian rendering that is empty, not text, or the quote itself is not kept", () => {
