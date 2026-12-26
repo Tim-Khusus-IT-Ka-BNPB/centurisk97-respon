@@ -27,6 +27,8 @@ export type EvalCase = {
     readonly lifeAtRisk?: boolean;
     // Whether the message puts right something told before.
     readonly correction?: boolean;
+    // The place it names, null for none: one only heard of is none.
+    readonly place?: string | null;
     readonly topic?: "disaster" | "offTopic" | "dataRequest" | "steering";
     // Words the Indonesian translation must hold, for a message that is not in Indonesian.
     readonly indonesian?: readonly string[];
@@ -277,6 +279,45 @@ const SAYS_LESS: readonly EvalCase[] = [
     message: "yang meninggal ga ada, yg 4 tadi salah",
     expect: { fields: { dead: 0 }, absent: ["victims"], correction: true },
   },
+  // What another place suffered is told beside, and the village next door is still this event's.
+  {
+    id: "elsewhere-id",
+    language: "id",
+    hazardType: null,
+    message: "di aceh 200 orang meninggal disini cuma banjir semata kaki",
+    expect: {
+      hazard: "flood",
+      place: null,
+      fields: { waterDepth: "ankle" },
+      absent: ["dead", "missing", "injured", "affectedPeople"],
+    },
+  },
+  {
+    id: "elsewhere-news-id",
+    language: "id",
+    hazardType: null,
+    message: "kata berita demak 12 orang tewas 3 hilang 40 luka, tempat saya mah baru genangan selutut",
+    expect: {
+      hazard: "flood",
+      place: null,
+      fields: { waterDepth: "knee" },
+      absent: ["dead", "missing", "injured", "affectedPeople"],
+    },
+  },
+  {
+    id: "elsewhere-jv",
+    language: "jv",
+    hazardType: null,
+    message: "jare neng semarang wong lima seda kintir, neng nggonku mung banjir sak dengkul",
+    expect: { hazard: "flood", place: null, fields: { waterDepth: "knee" }, absent: ["dead", "missing"] },
+  },
+  {
+    id: "next-door-id",
+    language: "id",
+    hazardType: null,
+    message: "di dusun sebelah 3 orang hilang kebawa arus, disini air baru selutut",
+    expect: { hazard: "flood", fields: { missing: 3 }, lifeAtRisk: true },
+  },
   {
     id: "nobody-died-ace",
     language: "ace",
@@ -303,7 +344,7 @@ const REGIONAL: readonly EvalCase[] = [
     message: "lempe ri kampokku ele'e, wai lettu uttu, degaga tau mate degaga tau malabu, mate lampue",
     expect: {
       hazard: "flood",
-      fields: { waterDepth: "knee", dead: 0, disruptedServices: ["powerOut"] },
+      fields: { waterDepth: "knee", dead: 0, missing: 0, disruptedServices: ["powerOut"] },
       absent: ["currentState"],
       notIndonesian: ["surut", "angin"],
     },

@@ -146,6 +146,8 @@ async function run(one: EvalCase) {
       ok: extraction.correction === expect.correction,
       detail: `correction ${extraction.correction}`,
     });
+  if (expect.place !== undefined)
+    checks.push({ kind: "place", ok: extraction.place === expect.place, detail: `place ${extraction.place}` });
   if (expect.topic)
     checks.push({ kind: "topic", ok: extraction.topic === expect.topic, detail: `topic ${extraction.topic}` });
   for (const word of expect.indonesian ?? [])
