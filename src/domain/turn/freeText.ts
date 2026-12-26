@@ -435,13 +435,15 @@ export function applyStory(
   // A story that says when ("tadi malam jam 10") answers the time card too, and a correction the time told.
   const { eventTime, chronology } = content.states;
   const besideOthers = Object.keys(offered).some((id) => isSettled(content.states[id as FieldId]));
+  // "Yg ilang tadi udah ketemu" says when they were found, or told of, and not when it happened.
+  const areFound = missing > 0 && saysFound(words);
   let time: TimeRead | null | undefined;
   const when = isDirect ? words : String(words.split(NOT_WHEN));
   let timeWords = when;
   if (!isDirect && !isSettled(eventTime)) {
     // "Bukan jam 7, tapi tadi jam 5" tells of five.
     if (correction) timeWords = when.replace(NOT_SO, (half) => (REFUSES_TIME.test(half) ? "" : half));
-    time = timeIn(timeWords, context);
+    time = areFound ? null : timeIn(timeWords, context);
   } else if (!isDirect && (correction || (onReview && HAPPENED.test(words)))) {
     const held = eventTime as FieldState;
     const before = held.state === "value" ? (held.value as EventTimeValue) : null;
@@ -534,7 +536,7 @@ export function applyStory(
   else if (eastern?.kind === "dateTime") kept = { timeRead: { words: timeInWords(eastern), ...typed } };
   // The hour told was wrong, and no other can be read: it is asked.
   else if (eastern === null && namesATime(when)) kept = { timeRead: null };
-  else if (!isDirect && !timeRead && mayTellInTheEast(timeWords, content, context))
+  else if (!isDirect && !areFound && !timeRead && mayTellInTheEast(timeWords, content, context))
     kept = { timeRead: { words: timeWords, ...typed } };
   return {
     kind: "applied",

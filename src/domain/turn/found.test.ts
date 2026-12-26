@@ -194,6 +194,22 @@ describe("told in the chat", () => {
     expect(over.draft.content).not.toHaveProperty("heardMissing");
   });
 
+  test("when they were found is not when it happened", () => {
+    for (const words of [
+      "yg ilang tadi udah ketemu semua",
+      "yg hilang 3 udah ketemu tadi pagi jam 7",
+      "yg hilang udah ketemu tadi jam 11 siang",
+    ]) {
+      const { states, timeRead } = told(draft(MISSING, { state: "place" }), words);
+      expect(states.eventTime, words).toBeUndefined();
+      expect(timeRead).toBeUndefined();
+    }
+    const date = { value: { kind: "dateOnly", localDate: "2026-11-23" } };
+    expect(told(asking(MISSING), "kejadiannya tadi pagi").states.eventTime).toMatchObject(date);
+    // Told in one breath with those who are, it is.
+    expect(told(asking({}), "banjir tadi, yg hilang udah ketemu").states.eventTime).toMatchObject(date);
+  });
+
   test("nothing else told of danger is taken back with them", () => {
     const fields = { missing: count(0, "udah ketemu semua") };
     const words = "yg ilang tadi udah ketemu semua";
