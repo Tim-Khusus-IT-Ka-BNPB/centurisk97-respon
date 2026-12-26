@@ -434,6 +434,37 @@ describe("model answer kept only where the reporter's words support it", () => {
   });
 });
 
+test("victims told of with nothing else are told of, but for those only hurt or ill", () => {
+  const told = (words: string, rest: readonly object[] = [], translation?: string) =>
+    validateExtraction(
+      { fields: [{ field: "victims", value: "yes", quote: words, quoteIndonesian: translation }, ...rest] },
+      said(words),
+      "flood",
+    ).uncounted;
+  const words = "3 bapak pak joko udah ga ada kejebak";
+  expect(told(words)).toEqual(["victims"]);
+  // Whoever is counted, or told trapped, rings by that.
+  for (const field of ["dead", "missing", "injured"]) {
+    expect(told(words, [{ field, value: "3", quote: "3 bapak" }]), field).toBeUndefined();
+    expect(told("tidak ada yang lain, joko udah ga ada", [{ field, value: "0", quote: "tidak ada" }]), field).toEqual([
+      "victims",
+    ]);
+  }
+  expect(told(words, [{ field: "trapped", value: "seen", quote: "kejebak" }])).toBeUndefined();
+  for (const hurt of [
+    "ada yang luka",
+    "ada yang cedera",
+    "ada yang cidera",
+    "ada yg lecet dikit",
+    "nenek sakit",
+    "ada korban pak",
+  ])
+    expect(told(hurt), hurt).toBeUndefined();
+  expect(told("wonten tatu", [], "ada yang luka")).toBeUndefined();
+  const none = { fields: [{ field: "victims", value: "noVictims", quote: "aman semua" }] };
+  expect(validateExtraction(none, said("aman semua"), "flood")).not.toHaveProperty("uncounted");
+});
+
 test("someone dead or missing told with no figure is told of, and no figure is made up", () => {
   const of = (field: string, value: string, quote: string, message = quote) =>
     validateExtraction({ fields: [{ field, value, quote }] }, said(message), "flood");

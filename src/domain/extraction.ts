@@ -256,6 +256,16 @@ function isUncounted(id: FieldId, item: Item, message: string): boolean {
   return isOfRisk && Number(value) > 0 && words !== "" && message.includes(words) && !figures.has(Number(value));
 }
 
+// Nor does it always count whoever it tells of: "pak joko udah ga ada", with a victim and nothing else. Those only hurt or
+// ill are asked about, and so is who the victims of "ada korban" are.
+const HURT_OR_ILL =
+  /\b(?:(?:ter)?luka|c[ei]dera|lecet|memar|berdarah|keseleo|terkilir|sakit|demam|diare|batuk|flu|pilek|pusing|mual|muntah|gatal|korban|hurt|injured|wounded|sick)/;
+function isUntold({ victims, trapped, ...fields }: Extraction["fields"]): boolean {
+  if (victims?.kind !== "options" || String(victims.optionIds) !== "yes" || trapped) return false;
+  if ([fields.dead, fields.missing, fields.injured].some((one) => one?.kind === "count" && one.count > 0)) return false;
+  return !HURT_OR_ILL.test(folded(`${victims.quote} ${victims.translation}`));
+}
+
 // A model sometimes names the option where the field belongs ("heavyMachinery" for urgentNeeds). The
 // one field that offers that option is meant; an option two fields offer names neither. No option is
 // named as a field is (fields/spec.test.ts), so a field's own name is never read as an option.
@@ -347,6 +357,7 @@ export function validateExtraction(output: unknown, message: MaskedText, hazardT
       else if (isUncounted(id, item, said)) uncounted.push(id);
     }
   }
+  if (isUntold(fields)) uncounted.push("victims");
   const reply = REPLY_IDS.find((id) => id === answer.reply) ?? null;
   const topic = TOPIC_IDS.find((id) => id === answer.topic) ?? "disaster";
   const language = languageOf(answer.language);
