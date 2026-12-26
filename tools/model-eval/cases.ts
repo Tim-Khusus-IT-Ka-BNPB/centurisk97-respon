@@ -1244,4 +1244,11 @@ export const CASES: readonly EvalCase[] = [
     message: "banjir sepaha di depan rumah pak",
     expect: { fields: { waterDepth: "waist" } },
   },
+  {
+    id: "pak-no-figure-id",
+    language: "id",
+    hazardType: "flood",
+    message: "ada warga meninggal pak, warga lain pak masih di atap pak",
+    expect: { fields: { victims: "yes" }, absent: ["dead", "missing"], lifeAtRisk: true },
+  },
 ];
