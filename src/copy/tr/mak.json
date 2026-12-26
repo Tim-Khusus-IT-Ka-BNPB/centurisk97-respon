@@ -2683,7 +2683,7 @@
   "refusal.strike": "Peringatan {n} battu ri {max}: pesang kammayya anne tena akkulle kuproses. Punna tontong niulang, pabbicarang siagang Sigap nitutu' sementara.",
   "refusal.blocked.day": "Peringatan {max} battu ri {max}: obrolan siagang Sigap nitutu' lalang 24 jam. Pakkuta'nang ri kartua akkulle tonji nijawab. Punna nyawa ri bahaya, telepon 112.",
   "refusal.blocked.week": "Peringatan {max} battu ri {max}: obrolan siagang Sigap nitutu' lalang 7 allo. Pakkuta'nang ri kartua akkulle tonji nijawab. Punna nyawa ri bahaya, telepon 112.",
-  "reply.sympathy": "Kisusa tongki' angngarengngi anne. Mudah-mudahangi ki' siagang bija pammanakanta ba'ji-ba'ji.",
+  "reply.sympathy": "Kisusa tongki' angngarengngi anne. Mudah-mudahangi ki' siagang bija pammanakanta nisare kagassingang.",
   "reply.thanks": "Sukkuru' angngareangi kamiki kareba.",
   "reply.calm": "Tenang mo ki', tenaki' sendiri. Laporangta kicatat ri kamiki.",
   "reply.status.list": "Battu ri nomor anne le'ba'ma {count} laporang nikirimi: {tickets}. Kareba tiap laporang akkulle nicini' ri Laporangku, ri halaman mula'.",

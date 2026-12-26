@@ -2683,7 +2683,7 @@
   "refusal.strike": "Peringatan {n} i bas {max}: pesan bagi enda la banci kuproses. Adi terus berulang, cerita ras Sigap itutup sementara.",
   "refusal.blocked.day": "Peringaten {max} i bas {max}: cakap-cakap ras Sigap itutup i bas 24 jam. Pertanyen i kartu tetap banci ijabapi. Adi nyawa terancam, telepon 112.",
   "refusal.blocked.week": "Peringaten {max} i bas {max}: cakap-cakap ras Sigap itutup i bas 7 wari. Pertanyen i kartu tetap banci ijabapi. Adi nyawa terancam, telepon 112.",
-  "reply.sympathy": "Kami ersedih ndengkuh. Min kam ras jabu kam mejuah-juah.",
+  "reply.sympathy": "Kami ersedih ndengkuh. Min ibere gegeh man kam ras jabu kam.",
   "reply.thanks": "Mejuah-juah, terima kasih sudah ngabari kami.",
   "reply.calm": "Tenang dage, kam la sendiri. Laporen kam ikatat kami.",
   "reply.status.list": "I bas nomor enda sudah lit {count} laporen si ikirim: {tickets}. Kabar tiap laporen banci idah i Laporan saya, i halaman awal.",

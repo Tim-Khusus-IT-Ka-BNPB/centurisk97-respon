@@ -2683,7 +2683,7 @@
   "refusal.strike": "Peringatan {n} lo {max}: pesan odelo botiya dila bisa wau proses. Wonu terus diulang, obrolan wolo Sigap ditutup sementara.",
   "refusal.blocked.day": "Peringatan {max} lo {max}: obrolan wolo Sigap ditutup selama 24 jam. Pertanyaan to kartu tetap bisa dijawab. Bila nyawa terancam, telepon 112.",
   "refusal.blocked.week": "Peringatan {max} lo {max}: obrolan wolo Sigap ditutup selama 7 hari. Pertanyaan to kartu tetap bisa dijawab. Bila nyawa terancam, telepon 112.",
-  "reply.sympathy": "Kami turut sedih mendengarnya. Semoga ito wawu keluarga baik-baik saja.",
+  "reply.sympathy": "Kami turut sedih mendengarnya. Semoga ito wawu keluarga diberi kekuatan.",
   "reply.thanks": "Terima kasih sudah mengabari kami.",
   "reply.calm": "Tenang dulu, ito dila sendiri. Laporan ito sedang kami catat.",
   "reply.status.list": "Mai nomor botiye sudah ada {count} laporan terkirim: {tickets}. Kabar tiap laporan bisa dilihat to Laporan wau, to halaman awal.",

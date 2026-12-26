@@ -2684,7 +2684,7 @@
   "refusal.strike": "Peringatan {n} dari {max}: pesan macam ini tak bisa saya proses. Kalau terus berulang, obrolan dengan Sigap ditutup sementara.",
   "refusal.blocked.day": "Peringatan {max} dari {max}: obrolan dengan Sigap ditutup selama 24 jam. Soalan di kartu masih boleh dijawab. Kalau nyawo terancam, telepon 112.",
   "refusal.blocked.week": "Peringatan {max} dari {max}: obrolan dengan Sigap ditutup selama 7 hari. Soalan di kartu masih boleh dijawab. Kalau nyawo terancam, telepon 112.",
-  "reply.sympathy": "Kami turut sedih mendengarnya. Semoga Anda dan keluarga baik-baik saja.",
+  "reply.sympathy": "Kami turut sedih mendengarnya. Semoga Anda dan keluarga diberi kekuatan.",
   "reply.thanks": "Terima kasih sudah mengabari kami.",
   "reply.calm": "Tenang dulu ya, Anda tidak sendiri. Laporan Anda sedang kami catat.",
   "reply.status.list": "Dari nombor ini sudah ada {count} laporan terkirim: {tickets}. Kabar tiap laporan boleh dilihat di Laporan saya, di halaman awal.",

@@ -2683,7 +2683,7 @@
   "refusal.strike": "Pangingat {n} humbani {max}: hata songon on seng tarbahen ahu. Anggo tong marulang, marsahap pakon Sigap itutup sadokah.",
   "refusal.blocked.day": "Peringatan {max} humbani {max}: marsahap-sahap hu Sigap itutup ibagas 24 jam. Sungkunan i kartu tong boi ibalosi. Anggo nyawa tarancam, telepon 112.",
   "refusal.blocked.week": "Peringatan {max} humbani {max}: marsahap-sahap hu Sigap itutup ibagas 7 ari. Sungkunan i kartu tong boi ibalosi. Anggo nyawa tarancam, telepon 112.",
-  "reply.sympathy": "Sedih do uhur nami manbege on. Sai horas ma ham ampa keluarga ni ham.",
+  "reply.sympathy": "Sedih do uhur nami manbege on. Sai ibere ma gogoh bani ham ampa keluarga ni ham.",
   "reply.thanks": "Mauliate ase marhabar hu nami.",
   "reply.calm": "Tenang ma bei, seng ham sandiri. Laporan ni ham sedang nami catat.",
   "reply.status.list": "Humbani nomor on, domma dong {count} laporan na ikirim: {tickets}. Kabar ni tiap laporan boi iida i Laporan hu, i halaman awal.",

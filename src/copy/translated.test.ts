@@ -68,3 +68,11 @@ describe("the language files", () => {
     for (const [id] of OFFERED) expect(languageFrom(`theme=dark; bahasa=${id}`)).toBe(id);
   });
 });
+
+// It is told to people whose family is dead or missing: it never hopes that they are well, in any language.
+test("the comfort line wishes strength", () => {
+  const WELL =
+    /baik|bae-bae|get-get|becik|horas|denggan|mejuah|madécéng|sae-sae|sehat|bhâghus|ba'ji|sökhi|bahalap|solah|melo|saé|\bwell\b/iu;
+  const lines = [copy.text("reply.sympathy"), ...[...TRANSLATIONS.values()].map((words) => words["reply.sympathy"])];
+  expect(lines.filter((line) => line === undefined || WELL.test(line))).toEqual([]);
+});

@@ -46,7 +46,7 @@ describe("the conversation so far", () => {
     const open = [...screen.getByRole("log").children].filter((child) => child !== fold);
     const shown = open.map((child) => child.textContent).join(" ");
     expect(shown).toContain("Terasa gempa sangat kuat, dinding rumah retak");
-    expect(shown).toContain("Kami turut sedih mendengarnya. Semoga Anda dan keluarga baik-baik saja.");
+    expect(shown).toContain("Kami turut sedih mendengarnya. Semoga Anda dan keluarga diberi kekuatan.");
     expect(shown).toContain("Cerita Anda sudah kami simpan, nanti ikut sampai ke petugas bersama laporan ini.");
     expect(shown).not.toContain("Cinangka");
   });

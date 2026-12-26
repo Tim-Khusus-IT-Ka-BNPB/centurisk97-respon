@@ -2683,7 +2683,7 @@
   "refusal.strike": "Peringatan {n} dari {max}: pesan susi iate tae' bisa kuproses. Iake tontong diulang, sipa'kada sola Sigap ditutup sementara.",
   "refusal.blocked.day": "Peringatan {max} dio {max}: obrolan sola Sigap ditutup lan 24 jam. Pekutana lan kartu tontong bisa dijawab. Ke nyawa terancam, telepon 112.",
   "refusal.blocked.week": "Peringatan {max} dio {max}: obrolan sola Sigap ditutup lan 7 allo. Pekutana lan kartu tontong bisa dijawab. Ke nyawa terancam, telepon 112.",
-  "reply.sympathy": "Masussa duka penaangki urrangi iate. Moga-moga melo kamu sola siulu'mu.",
+  "reply.sympathy": "Masussa duka penaangki urrangi iate. Moga-moga diben kamatotoran kamu sola siulu'mu.",
   "reply.thanks": "Kurre sumanga' mangkamo umpakareba kami.",
   "reply.calm": "Tenang dolo, tae' mu misa-misa. Laporanmu kicatat totemo.",
   "reply.status.list": "Dio nomor iate den mo {count} laporan dikirim: {tickets}. Kabar tiap laporan nakullei ditiro lan Laporan saya, dio halaman mangolona.",
