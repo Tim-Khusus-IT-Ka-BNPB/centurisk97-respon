@@ -157,8 +157,8 @@ function rangedOption(field: Fillable, quote: string, translation: string | null
 const LOST = /^(?!.*dampak).*(?:hilang|meninggal)/;
 
 // What says how the event is now. An option none of its words tells was read into others: the power that is out is no
-// flood that is over, nor is water up to the chest one that still rises.
-const STATE_WORDS = {
+// flood that is over, nor is water up to the chest one that still rises. No other field has options named so.
+const STATE_WORDS: Readonly<Record<string, RegExp>> = {
   growing:
     /makin|terus|tambah|nambah|meluas|membesar|melebar|menjalar|merambat|(?:masih|msh|mulai|sedang|lagi) (?:naik|bergerak)|naik lagi/,
   steady: /masih|msh|belum|blm|tetap|stabil|sama|segitu|(?:tidak|gak?|nggak) (?:naik|turun)/,
@@ -181,9 +181,10 @@ function extractedField(
   if (quote === "" || !message.includes(quote)) return null;
   const rendered = typeof quoteIndonesian === "string" ? quoteIndonesian.trim() : "";
   const translation = rendered === "" || folded(rendered) === quote ? null : rendered;
+  const words = translation === null ? quote : `${quote} ${folded(translation)}`;
   if (field.kind === "count") {
     // Twelve missing are not twelve affected.
-    if (field.id.startsWith("affected") && LOST.test(`${quote} ${folded(translation ?? "")}`)) return null;
+    if (field.id.startsWith("affected") && LOST.test(words)) return null;
     const count = quotedCount(folded(rawValue), quote, translation, field.max, correction);
     if (count === null || (count === 0 && !correction && belied(field.id, quote))) return null;
     return { kind: "count", count, quote, translation };
@@ -196,8 +197,7 @@ function extractedField(
   const ranged = rangedOption(field, quote, translation);
   const optionIds = ranged === null ? quotedOptions(field, rawValue, hazards) : [ranged];
   if (optionIds === null) return null;
-  const state = field.id === "currentState" ? STATE_WORDS[optionIds[0] as keyof typeof STATE_WORDS] : null;
-  if (state && !state.test(`${quote} ${folded(translation ?? "")}`)) return null;
+  if (STATE_WORDS[String(optionIds)]?.test(words) === false) return null;
   return { kind: "options", optionIds, quote, translation };
 }
 

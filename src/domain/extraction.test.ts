@@ -180,6 +180,7 @@ describe("model answer kept only where the reporter's words support it", () => {
         .fields;
     expect(none("ofa niha si mate", "tidak ada orang yang meninggal")).toEqual({});
     expect(none("lima wong kintir", "tidak ada yang hilang", "missing")).toEqual({});
+    expect(none("bukan siji, ana wong kintir", "tidak ada yang hilang", "missing")).toEqual({});
     for (const quote of ["ora ana sing seda", "kada ada nang maninggal", "teu aya nu maot", "indak ado nan maninggal"])
       expect(none(quote, "tidak ada yang meninggal"), quote).toEqual({
         dead: count(0, quote, "tidak ada yang meninggal"),

@@ -57,6 +57,7 @@ describe("choices read from the reporter's words", () => {
         "sudah surut total",
         "api sudah padam",
         "apinya udah mati",
+        "api mati",
         "udah padam",
       ],
     ] as const)
