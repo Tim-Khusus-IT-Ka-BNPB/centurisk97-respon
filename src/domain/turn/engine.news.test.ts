@@ -217,9 +217,13 @@ describe("news for a sent report", () => {
       const when = next(holding({ ...held, eventTime }), story("kejadiannya kemarin jam 8 pagi"));
       expect(when.draft.content.states.eventTime).toEqual(eventTime);
       expect(noteOf(when)).toBe("Air masuk rumah. kejadiannya kemarin jam 8 pagi.");
-      // How many are in a hospital shows once someone is hurt.
+      // How many are in a hospital does not show where nobody is hurt.
       const inpatient = { kind: "count" as const, count: 2, quote: "dua dirawat", translation: null };
-      const nursed = next(holding(held), story("dua dirawat", { fields: { injuredInpatient: inpatient } }));
+      const injured = { state: "none", origin: "boxEntry" } as const;
+      const nursed = next(
+        holding({ ...held, injured }),
+        story("dua dirawat", { fields: { injuredInpatient: inpatient } }),
+      );
       expect(nursed.draft.content.states.injuredInpatient).toMatchObject({ value: 2 });
       expect(noteOf(nursed)).toBe("Air masuk rumah. dua dirawat.");
     });
