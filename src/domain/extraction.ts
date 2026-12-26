@@ -60,7 +60,7 @@ const NEGATION = new RegExp(
 // In a correction, words that take an earlier figure back leave none of it: "bukan meninggal", "yang hilang sudah
 // ketemu". A number among them may tell of only some.
 const TAKEN_BACK =
-  /(?<![\p{L}\p{N}])(?:bukan|(?:sudah|telah|udah) (?:ketemu|ditemukan|kembali|pulang))(?![\p{L}\p{N}])/u;
+  /(?<![\p{L}\p{N}])(?:bukan|(?:sudah|telah|udah|udh|sdh|dah) (?:ketemu|ditemukan|kembali|pulang))(?![\p{L}\p{N}])/u;
 const MAX_GUESSES = 4;
 // Short connecting words of a text value need not appear in the message.
 const MIN_CHECKED_WORD = 3;

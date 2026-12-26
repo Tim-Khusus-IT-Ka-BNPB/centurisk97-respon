@@ -34,6 +34,9 @@ describe("model answer kept only where the reporter's words support it", () => {
   test.each([
     ["bukan meninggal", null, true, "dead"],
     ["yang hilang sudah ketemu", null, true],
+    ["yg hilang udh ketemu", null, true],
+    ["yg hilang sdh ditemukan", null, true],
+    ["yg ilang dah pulang", null, true],
     ["the missing were found", "yang hilang telah ditemukan", true],
     ["satu yang hilang sudah ketemu", null, false],
     ["bukan 3 yang hilang", null, false],
