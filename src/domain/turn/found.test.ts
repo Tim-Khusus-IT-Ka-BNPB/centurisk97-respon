@@ -121,6 +121,14 @@ describe("told in the chat", () => {
       expect(told(from, words).states.missing).toEqual(none);
       expect(told(from, words, { fields }).states.missing).toEqual(none);
     }
+    // One of one, though the SI reads one missing in it.
+    const seorang = "seorang yang hilang sudah ketemu";
+    const one = { missing: quoted(1, "seorang hilang") };
+    for (const from of [asking(one), summary(one)])
+      expect(told(from, seorang, { fields: { missing: count(1, "seorang yang hilang") } }).states.missing).toEqual({
+        ...none,
+        quote: seorang,
+      });
     // In another language it quotes the reporter, with its Indonesian beside it.
     expect(
       told(asking(MISSING), "nu leungit tilu tos kapendak", { indonesian: "yang hilang tiga sudah ketemu" }),

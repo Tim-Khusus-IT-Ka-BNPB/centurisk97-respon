@@ -257,7 +257,7 @@ function victimsTold(states: FieldStates): FieldState | null {
 // it, and these stand when it is not asked or does not answer. "Ini bukan banjir biasa", "saya bukan warga sini",
 // "harusnya ada perahu karet" and "jalannya salah arah" only tell more.
 const FIGURE =
-  "(?:\\d|(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\\b(?!-))";
+  "(?:\\d|(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|seorang|jam|pukul|pkl|tanggal|tgl|hari|kemarin|tadi|semalam)\\b(?!-))";
 const CLAUSE_END = "\\s*(?:[,.;:!]|$)";
 const BUKAN = "bukan(?! (?:cuma|hanya|sekadar|sekedar|main|saja|hoaks|hoax|bohong|bercanda|becanda)\\b)";
 const SURE = "(?<!\\b(?:tidak|tak|gak?|ngg?ak?|engg?ak?|kagak|tdk|gk) )";
@@ -271,8 +271,8 @@ const CORRECTION = new RegExp(
     `\\b(?:se)?harusnya(?= (?:\\p{L}+ ){0,2}${FIGURE}|${CLAUSE_END})`,
     // "Yang tadi salah, 5 orang", "saya salah ketik".
     `${SURE}\\bsalah(?! (?:satu|seorang)\\b)(?= ${FIGURE}| (?:tulis|ketik|sebut|isi|pilih|pencet|tekan|hitung)|${CLAUSE_END})`,
-    // "Bukan jam 6", "bukan yang tiga".
-    `\\b${BUKAN} (?:\\p{L}+ )?${FIGURE}`,
+    // "Bukan jam 6", "bukan yang tiga", but "bapak bukan seorang nelayan" tells what he is.
+    `\\b${BUKAN}(?! seorang (?!yang |yg )\\p{L}) (?:\\p{L}+ )?${FIGURE}`,
     // "Bukan meninggal tapi luka berat".
     `(?<!\\b(?:saya|aku|kami|kita) )\\b${BUKAN}(?: (?!biasa\\b)[\\p{L}\\d.]+){1,5},? (?:tapi|tetapi|melainkan)\\b`,
     // "Rusak berat, bukan ringan".
