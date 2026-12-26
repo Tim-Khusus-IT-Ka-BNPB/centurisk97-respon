@@ -295,6 +295,31 @@ describe("model answer kept only where the reporter's words support it", () => {
     expect(fieldsOnly([{ field, value: String(told), quote }], quote)).toEqual({ [field]: count(told, quote) });
   });
 
+  test("houses swept away or fallen are not houses under water", () => {
+    const flooded = (value: string, quote: string, quoteIndonesian = "") =>
+      fieldsOnly([{ field: "housesFlooded", value, quote, quoteIndonesian }], quote).housesFlooded !== undefined;
+    expect(flooded("5", "limong boh rumoh ka hanyot", "lima rumah sudah hanyut")).toBe(false);
+    for (const gone of ["hanyut kebawa banjir", "roboh", "ambruk", "hancur"]) {
+      expect(flooded("5", `air tinggi, 5 rumah ${gone}`), gone).toBe(false);
+      expect(flooded("5", `5 rumah ${gone}`), gone).toBe(false);
+    }
+    // The figure told of the water stands beside one of those.
+    for (const quote of [
+      "10 rumah terendam, 2 hanyut",
+      "10 rumah tergenang 2 hanyut",
+      "10 rumah kemasukan air 2 hanyut",
+      "10 rumah kebanjiran 2 hanyut",
+      "10 rumah terendam, 10 roboh",
+      "10 rumah kena. ada yang roboh",
+      "10 rumah kena; ada yang roboh",
+    ])
+      expect(flooded("10", quote), quote).toBe(true);
+    expect(flooded("0", "tidak ada rumah hanyut atau terendam")).toBe(true);
+    expect(fieldsOnly([{ field: "housesHeavy", value: "5", quote: "5 rumah hanyut" }], "5 rumah hanyut")).toEqual({
+      housesHeavy: count(5, "5 rumah hanyut"),
+    });
+  });
+
   test.each([
     ["dua blas orang ilang", "12 orang hilang", 12, 2],
     ["sampulu dua halak mago", "12 orang hilang", 12, 2],

@@ -170,6 +170,13 @@ const LOST = new RegExp(
   `^(?!.*dampak).*(?:(?<!\\p{L}|${HOME} ?(?:nya|mereka)? )h?ilang(?!\\p{L}| ${HOME})|meninggal)`,
   "u",
 );
+// Nor is a house that is gone one the water stands in: "lima rumah sudah hanyut".
+const GONE = /hanyut|roboh|ambruk|hancur/;
+const UNDER_WATER = /rendam|genang|masuk|kebanjiran/;
+const tellsOfGone = (text: string, count: number): boolean => {
+  const told = text.split(/[,.;] /).filter((part) => findNumbers(part).has(count));
+  return told.length > 0 && told.every((part) => GONE.test(part) && !UNDER_WATER.test(part));
+};
 
 // What says how the event is now. An option none of its words tells was read into others: the power that is out is no
 // flood that is over, nor is water up to the chest one that still rises. No other field has options named so.
@@ -207,6 +214,7 @@ function extractedField(
     if (field.id.startsWith("affected") && LOST.test(words)) return null;
     const count = quotedCount(folded(rawValue), quote, translation, field.max, correction);
     if (count === null || (count === 0 && !correction && belied(field.id, quote))) return null;
+    if (field.id === "housesFlooded" && tellsOfGone(folded(translation ?? quote), count)) return null;
     // Nor does nobody dead tell that nobody is missing or hurt.
     if (count === 0 && field.id !== "dead" && tellsOfDeadAlone(words)) return null;
     return { kind: "count", count, quote, translation };
