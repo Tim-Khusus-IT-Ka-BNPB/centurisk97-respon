@@ -422,7 +422,12 @@ const SAFE =
 const SAFE_AFTER = new RegExp(`\\b${SAFE}\\b`);
 const SAFE_BEFORE = new RegExp(`\\b${SAFE}(?: (?:semua|semuanya|warga|orang|korban|yang|yg|tadi))* $`);
 const HOW_MANY = new RegExp(`^ ${NUMBER}(?: ${OTHERS})?(?![a-z\\d])`);
-const NOT_ALL = new RegExp(`^ ${NUMBER}\\b|\\b(?:kecuali|tinggal|sisa|sisanya|lagi|lainnya)\\b`);
+// "Ketemu cuma 2", "baru 1", "separo", "adiknya belum", but not "baru tadi", "air cuma selutut" or "sebagian rumah rusak".
+const NOT_ALL = new RegExp(
+  `^ ${NUMBER}\\b|\\b(?:kecuali|tinggal|sisa|sisanya|lagi|lainnya|(?:${NOT_YET})(?= ?(?:[,.;!]|$)))\\b` +
+    "|(?<!\\b(?:air|banjir|hujan)(?:nya)? )\\b(?:cuma|cuman|hanya|baru(?! (?:saja|aja|tadi|jam|pukul)))\\b" +
+    `|\\b(?:separuh|separo|sebagian|beberapa)\\b(?! (?:${THINGS}|menit|jam|hari|minggu)\\b)`,
+);
 
 // Of the others, or of what was theirs: "yang lain sudah selamat", "di atap cucunya sudah dievakuasi", "perahunya sudah
 // ditemukan", but not "di rumahnya sudah dievakuasi".
@@ -652,8 +657,13 @@ const ENDED_WELL = new RegExp(
     "\\b(?:untung|beruntung|selamat(?! (?:pagi|siang|sore|malam))|aman|(?:ke|ter|di)tolong|berhasil|lolos)(?:nya|lah)?\\b",
   "u",
 );
-const isAlmost = (before: string, text: string): boolean =>
-  ALMOST.test(before) && ENDED_WELL.test(text) && !/\btolong\b/.test(text);
+// "Untung bisa naik ke atap", "untung masih bisa pegangan": it has not ended yet.
+const HOLDS_ON =
+  /(?<!\bdari )\b(?:atap|genteng|loteng|lantai|pohon|tiang|di ?atas|(?:ber)?pegang(?:an)?|(?:ny|ters|kes)angkut|bertahan)\b|(?<!\b(?:air|arus|banjir|hujan|angin)(?:nya)? )\b(?:masih|msh)\b/;
+function isAlmost(before: string, text: string): boolean {
+  const end = ALMOST.test(before) ? text.search(ENDED_WELL) : -1;
+  return end >= 0 && !HOLDS_ON.test(text.slice(end)) && !/\btolong\b/.test(text);
+}
 
 // Someone on foot, and not the road: "nenek ga bisa jalan", "bapak saya jalan ke sawah".
 const WALKS = new RegExp(
