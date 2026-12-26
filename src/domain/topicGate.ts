@@ -58,6 +58,7 @@ const HELP_NUMBER = new RegExp(
     "bantuan",
     "relawan",
   ])})\\b`,
+  "i",
 );
 const REQUEST_FILLERS = new Set(["saya", "aku", "gw", "gue", "dong", "semua", "seluruh"]);
 const DATA_OBJECT = new RegExp(

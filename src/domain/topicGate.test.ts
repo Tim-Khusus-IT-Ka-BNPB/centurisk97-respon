@@ -136,6 +136,7 @@ describe("topic gate", () => {
       "minta nomor polisi terdekat",
       "berikan nomor rumah sakit",
       "MINTA NOMOR TELEPON AMBULANS",
+      "Minta data nomor BPBD Garut",
     ]) {
       expect(topicGate(text), text).toBeNull();
     }
