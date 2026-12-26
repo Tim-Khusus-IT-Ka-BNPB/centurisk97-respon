@@ -82,6 +82,8 @@ export type DraftContent = {
   readonly chronology: ChronologyAnswers | null;
   // Hazard types guessed from the reporter's words, shown first on the hazard card.
   readonly guesses: readonly HazardTypeId[];
+  // The kind within each, where the words named one too: "banjir bandang". Marked on its card, never settled.
+  readonly subtypes?: Readonly<Partial<Record<HazardTypeId, string>>>;
   readonly overlay: Overlay | null;
   // A dangerous option was picked: its warning shows once under the next question.
   readonly danger: string | null;

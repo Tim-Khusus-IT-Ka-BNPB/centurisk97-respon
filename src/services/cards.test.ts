@@ -49,6 +49,17 @@ describe("choice cards", () => {
     expect(card.kind === "choice" && card.options.every((option) => option.guess === false)).toBe(true);
   });
 
+  test("the kind within the disaster that the words named is flagged, for the disaster picked alone", () => {
+    const flagged = (value: string) => {
+      const states = { hazardType: { state: "value", value, origin: "tappedOption" } } as const;
+      const content = { ...EMPTY_CONTENT, states, subtypes: { flood: "flashFlood" } };
+      const card = cardFor({ kind: "choice", fieldId: "hazardSubtype" }, content, context);
+      return card.kind === "choice" && card.options.filter((option) => option.guess).map((option) => option.id);
+    };
+    expect(flagged("flood")).toEqual(["flashFlood"]);
+    expect(flagged("landslide")).toEqual([]);
+  });
+
   test("every choice of every field has its own label; only Tidak tahu borrows the shared one", () => {
     const missing: string[] = [];
     for (const field of FIELDS) {

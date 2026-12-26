@@ -9,6 +9,27 @@ const KIND = { kind: "choice", fieldId: "hazardType" };
 const named = (words: string, kinds: readonly (readonly [HazardTypeId, string | null])[], extra = {}) =>
   story(words, { hazardGuesses: kinds.map(([hazardType, subtype]) => ({ hazardType, subtype })), ...extra });
 
+describe("the kind within the disaster that the words named", () => {
+  test("is kept beside each guess, the newest told, and settles nothing", () => {
+    const first = next(
+      draft(placed),
+      named("banjir bandang, tanah longsor", [
+        ["flood", "flashFlood"],
+        ["landslide", null],
+      ]),
+    ).draft;
+    expect(first.content).toMatchObject({ guesses: ["flood", "landslide"], subtypes: { flood: "flashFlood" } });
+    expect(first.content.states.hazardSubtype).toBeUndefined();
+    const more = next(first, named("tanggulnya jebol", [["flood", "riverOverflow"]])).draft;
+    expect(more.content.subtypes).toEqual({ flood: "riverOverflow" });
+    const other = next(more, named("tanah gerak", [["landslide", "x"]])).draft;
+    expect(other.content.subtypes).toEqual({ flood: "riverOverflow", landslide: "x" });
+    expect(next(other, story("tolong cepat")).draft.content.subtypes).toEqual(other.content.subtypes);
+    for (const subtype of [null, "unknown"])
+      expect(next(draft(placed), named("banjir", [["flood", subtype]])).draft.content).not.toHaveProperty("subtypes");
+  });
+});
+
 describe("the kind of disaster put right in words", () => {
   const words = "eh bukan banjir tapi longsor pak";
   const kinds = [

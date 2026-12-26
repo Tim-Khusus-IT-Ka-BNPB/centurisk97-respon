@@ -102,7 +102,9 @@ function choiceCard(base: CardBase, fieldId: FieldId, content: DraftContent, mul
       params: { hazardType: `hazard.${hazardType}.label` },
       fieldId,
       options: choiceOptions(fieldId, content.states).map((choice) =>
-        option(choice.id, `${prefix}.${choice.id}.label`, keyIfAny(`${prefix}.${choice.id}.note`)),
+        option(choice.id, `${prefix}.${choice.id}.label`, keyIfAny(`${prefix}.${choice.id}.note`), {
+          guess: content.subtypes?.[hazardType as HazardTypeId] === choice.id,
+        }),
       ),
     };
   }

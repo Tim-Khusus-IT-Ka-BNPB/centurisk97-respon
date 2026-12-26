@@ -492,6 +492,9 @@ export function applyStory(
     );
   const guessed = extraction.hazardGuesses.map((guess) => guess.hazardType);
   let guesses = [...new Set([...guessed, ...content.guesses])];
+  // "Tidak tahu" is no kind to mark.
+  const named = extraction.hazardGuesses.filter(({ subtype }) => subtype !== null && subtype !== "unknown");
+  const subtypes = Object.fromEntries(named.map((guess) => [guess.hazardType, guess.subtype]));
   const changed = Object.keys(states) as FieldId[];
   let overlay = content.overlay;
   const own = questionFields(question);
@@ -541,6 +544,7 @@ export function applyStory(
       ...(aboutMissing && !isCalm ? { heardMissing: true } : {}),
       states: now,
       guesses,
+      ...(named.length > 0 ? { subtypes: { ...content.subtypes, ...subtypes } } : {}),
       overlay,
       ...(content.emergency && (victims || asksAgain) ? { emergency: { victims: victims ? "yes" : null } } : {}),
       danger: null,
