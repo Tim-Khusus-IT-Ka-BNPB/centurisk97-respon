@@ -150,6 +150,10 @@ const ONE_BREATH = new RegExp(
 );
 const YESTERNIGHT = /kemarin.*malam|malam.*kemarin/;
 const SMALL_HOURS_MS = 4 * HOUR_MS;
+// "Anak saya demam dari kemarin", "belum makan sejak kemarin".
+const SINCE_ILL =
+  /\b(?:sakit|demam|meriang|batuk|diare|mencret|muntah|(?:badan(?:nya)? panas|panas badan)(?:nya)?|(?:belum|tidak|gak?|blm) (?:makan|minum|tidur))(?: (?:dari|dr|mulai|tinggi|terus|parah|juga|pak|bu|sudah|udah))* $/;
+const ILL_BESIDE = 60;
 // How it is now, or until when, is not when it began.
 const UNTIL_NOW = /^(?:sampai|hingga|sekarang)/;
 // The part of a day told by its date or as kemarin.
@@ -307,7 +311,10 @@ function dayAlone(runs: readonly string[], writtenMs: number | null, localNowMs:
 function timeTold(words: string, writtenMs: number | null, localNowMs: number): TimeTold | null {
   const written = writtenMs !== null;
   const dated = (run: string) => !written && relativeDay(run, localNowMs) !== null;
-  const all = Array.from(words.matchAll(ONE_BREATH), ([run]) => run);
+  // The day someone fell ill is not the day of the flood they are in.
+  const all = Array.from(words.matchAll(ONE_BREATH))
+    .filter(({ index }) => !SINCE_ILL.test(words.slice(Math.max(0, index - ILL_BESIDE), index)))
+    .map(([run]) => run);
   const begun = all.filter((run) => !UNTIL_NOW.test(run));
   const runs = written || begun.some(dated) ? begun : all;
   const [first, ...later] = runs.flatMap((run) => hourIn(run) ?? []);

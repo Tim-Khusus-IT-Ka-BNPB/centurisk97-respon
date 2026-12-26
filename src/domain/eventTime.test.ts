@@ -661,6 +661,23 @@ describe("event time from typed words", () => {
     expect(read("semalam jam dua belas lewat lima")).toBe(`${TODAY} 00:05`);
   });
 
+  test("the day someone fell ill or last ate is not the day it happened", () => {
+    const read = typedAt("09:00");
+    for (const words of [
+      "banjir selutut pak anak saya demam dari kemarin butuh obat",
+      "banjir, dua anak saya panas badan sejak kemarin",
+      "badannya panas tinggi mulai kemarin",
+      "badan panas dari kemarin",
+      "kami belum makan sejak kemarin",
+      "bayinya ga minum dari kemarin",
+      "ibu saya sakit parah juga pak dari kemarin",
+    ])
+      expect(read(words), words).toBe("dateRequired");
+    expect(read("anak saya demam dari kemarin, banjirnya tadi pagi")).toBe(`${TODAY} -`);
+    expect(read("banyak yang sakit sejak banjir kemarin")).toBe(`${DAY_BEFORE} -`);
+    expect(read("penyakit banyak kemarin")).toBe(`${DAY_BEFORE} -`);
+  });
+
   test("a depth, an area, an amount and a coordinate are no hour", () => {
     const read = typedAt("14:00");
     for (const figure of [
