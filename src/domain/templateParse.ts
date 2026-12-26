@@ -476,15 +476,10 @@ const PEOPLE_AT_RISK = ["victims", "trapped"];
 const peopleIn = (words: WordsRead) => words.fields.filter(({ field }) => PEOPLE_AT_RISK.includes(field));
 
 // Whether the model answered that nobody is in danger: what words tell of another year, or only fear, is none then.
-const SAID_IN_DANGER: Readonly<Record<string, RegExp>> = {
-  victims: /^yes$/,
-  dead: /[1-9]/,
-  missing: /[1-9]/,
-  trapped: /^(?:seen|heardOf)$/,
-};
+const SAID_IN_DANGER = /victims yes|trapped (?:seen|heardOf)|(?:dead|missing) .*[1-9]/;
 const tellsOfNobody = (model: Answer): boolean =>
   model.lifeAtRisk === false &&
-  !listOf(model.fields).some((item) => SAID_IN_DANGER[String(item?.field)]?.test(String(item?.value)));
+  !listOf(model.fields).some((item) => SAID_IN_DANGER.test(`${item?.field} ${item?.value}`));
 
 // The model's reading with the hazard words added after its own guesses, so a story that plainly names one
 // is never left without a suggestion. Someone in danger whom code hears, in the message or in the model's Indonesian of

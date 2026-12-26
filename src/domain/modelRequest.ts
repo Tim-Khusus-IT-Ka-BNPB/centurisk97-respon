@@ -280,15 +280,14 @@ export function joinedAnswer(answers: readonly unknown[], byCode: () => unknown)
   const parts: readonly Answer[] = answers.map(Object);
   const given = parts.flatMap(fieldsIn);
   // The Indonesian comes last, so an answer that has any of it has all its fields.
-  const lacking = parts.flatMap((part, at): Part[] => {
-    const name = LONG_PARTS[at] as Part;
-    const isLacking = !answers[at] || (part.cut === true && !("indonesian" in part));
-    return name !== "indonesian" && isLacking ? [name] : [];
-  });
-  const isWhole = answers.length === 1;
-  const missed = (lacking.length > 0 ? fieldsIn(Object(byCode())) : []).filter(
-    ({ field }) =>
-      !given.some((item) => item.field === field) && (isWhole || lacking.includes(partOf(fieldById(field as FieldId)))),
+  const isLacking = (at: number) => {
+    const { cut, indonesian } = Object(answers[at]) as Answer;
+    return !answers[at] || (cut === true && indonesian === undefined);
+  };
+  const partOfField = (id: unknown) =>
+    answers.length === 1 ? 0 : LONG_PARTS.indexOf(partOf(fieldById(id as FieldId)));
+  const missed = fieldsIn(Object(byCode())).filter(
+    ({ field }) => !given.some((item) => item.field === field) && isLacking(partOfField(field)),
   );
   return {
     ...(Object.assign({}, ...parts.toReversed()) as Answer),
