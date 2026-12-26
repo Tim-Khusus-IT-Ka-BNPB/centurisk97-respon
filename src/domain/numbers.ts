@@ -65,11 +65,16 @@ function writtenNumbers(text: string, found: Set<number>): void {
 const DIGITS_THEN_WORD = /(?<![\d.,])(\d+(?:[.,]\d+)?) (ribu|ratus|puluh)(?![a-z])/g;
 const WORD_FACTOR: Readonly<Record<string, number>> = { ribu: 1000, ratus: 100, puluh: 10 };
 
+// Nobody at all, and no figure: "tidak ada seorang pun", "satu orangpun".
+export const NOT_ONE = "(?:seorang|satu|1)(?: (?:orang|warga|korban|jiwa))? ?pun(?![a-z])";
+const NO_FIGURE = new RegExp(`(?<![a-z\\d.,]|(?:puluh|ratus|ribu) )${NOT_ONE}`, "g");
+
 // Every number a text states, in digits ("1.250", "2,5") or in Indonesian words ("dua belas").
 export function findNumbers(text: string): ReadonlySet<number> {
   const words = folded(text);
   const found = new Set<number>();
   const digits = words
+    .replace(NO_FIGURE, " ")
     .replace(THOUSANDS_DOT, "$1")
     .replace(DIGITS_THEN_WORD, (_match, numeral: string, word: string) =>
       String(Number(numeral.replace(",", ".")) * (WORD_FACTOR[word] as number)),

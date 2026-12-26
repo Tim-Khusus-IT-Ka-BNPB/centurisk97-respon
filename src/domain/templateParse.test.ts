@@ -900,6 +900,21 @@ describe("reading a message with no model", () => {
     expect(counts(text)).toEqual(told);
   });
 
+  test("nobody at all takes a figure told before back", () => {
+    const fields = (quote: string, field: string) => [{ field, value: "0", quote, quoteIndonesian: "" }];
+    for (const [text, field] of [
+      ["ralat pak, tidak ada seorang pun yang hilang", "missing"],
+      ["maaf salah info, tidak ada seorang pun yang meninggal", "dead"],
+      ["belum ada seorangpun yang hilang", "missing"],
+      ["tidak ada satu orang pun yang hilang", "missing"],
+    ] as const) {
+      const answer = { fields: fields(text, field), correction: true };
+      expect(validateExtraction(answer, text as MaskedText, "flood").fields, text).toMatchObject({
+        [field]: { count: 0 },
+      });
+    }
+  });
+
   test.each([
     ["3 org hanyut 1 ketemu meninggal 2 masih dicari", { dead: 1 }],
     ["3 orang hanyut 1 ditemukan meninggal 2 belum ketemu", { dead: 1 }],

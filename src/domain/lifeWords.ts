@@ -375,7 +375,7 @@ const NOT = anyOf(
   "trada|nyanda|ndang|tusing|nenten|ndara[kq]|takde|hana(?= (?:soe|na|ureueng) )",
 );
 const ANYONE = anyOf(
-  "yang|yg|nu|nan|nang|sing|korban|orang|org|warga|penduduk|jiwa|anak|keluarga|anggota|satu|satupun|pun|seorang|seorangpun",
+  "yang|yg|nu|nan|nang|sing|korban|orang|org|warga|penduduk|jiwa|anak|keluarga|anggota|satu|satupun|pun|seorang|seorangpun|orangpun|1 orang ?pun",
   "lagi|laporan|kabar|info|informasi|sampai|sampe|jadi|menjadi|one|people|is|are|was|has|been|wong|tiyang|jalma|urang",
   "soe|tau|halak|adong|na|dengan|ane|sane|ingkang|w[eéo]nten|ureueng",
   "(?:me)?nimbulkan|mengakibatkan|menyebabkan|memakan|menelan|menewaskan|terdapat|dilaporkan|adanya",

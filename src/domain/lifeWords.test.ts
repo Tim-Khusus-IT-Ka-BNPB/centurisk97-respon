@@ -1141,6 +1141,8 @@ describe("words of a life at risk, read by code", () => {
     "nihil korban jiwa",
     "0 korban jiwa",
     "nol korban meninggal",
+    "tidak ada satu orangpun yang meninggal",
+    "tidak ada 1 orang pun yang hilang",
     "yang hilang sudah ketemu",
     "sudah ketemu yang hilang",
     "sudah dievakuasi semua yang terjebak",

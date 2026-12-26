@@ -3,7 +3,7 @@ import { type FieldId, fieldById } from "./fields/catalogue";
 import type { HazardTypeId } from "./hazards";
 import { CROWDS, countedNow, type LifeWords, lifeWords, NO, NOT_YET, OTHERS, saidNow, victimWords } from "./lifeWords";
 import { type MaskedText, withoutTokens } from "./masking";
-import { findNumbers } from "./numbers";
+import { findNumbers, NOT_ONE } from "./numbers";
 import { folded } from "./text";
 
 // The words a reporter uses for each count. "mengungsi" after "keluarga" or "kk" counts families, not people.
@@ -134,7 +134,7 @@ const COUNTED = new RegExp(
     `(?<![a-z])(?:${COUNT_WORDS.map(([fieldId, words]) => `(?<${fieldId}>${words})`).join("|")})` +
     `|(?:${NUMBER} (?:(?:${OF_PEOPLE_UNIT}|rumah|rmh) )?(?:(?:yang|yg) )?)?(?<![a-z])(?<state>${STATE})(?![a-z])` +
     `|(?:${NAMED_BY}${NUMBER} (?:rumah|rmh) )?(?<![a-z])(?<other>${NO_FIELD}))` +
-    `(?:(?=(?<gap>(?: ?[:=] ?| )(?:sebanyak |berjumlah |ada |jadi |sudah |masih )?)(?<after>${DIGITS}(?!${NO_COUNT})` +
+    `(?:(?=(?<gap>(?: ?[:=] ?| )(?:sebanyak |berjumlah |ada |jadi |sudah |masih )?)(?!${NOT_ONE})(?<after>${DIGITS}(?!${NO_COUNT})` +
     `|${IN_WORDS}(?= ?(?:[,.;:!?]|$)| (?:${UNITS}|${PEOPLE}|dan|${WORDS_COUNTED}|${NO_FIELD}|${STATE})\\b)))|)`,
   "g",
 );

@@ -28,6 +28,21 @@ describe("numbers stated in a text", () => {
     expect(numbers("orang")).toEqual([]);
   });
 
+  test("not one is no number", () => {
+    for (const text of [
+      "seorang pun",
+      "seorangpun",
+      "satu pun",
+      "satupun",
+      "satu orang pun",
+      "1 orang pun",
+      "satu orangpun",
+    ])
+      expect(numbers(`tidak ada ${text} yang hilang`), text).toEqual([]);
+    expect(numbers("21 orang pun mengungsi")).toEqual([21]);
+    expect(numbers("satu orang punya perahu")).toEqual([1]);
+  });
+
   test("tens, hundreds and thousands compose", () => {
     expect(numbers("dua puluh lima")).toEqual([25]);
     expect(numbers("tiga ratus")).toEqual([300]);
