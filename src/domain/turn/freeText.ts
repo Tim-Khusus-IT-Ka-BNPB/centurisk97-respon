@@ -235,8 +235,12 @@ const RESCUE_NEEDED: Readonly<Partial<Record<FieldId, readonly string[]>>> = {
 // The whole message as the quote, with its Indonesian where it is in another language.
 const inWords = (message: string, words: string) => quoted(message, words === message ? null : words);
 
-const needsRescue = (id: FieldId, state: FieldState | undefined) =>
-  state?.state === "value" && RESCUE_NEEDED[id]?.includes(state.value as string) === true;
+// And so is a slope that still moves.
+const DANGERS = { ...RESCUE_NEEDED, currentState: ["growing"] };
+const isOneOf = (dangers: typeof RESCUE_NEEDED) => (id: FieldId, state: FieldState | undefined) =>
+  state?.state === "value" && dangers[id]?.includes(state.value as string) === true;
+const needsRescue = isOneOf(RESCUE_NEEDED);
+const isDanger = isOneOf(DANGERS);
 
 // The first answer that tells of someone dead, missing, hurt or trapped.
 const tellsVictims = (states: FieldStates): FieldId | undefined =>
@@ -392,9 +396,11 @@ const wordsCorrect = (question: Question, content: DraftContent): boolean =>
 export function answeredFor(content: DraftContent, message: string): FieldStates {
   const { states } = content;
   if (wordsCorrect(nextQuestion(content), content) || isCorrection(message)) return { hazardType: states.hazardType };
-  // Someone may be dead, missing or hurt after nobody was, and more by now than were.
-  const isOpen = (id: FieldId) => RISK_COUNTS.includes(id) && (tellsByNow(message) || !countOf(states[id]));
-  return Object.fromEntries(Object.entries(states).filter(([id]) => !isOpen(id as FieldId)));
+  // Someone may be dead, missing or hurt after nobody was, and more by now than were; trapped or ill too, and a slope
+  // may move again.
+  const isOpen = (id: FieldId, state: FieldState) =>
+    RISK_COUNTS.includes(id) ? tellsByNow(message) || !countOf(state) : id in DANGERS && !isDanger(id, state);
+  return Object.fromEntries(Object.entries(states).filter(([id, state]) => !isOpen(id as FieldId, state)));
 }
 
 // Whether a message holds words of its own beside the ones its answers quote. Those of a correction, and what it says is
@@ -444,6 +450,7 @@ export function applyStory(
   const correction = isCorrection(message) || extraction.correction;
   const onReview = wordsCorrect(question, content);
   const correcting = correction || onReview;
+  const kind = chosenHazardType(content.states);
   const read = Object.entries(extraction.fields).map(
     ([id, value]) => [id as FieldId, value, storyState(id as FieldId, value)] as const,
   );
@@ -505,7 +512,12 @@ export function applyStory(
     // So are any after nobody or a not known, and more by now than were told: "skrg yg meninggal udah 3".
     const isMore =
       RISK_COUNTS.includes(fieldId) && (countOf(state) as number) > before && (before === 0 || tellsByNow(words));
-    if (!correcting && !victims && !isOfTold && !isMore && isSettled(held)) continue;
+    // And a danger after a no: "ga ada yang kejebak", and then "nenek saya kejebak di loteng".
+    const isWorse =
+      isDanger(fieldId, state) &&
+      !isDanger(fieldId, held) &&
+      (fieldId !== "currentState" || (kind ?? "landslide") === "landslide");
+    if (!correcting && !victims && !isOfTold && !isMore && !isWorse && isSettled(held)) continue;
     offered[fieldId] = state;
   }
   // "Yang hilang 2 udah ketemu", after 2 missing: none is any more, whether or not the SI says so.
@@ -609,7 +621,6 @@ export function applyStory(
   if (overlay?.kind === "edit" && changed.some((fieldId) => own.includes(fieldId)))
     overlay = { ...overlay, done: [...overlay.done, ...own] };
   // Another kind than the one told: its question comes again with that one marked, and the time stays as it was told.
-  const kind = chosenHazardType(content.states);
   const isOther = guessed.some((guess) => guess !== kind);
   if (kind && isOther && !base && overlay?.kind !== "cancelConfirm" && refusesKind(words, kind)) {
     guesses = guesses.filter((guess) => guess !== kind);

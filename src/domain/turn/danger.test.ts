@@ -23,6 +23,7 @@ import {
   summaryOf,
   type Told,
   told,
+  yes,
   zero,
 } from "../../testing/danger";
 import { context, draft, next, placed, said, story, tapped, unknown } from "../../testing/turn";
@@ -213,6 +214,67 @@ describe("each thing that a sceptic found", () => {
     }
   });
 
+  test.each([
+    [
+      "medicalHelp",
+      ["ada yang luka pak udah ditangani", { fields: { medicalHelp: option("handled", "udah ditangani") } }],
+      ["pak ibu saya kejang kejang", { fields: { medicalHelp: option("suddenIllness", "kejang kejang") } }],
+      "suddenIllness",
+    ],
+    [
+      "currentState",
+      ["longsor pak tanahnya sudah berhenti", { fields: { currentState: option("over", "tanahnya sudah berhenti") } }],
+      [
+        "pak tanahnya masih bergerak terus retakan makin lebar",
+        { fields: { currentState: option("growing", "tanahnya masih bergerak terus") } },
+      ],
+      "growing",
+    ],
+    [
+      "trapped",
+      ["banjir pak tapi ga ada yang kejebak", { fields: { trapped: option("noneKnown", "ga ada yang kejebak") } }],
+      [
+        "pak nenek saya kejebak di loteng",
+        yes("nenek saya kejebak", { trapped: option("seen", "nenek saya kejebak") }),
+      ],
+      "seen",
+    ],
+  ] as readonly (readonly [FieldId, Told, Told, string])[])(
+    "%s: a danger takes the place of a no, a not known and what was over, on any card",
+    (id, no, danger, value) => {
+      const from = draft({ ...placed, hazardType: tapped("landslide") });
+      const calm = told(from, no);
+      expect(rings(calm)).toBe(false);
+      for (const states of [
+        calm.states,
+        { ...calm.states, [id]: unknown },
+        { ...calm.states, [id]: { state: "none", origin: "tappedOption" } as const },
+      ])
+        for (const place of [draft(states, {}, { ...calm, states }), draft(states), newsOf({ ...calm, states })]) {
+          const after = told(place, danger);
+          expect(shown(after.states[id])).toBe(value);
+          expect(rings(after)).toBe(true);
+          // And no later no takes it back.
+          expect(rings(told(place, danger, no))).toBe(true);
+        }
+      // One danger does not take the place of another.
+      const held = draft({ ...placed, hazardType: tapped("landslide"), medicalHelp: tapped("seriousInjuries") });
+      if (id === "medicalHelp") expect(told(held, danger).states.medicalHelp).toEqual(tapped("seriousInjuries"));
+    },
+  );
+
+  test("and so for a flood", () => {
+    const flood = { ...placed, hazardType: tapped("flood") };
+    for (const [id, optionId] of [
+      ["trapped", "heardOf"],
+      ["medicalHelp", "seriousInjuries"],
+    ] as const)
+      for (const held of [unknown, { state: "none", origin: "tappedOption" } as const]) {
+        const line: Told = ["ada yang terjebak dan luka berat", { fields: { [id]: option(optionId, "ada yang") } }];
+        expect(shown(told(draft({ ...flood, [id]: held }), line).states[id]), id).toBe(optionId);
+      }
+  });
+
   test("a none of the dead or missing beside what was told of others", () => {
     const place = "di kampung kami ga ada yang meninggal";
     const quote = "ga ada yang meninggal";
@@ -263,6 +325,17 @@ describe("each thing that a sceptic found", () => {
     const none = { state: "none", origin: "tappedOption" } as const;
     const ill = told(draft({ ...placed, dead: none, missing: none }), ["ibu saya sesak nafas", { lifeAtRisk: true }]);
     expect(ill.states).toMatchObject({ dead: none, missing: none });
+  });
+
+  test("a slope alone rings while it moves: water that still rises leaves the answer, until the kind is known", () => {
+    const over: FieldStates = { ...placed, currentState: tapped("over") };
+    const words: Told = ["airnya naik lagi", { fields: { currentState: option("growing", "airnya naik lagi") } }];
+    expect(told(draft({ ...over, hazardType: tapped("flood") }), words).states.currentState).toEqual(tapped("over"));
+    expect(told(draft(over), words).states.currentState).toMatchObject({ value: "growing" });
+    // Anything else said of the slope leaves what was told, as before.
+    const easing: Told = ["sudah mulai reda", { fields: { currentState: option("easing", "sudah mulai reda") } }];
+    const slope = draft({ ...over, hazardType: tapped("landslide") });
+    expect(told(slope, easing).states.currentState).toEqual(tapped("over"));
   });
 
   test("a none that is not taken stays in the story", () => {

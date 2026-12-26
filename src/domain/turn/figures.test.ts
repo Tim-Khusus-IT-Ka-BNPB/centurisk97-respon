@@ -188,6 +188,15 @@ describe("how many there are by now", () => {
       victims: tapped("yes"),
       dead: held(1),
     });
+    // And whether anyone is trapped or ill, or the slope moves, unless that is what is held.
+    const calm = { trapped: unknown, medicalHelp: none, currentState: tapped("over"), waterDepth: tapped("knee") };
+    const danger = {
+      trapped: tapped("heardOf"),
+      medicalHelp: tapped("suddenIllness"),
+      currentState: tapped("growing"),
+    };
+    expect(answeredFor(draft(calm).content, "air naik")).toEqual({ waterDepth: tapped("knee") });
+    expect(answeredFor(draft(danger).content, "air naik")).toEqual(danger);
   });
 });
 
