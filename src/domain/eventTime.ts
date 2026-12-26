@@ -442,3 +442,8 @@ export function parseEventTimeText(text: string, nowMs: number, zone: Zone): Par
   const error = checkEventTime(value, nowMs);
   return error ? { error } : { value };
 }
+
+// "Udah 3 bulan lebih ga ujan": how long it has gone on, in months. Not when it began for sure, so it is only marked.
+const FOR_MONTHS =
+  /(?<!\b(?:umur|usia|bayi|hamil) )\b(?:(?:[2-9]|1\d|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|beberapa) ?(?:bulan|bln)|berbulan[ -]bulan|(?:1 ?|satu |se)(?:bulan|bln) lebih)\b(?! (?:lagi|depan|\d))/;
+export const tellsOfMonths = (text: string): boolean => FOR_MONTHS.test(folded(text));

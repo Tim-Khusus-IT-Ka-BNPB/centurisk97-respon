@@ -15,6 +15,21 @@ const context: CardContext = {
   videos: 0,
 };
 
+describe("the time card", () => {
+  test("a drought told to have gone on for months marks that it began more than 30 days ago, and nothing else does", () => {
+    const flagged = (value: string, told?: readonly string[]) => {
+      const states = { hazardType: { state: "value", value, origin: "tappedOption" } } as const;
+      const card = cardFor({ kind: "eventTime" }, { ...EMPTY_CONTENT, states, ...(told && { told }) }, context);
+      return card.kind === "timeCard" && card.options.filter((option) => option.guess).map((option) => option.id);
+    };
+    const words = ["sumur kering", "udah 3 bulan lebih ga ujan"];
+    expect(flagged("drought", words)).toEqual(["olderThan30Days"]);
+    expect(flagged("drought", ["sumur kering"])).toEqual([]);
+    expect(flagged("drought")).toEqual([]);
+    expect(flagged("flood", words)).toEqual([]);
+  });
+});
+
 describe("choice cards", () => {
   test("hazard types guessed from the reporter's words come first and are flagged as guesses", () => {
     const card = cardFor(

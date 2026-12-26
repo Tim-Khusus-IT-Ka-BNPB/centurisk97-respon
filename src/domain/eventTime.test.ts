@@ -8,6 +8,7 @@ import {
   nearestHour,
   parseEventTimeText,
   provinceZone,
+  tellsOfMonths,
   zoneOffsetMs,
 } from "./eventTime";
 
@@ -763,6 +764,39 @@ describe("an hour put right with no part of the day beside it", () => {
   test("is as read after a day with no hour", () => {
     const day = { kind: "dateOnly", localDate: "2026-11-18", zone: "WIB" } as const;
     expect(nearestHour("jam 9", at("09:00"), day)).toEqual(at("09:00"));
+  });
+});
+
+describe("how many months it has gone on", () => {
+  test.each([
+    "udah 3 bulan lebih ga ujan",
+    "Sudah dua bulan kering",
+    "10 bln sumur kering",
+    "sudah beberapa bulan",
+    "berbulan-bulan tidak hujan",
+    "berbulan bulan",
+    "sudah sebulan lebih",
+    "1 bulan lebih",
+    "1bulan lebih",
+    "udah 3bulan kering",
+    "satu bulan lebih tidak hujan",
+  ])("%s", (words) => {
+    expect(tellsOfMonths(words)).toBe(true);
+  });
+
+  test.each([
+    "sudah 3 hari",
+    "sebulan",
+    "1 bulan",
+    "21bulan1",
+    "tanggal 3 bulan 8",
+    "3 bulan lagi",
+    "2 bulan depan",
+    "bayi 3 bulan",
+    "anak umur 7 bulan",
+    "3 bulanan",
+  ])("%s: tells of none", (words) => {
+    expect(tellsOfMonths(words)).toBe(false);
   });
 });
 

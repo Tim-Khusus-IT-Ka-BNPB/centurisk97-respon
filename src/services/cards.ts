@@ -3,7 +3,7 @@ import { copy } from "../copy";
 import { localClockText } from "../copy/time";
 import { type ChronologyStep, chronologySteps, coreSteps, isExclusive } from "../domain/chronology";
 import { VICTIM_ANSWERS } from "../domain/emergency";
-import { localClock, localDate, type Zone } from "../domain/eventTime";
+import { localClock, localDate, tellsOfMonths, type Zone } from "../domain/eventTime";
 import type { FieldState, FieldStates, PlaceValue } from "../domain/fieldState";
 import { applicableFields, chosenHazardType } from "../domain/fields/applicable";
 import { type FieldId, fieldById } from "../domain/fields/catalogue";
@@ -454,7 +454,10 @@ export function cardFor(question: Question, content: DraftContent, context: Card
           box("hour", "card.timeCard.hour", "hour"),
         ],
         options: ["today", "yesterday", "otherDate", "hourUnknown", "olderThan30Days"].map((id) =>
-          option(id, `card.timeCard.${id}`, null),
+          // A drought told to have gone on for months began that long ago: marked for the reporter to confirm.
+          option(id, `card.timeCard.${id}`, null, {
+            guess: id === "olderThan30Days" && hazardType === "drought" && (content.told ?? []).some(tellsOfMonths),
+          }),
         ),
       };
     case "numberForm":
