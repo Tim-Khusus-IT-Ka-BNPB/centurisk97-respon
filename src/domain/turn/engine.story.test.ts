@@ -174,7 +174,7 @@ describe("a story applied", () => {
     expect(onSummary("salah tulis, jalan putus")).toBe("Air naik. salah tulis, jalan putus.");
     expect(onSummary("dua rumah roboh, jembatan putus", roofs)).toBe("Air naik. dua rumah roboh, jembatan putus.");
     // The words of a correction are left out only beside the answer they put right.
-    for (const text of ["ini bukan banjir biasa", "koreksi, longsor"])
+    for (const text of ["ini bukan banjir biasa", "koreksi, longsor", "bukan 3 orang meninggal"])
       expect(onSummary(text), text).toBe(`Air naik. ${text}.`);
     expect(onSummary("dua rumah roboh, tadi laporan kami", roofs)).toBe(
       "Air naik. dua rumah roboh, tadi laporan kami.",
@@ -1023,6 +1023,7 @@ describe("a story applied", () => {
       ["ralat jam 7 kurang seperempat, bukan jam 8", null],
       // What else is told beside it is.
       ["eh salah, jam 7 bukan jam 6, jembatan putus", "jembatan putus"],
+      ["jam 7 malam puluhan, bukan jam 8", "puluhan"],
       ["bukan jam 8 tapi jam 9 air masuk rumah", "air masuk rumah"],
       ["eh salah, jam 7 bukan jam 6, bukan rumah tapi masjid roboh", "masjid roboh"],
     ])("%s: the time is put right, and the chronology tells of %s", (text, more) => {

@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { draft, floodSummary, next, placed, said, story, tapped } from "../../testing/turn";
+import { draft, floodSummary, next, placed, said, story, tapped, unknown } from "../../testing/turn";
 import { type Extraction, type QuotedValue, validateExtraction } from "../extraction";
 import { countOf } from "../fieldState";
 import { templateParse } from "../templateParse";
 import { lifeAtRiskOf } from "../triage";
 import type { DraftContent } from "./content";
-import type { TurnDraft } from "./engine";
+import { currentQuestion, type TurnDraft } from "./engine";
 
 // Silence must be proven, an alarm need not be: what is said after a danger, and whether it still rings.
 
@@ -28,9 +28,12 @@ const told = (from: TurnDraft, ...lines: readonly Told[]): DraftContent =>
   lines.reduce((one, [words, extraction]) => next(one, story(words, extraction)).draft, from).content;
 const chat = (...lines: readonly Told[]) => told(start, ...lines);
 // The same on the summary, where words put right what was answered.
-const { victims: _, ...answered } = floodSummary().content.states;
-const summaryOf = (content: DraftContent, extra: Partial<DraftContent> = {}) =>
-  draft(answered, { state: "summary" }, { ...content, states: { ...answered, ...content.states }, ...extra });
+const answered = { ...floodSummary().content.states, trapped: unknown, medicalHelp: unknown };
+const summaryOf = (content: DraftContent, extra: Partial<DraftContent> = {}) => {
+  const from = draft({}, { state: "summary" }, { ...content, states: { ...answered, ...content.states }, ...extra });
+  expect(currentQuestion(from)).toEqual({ kind: "summary" });
+  return from;
+};
 
 const ROOF = "tolong kami terjebak di atap air sudah tinggi";
 const roof: Told = [
@@ -108,8 +111,18 @@ describe("a danger told, and what is said after it", () => {
         for (const after of [chat(danger, [words, read]), told(summaryOf(chat(danger)), [words, read])])
           expect(rings(after), `${danger[0]} / ${words}`).toBe(true);
     // Tapped, with nothing heard in words, it takes no less.
-    const tappedSeen = draft({ ...placed, trapped: tapped("seen") }, { state: "summary" });
+    const tappedSeen = summaryOf(draft({ victims: tapped("yes"), trapped: tapped("seen") }).content);
     expect(told(tappedSeen, [words, hopeful(words)]).states.trapped).toEqual(tapped("seen"));
+  });
+
+  test("who needed a doctor is told to be treated as before", () => {
+    const words = "yang luka sudah ditangani dokter";
+    const hurt = summaryOf(draft({ victims: tapped("yes"), medicalHelp: tapped("both") }).content);
+    expect(told(hurt, [words, { fields: { medicalHelp: option("handled", words) } }]).states.medicalHelp).toMatchObject(
+      {
+        state: "none",
+      },
+    );
   });
 
   test.each([
@@ -214,6 +227,26 @@ describe("someone missing, and what is said after it", () => {
     const asked: Told = ["anak saya hanyut, tolong jemput kami pake perahu", { lifeAtRisk: true }];
     expect(rings(chat(asked, [words, { ...none(words), correction: true }])), words).toBe(true);
   });
+});
+
+test("the missing found, and what else the words tell of", () => {
+  for (const words of [
+    "anak yang hilang sudah ketemu tapi meninggal",
+    "anak yang hilang sudah ketemu, nenek terjebak di rumah",
+  ])
+    expect(rings(chat(gone, [words, none(words)])), words).toBe(true);
+  // Never counted, they are found with no figure and no SI, and nobody else is.
+  const uncounted: Told = ["belasan warga hanyut", { lifeAtRisk: true, fields: { victims: option("yes", "hanyut") } }];
+  for (const words of ["semua sudah ketemu", "alhamdulillah semua sudah pulang pak"]) {
+    const over = chat(uncounted, [words]);
+    expect(rings(over), words).toBe(false);
+    expect(over.states).not.toHaveProperty("victims");
+    expect(rings(chat(uncounted, roof, [words])), words).toBe(true);
+    expect(rings(chat(gone, [words])), words).toBe(true);
+  }
+  expect(rings(chat(uncounted, ["12 orang sudah ketemu", none("sudah ketemu")]))).toBe(true);
+  // Nor over by one who is found, as long as nothing says that none are missing.
+  expect(rings(chat(uncounted, ["anaknya udah ketemu pak"]))).toBe(true);
 });
 
 describe("the dead and the missing told after nobody was", () => {

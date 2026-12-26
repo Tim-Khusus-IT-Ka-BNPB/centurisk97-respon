@@ -414,7 +414,6 @@ function minutesBeside(_: string, jam: string, hour: string, beside: string, min
 const MINUTES_IN_WORDS = new RegExp(
   `\\b((?:jam|pukul|pkl) \\d{1,2}) (tiga puluh|lima belas|empat puluh lima)\\b${COUNTS}` +
     `(?! (?:${UNIT_WORD}|yang|hanyut|h?ilang|meninggal|tewas|mati|(?:ter)?luka|selamat|terjebak|mengungsi)\\b)`,
-  "g",
 );
 // "Setengah 12" is half past eleven.
 const HALF_PAST = /\bsetengah (\d{1,2})\b/g;

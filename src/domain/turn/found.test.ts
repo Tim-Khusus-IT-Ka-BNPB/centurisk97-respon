@@ -84,6 +84,7 @@ describe("the missing who are found", () => {
     "hilang 3 selamat 1",
     "yg hilang 3 udah ketemu, 4 orang luka",
     "3 yg hilang ketemu tim sar",
+    "yg hilang udah ketemu jam3",
     "3 yg hilang udah ketemu sandalnya",
   ])("%s: tells of neither", (words) => {
     expect(foundOf(words, 3)).toBeNull();
@@ -128,6 +129,7 @@ describe("the missing who are found", () => {
       "anak saya hanyut, jemput kami",
       "2 hilang, kami minta dievakuasi",
       "2 hilang, selamatkan kami",
+      "2 hilang, evakuasi kami",
       "2 hilang, kami butuh perahu",
       "2 hilang, kami butuh bantuan",
     ])
@@ -239,6 +241,13 @@ describe("told in the chat", () => {
       quote: "hiji geus kapendak",
       translation: "satu sudah ketemu",
     });
+  });
+
+  test("words that nobody is missing, which put it right", () => {
+    for (const words of ["ga ada yg ilang", "ternyata tidak hilang", "bukan hilang", "tidak ada satu pun yang hanyut"])
+      expect(saysNoneLost(words), words).toBe(true);
+    for (const words of ["yang hilang tidak ada kabar", "tidak ada yang luka, 1 hilang", "hilang"])
+      expect(saysNoneLost(words), words).toBe(false);
   });
 
   test("the Ya told of them alone is asked once more, and what was heard of them alone rings no longer", () => {

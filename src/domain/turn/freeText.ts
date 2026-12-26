@@ -478,7 +478,7 @@ export function applyStory(
     offered[fieldId] = state;
   }
   // "Yang hilang 2 udah ketemu", after 2 missing: none is any more. Where only some are, how many are left is not sure.
-  const found = missing > 0 ? foundOf(words, missing) : null;
+  const found = foundOf(words, missing);
   if (found && "all" in found && isBack)
     offered.missing = {
       state: "none",
@@ -611,7 +611,7 @@ export function applyStory(
   const areBack =
     !isDanger &&
     !moreAtRisk &&
-    (offered.missing?.state === "none" ? isBack || (correction && isDenied) : missing === 0 && saysAllBack(words));
+    (saysAllBack(words) || (offered.missing?.state === "none" && (isBack || (correction && isDenied))));
   const isOver = (areBack || allSafe) && tellsVictims(now) === undefined;
   const ofNobodyHurt = allSafe ? isOfDanger(now.victims) : isOfMissing(now.victims);
   const asksAgain = isOver && now.victims?.state === "value" && ofNobodyHurt;
