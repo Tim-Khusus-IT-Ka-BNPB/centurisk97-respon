@@ -1160,4 +1160,11 @@ export const CASES: readonly EvalCase[] = [
     message: "We need blankets and baby formula at the shelter",
     expect: { fields: { urgentNeeds: ["clothingParcels", "babyKits"] }, exact: ["urgentNeeds"] },
   },
+  {
+    id: "depth-thighs-id",
+    language: "id",
+    hazardType: "flood",
+    message: "banjir sepaha di depan rumah pak",
+    expect: { fields: { waterDepth: "waist" } },
+  },
 ];

@@ -91,7 +91,7 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
   disruptedServices:
     "services disrupted. powerOut: also mate lampu; phoneSignalLost; cleanWaterStopped: piped or clean water; fuelScarce; marketsClosed; transportClosed; allRunning: nothing disrupted",
   waterDepth:
-    "flood water depth where the reporter is. ankle: semata kaki, about 10 cm; knee: selutut, dengkul, tuur, teuot, uttu, guntu, tot, about 50 cm; waist: sepinggang, about 1 m; chest: sedada, dade, tangkah, andora, barambang, about 1.3 m; overHead: over an adult's head or up to roofs. Leave it out when you do not know the word for the depth",
+    "flood water depth where the reporter is. ankle: semata kaki, about 10 cm; knee: selutut, dengkul, tuur, teuot, uttu, guntu, tot, about 50 cm; waist: sepinggang, also sepaha (thighs), sak pupu, about 1 m; chest: sedada, dade, tangkah, andora, barambang, about 1.3 m; overHead: over an adult's head or up to roofs. Leave it out when you do not know the word for the depth",
   burntArea: "area burnt so far. underOneHectare; oneToFiveHectares; fiveToTwentyFiveHectares; overTwentyFiveHectares",
   shakingFelt:
     "how strongly the earthquake was felt. Its options are what the shaking did, so damage the reporter describes from this earthquake picks one even when the shaking itself is not described. barelyFelt; feltNoDamage: felt, people ran out, nothing broke; lightDamage: cracks, things fell; moderateDamage: walls broke or partly fell (jebol), or a building partly collapsed (roboh sebagian, runtuh sebagian); heavyDamage: buildings collapsed whole (roboh, ambruk, rata dengan tanah), even when how many is vague",
