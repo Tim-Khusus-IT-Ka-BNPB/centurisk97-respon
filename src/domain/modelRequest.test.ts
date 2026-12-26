@@ -102,6 +102,8 @@ describe("what the model is given", () => {
     for (const field of fieldsOf(user)) expect(system).toMatch(new RegExp(`^- ${field} \\(`, "m"));
     expect(system).toContain("- urgentNeeds (multiple choice): what people need now, also when told in everyday words");
     expect(system).toContain("mie telor) is readyMeals");
+    expect(system).toContain("In Acehnese breueh is foodParcels, bu bungkoh is readyMeals, ie jiep is drinkingWater");
+    expect(system).toContain("or jak u meunasah: gone to the prayer house");
     expect(system).toContain("- dead (count): people who died");
     // Heights of the sea are sizes too, houses swept away are not flooded, and one number word is two numbers.
     expect(system).toMatch(/^- seaWaterHeight .*waist: about 1 m;/m);

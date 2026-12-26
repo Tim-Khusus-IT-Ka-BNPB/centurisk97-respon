@@ -68,8 +68,10 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
     "places cut off. fullyCut: cannot be reached at all; roadCut: the road is cut but another way remains; noneCut",
   affectedFamilies: "families or households (KK) affected in any way",
   affectedPeople: "people affected in any way",
-  displacedPeople: "people who left their homes to shelter elsewhere (mengungsi)",
-  displacedFamilies: "families or households (KK) who left their homes to shelter elsewhere",
+  displacedPeople:
+    "people who left their homes to shelter elsewhere (mengungsi; in Acehnese ungsi, or jak u meunasah: gone to the prayer house)",
+  displacedFamilies:
+    "families or households (KK) who left their homes to shelter elsewhere: nyang jak u meunasah 18 KK (Acehnese) is 18",
   shelters: "where displaced people stay: a mosque, school, village hall, tents, relatives' homes",
   housesHeavy: "houses heavily damaged: collapsed, destroyed, burnt down, swept away, buried",
   housesModerate: "houses moderately damaged: part of a wall broken, still standing",
@@ -107,7 +109,7 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
     "fields, rice paddies or plantations damaged. none; underOneHectare; oneToTenHectares; tenToHundredHectares; overHundredHectares",
   craterDistance: "distance from the crater. underThreeKm; threeToFiveKm; fiveToTenKm; overTenKm",
   urgentNeeds:
-    "what people need now, also when told in everyday words, by naming a thing, or by saying it ran out or is lacking (air bersih susah, obat habis, tidak ada selimut). Give every need the message tells: being hungry, wanting a meal or naming a dish (nasi bungkus, mie telor) is readyMeals, naming staples or saying they ran out (beras, mi instan, lauk) is foodParcels, susu or popok is babyKits, selimut is clothingParcels. readyMeals: ready-to-eat food or a public kitchen; foodParcels: rice and groceries; drinkingWater; clothingParcels: clothes and blankets; sleepingMats: mats or folding mattresses; tents: tents, or a tarpaulin to shelter under; familyKits: hygiene kits; babyKits: milk and diapers; medicalCare: medicine or health workers; masks; rubberBoats; waterPumps; waterTanks: water trucks; firefightingEquipment; sandbags; heavyMachinery: excavators; chainsaws; roofingMaterial: zinc, asbestos or a tarpaulin to mend a roof; generators; emergencyToilets; lighting; noUrgentNeed",
+    "what people need now, also when told in everyday words, by naming a thing, or by saying it ran out or is lacking (air bersih susah, obat habis, tidak ada selimut). Give every need the message tells: being hungry, wanting a meal or naming a dish (nasi bungkus, mie telor) is readyMeals, naming staples or saying they ran out (beras, mi instan, lauk) is foodParcels, susu or popok is babyKits, selimut is clothingParcels. In Acehnese breueh is foodParcels, bu bungkoh is readyMeals, ie jiep is drinkingWater, tika is sleepingMats and ubat is medicalCare. readyMeals: ready-to-eat food or a public kitchen; foodParcels: rice and groceries; drinkingWater; clothingParcels: clothes and blankets; sleepingMats: mats or folding mattresses; tents: tents, or a tarpaulin to shelter under; familyKits: hygiene kits; babyKits: milk and diapers; medicalCare: medicine or health workers; masks; rubberBoats; waterPumps; waterTanks: water trucks; firefightingEquipment; sandbags; heavyMachinery: excavators; chainsaws; roofingMaterial: zinc, asbestos or a tarpaulin to mend a roof; generators; emergencyToilets; lighting; noUrgentNeed",
   officersOnSite:
     "officers already there. bpbd; fireBrigade; sar: Basarnas or rescue teams; otherOfficers: police, army, village officials, volunteers; noneYet",
 };

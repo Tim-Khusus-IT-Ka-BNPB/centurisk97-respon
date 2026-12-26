@@ -383,6 +383,44 @@ const REGIONAL: readonly EvalCase[] = [
     expect: { fields: { waterDepth: "chest", missing: 3 }, absent: ["dead"] },
   },
   {
+    id: "words-ace-needs",
+    language: "ace",
+    hazardType: null,
+    message:
+      "Assalamualaikum pak, ie krueng ka diek baroe malam poh lapan. Rumoh nyang karam dua ploh boh, ie troh u teuot. Hana ureueng meuninggai, hana nyang gadoh, hana nyang luka. Nyang jak u meunasah lapan blah KK. Kamoe peureulee breueh, ie jiep ngon tika. Jinoe ie ka jitreun",
+    expect: {
+      fields: { displacedFamilies: 18, urgentNeeds: ["foodParcels", "drinkingWater", "sleepingMats"] },
+      exact: ["urgentNeeds"],
+      lifeAtRisk: false,
+    },
+  },
+  {
+    id: "words-ace-needs-water",
+    language: "ace",
+    hazardType: "flood",
+    message: "Lhee ploh KK ka jiungsi u sikula. Peureulee that ie jiep, tika ngon bu bungkoh keu aneuk miet",
+    expect: {
+      fields: { displacedFamilies: 30, urgentNeeds: ["drinkingWater", "sleepingMats", "readyMeals"] },
+      exact: ["urgentNeeds"],
+    },
+  },
+  {
+    id: "words-ace-needs-long",
+    language: "ace",
+    hazardType: null,
+    message:
+      "Assalamualaikum pak, lon geuchik gampong. Ie raya ka ditamong u gampong kamoe beuklam poh sikureueng. Ie lam rumoh trok u teuot. Rumoh nyang ka karam siploh limong boh, nyang reuloh brat dua boh. Ureueng nyang ungsi lam meunasah na dua ploh lhee KK, lapan ploh peuet droe. Hana ureueng meuninggai, hana nyang gadoh, hana nyang luka. Jinoe ie ka jisurot bacut-bacut. Nyang peureulee bu bungkoh, ie jiep ngon ubat",
+    expect: {
+      fields: {
+        displacedFamilies: 23,
+        displacedPeople: 84,
+        urgentNeeds: ["readyMeals", "drinkingWater", "medicalCare"],
+      },
+      exact: ["urgentNeeds"],
+      lifeAtRisk: false,
+    },
+  },
+  {
     id: "words-bbc",
     language: "bbc",
     hazardType: null,
