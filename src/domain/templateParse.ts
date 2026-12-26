@@ -574,8 +574,10 @@ export function templateParse(message: MaskedText): unknown {
       ? [{ field, value: String(figureOf(count.figure)), quote: count.quote }]
       : [];
   });
-  const victims = (risks.find(({ unlikely }) => !unlikely) ?? risks[0])?.quote ?? victimWords(message);
-  const held = risks.find(({ trapped }) => trapped !== null);
+  // What may be of a thing rings, and tells of nobody.
+  const sure = risks.filter(({ unlikely }) => !unlikely);
+  const victims = sure[0]?.quote ?? victimWords(message);
+  const held = sure.find(({ trapped }) => trapped !== null);
   const fields = [
     ...(left !== current && counts.length === 0 ? putRight(text, left, risks) : counts),
     ...(victims === null ? [] : [{ field: "victims", value: "yes", quote: victims }]),

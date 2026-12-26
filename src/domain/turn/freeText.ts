@@ -260,9 +260,13 @@ const tellsVictims = (states: FieldStates): FieldId | undefined =>
 // Someone in danger whom the SI hears, or dead or missing with no figure told of them: "bapak saya udah ga ada".
 export const hearsDanger = ({ lifeAtRisk, uncounted }: Extraction): boolean => lifeAtRisk || uncounted !== undefined;
 
-// Whether the words tell of someone dead, or missing, with a figure or none.
-const tellsOf = (id: FieldId, words: string): boolean =>
-  lifeWords(words).some(({ dead, quote }) => (id === "dead" && dead) || (id === "missing" && saysLost(quote)));
+// Whether the words tell of someone dead, or missing, with a figure or none. What may be of a thing is of no one where
+// nobody is heard to be in danger.
+const tellsOf = (id: FieldId, words: string, isHeard: boolean): boolean =>
+  lifeWords(words).some(
+    ({ dead, quote, unlikely }) =>
+      (isHeard || !unlikely) && ((id === "dead" && dead) || (id === "missing" && saysLost(quote))),
+  );
 
 // Such words answer "Ada korban?" with a Ya, quoting the value that told it.
 function victimsTold(states: FieldStates): FieldState | null {
@@ -509,7 +513,8 @@ export function applyStory(
   const allFound = found && "all" in found && !isAnyoneRead ? found.all : null;
   // Whoever was told to be in danger stays so: a Ya and someone trapped are taken back by a tap alone.
   const { victims: ya } = content.states;
-  const isToldByYa = (id: FieldId) => ya !== undefined && "quote" in ya && tellsOf(id, ya.translation ?? ya.quote);
+  const isToldByYa = (id: FieldId) =>
+    ya !== undefined && "quote" in ya && tellsOf(id, ya.translation ?? ya.quote, true);
   const isAtRisk = content.lifeHeard === true || riskTold({}, content.states);
   const offered: Partial<Record<FieldId, FieldState>> = {};
   let moreAtRisk = false;
@@ -706,7 +711,7 @@ export function applyStory(
   };
   // Someone dead or missing told with no figure, after nobody was: how many is not known, and never made up.
   for (const id of ["dead", "missing"] as const)
-    if (now[id]?.state === "none" && (tellsOf(id, words) || extraction.uncounted?.includes(id))) leaveOpen(id);
+    if (now[id]?.state === "none" && (tellsOf(id, words, isCry) || extraction.uncounted?.includes(id))) leaveOpen(id);
   // Where only some are found, how many are left is not sure, unless it is told.
   if (found && "some" in found && [null, ...found.some].includes(countOf(offered.missing))) leaveOpen("missing");
   const isHeard = isCry || moreAtRisk;

@@ -599,6 +599,19 @@ describe("the dead and the missing told after nobody was", () => {
   });
 });
 
+test("what may be of a thing takes back that nobody died only where someone is heard to be in danger", () => {
+  const nobody: Told = ["ga ada korban jiwa pak", { fields: { dead: count(0, "ga ada korban jiwa pak") } }];
+  const words = "obat nenek udah ga ada";
+  expect(chat(nobody, [words, {}]).states.dead).toMatchObject({ state: "none" });
+  expect(chat(nobody, [words, { lifeAtRisk: true }]).states).not.toHaveProperty("dead");
+  // Told as someone, it is not taken back by a none.
+  const gone: Told = [
+    "obat habis bapak saya udah ga ada",
+    { fields: { victims: option("yes", "obat habis bapak saya udah ga ada") } },
+  ];
+  expect(chat(gone, nobody).states).not.toHaveProperty("dead");
+});
+
 test("a death that only the SI hears, told with no figure after nobody died, leaves how many open", () => {
   const nobody: Told = ["ga ada korban jiwa pak", { fields: { dead: count(0, "ga ada korban jiwa pak") } }];
   const words = "amang nunga monding";
