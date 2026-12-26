@@ -170,7 +170,7 @@ const LOST = /^(?!.*dampak).*(?:hilang|meninggal)/;
 // flood that is over, nor is water up to the chest one that still rises. No other field has options named so.
 const OPTION_WORDS: Readonly<Record<string, RegExp>> = {
   growing:
-    /makin|terus|tambah|nambah|meluas|membesar|melebar|menjalar|merambat|(?:masih|msh|mulai|sedang|lagi) (?:naik|bergerak)|naik lagi/,
+    /makin|terus|tambah|nambah|meluas|membesar|melebar|menjalar|merambat|merembet|meninggi|susulan|naik (?:lagi|cepat)|(?:masih|msh|mulai|sedang|lagi|malah|belum berhenti) (?:naik|turun|(?:ber)?gerak|longsor|runtuh|(?:ber)?jatuh|guguran)/,
   steady: /masih|msh|belum|blm|tetap|stabil|sama|segitu|(?:tidak|gak?|nggak) (?:naik|turun)/,
   easing: /surut|reda|mengecil|berkurang|menyusut|(?:mulai|sudah|udah|agak) turun/,
   over: /berhenti|brenti|selesai|berakhir|reda|surut|api(?:nya)? (?:\p{L}+ )?mati|^(?!.*(?:listrik|lampu)).*padam/u,
@@ -214,7 +214,9 @@ function extractedField(
   const ranged = rangedOption(field, quote, translation);
   const optionIds = ranged === null ? quotedOptions(field, rawValue, hazards) : [ranged];
   if (optionIds === null) return null;
-  if (OPTION_WORDS[String(optionIds)]?.test(words) === false) return null;
+  // That a landslide still moves rings, so it is kept in whatever words it is told.
+  const isMoving = String(optionIds) === "growing" && hazards.includes("landslide");
+  if (!isMoving && OPTION_WORDS[String(optionIds)]?.test(words) === false) return null;
   return { kind: "options", optionIds, quote, translation };
 }
 

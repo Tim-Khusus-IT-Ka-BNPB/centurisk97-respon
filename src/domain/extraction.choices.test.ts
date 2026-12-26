@@ -48,6 +48,9 @@ describe("choices read from the reporter's words", () => {
     for (const [value, ...quotes] of [
       ["growing", "air makin tinggi", "airnya nambah", "api masih menjalar", "tanah masih bergerak", "air naik lagi"],
       ["growing", "api meluas ke kebun", "retakan melebar", "air mulai naik", "hujan terus", "msh naik"],
+      ["growing", "tanahnya masih gerak2", "longsorannya masih turun", "masih longsor sampai sekarang", "malah naik"],
+      ["growing", "longsor susulan masih terjadi", "tebing masih runtuh", "airnya meninggi", "air naik cepat"],
+      ["growing", "apinya merembet ke rumah sebelah", "batu lagi berjatuhan", "sedang jatuh", "belum berhenti guguran"],
       ["steady", "airnya masih segitu", "tetap sepinggang", "belum surut", "ga naik ga turun", "sama kayak tadi"],
       ["easing", "air mulai surut", "hujan sudah reda", "apinya mengecil", "air udah turun", "air sudah berkurang"],
       [
@@ -72,6 +75,28 @@ describe("choices read from the reporter's words", () => {
     expect(state("growing", "aek sahat tu andora", "air naik sampai ke teras")).toBe(false);
     expect(state("easing", "air turun dari gunung")).toBe(false);
     expect(state("steady", "banjir di desa")).toBe(false);
+  });
+
+  test("that a landslide still moves is kept in whatever words it is told", () => {
+    const growing = (quote: string, hazard: Parameters<typeof validateExtraction>[2], hazardGuesses: unknown[] = []) =>
+      validateExtraction(
+        { fields: [{ field: "currentState", value: "growing", quote }], hazardGuesses },
+        said(quote),
+        hazard,
+      ).fields.currentState !== undefined;
+    for (const quote of [
+      "tanah di atas kampung masih gerak pak",
+      "batu dan tanah masih berjatuhan",
+      "lereng ngeluarin suara gemuruh",
+    ]) {
+      expect(growing(quote, "landslide"), quote).toBe(true);
+      expect(growing(quote, null, [{ hazardType: "landslide", confidence: 1 }]), quote).toBe(true);
+    }
+    expect(growing("lereng ngeluarin suara gemuruh", "flood")).toBe(false);
+    expect(growing("lereng ngeluarin suara gemuruh", null, [{ hazardType: "flood", confidence: 1 }])).toBe(false);
+    // No other state of it is kept without its word.
+    const over = [{ field: "currentState", value: "over", quote: "longsor tadi pagi" }];
+    expect(fieldsOnly(over, "longsor tadi pagi", "landslide")).toEqual({});
   });
 
   test("a way in is kept only where who or what gets through is named", () => {
