@@ -1207,10 +1207,34 @@ describe("reading a message with no model", () => {
       "dua puluh tiga puluh orang luka berat",
       "dua tiga orang cidera parah tolong",
       "air naik. tiga empat tetangga saya luka parah",
+      "tiga empat orang luka berat dan lima luka ringan",
+      "lima enam orang luka ringan dan berat",
+      "tiga empat orang berdarah kepalanya",
+      "dua tiga orang patah tulang",
+      "dua tiga orang pingsan",
+      "puluhan orang luka",
+      "banyak yang luka",
+      "ada yang luka parah",
+      "ada yang luka berat pak",
     ]) {
       expect(read(words).lifeAtRisk, words).toBe(true);
       expect(counts(words), words).not.toHaveProperty("injured");
     }
+    // Whatever the model makes of them, in the reporter's words or in Indonesian.
+    for (const words of [
+      "3-4 orang luka",
+      "7 atau 8 orang luka",
+      "5 s/d 10 orang luka",
+      "10-15 orang luka",
+      "3 4 orang luka",
+    ])
+      expect(read(words).lifeAtRisk, words).toBe(true);
+    const model = { topic: "disaster", lifeAtRisk: false, fields: [] };
+    const withModel = (words: string, indonesian = "") =>
+      withWordGuesses({ ...model, indonesian }, words as MaskedText) as { readonly lifeAtRisk: boolean };
+    expect(withModel("tiga empat orang luka").lifeAtRisk).toBe(true);
+    expect(withModel("telu papat wong tatu", "tiga empat orang luka").lifeAtRisk).toBe(true);
+    expect(withModel("3 orang luka").lifeAtRisk).toBe(false);
     for (const words of [
       "jam enam lima korban",
       "3 orang luka",
@@ -1221,6 +1245,18 @@ describe("reading a message with no model", () => {
       "dua tiga warga cidera ringan",
       "yang luka 3 orang, rusak dua tiga rumah",
       "yang luka 3 orang! rusak dua tiga rumah",
+      "dua tiga rumah rusak tidak ada yang luka",
+      "10 orang luka",
+      "1 orang luka berat",
+      "ada yang luka",
+      "obat luka tiga empat botol",
+      "luka berat : 0",
+      "luka berat : nihil",
+      "luka berat: nihil, luka ringan: 3",
+      "laporan LA-081226-15 2 orang luka",
+      "7 anak luka2 3 dibawa ke rs",
+      "butuh betadine buat luka dua tiga botol",
+      "dua tiga orang luka tapi ringan",
     ])
       expect(read(words).lifeAtRisk, words).toBe(false);
   });

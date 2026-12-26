@@ -1,4 +1,5 @@
 import { withoutTokens } from "./masking";
+import { findNumbers } from "./numbers";
 import { folded, wordsOf } from "./text";
 
 // What the reporter's words alone tell of a life at risk, for when no model reads them: someone trapped, buried, swept
@@ -959,7 +960,7 @@ function heardIn(message: string): readonly LifeWords[] {
 
 // "Ada yang luka", "banyak korban", "korban 3 orang", but not "korban banjir butuh selimut" or "korban materi".
 const VICTIMS = new RegExp(
-  `(?<![\\p{L}\\p{N}])(?:(?<hurt>${HURT})|` +
+  `(?<![\\p{L}\\p{N}])(?:(?<!\\b(?:obat|perban|plester|salep|betadine|kasa|tanggul)(?: (?:buat|untuk))? )(?<hurt>${HURT})|` +
     `(?:ada|banyak|beberapa|jatuh|berjatuhan|timbul|memakan|menelan|menimbulkan|mengakibatkan|${NUMBER}) (?:(?:${NUMBER}|orang|org|warga|banyak|beberapa|yang|yg|jadi|menjadi) )*korban(?:nya)?|` +
     `korban(?:nya)? (?:(?:ada|sudah|udah) )?(?:banyak|berjatuhan|${NUMBER} (?:orang|org|jiwa)))(?! (?:materi|material|harta|benda|jiwa))(?![\\p{L}\\p{N}])`,
   "gu",
@@ -982,8 +983,21 @@ export function victimWords(message: string): string | null {
   return null;
 }
 
-// "Luka ringan", "luka-luka lecet": hurt, and in no danger.
-export const HURT_LIGHTLY = /(?:luka|c[ei]dera)(?:nya|2)? (?:ringan|lecet|kecil|dikit|sedikit)\b/;
+// People hurt more than lightly, and how many is not sure: "tiga empat orang luka", "7-8 orang luka", "puluhan orang
+// luka", or not told: "ada yang luka parah". A figure rings by itself.
+const UNSURE =
+  /\b(?:puluhan|belasan|ratusan|banyak|beberapa)\b|(?<![\d-])\d{1,3}(?: ?(?:[-–/]|s\/d) ?| (?:(?:sampai|sampe|atau|hingga|sama) )?)\d{1,3}(?: (?:orang|org|warga)|(?= luka))/;
+const HURT_LIGHTLY =
+  /(?:luka[ -])?(?:luka|c[ei]dera)(?:nya|2)? (?:(?:tapi|cuma|cuman|hanya) )?(?:ringan|lecet|kecil|dikit|sedikit)\b(?! (?:dan|sama|sampai|hingga) (?:berat|parah))/g;
+const areHurt = (clause: string): boolean => {
+  const hurt = String(victimWords(clause));
+  if (!hurt.split(HURT_LIGHTLY).some((part) => /luka|c[ei]dera|berdarah|patah|pingsan/.test(part))) return false;
+  const figures = findNumbers(hurt);
+  return (
+    figures.has(Number.NaN) || UNSURE.test(hurt) || (figures.size === 0 && /\b(?:parah|berat|kritis)\b/.test(hurt))
+  );
+};
+export const tellsOfHurt = (message: string): boolean => message.split(/[,.;!?\n]/).some(areHurt);
 
 // "Tolong jemput kami", "kami minta dievakuasi", "tolong evakuasi warga": whoever calls so waits for rescue, wherever
 // they are. What is to be fetched may be a thing too: "tolong evakuasi sampah", "ada pohon tumbang, tolong dievakuasi".

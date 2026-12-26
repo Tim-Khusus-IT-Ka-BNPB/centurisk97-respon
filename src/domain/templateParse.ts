@@ -5,13 +5,13 @@ import {
   CROWDS,
   callsForRescue,
   countedNow,
-  HURT_LIGHTLY,
   type LifeWords,
   lifeWords,
   NO,
   NOT_YET,
   OTHERS,
   saidNow,
+  tellsOfHurt,
   victimWords,
 } from "./lifeWords";
 import { type MaskedText, withoutTokens } from "./masking";
@@ -494,7 +494,8 @@ export function withWordGuesses(read: unknown, message: MaskedText): unknown {
   if (typeof model.topic !== "string") return inMessage.length > 0 || words.lifeAtRisk ? words : read;
   const indonesian = String(model.indonesian ?? "") as MaskedText;
   const risks = inMessage.length > 0 ? inMessage : heardIn(indonesian);
-  const isCall = callsForRescue(message, isNobody) || callsForRescue(indonesian, isNobody);
+  const said = [message, indonesian];
+  const isCall = said.some((text) => callsForRescue(text, isNobody) || tellsOfHurt(saidNow(text)));
   // Heard in the Indonesian alone, they are quoted by the reporter's own words.
   const people =
     inMessage.length > 0
@@ -587,10 +588,7 @@ export function templateParse(message: MaskedText): unknown {
   // The dead told with a figure bring 112 and the alarm by that figure, for more of them than were told before.
   const { max } = fieldById("dead") as { readonly max: number };
   const counted = fields.some(({ field, value }) => field === "dead" && value !== "0" && Number(value) <= max);
-  // So do the hurt by theirs, and where theirs can be read two ways: "tiga empat orang luka".
-  const isRangeOfHurt = text
-    .split(/[,.;:!?\n]/)
-    .some((part) => /luka|c[ei]dera/.test(part) && !HURT_LIGHTLY.test(part) && findNumbers(part).has(Number.NaN));
-  const lifeAtRisk = callsForRescue(message) || isRangeOfHurt || risks.some(({ dead }) => !(dead && counted));
+  // So do the hurt by theirs.
+  const lifeAtRisk = callsForRescue(message) || tellsOfHurt(text) || risks.some(({ dead }) => !(dead && counted));
   return { fields, hazardGuesses, lifeAtRisk, reply: null, topic: "disaster" };
 }

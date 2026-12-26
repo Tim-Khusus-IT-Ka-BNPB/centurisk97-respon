@@ -2,7 +2,7 @@ import { fieldsForHazard } from "./fields/applicable";
 import { FIELDS, type FieldDefinition, type FieldId } from "./fields/catalogue";
 import { applicableOptions } from "./fields/options";
 import { type HazardTypeId, isSelectableHazardType, isSubtypeOf } from "./hazards";
-import { HURT_LIGHTLY, lifeWords, NO, NOT_YET } from "./lifeWords";
+import { lifeWords, NO, NOT_YET } from "./lifeWords";
 import type { MaskedText } from "./masking";
 import { MESSAGE_LANGUAGES, type MessageLanguage } from "./modelRequest";
 import { findNumbers } from "./numbers";
@@ -247,13 +247,10 @@ function extractedField(
 
 // The model counts someone, in words of the message that do not hold the figure: "kakek umur 70 udah ga ada".
 function isUncounted(id: FieldId, item: Item, message: string): boolean {
-  if (id !== "dead" && id !== "missing" && id !== "injured") return false;
+  if (id !== "dead" && id !== "missing") return false;
   const { quote, value } = item as NonNullable<Item>;
   const words = folded(String(quote));
-  const figures = findNumbers(words);
-  // The hurt ring by their figure alone, so by one that can be read two ways as well.
-  const isOfRisk = id !== "injured" || (figures.has(Number.NaN) && !HURT_LIGHTLY.test(words));
-  return isOfRisk && Number(value) > 0 && words !== "" && message.includes(words) && !figures.has(Number(value));
+  return Number(value) > 0 && words !== "" && message.includes(words) && !findNumbers(words).has(Number(value));
 }
 
 // Nor does it always count whoever it tells of: "pak joko udah ga ada", with a victim and nothing else. Those only hurt or
