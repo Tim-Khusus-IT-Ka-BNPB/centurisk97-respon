@@ -33,6 +33,8 @@ export type AnswerContext = {
   readonly phraseOf: PhraseOf;
   // Photos and videos already taken in this draft, which the photo step's two endings depend on.
   readonly takenCount: number;
+  // Whether the answer was typed in the chat, as "ya" or "kembali", and not tapped.
+  readonly typed?: boolean;
 };
 
 export type Applied =

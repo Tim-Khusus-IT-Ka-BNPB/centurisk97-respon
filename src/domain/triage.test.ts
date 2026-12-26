@@ -211,25 +211,17 @@ describe("signals read from the report", () => {
     expect(lifeAtRiskOf({ chronology: chronology(["houses", "newCracksNotMoving"]) }, false)).toBe(false);
   });
 
-  test("a step read from a story tells of who was in danger before, once its words say that all are safe", () => {
+  test("a step read from a story rings on, whatever its words say is over by now", () => {
     const value = { steps: [["residentsTrapped"]], otherText: {}, note: null, text: "" };
-    const read = { state: "value", value, origin: "quote", quote: "nenek terjebak. semua sudah selamat." } as const;
-    const safe = { state: "none", origin: "quote", quote: "semua sudah selamat" } as const;
-    expect(lifeAtRiskOf({ chronology: read, trapped: safe }, false)).toBe(false);
-    const sunda = { ...safe, quote: "kabeh geus salamet", translation: "semua sudah selamat" };
-    expect(lifeAtRiskOf({ chronology: read, trapped: sunda }, false)).toBe(false);
-    for (const [chronology, trapped] of [
-      // Tapped, either of them stands.
-      [{ state: "value", value, origin: "tappedOption" }, safe],
-      [read, { state: "none", origin: "tappedOption" }],
-      [read, { ...safe, quote: "sudah dievakuasi" }],
-      [read, { ...safe, state: "confirmedUnknown" }],
-      [read, undefined],
-      // The slope still moves, whoever is safe.
-      [{ ...read, value: { ...value, steps: [["stillMoving"]] } }, safe],
-    ] as const)
-      expect(lifeAtRiskOf({ chronology, trapped }, false)).toBe(true);
-    expect(lifeAtRiskOf({ trapped: safe }, false)).toBe(false);
+    const chronology = {
+      state: "value",
+      value,
+      origin: "quote",
+      quote: "nenek terjebak. semua sudah selamat.",
+    } as const;
+    const trapped = { state: "none", origin: "quote", quote: "semua sudah selamat" } as const;
+    expect(lifeAtRiskOf({ chronology, trapped }, false)).toBe(true);
+    expect(lifeAtRiskOf({ trapped }, false)).toBe(false);
   });
 
   test("someone in danger whom the AI heard is one by itself, though nobody is hurt yet", () => {

@@ -117,8 +117,17 @@ describe("what news may change", () => {
           dead: count(2),
         });
     }
+    // So does someone dead told with no figure, after nobody was.
+    const father: FieldState = { ...some, quote: "bapak saya meninggal" };
+    const nobody: FieldStates = { ...flood, dead: { state: "none", origin: "tappedOption" } };
+    expect(newsOf(nobody, { ...nobody, dead: father })).toEqual({ dead: father });
+    expect(withNews(nobody, { dead: father })).toEqual({ ...nobody, dead: father });
+    const counted: FieldStates = { ...flood, dead: { state: "value", value: 2, origin: "officer", quote: "Dicek" } };
+    expect(withNews(counted, { dead: father })).toEqual(counted);
     // Not known, told in words, takes nothing back.
-    expect(newsOf(base, { ...base, missing: { ...some, quote: "belum tahu" } })).toEqual({});
+    for (const quote of ["belum tahu", "Gak tau.", "belum diketahui"])
+      expect(newsOf(base, { ...base, missing: { ...some, quote } }), quote).toEqual({});
+    expect(newsOf(base, { ...base, missing: { state: "confirmedUnknown", origin: "tappedOption" } })).toEqual({});
     // A figure told is news on one they checked, and there is none to leave where none was known.
     const checked: FieldState = { state: "value", value: 2, origin: "officer", quote: "Dicek" };
     expect(withNews({ ...base, missing: checked }, { missing: count(4) })).toEqual({ ...base, missing: count(4) });

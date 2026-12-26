@@ -209,6 +209,25 @@ describe("news of a life at risk rings", () => {
     expect(await ringing(ticket)).toMatchObject({ alarm: "lifeAtRisk" });
   });
 
+  test("a danger tapped rings on where it is taken back by typing, and not by the button", async () => {
+    db = testDatabase();
+    const tell = async (back: (phone: Phone, draft: DraftBody) => Promise<DraftBody>) => {
+      const phone = browser(fetchApi);
+      const atTrapped = await walkTo(phone, await startDraft(phone, freshNumber().typed), VILLAGE, {
+        tick,
+        stopAt: ({ card }) => card.kind === "choice" && card.fieldId === "trapped",
+      });
+      const told = await back(phone, await taken(phone, atTrapped.draft, { optionIds: ["seen"] }));
+      expect(told.card).toMatchObject({ kind: "choice", fieldId: "trapped" });
+      const { draft } = await walkTo(phone, told, VILLAGE, { tick, overrides: NOBODY });
+      const sent = await send(phone, draft);
+      expect(sent.status, JSON.stringify(sent.json)).toBe(201);
+      return (await read((sent.json as { ticketNumber: string }).ticketNumber)).triage.reasons;
+    };
+    expect(await tell((phone, draft) => say(phone, draft, "kembali"))).toContain("lifeHeard");
+    expect(await tell((phone, draft) => taken(phone, draft, { kind: "back" }))).not.toContain("lifeHeard");
+  });
+
   test("when the AI heard a danger in its words, whatever they changed; the desk reads that it was the AI", async () => {
     const { phone, ticket } = await calm();
     await onDesk(ticket, "view");

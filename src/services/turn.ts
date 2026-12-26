@@ -514,6 +514,7 @@ async function takeOneTurn(
     reporter: { name: draft.name, number: draft.number },
     phraseOf,
     takenCount: photos.length + videos,
+    typed: request.kind === "freeText",
   };
   const outcome = runTurn(before, prepared.input, context);
   if (outcome.kind === "stale") return changed();

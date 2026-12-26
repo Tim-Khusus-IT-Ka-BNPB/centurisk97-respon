@@ -216,7 +216,10 @@ describe("the dead", () => {
     expect(told({}, quote, nobody(quote))).toMatchObject({ dead: { state: "none" } });
     expect(told({}, quote, nobody(quote)).victims).toBeUndefined();
     expect(told({ dead: held(4) }, quote, nobody(quote)).dead).toEqual(held(4));
-    const english = told(states, "nobody", nobody("nobody", "tidak ada yang meninggal"), { correction: true });
+    const english = told(states, "wrong, nobody", nobody("nobody", "tidak ada yang meninggal"), {
+      correction: true,
+      indonesian: "salah, tidak ada yang meninggal",
+    });
     expect(english).toMatchObject({ dead: { state: "none", quote: "nobody" }, victims: { value: "yes" } });
     // Any other answer that quotes such words is its own.
     expect(told({}, quote, { missing: count(0, quote) })).toMatchObject({ missing: { state: "none" } });
@@ -228,7 +231,11 @@ describe("the dead", () => {
     expect(told({}, "ada yang meninggal", yes).dead).toBeUndefined();
     const all = "salah, ga ada korban";
     const { trapped: _, ...untrapped } = states;
-    expect(told(untrapped, all, nobody(all), { correction: true })).toMatchObject({ victims: { state: "none" } });
+    // With four told dead, nobody hurt takes no Ya back; with nobody told in danger it does.
+    const kept = { victims: { value: "yes" }, dead: { value: 4 } };
+    expect(told(untrapped, all, nobody(all), { correction: true })).toMatchObject(kept);
+    const { dead: __, ...hurt } = untrapped;
+    expect(told(hurt, all, nobody(all), { correction: true })).toMatchObject({ victims: { state: "none" } });
   });
 
   test.each([

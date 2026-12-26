@@ -430,7 +430,7 @@ const SAFE_BEFORE = new RegExp(`\\b${SAFE}(?: (?:semua|semuanya|warga|orang|korb
 const HOW_MANY = new RegExp(`^ ${NUMBER}(?: ${OTHERS})?(?![a-z\\d])`);
 // "Ketemu cuma 2", "baru 1", "separo", "adiknya belum", but not "baru tadi", "air cuma selutut" or "sebagian rumah rusak".
 const NOT_ALL = new RegExp(
-  `^ ${NUMBER}\\b|\\b(?:kecuali|tinggal|sisa|sisanya|lagi|lainnya|yang lain|(?:kurang|paling) ${NUMBER})\\b` +
+  `^ (?!(dua|tiga|empat)[ -]?\\1nya\\b)${NUMBER}\\b|\\b(?:kecuali|tinggal|sisa|sisanya|lagi|lainnya|yang lain|(?:kurang|paling) ${NUMBER})\\b` +
     `|\\b(?:${NOT_YET})(?= semua| ?(?:[,.;!]|$))` +
     "|(?<!\\b(?:air|banjir|hujan)(?:nya)? )\\b(?:cuma|cuman|hanya|baru(?! (?:saja|aja|tadi|jam|pukul)))\\b" +
     `|\\b(?:separuh|separo|setengah|sebagian|beberapa)(?:nya)?\\b(?! (?:${THINGS}|menit|jam|hari|minggu)\\b)`,

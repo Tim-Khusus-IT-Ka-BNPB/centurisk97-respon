@@ -107,10 +107,8 @@ export type DraftContent = {
   readonly note?: string;
   // Absent until the guided steps start; null when the reporter's words answer none of them.
   readonly storySteps?: StorySteps | null;
-  // The AI heard someone in danger now in the reporter's words: the report never goes into the folder.
+  // Typed words told of someone in danger now: it rings, whatever is typed later, and never goes into the folder.
   readonly lifeHeard?: true;
-  // And all it heard was of someone missing: once they are found, nobody is in danger any more.
-  readonly heardMissing?: true;
 };
 
 // How many times each field was answered while still empty. No longer read: nothing is asked twice.

@@ -3,8 +3,8 @@ import { applicableFields, chosenHazardType } from "./fields/applicable";
 import type { FieldId } from "./fields/catalogue";
 import { PHOTO } from "./photoChecks";
 import type { TicketStatus } from "./stages";
+import { spoken } from "./text";
 import { HOUR_MS } from "./time";
-import { saysFound } from "./turn/found";
 import { versionChanges } from "./versions";
 
 // News a reporter adds to a report already sent (A12, Q26): it becomes the next version, and what
@@ -39,9 +39,10 @@ const ABOUT_HAZARD: readonly FieldId[] = ["hazardType", "hazardSubtype"];
 export const isLocked = (base: FieldStates, fieldId: FieldId): boolean =>
   ALWAYS_LOCKED.includes(fieldId) || (ABOUT_HAZARD.includes(fieldId) && chosenHazardType(base) !== null);
 
-// "1 dari 3 yang hilang sudah ketemu": how many still are is not sure any more.
+export const UNKNOWN_WORDS = /^(?:tidak tahu|belum diketahui)$/;
+// "1 dari 3 yang hilang sudah ketemu", "bapak saya meninggal" after nobody was: how many are is not sure any more.
 const isUnsure = (state: FieldState | undefined): boolean =>
-  state?.state === "confirmedUnknown" && "quote" in state && saysFound(state.translation ?? state.quote);
+  state?.state === "confirmedUnknown" && "quote" in state && !UNKNOWN_WORDS.test(spoken(state.quote));
 
 // What the reporter told that the report did not hold when the follow-up was opened. A box left
 // empty or "tidak tahu" takes nothing back: what was known stays known.
@@ -59,8 +60,8 @@ const isChecked = (state: FieldState | undefined): boolean =>
 // kept, and so is a figure they checked that the news only leaves unsure. Only what applies then is kept: a count told
 // as none takes its follow-up values with it.
 export function withNews(latest: FieldStates, news: FieldStates): FieldStates {
-  const { missing, ...others } = news;
-  const states: FieldStates = { ...latest, ...(isUnsure(missing) && isChecked(latest.missing) ? others : news) };
+  const taken = Object.entries(news).filter(([id, state]) => !(isUnsure(state) && isChecked(latest[id as FieldId])));
+  const states: FieldStates = { ...latest, ...Object.fromEntries(taken) };
   return Object.fromEntries(
     applicableFields(states).flatMap((field) => {
       const state = states[field.id as FieldId];

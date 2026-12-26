@@ -1,8 +1,7 @@
 import { type Answer, MODEL_CONCERNS, type ModelConcern } from "@centurisk97/platform/report-check";
 import { BACKED, type BackingState } from "./backing";
-import { type ChronologyValue, countOf, type FieldState, type FieldStates, type PlaceValue } from "./fieldState";
+import { type ChronologyValue, countOf, type FieldStates, type PlaceValue } from "./fieldState";
 import type { FieldId } from "./fields/catalogue";
-import { saysAllSafe } from "./turn/found";
 
 // How sure the desk can be of a report, decided when it is sent, so the right BPBD gets it at once and
 // the desk knows what to look at first. Respon adds up what it knows itself; data-processor adds what its AI and
@@ -169,23 +168,13 @@ const SLOPE_STEPS = ["stillMoving", "riverBlocked", "riverDammed"] as const;
 const hasStep = (states: FieldStates, step: string): boolean =>
   (told(states, "chronology") as ChronologyValue | null)?.steps.flat().includes(step) === true;
 
-// Steps read from a story whose own words say that all are safe by now tell of who was in danger before. Those a
-// reporter tapped stand.
-const isPast = ({ trapped, chronology }: FieldStates): boolean =>
-  // Asked only of a chronology that has steps.
-  "quote" in (chronology as FieldState) &&
-  trapped?.state === "none" &&
-  "quote" in trapped &&
-  saysAllSafe(trapped.translation ?? trapped.quote);
-
 // What tells of a life at risk: someone trapped, someone needing medical help now, a landslide told still
 // growing, or one of the steps above.
 const RISKS: readonly ((states: FieldStates) => boolean)[] = [
   (states) => toldOneOf(states, "trapped", ["seen", "heardOf"]),
   (states) => toldOneOf(states, "medicalHelp", ["seriousInjuries", "suddenIllness", "both"]),
   (states) => told(states, "hazardType") === "landslide" && told(states, "currentState") === "growing",
-  ...PEOPLE_STEPS.map((step) => (states: FieldStates) => hasStep(states, step) && !isPast(states)),
-  ...SLOPE_STEPS.map((step) => (states: FieldStates) => hasStep(states, step)),
+  ...[...PEOPLE_STEPS, ...SLOPE_STEPS].map((step) => (states: FieldStates) => hasStep(states, step)),
 ];
 // And anyone missing, dead or hurt.
 export const RISK_COUNTS: readonly FieldId[] = ["missing", "dead", "injured"];

@@ -75,8 +75,6 @@ function followUpQuestion(content: DraftContent, { base }: FollowUpOf): Question
   // A one-tap emergency holds no kind of disaster. News that names one asks for it: what is told of that kind alone,
   // as how deep the water is, would not be sent without.
   if (content.guesses.length > 0 && chosenHazardType(states) === null) return { kind: "choice", fieldId: "hazardType" };
-  // News that the missing are found takes back the Ya told of them.
-  if (base.victims !== undefined && states.victims === undefined) return { kind: "choice", fieldId: "victims" };
   const ids = openedBy(base, states);
   const opened = fields.filter((field) => ids.includes(field.id as FieldId));
   if (opened[0]) return questionFor(opened[0], opened, content);

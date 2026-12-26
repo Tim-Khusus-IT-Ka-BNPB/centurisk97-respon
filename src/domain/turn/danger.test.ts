@@ -1,49 +1,41 @@
 import { describe, expect, test } from "vitest";
-import { draft, floodSummary, next, placed, said, story, tapped, unknown } from "../../testing/turn";
-import { type Extraction, type QuotedValue, validateExtraction } from "../extraction";
-import { countOf } from "../fieldState";
-import { templateParse } from "../templateParse";
-import { lifeAtRiskOf } from "../triage";
-import type { DraftContent } from "./content";
-import { currentQuestion, type TurnDraft } from "./engine";
-
-// Silence must be proven, an alarm need not be: what is said after a danger, and whether it still rings.
-
-const count = (figure: number, quote: string): QuotedValue => ({
-  kind: "count",
-  count: figure,
-  quote,
-  translation: null,
-});
-const option = (id: string, quote: string): QuotedValue => ({
-  kind: "options",
-  optionIds: [id],
-  quote,
-  translation: null,
-});
-const rings = ({ states, lifeHeard }: DraftContent) => lifeAtRiskOf(states, false, lifeHeard === true);
-const start = draft({ ...placed, hazardType: tapped("flood") });
-type Told = readonly [string, Partial<Extraction>?];
-const told = (from: TurnDraft, ...lines: readonly Told[]): DraftContent =>
-  lines.reduce((one, [words, extraction]) => next(one, story(words, extraction)).draft, from).content;
-const chat = (...lines: readonly Told[]) => told(start, ...lines);
-// The same on the summary, where words put right what was answered.
-const answered = { ...floodSummary().content.states, trapped: unknown, medicalHelp: unknown };
-const summaryOf = (content: DraftContent, extra: Partial<DraftContent> = {}) => {
-  const from = draft({}, { state: "summary" }, { ...content, states: { ...answered, ...content.states }, ...extra });
-  expect(currentQuestion(from)).toEqual({ kind: "summary" });
-  return from;
-};
-
-const ROOF = "tolong kami terjebak di atap air sudah tinggi";
-const roof: Told = [
+import {
+  answered,
+  boat,
+  chat,
+  child,
+  count,
+  dead,
+  FINDINGS,
+  FOUND,
+  GONE,
+  gone,
+  lost,
+  newsOf,
+  OF_A_DANGER,
+  OF_THE_MISSING,
+  option,
+  plea,
   ROOF,
-  { lifeAtRisk: true, fields: { victims: option("yes", ROOF), trapped: option("seen", ROOF) } },
-];
-const boat: Told = ["kami 12 org di perahu mesinnya mati ombak gede bgt", { lifeAtRisk: true }];
-const plea: Told = ["tolong jemput kami pake perahu, air makin tinggi", { lifeAtRisk: true }];
-const GONE = "anak saya hanyut";
-const gone: Told = [GONE, { lifeAtRisk: true, fields: { victims: option("yes", GONE), missing: count(1, GONE) } }];
+  rings,
+  roof,
+  start,
+  summaryOf,
+  type Told,
+  told,
+  zero,
+} from "../../testing/danger";
+import { context, draft, next, placed, said, story, tapped, unknown } from "../../testing/turn";
+import { type Extraction, validateExtraction } from "../extraction";
+import { countOf, type FieldState, type FieldStates } from "../fieldState";
+import type { FieldId } from "../fields/catalogue";
+import { templateParse } from "../templateParse";
+import { type DraftContent, questionFields } from "./content";
+import { currentQuestion, runTurn, type TurnDraft, type TurnOutcome } from "./engine";
+
+// Once a typed message left a report ringing, no later one ends that: what is said after a danger, what it leaves of the
+// answers, and that it still rings.
+
 // What an SI makes of it at its most hopeful: nobody hurt or trapped, and that the line puts it right.
 const hopeful = (words: string): Partial<Extraction> => ({
   correction: true,
@@ -51,61 +43,7 @@ const hopeful = (words: string): Partial<Extraction> => ({
 });
 
 describe("a danger told, and what is said after it", () => {
-  test.each([
-    // Of others, of a place or of a thing.
-    "warga rt sebelah semua sudah selamat",
-    "yang di sekolah sudah aman semua",
-    "tetangga sudah dievakuasi semua",
-    "anak-anak sudah dievakuasi semua",
-    "jembatan sama jalan aman semua",
-    "listrik aman semua",
-    "petugas sudah keluar semua air naik lagi",
-    "dusun sebelah aman semua",
-    "semua aman di rt 2",
-    "semua sudah aman di rt 2",
-    "sebagian warga sudah selamat semua",
-    "warga sudah dievakuasi semua",
-    "semua ternak sudah dievakuasi",
-    "semua korban sudah dievakuasi",
-    "keluarga saya semua sudah selamat",
-    // With someone left.
-    "semua warga sudah dievakuasi, saya sendirian di lantai 2",
-    "semua sudah selamat, ibu saya pingsan",
-    "semua sudah selamat, tinggal kami",
-    "semua sudah dievakuasi kecuali nenek",
-    "semua sudah keluar tapi bapak belum",
-    "semua sudah selamat, 2 orang belum",
-    // Alive, and not away from it.
-    "alhamdulillah semua selamat pak cuma kedinginan",
-    "semua selamat pak",
-    "sejauh ini semua selamat pak",
-    "semua selamat di atap",
-    "semua sudah selamat di atap",
-    "semua masih selamat",
-    "kami semua sehat pak",
-    "aman pak",
-    // No more than a wish, a question or a plan.
-    "semoga semua sudah selamat",
-    "apa semua sudah selamat",
-    "semua sudah selamat?",
-    "semua mau dievakuasi",
-    "semua belum dievakuasi",
-    "tidak semua sudah selamat",
-    // Nobody hurt, so far or elsewhere or at all.
-    "sejauh ini gak ada yang luka kok",
-    "sampai saat ini tidak ada korban",
-    "di rumah sebelah tidak ada korban",
-    "tidak ada korban, tapi cepet ya pak",
-    "listrik mati, air bersih ga ada, tidak ada korban",
-    "ga ada korban pak",
-    "tidak ada korban",
-    // Found and gone home say nothing of a roof.
-    "semua sudah ketemu",
-    "semua sudah pulang",
-    "eh salah, jam 7 bukan jam 6",
-    "terima kasih pak",
-    "air mulai surut",
-  ])("%s: it still rings, and who is trapped stays told", (words) => {
+  test.each(OF_A_DANGER)("%s: it rings on, and the Ya and who is trapped stand", (words) => {
     for (const danger of [roof, boat, plea])
       for (const read of [{}, { correction: true }, hopeful(words)])
         for (const after of [chat(danger, [words, read]), told(summaryOf(chat(danger)), [words, read])])
@@ -116,59 +54,78 @@ describe("a danger told, and what is said after it", () => {
       victims: tapped("yes"),
       trapped: tapped("seen"),
     });
-    // And so does the Ya told with it.
-    expect(chat(roof, [words, hopeful(words)]).states).toMatchObject({
-      victims: { value: "yes" },
-      trapped: { value: "seen" },
-    });
+    for (const from of [start, summaryOf(chat())])
+      expect(told(from, roof, [words, hopeful(words)]).states).toMatchObject({
+        victims: { value: "yes", quote: ROOF },
+        trapped: { value: "seen", quote: ROOF },
+      });
   });
 
-  test("a Ya with no danger behind it is put right by a none, and one with a danger heard is not", () => {
+  test("a Ya tapped with nobody known in danger is put right by a none, and one told in words is not", () => {
     const words = "salah, tidak ada korban";
-    const yes = draft({ victims: tapped("yes") }).content;
-    expect(told(summaryOf(yes), [words, hopeful(words)]).states.victims).toMatchObject({ state: "none" });
-    expect(told(summaryOf(yes, { lifeHeard: true }), [words, hopeful(words)]).states.victims).toEqual(tapped("yes"));
+    const victimsAfter = (states: FieldStates, extra: Partial<DraftContent> = {}) =>
+      told(summaryOf(draft(states).content, extra), [words, hopeful(words)]).states.victims;
+    const yes = { victims: tapped("yes") };
+    expect(victimsAfter(yes)).toMatchObject({ state: "none" });
+    expect(victimsAfter(yes, { lifeHeard: true })).toEqual(tapped("yes"));
+    expect(victimsAfter({ ...yes, dead: { state: "value", value: 1, origin: "boxEntry" } })).toEqual(tapped("yes"));
+    const ya: FieldState = { state: "value", value: "yes", origin: "quote", quote: "ada korban" };
+    expect(victimsAfter({ victims: ya })).toEqual(ya);
+    expect(victimsAfter({ victims: unknown })).toMatchObject({ state: "none" });
   });
 
-  test("who needed a doctor is told to be treated as before", () => {
+  test("a tap takes back the answer that rang, and typed the same it rings on", () => {
+    const states = { ...placed, hazardType: tapped("flood"), victims: tapped("yes"), trapped: tapped("seen") };
+    const overlay = { kind: "edit", groupId: "rescue", done: [] } as const;
+    const seen = draft(states, {}, { overlay });
+    expect(currentQuestion(seen)).toEqual({ kind: "choice", fieldId: "trapped" });
+    const press = { kind: "answer", answer: { optionIds: ["noneKnown"], values: {} }, village: null } as const;
+    const pressed = (from: TurnDraft, typed: boolean) => {
+      const outcome = runTurn(from, press, { ...context, typed });
+      return (outcome as Extract<TurnOutcome, { kind: "next" }>).draft.content;
+    };
+    expect(pressed(seen, true).states.trapped).toMatchObject({ state: "none" });
+    expect(rings(pressed(seen, true))).toBe(true);
+    expect(rings(pressed(seen, false))).toBe(false);
+    // What was heard in words no tap takes back.
+    expect(rings(pressed({ ...seen, content: { ...seen.content, lifeHeard: true } }, false))).toBe(true);
+    // Nor does a typed "kembali" take back the words that told of it, as the button does.
+    const { draft: after } = next(start, story(...roof));
+    for (const typed of [true, false]) {
+      const back = runTurn(after, { kind: "back" }, { ...context, typed });
+      expect(rings((back as Extract<TurnOutcome, { kind: "next" }>).draft.content)).toBe(typed);
+    }
+    // And with nothing told, neither rings.
+    const calm = runTurn(next(start, story("banjir selutut")).draft, { kind: "back" }, { ...context, typed: true });
+    expect(calm).toMatchObject({ kind: "next" });
+    expect(rings((calm as Extract<TurnOutcome, { kind: "next" }>).draft.content)).toBe(false);
+    // Refused, it is as it was.
+    const heard = draft(placed, {}, { lifeHeard: true });
+    expect(runTurn(heard, { kind: "back" }, { ...context, typed: true })).toMatchObject({ kind: "backRefused" });
+  });
+
+  test("who needed a doctor is told to be treated as before, and it rings on", () => {
     const words = "yang luka sudah ditangani dokter";
     const hurt = summaryOf(draft({ victims: tapped("yes"), medicalHelp: tapped("both") }).content);
-    expect(told(hurt, [words, { fields: { medicalHelp: option("handled", words) } }]).states.medicalHelp).toMatchObject(
-      {
-        state: "none",
-      },
-    );
+    const treated = told(hurt, [words, { fields: { medicalHelp: option("handled", words) } }]);
+    expect(treated.states.medicalHelp).toMatchObject({ state: "none" });
+    expect(rings(treated)).toBe(true);
+    // The figure of the hurt keeps the rule it has: it rings no more once they are told to be treated, at the start.
+    const counted = chat([
+      "2 orang luka, sudah ditangani",
+      { fields: { injured: count(2, "2 orang luka"), medicalHelp: option("handled", "sudah ditangani") } },
+    ]);
+    expect(counted.states.injured).toMatchObject({ value: 2 });
+    expect(rings(counted)).toBe(false);
   });
 
-  test.each([
-    "semua sudah selamat, sudah dievakuasi",
-    "semua sudah selamat, ga ada yang luka",
-    "Alhamdulillah semua sudah selamat pak, terima kasih banyak atas bantuannya",
-    "semuanya udah aman pak",
-    "semua warga sudah dievakuasi",
-    "seluruh warga sudah mengungsi",
-    "semua org sdh ngungsi",
-    "sudah diselamatkan semuanya",
-    "sudah aman semua kok",
-    "sekarang semua sudah ditolong",
-    "semua sudah turun, tidak ada korban",
-    "semua sudah keluar. Tidak ada yang luka, hilang, atau terjebak",
-    "semua sudah dalam keadaan selamat",
-    "semua sudah berhasil dievakuasi dan aman",
-    "kabeh wis slamet",
-    "sadayana geus salamet",
-    "sudah tidak ada yang terjebak lagi, semua sudah aman",
-    "semua sudah ketemu, semua sudah selamat",
-  ])("%s: it is over", (words) => {
-    for (const danger of [roof, boat, plea])
-      for (const read of [{}, { correction: true }, hopeful(words)]) {
-        const over = chat(danger, [words, read]);
-        expect(rings(over), `${danger[0]} / ${words}`).toBe(false);
-        expect(over.states.trapped).toMatchObject({ state: "none" });
-        expect(over.states.victims?.state).not.toBe("value");
-      }
-    // Where the SI hears someone in them, it is not.
-    expect(rings(chat(roof, [words, { lifeAtRisk: true }]))).toBe(true);
+  test("a draft stored with what is no longer kept still opens, and rings on", () => {
+    const stored = { lifeHeard: true, heardMissing: true } as Partial<DraftContent>;
+    const { missing: _, ...states } = chat(gone).states;
+    const from = draft(states, {}, stored);
+    const after = told(from, ["yang hilang sudah ketemu", none("yang hilang sudah ketemu")]);
+    expect(rings(after)).toBe(true);
+    expect(after.states.victims).toMatchObject({ value: "yes" });
   });
 });
 
@@ -176,92 +133,39 @@ const none = (words: string): Partial<Extraction> => ({ fields: { missing: count
 const isMissing = ({ states }: DraftContent) => countOf(states.missing);
 
 describe("someone missing, and what is said after it", () => {
-  test.each([
-    // Others who are found, or safe.
-    "korban hilang 1 selamat 4",
-    "1 hilang 4 selamat",
-    "update: 1 orang hilang 4 orang selamat",
-    "yang hilang 1 selamat 3",
-    "cuma ketemu 1 petugas di sini",
-    "tadi ketemu 1 relawan di posko",
-    "ketemu tim sar di posko",
-    "baru ketemu 1 sapi saya",
-    "sapi saya udah ketemu",
-    "yang lain sudah ketemu",
-    "sudah ketemu sandalnya",
-    "sudah ketemu 4 orang",
-    "warga sudah pulang",
-    "yang hilang selamat",
-    // Not yet, or not all.
-    "belum ketemu",
-    "yang hilang sudah ketemu, 1 lagi belum",
-    "yang hilang sudah ketemu tapi adiknya belum",
-    "semua sudah selamat, yang hilang belum",
-    // Of something else.
-    "eh salah, jam 7 bukan jam 6",
-    "air sudah surut, semua aman",
-    "semua sudah selamat",
-  ])("%s: still missing, and it still rings", (words) => {
+  test.each(OF_THE_MISSING)("%s: still missing, and it rings on", (words) => {
     for (const read of [{}, { correction: true }, none(words), { ...none(words), correction: true }])
       for (const after of [chat(gone, [words, read]), told(summaryOf(chat(gone)), [words, read])]) {
         expect(isMissing(after), words).toBe(1);
         expect(rings(after), words).toBe(true);
       }
-    const base = { ...answered, ...chat(gone).states };
-    const news = summaryOf(chat(gone), { followUp: { ticketNumber: "LA-1", base, photosLeft: 3 } });
-    expect(isMissing(told(news, [words, none(words)])), words).toBe(1);
-    // Heard, with no figure of them kept, it rings on too.
-    const uncounted: Told = [GONE, { lifeAtRisk: true }];
-    if (words !== "semua sudah selamat")
-      expect(rings(chat(uncounted, [words, { ...none(words), correction: true }])), words).toBe(true);
+    expect(isMissing(told(newsOf(chat(gone)), [words, none(words)])), words).toBe(1);
+    // Heard, with no figure of them kept, none is made up.
+    const uncounted = chat(
+      [GONE, { lifeAtRisk: true, fields: { victims: option("yes", GONE) } }],
+      [words, none(words)],
+    );
+    expect(rings(uncounted), words).toBe(true);
+    expect(uncounted.states, words).not.toHaveProperty("missing");
   });
 
-  test.each([
-    "alhamdulillah anak saya sudah ketemu",
-    "udah ketemu pak anaknya, sehat",
-    "anak yang hilang sudah ketemu selamat",
-    "yang hilang sudah pulang",
-    "sudah ditemukan tim sar",
-    "sudah diketemukan oleh relawan",
-    "semua sudah ketemu",
-    "yang hilang sudah ketemu, air masih tinggi",
-    "dia sudah ketemu tadi jam 7 di rt 3",
-    "yang hilang 1 udah ketemu",
-    "yang hanyut tadi sudah ditemukan",
-  ])("%s: found, and it is over", (words) => {
-    for (const from of [start, summaryOf(chat())]) {
-      const over = told(from, gone, [words, none(words)]);
-      expect(over.states.missing, words).toMatchObject({ state: "none" });
-      expect(rings(over), words).toBe(false);
-      expect(over).not.toHaveProperty("heardMissing");
-      expect(rings(told(from, [GONE, { lifeAtRisk: true }], [words, none(words)])), words).toBe(words.includes("1 u"));
-    }
-    // Not where the message itself tells of one more, nor where they also asked for a boat.
-    const more = { fields: { missing: count(1, words) } };
-    expect(rings(chat(gone, [words, more]))).toBe(true);
-    const asked: Told = ["anak saya hanyut, tolong jemput kami pake perahu", { lifeAtRisk: true }];
-    expect(rings(chat(asked, [words, { ...none(words), correction: true }])), words).toBe(true);
+  test.each(FOUND)("%s: none is missing any more, and it rings on", (words) => {
+    for (const from of [start, summaryOf(chat())])
+      for (const read of [{}, none(words), { ...none(words), correction: true }]) {
+        const after = told(from, gone, [words, read]);
+        expect(after.states, words).toMatchObject({ missing: { state: "none" }, victims: { value: "yes" } });
+        expect(rings(after), words).toBe(true);
+      }
+    // Not where the SI reads anyone missing, dead, hurt or in danger in the message itself.
+    for (const read of [
+      { fields: { missing: count(1, words) } },
+      { fields: { injured: count(2, words) } },
+      { fields: { ...none(words).fields, victims: option("yes", words) } },
+      { fields: { ...none(words).fields, trapped: option("seen", words) } },
+      { ...none(words), lifeAtRisk: true },
+    ])
+      expect(isMissing(chat(gone, [words, read])), words).toBe(1);
   });
-});
-
-test("the missing found, and what else the words tell of", () => {
-  for (const words of [
-    "anak yang hilang sudah ketemu tapi meninggal",
-    "anak yang hilang sudah ketemu, nenek terjebak di rumah",
-  ])
-    expect(rings(chat(gone, [words, none(words)])), words).toBe(true);
-  // Never counted, they are found with no figure and no SI, and nobody else is.
-  const uncounted: Told = ["belasan warga hanyut", { lifeAtRisk: true, fields: { victims: option("yes", "hanyut") } }];
-  for (const words of ["semua sudah ketemu", "alhamdulillah semua sudah pulang pak"]) {
-    const over = chat(uncounted, [words]);
-    expect(rings(over), words).toBe(false);
-    expect(over.states).not.toHaveProperty("victims");
-    expect(rings(chat(uncounted, roof, [words])), words).toBe(true);
-    expect(rings(chat(gone, [words])), words).toBe(true);
-  }
-  expect(rings(chat(uncounted, ["12 orang sudah ketemu", none("sudah ketemu")]))).toBe(true);
-  // Nor over by one who is found, as long as nothing says that none are missing.
-  expect(rings(chat(uncounted, ["anaknya udah ketemu pak"]))).toBe(true);
 });
 
 test("a child swept away after nobody was missing rings on through a corrected hour and a cow that is found", () => {
@@ -284,7 +188,110 @@ test("one of three found: a figure typed on the form goes, and the alarm stays",
   const typed = { victims: tapped("yes"), missing: { state: "value", value: 3, origin: "boxEntry" } } as const;
   const later = told(draft({ ...placed, ...typed }), ["1 dari 3 yang hilang sudah ketemu"]);
   expect(later.states).not.toHaveProperty("missing");
-  expect(later).toMatchObject({ lifeHeard: true, heardMissing: true });
+  expect(later).toMatchObject({ lifeHeard: true });
+});
+
+const shown = (state: FieldState | undefined) => (state?.state === "value" ? state.value : state?.state);
+
+describe("each thing that a sceptic found", () => {
+  const rows = FINDINGS.flatMap(([first, lines, states]) =>
+    lines.map((line) => [`${first[0]} / ${line[0]}`, first, line, states] as const),
+  );
+  test.each(rows)("%s", (_, first, line, states) => {
+    // Answered on a card, on the summary and as news of a report sent with it.
+    for (const from of [draft(chat(first).states, {}, chat(first)), summaryOf(chat(first))]) {
+      const after = told(from, line);
+      expect(rings(after)).toBe(true);
+      for (const [id, value] of Object.entries(states)) expect(shown(after.states[id as FieldId]), id).toBe(value);
+    }
+    const base = chat(first).states;
+    const news = told(newsOf(chat(first)), line).states;
+    for (const [id, value] of Object.entries(states)) {
+      // What the report told as none, and is not known any more, is told to be so.
+      const isOpen = value === undefined && base[id as FieldId] !== undefined;
+      expect(shown(news[id as FieldId]), id).toBe(isOpen ? "confirmedUnknown" : value);
+    }
+  });
+
+  test("a none of the dead or missing beside what was told of others", () => {
+    const place = "di kampung kami ga ada yang meninggal";
+    const quote = "ga ada yang meninggal";
+    const line = (words: string): Told => [words, { correction: true, fields: { dead: count(0, quote) } }];
+    // With nobody told in danger, it is of the reporter's own place.
+    expect(chat(line(place)).states.dead).toMatchObject({ state: "none" });
+    expect(told(draft({ ...placed, victims: tapped("yes") }), line(place)).states.dead).toMatchObject({
+      state: "none",
+    });
+    // Beside someone in danger, or a death told with no figure, it may be of another, and says nothing.
+    expect(chat(roof, line(place)).states).not.toHaveProperty("dead");
+    const ya = (words: string, translation: string | null = null) =>
+      ({
+        state: "value",
+        value: "yes",
+        origin: "quote",
+        quote: words,
+        ...(translation ? { translation } : {}),
+      }) as const;
+    for (const victims of [ya("bapak saya meninggal"), ya("bapa abdi maot", "bapak saya meninggal")])
+      for (const words of [`salah, ${place}`, quote])
+        expect(told(draft({ ...placed, victims }), line(words)).states, words).not.toHaveProperty("dead");
+    // Tapped, the figure needs putting right no less than one told.
+    const boxed = { victims: tapped("yes"), dead: { state: "value", value: 2, origin: "boxEntry" } } as const;
+    for (const [words, value] of [
+      ["eh jam 5 bukan jam 6, ga ada yang meninggal", 2],
+      ["salah, ga ada yang meninggal", "none"],
+    ] as const)
+      expect(shown(told(draft({ ...placed, ...boxed }), line(words)).states.dead), words).toBe(value);
+  });
+
+  test("someone missing told with no figure is found by the same words", () => {
+    const found = "alhamdulillah udah ketemu pak";
+    const after = chat(child, zero("missing", found));
+    expect(after.states).toMatchObject({ missing: { state: "none", quote: found }, victims: { value: "yes" } });
+    expect(rings(after)).toBe(true);
+  });
+
+  test("what is told beside those found is heard by itself", () => {
+    const nobody: FieldStates = { dead: { state: "none", origin: "tappedOption" } };
+    const from = draft({ ...chat(lost).states, ...nobody }, {}, {});
+    const father = told(from, ["yang hilang udah ketemu, bapak saya meninggal"]);
+    expect(father.states).toMatchObject({ missing: { state: "none" } });
+    expect(father.states).not.toHaveProperty("dead");
+    // One more swept away leaves how many open.
+    expect(told(from, ["udah ketemu pak, anak tetangga hanyut"]).states).not.toHaveProperty("missing");
+    // Someone ill is neither dead nor missing.
+    const none = { state: "none", origin: "tappedOption" } as const;
+    const ill = told(draft({ ...placed, dead: none, missing: none }), ["ibu saya sesak nafas", { lifeAtRisk: true }]);
+    expect(ill.states).toMatchObject({ dead: none, missing: none });
+  });
+
+  test("a none that is not taken stays in the story", () => {
+    const words = "ga ada yg meninggal";
+    const story = (from: TurnDraft) => told(from, zero("dead", words)).states.chronology;
+    expect(JSON.stringify(story(summaryOf(chat(dead))))).toContain(words);
+    expect(JSON.stringify(story(newsOf(chat(dead))))).toContain(words);
+  });
+
+  test("a form answered with a typed no or not known keeps those told dead, missing or hurt", () => {
+    const form = draft(
+      { ...answered, ...placed, dead: { state: "value", value: 2, origin: "boxEntry" } },
+      {},
+      {
+        overlay: { kind: "edit", groupId: "victims", done: ["victims"] },
+      },
+    );
+    const question = currentQuestion(form);
+    expect(question).toMatchObject({ kind: "numberForm" });
+    for (const [words, state] of [
+      ["tidak ada", "none"],
+      ["tidak tahu", "confirmedUnknown"],
+    ] as const) {
+      const { states } = told(form, [words]);
+      expect(states.dead).toMatchObject({ value: 2 });
+      for (const id of questionFields(question).filter((one) => one !== "dead"))
+        expect(states[id], id).toMatchObject({ state });
+    }
+  });
 });
 
 describe("the dead and the missing told after nobody was", () => {

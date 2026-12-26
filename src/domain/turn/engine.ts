@@ -126,9 +126,24 @@ function refuse(draft: TurnDraft, topic: TopicVerdict, counts = true, beside: Tu
   return settle({ ...draft, offTopicCount, templatesOnly, content: { ...draft.content, danger: null } }, notices);
 }
 
+// Once a typed message left a report ringing, no later one ends that, whatever it says: an officer does. News rings by
+// what the sent report did not hold.
+function ringsOn({ content: before }: TurnDraft, outcome: TurnOutcome): TurnOutcome {
+  const rings = ({ states }: DraftContent) => riskTold(before.followUp?.base ?? {}, states);
+  if (outcome.kind !== "next") return outcome;
+  const { draft } = outcome;
+  const isLeft = before.lifeHeard || (rings(before) && !rings(draft.content));
+  return isLeft ? { ...outcome, draft: { ...draft, content: { ...draft.content, lifeHeard: true } } } : outcome;
+}
+
 // One turn of the conversation, pure. The model's part arrives already checked as an extraction;
 // everything about what comes next is decided here.
 export function runTurn(draft: TurnDraft, input: TurnInput, context: AnswerContext): TurnOutcome {
+  const outcome = take(draft, input, context);
+  return context.typed || input.kind === "story" ? ringsOn(draft, outcome) : outcome;
+}
+
+function take(draft: TurnDraft, input: TurnInput, context: AnswerContext): TurnOutcome {
   const question = currentQuestion(draft);
   switch (input.kind) {
     case "back":
