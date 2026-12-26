@@ -99,10 +99,31 @@ describe("the home's opening", () => {
   test("with no forecast the country stays quiet: no count, no colours, and nothing said of it", () => {
     const page = draw(null);
     expect(page.querySelector(".nation-dots")).toBeTruthy();
-    expect(page.querySelector("img")).toBeNull();
+    expect(page.querySelector('img[src^="/map/"]')).toBeNull();
     expect(page.querySelector('a[href^="/feed"]')).toBeNull();
     expect(page.textContent).not.toMatch(/Prakiraan|Awas|Siaga/);
     expect(screen.getByRole("link", { name: "Lapor bencana" }).getAttribute("href")).toBe("/report");
+  });
+});
+
+describe("Sigap greets over the report button", () => {
+  const sigap = (nation: Nation | null) =>
+    draw(nation).querySelector('img[src="/sigap/small/sapa.webp"]') as HTMLImageElement;
+
+  test("a picture that says nothing and stands in nobody's way", () => {
+    const picture = sigap(null);
+    expect(picture.alt).toBe("");
+    const greeter = picture.closest("[aria-hidden]") as HTMLElement;
+    expect(greeter.className).toContain("pointer-events-none");
+    expect(greeter.nextElementSibling?.querySelector("a")?.getAttribute("href")).toBe("/report");
+  });
+
+  test("but not on a wide map whose name has no place on it: that one stands where he would", () => {
+    const label = { x: 492, y: 777, side: "right", up: false } as const;
+    const hidden = /min-\[66rem\]:hidden/;
+    expect(sigap({ ...NATION, marks: [{ ...WEST, label }] }).parentElement?.className).not.toMatch(hidden);
+    cleanup();
+    expect(sigap(NATION).parentElement?.className).toMatch(hidden);
   });
 });
 

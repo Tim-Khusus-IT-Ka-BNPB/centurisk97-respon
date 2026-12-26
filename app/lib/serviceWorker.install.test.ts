@@ -18,7 +18,7 @@ import {
   sw,
   withUrl,
 } from "../testing/serviceWorker";
-import { SIGAP_SCENES, sigapSrc } from "./sigap";
+import { SIGAP_SCENES, sigapSmall, sigapSrc } from "./sigap";
 
 // The service worker's install and update, run in its sandbox.
 test("install keeps the advice and the numbers beside the home, with their files, never visited", async () => {
@@ -97,6 +97,7 @@ test("install asks for the pictures the pages it keeps draw at rest, and for no 
     "/map/nation-1410.webp",
     "/map/route.svg",
     sigapSrc(SIGAP_SCENES.greet[0][0]),
+    sigapSmall("sapa"),
   ]);
   // Each is a file there is.
   const files = readdirSync(join(process.cwd(), "public"), { recursive: true });

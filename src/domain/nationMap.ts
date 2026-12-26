@@ -99,6 +99,12 @@ const THREAT: Readonly<Record<string, number>> = {
 };
 // The sea the home keeps for the counts and their note, along the map's top (HomeHero).
 const LEGEND: Box = { left: 760, top: 0, right: NATION.width, bottom: 150 };
+// The sea at its foot where Sigap leans over the report's panel (Greeter in HomeHero). A tall window keeps him off the
+// map; on others he is in its corner, and, smaller, a little further in and lower on one under 72rem wide.
+const GREETER: readonly Box[] = [
+  { left: 2243, top: 780, right: NATION.width, bottom: NATION.height },
+  { left: 2223, top: 854, right: NATION.width, bottom: NATION.height },
+];
 const EDGE = 12;
 const CLEAR = 10;
 
@@ -216,7 +222,7 @@ export function nationMarks(warnings: readonly RegencyWarning[]): NationMark[] {
     })
     .sort((a, b) => b.villages - a.villages);
   const spread = Array.from({ length: PARTS }, (_, part) => known.filter((one) => one.part === part));
-  const boxes = [LEGEND, ...OCEAN_BOXES];
+  const boxes = [LEGEND, ...GREETER, ...OCEAN_BOXES];
   const marks: NationMark[] = [];
   // With its second threat left out where both find no room.
   const placed = ({ warning, x, y }: (typeof known)[number]) => {

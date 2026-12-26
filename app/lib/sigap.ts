@@ -60,7 +60,8 @@ export const SIGAP_LOOPS = 2;
 
 export const sigapSrc = (file: string) => `/sigap/${file}.webp`;
 
-// The poses that stand beside a report's questions: each has the same render at 256px too, a third of the bytes.
+// The poses drawn small, beside a report's questions and over the home's report button: each has the same render at
+// 256px too, a third of the bytes.
 export const SIGAP_POSES = [
   "cari",
   "hp",

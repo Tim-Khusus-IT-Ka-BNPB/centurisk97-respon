@@ -4,6 +4,7 @@ import type { Nation } from "../../../src/contract/outlook";
 import { dateTimeText } from "../../../src/copy/time";
 import { cn } from "../../lib/cn";
 import { useOfflineEmergency } from "../../lib/hooks";
+import { sigapSmall } from "../../lib/sigap";
 import { useText } from "../../lib/text";
 import { NationCounts } from "./NationLegend";
 import { NationMap } from "./NationMap";
@@ -11,17 +12,48 @@ import { NationMap } from "./NationMap";
 const button =
   "inline-flex min-h-target-main items-center justify-center gap-2 rounded-control px-3.5 text-[1.0625rem] font-bold tracking-[-0.015em] no-underline transition-colors duration-150 motion-reduce:transition-none";
 
+// Sigap leans over the report button and waves: who the report is told to. A picture and no control, which does not
+// grow with the reader's text. Below lg he has the room between the question and the panel, and steps out where that is
+// lower than he stands; a phone on its side has none for him. The counts' note keeps clear of him, and so do the names
+// on the map (GREETER in src/domain/nationMap.ts), but not a name with no place on it: that one stands where he would.
+function Greeter({ nameBelow }: { readonly nameBelow: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none relative z-1 max-lg:col-1 max-lg:row-[2/4] max-lg:[container-type:size]"
+    >
+      <span
+        className={cn(
+          "absolute end-5 -bottom-4 block h-[calc(var(--sigap)*0.475)] w-[calc(var(--sigap)*0.51)] overflow-hidden md:end-7 md:-bottom-6 lg:end-2 lg:bottom-0 side:hidden [@container_(max-height:33px)]:hidden",
+          "[--sigap:118px] [@media(min-width:60rem)_and_(max-width:71.99rem)]:end-0 [@media(min-width:60rem)_and_(max-width:71.99rem)]:[--sigap:84px] [@media(min-width:72rem)_and_(min-height:54.5rem)]:[--sigap:134px]",
+          nameBelow && "min-[66rem]:hidden",
+        )}
+      >
+        <img
+          src={sigapSmall("sapa")}
+          alt=""
+          width={118}
+          height={118}
+          decoding="async"
+          className="absolute top-[calc(var(--sigap)*-0.12)] left-1/2 size-(--sigap) max-w-none -translate-x-[47%]"
+        />
+      </span>
+    </div>
+  );
+}
+
 // What to press, on one white panel docked to the map: the report first and largest, then what cannot wait for one,
 // then a missing person. The names keep the ids the tour points at. Its parts are rows of the opening's own grid, so
 // the first screen ends under the calls whatever stands above and below them; on a wide screen it is one card.
 const PART = "col-1 max-lg:bg-surface max-lg:px-4 max-lg:md:px-6";
-function Actions({ closed }: { readonly closed: boolean }) {
+function Actions({ closed, nameBelow }: { readonly closed: boolean; readonly nameBelow: boolean }) {
   const t = useText();
   // With no signal the emergency door opens the one-tap page this phone keeps, as a page of its own:
   // a page asked of the server would not come.
   const offline = useOfflineEmergency();
   return (
     <div className="contents text-ink [--focus:var(--focus-page)] lg:block lg:rounded-dock lg:bg-surface lg:px-4 lg:pt-4 lg:pb-1 lg:in-data-[theme=dark]:ring-1 lg:in-data-[theme=dark]:ring-line">
+      <Greeter nameBelow={nameBelow} />
       <div
         className={cn(
           PART,
@@ -174,9 +206,9 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
           </p>
         </div>
         {/* The counts stand under it on a short phone. */}
-        <Actions closed={nation !== null} />
+        <Actions closed={nation !== null} nameBelow={nation?.marks[0]?.label === null} />
       </div>
-      <div className="contents lg:relative lg:order-1 lg:flex lg:flex-1 lg:flex-col lg:pt-3 lg:max-[66rem]:pb-8">
+      <div className="contents lg:relative lg:order-1 lg:flex lg:flex-1 lg:flex-col lg:pt-3 lg:max-[66rem]:pb-8 [@media(min-width:66rem)_and_(min-height:54.5rem)]:pb-12">
         <NationMap nation={nation} className={cn(COUNTRY, COUNTRY_ROW, NAMES)} />
         {nation === null ? null : (
           <Link
@@ -195,7 +227,8 @@ export function HomeHero({ nation }: { readonly nation: Nation | null }) {
               <span className="block">
                 {t("info.outlook.madeAt", { time: dateTimeText(t, { utc: nation.madeAt, zone: "WIB" }) })}
               </span>{" "}
-              {t("sigap.info.text")}
+              {/* Sigap stands beside these lines wherever they lie on the panel. */}
+              <span className="block pe-16 max-lg:min-h-7 short:min-h-0 short:pe-0 lg:pe-0">{t("sigap.info.text")}</span>
             </p>
           </Link>
         )}

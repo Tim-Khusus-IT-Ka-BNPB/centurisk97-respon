@@ -35,16 +35,17 @@ const SHELL = [
   "/stores/app-store.svg",
   "/stores/google-play.png",
 ];
-// The figure who greets in the home's tour. Every other one is kept as the page that draws it asks for it, so a first
-// visit never pays for all of them.
+// The figure who greets in the home's tour, and the small one over its report button. Every other one is kept as the
+// page that draws it asks for it, so a first visit never pays for all of them.
 const GREETING = "/sigap/lambai.webp";
+const GREETER = "/sigap/small/sapa.webp";
 // The villages the home's map is drawn from (app/app.css): its small picture stands in for the large one.
 const DOTS = "/map/nation-1410.webp";
 // The land a report crosses on the home.
 const ROUTE = "/map/route.svg";
 
 // Every picture kept at install.
-const PICTURES = [...SHELL, GREETING, DOTS, ROUTE];
+const PICTURES = [...SHELL, GREETING, GREETER, DOTS, ROUTE];
 
 // The parts share this one scope: what they read from here.
 Object.assign(self, { KEPT, SLOW_MS, AT_INSTALL, PUBLIC, PERSONAL, SHELL, PICTURES });

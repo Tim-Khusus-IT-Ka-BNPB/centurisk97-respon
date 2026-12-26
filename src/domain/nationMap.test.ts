@@ -225,6 +225,14 @@ describe("the regencies the map names", () => {
     expect(Object.fromEntries(Object.keys(WORDS).map((code) => [code, placeOfWords(code)]))).toEqual(WORDS);
   });
 
+  // Without him their words would stand further right, under his feet: at "1982 755 right" and "2226 800 left".
+  test("words in the far east leave Sigap his place at the map's foot", () => {
+    const placeOf = (code: string, regencyName: string, threats: string[]) =>
+      nationMarks([{ ...warning(code, 3, threats), regencyName }])[0]?.label;
+    expect(placeOf("96.04", "Kab. Tambrauw", ["BNJ"])).toMatchObject({ x: 1844, y: 755, side: "left" });
+    expect(placeOf("91.03", "Kab. Jayapura", ["API", "CEX"])).toMatchObject({ x: 2112, y: 758, side: "left" });
+  });
+
   test("one with no open sea near it for its words is named all the same, with no place on the map", () => {
     // Humbang Hasundutan lies in the middle of Sumatra.
     const [mark, ...others] = nationMarks([
@@ -270,7 +278,7 @@ describe("the regencies the map names", () => {
     ];
   };
 
-  test("words lie on open sea, on the sheet, clear of the counts and of each other", () => {
+  test("words lie on open sea, on the sheet, clear of the counts, of Sigap and of each other", () => {
     let named = 0;
     const onLand: string[] = [];
     for (const day of days) {
@@ -281,6 +289,9 @@ describe("the regencies the map names", () => {
         expect(box.right).toBeLessThanOrEqual(NATION.width);
         expect(box.bottom).toBeLessThanOrEqual(NATION.height);
         expect(box.right > 760 && box.top < 150).toBe(false);
+        // Where he leans over the panel, in a window 72rem wide and in a narrower one (measured in a browser).
+        expect(box.right > 2243 && box.bottom > 780).toBe(false);
+        expect(box.right > 2223 && box.bottom > 854).toBe(false);
         for (let x = box.left; x <= box.right; x += 10)
           for (let y = box.top; y <= box.bottom; y += 10) if (isLand(x, y)) onLand.push(`${x} ${y}`);
         for (const other of boxes.slice(index + 1))
