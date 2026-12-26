@@ -353,6 +353,18 @@ describe("words of a life at risk, read by code", () => {
     "rumah terbakar di dalamnya ada anak",
     "di dalam rumah msh ada bapak saya",
     "tidak dapat sinyal ibu saya hilang",
+    // The power is out, and who is named after it is in danger.
+    "mati lampu ibu saya terjebak di kamar",
+    "banjir mati lampu bapak saya hanyut",
+    "mati lampu anak saya hilang",
+    "banjir sepinggang mati lampu anak saya terjebak",
+    "mati listrik nenek hilang",
+    "padam listrik nenek hilang",
+    "pemadaman listrik nenek hilang",
+    "putus sinyal nenek hilang",
+    "hilang sinyal nenek hilang",
+    "gangguan jaringan nenek hilang",
+    "butuh sinyal ibu saya terjebak",
     // Inside a house others fled, or a house that has another name on it; the others or a thing told safe; not back from
     // the fields; of now in a line that begins with years ago; breath; found.
     "banjir kami sudah ngungsi tapi bapak masih di dalam rumah",
@@ -1108,6 +1120,9 @@ describe("words of a life at risk, read by code", () => {
     "listrik sudah 3 hari mati",
     "sinyal hilang",
     "hilang sinyal",
+    "sinyal ibu saya hilang",
+    "lampu ibu saya mati",
+    "kabel listrik tetangga tertimbun",
     "api sudah mati",
     "banjir sudah hilang",
     "jalan tertimbun longsor",

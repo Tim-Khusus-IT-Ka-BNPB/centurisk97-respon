@@ -274,8 +274,14 @@ function namesThing(word: string | undefined, { held, fades }: Word): boolean | 
 const isNone = listed("tanpa|tiada|gada|gaada");
 const isNo = listed(NO, NOT_YET);
 const isHad = listed("ada|dapat|dpt|punya");
-const without = (words: readonly string[], at: number): boolean =>
-  isSupply(words[at]) && (isNone(words[at - 1]) || (isHad(words[at - 1]) && isNo(words[at - 2])));
+const isOut = listed("mati|padam|pemadaman|putus|hilang|gangguan");
+// Whoever is named after what is out is not its owner: "mati lampu anak saya hilang". Nor is it ever trapped itself:
+// "butuh sinyal ibu saya terjebak", but "kabel listrik tetangga tertimbun".
+const without = (words: readonly string[], at: number, { fades }: Word): boolean =>
+  isSupply(words[at]) &&
+  (fades
+    ? isNone(words[at - 1]) || isOut(words[at - 1]) || (isHad(words[at - 1]) && isNo(words[at - 2]))
+    : !isThing(words[at - 1]));
 
 // What passes is nobody's own: "banjir anak saya hilang" is of the child. Only water that runs dry is: "air kami mati".
 const isWater = listed("air");
@@ -319,7 +325,7 @@ function thingBefore(words: readonly string[], word: Word): boolean | null {
       !isApart(words[at - 1], word) &&
       !isAnother(words, at)
     ) {
-      if (isPerson(words[at]) && (isHeldAt(words, at, word) || without(words, at - 1))) return false;
+      if (isPerson(words[at]) && (isHeldAt(words, at, word) || without(words, at - 1, word))) return false;
       at -= 1;
     }
     const thing = namesThing(words[at], word);
