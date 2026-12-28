@@ -76,9 +76,12 @@ describe("the Postgres database", () => {
     await lost.close();
   });
 
-  test("a question is answered as it is, not compiled first", async () => {
+  test("a question is answered as it is, not compiled first, by one process", async () => {
     const { db, close } = openDatabase(urlOf(TEMPLATE_PEER));
     expect(await rows(db, sql`show jit`)).toEqual([{ jit: "off" }]);
+    expect(await rows(db, sql`show max_parallel_workers_per_gather`)).toEqual([
+      { max_parallel_workers_per_gather: "0" },
+    ]);
     await close();
   });
 
