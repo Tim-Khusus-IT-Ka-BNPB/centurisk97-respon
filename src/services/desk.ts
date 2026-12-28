@@ -199,6 +199,11 @@ const photoView = (photo: DeskPhoto): DeskGallery["photos"][number] => {
   };
 };
 
+// Where a region's map opens. It changes only with the place data, and takes a read of all its villages to work out.
+const HOME_SECONDS = 3600;
+const homeOf = (bindings: ServiceBindings, code: string) =>
+  bindings.edge.keep(`home ${code}`, HOME_SECONDS, () => regionBox(bindings.db, code));
+
 // The filtered reports as points; one more than drawn is read to tell whether some were left out.
 export async function deskMap(
   bindings: ServiceBindings,
@@ -212,7 +217,7 @@ export async function deskMap(
     kind: "ok",
     body: {
       account: { label: staff.label },
-      home: staff.scope.level === "national" ? null : await regionBox(bindings.db, staff.scope.code),
+      home: staff.scope.level === "national" ? null : await homeOf(bindings, staff.scope.code),
       points: found.slice(0, MAP_POINTS).map(pointView),
       cut: found.length > MAP_POINTS,
     },

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { SEEDED_SESSIONS } from "../../../db/synthetic/reporters";
+import { edgeCache } from "../../adapters/cache/edgeCache";
 import { regionBox } from "../../adapters/postgres/places";
 import {
   deskGallerySchema,
@@ -196,6 +197,34 @@ describe("a regional account's desk", () => {
     expect(await homeOf(desk())).toBeNull();
     // A region the place data holds nothing of has no box, and its map opens on its reports.
     expect(await regionBox(bindings.db, "99")).toBeNull();
+  });
+
+  test("where a region's map opens is worked out once an hour, each region's by itself", async () => {
+    const watch = manualClock("2026-11-24T03:00:00.000Z");
+    const own = testBindings({}, { clock: watch, edge: edgeCache(watch) }).bindings;
+    const db = testDatabase();
+    let worked = 0;
+    const counting: typeof db = {
+      ...db,
+      query: (text, values) => {
+        if (text.includes("percentile_cont")) worked += 1;
+        return db.query(text, values);
+      },
+    };
+    const homeOf = async (index: number) => {
+      const phone = browser((request) => api.app.fetch(request, { ...own, db: counting } satisfies ApiBindings));
+      phone.cookies.set("seeded_session", (SEEDED_SESSIONS[index] as { token: string }).token);
+      return deskMapSchema.parse((await phone.call("GET", "/desk/map")).json).home;
+    };
+    const first = await homeOf(3);
+    watch.advance(3_599_000);
+    expect(await homeOf(3)).toEqual(first);
+    expect(worked).toBe(1);
+    expect(await homeOf(4)).not.toEqual(first);
+    expect(worked).toBe(2);
+    watch.advance(1000);
+    expect(await homeOf(3)).toEqual(first);
+    expect(worked).toBe(3);
   });
 });
 

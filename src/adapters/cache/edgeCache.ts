@@ -1,9 +1,9 @@
 import type { Clock } from "../../ports/clock";
 import type { EdgeCache } from "../../ports/edgeCache";
 
-// Every region's clusters and the feed's filters in use, with room to spare. Past it the oldest kept goes, so
+// Every region's clusters and outline and the feed's filters in use, with room to spare. Past it the oldest kept goes, so
 // a reader trying every filter costs memory no more.
-const KEPT_MOST = 1000;
+const KEPT_MOST = 2000;
 
 // Kept in this process's memory, by the server's clock. A make that fails keeps nothing, so the next reader tries
 // again.
