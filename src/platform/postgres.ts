@@ -95,13 +95,15 @@ export function postgresPool(
   url: string,
   { max = 10, turnMs = 0, statementMs = 0, silentMs = 0 }: PoolLimits = {},
 ): pg.Pool {
+  // Postgres compiles a large question before it answers it (jit), which on the desk's counts and maps costs more than
+  // the answer.
   const pool = new pg.Pool({
     connectionString: url,
     max,
     types,
     keepAlive: true,
     connectionTimeoutMillis: turnMs,
-    options: `-c TimeZone=UTC -c statement_timeout=${statementMs}`,
+    options: `-c TimeZone=UTC -c jit=off -c statement_timeout=${statementMs}`,
     stream: cutWhenSilent(silentMs),
   });
   // An idle connection the server closed (a restart, a dropped database) is let go; the next query

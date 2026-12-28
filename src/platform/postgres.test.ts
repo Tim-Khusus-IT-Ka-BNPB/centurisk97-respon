@@ -76,6 +76,12 @@ describe("the Postgres database", () => {
     await lost.close();
   });
 
+  test("a question is answered as it is, not compiled first", async () => {
+    const { db, close } = openDatabase(urlOf(TEMPLATE_PEER));
+    expect(await rows(db, sql`show jit`)).toEqual([{ jit: "off" }]);
+    await close();
+  });
+
   test("a query waits its time for a connection and for an answer, no longer; with no limits it waits on", async () => {
     const limited = openDatabase(urlOf(TEMPLATE_PEER), { max: 1, turnMs: 100, statementMs: 300 });
     const patient = openDatabase(urlOf(TEMPLATE_PEER), { max: 1 });
