@@ -710,16 +710,16 @@ const sumOf = (facets: readonly Facet[]) => facets.reduce((sum, one) => sum + on
 // every filter but its own, so a count says what picking it shows. The menu's lists are one at a time, so picking
 // a status or a level leaves the other, and the folder. The reports are read once, counted by all of it together.
 export async function facetCounts(db: Database, filters: QueueFilters): Promise<Facets> {
-  // News and photos are joined, each once: asked report by report they cost more than all the rest.
+  // News is joined, once: asked report by report it costs more than all the rest. Photos are asked for, so that a
+  // small region's few reports do not read every photo there is.
   const facets = await rows<Facet>(
     db,
     sql`select t.status, r.hazard_type, ${LEVEL} as level, t.doubted, w.ticket_number is not null as news, v.victims,
-        v.displaced, v.houses, p.draft_id is not null as photos, ${RINGING} as ringing, count(*) as total
+        v.displaced, v.houses, ${HAS.photos} as photos, ${RINGING} as ringing, count(*) as total
       ${FROM}
       join report_version v on v.report_id = r.id and ${NO_NEWER}
       left join (select distinct n.ticket_number from ticket_history n where ${UNDONE}) w
         on w.ticket_number = r.ticket_number
-      left join (select distinct draft_id from draft_photo) p on p.draft_id = r.draft_id
       ${whereAll(within(filters))} group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10`,
   );
   const under = (own: Partial<QueueFilters>) => facets.filter((one) => matches(one, { ...filters, ...own }));
